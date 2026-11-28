@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -397,12 +398,34 @@ def write_handled_state(path: Path, fingerprint: str) -> None:
         raise RuntimeError("state_directory_symlink")
     if path.exists() and path.is_symlink():
         raise RuntimeError("state_file_symlink")
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    os.chmod(path.parent, 0o700)
-    temporary = path.with_name(path.name + f".{os.getpid()}.tmp")
-    temporary.write_text(fingerprint + "\n", encoding="utf-8")
-    os.chmod(temporary, 0o600)
-    os.replace(temporary, path)
+    previous_umask = os.umask(0o077)
+    temporary: Path | None = None
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        parent_stat = path.parent.stat(follow_symlinks=False)
+        if parent_stat.st_uid != os.geteuid() or (parent_stat.st_mode & 0o777) != 0o700:
+            raise RuntimeError("state_directory_owner_or_mode")
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
+            handle.write(fingerprint + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+        temporary = None
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink()
+            except FileNotFoundError:
+                pass
+        os.umask(previous_umask)
 
 
 def inspect_runner(spec: RunnerSpec, now_epoch: float, max_event_age: int, dry_run: bool) -> None:

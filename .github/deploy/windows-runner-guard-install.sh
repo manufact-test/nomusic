@@ -16,9 +16,12 @@ TIMER=/etc/systemd/system/celikom-windows-runner-dispatch-guard.timer
 [[ -d /srv/celikom/ci-runner/runner2/_diag && ! -L /srv/celikom/ci-runner/runner2/_diag ]]
 [[ -d /srv/celikom/ci-runner/runner/celikom-windows-signed-spool ]]
 
-install -d -m 755 /usr/local/sbin
-install -m 755 "$SOURCE" "$TARGET"
-python3 -m py_compile "$TARGET"
+[[ -d /usr/local/sbin && ! -L /usr/local/sbin ]]
+[[ ! -e "$TARGET" && ! -L "$TARGET" ]]
+[[ ! -e "$SERVICE" && ! -L "$SERVICE" ]]
+[[ ! -e "$TIMER" && ! -L "$TIMER" ]]
+cat "$SOURCE" > "$TARGET"
+python3 "$TARGET" --dry-run --max-event-age 86400 --runner celikom-floki-ci01 >/dev/null
 
 cat > "$SERVICE" <<'UNIT'
 [Unit]
@@ -49,20 +52,22 @@ Unit=celikom-windows-runner-dispatch-guard.service
 WantedBy=timers.target
 UNIT
 
-chmod 644 "$SERVICE" "$TIMER"
 systemctl daemon-reload
 
 before_main_pid=$(systemctl show celikom-ci-runner.service -p MainPID --value)
-dry_output=$("$TARGET" --dry-run --max-event-age 86400 --runner celikom-floki-ci01)
+dry_output=$(python3 "$TARGET" --dry-run --max-event-age 86400 --runner celikom-floki-ci01)
 printf '%s\n' "$dry_output"
-grep -Fq 'dry_run action=restart_listener runner=celikom-floki-ci01' <<<"$dry_output" || {
-  echo CELIKOM_WINDOWS_RUNNER_GUARD_CURRENT_INCIDENT_NOT_SAFELY_MATCHED
+if grep -Fq 'dry_run action=restart_listener runner=celikom-floki-ci01' <<<"$dry_output"; then
+  python3 "$TARGET" --apply --max-event-age 86400 --runner celikom-floki-ci01
+  after_main_pid=$(systemctl show celikom-ci-runner.service -p MainPID --value)
+  [[ -n "$after_main_pid" && "$after_main_pid" != "$before_main_pid" ]] || { echo CELIKOM_WINDOWS_RUNNER_RESTART_NOT_CONFIRMED; exit 79; }
+  echo CELIKOM_WINDOWS_RUNNER_CURRENT_EVENT_RECOVERED
+elif grep -Eq 'action=skip reason=(no_dispatch_cancel_event|event_too_recent|event_expired|newer_job_request_seen|previous_job_not_windows|new_job_not_windows|previous_job_not_confirmed_started|previous_job_not_confirmed_complete|new_job_already_started|listener_already_restarted|worker_present|event_already_handled)' <<<"$dry_output"; then
+  echo CELIKOM_WINDOWS_RUNNER_CURRENT_EVENT_ALREADY_SAFE_NO_RESTART
+else
+  echo CELIKOM_WINDOWS_RUNNER_GUARD_CURRENT_STATE_NOT_SAFELY_CLASSIFIED
   exit 78
-}
-
-"$TARGET" --apply --max-event-age 86400 --runner celikom-floki-ci01
-after_main_pid=$(systemctl show celikom-ci-runner.service -p MainPID --value)
-[[ -n "$after_main_pid" && "$after_main_pid" != "$before_main_pid" ]] || { echo CELIKOM_WINDOWS_RUNNER_RESTART_NOT_CONFIRMED; exit 79; }
+fi
 systemctl enable --now celikom-windows-runner-dispatch-guard.timer
 systemctl is-active --quiet celikom-windows-runner-dispatch-guard.timer
 systemctl show celikom-windows-runner-dispatch-guard.timer \

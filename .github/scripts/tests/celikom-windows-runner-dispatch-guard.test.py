@@ -180,6 +180,33 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
             "event_already_handled",
         )
 
+    def test_handled_state_uses_creation_modes_without_chmod(self):
+        import stat
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "guard-state" / "celikom-floki-ci01.last"
+            with patch.object(guard.os, "chmod", side_effect=AssertionError("chmod must not be used")):
+                guard.write_handled_state(state, "runner|event|old|new")
+            self.assertEqual(state.read_text(encoding="utf-8"), "runner|event|old|new\n")
+            self.assertEqual(stat.S_IMODE(state.parent.stat().st_mode), 0o700)
+            self.assertEqual(stat.S_IMODE(state.stat().st_mode), 0o600)
+
+    def test_runner_guard_install_uses_private_creation_umask_only(self):
+        installer = Path(".github/deploy/windows-runner-guard-install.sh").read_text()
+        workflow = Path(".github/workflows/floki-temporary-maintenance.yml").read_text()
+        self.assertIn("umask 077", installer)
+        self.assertIn("umask 077", workflow)
+        self.assertIn('cat "$SOURCE" > "$TARGET"', installer)
+        self.assertNotIn("chmod", installer)
+        self.assertNotIn("chown", installer)
+        self.assertNotIn("install -m", installer)
+        self.assertNotIn("chmod", workflow)
+        self.assertNotIn("chown", workflow)
+        self.assertNotIn("install -m", workflow)
+        self.assertIn("CELIKOM_WINDOWS_RUNNER_CURRENT_EVENT_ALREADY_SAFE_NO_RESTART", installer)
+
     def test_windows_jobs_share_one_non_cancelling_runner_lock(self):
         stage = Path(".github/workflows/windows-stable-floki-private-stage.yml").read_text()
         crossbuild = Path(".github/workflows/celikom-win-crossbuild-floki.yml").read_text()
