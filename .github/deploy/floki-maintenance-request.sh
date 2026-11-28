@@ -7,7 +7,7 @@ TARGET=/usr/local/sbin/celikom-mirror-sync
 R=/home/celikom-mirror/github-mirror.git
 S=/home/celikom-mirror/.ssh
 BACKUP_DIR=/var/backups/celikom-mirror-sync
-EXPECTED_SHA256=a6cdcb212ebf8a5fb25b2d982fc7a88bdbfe4d81621902a297d6b699b1d582c5
+EXPECTED_SHA256=356c513eb76079220e08c4b822616404a46405f43a276691333534e17aef790a
 FG="ssh -i $S/forgejo-write -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$S/forgejo_known_hosts -o BatchMode=yes"
 
 [[ -f "$TARGET" && ! -L "$TARGET" && "$(stat -c '%u:%a' "$TARGET")" == 0:755 ]]
@@ -118,14 +118,17 @@ print("MIRROR_PREFLIGHT_SAFE=true")
 PY
 
 if [[ -s "$PUSH_REFS" ]]; then
+  plan_bytes=$(wc -c < "$PUSH_REFS")
+  [[ "$plan_bytes" -le 1048576 ]] || { echo MIRROR_PUSH_PLAN_TOO_LARGE; exit 1; }
+  echo "MIRROR_PUSH_PLAN_BYTES=$plan_bytes"
   echo MIRROR_DRY_RUN_BEGIN
-  GIT_SSH_COMMAND="$FG" timeout --kill-after=15s 240 xargs -r -d '\n' git --git-dir="$R" push --dry-run --atomic forgejo < "$PUSH_REFS"
+  GIT_SSH_COMMAND="$FG" timeout --kill-after=15s 240 xargs -s 1048576 -r -d '\n' git --git-dir="$R" push --dry-run --atomic forgejo < "$PUSH_REFS"
   echo MIRROR_DRY_RUN_OK
   if (( DRY_RUN )); then
     echo MIRROR_DRY_RUN_ONLY_OK=true
     exit 0
   fi
-  GIT_SSH_COMMAND="$FG" timeout --kill-after=15s 240 xargs -r -d '\n' git --git-dir="$R" push --atomic forgejo < "$PUSH_REFS"
+  GIT_SSH_COMMAND="$FG" timeout --kill-after=15s 240 xargs -s 1048576 -r -d '\n' git --git-dir="$R" push --atomic forgejo < "$PUSH_REFS"
   echo MIRROR_PUSH_OK
 else
   echo MIRROR_NO_PUSH_NEEDED
