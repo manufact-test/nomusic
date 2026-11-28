@@ -162,17 +162,30 @@ if [[ -d "$MIRROR" && ! -L "$MIRROR" ]]; then
   }
   MIRROR_AUDIT_TMP=$(mktemp -d /tmp/celikom-mirror-audit.XXXXXXXX)
   trap 'rm -rf -- "$MIRROR_AUDIT_TMP"' EXIT
-  chown celikom-mirror:celikom-mirror "$MIRROR_AUDIT_TMP"
-  local_head_count=$(runuser -u celikom-mirror -- git --git-dir="$MIRROR" for-each-ref --format='%(refname)' refs/heads | wc -l)
-  echo "WIN_MIRROR_LOCAL_HEAD_COUNT=$local_head_count"
-  while IFS= read -r fetch_refspec; do
-    [[ -n "$fetch_refspec" ]] && echo "WIN_MIRROR_ORIGIN_FETCH_REFSPEC=$fetch_refspec"
-  done < <(runuser -u celikom-mirror -- git --git-dir="$MIRROR" config --get-all remote.origin.fetch 2>/dev/null || true)
+  FORGEJO_CANDIDATES="$MIRROR_AUDIT_TMP/forgejo-repo-candidates.txt"
+  find /var/lib /home /srv -maxdepth 8 -type d -path '*/celadmin/nomusic.git' -print 2>/dev/null | LC_ALL=C sort -u > "$FORGEJO_CANDIDATES"
+  candidate_count=$(awk 'END { print NR+0 }' "$FORGEJO_CANDIDATES")
+  echo "WIN_MIRROR_FORGEJO_REPO_CANDIDATE_COUNT=$candidate_count"
+  if [[ "$candidate_count" -ne 1 ]]; then
+    sed -n '1,10p' "$FORGEJO_CANDIDATES" | sed 's#^#WIN_MIRROR_FORGEJO_REPO_CANDIDATE=#'
+    echo WIN_MIRROR_FORGEJO_REPO_PATH_AMBIGUOUS
+    exit 1
+  fi
+  FORGEJO_GIT_DIR=$(head -n 1 "$FORGEJO_CANDIDATES")
+  [[ -d "$FORGEJO_GIT_DIR" ]] || {
+    echo WIN_MIRROR_FORGEJO_REPO_PATH_MISSING
+    exit 1
+  }
+  is_bare=$(git --git-dir="$FORGEJO_GIT_DIR" rev-parse --is-bare-repository 2>/dev/null || true)
+  [[ "$is_bare" == true ]] || {
+    echo WIN_MIRROR_FORGEJO_REPO_NOT_BARE
+    exit 1
+  }
+  echo "WIN_MIRROR_FORGEJO_REPO_PATH=$FORGEJO_GIT_DIR"
   GITHUB_REFS="$MIRROR_AUDIT_TMP/github.refs"
   FORGEJO_REFS="$MIRROR_AUDIT_TMP/forgejo.refs"
   GITHUB_ERROR="$MIRROR_AUDIT_TMP/github.error"
-  FORGEJO_ERROR="$MIRROR_AUDIT_TMP/forgejo.error"
-  echo WIN_MIRROR_REMOTE_INVENTORY_BEGIN
+  git --git-dir="$FORGEJO_GIT_DIR" for-each-ref --format='%(objectname) %(refname)' refs/heads refs/tags > "$FORGEJO_REFS"
   if timeout --kill-after=15s 240s runuser -u celikom-mirror -- env GIT_SSH_COMMAND="$MIRROR_GITHUB_SSH" git --git-dir="$MIRROR" ls-remote --heads --tags "$SOURCE_FETCH_URL" > "$GITHUB_REFS" 2> "$GITHUB_ERROR"; then
     :
   else
@@ -180,17 +193,15 @@ if [[ -d "$MIRROR" && ! -L "$MIRROR" ]]; then
     echo "WIN_MIRROR_REMOTE_ENUMERATION_FAILED remote=$SOURCE_REMOTE status=$ls_status"
     exit 1
   fi
-  if timeout --kill-after=15s 240s runuser -u celikom-mirror -- env GIT_SSH_COMMAND="$MIRROR_FORGEJO_SSH" git --git-dir="$MIRROR" ls-remote --heads --tags "$TARGET_PUSH_URL" > "$FORGEJO_REFS" 2> "$FORGEJO_ERROR"; then
-    :
-  else
-    ls_status=$?
-    echo "WIN_MIRROR_REMOTE_ENUMERATION_FAILED remote=$TARGET_REMOTE status=$ls_status"
-    exit 1
-  fi
-  python3 - "$GITHUB_REFS" "$FORGEJO_REFS" "$MIRROR_AUDIT_TMP/objects.git" "$SOURCE_FETCH_URL" "$TARGET_PUSH_URL" "$MIRROR_GITHUB_SSH" "$MIRROR_FORGEJO_SSH" <<'PY'
-import pathlib, subprocess, sys
+  FORGEJO_OBJECTS=$(realpath -e "$FORGEJO_GIT_DIR/objects")
+  MIRROR_OBJECTS=$(realpath -e "$MIRROR/objects")
+  TEMP_OBJECT_REPO="$MIRROR_AUDIT_TMP/objects.git"
+  git init --bare "$TEMP_OBJECT_REPO" >/dev/null
+  printf '%s\n%s\n' "$FORGEJO_OBJECTS" "$MIRROR_OBJECTS" > "$TEMP_OBJECT_REPO/objects/info/alternates"
+  python3 - "$GITHUB_REFS" "$FORGEJO_REFS" "$TEMP_OBJECT_REPO" "$SOURCE_FETCH_URL" "$MIRROR_GITHUB_SSH" <<'PY'
+import os, pathlib, subprocess, sys
 
-github_file, forgejo_file, object_repo, github_url, forgejo_url, github_ssh, forgejo_ssh = sys.argv[1:]
+github_file, forgejo_file, object_repo, github_url, github_ssh = sys.argv[1:]
 
 def parse_refs(path):
     heads, tags = {}, {}
@@ -207,12 +218,12 @@ def parse_refs(path):
             tags[ref] = sha
     return heads, tags
 
-def run_as_mirror(args, ssh=None, timeout=240):
-    command = ["runuser", "-u", "celikom-mirror", "--", "env", "GIT_TERMINAL_PROMPT=0"]
+def run_git(args, timeout=240, ssh=None):
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
     if ssh:
-        command.append("GIT_SSH_COMMAND=" + ssh)
-    command.extend(args)
-    return subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+        env["GIT_SSH_COMMAND"] = ssh
+    return subprocess.run(args, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
 
 github_heads, github_tags = parse_refs(github_file)
 forgejo_heads, forgejo_tags = parse_refs(forgejo_file)
@@ -233,31 +244,16 @@ branch_mismatches = [
     if ref in github_heads and ref in forgejo_heads
 ]
 if branch_mismatches:
-    init = run_as_mirror(["git", "init", "--bare", object_repo])
-    if init.returncode != 0:
-        print("WIN_MIRROR_TEMP_OBJECT_REPO_INIT_FAILED")
-        sys.exit(1)
     github_specs = [
         "+" + ref + ":refs/inspect/github/" + ref[len("refs/heads/"):]
         for ref in branch_mismatches
     ]
-    forgejo_specs = [
-        "+" + ref + ":refs/inspect/forgejo/" + ref[len("refs/heads/"):]
-        for ref in branch_mismatches
-    ]
-    fetched = run_as_mirror(
+    fetched = run_git(
         ["git", "--git-dir=" + object_repo, "fetch", "--no-tags", "--no-write-fetch-head", github_url, *github_specs],
-        github_ssh,
+        ssh=github_ssh,
     )
     if fetched.returncode != 0:
         print("WIN_MIRROR_ANCESTRY_FETCH_FAILED side=github status=" + str(fetched.returncode))
-        sys.exit(1)
-    fetched = run_as_mirror(
-        ["git", "--git-dir=" + object_repo, "fetch", "--no-tags", "--no-write-fetch-head", forgejo_url, *forgejo_specs],
-        forgejo_ssh,
-    )
-    if fetched.returncode != 0:
-        print("WIN_MIRROR_ANCESTRY_FETCH_FAILED side=forgejo status=" + str(fetched.returncode))
         sys.exit(1)
 
 difference_count = 0
@@ -271,9 +267,16 @@ for ref in head_mismatches:
     else:
         branch = ref[len("refs/heads/"):]
         github_ref = "refs/inspect/github/" + branch
-        forgejo_ref = "refs/inspect/forgejo/" + branch
-        gh_ancestor = run_as_mirror(["git", "--git-dir=" + object_repo, "merge-base", "--is-ancestor", github_ref, forgejo_ref], timeout=30)
-        fj_ancestor = run_as_mirror(["git", "--git-dir=" + object_repo, "merge-base", "--is-ancestor", forgejo_ref, github_ref], timeout=30)
+        fetched_sha = run_git(["git", "--git-dir=" + object_repo, "rev-parse", github_ref], timeout=30)
+        if fetched_sha.returncode != 0 or fetched_sha.stdout.strip() != github_sha:
+            print("WIN_MIRROR_GITHUB_REF_MOVED_DURING_AUDIT ref=" + ref)
+            sys.exit(1)
+        exists = run_git(["git", "--git-dir=" + object_repo, "cat-file", "-e", forgejo_sha + "^{commit}"], timeout=30)
+        if exists.returncode != 0:
+            print("WIN_MIRROR_FORGEJO_OBJECT_MISSING ref=" + ref)
+            sys.exit(1)
+        gh_ancestor = run_git(["git", "--git-dir=" + object_repo, "merge-base", "--is-ancestor", github_ref, forgejo_sha], timeout=30)
+        fj_ancestor = run_git(["git", "--git-dir=" + object_repo, "merge-base", "--is-ancestor", forgejo_sha, github_ref], timeout=30)
         if gh_ancestor.returncode == 0:
             relation = "FORGEJO_AHEAD_FAST_FORWARD"
         elif fj_ancestor.returncode == 0:
