@@ -1,70 +1,70 @@
-# ACTIVE CELIKOM WINDOWS — 0.24.65/12 not published; Floki runner maintenance still blocked (29 November 2026)
+# ACTIVE CELIKOM WINDOWS — Runner Guard restored; 0.24.65/12 awaits protected production dispatch (29 November 2026)
 
 ## Read first
-- This is the only current handoff. Read only this active section first.
-- Historical W-series notes below the boundary are retained for targeted reference; do not reread them wholesale.
-- Repository: `manufact-test/nomusic`; working branch: `main`.
-- Windows code merge commit: `9393fa3de1d349524f6fec39f1cd412e39c7b028`; this handoff was refreshed in documentation-only PR [#105](https://github.com/manufact-test/nomusic/pull/105).
-- Product scope: CELIKOM Windows only. No Android A1 or browser-extension runtime changes.
+- This is the only current handoff. Follow this active section; the older material below is historical reference only.
+- Repository: \`manufact-test/nomusic\`.
+- Branch: \`main\`.
+- Main at the start of this handoff update: \`ed1d285c35e5184dca5f430d53ec33591748acb2\`. PR #110 changes only this document.
 
-## Keep the three layers separate
-1. **Source:** app, Update Supervisor and installer are on main at **0.24.65**, release sequence **12**.
-2. **Release:** a new package must be built and P-256 signed, then promoted through the protected Floki publication route.
-3. **Installed owner client:** the owner's Windows computer is still on **0.24.64** and consumes the public stable OTA feed; it does not pull from GitHub main directly.
+## Release state
+- Windows app, Update Supervisor and installer source on main are **0.24.65 / sequence 12**.
+- Public customer stable remains **0.24.64 / sequence 11**.
+- Approved 0.24.64 SHA-256: \`5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff\`; package size \`85160055\`.
+- Fresh Floki audit [W220](https://github.com/manufact-test/nomusic/actions/runs/46199714706), successful rerun, confirmed:
+  - Floki stable pointer and owner receipt still approve 0.24.64/11.
+  - Public \`latest.json\`, immutable 0.24.64 manifest/installer and owner stable download respond over HTTPS with HTTP 200.
+  - Immutable 0.24.65 directory is missing.
+  - No 0.24.65/12 transfer ZIP was present in the signed spool.
+  - Root-owned customer stable consumer timer remains active and its service result is successful.
+- Previous signed production workflow [run 46181484017](https://github.com/manufact-test/nomusic/actions/runs/46181484017), run #30:
+  - \`prepare\`: SUCCESS; P-256 package build/signature verification succeeded.
+  - Floki \`stage\`: FAILURE; \`publish_floki\` did not complete.
+  - Public HTTPS verification: SKIPPED.
+  - Artifacts 15278191213 and 15277434723 were still unexpired at the W220 audit (expiry 2026-11-29 19:32 UTC), but were built from commit \`816102050af42771295fa56f197f3011b64a9ee0\`. The stage workflow has since changed. **Use a fresh signed build from current main rather than reusing those artifacts.**
+- Do not claim 0.24.65 is public or installed. The owner's Windows client remains on 0.24.64. The first real in-app OTA has not passed.
 
-Merging source to main does not update the installed app.
+## Floki Runner Guard — installed and verified
+- PRs #104, #106, #107, #108 and #109 are merged. Generic CI and Windows integration CI passed for the changes.
+- The protected maintenance route was inspected, not bypassed:
+  - SSH \`authorized_keys\` invokes \`/usr/local/sbin/celikom-deploy-gateway\`.
+  - Its \`maintenance\` action invokes \`sudo -n /usr/local/sbin/celikom-floki-maintenance run\`.
+  - The server validator requires an incoming payload beginning with the exact bytes \`#!/bin/bash\n\`, size 1–131072 bytes, and no NUL bytes. The workflow had emitted \`#!/usr/bin/env bash\`; PR #108 corrected the envelope and added a CI contract test.
+  - The installer then exposed a second mismatch: Guard CLI defaults to read-only dry-run and supports \`--apply\`, but not \`--dry-run\`. PR #109 removed the unsupported flag and added CLI tests.
+- Protected installation [run 46199485662](https://github.com/manufact-test/nomusic/actions/runs/46199485662): SUCCESS.
+  - The partial permanent Guard file was reused only after checking regular-file type, root:root ownership, mode 600, single link and matching SHA-256 against the fresh source.
+  - Dry-run returned \`action=skip reason=new_job_not_windows\`; no Runner restart occurred.
+  - Guard service/timer were installed; the temporary intake directory was removed.
+- Post-install read-only audit [W219](https://github.com/manufact-test/nomusic/actions/runs/46199564065): service result SUCCESS; timer \`active/waiting/enabled\`; both Runner services active with \`NRestarts=0\`.
+- Actual scheduled timer tick verified by [W220](https://github.com/manufact-test/nomusic/actions/runs/46199714706), successful rerun:
+  - Guard service last trigger advanced to 2026-11-28 23:05:23 UTC.
+  - Guard service \`Result=success\`, \`ExecMainStatus=0\`.
+  - Timer remained \`active/waiting/enabled\`; next run was scheduled for 23:07:23 UTC.
+  - Both Runner services remained active, \`NRestarts=0\`; no Worker process was present.
+- **Runner Guard is restored and its recurring timer has executed successfully.** It did not require a Runner restart.
 
-## Public stable and 0.24.65 candidate
-- Public approved stable remains **0.24.64 / sequence 11**.
-- Approved SHA-256: `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`.
-- Read-only audit [46194722053](https://github.com/manufact-test/nomusic/actions/runs/46194722053) confirmed:
-  - Floki stable pointer and manifest still resolve to `versions/0.24.64`, sequence 11.
-  - Owner-verified receipt still approves 0.24.64/11 with the hash above.
-  - Immutable 0.24.65 directory is **missing**.
-  - Public stable and owner routes responded successfully (HTTP 200).
-  - No 0.24.65/12 transfer ZIP was present in the signed spool at audit time.
-  - Root-owned stable consumer service/timer were active; the latest recorded consumer run was successful.
-- Production workflow [#30 / run 46181484017](https://github.com/manufact-test/nomusic/actions/runs/46181484017):
-  - `prepare`: SUCCESS; package build, P-256 signing and verification completed.
-  - Floki `stage`: FAILURE.
-  - `publish` and public HTTPS verification: SKIPPED.
-  - The owner approved the protected production environment, but publication did not complete.
-- GitHub assigned the failed stage to runner `celikom-floki-ci01`; its dispatcher logged receipt of the job request at `2026-11-28 19:38:41Z`. The captured runner/Docker logs contain no matching Worker start or step output. Later jobs were processed by the same runner after 21:31Z, so it was not simply absent or permanently dead. **The exact reason this one job stalled remains unknown.**
-- Candidate artifacts from run 46181484017 were IDs `15278191213` and `15277434723`, with recorded expiry `2026-11-29T19:32Z`. Recheck expiry before any use; do not reuse expired artifacts. A fresh signed build from current main is required if they have expired.
-- Do not claim 0.24.65 is public or installed. The first real in-app OTA from installed 0.24.64 has not passed.
+## Next action — protected 0.24.65 / sequence 12 publication
+The signed release workflow is \`.github/workflows/windows-stable-signed-release.yml\`:
+- Push-triggered owner builds do not publish; \`publish_to_production\` defaults to false.
+- Production promotion requires a manual \`workflow_dispatch\` and approval of the protected \`windows-stable-production\` environment.
+- Open [CELIKOM Windows P-256 signed stable release](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml), select branch \`main\`, then use:
+  - version: \`0.24.65\`
+  - sequence: \`12\`
+  - expires_at: leave blank (automatic seven-day UTC expiry)
+  - publish_target: \`floki\`
+  - publish_to_production: \`true\`
+- Approve the \`windows-stable-production\` environment when GitHub requests it. The previous run's approval does not approve a new run.
+- Then monitor \`prepare\`, Floki \`publish_floki\` stage, and \`verify_customer_stable\`. Do not stage manually or bypass the environment.
+- After success, independently verify public \`latest.json\`, detached P-256 signature, immutable 0.24.65 manifest/signature, installer SHA-256 and owner stable download over HTTPS.
+- Only after those checks ask the owner to test the first real OTA from installed 0.24.64: discovery, background download while Yandex continues playing, signature/hash verification, pending-package persistence after close/reboot, and installation on the next ordinary CELIKOM launch.
 
-## Floki runner guard — source merged, installation NOT confirmed
-- The first protected install attempt failed in run [46193168311](https://github.com/manufact-test/nomusic/actions/runs/46193168311) at explicit file `chmod`:
-  `chmod: cannot access '/root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py': Permission denied`.
-- Read-only audit [46194722053](https://github.com/manufact-test/nomusic/actions/runs/46194722053) showed both Runner services active, both containers configured read-only, Runner version 2.338.2, and no Worker process at the audit snapshot. It also showed the intake directory and permanent guard script/service/timer were absent **before the later install attempt**.
-- PR [#104](https://github.com/manufact-test/nomusic/pull/104) is merged to main as `9393fa3de1d349524f6fec39f1cd412e39c7b028`. It changes only the Floki runner guard/maintenance path:
-  - Creates private files with `umask 077`, without explicit `chmod`/`chown` or `install -m` on files.
-  - Writes handled state with a private temporary file and atomic replace, without `os.chmod`.
-  - Does not restart the currently active runner for an already superseded dispatch; the guard is designed to act only on a future proven stale Windows dispatch with no Worker.
-  - Installs a fail-closed two-minute systemd timer.
-- Exact PR-head checks passed: [Generic CI 46195140468](https://github.com/manufact-test/nomusic/actions/runs/46195140468) and [Windows integration CI 46195140525](https://github.com/manufact-test/nomusic/actions/runs/46195140525).
-- Post-merge Generic CI [46195425055](https://github.com/manufact-test/nomusic/actions/runs/46195425055) and Windows integration CI [46195425091](https://github.com/manufact-test/nomusic/actions/runs/46195425091) both passed.
-- Documentation-only handoff PR [#105](https://github.com/manufact-test/nomusic/pull/105) was merged; its Generic CI [46195769177](https://github.com/manufact-test/nomusic/actions/runs/46195769177) and Windows integration CI [46195769166](https://github.com/manufact-test/nomusic/actions/runs/46195769166) both passed.
-- Automatic protected maintenance run [46195425051](https://github.com/manufact-test/nomusic/actions/runs/46195425051) **FAILED** at `Owner-enabled administrative operation`. The remote maintenance command returned:
-  `Traceback (most recent call last): File "<string>", line 1, in <module> AssertionError`.
-  No guard-install success marker was returned. **Do not claim the guard is installed or the runner problem is fixed.**
-- The new AssertionError appears to come from the remote `maintenance` command/validator, but its source is not proven. The maintenance endpoint's server-side wrapper is not present in this repository. Do not bypass it or keep guessing at commands. The change from `install -d -m 700` to `mkdir` may be relevant to an allowlist assertion, but this is only a hypothesis.
-- Because the latest read-only audit preceded run 46195425051, the post-failure filesystem state is not confirmed. Perform a fresh read-only audit before another maintenance attempt to check the intake path, installed guard script, systemd service/timer, and Runner service state.
+## Hard constraints
+- Android A1 and Browser Extension are out of scope.
+- Do not change audio or VPN code without a reproduced issue.
+- Do not publish or stage an unapproved package.
+- Do not announce release completion before HTTPS signature/hash verification.
+- Do not announce OTA completion before the owner's real in-app update succeeds.
 
-## Next chat — exact order of work
-1. Recheck main SHA, PR #104, post-merge Windows integration run 46195425091, and the final status of all related workflows.
-2. Run a fresh **read-only** Floki inventory after failed maintenance run 46195425051. Confirm whether any intake or permanent guard files/units were created; inspect Runner services, processes and timer state. Do not change anything during this audit.
-3. Diagnose the remote maintenance `AssertionError`. Obtain the actual forced-command/maintenance wrapper source or server-side log that identifies the assertion. Do not bypass the protected `maintenance` command and do not infer that the assertion is caused by a particular shell command.
-4. Only after the validator contract is understood, make the smallest change to the protected transfer route. Preserve `umask 077`; do not reintroduce explicit `chmod`/`chown` on the files that failed. Keep the existing guard's Windows-only, fail-closed decisions and regression tests.
-5. Run Generic CI and Windows integration CI on the exact PR head; merge only after both pass. Then run the protected maintenance route once and verify its success markers.
-6. Verify read-only that the guard script and systemd service/timer exist, the timer is enabled/active, and both Runner services remain active. Confirm the old 19:38 event is skipped because newer jobs were seen; do not restart a healthy runner just to test the guard.
-7. Re-audit spool, root stable pointer, immutable release directory, owner receipt and public feed. Only then run a fresh protected **0.24.65 / sequence 12** signed release if needed. Owner approval remains required. Never stage an unapproved package.
-8. Verify public `latest.json`, detached P-256 signature, immutable manifest/signature and complete installer SHA-256 over HTTPS. Only then ask the owner to test the first real in-app OTA from 0.24.64: discovery, background download while Yandex keeps playing, signature/hash verification, pending-package persistence after close/reboot, and installation on the next ordinary CELIKOM launch.
-
-## Release process expected
-- Routine source changes: branch -> tests -> PR -> merge to main.
-- Customer release: version/sequence bump -> signed build -> one protected production approval -> automatic Floki/customer-feed promotion -> HTTPS verification.
-- Do not call release complete until public HTTPS checks pass. Do not call OTA complete until the installed client has completed the first real update.
+---
 
 ## Existing Windows fixes — do not redo without a reproduced regression
 - W169 guarded Electron main-process async native relay and passive CDP callbacks.
