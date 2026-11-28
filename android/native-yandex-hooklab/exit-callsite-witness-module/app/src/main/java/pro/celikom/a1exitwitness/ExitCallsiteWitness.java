@@ -83,9 +83,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     // BETA31 preserves a committed alternate cursor across source supersession.
     // BETA34 binds an early nested-factory DataSource after the exact outer factory returns.
     // BETA32's request-only MP3 override is rolled back; publisher codec requests stay unchanged.
-    // BETA38 NAV58 binds the committed first-open DataSource to the exact original
-    // Player Source read from the active MediaPeriod, surviving descriptor rebuilds.
-    // A different or ambiguous Player Source cannot borrow the committed DataSource.
+    // BETA39 NAV59 keeps the committed first-open DataSource after wrapper
+    // rebuild/collection, rebinding only on exact Player Source plus Track/Album.
+    // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
     private static final String BETA_BUILD = "A1_TRACKID_BETA39_NAV59_COMMITTED_LINEAGE_WRAPPER_REBOUND_20261128";
