@@ -9,3 +9,4 @@ W198 mirror follow-up: report mirror sync timer/service, mirror main commit and 
 W199: read-only inspect mirror-sync unit ExecStart, sync script and GitHub/Forgejo ref parity; no server or repository writes.
 W200: read-only print redacted installed mirror sync script to design safe per-ref fast-forward repair; no writes.
 W201: read-only compare GitHub and Forgejo branch heads using the mirror service's dedicated SSH identities; classify every differing ref; no writes.
+W202: read-only enumerate complete GitHub and Forgejo branch heads with service SSH identities; fail closed on timeout or partial listing; no writes.
