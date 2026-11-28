@@ -615,4 +615,84 @@ ps -eo pid,ppid,lstart,etime,user,comm | awk '$6 ~ /^Runner.Worker$/ {print "WIN
 echo WIN_RUNNER_WORKER_PROCESS_LIST_END
 echo WINDOWS_RUNNER_NAMESPACE_AND_DISPATCH_END
 
+
+echo WINDOWS_RUNNER_DISPATCH_CORRELATION_BEGIN
+JOB_REQUEST_ID=5b4ee677-b6ad-54a3-a1db-609c8644633e
+
+echo WIN_RUNNER_DOCKER_CONTAINERS_BEGIN
+if command -v docker >/dev/null 2>&1; then
+  while IFS='|' read -r cid cname cimage cstatus; do
+    [[ -n "$cid" ]] || continue
+    echo "WIN_RUNNER_DOCKER_CONTAINER id=$cid name=$cname image=$cimage status=$cstatus"
+    docker inspect --format 'WIN_RUNNER_DOCKER_DETAIL name={{.Name}} image={{.Config.Image}} state={{.State.Status}} pid={{.State.Pid}} restart={{.HostConfig.RestartPolicy.Name}} mounts={{range .Mounts}}{{.Source}}=>{{.Destination}};{{end}}' "$cid" 2>/dev/null || true
+    docker inspect --format '{{range .Mounts}}{{if eq .Destination "/home/runner"}}{{.Source}}{{"\n"}}{{end}}{{end}}' "$cid" 2>/dev/null |
+      while IFS= read -r root; do
+        [[ -n "$root" && -d "$root" && ! -L "$root" ]] || continue
+        stat -Lc "WIN_RUNNER_DOCKER_HOME_SOURCE $root devino=%d:%i uidgid=%u:%g mode=%a" "$root" 2>/dev/null || true
+      done
+  done < <(docker ps --no-trunc --format '{{.ID}}|{{.Names}}|{{.Image}}|{{.Status}}' 2>/dev/null | grep -Ei 'runner|celikom' || true)
+else
+  echo WIN_RUNNER_DOCKER_COMMAND_MISSING
+fi
+echo WIN_RUNNER_DOCKER_CONTAINERS_END
+
+echo WIN_RUNNER_SERVICE_EXEC_BEGIN
+for unit in celikom-ci-runner.service celikom-ci-runner2.service; do
+  systemctl show "$unit" -p MainPID -p FragmentPath -p ExecStart --no-pager 2>/dev/null |
+    sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig' |
+    sed "s/^/WIN_RUNNER_SERVICE_EXEC $unit /" || true
+done
+echo WIN_RUNNER_SERVICE_EXEC_END
+
+echo WIN_RUNNER_PROCESS_HOME_MAPPING_BEGIN
+mapfile -t HOST_RUNNER_ROOTS < <(
+  for unit in celikom-ci-runner.service celikom-ci-runner2.service; do
+    systemctl show "$unit" -p ExecStart --value --no-pager 2>/dev/null
+  done |
+  grep -oE '/srv/[^[:space:]"]+' |
+  while IFS= read -r path; do
+    [[ -d "$path" && ! -L "$path" ]] && printf '%s\n' "$path"
+  done |
+  sort -u
+)
+for pid in $(pgrep -f '[R]unner.Listener' || true); do
+  [[ -d "/proc/$pid" ]] || continue
+  proc_home="/proc/$pid/root/home/runner"
+  proc_id=$(stat -Lc '%d:%i' "$proc_home" 2>/dev/null || true)
+  cgroup_id=$(grep -oE '[0-9a-f]{64}' "/proc/$pid/cgroup" 2>/dev/null | head -n 1 || true)
+  echo "WIN_RUNNER_LISTENER_HOME pid=$pid home_devino=$proc_id cgroup_container_id=$cgroup_id"
+  for root in "\${HOST_RUNNER_ROOTS[@]}"; do
+    root_id=$(stat -Lc '%d:%i' "$root" 2>/dev/null || true)
+    if [[ -n "$root_id" && "$root_id" == "$proc_id" ]]; then
+      echo "WIN_RUNNER_LISTENER_HOME_MATCH pid=$pid host_root=$root result=SAME devino=$root_id"
+    fi
+  done
+  proc_spool="/proc/$pid/root/home/runner/celikom-windows-signed-spool"
+  proc_spool_id=$(stat -Lc '%d:%i' "$proc_spool" 2>/dev/null || true)
+  echo "WIN_RUNNER_LISTENER_SPOOL pid=$pid devino=$proc_spool_id"
+done
+echo WIN_RUNNER_PROCESS_HOME_MAPPING_END
+
+echo WIN_RUNNER_PROCESS_TREE_BEGIN
+ps -eo pid,ppid,etimes,user,comm |
+  awk '$5=="Runner.Listener" || $5=="Runner.Worker" {print "WIN_RUNNER_PROCESS " $0}' || true
+echo WIN_RUNNER_PROCESS_TREE_END
+
+echo WIN_RUNNER_JOB_REQUEST_REFERENCE_BEGIN
+for diag in /srv/celikom/ci-runner/runner/_diag /srv/celikom/ci-runner/runner2/_diag /srv/celikom/ci-runner2/runner/_diag; do
+  [[ -d "$diag" && ! -L "$diag" ]] || continue
+  echo "WIN_RUNNER_JOB_REQUEST_DIAG_DIR $diag"
+  grep -nH -F "$JOB_REQUEST_ID" "$diag"/Runner_*.log "$diag"/Worker_*.log 2>/dev/null |
+    sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+    head -n 60 || true
+  find "$diag" -maxdepth 1 -type f -name 'Worker_*.log' -newermt '2026-11-28 19:38:00 UTC' \
+    -printf 'WIN_RUNNER_WORKER_LOG_AFTER_STAGE %f %s bytes %TY-%Tm-%TdT%TH:%TM:%TS\n' | sort
+  grep -hE 'JobState: Busy|Cancel running worker|Send job cancellation message|TaskAgentJobNotFoundException|Successfully renew job|Running job:|Job .* completed' "$diag"/Runner_*.log 2>/dev/null |
+    tail -n 80 |
+    sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+    sed 's/^/WIN_RUNNER_DISPATCH_HISTORY /'
+done
+echo WIN_RUNNER_JOB_REQUEST_REFERENCE_END
+echo WINDOWS_RUNNER_DISPATCH_CORRELATION_END
+
 echo WINDOWS_OWNER_DELIVERY_INVENTORY_END
