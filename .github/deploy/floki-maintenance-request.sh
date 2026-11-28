@@ -185,11 +185,12 @@ print("MIRROR_POST_PUSH_GITHUB_REF_COUNT=" + str(len(local)))
 print("MIRROR_POST_PUSH_FORGEJO_REF_COUNT=" + str(len(remote)))
 print("CELIKOM_MIRROR_SYNC_OK")
 PY
-
 SYNC_SCRIPT
 chmod 755 "$tmp" "$tmp/new-script"
 bash -n "$tmp/new-script"
-printf '%s  %s\n' "$EXPECTED_SHA256" "$tmp/new-script" | sha256sum --check --status || {
+actual_sha=$(sha256sum "$tmp/new-script" | cut -d' ' -f1)
+echo "FLOKI_MIRROR_SCRIPT_SHA256=$actual_sha"
+[[ "$actual_sha" == "$EXPECTED_SHA256" ]] || {
   echo FLOKI_MIRROR_SCRIPT_SHA256_MISMATCH
   exit 1
 }
