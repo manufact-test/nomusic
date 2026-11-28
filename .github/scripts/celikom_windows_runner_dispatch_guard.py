@@ -530,12 +530,14 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--apply", action="store_true", help="perform the narrowly gated runner restart")
     parser.add_argument("--max-event-age", type=int, default=900)
+    parser.add_argument("--runner", action="append", choices=[spec.name for spec in RUNNERS])
     args = parser.parse_args()
     if args.max_event_age < 60:
         parser.error("--max-event-age must be at least 60 seconds")
 
     now_epoch = time.time()
-    for spec in RUNNERS:
+    selected_runners = [spec for spec in RUNNERS if not args.runner or spec.name in args.runner]
+    for spec in selected_runners:
         try:
             inspect_runner(spec, now_epoch, args.max_event_age, dry_run=not args.apply)
         except Exception as exc:
