@@ -84,11 +84,10 @@ jobs:
       - name: Validate Floki Windows customer feed read-only audit
         run: bash -n .github/scripts/floki-windows-owner-readonly-inventory.sh
 
-      - name: Verify Floki Windows stable runner stale-worker guard
+      - name: Verify Windows stable publisher runner isolation
         run: |
-          python3 -m py_compile .github/scripts/floki_windows_runner_stale_worker_guard.py
-          python3 .github/scripts/tests/floki-windows-runner-stale-worker-guard.test.py
-          bash -n .github/scripts/floki-windows-runner-stale-worker-guard-install.sh
+          bash -n .github/scripts/floki-windows-stage-runner-preflight.sh
+          python3 .github/scripts/tests/windows-stable-runner-routing.test.py
 
       - name: Validate Stage 6 restricted library workflow
         run: |
