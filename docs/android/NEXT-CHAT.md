@@ -1,49 +1,54 @@
 # CELIKOM Android A1 — NEXT CHAT
 
-Репозиторий: `manufact-test/nomusic`
+Репозиторий: `manufact-test/nomusic`  
 Ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-## Состояние телефона
-- Honor 50 / Android 13. Установлена BETA39 NAV59; подмена не сработала.
-- Последняя диагностика: `CELIKOM-A1-Diagnostics-1795890361770.txt`.
-- Оригинальный Яндекс не удалять; CELIKOM обновлять поверх существующей установки.
+## Последняя диагностика после BETA40
 
-## Что показала BETA39
-- Owner track-only grant и signed MPEG были получены; DataSource вооружался и читал байты.
-- `FIRST_OPEN_COMMITTED_LINK_SAVED=NONE`, `FIRST_OPEN_COMMITTED_LINK_MISSING=ONE`.
-- `LIVE_PERIOD_SOURCE_COMMITTED_PLAYER_SOURCE_MISSING=MANY`; чтение alternate source тем же current renderer period не подтверждено.
-- Причина в коде: `exactBetaCreatorWithoutAlbum` допускал Track, уже находившийся в Flow до рождения tCa wrapper (scope 13), но commit/rebound затем требовал `creatorOnlyAtBirth=true`. Для scope 13 этот флаг закономерно false. Из-за противоречия committed DataSource не связывался с Player Source.
-- `AUDIO_STAGE_B_STATUS` — консервативный статический маркер; не использовать его отдельно как доказательство причины.
+Файл: `CELIKOM-A1-Diagnostics-1795893158445.txt`.
 
-## BETA40 NAV60 — исправление
-- Код: commit `855dcc0bfb0eb7110fc3f9adf29977d9a0a79153` и предшествующие коммиты этой ветки.
-- Добавлен `committedBetaCreatorMatches`: track-only commit проверяет точный tCa creator, тот же Track и wrapper token, а не timing-флаг `creatorOnlyAtBirth`.
-- Wrapper rebound для нового scope-13 wrapper проверяет собственный точный Track-only creator. Старый committed creator-only путь после eviction истории сохранён.
-- Другой Player Source / Track остаётся fail-closed.
-- Добавлен регрессионный тест `committedTrackOnlyWhenFlowPrecedesWrapper`.
-- JVM regressions PASS: run https://github.com/manufact-test/nomusic/actions/runs/46177199864.
-- Native Android 13 publisher-first side-by-side 75s gate PASS: run https://github.com/manufact-test/nomusic/actions/runs/46177199880.
-- Gate verdict: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. Подтверждает запуск/сосуществование приложений и persistent signer, НЕ подмену музыки.
+- `AUDIO_EXO_FACTORY_NESTED_LINK=EXACT_BOUND`
+- `AUDIO_EXO_FIRST_OPEN_ARM=EXACT_BOUND`
+- `FIRST_OPEN_COMMITTED_LINK_SAVED=ONE`
+- `LIVE_PERIOD_SOURCE_CREATOR_MATCH=NONE`
+- `LIVE_PERIOD_SOURCE_COMMITTED_PLAYER_SOURCE_MISSING=FEW`
+- `LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS=NONE`
+- `LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_CURRENT_PERIOD=FEW`
+- `CELIKOM_REPLACEMENT=NOT_CONNECTED`
 
-## BETA40 NAV60 — owner APK готов
-- Build run: https://github.com/manufact-test/nomusic/actions/runs/46178419914 — SUCCESS.
-- Native gate: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; original publisher first, 16 splits, original stable 75s, clone stable 75s рядом с ним.
-- Owner-only draft release ID `461791144`: https://github.com/manufact-test/nomusic/releases/tag/untagged-42785e7df23281503402 (draft, target main, не публиковать).
-- APK: `CELIKOM-A1-RAMIL-AU-BETA40-HONOR50-20261128.apk`, 71,610,348 bytes.
-- SHA-256: `b4b518f861872d492842470eef4e8c5cb2d0ac795b61f9457f981189dd69f1a7` (совпадает с GitHub asset digest и CI export hash).
-- Persistent owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`; fresh install не разрешён.
-- APK готов, но на Honor 50 ещё НЕ установлен. Последняя установленная версия — BETA39 NAV59.
+Вывод: first-open DataSource был вооружён и committed, но текущий renderer period не смог разрешить его через точный Player Source. В диагностике остался устаревший маркер `BETA39 NAV59`; BETA41 получила новый корректный маркер.
+
+## BETA41 NAV61 — исправление
+
+Source commit: `314e2db5f70be5e38ca1c76ed3c3693afe600805`.
+
+- Точный Player Source сохраняется при создании original descriptor: из current MediaPeriod selection и original MediaItem/child descriptor.
+- Перед первым open() проверяется identity Player Source; несовпадение запрещает arm и committed-связь.
+- При пересоздании descriptor старая привязка очищается; новый descriptor получает только свой Player Source.
+- Committed DataSource сохраняется только при точном совпадении Player Source.
+- Добавлены счётчики: `DESCRIPTOR_PLAYER_SOURCE_BOUND/MISSING/CONFLICT`, `FIRST_OPEN_PLAYER_SOURCE_BINDING_MATCH/MISSING/MISMATCH`.
+- Добавлены регрессии на точное совпадение, чужой Player Source и пересоздание descriptor.
+- JVM Stage B / owner artifact contract / NAV17 reference tests — PASS.
+
+## BETA41 owner APK
+
+Workflow run: https://github.com/manufact-test/nomusic/actions/runs/46183280430 — SUCCESS.
+
+- Private draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-b175eff847b910c30ee7
+- APK: https://github.com/manufact-test/nomusic/releases/download/untagged-b175eff847b910c30ee7/CELIKOM-A1-RAMIL-AU-BETA41-HONOR50-20261128.apk
+- SHA-256: `b2552640982e699880aab4cb3a668cb2d7f9f06d19357e001e6fef7b547bbd4e`
+- Size: 71,610,348 bytes.
+- Persistent owner signer verified; signer SHA-256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+
+Native gate: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. Original publisher installed first; 16 splits verified; publisher and clone stable for 75 seconds side by side. `stage_a=NO_GO`, `acoustic_replacement_proven=false`, `audio_or_account_tested=false`, `owner_phone_touched=false`. CI confirms native launch/coexistence only, NOT audible music replacement. Release is private diagnostic draft, not stable/OTA.
 
 ## Следующий шаг владельца
-- Скачать BETA40 по ссылке из draft release и сверить SHA-256 через `SHA256SUMS.txt`.
-- Установить поверх BETA39; не удалять приложение и не очищать данные/кеш.
-- Проверить Ramil / 10AGE — «Ау», album `38902809`, track `144530503`, 00:43–00:54.
-- Сохранить свежую TXT-диагностику коротким нажатием CELIKOM.
 
-Критерии проверки исправления:
-- `FIRST_OPEN_COMMITTED_LINK_SAVED` должен увеличиться, `MISSING` — не расти.
-- Нужен `LIVE_PERIOD_SOURCE_COMMITTED_LINK_MATCH` или `WRAPPER_REBOUND_MATCH`.
-- Главное доказательство — `LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS`.
-- Если его нет, продолжать анализ фактической связи current Player Source → DataSource → renderer read. Не повторять MP3/AAC/codec override и старые holder-аудиты без новых данных.
+1. Установить BETA41 поверх существующей CELIKOM. Не удалять приложение, не очищать данные/кеш. Оригинальный Яндекс не удалять.
+2. В Яндекс Музыке проверить Ramil / 10AGE — «Ау», album `38902809`, track `144530503`, участок 00:43–00:54.
+3. Проверить, нет ли ошибки Яндекса и слышна ли подменённая музыка.
+4. Коротким нажатием CELIKOM сохранить свежую TXT-диагностику и прислать её.
 
-Stable/OTA не выпускать. Main и Windows не трогать.
+В новой диагностике в первую очередь смотреть новые Player Source counters, `LIVE_PERIOD_SOURCE_COMMITTED_LINK_MATCH`, `LIVE_PERIOD_SOURCE_COMMITTED_PLAYER_SOURCE_MISSING`, `LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_CURRENT_PERIOD` и `LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS`.
+
+Не повторять NAV55–NAV60, старые MP3/AAC и codec override эксперименты без новых данных. Не менять Windows, main и stable/OTA.
