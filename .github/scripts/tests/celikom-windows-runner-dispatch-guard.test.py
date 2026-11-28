@@ -224,7 +224,7 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
             'dry_output=$(python3 "$TARGET" --max-event-age 86400 --runner celikom-floki-ci01)',
             installer,
         )
-        self.assertIn('[[ "$(stat -c \\'%u:%g:%a\\' "$TARGET")" == "0:0:600" ]]', installer)
+        self.assertIn("""[[ "$(stat -c '%u:%g:%a:%h' "$TARGET")" == "0:0:600:1" ]]""", installer)
         self.assertIn('[[ "$target_sha" == "$source_sha" ]]', installer)
         self.assertIn("CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_VERIFIED", installer)
 
