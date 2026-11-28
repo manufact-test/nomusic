@@ -25,14 +25,22 @@
 - Native Android 13 publisher-first side-by-side 75s gate PASS: run https://github.com/manufact-test/nomusic/actions/runs/46177199880.
 - Gate verdict: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. Подтверждает запуск/сосуществование приложений и persistent signer, НЕ подмену музыки.
 
-## Следующий шаг
-- Запущена подготовка owner-only draft APK BETA40 NAV60 через commit с `[export-beta-audio]`.
-- После появления draft APK сверить SHA-256 по `SHA256SUMS.txt`.
-- Установить BETA40 поверх BETA39, не удалять приложение и не очищать данные/кеш.
+## BETA40 NAV60 — owner APK готов
+- Build run: https://github.com/manufact-test/nomusic/actions/runs/46178419914 — SUCCESS.
+- Native gate: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; original publisher first, 16 splits, original stable 75s, clone stable 75s рядом с ним.
+- Owner-only draft release ID `461791144`: https://github.com/manufact-test/nomusic/releases/tag/untagged-42785e7df23281503402 (draft, target main, не публиковать).
+- APK: `CELIKOM-A1-RAMIL-AU-BETA40-HONOR50-20261128.apk`, 71,610,348 bytes.
+- SHA-256: `b4b518f861872d492842470eef4e8c5cb2d0ac795b61f9457f981189dd69f1a7` (совпадает с GitHub asset digest и CI export hash).
+- Persistent owner signer: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`; `UPDATE_EXISTING`; fresh install не разрешён.
+- APK готов, но на Honor 50 ещё НЕ установлен. Последняя установленная версия — BETA39 NAV59.
+
+## Следующий шаг владельца
+- Скачать BETA40 по ссылке из draft release и сверить SHA-256 через `SHA256SUMS.txt`.
+- Установить поверх BETA39; не удалять приложение и не очищать данные/кеш.
 - Проверить Ramil / 10AGE — «Ау», album `38902809`, track `144530503`, 00:43–00:54.
 - Сохранить свежую TXT-диагностику коротким нажатием CELIKOM.
 
-Критерии:
+Критерии проверки исправления:
 - `FIRST_OPEN_COMMITTED_LINK_SAVED` должен увеличиться, `MISSING` — не расти.
 - Нужен `LIVE_PERIOD_SOURCE_COMMITTED_LINK_MATCH` или `WRAPPER_REBOUND_MATCH`.
 - Главное доказательство — `LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS`.
