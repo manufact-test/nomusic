@@ -379,7 +379,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         Object failedTrack=new Object(),failedWrapper=new Object();
         StageBAudioEvidence failedArm=fresh(ramil,failedTrack,failedWrapper,true,true);
         Object failedDescriptor=new Object(),failedFactory=new Object();
-        Object failedSource=new Object();
+        Object failedSource=new Object(),failedPlayerSource=new Object();
         failedArm.enterNativePlayerSourceSelection(failedWrapper);
         failedArm.onNativeExoDescriptorBuiltForCurrentWrapper(failedDescriptor);
         failedArm.exitNativePlayerSourceSelection();
@@ -387,7 +387,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         failedArm.onExoSourceInstanceCreated(failedSource,failedFactory);
         check(failedArm.exactFreshCreatorOrBetaAtFirstOpen(failedSource)!=null,
             "NAV53_FAILED_ARM_FIXTURE_HAS_EXACT_FIRST_OPEN");
-        failedArm.onExoFirstOpenDeferredArmResult(false,failedSource);
+        failedArm.onExoFirstOpenDeferredArmResult(false,failedSource,failedPlayerSource,failedWrapper);
         Object unarmedSibling=new Object();
         failedArm.onExoSourceInstanceCreated(unarmedSibling,failedFactory);
         check(failedArm.linkedSourceInstanceForCreatorOrBeta(failedWrapper)
