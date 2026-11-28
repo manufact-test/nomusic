@@ -182,6 +182,61 @@ public final class NativeRamilTrackOnlyLineageTest {
             throw new AssertionError("CREATOR_HISTORY_EVICTION_FIXTURE",failure);
         }
     }
+    private static void clearCommittedWrapperReference(StageBAudioEvidence evidence) {
+        try {
+            Field field=StageBAudioEvidence.class.getDeclaredField("committedDataSourceLinks");
+            field.setAccessible(true);
+            java.util.List<?> links=(java.util.List<?>)field.get(evidence);
+            check(links.size()==1,"ONE_COMMITTED_SOURCE_LINK");
+            Object saved=links.get(0);
+            Field wrapper=saved.getClass().getDeclaredField("wrapper");
+            wrapper.setAccessible(true);
+            wrapper.set(saved,new WeakReference<Object>(null));
+        } catch(ReflectiveOperationException failure) {
+            throw new AssertionError("COMMITTED_WRAPPER_WEAK_LOSS_FIXTURE",failure);
+        }
+    }
+    private static void addBetaWrapper(StageBAudioEvidence evidence,String id,
+            Object track,Object wrapper) {
+        evidence.enterNativeTcaCreatorOwner(new Object());
+        evidence.enterNativeTcaCreatorTrackScope(track,1);
+        evidence.onNativeTrackWrapperCreated(wrapper,id);
+        evidence.exitNativeTcaCreatorTrackScope();
+        evidence.exitNativeTcaCreatorOwner();
+    }
+    private static void committedFirstOpenSurvivesWrapperRecreation(String id) {
+        Object track=new Object(),wrapper=new Object(),siblingWrapper=new Object();
+        Object descriptor=new Object(),factory=new Object(),dataSource=new Object();
+        Object playerSource=new Object();
+        StageBAudioEvidence stage=fresh(id,track,wrapper,true,true);
+        stage.enterNativePlayerSourceSelection(wrapper);
+        stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        stage.exitNativePlayerSourceSelection();
+        stage.onExoFactoryCreated(descriptor,factory);
+        stage.onExoSourceInstanceCreated(dataSource,factory);
+        Object[] creator=stage.exactFreshCreatorOrBetaAtFirstOpen(dataSource);
+        check(creator!=null && creator[0]==wrapper && creator[1]==track
+                && creator[2]==wrapper,"NAV59_ORIGINAL_BETA_CREATOR_FOR_COMMIT");
+        stage.onExoFirstOpenDeferredArmResult(true,dataSource,playerSource,
+            wrapper,track,wrapper);
+        stage.onExoSourceInstanceOpenAttempt(dataSource);
+        stage.onExoSourceInstanceOpen(dataSource);
+        stage.onExoSourceInstanceRead(dataSource,7);
+        addBetaWrapper(stage,id,track,siblingWrapper);
+        clearCreatorProofHistory(stage);
+        check(stage.linkedSourceInstanceForCreatorOrBeta(siblingWrapper,playerSource)
+                ==dataSource,"NAV59_EXACT_PLAYER_SOURCE_AND_TRACK_SURVIVE_WRAPPER_REBUILD");
+        check(String.join("\n",stage.exportLines()).contains(
+            "origin=LIVE_PERIOD_SOURCE_COMMITTED_WRAPPER_REBOUND_MATCH;error=ONE"),
+            "NAV59_WRAPPER_REBOUND_MATCH_COUNTER");
+
+        Object differentTrack=new Object(),differentWrapper=new Object();
+        addBetaWrapper(stage,id,differentTrack,differentWrapper);
+        check(stage.linkedSourceInstanceForCreatorOrBeta(differentWrapper,playerSource)==null,
+            "NAV59_DIFFERENT_TRACK_CANNOT_BORROW_COMMITTED_DATASOURCE");
+        check(stage.linkedSourceInstanceForCreatorOrBeta(siblingWrapper,new Object())==null,
+            "NAV59_DIFFERENT_PLAYER_SOURCE_CANNOT_BORROW_COMMITTED_DATASOURCE");
+    }
 
     private static void committedFirstOpenSurvivesCreatorHistoryEviction(String id) {
         Object track=new Object(),wrapper=new Object(),descriptor=new Object();
@@ -195,7 +250,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         Object[] creator=committed.exactFreshCreatorOrBetaAtFirstOpen(dataSource);
         check(creator!=null && creator[0]==wrapper && creator[1]==track,
             "NAV56_EXACT_CREATOR_ACCEPTED_BEFORE_FIRST_OPEN");
-        committed.onExoFirstOpenDeferredArmResult(true,dataSource,playerSource,wrapper);
+        committed.onExoFirstOpenDeferredArmResult(true,dataSource,playerSource,wrapper,track,wrapper);
         committed.onExoSourceInstanceOpenAttempt(dataSource);
         committed.onExoSourceInstanceOpen(dataSource);
         committed.onExoSourceInstanceRead(dataSource,7);
@@ -207,10 +262,11 @@ public final class NativeRamilTrackOnlyLineageTest {
             "NAV56_TRANSIENT_CREATOR_REGISTRIES_EVICTED");
         check(committed.linkedSourceInstanceForCreatorOrBeta(wrapper)==null,
             "WRAPPER_ONLY_LOOKUP_CANNOT_BORROW_AFTER_DESCRIPTOR_REBUILD");
+        clearCommittedWrapperReference(committed);
         check(committed.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)==dataSource,
-            "NAV58_EXACT_PLAYER_SOURCE_RETAINS_COMMITTED_DATASOURCE_AFTER_DESCRIPTOR_REBUILD");
+            "NAV59_COMMITTED_DATASOURCE_SURVIVES_COLLECTED_WRAPPER_REFERENCE");
         check(committed.linkedSourceInstanceForCreatorOrBeta(wrapper,new Object())==null,
-            "NAV58_DIFFERENT_PLAYER_SOURCE_CANNOT_BORROW_COMMITTED_DATASOURCE");
+            "NAV59_DIFFERENT_PLAYER_SOURCE_CANNOT_BORROW_COMMITTED_DATASOURCE");
 
         Object failedTrack=new Object(),failedWrapper=new Object();
         Object failedDescriptor=new Object(),failedFactory=new Object();
@@ -223,7 +279,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         failed.onExoSourceInstanceCreated(failedSource,failedFactory);
         check(failed.exactFreshCreatorOrBetaAtFirstOpen(failedSource)!=null,
             "NAV56_FAILED_FIXTURE_HAS_EXACT_FIRST_OPEN");
-        failed.onExoFirstOpenDeferredArmResult(false,failedSource,failedPlayerSource,failedWrapper);
+        failed.onExoFirstOpenDeferredArmResult(false,failedSource,failedPlayerSource,failedWrapper,failedTrack,failedWrapper);
         clearCreatorProofHistory(failed);
         check(failed.linkedSourceInstanceForCreatorOrBeta(failedWrapper,failedPlayerSource)==null,
             "NAV56_FAILED_ARM_CANNOT_USE_EVICTED_CREATOR_PROOF");
@@ -313,7 +369,7 @@ public final class NativeRamilTrackOnlyLineageTest {
             "NAV53_PENDING_ARM_PROTECTS_SOURCE_FROM_SIBLING_PRODUCT");
         check(stage.exactFreshCreatorOrBetaAtFirstOpen(pendingSibling)==null,
             "NAV53_PENDING_SOURCE_REJECTS_COMPETING_SIBLING_OPEN");
-        stage.onExoFirstOpenDeferredArmResult(true,dataSource,nativeSource,wrapper);
+        stage.onExoFirstOpenDeferredArmResult(true,dataSource,nativeSource,wrapper,track,wrapper);
         Object[] publisher=renderer.exactSetterForFreshSourceCreator(
             link[0],link[1],link[2]);
         check(publisher!=null && ((Long)publisher[0])==1
@@ -387,7 +443,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         failedArm.onExoSourceInstanceCreated(failedSource,failedFactory);
         check(failedArm.exactFreshCreatorOrBetaAtFirstOpen(failedSource)!=null,
             "NAV53_FAILED_ARM_FIXTURE_HAS_EXACT_FIRST_OPEN");
-        failedArm.onExoFirstOpenDeferredArmResult(false,failedSource,failedPlayerSource,failedWrapper);
+        failedArm.onExoFirstOpenDeferredArmResult(false,failedSource,failedPlayerSource,failedWrapper,failedTrack,failedWrapper);
         Object unarmedSibling=new Object();
         failedArm.onExoSourceInstanceCreated(unarmedSibling,failedFactory);
         check(failedArm.linkedSourceInstanceForCreatorOrBeta(failedWrapper)
@@ -448,6 +504,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         check(lateFlowDuringPrepareWait()==1,
             "PREPARE_GRACE_WAITS_FOR_LATE_EXACT_FLOW_ID");
         committedFirstOpenSurvivesCreatorHistoryEviction(ramil);
+        committedFirstOpenSurvivesWrapperRecreation(ramil);
         System.out.println("RAMIL_AU_ORIGINAL_TRACK_ONLY_BETA_LINEAGE_PASS");
     }
 }

@@ -529,7 +529,7 @@ public final class StageBAudioEvidenceTest {
                 && creator[2]==album);
         accepted.onExoFirstOpenSetterResult(true);
         accepted.onExoFirstOpenDeferredArmCalled();
-        accepted.onExoFirstOpenDeferredArmResult(false,source,new Object(),wrapper);
+        accepted.onExoFirstOpenDeferredArmResult(false,source,new Object(),wrapper,track,album);
         bucket(accepted.exportLines(),0,"FIRST_OPEN_HOOK_ENTERED","ONE");
         bucket(accepted.exportLines(),0,"FIRST_OPEN_CANDIDATE_ACCEPTED","ONE");
         bucket(accepted.exportLines(),0,"FIRST_OPEN_SETTER_MATCH","ONE");
@@ -562,7 +562,7 @@ public final class StageBAudioEvidenceTest {
         beta9CrossThreadFixture();
         StageBAudioEvidence e = new StageBAudioEvidence();
         String[] initial = e.exportLines();
-        check(initial.length == 159);
+        check(initial.length == 162);
         for (int i=0;i<104;i++) check(initial[i].contains(";error=NONE;"));
         check(contains(initial,"CELIKOM_REPLACEMENT;error=NOT_CONNECTED"));
 
@@ -1160,8 +1160,9 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceOpen(chain.getThisObject())", code)
         self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(", code)
         self.assertIn("STAGE_B_AUDIO.onExoFirstOpenHookEnter()", code)
-        self.assertIn("STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult( armed,chain.getThisObject(),setter[1],creator[0]);", " ".join(code.split()))
+        self.assertIn("STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult( armed,chain.getThisObject(),setter[1],creator[0], creator[1],creator[2]);", " ".join(code.split()))
         self.assertIn("STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)", " ".join(code.split()))
+        self.assertIn("LIVE_PERIOD_SOURCE_COMMITTED_WRAPPER_REBOUND_MATCH", " ".join(code.split()))
         self.assertIn("NATIVE_EARLY_ADMISSION.exportLines()", code)
         self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceClose(", code)
         self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceOpenFailure(", code)

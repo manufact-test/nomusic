@@ -88,7 +88,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous Player Source cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA38_NAV58_COMMITTED_PLAYER_SOURCE_LINK_20261128";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA39_NAV59_COMMITTED_LINEAGE_WRAPPER_REBOUND_20261128";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static volatile Context diagnosticContext;
@@ -4807,7 +4807,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 (Long)setter[0],creator[1],creator[2],
                                                 setter[1],chain.getThisObject());
                                         STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult(
-                                            armed,chain.getThisObject(),setter[1],creator[0]);
+                                            armed,chain.getThisObject(),setter[1],creator[0],
+                                            creator[1],creator[2]);
                                         if(armed)emit("AUDIO_EXO_FIRST_OPEN_ARM",
                                             "ORIGINAL_FACTORY","EXACT_BOUND");
                                     }

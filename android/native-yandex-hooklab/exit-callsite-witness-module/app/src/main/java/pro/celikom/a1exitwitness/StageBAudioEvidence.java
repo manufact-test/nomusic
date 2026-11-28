@@ -130,14 +130,18 @@ final class StageBAudioEvidence {
         // separately so concurrent sibling products cannot race the decision.
         boolean firstOpenSourceCommitted;
     }
-    // NAV58: successful first-open source ownership survives descriptor rebuilds.
-    // The original Player Source is the exact object later read from the live MediaPeriod.
+    // NAV59: the wrapper may be rebuilt/collected while the exact Player Source,
+    // Track and Album (or owner-consented track-only token) still identify lineage.
     private static final class CommittedDataSourceLink {
-        final WeakReference<Object> wrapper,playerSource,dataSource;
+        final WeakReference<Object> wrapper,track,album,playerSource,dataSource;
+        final boolean betaOnly;
         boolean conflicted;
-        CommittedDataSourceLink(Object wrapper,Object playerSource,Object dataSource,
-                boolean conflicted) {
+        CommittedDataSourceLink(Object wrapper,Object track,Object album,boolean betaOnly,
+                Object playerSource,Object dataSource,boolean conflicted) {
             this.wrapper=new WeakReference<>(wrapper);
+            this.track=new WeakReference<>(track);
+            this.album=new WeakReference<>(album);
+            this.betaOnly=betaOnly;
             this.playerSource=new WeakReference<>(playerSource);
             this.dataSource=new WeakReference<>(dataSource);
             this.conflicted=conflicted;
@@ -785,6 +789,9 @@ final class StageBAudioEvidence {
     private final AtomicLong liveLinkedSourceCommittedMatch = new AtomicLong();
     private final AtomicLong liveLinkedSourceCommittedMismatch = new AtomicLong();
     private final AtomicLong liveLinkedSourceCommittedAmbiguous = new AtomicLong();
+    private final AtomicLong liveLinkedSourceCommittedWrapperReboundMatch = new AtomicLong();
+    private final AtomicLong liveLinkedSourceCommittedWrapperReboundMismatch = new AtomicLong();
+    private final AtomicLong liveLinkedSourceCommittedPlayerSourceMissing = new AtomicLong();
     private volatile boolean hasTrackSourceLink;
 
     // Bounded without storing URLs, media bytes, offsets or returned sizes.
@@ -1860,21 +1867,26 @@ final class StageBAudioEvidence {
      * keyed by the original Player Source object. This survives a later
      * descriptor rebuild without borrowing a sibling source for the wrapper.
      */
-    private void rememberCommittedDataSourceTombstone(
-            Object wrapper,Object originalPlayerSource) {
-        if(wrapper==null) {
+    private void rememberCommittedDataSourceTombstone(Object wrapper,
+            Object originalPlayerSource,Object expectedTrack,Object expectedAlbumOrBetaToken) {
+        if(wrapper==null || originalPlayerSource==null || expectedTrack==null) {
+            mark(firstOpenCommittedLinkMissing);
+            return;
+        }
+        boolean betaOnly=expectedAlbumOrBetaToken==wrapper;
+        Object album=betaOnly?null:expectedAlbumOrBetaToken;
+        if(!betaOnly && album==null) {
             mark(firstOpenCommittedLinkMissing);
             return;
         }
         for(int i=committedDataSourceLinks.size()-1;i>=0;i--) {
             CommittedDataSourceLink old=committedDataSourceLinks.get(i);
-            Object oldWrapper=old.wrapper.get();
             Object oldPlayerSource=old.playerSource.get();
-            if(oldWrapper==null || oldPlayerSource==null) {
+            if(oldPlayerSource==null) {
                 committedDataSourceLinks.remove(i);
                 continue;
             }
-            if(oldWrapper==wrapper && oldPlayerSource==originalPlayerSource) {
+            if(oldPlayerSource==originalPlayerSource) {
                 old.conflicted=true;
                 mark(firstOpenCommittedLinkMissing);
                 return;
@@ -1883,51 +1895,85 @@ final class StageBAudioEvidence {
         if(committedDataSourceLinks.size()>=32)
             committedDataSourceLinks.remove(0);
         committedDataSourceLinks.add(new CommittedDataSourceLink(
-            wrapper,originalPlayerSource,null,true));
+            wrapper,expectedTrack,album,betaOnly,originalPlayerSource,null,true));
         mark(firstOpenCommittedLinkMissing);
     }
 
     private void rememberCommittedDataSourceLink(NativeTrackSourceLink link,
-            Object originalPlayerSource,Object expectedWrapper) {
+            Object originalPlayerSource,Object expectedWrapper,Object expectedTrack,
+            Object expectedAlbumOrBetaToken) {
         Object wrapper=link==null || link.wrapper==null?null:link.wrapper.get();
         Object dataSource=link==null || link.sourceInstance==null
             ?null:link.sourceInstance.get();
-        if(expectedWrapper==null || wrapper!=expectedWrapper || dataSource==null
+        Object track=link==null || link.track==null?null:link.track.get();
+        boolean betaOnly=expectedAlbumOrBetaToken==expectedWrapper;
+        Object album=betaOnly?null:expectedAlbumOrBetaToken;
+        if(expectedWrapper==null || wrapper!=expectedWrapper || track==null
+                || track!=expectedTrack || dataSource==null
+                || (!betaOnly && album==null)
+                || (betaOnly && !link.creatorOnlyAtBirth)
                 || !link.factorySourceIdentityBound || !link.firstOpenSourceCommitted) {
-            rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource);
+            rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource,
+                expectedTrack,expectedAlbumOrBetaToken);
+            return;
+        }
+        Object linkedAlbum=link.albumInstance==null?null:link.albumInstance.get();
+        if(!betaOnly && linkedAlbum!=null && linkedAlbum!=album) {
+            rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource,
+                expectedTrack,expectedAlbumOrBetaToken);
             return;
         }
         for(int i=committedDataSourceLinks.size()-1;i>=0;i--) {
             CommittedDataSourceLink old=committedDataSourceLinks.get(i);
-            Object oldWrapper=old.wrapper.get();
             Object oldPlayerSource=old.playerSource.get();
-            if(oldWrapper==null || oldPlayerSource==null) {
+            if(oldPlayerSource==null) {
                 committedDataSourceLinks.remove(i);
                 continue;
             }
-            if(oldWrapper!=wrapper || oldPlayerSource!=originalPlayerSource)
-                continue;
-            Object oldSource=old.dataSource.get();
-            if(!old.conflicted && oldSource==dataSource) {
+            if(oldPlayerSource!=originalPlayerSource)continue;
+            Object oldTrack=old.track==null?null:old.track.get();
+            Object oldAlbum=old.album==null?null:old.album.get();
+            Object oldSource=old.dataSource==null?null:old.dataSource.get();
+            boolean sameLineage=oldTrack==track && old.betaOnly==betaOnly
+                && (betaOnly || oldAlbum==album);
+            if(sameLineage && !old.conflicted && oldSource==dataSource) {
                 mark(firstOpenCommittedLinkSaved);
                 return;
             }
             old.conflicted=true;
+            if(committedDataSourceLinks.size()>=32)
+                committedDataSourceLinks.remove(0);
+            committedDataSourceLinks.add(new CommittedDataSourceLink(
+                wrapper,track,album,betaOnly,originalPlayerSource,dataSource,true));
             mark(firstOpenCommittedLinkMissing);
             return;
         }
         if(committedDataSourceLinks.size()>=32)
             committedDataSourceLinks.remove(0);
         committedDataSourceLinks.add(new CommittedDataSourceLink(
-            wrapper,originalPlayerSource,dataSource,false));
+            wrapper,track,album,betaOnly,originalPlayerSource,dataSource,false));
         mark(firstOpenCommittedLinkSaved);
     }
 
+    private boolean committedLineageMatchesCurrent(CommittedDataSourceLink saved,
+            NativeTrackSourceLink current) {
+        if(saved==null || current==null || current.track==null)return false;
+        Object savedTrack=saved.track==null?null:saved.track.get();
+        Object currentTrack=current.track.get();
+        if(savedTrack==null || currentTrack==null || savedTrack!=currentTrack)return false;
+        Object currentAlbum=current.albumInstance==null?null:current.albumInstance.get();
+        if(currentAlbum==null)currentAlbum=findTrackAlbum(currentTrack);
+        if(saved.betaOnly)
+            return current.creatorOnlyAtBirth && currentAlbum==null;
+        Object savedAlbum=saved.album==null?null:saved.album.get();
+        return savedAlbum!=null && currentAlbum==savedAlbum;
+    }
+
     /**
-     * Resolve only when both the exact wrapper and the exact original Player
-     * Source match the committed first-open lineage. A different or ambiguous
-     * source fails closed; creator-history fallback is allowed only when this
-     * wrapper has no committed first-open record at all.
+     * NAV59: first prefer exact wrapper + exact Player Source. If the wrapper
+     * has been rebuilt or collected, allow a rebound only for the exact same
+     * Player Source AND exact same Track/Album (or track-only BETA birth).
+     * Ambiguous or different lineage remains fail-closed.
      */
     synchronized Object linkedSourceInstanceForCreatorOrBeta(
             Object wrapper,Object originalPlayerSource) {
@@ -1935,46 +1981,75 @@ final class StageBAudioEvidence {
             mark(liveLinkedSourceCommittedMismatch);
             return null;
         }
-        boolean hasCommittedWrapper=false,ambiguous=false;
-        Object match=null;
-        int matches=0;
+        mark(liveLinkedSourceLookups);
+        NativeTrackSourceLink current=findByWrapper(wrapper);
+        boolean hasCommittedWrapper=false;
+        CommittedDataSourceLink exact=null,sourceMatch=null;
+        int exactCount=0,sourceCount=0;
+        boolean ambiguous=false;
         for(int i=committedDataSourceLinks.size()-1;i>=0;i--) {
             CommittedDataSourceLink saved=committedDataSourceLinks.get(i);
-            Object savedWrapper=saved.wrapper.get();
             Object savedPlayerSource=saved.playerSource.get();
-            if(savedWrapper==null || savedPlayerSource==null) {
+            if(savedPlayerSource==null) {
                 committedDataSourceLinks.remove(i);
                 continue;
             }
-            if(savedWrapper!=wrapper)continue;
-            hasCommittedWrapper=true;
-            if(savedPlayerSource!=originalPlayerSource)continue;
-            Object dataSource=saved.dataSource.get();
-            if(saved.conflicted || dataSource==null) {
-                ambiguous=true;
-                continue;
+            Object savedWrapper=saved.wrapper==null?null:saved.wrapper.get();
+            if(savedWrapper==wrapper) {
+                hasCommittedWrapper=true;
+                if(savedPlayerSource==originalPlayerSource) {
+                    exact=saved;
+                    exactCount++;
+                }
             }
-            if(match!=null && match!=dataSource) {
-                ambiguous=true;
-                continue;
+            if(savedPlayerSource==originalPlayerSource) {
+                sourceMatch=saved;
+                sourceCount++;
+                if(saved.conflicted)ambiguous=true;
             }
-            match=dataSource;
-            matches++;
         }
-        if(!hasCommittedWrapper)
-            return linkedSourceInstanceForCreatorOrBeta(wrapper);
-        mark(liveLinkedSourceLookups);
-        if(ambiguous || matches>1) {
+        if(exactCount>1 || sourceCount>1)ambiguous=true;
+        if(ambiguous) {
             mark(liveLinkedSourceCommittedAmbiguous);
             return null;
         }
-        if(matches==1 && match!=null) {
+        if(exactCount==1) {
+            Object dataSource=exact.dataSource==null?null:exact.dataSource.get();
+            if(exact.conflicted || dataSource==null) {
+                mark(liveLinkedSourceCommittedAmbiguous);
+                return null;
+            }
             mark(liveLinkedSourceCommittedMatch);
             mark(liveLinkedSourceResolved);
-            return match;
+            return dataSource;
         }
-        mark(liveLinkedSourceCommittedMismatch);
-        return null;
+        if(sourceCount==1) {
+            Object dataSource=sourceMatch.dataSource==null?null:sourceMatch.dataSource.get();
+            NativeTrackSourceLink sourceLink=dataSource==null?null:findBySource(dataSource);
+            Object currentDataSource=current==null || current.sourceInstance==null
+                ?null:current.sourceInstance.get();
+            boolean sourceStillCommitted=sourceLink!=null
+                && sourceLink.firstOpenSourceCommitted
+                && sourceLink.factorySourceIdentityBound
+                && sourceLink.sourceInstance!=null
+                && sourceLink.sourceInstance.get()==dataSource;
+            if(sourceMatch.conflicted || dataSource==null || !sourceStillCommitted
+                    || currentDataSource!=null && currentDataSource!=dataSource
+                    || !committedLineageMatchesCurrent(sourceMatch,current)) {
+                mark(liveLinkedSourceCommittedWrapperReboundMismatch);
+                mark(liveLinkedSourceCommittedMismatch);
+                return null;
+            }
+            mark(liveLinkedSourceCommittedWrapperReboundMatch);
+            mark(liveLinkedSourceResolved);
+            return dataSource;
+        }
+        if(hasCommittedWrapper) {
+            mark(liveLinkedSourceCommittedMismatch);
+            return null;
+        }
+        mark(liveLinkedSourceCommittedPlayerSourceMissing);
+        return linkedSourceInstanceForCreatorOrBeta(wrapper);
     }
 
     /**
@@ -2463,7 +2538,8 @@ final class StageBAudioEvidence {
         mark(firstOpenDeferredArmCalled);
     }
     synchronized void onExoFirstOpenDeferredArmResult(boolean armed,Object source,
-            Object originalPlayerSource,Object expectedWrapper) {
+            Object originalPlayerSource,Object expectedWrapper,Object expectedTrack,
+            Object expectedAlbumOrBetaToken) {
         NativeTrackSourceLink link=findBySource(source);
         boolean exactPending=link!=null && link.pendingFirstOpenSource!=null
             && link.pendingFirstOpenSource.get()==source;
@@ -2473,8 +2549,10 @@ final class StageBAudioEvidence {
         }
         if(armed) {
             if(exactPending)
-                rememberCommittedDataSourceLink(link,originalPlayerSource,expectedWrapper);
-            else rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource);
+                rememberCommittedDataSourceLink(link,originalPlayerSource,expectedWrapper,
+                    expectedTrack,expectedAlbumOrBetaToken);
+            else rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource,
+                expectedTrack,expectedAlbumOrBetaToken);
         }
         mark(armed?firstOpenDeferredArmAccepted:firstOpenDeferredArmRejected);
     }
@@ -2956,6 +3034,12 @@ final class StageBAudioEvidence {
             event("LIVE_PERIOD_SOURCE_COMMITTED_LINK_MATCH",liveLinkedSourceCommittedMatch),
             event("LIVE_PERIOD_SOURCE_COMMITTED_LINK_MISMATCH",liveLinkedSourceCommittedMismatch),
             event("LIVE_PERIOD_SOURCE_COMMITTED_LINK_AMBIGUOUS",liveLinkedSourceCommittedAmbiguous),
+            event("LIVE_PERIOD_SOURCE_COMMITTED_WRAPPER_REBOUND_MATCH",
+                liveLinkedSourceCommittedWrapperReboundMatch),
+            event("LIVE_PERIOD_SOURCE_COMMITTED_WRAPPER_REBOUND_MISMATCH",
+                liveLinkedSourceCommittedWrapperReboundMismatch),
+            event("LIVE_PERIOD_SOURCE_COMMITTED_PLAYER_SOURCE_MISSING",
+                liveLinkedSourceCommittedPlayerSourceMissing),
             event("LIVE_PERIOD_SOURCE_LOOKUP_RESOLVED",liveLinkedSourceResolved)
         };
     }
