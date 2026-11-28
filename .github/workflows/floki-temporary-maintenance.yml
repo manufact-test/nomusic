@@ -89,16 +89,14 @@ jobs:
               echo 'umask 077'
               echo '[[ "$(id -u)" == 0 ]]'
               echo '[[ ! -e /root/celikom-windows-runner-guard-intake ]]'
-              echo 'install -d -o root -g root -m 700 /root/celikom-windows-runner-guard-intake'
+              echo 'install -d -m 700 /root/celikom-windows-runner-guard-intake'
               printf "base64 -d > /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py <<'CELIKOM_REVIEWED_CODE'\n"
               base64 -w0 .github/scripts/celikom_windows_runner_dispatch_guard.py
               printf '\nCELIKOM_REVIEWED_CODE\n'
-              chown root:root /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py
               chmod 600 /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py
               printf "base64 -d > /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh <<'CELIKOM_REVIEWED_CODE'\n"
               base64 -w0 .github/deploy/windows-runner-guard-install.sh
               printf '\nCELIKOM_REVIEWED_CODE\n'
-              chown root:root /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh
               chmod 600 /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh
               echo 'bash /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh'
             } > "$payload"
