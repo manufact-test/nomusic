@@ -32,8 +32,8 @@
 - Workflow не создал artifact автоматически: экспорт APK требует явного opt-in.
 
 ## Текущий шаг
-- Запущен opt-in экспорт owner-only draft APK коммитом с `[export-beta-audio]`.
-- Ожидается новый workflow run. Проверить, что он завершился SUCCESS, выпустил draft release с APK, README, BUILD-PROVENANCE и SHA256SUMS.
+- Opt-in экспорт запущен: run `46174121319` (commit `aeee9041b8662f14f2db558614abb804499cb14e`), сейчас выполняется шаг Generate exact owned 2025 MediaDataSource read-only targets.
+- Пока APK/draft release не созданы. Дождаться SUCCESS; проверить draft release с APK, README, BUILD-PROVENANCE и SHA256SUMS.
 - Проверить source commit, signer/install mode, APK SHA-256 и точную ссылку draft release.
 - Только после этого дать владельцу ссылку на BETA39 и попросить установить поверх BETA38 на Honor 50. Не удалять CELIKOM и не очищать данные/кеш.
 
