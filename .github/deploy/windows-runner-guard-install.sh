@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# W218: re-run protected Floki installation after aligning the maintenance payload contract.
+# W219: recover only a verified partial target and use the Guard CLI's default dry-run mode.
 set -Eeuo pipefail
 umask 077
 
@@ -11,18 +11,32 @@ SERVICE=/etc/systemd/system/celikom-windows-runner-dispatch-guard.service
 TIMER=/etc/systemd/system/celikom-windows-runner-dispatch-guard.timer
 
 [[ -d "$INTAKE" && ! -L "$INTAKE" ]]
+[[ "$(stat -c '%u:%g:%a' "$INTAKE")" == "0:0:700" ]]
 [[ -f "$SOURCE" && ! -L "$SOURCE" ]]
+[[ "$(stat -c '%u:%g:%a' "$SOURCE")" == "0:0:600" ]]
 [[ ! -L "$TARGET" && ! -L "$SERVICE" && ! -L "$TIMER" ]]
 [[ -d /srv/celikom/ci-runner/runner/_diag && ! -L /srv/celikom/ci-runner/runner/_diag ]]
 [[ -d /srv/celikom/ci-runner/runner2/_diag && ! -L /srv/celikom/ci-runner/runner2/_diag ]]
 [[ -d /srv/celikom/ci-runner/runner/celikom-windows-signed-spool ]]
 
 [[ -d /usr/local/sbin && ! -L /usr/local/sbin ]]
-[[ ! -e "$TARGET" && ! -L "$TARGET" ]]
 [[ ! -e "$SERVICE" && ! -L "$SERVICE" ]]
 [[ ! -e "$TIMER" && ! -L "$TIMER" ]]
-cat "$SOURCE" > "$TARGET"
-python3 "$TARGET" --dry-run --max-event-age 86400 --runner celikom-floki-ci01 >/dev/null
+source_sha=$(sha256sum "$SOURCE" | cut -d' ' -f1)
+if [[ -e "$TARGET" || -L "$TARGET" ]]; then
+  [[ -f "$TARGET" && ! -L "$TARGET" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_NOT_REGULAR; exit 78; }
+  [[ "$(stat -c '%u:%g:%a' "$TARGET")" == "0:0:600" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_MODE_MISMATCH; exit 78; }
+  target_sha=$(sha256sum "$TARGET" | cut -d' ' -f1)
+  [[ "$target_sha" == "$source_sha" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_HASH_MISMATCH; exit 78; }
+  echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_VERIFIED
+else
+  cat "$SOURCE" > "$TARGET"
+  [[ "$(stat -c '%u:%g:%a' "$TARGET")" == "0:0:600" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_TARGET_MODE_MISMATCH; exit 78; }
+  target_sha=$(sha256sum "$TARGET" | cut -d' ' -f1)
+  [[ "$target_sha" == "$source_sha" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_TARGET_HASH_MISMATCH; exit 78; }
+  echo CELIKOM_WINDOWS_RUNNER_GUARD_TARGET_CREATED
+fi
+python3 "$TARGET" --max-event-age 86400 --runner celikom-floki-ci01 >/dev/null
 
 cat > "$SERVICE" <<'UNIT'
 [Unit]
@@ -56,7 +70,7 @@ UNIT
 systemctl daemon-reload
 
 before_main_pid=$(systemctl show celikom-ci-runner.service -p MainPID --value)
-dry_output=$(python3 "$TARGET" --dry-run --max-event-age 86400 --runner celikom-floki-ci01)
+dry_output=$(python3 "$TARGET" --max-event-age 86400 --runner celikom-floki-ci01)
 printf '%s\n' "$dry_output"
 if grep -Fq 'dry_run action=restart_listener runner=celikom-floki-ci01' <<<"$dry_output"; then
   python3 "$TARGET" --apply --max-event-age 86400 --runner celikom-floki-ci01
