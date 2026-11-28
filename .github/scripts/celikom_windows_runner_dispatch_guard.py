@@ -249,8 +249,8 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
                 old_completed=old_completed,
                 new_started=new_started,
                 newer_job_request_after_event=any(
-                    request_line_index > event_line_index
-                    for request_line_index in request_line_indices
+                    request_line_index > event_line_index or request_timestamp > event.timestamp
+                    for request_line_index, request_timestamp in request_positions
                 ),
             )
         )
