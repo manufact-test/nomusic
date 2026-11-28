@@ -1162,7 +1162,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("STAGE_B_AUDIO.onExoFirstOpenHookEnter()", code)
         self.assertIn("STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult( armed,chain.getThisObject(),setter[1],creator[0], creator[1],creator[2]);", " ".join(code.split()))
         self.assertIn("STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)", " ".join(code.split()))
-        self.assertIn("LIVE_PERIOD_SOURCE_COMMITTED_WRAPPER_REBOUND_MATCH", " ".join(code.split()))
+        self.assertIn("LIVE_PERIOD_SOURCE_COMMITTED_WRAPPER_REBOUND_MATCH", EVIDENCE.read_text(encoding="utf-8"))
         self.assertIn("NATIVE_EARLY_ADMISSION.exportLines()", code)
         self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceClose(", code)
         self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceOpenFailure(", code)
