@@ -768,6 +768,8 @@ echo WIN_RUNNER_GUARD_INTAKE_FS_END
 echo WINDOWS_OWNER_DELIVERY_INVENTORY_END
 
 
+
+
 echo WINDOWS_RUNNER_GUARD_SYSTEMD_STATE_BEGIN
 for unit in celikom-windows-runner-dispatch-guard.service celikom-windows-runner-dispatch-guard.timer; do
   echo "WIN_RUNNER_GUARD_SYSTEMD_UNIT_BEGIN $unit"
@@ -783,20 +785,36 @@ echo WINDOWS_RUNNER_GUARD_SYSTEMD_STATE_END
 
 echo WINDOWS_MAINTENANCE_ENTRYPOINT_BEGIN
 DEPLOY_HOME=$(getent passwd celikom-deploy | cut -d: -f6 || true)
-echo "WIN_MAINTENANCE_USER_HOME=${DEPLOY_HOME:-missing}"
+echo "WIN_MAINTENANCE_USER_HOME=\${DEPLOY_HOME:-missing}"
 if [[ -n "$DEPLOY_HOME" && -d "$DEPLOY_HOME/.ssh" && ! -L "$DEPLOY_HOME/.ssh" ]]; then
   auth="$DEPLOY_HOME/.ssh/authorized_keys"
   if [[ -f "$auth" && ! -L "$auth" ]]; then
     stat -c 'WIN_MAINTENANCE_AUTHORIZED_KEYS %n %U:%G %a %s bytes' "$auth"
-    awk '
+    command_option=$(awk '
       {
         if (match($0, /command="[^"]+"/)) {
           value = substr($0, RSTART, RLENGTH)
-          gsub(/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^"]*/, "\\1\\2[REDACTED]", value)
-          print "WIN_MAINTENANCE_AUTHORIZED_COMMAND " value
+          gsub(/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)[^"]*/, "[REDACTED]", value)
+          print value
         }
       }
-    ' "$auth"
+    ' "$auth" | head -n 1)
+    if [[ -n "$command_option" ]]; then
+      echo "WIN_MAINTENANCE_AUTHORIZED_COMMAND $command_option"
+      wrapper=$(printf '%s\n' "$command_option" |
+        grep -oE '/(usr/local/(sbin|libexec|bin)|opt/celikom|home/celikom-deploy)/[^[:space:]"]+' |
+        head -n 1 || true)
+      if [[ -n "$wrapper" && -f "$wrapper" && ! -L "$wrapper" ]]; then
+        stat -c 'WIN_MAINTENANCE_WRAPPER %n %U:%G %a %s bytes' "$wrapper"
+        sha256sum "$wrapper" | sed 's#  .*#  [wrapper]#'
+        echo WIN_MAINTENANCE_WRAPPER_SOURCE_BEGIN
+        sed -n '1,240p' "$wrapper" |
+          sed -E 's#(https?://)[^/@ ]+@#\1[redacted]@#g; s#(ssh://)[^/@ ]+@#\1[redacted]@#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g'
+        echo WIN_MAINTENANCE_WRAPPER_SOURCE_END
+      fi
+    else
+      echo WIN_MAINTENANCE_AUTHORIZED_COMMAND=not_found
+    fi
   else
     echo WIN_MAINTENANCE_AUTHORIZED_KEYS=missing
   fi
@@ -806,19 +824,11 @@ fi
 sshd -T -C user=celikom-deploy,host=localhost,addr=127.0.0.1 2>/dev/null |
   grep -Ei '^(authorizedkeyscommand|authorizedkeyscommanduser|authorizedkeysfile|forcecommand|permituserenvironment) ' |
   sed 's/^/WIN_MAINTENANCE_SSHD /' || true
-for root in /usr/local/sbin /usr/local/libexec /usr/local/bin /opt/celikom; do
-  if [[ -d "$root" && ! -L "$root" ]]; then
-    find "$root" -maxdepth 3 -type f \\( -iname '*maint*' -o -iname '*deploy*' -o -iname '*ssh*' \\) \\
-      -printf 'WIN_MAINTENANCE_CANDIDATE %p %u:%g %m %s bytes\\n' 2>/dev/null | sort | head -n 80
-  fi
-done
-echo WIN_MAINTENANCE_SSH_JOURNAL_BEGIN
 for unit in ssh.service sshd.service; do
-  journalctl -u "$unit" --since '2026-11-28 22:11:50 UTC' --until '2026-11-28 22:12:10 UTC' \\
+  journalctl -u "$unit" --since '2026-11-28 22:11:50 UTC' --until '2026-11-28 22:12:10 UTC' \
     -n 100 --no-pager -o short-iso-precise 2>/dev/null |
     grep -Ei 'celikom-deploy|maintenance|assert|python|forced|command|accepted|publickey' |
-    sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\\1\\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+    sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
     sed "s/^/WIN_MAINTENANCE_SSH_LOG $unit /" | tail -n 100 || true
 done
-echo WIN_MAINTENANCE_SSH_JOURNAL_END
 echo WINDOWS_MAINTENANCE_ENTRYPOINT_END
