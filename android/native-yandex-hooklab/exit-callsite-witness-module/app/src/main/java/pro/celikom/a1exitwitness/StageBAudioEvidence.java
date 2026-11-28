@@ -1893,7 +1893,7 @@ final class StageBAudioEvidence {
         Object dataSource=link==null || link.sourceInstance==null
             ?null:link.sourceInstance.get();
         if(expectedWrapper==null || wrapper!=expectedWrapper || dataSource==null
-                || !link.factorySourceIdentityBound) {
+                || !link.factorySourceIdentityBound || !link.firstOpenSourceCommitted) {
             rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource);
             return;
         }
@@ -2465,12 +2465,17 @@ final class StageBAudioEvidence {
     synchronized void onExoFirstOpenDeferredArmResult(boolean armed,Object source,
             Object originalPlayerSource,Object expectedWrapper) {
         NativeTrackSourceLink link=findBySource(source);
-        if(link!=null && link.pendingFirstOpenSource!=null
-                && link.pendingFirstOpenSource.get()==source) {
+        boolean exactPending=link!=null && link.pendingFirstOpenSource!=null
+            && link.pendingFirstOpenSource.get()==source;
+        if(exactPending) {
             link.pendingFirstOpenSource=null;
             if(armed)link.firstOpenSourceCommitted=true;
         }
-        if(armed)rememberCommittedDataSourceLink(link,originalPlayerSource,expectedWrapper);
+        if(armed) {
+            if(exactPending)
+                rememberCommittedDataSourceLink(link,originalPlayerSource,expectedWrapper);
+            else rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource);
+        }
         mark(armed?firstOpenDeferredArmAccepted:firstOpenDeferredArmRejected);
     }
     synchronized void onExoFirstOpenArmException() {
