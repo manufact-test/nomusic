@@ -11,7 +11,7 @@ jobs:
   two-independent-checks:
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
         slot: [one, two]
     runs-on: celikom-ci-smoke-only
