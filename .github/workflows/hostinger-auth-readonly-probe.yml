@@ -1,0 +1,20 @@
+name: CELIKOM Hostinger auth read-only probe
+
+on:
+  push:
+    branches: [feature/api-range]
+    paths:
+      - .github/workflows/hostinger-auth-readonly-probe.yml
+      - .github/scripts/hostinger-auth-readonly-probe.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read Hostinger auth feature and anonymous endpoint status
+        run: node .github/scripts/hostinger-auth-readonly-probe.mjs
