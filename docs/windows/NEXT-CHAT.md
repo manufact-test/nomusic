@@ -1,80 +1,67 @@
-# ACTIVE CELIKOM WINDOWS — finish Floki mirror repair, then perform first in-app OTA test (28 November 2026)
+# ACTIVE CELIKOM WINDOWS — Floki mirror repaired; signed 0.24.65 candidate ready; production promotion and first in-app OTA pending (28 November 2026)
 
 ## Read first
-
-- Read this `NEXT-CHAT.md` only. It is the current handoff and contains the active state and next actions.
-- Consult `docs/windows/W197-OTA-INSTALLED-PAYLOAD-SIZE-CAP-FIX-2026-11-28.md` only when exact OTA/release evidence is needed.
-- W196/W195/W194/W193/W191/W189 are historical records. Open a specific one only when a reported issue requires its exact evidence; do not reread the whole history by default.
+- Read this `NEXT-CHAT.md` only. It is the current handoff.
+- Consult `docs/windows/W197-OTA-INSTALLED-PAYLOAD-SIZE-CAP-FIX-2026-11-28.md` only for the previous stable release's exact HTTPS/OTA evidence.
+- Older W-series documents are historical; open one only when a specific regression requires it.
 
 ## Actual state
+- Repository: `manufact-test/nomusic`; branch: `main`. Latest verified main: `8a46cec8037fdbf6e9ed99a5e82f05b32ce2f594`.
+- W198 Windows fixes are merged in PR [#80](https://github.com/manufact-test/nomusic/pull/80). Do not redo them without an owner-reproduced regression.
+- Owner's installed version remains **0.24.64**. Its one-time manual bootstrap was not the first in-app OTA acceptance.
+- The current approved customer-stable record in `.github/release/windows-customer-stable.json` is still **0.24.64 / sequence 11**, SHA-256 `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`.
+- PR [#83](https://github.com/manufact-test/nomusic/pull/83) is merged (audit SSH identities and ref enumeration). PRs [#90](https://github.com/manufact-test/nomusic/pull/90)–[#93](https://github.com/manufact-test/nomusic/pull/93) are also merged; they added W207 audit trigger and repaired the installed Floki mirror sync script.
+- **Floki mirror W208 is repaired.** Protected maintenance run [46176130139](https://github.com/manufact-test/nomusic/actions/runs/46176130139) completed successfully:
+  - pre-repair inventory: GitHub 1476 heads, Forgejo 1447 heads;
+  - 30 safe explicit refspecs were pushed; only missing refs and proven fast-forwards were eligible;
+  - final inventory: 1476 refs on each side, exact parity except the one actively changing Android A1 branch;
+  - that Android divergence was explicitly preserved and its Forgejo SHA verified unchanged;
+  - service result `success`, exit status 0; timer active and enabled;
+  - backups and pre-repair ref inventories are under `/var/backups/celikom-mirror-sync/`.
+- No force push, branch/tag deletion, reset, prune, or overwrite was used. Do not touch the Android branch to make the parity report green.
+- PR [#94](https://github.com/manufact-test/nomusic/pull/94) is merged. Main now contains Windows app/Supervisor/installer version **0.24.65** and signed release sequence **12**.
+- Candidate workflow [46176779027](https://github.com/manufact-test/nomusic/actions/runs/46176779027) completed successfully on the push trigger. The prepare/build/sign job passed. Production jobs were **skipped** because a push event does not set `publish_to_production=true`.
+- Signed candidate artifact IDs: transfer `15276420634` (outer artifact SHA-256 `7c93f25a8a8ec765cdc5e3edf6446e9bcbf970d211e46bc65e5245b353d3110d`); stable payload `15276182047` (artifact SHA-256 `b8bb5e363531d894b7bbbd298b3986b5ba7deb016ed66c196cf4dda8f3c0f53b`). Artifacts expire 29 November 2026 UTC; dispatch a fresh protected run rather than relying on these as the production transfer.
+- Independent transfer inspection passed: six-file archive layout; detached P-256 signature verifies; public-key DER SHA-256 `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95` matches the client pin; installer is 85,159,295 bytes with SHA-256 `e60ebeb409285c311b6734660a742efa827d4bcd67bed64cbc3f0959f4ba91b4`.
+- **0.24.65 has not been promoted.** No production approval was recorded, no customer-stable pointer was changed, and no new public HTTPS verification has been performed. The last fully verified public release remains W197's 0.24.64 / sequence 11.
 
-- Repository: `manufact-test/nomusic`; base branch: `main`. Latest observed main: `5f360b7541809814d8496e7dd1713ec39f1790d9` (includes concurrent Android BETA37 delivery-request commit; preserve it).
-- Windows fixes W198 are merged through PR [#80](https://github.com/manufact-test/nomusic/pull/80), merge commit `2eb2b9fbb7d98d87a53f2cdc151e8600bbbc4f42`. PR #80's Windows integration and generic CI passed. Do not redo W198 unless the owner reproduces a regression.
-- Owner reports **0.24.64** installed successfully after the explicitly approved one-time manual bootstrap. This bootstrap is **not** a successful in-app OTA test; the next accepted release must be discovered/downloaded/installed by the already-installed 0.24.64 app.
-- Public stable: **0.24.64 / sequence 11**, published and verified. Package SHA-256: `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`; public EXE size 85,160,055 bytes. Protected publication, customer `accepted.json`, public latest/manifest/installer and full HTTPS SHA verification are recorded in W197.
-- PRs [#81](https://github.com/manufact-test/nomusic/pull/81) and [#82](https://github.com/manufact-test/nomusic/pull/82) merged read-only Floki audit improvements (merge commits `904856e84d281996230e0f3e6ad5019efd0bfdb9` and `a7a72ae7793d8a379560c40319f227732f1c5394`).
-- **Floki mirror failure is confirmed:** `celikom-mirror-sync.timer` is enabled; `celikom-mirror-sync.service` fails. Installed script `/usr/local/sbin/celikom-mirror-sync` fetches GitHub `origin`, then does one `git push --atomic` of all heads and tags to Forgejo. Sixteen stale/non-fast-forward branch tips reject the atomic push, so no refs are updated. Mirror main already contains the accepted 0.24.64 record; current public feed is valid.
-- PR [#83](https://github.com/manufact-test/nomusic/pull/83) is still open. It fixes the **read-only audit script** to recognize the scp-style GitHub SSH URL and use the exact GitHub-readonly / Forgejo-write SSH identities from the service. PR #83 CI passed: Windows integration [46165450475](https://github.com/manufact-test/nomusic/actions/runs/46165450475) and generic CI [46165450473](https://github.com/manufact-test/nomusic/actions/runs/46165450473). Its base is `a7a72ae...`; main has since advanced one commit to `5f360b7...`. Rebase/update PR #83 onto current main and rerun checks before merge.
-- **Important audit trigger:** `.github/workflows/windows-floki-owner-route-audit.yml` runs only when `.github/deploy/windows-owner-audit-trigger.txt` changes on main. PR #83 currently changes only the script, so merging it alone will not rerun the server audit. Add a new W201 trigger line in the same PR (or a small follow-up PR), then read the resulting audit output. The earlier W199 remote comparison was incomplete because it did not use the service SSH identities; do not rely on its empty remote listing.
-- Do not force-push, delete, reset, prune, or overwrite mirror branches/tags. First obtain accurate GitHub ↔ Forgejo ref parity, classify all 16 rejected refs, and choose a per-ref safe repair. Keep the public 0.24.64 feed untouched.
+## Next action — protected promotion
+Run the existing workflow [CELIKOM Windows P-256 signed stable release](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml) using **Run workflow** with:
+- version: `0.24.65`
+- sequence: `12`
+- expires_at: leave blank (automatic seven-day UTC expiry)
+- publish_target: `floki`
+- publish_to_production: `true`
+
+This performs a fresh signed build from main, then enters the existing protected `windows-stable-production` environment. Approve that environment in GitHub when the promotion job requests approval. The Floki child workflow checks the recorded approval before writing the customer-stable record and staging the signed transfer for the root consumer. Do not bypass this gate or upload the EXE manually.
+
+The available ChatGPT GitHub connection can inspect and edit repository files/PRs, but does not expose Actions `workflow_dispatch` or protected-environment approval. The repository owner must start this one workflow run and approve the protected environment in GitHub; after that, continue monitoring the run.
+
+## After protected approval
+1. Confirm the Floki stage succeeded and the customer-stable record is **0.24.65 / sequence 12**.
+2. Verify public `latest.json`, detached signature, immutable manifest and the complete installer SHA-256 over HTTPS. Do not infer publication from a successful build or spool write.
+3. Only after HTTPS verification, ask the owner to test from the installed **0.24.64** app.
+4. Record separately: update discovery, background download while Yandex keeps playing, signature/hash verification, pending-package persistence after app close and Windows reboot, install handoff on the next ordinary eligible CELIKOM launch, and post-restart app/Supervisor version.
+5. No Stop, forced close, Yandex interruption or manual EXE download. Do not call OTA successful until every stage passes.
 
 ## Existing Windows fixes — do not redo without a reproduced regression
-
-- W169: guarded Electron main-process async native relay and passive CDP callbacks; exceptions fail closed and are diagnosed.
-- W175/W178: bounded current-source revalidation on initial attach and after Next/Previous selects a new current track; only a confirmed grant may use the existing source-only QUALITY_CHANGE path.
+- W169 guarded Electron main-process async native relay and passive CDP callbacks.
+- W175/W178 bounded current-source revalidation on initial attach and after Next/Previous; only a confirmed grant may use the existing source-only QUALITY_CHANGE path.
 - W77 deferred-prefetch recovery and Stop cancellation remain.
-- W192 / PR #74: Stop cancels delayed grants; a short fresh renderer-unavailable transition must not falsely show Yandex as disconnected.
-- UI state: shared bounded current-track metadata lease; 15-second presence cache/shared in-flight request; successful proposal/upload immediately updates pending state and invalidates older GETs; stale-track async responses are discarded.
+- W192 / PR #74: Stop cancels delayed grants; brief renderer-unavailable transitions do not falsely show Yandex disconnected.
+- UI state uses a shared bounded current-track metadata lease, 15-second presence cache/shared in-flight request, immediate local pending state, request epochs and stale-track response rejection.
 - Admin upload and `«Предложить песню»` API contracts are preserved.
-- W174 audio baseline remains accepted. W198 is merged in main via PR #80: exact-current VPN recovery, approval-triggered source refresh for the exact Track ID, and owner-facing current-track snapshot every 500 ms (existing 300 ms relay and 4 s unchanged-heartbeat cadence remain). The active entry is `renderer-entry-w188.mjs`; `renderer-entry.mjs` and `current-source-refresh.mjs` remain unchanged. W188 provider bridge targets Yandex Music `5.129.0.r22295238`. Do not transplant W182/W183/W185 speculative Sonata/player hooks.
-- Resolve diagnostics are privacy-safe. Never log tokens, signed audio URLs, credentials, grant contents or response bodies.
-
-## Current owner task
-
-W198 PR #80 is **already merged** and its Windows regression suite/build passed. It covers the owner's reported Windows issues:
-- delayed/blank transient current-track UI and status rendering (host snapshot cadence 500 ms);
-- current track staying “on review” after admin approval until a song switch (visible pending-track refresh and exact-Track-ID source revalidation);
-- Next during VPN connection/route recovery leaving the selected song paused or stuck (new track cannot inherit the previous track's recovery hold).
-The owner had confirmed «Предложить песню» and «Загрузить версию» work; their contracts were preserved. Do not redo W198 or claim the owner-visible symptoms are runtime-verified yet. The owner must retest them after the first real in-app OTA.
-
-**Current task is Floki mirror repair, not another Windows code pass.** Finish the read-only ref audit first, then make the smallest safe per-ref sync repair. Preserve every branch/tag unless its exact purpose and safe disposition are proven. Never use blanket force push or delete refs to make the sync green.
-
-## Required engineering flow
-
-1. Fetch the latest `main`; preserve concurrent Android work. Current observed main is `5f360b7541809814d8496e7dd1713ec39f1790d9`, but recheck before every operation.
-2. Update/rebase PR #83 onto current `main`; keep its diff limited to the read-only Floki audit script plus a new W201 line in `.github/deploy/windows-owner-audit-trigger.txt`. Rerun generic and Windows CI, then merge through the normal PR flow.
-3. Read the W201 audit output. It must compare the exact GitHub and Forgejo heads using the service's dedicated SSH identities. Classify every differing ref (remote ahead, local ahead, diverged, missing) and preserve all evidence before any write.
-4. Design and test the smallest safe repair. No blanket `--force`, `--mirror`, branch/tag deletion, reset, prune, or overwriting Forgejo-only work. Prefer per-ref fast-forward updates only where ancestry proves them safe; handle divergent refs explicitly and retain backups.
-5. Apply the approved repair through the existing restricted Floki maintenance path; verify service success, exact GitHub ↔ Forgejo heads/tags parity, and timer's next successful run. Do not change the public 0.24.64 feed.
-6. Only after mirror sync is healthy, read the live signed stable version/sequence floor. Do not rebuild/re-sign 0.24.64. Select the next allowed monotonically increasing app/Supervisor version and sequence.
-7. Use the existing signed release workflow and protected `windows-stable-production` approval. Confirm rollout scope; never bypass branch protection, signature verification or approval.
-8. Verify public latest, detached signature, immutable manifest and full installer SHA-256 over HTTPS before asking the owner to test.
-9. From the already installed 0.24.64, complete the first real in-app OTA acceptance below. Only then call the OTA successful.
-
-## First real in-app OTA acceptance
-
-From the already installed 0.24.64:
-
-- New release is discovered without manual action.
-- Package downloads and verifies quietly in the background while Yandex continues playing.
-- A verified pending package survives CELIKOM close and Windows reboot.
-- Installation happens automatically at the next ordinary eligible CELIKOM launch after the owner has naturally finished and closed the active session.
-- No Stop button, forced CELIKOM/Yandex close, playback interruption or manual EXE download.
-- After restart, app and Update Supervisor show the new version; account/session, DPAPI state and Yandex profile remain intact.
-- Record discovery, download, verification, persistence, install handoff and post-restart version separately. Do not call OTA successful if only some stages passed.
+- W174 audio baseline remains accepted. W198 is merged in PR #80: exact-current VPN recovery, approval-triggered source refresh for the exact Track ID, and owner-facing current-track snapshot every 500 ms. The active entry is `renderer-entry-w188.mjs`; `renderer-entry.mjs` and `current-source-refresh.mjs` remain unchanged. W188 provider bridge targets Yandex Music `5.129.0.r22295238`. Do not transplant W182/W183/W185 speculative player hooks.
+- Diagnostics must remain privacy-safe: never log tokens, signed audio URLs, credentials, grant contents or response bodies.
 
 ## Hard boundaries
-
 - No Android A1 or browser-extension runtime changes.
 - No unrelated server/admin backend or upload-contract changes.
 - No W182/W183/W185 speculative player hooks.
 - Preserve W174 audio files and W188 Yandex 5.129 provider bridge unless a reproduced Windows defect specifically requires a narrowly tested change.
 - Never interrupt Yandex or require Stop for OTA.
-- Keep owner-facing updates short, factual and action-oriented.
+- Keep owner-facing updates short and factual.
 
-
----
----
 ---
 
 ## Historical W189 checkpoint (superseded by W193 above)
