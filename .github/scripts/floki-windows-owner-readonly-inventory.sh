@@ -868,7 +868,7 @@ if [[ -n "$wrapper" && -f "$wrapper" && ! -L "$wrapper" ]]; then
     fi |
       sed -E 's#(https?://)[^/@ ]+@#\1[redacted]@#g; s#(ssh://)[^/@ ]+@#\1[redacted]@#g; s/(token|password|secret|private[_-]?key|api[_-]?key|ssh[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g'
     echo "WIN_MAINTENANCE_VALIDATOR_DEPENDENCY_SOURCE_END $candidate"
-  done < <(grep -oE '/(usr/local/(sbin|libexec|bin)|usr/libexec|opt/celikom)/[A-Za-z0-9._/-]+' "$wrapper" | sort -u)
+  done < <(grep -oE '/(usr/local/(sbin|libexec|bin|lib)|usr/libexec|opt/celikom)/[A-Za-z0-9._/-]+' "$wrapper" | sort -u)
 else
   echo WIN_MAINTENANCE_VALIDATOR_FILE=missing
 fi
@@ -877,7 +877,7 @@ for sudoers in /etc/sudoers /etc/sudoers.d/*; do
   [[ -f "$sudoers" && ! -L "$sudoers" ]] || continue
   grep -nF 'celikom-floki-maintenance' "$sudoers" |
     sed -E 's/(token|password|secret|private[_-]?key|api[_-]?key|ssh[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig' |
-    sed "s#^#WIN_MAINTENANCE_SUDOERS $sudoers #"
+    sed "s#^#WIN_MAINTENANCE_SUDOERS $sudoers #" || true
 done
 echo WINDOWS_MAINTENANCE_SUDOERS_END
 echo WINDOWS_MAINTENANCE_VALIDATOR_SOURCE_END
