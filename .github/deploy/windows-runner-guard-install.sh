@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# W218: re-run protected Floki installation after aligning the maintenance payload contract.
 set -Eeuo pipefail
 umask 077
 
