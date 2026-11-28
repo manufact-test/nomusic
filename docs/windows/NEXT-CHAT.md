@@ -4,7 +4,7 @@
 - This is the only current handoff. Read only this active section first.
 - Historical W-series notes below the boundary are retained for targeted reference; do not reread them wholesale.
 - Repository: `manufact-test/nomusic`; working branch: `main`.
-- Current main at handoff: `9393fa3de1d349524f6fec39f1cd412e39c7b028`.
+- Windows code merge commit: `9393fa3de1d349524f6fec39f1cd412e39c7b028`; this handoff was refreshed in documentation-only PR [#105](https://github.com/manufact-test/nomusic/pull/105).
 - Product scope: CELIKOM Windows only. No Android A1 or browser-extension runtime changes.
 
 ## Keep the three layers separate
