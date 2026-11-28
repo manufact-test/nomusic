@@ -90,12 +90,16 @@ jobs:
               echo '[[ "$(id -u)" == 0 ]]'
               echo '[[ ! -e /root/celikom-windows-runner-guard-intake ]]'
               echo 'install -d -o root -g root -m 700 /root/celikom-windows-runner-guard-intake'
-              for name in celikom_windows_runner_dispatch_guard.py windows-runner-guard-install.sh; do
-                printf "base64 -d > /root/celikom-windows-runner-guard-intake/%s <<'CELIKOM_REVIEWED_CODE'\n" "$name"
-                base64 -w0 ".github/scripts/$name"
-                printf '\nCELIKOM_REVIEWED_CODE\n'
-                printf 'chown root:root /root/celikom-windows-runner-guard-intake/%s\nchmod 600 /root/celikom-windows-runner-guard-intake/%s\n' "$name" "$name"
-              done
+              printf "base64 -d > /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py <<'CELIKOM_REVIEWED_CODE'\n"
+              base64 -w0 .github/scripts/celikom_windows_runner_dispatch_guard.py
+              printf '\nCELIKOM_REVIEWED_CODE\n'
+              chown root:root /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py
+              chmod 600 /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py
+              printf "base64 -d > /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh <<'CELIKOM_REVIEWED_CODE'\n"
+              base64 -w0 .github/deploy/windows-runner-guard-install.sh
+              printf '\nCELIKOM_REVIEWED_CODE\n'
+              chown root:root /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh
+              chmod 600 /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh
               echo 'bash /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh'
             } > "$payload"
             bash -n "$payload"
