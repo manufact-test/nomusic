@@ -553,6 +553,10 @@ public final class StageBAudioEvidenceTest {
         bucket(sibling.exportLines(),0,"FIRST_OPEN_SIBLING_TOUCHED","ONE");
     }
 
+    static void check(boolean ok,String label) {
+        if(!ok)throw new AssertionError(label);
+    }
+
     static StageBAudioEvidence exactTrackOnlySourceBound(Object track,Object wrapper,
             Object playerSource,Object descriptor,Object factory,Object dataSource) {
         StageBAudioEvidence evidence=new StageBAudioEvidence();
