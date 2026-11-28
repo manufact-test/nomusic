@@ -9,7 +9,7 @@ on:
     inputs:
       operation:
         type: choice
-        description: Revoke administrative maintenance access
+        description: Choose the protected maintenance operation
         required: true
         options: [revoke, install-windows-runner-guard]
 permissions:
@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Owner-enabled administrative operation
         env:
           FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
@@ -76,6 +77,7 @@ jobs:
               request=.github/deploy/windows-runner-guard-install.sh
             fi
           fi
+          unset GH_TOKEN
           test -f "$request" && test ! -L "$request"
           test "$(wc -c < "$request")" -le 131072
           bash -n "$request"
