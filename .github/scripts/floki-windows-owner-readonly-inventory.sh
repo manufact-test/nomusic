@@ -152,15 +152,43 @@ if [[ -d "$MIRROR" && ! -L "$MIRROR" ]]; then
   done < <(runuser -u celikom-mirror -- git --git-dir="$MIRROR" remote 2>/dev/null || true)
   echo "WIN_MIRROR_SOURCE_REMOTE=$SOURCE_REMOTE"
   echo "WIN_MIRROR_TARGET_REMOTE=$TARGET_REMOTE"
+  [[ -n "$SOURCE_REMOTE" && -n "$TARGET_REMOTE" ]] || {
+    echo WIN_MIRROR_REMOTE_DISCOVERY_FAILED
+    exit 1
+  }
+  MIRROR_AUDIT_TMP=$(mktemp -d /tmp/celikom-mirror-audit.XXXXXXXX)
+  trap 'rm -rf -- "$MIRROR_AUDIT_TMP"' EXIT
+  local_head_count=$(runuser -u celikom-mirror -- git --git-dir="$MIRROR" for-each-ref --format='%(refname)' refs/heads | wc -l)
+  echo "WIN_MIRROR_LOCAL_HEAD_COUNT=$local_head_count"
+  while IFS= read -r fetch_refspec; do
+    [[ -n "$fetch_refspec" ]] && echo "WIN_MIRROR_ORIGIN_FETCH_REFSPEC=$fetch_refspec"
+  done < <(runuser -u celikom-mirror -- git --git-dir="$MIRROR" config --get-all remote.origin.fetch 2>/dev/null || true)
+  remote_index=0
   for remote in "$SOURCE_REMOTE" "$TARGET_REMOTE"; do
-    [[ -n "$remote" ]] || continue
     ls_remote_target="$remote"
     remote_ssh="$MIRROR_GITHUB_SSH"
     if [[ "$remote" == "$TARGET_REMOTE" && -n "$TARGET_PUSH_URL" ]]; then
       ls_remote_target="$TARGET_PUSH_URL"
       remote_ssh="$MIRROR_FORGEJO_SSH"
     fi
+    remote_index=$((remote_index + 1))
+    refs_file="$MIRROR_AUDIT_TMP/remote-$remote_index.heads"
+    error_file="$MIRROR_AUDIT_TMP/remote-$remote_index.error"
     echo "WIN_MIRROR_REMOTE_HEADS_BEGIN $remote"
+    if timeout --kill-after=15s 240s runuser -u celikom-mirror -- env GIT_SSH_COMMAND="$remote_ssh" git --git-dir="$MIRROR" ls-remote --heads "$ls_remote_target" > "$refs_file" 2> "$error_file"; then
+      :
+    else
+      ls_status=$?
+      echo "WIN_MIRROR_REMOTE_ENUMERATION_FAILED remote=$remote status=$ls_status"
+      exit 1
+    fi
+    remote_count=$(awk 'NF == 2 { count++ } END { print count+0 }' "$refs_file")
+    echo "WIN_MIRROR_REMOTE_HEAD_COUNT remote=$remote count=$remote_count"
+    [[ "$remote_count" -gt 0 ]] || {
+      echo "WIN_MIRROR_REMOTE_HEADS_EMPTY remote=$remote"
+      exit 1
+    }
+    mismatch_count=0
     while read -r remote_sha remote_ref; do
       [[ -n "$remote_sha" && -n "$remote_ref" ]] || continue
       local_sha=$(runuser -u celikom-mirror -- git --git-dir="$MIRROR" rev-parse "$remote_ref" 2>/dev/null || true)
@@ -179,8 +207,12 @@ if [[ -d "$MIRROR" && ! -L "$MIRROR" ]]; then
       else
         relation=REMOTE_OBJECT_NOT_LOCAL
       fi
-      [[ "$relation" == EQUAL ]] || echo "WIN_MIRROR_REF_COMPARE remote=$remote ref=$remote_ref local=$local_sha remote_sha=$remote_sha relation=$relation"
-    done < <(timeout 20s runuser -u celikom-mirror -- env GIT_SSH_COMMAND="$remote_ssh" git --git-dir="$MIRROR" ls-remote --heads "$ls_remote_target" 2>/dev/null || true)
+      if [[ "$relation" != EQUAL ]]; then
+        mismatch_count=$((mismatch_count + 1))
+        echo "WIN_MIRROR_REF_COMPARE remote=$remote ref=$remote_ref local=$local_sha remote_sha=$remote_sha relation=$relation"
+      fi
+    done < "$refs_file"
+    echo "WIN_MIRROR_REMOTE_MISMATCH_COUNT remote=$remote count=$mismatch_count"
     echo "WIN_MIRROR_REMOTE_HEADS_END $remote"
   done
   echo WIN_MIRROR_REMOTES_END
