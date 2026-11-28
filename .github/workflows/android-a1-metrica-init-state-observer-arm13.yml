@@ -55,8 +55,8 @@ on:
         required: false
         type: boolean
         default: false
-# BETA41 NAV61 preserves committed first-open DataSource when the wrapper is rebuilt/collected.
-# Rebind requires exact Player Source plus exact Track/Album (or track-only BETA creator token); mismatch remains fail-closed.
+# BETA41 NAV61 binds exact Player Source at descriptor birth and requires the same object at first open.
+# Wrapper/Track/Album lineage remains fail-closed; no latest-setter fallback.
 # NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed.
 # Owner export requires existing JVM, publisher-first ARM13, and persistent owner signer.
 # 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-beta-audio].
@@ -81,7 +81,7 @@ jobs:
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
       - name: Verify exact descriptor lifetime and Stage B fail-closed regression
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_stage_b_audio_evidence.py -v
-      - name: Verify NAV61 binds exact Player Source at descriptor creation and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed
+      - name: Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed
         shell: bash
         run: |
           set -euo pipefail

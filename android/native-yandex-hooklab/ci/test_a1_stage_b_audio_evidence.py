@@ -278,7 +278,7 @@ public final class StageBAudioEvidenceTest {
         check(e.exactOriginalMediaItemCreator(null)==null);
         check(!e.onOriginalMediaItemDescriptor(mediaItem,new Object(),descriptor));
         check(!e.onOriginalMediaItemDescriptor(new Object(),wrapper,descriptor));
-        check(e.onOriginalMediaItemDescriptor(mediaItem,wrapper,descriptor));
+        check(e.onOriginalMediaItemDescriptor(mediaItem,wrapper,descriptor,nativeMediaSource));
         e.onExoFactoryCreated(descriptor,factory);
         e.onExoSourceInstanceCreated(dataSource,factory);
         Object[] fresh=e.exactFreshCreatorOrBetaForDataSource(dataSource);
@@ -425,7 +425,7 @@ public final class StageBAudioEvidenceTest {
         e.onOriginalMediaSourceConstructed(otherSource,otherItem);
         e.exitNativePlayerSourceSelection();
         check(e.exactOriginalChildCoroutineCreator(otherItem)==null);
-        check(e.onOriginalChildCoroutineDescriptor(childItem,wrapper,descriptor));
+        check(e.onOriginalChildCoroutineDescriptor(childItem,wrapper,descriptor,source));
         Object factory=new Object(),dataSource=new Object();
         e.onExoFactoryCreated(descriptor,factory);
         e.onExoSourceInstanceCreated(dataSource,factory);

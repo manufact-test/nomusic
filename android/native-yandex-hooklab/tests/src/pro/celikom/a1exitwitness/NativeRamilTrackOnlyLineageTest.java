@@ -209,7 +209,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         Object descriptor=new Object(),factory=new Object(),dataSource=new Object();
         Object playerSource=new Object();
         StageBAudioEvidence stage=fresh(id,track,wrapper,true,true);
-        stage.enterNativePlayerSourceSelection(wrapper);
+        stage.enterNativePlayerSourceSelection(wrapper,playerSource);
         stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
         stage.exitNativePlayerSourceSelection();
         stage.onExoFactoryCreated(descriptor,factory);
@@ -217,6 +217,8 @@ public final class NativeRamilTrackOnlyLineageTest {
         Object[] creator=stage.exactFreshCreatorOrBetaAtFirstOpen(dataSource);
         check(creator!=null && creator[0]==wrapper && creator[1]==track
                 && creator[2]==wrapper,"NAV59_ORIGINAL_BETA_CREATOR_FOR_COMMIT");
+        check(stage.verifyFirstOpenPlayerSourceBinding(dataSource,wrapper,playerSource),
+            "NAV61_FIRST_OPEN_PLAYER_SOURCE_MATCH");
         stage.onExoFirstOpenDeferredArmResult(true,dataSource,playerSource,
             wrapper,track,wrapper);
         stage.onExoSourceInstanceOpenAttempt(dataSource);
@@ -253,7 +255,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         check(beta!=null && beta[0]==track && beta[1]==wrapper,
             "FLOW_AT_BIRTH_RETAINS_EXACT_TRACK_ONLY_CREATOR");
 
-        stage.enterNativePlayerSourceSelection(wrapper);
+        stage.enterNativePlayerSourceSelection(wrapper,playerSource);
         stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
         stage.exitNativePlayerSourceSelection();
         stage.onExoFactoryCreated(descriptor,factory);
@@ -262,6 +264,8 @@ public final class NativeRamilTrackOnlyLineageTest {
         check(candidate!=null && candidate[0]==wrapper && candidate[1]==track
                 && candidate[2]==wrapper,
             "FLOW_AT_BIRTH_FIRST_OPEN_USES_EXACT_BETA_TOKEN");
+        check(stage.verifyFirstOpenPlayerSourceBinding(dataSource,wrapper,playerSource),
+            "NAV61_FIRST_OPEN_PLAYER_SOURCE_MATCH");
         stage.onExoFirstOpenDeferredArmResult(true,dataSource,playerSource,
             wrapper,track,wrapper);
         check(String.join("\n",stage.exportLines()).contains(
@@ -293,7 +297,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         Object track=new Object(),wrapper=new Object(),descriptor=new Object();
         Object factory=new Object(),dataSource=new Object(),playerSource=new Object();
         StageBAudioEvidence committed=fresh(id,track,wrapper,true,true);
-        committed.enterNativePlayerSourceSelection(wrapper);
+        committed.enterNativePlayerSourceSelection(wrapper,playerSource);
         committed.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
         committed.exitNativePlayerSourceSelection();
         committed.onExoFactoryCreated(descriptor,factory);
@@ -301,11 +305,13 @@ public final class NativeRamilTrackOnlyLineageTest {
         Object[] creator=committed.exactFreshCreatorOrBetaAtFirstOpen(dataSource);
         check(creator!=null && creator[0]==wrapper && creator[1]==track,
             "NAV56_EXACT_CREATOR_ACCEPTED_BEFORE_FIRST_OPEN");
+        check(committed.verifyFirstOpenPlayerSourceBinding(dataSource,wrapper,playerSource),
+            "NAV61_HISTORY_EVICTION_FIRST_OPEN_SOURCE_MATCH");
         committed.onExoFirstOpenDeferredArmResult(true,dataSource,playerSource,wrapper,track,wrapper);
         committed.onExoSourceInstanceOpenAttempt(dataSource);
         committed.onExoSourceInstanceOpen(dataSource);
         committed.onExoSourceInstanceRead(dataSource,7);
-        committed.enterNativePlayerSourceSelection(wrapper);
+        committed.enterNativePlayerSourceSelection(wrapper,playerSource);
         committed.onNativeExoDescriptorBuiltForCurrentWrapper(new Object());
         committed.exitNativePlayerSourceSelection();
         clearCreatorProofHistory(committed);
@@ -323,7 +329,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         Object failedDescriptor=new Object(),failedFactory=new Object();
         Object failedSource=new Object(),failedPlayerSource=new Object();
         StageBAudioEvidence failed=fresh(id,failedTrack,failedWrapper,true,true);
-        failed.enterNativePlayerSourceSelection(failedWrapper);
+        failed.enterNativePlayerSourceSelection(failedWrapper,failedPlayerSource);
         failed.onNativeExoDescriptorBuiltForCurrentWrapper(failedDescriptor);
         failed.exitNativePlayerSourceSelection();
         failed.onExoFactoryCreated(failedDescriptor,failedFactory);
@@ -386,6 +392,10 @@ public final class NativeRamilTrackOnlyLineageTest {
             exactPeriod.source=nativeSource;
             check(renderer.exactOriginalWrapperForPeriod(exactPeriod)==wrapper,
                 "PERIOD_SOURCE_RETAINS_EXACT_PLAYER_WRAPPER");
+            Object[] exactSelection=renderer.exactOriginalSelectionForPeriod(exactPeriod);
+            check(exactSelection!=null && exactSelection[0]==wrapper
+                    && exactSelection[1]==nativeSource,
+                "NAV61_PERIOD_SELECTION_RETAINS_EXACT_PLAYER_SOURCE");
             TestPeriod unrelatedPeriod=new TestPeriod();
             unrelatedPeriod.source=new Object();
             check(renderer.exactOriginalWrapperForPeriod(unrelatedPeriod)==null,
@@ -399,7 +409,7 @@ public final class NativeRamilTrackOnlyLineageTest {
             "EXACT_EARLY_SETTER_SURVIVES_PREPARE");
 
         Object descriptor=new Object(),factory=new Object(),dataSource=new Object();
-        stage.enterNativePlayerSourceSelection(wrapper);
+        stage.enterNativePlayerSourceSelection(wrapper,nativeSource);
         stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
         stage.exitNativePlayerSourceSelection();
         check(stage.linkedSourceInstanceForCreatorOrBeta(wrapper)==null,
@@ -420,6 +430,8 @@ public final class NativeRamilTrackOnlyLineageTest {
             "NAV53_PENDING_ARM_PROTECTS_SOURCE_FROM_SIBLING_PRODUCT");
         check(stage.exactFreshCreatorOrBetaAtFirstOpen(pendingSibling)==null,
             "NAV53_PENDING_SOURCE_REJECTS_COMPETING_SIBLING_OPEN");
+        check(stage.verifyFirstOpenPlayerSourceBinding(dataSource,wrapper,nativeSource),
+            "NAV61_LIVE_PERIOD_FIRST_OPEN_SOURCE_MATCH");
         stage.onExoFirstOpenDeferredArmResult(true,dataSource,nativeSource,wrapper,track,wrapper);
         Object[] publisher=renderer.exactSetterForFreshSourceCreator(
             link[0],link[1],link[2]);
@@ -487,7 +499,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         StageBAudioEvidence failedArm=fresh(ramil,failedTrack,failedWrapper,true,true);
         Object failedDescriptor=new Object(),failedFactory=new Object();
         Object failedSource=new Object(),failedPlayerSource=new Object();
-        failedArm.enterNativePlayerSourceSelection(failedWrapper);
+        failedArm.enterNativePlayerSourceSelection(failedWrapper,failedPlayerSource);
         failedArm.onNativeExoDescriptorBuiltForCurrentWrapper(failedDescriptor);
         failedArm.exitNativePlayerSourceSelection();
         failedArm.onExoFactoryCreated(failedDescriptor,failedFactory);
@@ -503,7 +515,7 @@ public final class NativeRamilTrackOnlyLineageTest {
 
         Object replacementDescriptor=new Object(),replacementFactory=new Object();
         Object replacementDataSource=new Object();
-        stage.enterNativePlayerSourceSelection(wrapper);
+        stage.enterNativePlayerSourceSelection(wrapper,nativeSource);
         stage.onNativeExoDescriptorBuiltForCurrentWrapper(replacementDescriptor);
         stage.exitNativePlayerSourceSelection();
         check(stage.linkedSourceInstanceForCreatorOrBeta(wrapper)==null,
