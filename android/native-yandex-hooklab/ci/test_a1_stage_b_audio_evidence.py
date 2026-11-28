@@ -629,8 +629,9 @@ public final class StageBAudioEvidenceTest {
             true,nextDataSource,nextSource,wrapper,track,wrapper);
         check(exact.linkedSourceInstanceForCreatorOrBeta(wrapper,nextSource)==nextDataSource,
             "NAV61_REBUILT_DESCRIPTOR_RESOLVES_NEW_SOURCE");
-        check(exact.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)==null,
-            "NAV61_OLD_SOURCE_CANNOT_BORROW_REBUILT_DATASOURCE");
+        check(exact.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)==dataSource
+                && exact.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)!=nextDataSource,
+            "NAV61_OLD_SOURCE_RETAINS_ONLY_ITS_OWN_DATASOURCE");
     }
 
     public static void main(String[] argv) {
