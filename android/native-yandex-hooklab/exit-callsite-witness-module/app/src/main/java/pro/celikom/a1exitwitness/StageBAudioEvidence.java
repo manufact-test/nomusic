@@ -1899,6 +1899,17 @@ final class StageBAudioEvidence {
         mark(firstOpenCommittedLinkMissing);
     }
 
+    /** Exact owner-approved track-only creator token; independent of whether
+     * the original Track had already entered Flow when its tCa wrapper was born.
+     * This proves the same allowlisted Track identity, not Album/Edition.
+     */
+    private boolean committedBetaCreatorMatches(Object wrapper,Object track) {
+        if(wrapper==null || track==null)return false;
+        Object[] beta=exactBetaCreatorWithoutAlbum(wrapper);
+        return beta!=null && beta.length==2
+            && beta[0]==track && beta[1]==wrapper;
+    }
+
     private void rememberCommittedDataSourceLink(NativeTrackSourceLink link,
             Object originalPlayerSource,Object expectedWrapper,Object expectedTrack,
             Object expectedAlbumOrBetaToken) {
@@ -1911,7 +1922,7 @@ final class StageBAudioEvidence {
         if(expectedWrapper==null || wrapper!=expectedWrapper || track==null
                 || track!=expectedTrack || dataSource==null
                 || (!betaOnly && album==null)
-                || (betaOnly && !link.creatorOnlyAtBirth)
+                || (betaOnly && !committedBetaCreatorMatches(expectedWrapper,expectedTrack))
                 || !link.factorySourceIdentityBound || !link.firstOpenSourceCommitted) {
             rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource,
                 expectedTrack,expectedAlbumOrBetaToken);
@@ -1961,10 +1972,12 @@ final class StageBAudioEvidence {
         Object savedTrack=saved.track==null?null:saved.track.get();
         Object currentTrack=current.track.get();
         if(savedTrack==null || currentTrack==null || savedTrack!=currentTrack)return false;
+        if(saved.betaOnly) {
+            Object currentWrapper=current.wrapper==null?null:current.wrapper.get();
+            return committedBetaCreatorMatches(currentWrapper,currentTrack);
+        }
         Object currentAlbum=current.albumInstance==null?null:current.albumInstance.get();
         if(currentAlbum==null)currentAlbum=findTrackAlbum(currentTrack);
-        if(saved.betaOnly)
-            return current.creatorOnlyAtBirth && currentAlbum==null;
         Object savedAlbum=saved.album==null?null:saved.album.get();
         return savedAlbum!=null && currentAlbum==savedAlbum;
     }
