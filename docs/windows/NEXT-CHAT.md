@@ -1,4 +1,4 @@
-# ACTIVE CELIKOM WINDOWS — collect owner fixes and prepare the first in-app OTA test (28 November 2026)
+# ACTIVE CELIKOM WINDOWS — finish Floki mirror repair, then perform first in-app OTA test (28 November 2026)
 
 ## Read first
 
@@ -8,13 +8,15 @@
 
 ## Actual state
 
-- Repository: `manufact-test/nomusic`; base branch: `main`; Windows owner-fix PR: #80 (`fix/windows-vpn-track-race-presence-refresh-20261128`).
-- Owner reports that **0.24.64** appeared, installed successfully after the explicitly approved one-time manual bootstrap, and the app seems to work.
-- This bootstrap is **not** a successful in-app OTA test. The next accepted release must be discovered/downloaded/installed by the already-installed 0.24.64 app.
-- Public stable: **0.24.64 / sequence 11**, published and verified. Package SHA-256: `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`; public EXE size 85,160,055 bytes.
-- PR #75 raised installed-payload verification limits from 125 MB to 250 MB; signed installer download ceiling remains 125 MB. This fixes the 0.24.62/0.24.63 rejection of the ~144 MB Companion and UpdateSupervisor.
-- Protected publication, Floki staging, customer `accepted.json`, public latest/manifest/installer and full HTTPS SHA verification for 0.24.64 are recorded in W197.
-- **Before the next release:** `celikom-mirror-sync.service` failed an atomic push due stale mirror branch tips. The mirror main already had the 0.24.64 approval record, so the current feed is valid. Repair and verify mirror parity narrowly; do not alter the current public 0.24.64 feed.
+- Repository: `manufact-test/nomusic`; base branch: `main`. Latest observed main: `5f360b7541809814d8496e7dd1713ec39f1790d9` (includes concurrent Android BETA37 delivery-request commit; preserve it).
+- Windows fixes W198 are merged through PR [#80](https://github.com/manufact-test/nomusic/pull/80), merge commit `2eb2b9fbb7d98d87a53f2cdc151e8600bbbc4f42`. PR #80's Windows integration and generic CI passed. Do not redo W198 unless the owner reproduces a regression.
+- Owner reports **0.24.64** installed successfully after the explicitly approved one-time manual bootstrap. This bootstrap is **not** a successful in-app OTA test; the next accepted release must be discovered/downloaded/installed by the already-installed 0.24.64 app.
+- Public stable: **0.24.64 / sequence 11**, published and verified. Package SHA-256: `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`; public EXE size 85,160,055 bytes. Protected publication, customer `accepted.json`, public latest/manifest/installer and full HTTPS SHA verification are recorded in W197.
+- PRs [#81](https://github.com/manufact-test/nomusic/pull/81) and [#82](https://github.com/manufact-test/nomusic/pull/82) merged read-only Floki audit improvements (merge commits `904856e84d281996230e0f3e6ad5019efd0bfdb9` and `a7a72ae7793d8a379560c40319f227732f1c5394`).
+- **Floki mirror failure is confirmed:** `celikom-mirror-sync.timer` is enabled; `celikom-mirror-sync.service` fails. Installed script `/usr/local/sbin/celikom-mirror-sync` fetches GitHub `origin`, then does one `git push --atomic` of all heads and tags to Forgejo. Sixteen stale/non-fast-forward branch tips reject the atomic push, so no refs are updated. Mirror main already contains the accepted 0.24.64 record; current public feed is valid.
+- PR [#83](https://github.com/manufact-test/nomusic/pull/83) is still open. It fixes the **read-only audit script** to recognize the scp-style GitHub SSH URL and use the exact GitHub-readonly / Forgejo-write SSH identities from the service. PR #83 CI passed: Windows integration [46165450475](https://github.com/manufact-test/nomusic/actions/runs/46165450475) and generic CI [46165450473](https://github.com/manufact-test/nomusic/actions/runs/46165450473). Its base is `a7a72ae...`; main has since advanced one commit to `5f360b7...`. Rebase/update PR #83 onto current main and rerun checks before merge.
+- **Important audit trigger:** `.github/workflows/windows-floki-owner-route-audit.yml` runs only when `.github/deploy/windows-owner-audit-trigger.txt` changes on main. PR #83 currently changes only the script, so merging it alone will not rerun the server audit. Add a new W201 trigger line in the same PR (or a small follow-up PR), then read the resulting audit output. The earlier W199 remote comparison was incomplete because it did not use the service SSH identities; do not rely on its empty remote listing.
+- Do not force-push, delete, reset, prune, or overwrite mirror branches/tags. First obtain accurate GitHub ↔ Forgejo ref parity, classify all 16 rejected refs, and choose a per-ref safe repair. Keep the public 0.24.64 feed untouched.
 
 ## Existing Windows fixes — do not redo without a reproduced regression
 
@@ -24,30 +26,30 @@
 - W192 / PR #74: Stop cancels delayed grants; a short fresh renderer-unavailable transition must not falsely show Yandex as disconnected.
 - UI state: shared bounded current-track metadata lease; 15-second presence cache/shared in-flight request; successful proposal/upload immediately updates pending state and invalidates older GETs; stale-track async responses are discarded.
 - Admin upload and `«Предложить песню»` API contracts are preserved.
-- W174 audio baseline remains accepted. W198 PR #80 changes the active `renderer-entry-w188.mjs` bundle entry (exact-current VPN recovery and approval-triggered source refresh), `native-resource-adapter.mjs` (force revalidation of a stale negative lookup for the exact approved current track), `host.cjs` (owner-facing current-track snapshot every 500 ms instead of ~2.2 s; existing 300 ms relay and 4 s unchanged-heartbeat cadence remain, so unchanged state creates no extra server posts), and `build.mjs` (guard that the active W188 bundle contains the W198 paths). `renderer-entry.mjs` is not the build entry and remains unchanged. `current-source-refresh.mjs` remains unchanged; its existing source-only reload preserves play/pause. W188 provider bridge targets Yandex Music `5.129.0.r22295238`. Do not transplant W182/W183/W185 speculative Sonata/player hooks.
+- W174 audio baseline remains accepted. W198 is merged in main via PR #80: exact-current VPN recovery, approval-triggered source refresh for the exact Track ID, and owner-facing current-track snapshot every 500 ms (existing 300 ms relay and 4 s unchanged-heartbeat cadence remain). The active entry is `renderer-entry-w188.mjs`; `renderer-entry.mjs` and `current-source-refresh.mjs` remain unchanged. W188 provider bridge targets Yandex Music `5.129.0.r22295238`. Do not transplant W182/W183/W185 speculative Sonata/player hooks.
 - Resolve diagnostics are privacy-safe. Never log tokens, signed audio URLs, credentials, grant contents or response bodies.
 
 ## Current owner task
 
-The owner has supplied the current Windows corrections. W198 PR #80 implements three focused fixes with regression tests:
+W198 PR #80 is **already merged** and its Windows regression suite/build passed. It covers the owner's reported Windows issues:
+- delayed/blank transient current-track UI and status rendering (host snapshot cadence 500 ms);
+- current track staying “on review” after admin approval until a song switch (visible pending-track refresh and exact-Track-ID source revalidation);
+- Next during VPN connection/route recovery leaving the selected song paused or stuck (new track cannot inherit the previous track's recovery hold).
+The owner had confirmed «Предложить песню» and «Загрузить версию» work; their contracts were preserved. Do not redo W198 or claim the owner-visible symptoms are runtime-verified yet. The owner must retest them after the first real in-app OTA.
 
-- UI latency: the host samples the exact current Yandex track and metadata every 500 ms instead of up to ~2.2 seconds. The existing 300 ms relay and 4-second unchanged-heartbeat cadence remain; unchanged state creates no extra server heartbeat posts. This targets the reported delayed track/status/button rendering. The owner must still confirm the blank/transient UI states after the in-app OTA; do not claim those owner-visible symptoms fully resolved before that check.
-- When the currently playing track moves from pending to approved, the visible Windows app refreshes status every ~2 seconds and requests one source-only revalidation for that exact Track ID. The renderer bypasses stale negative lookup cache, reloads only when a fresh grant exists, and preserves play/pause state. Fast polling is limited to a pending current track while visible; no tray, route recovery, or active contribution mutation.
-- A Next during VPN route recovery never inherits the previous track's hold. A new mapped current track may be held only with its own mapping witness; an unmapped current track is deferred and revalidated by the existing bounded recovery after the route settles. The existing source-only refresh preserves play/pause state.
-- «Предложить песню» and «Загрузить версию» are owner-confirmed working; do not change their contracts.
-
-Use PR #80's CI as the validation record. Merge only after the Windows regression suite and build pass. Then repair the Floki mirror sync failure and continue the existing W197 protected stable-release flow. Keep public 0.24.64 untouched; the next owner test must be the first in-app OTA from the already installed 0.24.64, not another manual installer. Do not publish without the protected approval and confirmed rollout scope.
+**Current task is Floki mirror repair, not another Windows code pass.** Finish the read-only ref audit first, then make the smallest safe per-ref sync repair. Preserve every branch/tag unless its exact purpose and safe disposition are proven. Never use blanket force push or delete refs to make the sync green.
 
 ## Required engineering flow
 
-1. Fetch the latest `main` and inspect the exact current source before editing. The repository contains concurrent Android work; preserve it.
-2. Create a short-lived Windows-only branch from current `main`. Reproduce each real issue with deterministic regression tests; preserve the working admin upload/proposal flows and accepted W174/W188 audio baseline.
-3. Run relevant Node, W15/W20/W21/W24, Windows build/installer/updater and exact Yandex 5.129 compatibility checks. Fix real failures; do not repeat green checks without a source change.
-4. Review the PR diff for Windows-only scope and merge validated changes through the normal GitHub PR process. Do not reset or force-push `main`.
-5. Repair the Floki mirror sync failure before the next release and verify main mirror parity. Keep the existing public 0.24.64 feed untouched.
-6. Read the live signed stable version/sequence floor. Do not rebuild/re-sign 0.24.64. Select only the next allowed monotonically increasing app/Supervisor version and sequence after the changes are accepted.
-7. Use the existing signed release workflow and protected `windows-stable-production` approval. Confirm whether stable publication reaches all customers; do not silently make an unapproved global rollout. Never bypass branch protection, signature verification or approval.
+1. Fetch the latest `main`; preserve concurrent Android work. Current observed main is `5f360b7541809814d8496e7dd1713ec39f1790d9`, but recheck before every operation.
+2. Update/rebase PR #83 onto current `main`; keep its diff limited to the read-only Floki audit script plus a new W201 line in `.github/deploy/windows-owner-audit-trigger.txt`. Rerun generic and Windows CI, then merge through the normal PR flow.
+3. Read the W201 audit output. It must compare the exact GitHub and Forgejo heads using the service's dedicated SSH identities. Classify every differing ref (remote ahead, local ahead, diverged, missing) and preserve all evidence before any write.
+4. Design and test the smallest safe repair. No blanket `--force`, `--mirror`, branch/tag deletion, reset, prune, or overwriting Forgejo-only work. Prefer per-ref fast-forward updates only where ancestry proves them safe; handle divergent refs explicitly and retain backups.
+5. Apply the approved repair through the existing restricted Floki maintenance path; verify service success, exact GitHub ↔ Forgejo heads/tags parity, and timer's next successful run. Do not change the public 0.24.64 feed.
+6. Only after mirror sync is healthy, read the live signed stable version/sequence floor. Do not rebuild/re-sign 0.24.64. Select the next allowed monotonically increasing app/Supervisor version and sequence.
+7. Use the existing signed release workflow and protected `windows-stable-production` approval. Confirm rollout scope; never bypass branch protection, signature verification or approval.
 8. Verify public latest, detached signature, immutable manifest and full installer SHA-256 over HTTPS before asking the owner to test.
+9. From the already installed 0.24.64, complete the first real in-app OTA acceptance below. Only then call the OTA successful.
 
 ## First real in-app OTA acceptance
 
