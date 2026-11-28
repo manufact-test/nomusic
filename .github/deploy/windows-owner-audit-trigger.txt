@@ -11,3 +11,4 @@ W200: read-only print redacted installed mirror sync script to design safe per-r
 W201: read-only compare GitHub and Forgejo branch heads using the mirror service's dedicated SSH identities; classify every differing ref; no writes.
 W202: read-only enumerate complete GitHub and Forgejo branch heads with service SSH identities; fail closed on timeout or partial listing; no writes.
 W203: read-only compare GitHub and Forgejo heads and tags directly; fetch only differing branch tips into a temporary bare repo to classify ancestry; no production refs changed.
+W204: read-only enumerate Forgejo bare-repository heads and tags on disk to include refs hidden from upload-pack; compare against GitHub and classify ancestry; no production refs changed.
