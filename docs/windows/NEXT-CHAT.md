@@ -1,48 +1,79 @@
-# ACTIVE CELIKOM WINDOWS — Floki mirror repaired; signed 0.24.65 candidate ready; production promotion and first in-app OTA pending (28 November 2026)
+# ACTIVE CELIKOM WINDOWS — 0.24.65 signed candidate ready; Floki promotion failed; first in-app OTA pending (28 November 2026)
 
 ## Read first
-- Read this `NEXT-CHAT.md` only. It is the current handoff.
-- Consult `docs/windows/W197-OTA-INSTALLED-PAYLOAD-SIZE-CAP-FIX-2026-11-28.md` only for the previous stable release's exact HTTPS/OTA evidence.
-- Older W-series documents are historical; open one only when a specific regression requires it.
+- This file is the only current handoff. Read only this active section first.
+- Historical W-series notes below the boundary are retained for targeted reference; do not reread them wholesale.
+- Repository: `manufact-test/nomusic`; working branch: `main`.
+- Current main at handoff: `816102050af42771295fa56f197f3011b64a9ee0`.
 
-## Actual state
-- Repository: `manufact-test/nomusic`; branch: `main`. Latest verified main: `8a46cec8037fdbf6e9ed99a5e82f05b32ce2f594`.
-- W198 Windows fixes are merged in PR [#80](https://github.com/manufact-test/nomusic/pull/80). Do not redo them without an owner-reproduced regression.
-- Owner's installed version remains **0.24.64**. Its one-time manual bootstrap was not the first in-app OTA acceptance.
-- The current approved customer-stable record in `.github/release/windows-customer-stable.json` is still **0.24.64 / sequence 11**, SHA-256 `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`.
-- PR [#83](https://github.com/manufact-test/nomusic/pull/83) is merged (audit SSH identities and ref enumeration). PRs [#90](https://github.com/manufact-test/nomusic/pull/90)–[#93](https://github.com/manufact-test/nomusic/pull/93) are also merged; they added W207 audit trigger and repaired the installed Floki mirror sync script.
-- **Floki mirror W208 is repaired.** Protected maintenance run [46176130139](https://github.com/manufact-test/nomusic/actions/runs/46176130139) completed successfully:
-  - pre-repair inventory: GitHub 1476 heads, Forgejo 1447 heads;
-  - 30 safe explicit refspecs were pushed; only missing refs and proven fast-forwards were eligible;
-  - final inventory: 1476 refs on each side, exact parity except the one actively changing Android A1 branch;
-  - that Android divergence was explicitly preserved and its Forgejo SHA verified unchanged;
-  - service result `success`, exit status 0; timer active and enabled;
-  - backups and pre-repair ref inventories are under `/var/backups/celikom-mirror-sync/`.
-- No force push, branch/tag deletion, reset, prune, or overwrite was used. Do not touch the Android branch to make the parity report green.
-- PR [#94](https://github.com/manufact-test/nomusic/pull/94) is merged. Main now contains Windows app/Supervisor/installer version **0.24.65** and signed release sequence **12**.
-- Candidate workflow [46176779027](https://github.com/manufact-test/nomusic/actions/runs/46176779027) completed successfully on the push trigger. The prepare/build/sign job passed. Production jobs were **skipped** because a push event does not set `publish_to_production=true`.
-- Signed candidate artifact IDs: transfer `15276420634` (outer artifact SHA-256 `7c93f25a8a8ec765cdc5e3edf6446e9bcbf970d211e46bc65e5245b353d3110d`); stable payload `15276182047` (artifact SHA-256 `b8bb5e363531d894b7bbbd298b3986b5ba7deb016ed66c196cf4dda8f3c0f53b`). Artifacts expire 29 November 2026 UTC; dispatch a fresh protected run rather than relying on these as the production transfer.
-- Independent transfer inspection passed: six-file archive layout; detached P-256 signature verifies; public-key DER SHA-256 `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95` matches the client pin; installer is 85,159,295 bytes with SHA-256 `e60ebeb409285c311b6734660a742efa827d4bcd67bed64cbc3f0959f4ba91b4`.
-- **0.24.65 has not been promoted.** No production approval was recorded, no customer-stable pointer was changed, and no new public HTTPS verification has been performed. The last fully verified public release remains W197's 0.24.64 / sequence 11.
+## Keep the three layers separate
+1. **Source:** Windows fixes W198 are merged to main in PR [#80](https://github.com/manufact-test/nomusic/pull/80). The current main also contains the 0.24.65 app/Supervisor/installer version and release sequence 12 via PR [#94](https://github.com/manufact-test/nomusic/pull/94).
+2. **Release:** a version is built and P-256 signed, then promoted through the protected Floki publication route.
+3. **Installed owner client:** the installed 0.24.64 app consumes the public stable OTA feed; it does not pull from GitHub main directly.
 
-## Next action — protected promotion
-Run the existing workflow [CELIKOM Windows P-256 signed stable release](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml) using **Run workflow** with:
-- version: `0.24.65`
-- sequence: `12`
-- expires_at: leave blank (automatic seven-day UTC expiry)
-- publish_target: `floki`
-- publish_to_production: `true`
+Do not tell the owner that merging to main automatically updates the installed app.
 
-This performs a fresh signed build from main, then enters the existing protected `windows-stable-production` environment. Approve that environment in GitHub when the promotion job requests approval. The Floki child workflow checks the recorded approval before writing the customer-stable record and staging the signed transfer for the root consumer. Do not bypass this gate or upload the EXE manually.
+## Owner device and existing OTA setup
+- Owner's Windows computer currently has **0.24.64** installed.
+- The one-time 0.24.64 bootstrap was performed with the official installer. It was not a successful in-app OTA.
+- The installed client already contains the pinned P-256 public key and stable OTA endpoint configuration. The client talks to the public CELIKOM stable feed, not directly to GitHub or Forgejo.
+- Public 0.24.64 / sequence 11 was previously published and independently verified over HTTPS. Its approved record remains:
+  - SHA-256: `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`
+- **The first real in-app OTA from installed 0.24.64 has not yet passed.** The next release must prove discovery, background download, signature/hash verification, pending-package persistence after app close/reboot, and installation on the next ordinary CELIKOM launch.
+- The earlier 0.24.62/0.24.63 OTA failure was caused by the installed-payload verifier's 125 MB ceiling rejecting valid ~144 MB installed Companion/Supervisor files. PR [#75](https://github.com/manufact-test/nomusic/pull/75) raised that installed-file verification ceiling to 250 MB; 0.24.64 was then manually bootstrapped because the old installed version could not self-update.
 
-The available ChatGPT GitHub connection can inspect and edit repository files/PRs, but does not expose Actions `workflow_dispatch` or protected-environment approval. The repository owner must start this one workflow run and approve the protected environment in GitHub; after that, continue monitoring the run.
+## Main and Floki mirror
+- W198 fixes are merged in PR #80. Do not redo them without an owner-reproduced regression.
+- PR [#83](https://github.com/manufact-test/nomusic/pull/83) and PRs [#90](https://github.com/manufact-test/nomusic/pull/90)–[#95](https://github.com/manufact-test/nomusic/pull/95) are merged.
+- PR #95 refreshed this handoff; its generic CI and Windows integration CI passed.
+- Floki mirror W208 repair completed successfully in protected run [46176130139](https://github.com/manufact-test/nomusic/actions/runs/46176130139):
+  - 30 safe explicit refspecs were pushed; only missing refs and proven fast-forwards were eligible.
+  - GitHub and Forgejo ended at 1476 refs each, exact parity except the actively changing Android A1 branch.
+  - The Android divergence was explicitly preserved and its Forgejo SHA verified unchanged.
+  - Mirror service result was success; timer active and enabled.
+- No force push, branch/tag deletion, reset, prune, or overwrite was used. Do not touch the Android branch to make parity green.
 
-## After protected approval
-1. Confirm the Floki stage succeeded and the customer-stable record is **0.24.65 / sequence 12**.
-2. Verify public `latest.json`, detached signature, immutable manifest and the complete installer SHA-256 over HTTPS. Do not infer publication from a successful build or spool write.
-3. Only after HTTPS verification, ask the owner to test from the installed **0.24.64** app.
-4. Record separately: update discovery, background download while Yandex keeps playing, signature/hash verification, pending-package persistence after app close and Windows reboot, install handoff on the next ordinary eligible CELIKOM launch, and post-restart app/Supervisor version.
-5. No Stop, forced close, Yandex interruption or manual EXE download. Do not call OTA successful until every stage passes.
+## 0.24.65 candidate and failed production attempt
+- Main contains app/Supervisor/installer version **0.24.65** and release sequence **12**.
+- Candidate manual workflow [#30 / run 46181484017](https://github.com/manufact-test/nomusic/actions/runs/46181484017), head `816102050af42771295fa56f197f3011b64a9ee0`.
+- Owner approved the protected `windows-stable-production` environment.
+- Run result:
+  - `prepare`: **success**; Windows package build, P-256 signing, verification and artifact uploads completed.
+  - `Promote signed release to Floki stable / stage`: **failure**.
+  - `publish`: **skipped**.
+  - `Verify public customer stable OTA over HTTPS`: **skipped**.
+- The stage job uses the self-hosted runner label `celikom-ci-smoke-only`, protected environment `windows-stable-production`, and an 18-minute timeout.
+- The stage job's screenshot showed failure after 10m 1s. The GitHub job response exposed no step list (`steps: null`, `logs_url: null`); the job-logs endpoint returned 404/BlobNotFound. **The exact failing step and root cause are not known.** Do not repeat the earlier unsupported guess that the runner was simply unavailable.
+- The production approval was accepted, but this did not mean publication succeeded.
+- The current `.github/release/windows-customer-stable.json` still approves **0.24.64 / sequence 11** with SHA-256 `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`. Do not claim 0.24.65 is public or installed.
+- Artifacts from run 46181484017:
+  - transfer artifact `15278191213`, expires `2026-11-29T19:32:33Z`;
+  - stable payload artifact `15277434723`, expires `2026-11-29T19:32:37Z`.
+  - Do not rely on these after expiry. Once the pipeline defect is fixed, run a fresh build from main.
+- The Floki stage first runs contract tests, downloads the exact transfer artifact, deposits it into the runner spool, then records the owner-approved stable pointer. The independent root-owned Floki timer consumes spool data and publishes the local/customer feed only under its own signature, sequence and approval checks. Because the GitHub stage failed, inspect the spool and root consumer before any retry: the bundle may have been deposited even if a later stage step failed.
+- Do not rerun the failed stage or create another production attempt until a read-only inspection establishes whether the bundle is in the spool, whether the root consumer processed it, and which stage step failed.
+
+## Next chat — exact order of work
+1. Start by rechecking current main, run 46181484017, current stable approval record and artifact expiry. Do not assume the previous handoff is still current.
+2. Diagnose the failed stage using the self-hosted runner diagnostics and safe read-only Floki inspection. The current GitHub connector did not expose the job logs; do not invent a cause.
+3. Read-only inspection must establish:
+   - runner availability/health and runner service logs around run 46181484017;
+   - whether the exact 0.24.65/12 transfer ZIP is present in `/home/runner/celikom-windows-signed-spool`;
+   - whether the root-owned `celikom-windows-signed-owner.service` / timer processed it;
+   - root stable `current` pointer and immutable 0.24.65 directory state;
+   - customer-feed approval record, customer consumer timer/service and public `latest.json` version/sequence.
+   Never print secrets, credentials, private keys, signed URLs or response bodies.
+4. Identify the exact failed step and correct only that defect. Add/adjust a regression test. Use a short-lived branch and ordinary PR; run generic CI and Windows integration CI; merge only after both pass.
+5. If the spool/root state shows the candidate was partly or fully consumed, reconcile it safely before retrying. Do not duplicate publication or overwrite a conflicting immutable release.
+6. Once the failure is fixed and state is understood, run a fresh protected release from current main for **0.24.65 / sequence 12**. Owner approval remains required. Do not use expired artifacts or bypass approval.
+7. Verify the approved GitHub record, public `latest.json`, detached P-256 signature, immutable manifest/signature and complete installer SHA-256 over HTTPS. Only then ask the owner to test from installed 0.24.64.
+8. Test the first real in-app OTA as separate acceptance points: update discovery; background download while Yandex keeps playing; P-256 and SHA-256 verification; pending-package persistence after app close and Windows reboot; install on the next normal CELIKOM launch; post-restart app and Supervisor version; W198 UI/VPN fixes. No Stop, forced close, playback interruption or manual EXE download.
+
+## Release process expected after this repair
+- Routine source changes: branch -> tests -> PR -> merge to main.
+- A customer release is a separate, explicit operation: version/sequence bump -> signed build -> one protected production approval -> automatic Floki/customer-feed promotion -> HTTPS verification.
+- Routine releases must not require manual branch-mirror repair, manual ZIP handling, server shell work, or repeated debugging. Keep the protected approval; make everything after it deterministic and automated.
+- Do not call a release complete until the public HTTPS checks pass. Do not call OTA complete until the installed client has completed the first real update.
 
 ## Existing Windows fixes — do not redo without a reproduced regression
 - W169 guarded Electron main-process async native relay and passive CDP callbacks.
