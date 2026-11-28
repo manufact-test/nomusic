@@ -15,3 +15,4 @@ W204: read-only enumerate Forgejo bare-repository heads and tags on disk to incl
 W205: read-only inspect Forgejo SSH forced command, sshd AuthorizedKeysCommand, active service and repository ROOT config to identify the exact target behind the local push URL; no writes.
 W206: read-only inspect commit summaries and changed paths for Forgejo-ahead feature/api-range; do not inspect or modify Android branch content.
 W207: read-only verify exact GitHub/Forgejo heads and tags after feature/api-range fast-forward; capture current main and preserve the actively changing Android divergence; no ref writes.
+W209: read-only inspect GitHub Runner service and diagnostic logs for run #30 interval 19:38:40–19:48:41 UTC; compare /home/runner and host-mounted signed spool paths; capture root owner timer/service last result, immutable 0.24.65 directory and customer HTTPS state. No changes.
