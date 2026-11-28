@@ -18,16 +18,19 @@ EVENT_TIME = guard.parse_log_time("2026-11-28 19:38:41")
 
 def fixture(old_workflow="celikom-win-crossbuild-floki", new_workflow="publish_floki.stage",
             old_job="cross-compile", new_job="stage", include_old_completion=True,
-            include_new_start=False):
+            include_new_start=False, include_old_start=True, later_android_request=False):
     lines = [
         f"[2026-11-28 18:37:07Z INFO JobDispatcher] Job request 0 for plan {OLD_PLAN} job {OLD_JOB} received.",
         f"[2026-11-28 18:37:07Z INFO JobDispatcher] Pull OrchestrationId {OLD_PLAN}.{old_workflow}.{old_job}.__default from JWT claims",
     ]
+    if include_old_start:
+        lines.append(
+            f"[2026-11-28 18:37:18Z INFO Terminal] WRITE LINE: 2026-11-28 18:37:18Z: Running job: {old_job}"
+        )
     if include_old_completion:
-        lines.extend([
-            f"[2026-11-28 18:37:18Z INFO Terminal] WRITE LINE: 2026-11-28 18:37:18Z: Running job: {old_job}",
-            f"[2026-11-28 18:40:06Z INFO Terminal] WRITE LINE: 2026-11-28 18:40:06Z: Job {old_job} completed with result: Succeeded",
-        ])
+        lines.append(
+            f"[2026-11-28 18:40:06Z INFO Terminal] WRITE LINE: 2026-11-28 18:40:06Z: Job {old_job} completed with result: Succeeded"
+        )
     lines.extend([
         f"[2026-11-28 19:38:41Z INFO JobDispatcher] Job request 0 for plan {NEW_PLAN} job {NEW_JOB} received.",
         f"[2026-11-28 19:38:41Z INFO JobDispatcher] Pull OrchestrationId {NEW_PLAN}.{new_workflow}.{new_job}.__default from JWT claims",
@@ -51,8 +54,10 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
         self.assertEqual(event.new_job_id, NEW_JOB)
         self.assertIn("celikom-win-crossbuild-floki", event.old_orchestration)
         self.assertIn("publish_floki.stage", event.new_orchestration)
+        self.assertTrue(event.old_started)
         self.assertTrue(event.old_completed)
         self.assertFalse(event.new_started)
+        self.assertFalse(event.newer_job_request_after_event)
 
     def test_android_a1_previous_job_is_never_recovered(self):
         event = guard.parse_dispatch_events(
@@ -72,12 +77,33 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
             "new_job_not_windows",
         )
 
+    def test_previous_job_must_be_confirmed_started(self):
+        event = guard.parse_dispatch_events(fixture(include_old_start=False))[0]
+        self.assertFalse(event.old_started)
+        self.assertEqual(
+            guard.recovery_decision(event, EVENT_TIME + 120, 900, True, EVENT_TIME - 86400, 0, False),
+            "previous_job_not_confirmed_started",
+        )
+
     def test_previous_job_must_be_confirmed_completed(self):
         event = guard.parse_dispatch_events(fixture(include_old_completion=False))[0]
         self.assertFalse(event.old_completed)
         self.assertEqual(
             guard.recovery_decision(event, EVENT_TIME + 120, 900, True, EVENT_TIME - 86400, 0, False),
             "previous_job_not_confirmed_complete",
+        )
+
+    def test_later_android_request_supersedes_windows_event(self):
+        lines = fixture()
+        lines.extend([
+            "[2026-11-28 19:39:05Z INFO JobDispatcher] Job request 0 for plan aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee job 99999999-8888-7777-6666-555555555555 received.",
+            "[2026-11-28 19:39:05Z INFO JobDispatcher] Pull OrchestrationId aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.android-a1-owner-floki-spool.stage-verified-signed-apk.__default from JWT claims",
+        ])
+        event = guard.parse_dispatch_events(lines)[0]
+        self.assertTrue(event.newer_job_request_after_event)
+        self.assertEqual(
+            guard.recovery_decision(event, EVENT_TIME + 120, 900, True, EVENT_TIME - 86400, 0, False),
+            "newer_job_request_seen",
         )
 
     def test_new_job_must_not_have_started(self):
