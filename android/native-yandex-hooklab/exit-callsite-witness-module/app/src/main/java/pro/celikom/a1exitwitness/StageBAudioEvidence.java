@@ -130,7 +130,7 @@ final class StageBAudioEvidence {
         // separately so concurrent sibling products cannot race the decision.
         boolean firstOpenSourceCommitted;
     }
-    // NAV59: the wrapper may be rebuilt/collected while the exact Player Source,
+    // NAV60: the wrapper may be rebuilt/collected while the exact Player Source,
     // Track and Album (or owner-consented track-only token) still identify lineage.
     private static final class CommittedDataSourceLink {
         final WeakReference<Object> wrapper,track,album,playerSource,dataSource;
@@ -1988,7 +1988,7 @@ final class StageBAudioEvidence {
     }
 
     /**
-     * NAV59: first prefer exact wrapper + exact Player Source. If the wrapper
+     * NAV60: first prefer exact wrapper + exact Player Source. If the wrapper
      * has been rebuilt or collected, allow a rebound only for the exact same
      * Player Source AND exact same Track/Album (or track-only BETA birth).
      * Ambiguous or different lineage remains fail-closed.
@@ -2047,7 +2047,7 @@ final class StageBAudioEvidence {
                 ?null:current.sourceInstance.get();
             // The committed record itself is the durable first-open proof.
             // Requiring the old NativeTrackSourceLink to remain current would
-            // reintroduce the descriptor-rebuild/weak-wrapper failure NAV59 fixes.
+            // reintroduce the descriptor-rebuild/weak-wrapper failure NAV60 fixes.
             if(sourceMatch.conflicted || dataSource==null
                     || currentDataSource!=null && currentDataSource!=dataSource
                     || !committedLineageMatchesCurrent(sourceMatch,current)) {
