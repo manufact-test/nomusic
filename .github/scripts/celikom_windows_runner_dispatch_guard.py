@@ -134,7 +134,7 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
     completed: list[JobEvent] = []
     events: list[DispatchEvent] = []
     event_line_indices: list[int] = []
-    request_positions: list[tuple[int, float]] = []
+    request_positions: list[tuple[int, float, str]] = []
 
     for line_index, line in enumerate(lines):
         match = JOB_REQUEST_RE.search(line)
@@ -147,7 +147,7 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
             requests_by_id[request.job_id] = request
             pending_by_plan[request.plan_id] = request
             latest_request = request
-            request_positions.append((line_index, request.timestamp))
+            request_positions.append((line_index, request.timestamp, request.job_id))
             continue
 
         match = ORCHESTRATION_RE.search(line)
@@ -249,8 +249,9 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
                 old_completed=old_completed,
                 new_started=new_started,
                 newer_job_request_after_event=any(
-                    request_line_index > event_line_index or request_timestamp > event.timestamp
-                    for request_line_index, request_timestamp in request_positions
+                    (request_line_index > event_line_index or request_timestamp >= event.timestamp)
+                    and request_job_id != event.new_job_id
+                    for request_line_index, request_timestamp, request_job_id in request_positions
                 ),
             )
         )

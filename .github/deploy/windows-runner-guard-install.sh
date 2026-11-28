@@ -16,8 +16,8 @@ TIMER=/etc/systemd/system/celikom-windows-runner-dispatch-guard.timer
 [[ -d /srv/celikom/ci-runner/runner2/_diag && ! -L /srv/celikom/ci-runner/runner2/_diag ]]
 [[ -d /srv/celikom/ci-runner/runner/celikom-windows-signed-spool ]]
 
-install -d -o root -g root -m 755 /usr/local/sbin
-install -o root -g root -m 755 "$SOURCE" "$TARGET"
+install -d -m 755 /usr/local/sbin
+install -m 755 "$SOURCE" "$TARGET"
 python3 -m py_compile "$TARGET"
 
 cat > "$SERVICE" <<'UNIT'
@@ -49,7 +49,6 @@ Unit=celikom-windows-runner-dispatch-guard.service
 WantedBy=timers.target
 UNIT
 
-chown root:root "$SERVICE" "$TIMER"
 chmod 644 "$SERVICE" "$TIMER"
 systemctl daemon-reload
 

@@ -119,6 +119,20 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
             "newer_job_request_seen",
         )
 
+    def test_same_second_android_request_in_other_log_supersedes_windows_event(self):
+        lines = fixture()
+        cancellation = next(i for i, line in enumerate(lines) if "Cancel running worker right away" in line)
+        lines[cancellation:cancellation] = [
+            "[2026-11-28 19:38:41Z INFO JobDispatcher] Job request 0 for plan aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee job 99999999-8888-7777-6666-555555555555 received.",
+            "[2026-11-28 19:38:41Z INFO JobDispatcher] Pull OrchestrationId aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.android-a1-owner-floki-spool.stage-verified-signed-apk.__default from JWT claims",
+        ]
+        event = guard.parse_dispatch_events(lines)[0]
+        self.assertTrue(event.newer_job_request_after_event)
+        self.assertEqual(
+            guard.recovery_decision(event, EVENT_TIME + 120, 900, True, EVENT_TIME - 86400, 0, False),
+            "newer_job_request_seen",
+        )
+
     def test_new_job_must_not_have_started(self):
         event = guard.parse_dispatch_events(fixture(include_new_start=True))[0]
         self.assertTrue(event.new_started)

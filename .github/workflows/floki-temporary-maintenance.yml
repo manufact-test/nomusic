@@ -88,17 +88,22 @@ jobs:
               echo 'set -Eeuo pipefail'
               echo 'umask 077'
               echo '[[ "$(id -u)" == 0 ]]'
-              echo '[[ ! -e /root/celikom-windows-runner-guard-intake ]]'
-              echo 'install -d -o root -g root -m 700 /root/celikom-windows-runner-guard-intake'
+              echo 'if [[ -e /root/celikom-windows-runner-guard-intake || -L /root/celikom-windows-runner-guard-intake ]]; then'
+              echo '  [[ -d /root/celikom-windows-runner-guard-intake && ! -L /root/celikom-windows-runner-guard-intake ]]'
+              echo '  [[ "$(stat -c "%u:%a" /root/celikom-windows-runner-guard-intake)" == "0:700" ]]'
+              echo '  for stale in /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh; do'
+              echo '    if [[ -e "$stale" || -L "$stale" ]]; then [[ -f "$stale" && ! -L "$stale" ]] || exit 78; rm -f -- "$stale"; fi'
+              echo '  done'
+              echo '  rmdir -- /root/celikom-windows-runner-guard-intake'
+              echo 'fi'
+              echo 'install -d -m 700 /root/celikom-windows-runner-guard-intake'
               printf "base64 -d > /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py <<'CELIKOM_REVIEWED_CODE'\n"
               base64 -w0 .github/scripts/celikom_windows_runner_dispatch_guard.py
               printf '\nCELIKOM_REVIEWED_CODE\n'
-              chown root:root /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py
               chmod 600 /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py
               printf "base64 -d > /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh <<'CELIKOM_REVIEWED_CODE'\n"
               base64 -w0 .github/deploy/windows-runner-guard-install.sh
               printf '\nCELIKOM_REVIEWED_CODE\n'
-              chown root:root /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh
               chmod 600 /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh
               echo 'bash /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh'
             } > "$payload"
