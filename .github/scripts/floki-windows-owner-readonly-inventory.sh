@@ -695,4 +695,51 @@ done
 echo WIN_RUNNER_JOB_REQUEST_REFERENCE_END
 echo WINDOWS_RUNNER_DISPATCH_CORRELATION_END
 
+echo WIN_RUNNER_GUARD_INTAKE_FS_BEGIN
+for path in \
+  /root \
+  /root/celikom-windows-runner-guard-intake \
+  /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py \
+  /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh \
+  /usr/local/sbin/celikom-windows-runner-dispatch-guard.py \
+  /etc/systemd/system/celikom-windows-runner-dispatch-guard.service \
+  /etc/systemd/system/celikom-windows-runner-dispatch-guard.timer; do
+  if [[ -L "$path" ]]; then
+    printf 'WIN_RUNNER_GUARD_PATH symlink '
+    stat -c '%n uidgid=%u:%g mode=%a' "$path" 2>&1 || true
+    readlink "$path" 2>&1 | sed 's/^/WIN_RUNNER_GUARD_LINK /'
+  elif [[ -e "$path" ]]; then
+    stat -c 'WIN_RUNNER_GUARD_PATH %n type=%F uidgid=%u:%g mode=%a nlink=%h size=%s' "$path" 2>&1 || true
+    printf 'WIN_RUNNER_GUARD_ACCESS %s read=%s write=%s execute=%s\n' "$path" \
+      "$([[ -r "$path" ]] && echo yes || echo no)" \
+      "$([[ -w "$path" ]] && echo yes || echo no)" \
+      "$([[ -x "$path" ]] && echo yes || echo no)"
+  else
+    echo "WIN_RUNNER_GUARD_PATH_MISSING $path"
+  fi
+done
+if command -v namei >/dev/null 2>&1; then
+  namei -l /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py 2>&1 |
+    sed 's/^/WIN_RUNNER_GUARD_NAMEI /' || true
+fi
+if command -v findmnt >/dev/null 2>&1; then
+  for path in /root /root/celikom-windows-runner-guard-intake /usr/local/sbin /etc/systemd/system; do
+    findmnt -T "$path" -n -o TARGET,SOURCE,FSTYPE,OPTIONS 2>&1 |
+      sed -E 's/(password|secret|token|key)=([^, ]+)/\1=[REDACTED]/Ig; s/^/WIN_RUNNER_GUARD_MOUNT /' || true
+  done
+fi
+if command -v getfacl >/dev/null 2>&1; then
+  getfacl -cp /root /root/celikom-windows-runner-guard-intake 2>&1 |
+    sed 's/^/WIN_RUNNER_GUARD_ACL /' | head -n 40 || true
+fi
+if command -v lsattr >/dev/null 2>&1; then
+  lsattr -d /root /root/celikom-windows-runner-guard-intake \
+    /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py 2>&1 |
+    sed 's/^/WIN_RUNNER_GUARD_ATTR /' || true
+fi
+if command -v getenforce >/dev/null 2>&1; then
+  echo "WIN_RUNNER_GUARD_SELINUX $(getenforce 2>&1)"
+fi
+echo WIN_RUNNER_GUARD_INTAKE_FS_END
+
 echo WINDOWS_OWNER_DELIVERY_INVENTORY_END
