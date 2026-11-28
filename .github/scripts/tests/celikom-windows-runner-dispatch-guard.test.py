@@ -35,13 +35,13 @@ def fixture(old_workflow="celikom-win-crossbuild-floki", new_workflow="publish_f
         f"[2026-11-28 19:38:41Z INFO JobDispatcher] Job request 0 for plan {NEW_PLAN} job {NEW_JOB} received.",
         f"[2026-11-28 19:38:41Z INFO JobDispatcher] Pull OrchestrationId {NEW_PLAN}.{new_workflow}.{new_job}.__default from JWT claims",
     ])
+    lines.append(
+        f"[2026-11-28 19:38:41Z ERR  JobDispatcher] We are not yet checking the state of jobrequest {OLD_JOB} status. Cancel running worker right away."
+    )
     if include_new_start:
         lines.append(
             f"[2026-11-28 19:38:42Z INFO Terminal] WRITE LINE: 2026-11-28 19:38:42Z: Running job: {new_job}"
         )
-    lines.append(
-        f"[2026-11-28 19:38:41Z ERR  JobDispatcher] We are not yet checking the state of jobrequest {OLD_JOB} status. Cancel running worker right away."
-    )
     return lines
 
 
