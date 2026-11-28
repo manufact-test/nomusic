@@ -193,6 +193,41 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(state.parent.stat().st_mode), 0o700)
             self.assertEqual(stat.S_IMODE(state.stat().st_mode), 0o600)
 
+    def test_cli_defaults_to_dry_run_and_apply_is_explicit(self):
+        from unittest.mock import patch
+
+        with patch.object(guard.sys, "argv", [
+            "celikom_windows_runner_dispatch_guard.py",
+            "--max-event-age", "86400",
+            "--runner", "celikom-floki-ci01",
+        ]), patch.object(guard.time, "time", return_value=12345.0), patch.object(guard, "inspect_runner") as inspect:
+            self.assertEqual(guard.main(), 0)
+            inspect.assert_called_once_with(guard.RUNNERS[0], 12345.0, 86400, dry_run=True)
+
+        with patch.object(guard.sys, "argv", [
+            "celikom_windows_runner_dispatch_guard.py",
+            "--apply",
+            "--max-event-age", "86400",
+            "--runner", "celikom-floki-ci01",
+        ]), patch.object(guard.time, "time", return_value=12345.0), patch.object(guard, "inspect_runner") as inspect:
+            self.assertEqual(guard.main(), 0)
+            inspect.assert_called_once_with(guard.RUNNERS[0], 12345.0, 86400, dry_run=False)
+
+    def test_installer_uses_default_dry_run_and_verifies_partial_target(self):
+        installer = Path(".github/deploy/windows-runner-guard-install.sh").read_text()
+        self.assertNotIn("--dry-run", installer)
+        self.assertIn(
+            'python3 "$TARGET" --max-event-age 86400 --runner celikom-floki-ci01 >/dev/null',
+            installer,
+        )
+        self.assertIn(
+            'dry_output=$(python3 "$TARGET" --max-event-age 86400 --runner celikom-floki-ci01)',
+            installer,
+        )
+        self.assertIn('[[ "$(stat -c \\'%u:%g:%a\\' "$TARGET")" == "0:0:600" ]]', installer)
+        self.assertIn('[[ "$target_sha" == "$source_sha" ]]', installer)
+        self.assertIn("CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_VERIFIED", installer)
+
     def test_runner_guard_install_uses_private_creation_umask_only(self):
         installer = Path(".github/deploy/windows-runner-guard-install.sh").read_text()
         workflow = Path(".github/workflows/floki-temporary-maintenance.yml").read_text()
