@@ -407,4 +407,117 @@ for url in https://celikom.com/CELIKOM/Windows/Updates/stable/0.24.64/manifest.j
   echo
 done
 echo WINDOWS_CUSTOMER_STABLE_CONSUMER_STATE_END
+
+echo WINDOWS_GITHUB_RUNNER_AGENT_STATE_BEGIN
+RUNNER_ROOT=/srv/celikom/ci-runner/runner
+RUNNER_HOME=/home/runner
+for path in "$RUNNER_HOME" "$RUNNER_ROOT" "$RUNNER_HOME/celikom-windows-signed-spool" "$RUNNER_ROOT/celikom-windows-signed-spool"; do
+  if [[ -e "$path" || -L "$path" ]]; then
+    stat -c 'WIN_RUNNER_PATH %n type=%F owner=%U:%G mode=%a size=%s' "$path" 2>/dev/null || true
+    printf 'WIN_RUNNER_REALPATH %s=' "$path"
+    readlink -f "$path" 2>/dev/null || true
+  else
+    echo "WIN_RUNNER_PATH_MISSING $path"
+  fi
+done
+for path in "$RUNNER_HOME/celikom-windows-signed-spool" "$RUNNER_ROOT/celikom-windows-signed-spool"; do
+  if [[ -d "$path" && ! -L "$path" ]]; then
+    find "$path" -maxdepth 1 -type f -printf 'WIN_RUNNER_SPOOL_FILE %p %s bytes %TY-%Tm-%TdT%TH:%TM:%TS\n' | sort
+  elif [[ -d "$path" ]]; then
+    real=$(readlink -f "$path" 2>/dev/null || true)
+    if [[ -n "$real" && -d "$real" ]]; then
+      find "$real" -maxdepth 1 -type f -printf 'WIN_RUNNER_SPOOL_FILE %p %s bytes %TY-%Tm-%TdT%TH:%TM:%TS\n' | sort
+    fi
+  fi
+done
+
+mapfile -t RUNNER_UNITS < <(
+  {
+    systemctl list-unit-files --type=service --no-legend 2>/dev/null | awk '{print $1}'
+    systemctl list-units --all --type=service --no-legend 2>/dev/null | awk '{print $1}'
+  } | awk 'tolower($0) ~ /runner/' | sort -u
+)
+if [[ \${#RUNNER_UNITS[@]} -eq 0 ]]; then
+  echo WIN_GITHUB_RUNNER_SERVICE_UNITS=not_found
+else
+  for unit in "\${RUNNER_UNITS[@]}"; do
+    echo "WIN_GITHUB_RUNNER_UNIT_BEGIN $unit"
+    systemctl show "$unit" -p LoadState -p ActiveState -p SubState -p UnitFileState -p Result -p ExecMainStatus -p NRestarts -p ExecMainStartTimestamp -p ExecMainExitTimestamp --no-pager 2>/dev/null | sed 's/^/WIN_GITHUB_RUNNER_STATE /' || true
+    echo WIN_GITHUB_RUNNER_JOURNAL_20261128_193840_194841_UTC_BEGIN
+    journalctl -u "$unit" --since '2026-11-28 19:38:30 UTC' --until '2026-11-28 19:49:00 UTC' -n 220 --no-pager -o short-iso-precise 2>/dev/null |
+      sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+      tail -n 220 || true
+    echo WIN_GITHUB_RUNNER_JOURNAL_20261128_193840_194841_UTC_END
+    echo "WIN_GITHUB_RUNNER_UNIT_END $unit"
+  done
+fi
+
+for diag in "$RUNNER_ROOT/_diag" "$RUNNER_HOME/_diag"; do
+  if [[ -d "$diag" && ! -L "$diag" ]]; then
+    echo "WIN_GITHUB_RUNNER_DIAG_DIR $diag"
+    find "$diag" -maxdepth 1 -type f \( -name 'Runner_*.log' -o -name 'Worker_*.log' \) -printf 'WIN_RUNNER_DIAG_FILE %f %s bytes %TY-%Tm-%TdT%TH:%TM:%TS\n' | sort
+    while IFS= read -r file; do
+      [[ -f "$file" && ! -L "$file" ]] || continue
+      echo "WIN_RUNNER_DIAG_MATCHES_BEGIN $(basename "$file")"
+      grep -hEi '2026-11-28[T ]19:(3[89]|4[0-8])' "$file" 2>/dev/null |
+        grep -Ei 'error|fatal|exception|disconnect|offline|lost|shutdown|timeout|signal|failed|cancel|job|listener|message|runner|service' |
+        sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+        tail -n 120 || true
+      echo "WIN_RUNNER_DIAG_MATCHES_END $(basename "$file")"
+    done < <(find "$diag" -maxdepth 1 -type f \( -name 'Runner_*.log' -o -name 'Worker_*.log' \) -print | sort)
+  else
+    echo "WIN_GITHUB_RUNNER_DIAG_DIR_MISSING $diag"
+  fi
+done
+echo WINDOWS_GITHUB_RUNNER_AGENT_STATE_END
+
+echo WINDOWS_SIGNED_ROOT_CONSUMER_DETAILED_STATE_BEGIN
+for unit in celikom-windows-signed-owner.timer celikom-windows-signed-owner.service; do
+  echo "WIN_SIGNED_OWNER_UNIT_BEGIN $unit"
+  systemctl show "$unit" -p LoadState -p ActiveState -p SubState -p UnitFileState -p Result -p ExecMainStatus -p ExecMainStartTimestamp -p ExecMainExitTimestamp -p NRestarts -p LastTriggerUSec -p NextElapseUSecRealtime --no-pager 2>/dev/null | sed 's/^/WIN_SIGNED_OWNER_STATE /' || true
+  echo "WIN_SIGNED_OWNER_UNIT_END $unit"
+done
+systemctl list-timers --all --no-pager celikom-windows-signed-owner.timer 2>/dev/null | sed 's/^/WIN_SIGNED_OWNER_TIMER_LIST /' || true
+echo WIN_SIGNED_OWNER_JOURNAL_20261128_193840_194841_UTC_BEGIN
+journalctl -u celikom-windows-signed-owner.service --since '2026-11-28 19:38:30 UTC' --until '2026-11-28 19:49:00 UTC' -n 160 --no-pager -o short-iso-precise 2>/dev/null |
+  sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+  tail -n 160 || true
+echo WIN_SIGNED_OWNER_JOURNAL_20261128_193840_194841_UTC_END
+echo WIN_SIGNED_OWNER_RECENT_JOURNAL_BEGIN
+journalctl -u celikom-windows-signed-owner.service -n 80 --no-pager -o short-iso-precise 2>/dev/null |
+  sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+  tail -n 80 || true
+echo WIN_SIGNED_OWNER_RECENT_JOURNAL_END
+
+RELEASE_02465="$ROOT/versions/0.24.65"
+if [[ -d "$RELEASE_02465" && ! -L "$RELEASE_02465" ]]; then
+  stat -c 'WIN_IMMUTABLE_02465_DIRECTORY %n %U:%G %a' "$RELEASE_02465"
+  for f in manifest.json manifest.json.sig manifest-public-key.der CELIKOM-Windows-0.24.65.exe; do
+    path="$RELEASE_02465/$f"
+    if [[ -f "$path" && ! -L "$path" ]]; then
+      stat -c 'WIN_IMMUTABLE_02465_FILE %n %U:%G %a %s bytes' "$path"
+      sha256sum "$path" | sed 's#  .*#  [file]#'
+    else
+      echo "WIN_IMMUTABLE_02465_FILE_MISSING $f"
+    fi
+  done
+  if [[ -f "$RELEASE_02465/manifest.json" && ! -L "$RELEASE_02465/manifest.json" ]]; then
+    python3 - "$RELEASE_02465/manifest.json" <<'PY'
+import json,sys
+try:
+    d=json.load(open(sys.argv[1],encoding="utf-8"))
+    print("WIN_IMMUTABLE_02465_MANIFEST",
+          "version="+str(d.get("version","")),
+          "sequence="+str(d.get("sequence","")),
+          "sha256="+str(d.get("sha256","")),
+          "packageSize="+str(d.get("packageSize","")))
+except Exception:
+    print("WIN_IMMUTABLE_02465_MANIFEST_PARSE_FAILED")
+PY
+  fi
+else
+  echo WIN_IMMUTABLE_02465_DIRECTORY=missing
+fi
+echo WINDOWS_SIGNED_ROOT_CONSUMER_DETAILED_STATE_END
+
 echo WINDOWS_OWNER_DELIVERY_INVENTORY_END
