@@ -695,6 +695,29 @@ done
 echo WIN_RUNNER_JOB_REQUEST_REFERENCE_END
 echo WINDOWS_RUNNER_DISPATCH_CORRELATION_END
 
+echo WIN_RUNNER_DISPATCH_FULL_CONTEXT_BEGIN
+for diag in /srv/celikom/ci-runner/runner/_diag /srv/celikom/ci-runner/runner2/_diag /srv/celikom/ci-runner2/runner/_diag; do
+  [[ -d "$diag" && ! -L "$diag" ]] || continue
+  echo "WIN_RUNNER_DISPATCH_FULL_CONTEXT_DIR $diag"
+  grep -nH -E '2026-11-28 19:(3[0-9]|4[0-8]):.*(Job request|Pull OrchestrationId|Running job:|completed with result|Cancel running worker|JobState: Busy|TaskAgentJobNotFoundException)' "$diag"/Runner_*.log "$diag"/Worker_*.log 2>/dev/null |
+    sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+    head -n 260 || true
+  echo WIN_RUNNER_DISPATCH_REQUEST_CONTEXT_BEGIN
+  grep -nH -B 12 -A 24 -F "$JOB_REQUEST_ID" "$diag"/Runner_*.log "$diag"/Worker_*.log 2>/dev/null |
+    sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+    head -n 180 || true
+  echo WIN_RUNNER_DISPATCH_REQUEST_CONTEXT_END
+done
+if command -v docker >/dev/null 2>&1; then
+  echo WIN_RUNNER_DOCKER_LOG_CONTEXT_BEGIN
+  docker logs --since '2026-11-28T19:38:00Z' --until '2026-11-28T19:49:30Z' celikom-floki-ci01 2>&1 |
+    grep -Ei 'error|failed|exception|job|worker|cancel|busy|listener|runner' |
+    sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+    tail -n 160 || true
+  echo WIN_RUNNER_DOCKER_LOG_CONTEXT_END
+fi
+echo WIN_RUNNER_DISPATCH_FULL_CONTEXT_END
+
 echo WIN_RUNNER_GUARD_INTAKE_FS_BEGIN
 for path in \
   /root \
