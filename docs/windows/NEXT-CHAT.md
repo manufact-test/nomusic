@@ -2,59 +2,59 @@
 
 ## Read first
 - This is the only current handoff. Follow this active section; the older material below is historical reference only.
-- Repository: \`manufact-test/nomusic\`.
-- Branch: \`main\`.
-- Main at the start of this handoff update: \`ed1d285c35e5184dca5f430d53ec33591748acb2\`. PR #110 changes only this document.
+- Repository: `manufact-test/nomusic`.
+- Branch: `main`.
+- Main before doc-only PR #110: `ed1d285c35e5184dca5f430d53ec33591748acb2`; PR #110 merged as `bf8eb90fcc0dcaac31c25ab6d51b2aba6cd20b11`.
 
 ## Release state
 - Windows app, Update Supervisor and installer source on main are **0.24.65 / sequence 12**.
 - Public customer stable remains **0.24.64 / sequence 11**.
-- Approved 0.24.64 SHA-256: \`5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff\`; package size \`85160055\`.
+- Approved 0.24.64 SHA-256: `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`; package size `85160055`.
 - Fresh Floki audit [W220](https://github.com/manufact-test/nomusic/actions/runs/46199714706), successful rerun, confirmed:
   - Floki stable pointer and owner receipt still approve 0.24.64/11.
-  - Public \`latest.json\`, immutable 0.24.64 manifest/installer and owner stable download respond over HTTPS with HTTP 200.
+  - Public `latest.json`, immutable 0.24.64 manifest/installer and owner stable download respond over HTTPS with HTTP 200.
   - Immutable 0.24.65 directory is missing.
   - No 0.24.65/12 transfer ZIP was present in the signed spool.
   - Root-owned customer stable consumer timer remains active and its service result is successful.
 - Previous signed production workflow [run 46181484017](https://github.com/manufact-test/nomusic/actions/runs/46181484017), run #30:
-  - \`prepare\`: SUCCESS; P-256 package build/signature verification succeeded.
-  - Floki \`stage\`: FAILURE; \`publish_floki\` did not complete.
+  - `prepare`: SUCCESS; P-256 package build/signature verification succeeded.
+  - Floki `stage`: FAILURE; `publish_floki` did not complete.
   - Public HTTPS verification: SKIPPED.
-  - Artifacts 15278191213 and 15277434723 were still unexpired at the W220 audit (expiry 2026-11-29 19:32 UTC), but were built from commit \`816102050af42771295fa56f197f3011b64a9ee0\`. The stage workflow has since changed. **Use a fresh signed build from current main rather than reusing those artifacts.**
+  - Artifacts 15278191213 and 15277434723 were still unexpired at the W220 audit (expiry 2026-11-29 19:32 UTC), but were built from commit `816102050af42771295fa56f197f3011b64a9ee0`. The stage workflow has since changed. **Use a fresh signed build from current main rather than reusing those artifacts.**
 - Do not claim 0.24.65 is public or installed. The owner's Windows client remains on 0.24.64. The first real in-app OTA has not passed.
 
 ## Floki Runner Guard — installed and verified
 - PRs #104, #106, #107, #108 and #109 are merged. Generic CI and Windows integration CI passed for the changes.
 - The protected maintenance route was inspected, not bypassed:
-  - SSH \`authorized_keys\` invokes \`/usr/local/sbin/celikom-deploy-gateway\`.
-  - Its \`maintenance\` action invokes \`sudo -n /usr/local/sbin/celikom-floki-maintenance run\`.
-  - The server validator requires an incoming payload beginning with the exact bytes \`#!/bin/bash\n\`, size 1–131072 bytes, and no NUL bytes. The workflow had emitted \`#!/usr/bin/env bash\`; PR #108 corrected the envelope and added a CI contract test.
-  - The installer then exposed a second mismatch: Guard CLI defaults to read-only dry-run and supports \`--apply\`, but not \`--dry-run\`. PR #109 removed the unsupported flag and added CLI tests.
+  - SSH `authorized_keys` invokes `/usr/local/sbin/celikom-deploy-gateway`.
+  - Its `maintenance` action invokes `sudo -n /usr/local/sbin/celikom-floki-maintenance run`.
+  - The server validator requires an incoming payload beginning with the exact bytes `#!/bin/bash\n`, size 1–131072 bytes, and no NUL bytes. The workflow had emitted `#!/usr/bin/env bash`; PR #108 corrected the envelope and added a CI contract test.
+  - The installer then exposed a second mismatch: Guard CLI defaults to read-only dry-run and supports `--apply`, but not `--dry-run`. PR #109 removed the unsupported flag and added CLI tests.
 - Protected installation [run 46199485662](https://github.com/manufact-test/nomusic/actions/runs/46199485662): SUCCESS.
   - The partial permanent Guard file was reused only after checking regular-file type, root:root ownership, mode 600, single link and matching SHA-256 against the fresh source.
-  - Dry-run returned \`action=skip reason=new_job_not_windows\`; no Runner restart occurred.
+  - Dry-run returned `action=skip reason=new_job_not_windows`; no Runner restart occurred.
   - Guard service/timer were installed; the temporary intake directory was removed.
-- Post-install read-only audit [W219](https://github.com/manufact-test/nomusic/actions/runs/46199564065): service result SUCCESS; timer \`active/waiting/enabled\`; both Runner services active with \`NRestarts=0\`.
+- Post-install read-only audit [W219](https://github.com/manufact-test/nomusic/actions/runs/46199564065): service result SUCCESS; timer `active/waiting/enabled`; both Runner services active with `NRestarts=0`.
 - Actual scheduled timer tick verified by [W220](https://github.com/manufact-test/nomusic/actions/runs/46199714706), successful rerun:
   - Guard service last trigger advanced to 2026-11-28 23:05:23 UTC.
-  - Guard service \`Result=success\`, \`ExecMainStatus=0\`.
-  - Timer remained \`active/waiting/enabled\`; next run was scheduled for 23:07:23 UTC.
-  - Both Runner services remained active, \`NRestarts=0\`; no Worker process was present.
+  - Guard service `Result=success`, `ExecMainStatus=0`.
+  - Timer remained `active/waiting/enabled`; next run was scheduled for 23:07:23 UTC.
+  - Both Runner services remained active, `NRestarts=0`; no Worker process was present.
 - **Runner Guard is restored and its recurring timer has executed successfully.** It did not require a Runner restart.
 
 ## Next action — protected 0.24.65 / sequence 12 publication
-The signed release workflow is \`.github/workflows/windows-stable-signed-release.yml\`:
-- Push-triggered owner builds do not publish; \`publish_to_production\` defaults to false.
-- Production promotion requires a manual \`workflow_dispatch\` and approval of the protected \`windows-stable-production\` environment.
-- Open [CELIKOM Windows P-256 signed stable release](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml), select branch \`main\`, then use:
-  - version: \`0.24.65\`
-  - sequence: \`12\`
+The signed release workflow is `.github/workflows/windows-stable-signed-release.yml`:
+- Push-triggered owner builds do not publish; `publish_to_production` defaults to false.
+- Production promotion requires a manual `workflow_dispatch` and approval of the protected `windows-stable-production` environment.
+- Open [CELIKOM Windows P-256 signed stable release](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml), select branch `main`, then use:
+  - version: `0.24.65`
+  - sequence: `12`
   - expires_at: leave blank (automatic seven-day UTC expiry)
-  - publish_target: \`floki\`
-  - publish_to_production: \`true\`
-- Approve the \`windows-stable-production\` environment when GitHub requests it. The previous run's approval does not approve a new run.
-- Then monitor \`prepare\`, Floki \`publish_floki\` stage, and \`verify_customer_stable\`. Do not stage manually or bypass the environment.
-- After success, independently verify public \`latest.json\`, detached P-256 signature, immutable 0.24.65 manifest/signature, installer SHA-256 and owner stable download over HTTPS.
+  - publish_target: `floki`
+  - publish_to_production: `true`
+- Approve the `windows-stable-production` environment when GitHub requests it. The previous run's approval does not approve a new run.
+- Then monitor `prepare`, Floki `publish_floki` stage, and `verify_customer_stable`. Do not stage manually or bypass the environment.
+- After success, independently verify public `latest.json`, detached P-256 signature, immutable 0.24.65 manifest/signature, installer SHA-256 and owner stable download over HTTPS.
 - Only after those checks ask the owner to test the first real OTA from installed 0.24.64: discovery, background download while Yandex continues playing, signature/hash verification, pending-package persistence after close/reboot, and installation on the next ordinary CELIKOM launch.
 
 ## Hard constraints
