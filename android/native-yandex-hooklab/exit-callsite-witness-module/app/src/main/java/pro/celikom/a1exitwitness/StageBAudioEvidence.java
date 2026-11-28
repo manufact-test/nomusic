@@ -2044,7 +2044,9 @@ final class StageBAudioEvidence {
             mark(liveLinkedSourceResolved);
             return dataSource;
         }
-        if(hasCommittedWrapper) {
+        if(hasCommittedWrapper || current!=null && current.firstOpenSourceCommitted) {
+            // A committed wrapper with a different/missing Player Source must
+            // never fall through to the wrapper-only legacy lookup.
             mark(liveLinkedSourceCommittedMismatch);
             return null;
         }
