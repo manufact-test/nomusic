@@ -520,4 +520,99 @@ else
 fi
 echo WINDOWS_SIGNED_ROOT_CONSUMER_DETAILED_STATE_END
 
+
+echo WINDOWS_RUNNER_NAMESPACE_AND_DISPATCH_BEGIN
+for unit in celikom-ci-runner.service celikom-ci-runner2.service; do
+  echo "WIN_RUNNER_SERVICE_DETAIL_BEGIN $unit"
+  systemctl show "$unit" -p MainPID -p LoadState -p ActiveState -p SubState -p NRestarts -p ExecMainStartTimestamp -p ExecMainStatus -p FragmentPath -p User -p Group -p WorkingDirectory --no-pager 2>/dev/null | sed 's/^/WIN_RUNNER_SERVICE_DETAIL /' || true
+  fragment=$(systemctl show "$unit" -p FragmentPath --value 2>/dev/null || true)
+  if [[ -n "$fragment" && -f "$fragment" && ! -L "$fragment" ]]; then
+    grep -E '^(User|Group|WorkingDirectory|ExecStart)=' "$fragment" |
+      sed -E 's/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s#https?://[^[:space:]]+#https://[URL_REDACTED]#g' |
+      sed 's/^/WIN_RUNNER_SERVICE_FILE /' || true
+  fi
+  echo "WIN_RUNNER_SERVICE_DETAIL_END $unit"
+done
+
+for RUNNER_ROOT in /srv/celikom/ci-runner/runner /srv/celikom/ci-runner2/runner; do
+  if [[ -d "$RUNNER_ROOT" && ! -L "$RUNNER_ROOT" ]]; then
+    echo "WIN_RUNNER_ROOT_BEGIN $RUNNER_ROOT"
+    stat -c 'WIN_RUNNER_ROOT_STAT %n %u:%g %a' "$RUNNER_ROOT"
+    if [[ -f "$RUNNER_ROOT/.runner" && ! -L "$RUNNER_ROOT/.runner" ]]; then
+      python3 - "$RUNNER_ROOT/.runner" <<'PY'
+import json,sys
+try:
+    d=json.load(open(sys.argv[1],encoding="utf-8"))
+    for k in ("agentId","agentName","ephemeral","poolId","workFolder"):
+        if k in d: print("WIN_RUNNER_AGENT_CONFIG",k+"="+str(d[k]))
+except Exception:
+    print("WIN_RUNNER_AGENT_CONFIG_PARSE_FAILED")
+PY
+    else
+      echo WIN_RUNNER_AGENT_CONFIG_MISSING
+    fi
+    spool="$RUNNER_ROOT/celikom-windows-signed-spool"
+    if [[ -d "$spool" ]]; then
+      stat -Lc 'WIN_RUNNER_HOST_SPOOL_STAT %n devino=%d:%i uidgid=%u:%g mode=%a' "$spool"
+      find "$spool" -maxdepth 1 -type f -printf 'WIN_RUNNER_HOST_SPOOL_FILE %f %s bytes %TY-%Tm-%TdT%TH:%TM:%TS\n' | sort
+    else
+      echo WIN_RUNNER_HOST_SPOOL_MISSING
+    fi
+    diag="$RUNNER_ROOT/_diag"
+    if [[ -d "$diag" ]]; then
+      latest=$(find "$diag" -maxdepth 1 -type f -name 'Runner_*.log' -printf '%T@ %p\n' | sort -nr | head -n 1 | cut -d' ' -f2-)
+      if [[ -n "$latest" && -f "$latest" ]]; then
+        echo "WIN_RUNNER_LATEST_DIAG_FILE $(basename "$latest")"
+        grep -m 5 -Ei "Current runner version|Listening for Jobs" "$latest" | sed 's/^/WIN_RUNNER_VERSION /' || true
+        echo WIN_RUNNER_EXACT_DISPATCH_WINDOW_BEGIN
+        grep -E '2026-11-28 19:(3[89]|4[0-8]):' "$latest" |
+          sed -E 's#https?://[^[:space:]]+#https://[URL_REDACTED]#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g' |
+          tail -n 220 || true
+        echo WIN_RUNNER_EXACT_DISPATCH_WINDOW_END
+      else
+        echo WIN_RUNNER_LATEST_DIAG_FILE=missing
+      fi
+    fi
+    echo "WIN_RUNNER_ROOT_END $RUNNER_ROOT"
+  else
+    echo "WIN_RUNNER_ROOT_MISSING $RUNNER_ROOT"
+  fi
+done
+
+echo WIN_RUNNER_LISTENER_PROCESS_MAP_BEGIN
+while IFS= read -r pid; do
+  [[ -n "$pid" && -d "/proc/$pid" ]] || continue
+  ps -p "$pid" -o pid=,ppid=,lstart=,etime=,user=,comm= | sed 's/^/WIN_RUNNER_LISTENER_PROCESS /' || true
+  exe=$(readlink -f "/proc/$pid/exe" 2>/dev/null || true)
+  echo "WIN_RUNNER_LISTENER_EXE pid=$pid path=$exe"
+  proc_spool="/proc/$pid/root/home/runner/celikom-windows-signed-spool"
+  if [[ -d "$proc_spool" ]]; then
+    stat -Lc 'WIN_RUNNER_PROCESS_SPOOL_STAT devino=%d:%i uidgid=%u:%g mode=%a' "$proc_spool"
+    host_spool=""
+    case "$exe" in
+      /srv/celikom/ci-runner/runner/*) host_spool=/srv/celikom/ci-runner/runner/celikom-windows-signed-spool ;;
+      /srv/celikom/ci-runner2/runner/*) host_spool=/srv/celikom/ci-runner2/runner/celikom-windows-signed-spool ;;
+    esac
+    if [[ -n "$host_spool" && -d "$host_spool" ]]; then
+      host_id=$(stat -Lc '%d:%i' "$host_spool" 2>/dev/null || true)
+      proc_id=$(stat -Lc '%d:%i' "$proc_spool" 2>/dev/null || true)
+      if [[ -n "$host_id" && "$host_id" == "$proc_id" ]]; then
+        echo "WIN_RUNNER_PROCESS_SPOOL_MAPPING pid=$pid result=SAME devino=$host_id"
+      else
+        echo "WIN_RUNNER_PROCESS_SPOOL_MAPPING pid=$pid result=DIFFERENT host=$host_id process=$proc_id"
+      fi
+    else
+      echo "WIN_RUNNER_PROCESS_SPOOL_HOST_COUNTERPART_NOT_FOUND pid=$pid"
+    fi
+  else
+    echo "WIN_RUNNER_PROCESS_SPOOL_MISSING pid=$pid"
+  fi
+done < <(pgrep -f '[R]unner.Listener' || true)
+echo WIN_RUNNER_LISTENER_PROCESS_MAP_END
+
+echo WIN_RUNNER_WORKER_PROCESS_LIST_BEGIN
+ps -eo pid,ppid,lstart,etime,user,comm | awk '$6 ~ /^Runner.Worker$/ {print "WIN_RUNNER_WORKER_PROCESS " $0}' || true
+echo WIN_RUNNER_WORKER_PROCESS_LIST_END
+echo WINDOWS_RUNNER_NAMESPACE_AND_DISPATCH_END
+
 echo WINDOWS_OWNER_DELIVERY_INVENTORY_END
