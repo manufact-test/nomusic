@@ -238,6 +238,57 @@ public final class NativeRamilTrackOnlyLineageTest {
             "NAV59_DIFFERENT_PLAYER_SOURCE_CANNOT_BORROW_COMMITTED_DATASOURCE");
     }
 
+    private static void committedTrackOnlyWhenFlowPrecedesWrapper(String id) {
+        Object track=new Object(),wrapper=new Object(),siblingWrapper=new Object();
+        Object descriptor=new Object(),factory=new Object(),dataSource=new Object();
+        Object playerSource=new Object();
+        StageBAudioEvidence stage=new StageBAudioEvidence();
+        // Real phone ordering: Track is already in original Flow before tCa
+        // creates its wrapper, and this wrapper has no original Album link.
+        stage.onNativeTrackFlowEmission(track);
+        addBetaWrapper(stage,id,track,wrapper);
+        check(stage.exactCreatorTrackAlbumBeforeSourceSet(wrapper)==null,
+            "FLOW_AT_BIRTH_DOES_NOT_INVENT_ALBUM");
+        Object[] beta=stage.exactBetaCreatorWithoutAlbum(wrapper);
+        check(beta!=null && beta[0]==track && beta[1]==wrapper,
+            "FLOW_AT_BIRTH_RETAINS_EXACT_TRACK_ONLY_CREATOR");
+
+        stage.enterNativePlayerSourceSelection(wrapper);
+        stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        stage.exitNativePlayerSourceSelection();
+        stage.onExoFactoryCreated(descriptor,factory);
+        stage.onExoSourceInstanceCreated(dataSource,factory);
+        Object[] candidate=stage.exactFreshCreatorOrBetaAtFirstOpen(dataSource);
+        check(candidate!=null && candidate[0]==wrapper && candidate[1]==track
+                && candidate[2]==wrapper,
+            "FLOW_AT_BIRTH_FIRST_OPEN_USES_EXACT_BETA_TOKEN");
+        stage.onExoFirstOpenDeferredArmResult(true,dataSource,playerSource,
+            wrapper,track,wrapper);
+        check(String.join("\\n",stage.exportLines()).contains(
+            "origin=FIRST_OPEN_COMMITTED_LINK_SAVED;error=ONE"),
+            "FLOW_AT_BIRTH_COMMITTED_LINK_SAVED");
+        stage.onExoSourceInstanceOpenAttempt(dataSource);
+        stage.onExoSourceInstanceOpen(dataSource);
+        stage.onExoSourceInstanceRead(dataSource,7);
+        check(stage.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)
+                ==dataSource,
+            "FLOW_AT_BIRTH_EXACT_PLAYER_SOURCE_RESOLVES_COMMITTED_DATA_SOURCE");
+
+        // Wrapper rebuild is allowed only for the same exact Track-only birth.
+        addBetaWrapper(stage,id,track,siblingWrapper);
+        check(stage.linkedSourceInstanceForCreatorOrBeta(siblingWrapper,playerSource)
+                ==dataSource,
+            "FLOW_AT_BIRTH_TRACK_ONLY_WRAPPER_REBOUND_MATCH");
+        Object differentTrack=new Object(),differentWrapper=new Object();
+        addBetaWrapper(stage,id,differentTrack,differentWrapper);
+        check(stage.linkedSourceInstanceForCreatorOrBeta(differentWrapper,playerSource)
+                ==null,
+            "FLOW_AT_BIRTH_DIFFERENT_TRACK_CANNOT_BORROW_COMMITTED_SOURCE");
+        check(stage.linkedSourceInstanceForCreatorOrBeta(siblingWrapper,new Object())
+                ==null,
+            "FLOW_AT_BIRTH_DIFFERENT_PLAYER_SOURCE_CANNOT_BORROW_COMMITTED_SOURCE");
+    }
+
     private static void committedFirstOpenSurvivesCreatorHistoryEviction(String id) {
         Object track=new Object(),wrapper=new Object(),descriptor=new Object();
         Object factory=new Object(),dataSource=new Object(),playerSource=new Object();
@@ -503,6 +554,7 @@ public final class NativeRamilTrackOnlyLineageTest {
             "LATE_CREATOR_FLOW_AFTER_PREPARE_CANNOT_UPGRADE");
         check(lateFlowDuringPrepareWait()==1,
             "PREPARE_GRACE_WAITS_FOR_LATE_EXACT_FLOW_ID");
+        committedTrackOnlyWhenFlowPrecedesWrapper(ramil);
         committedFirstOpenSurvivesCreatorHistoryEviction(ramil);
         committedFirstOpenSurvivesWrapperRecreation(ramil);
         System.out.println("RAMIL_AU_ORIGINAL_TRACK_ONLY_BETA_LINEAGE_PASS");
