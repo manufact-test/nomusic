@@ -437,10 +437,10 @@ mapfile -t RUNNER_UNITS < <(
     systemctl list-units --all --type=service --no-legend 2>/dev/null | awk '{print $1}'
   } | awk 'tolower($0) ~ /runner/' | sort -u
 )
-if [[ \${#RUNNER_UNITS[@]} -eq 0 ]]; then
+if [[ ${#RUNNER_UNITS[@]} -eq 0 ]]; then
   echo WIN_GITHUB_RUNNER_SERVICE_UNITS=not_found
 else
-  for unit in "\${RUNNER_UNITS[@]}"; do
+  for unit in "${RUNNER_UNITS[@]}"; do
     echo "WIN_GITHUB_RUNNER_UNIT_BEGIN $unit"
     systemctl show "$unit" -p LoadState -p ActiveState -p SubState -p UnitFileState -p Result -p ExecMainStatus -p NRestarts -p ExecMainStartTimestamp -p ExecMainExitTimestamp --no-pager 2>/dev/null | sed 's/^/WIN_GITHUB_RUNNER_STATE /' || true
     echo WIN_GITHUB_RUNNER_JOURNAL_20261128_193840_194841_UTC_BEGIN
