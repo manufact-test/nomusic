@@ -43,7 +43,9 @@ Do not tell the owner that merging to main automatically updates the installed a
   - `publish`: **skipped**.
   - `Verify public customer stable OTA over HTTPS`: **skipped**.
 - The stage job uses the self-hosted runner label `celikom-ci-smoke-only`, protected environment `windows-stable-production`, and an 18-minute timeout.
-- The stage job's screenshot showed failure after 10m 1s. The GitHub job response exposed no step list (`steps: null`, `logs_url: null`); the job-logs endpoint returned 404/BlobNotFound. **The exact failing step and root cause are not known.** Do not repeat the earlier unsupported guess that the runner was simply unavailable.
+- Exact GitHub job timing: queued at `2026-11-28T19:32:47Z`, assigned/started at `19:38:40Z`, failed at `19:48:41Z` (10m 01s after start).
+- GitHub confirms the job was assigned to runner ID `21`, name `celikom-floki-ci01`, runner group `Default`, label `celikom-ci-smoke-only`. Therefore the runner was **not simply absent from scheduling**; it accepted the job.
+- Despite that assignment, the job response contains `steps: []` and `logs_url: null`; the job-logs endpoint returned 404/BlobNotFound. **The exact failing step and root cause are still unknown.** The 10-minute silent interval is consistent with the runner agent losing communication or becoming unresponsive after accepting the job, but this is only a hypothesis until the Floki runner service/agent logs for `19:38:40Z–19:48:41Z` are inspected.
 - The production approval was accepted, but this did not mean publication succeeded.
 - The current `.github/release/windows-customer-stable.json` still approves **0.24.64 / sequence 11** with SHA-256 `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`. Do not claim 0.24.65 is public or installed.
 - Artifacts from run 46181484017:
