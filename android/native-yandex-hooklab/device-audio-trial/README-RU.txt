@@ -1,10 +1,11 @@
-CELIKOM Android A1 — BETA37 NAV57 (HONOR 50 / Android 13)
+CELIKOM Android A1 — BETA38 NAV58 (HONOR 50 / Android 13)
 28.11.2026. Приватная тестовая сборка для владельца. Не stable/OTA.
 
-Что изменено после BETA36:
-- NAV57 проверяет связь текущего SLOT_B MediaPeriod → DataSource и при renderer state != STATE_STARTED.
-- Сверяются тот же holder, точный PeriodID (UID + оба индекса), источник периода и факт чтения альтернативных байтов.
-- Проверка read-only: не меняет audio route, admission, grant или codec request и не доказывает слышимую подмену.
+Что изменено после BETA37:
+- NAV58 связывает успешно подтверждённый first-open DataSource с точным original Player Source, который читается из активного MediaPeriod.
+- Эта связь сохраняется при повторном создании Exo descriptor.
+- Другой или неоднозначный Player Source не может получить чужой DataSource; при отсутствии точного совпадения проверка закрывается безопасно.
+- NAV57 pre-start lookup текущего MediaPeriod и точного PeriodID сохранён.
 - NAV56 committed first-open source lineage сохранён.
 - MP3 override выключен. BETA32 уже ломал воспроизведение; не повторять.
 - Оригинальный Яндекс Музыки остаётся единственным плеером. Сервер, каталог, авторизация и grant не менялись.
@@ -13,7 +14,7 @@ CELIKOM Android A1 — BETA37 NAV57 (HONOR 50 / Android 13)
 Положительный LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS подтверждает, что альтернативные байты читает DataSource текущего MediaPeriod. Это ещё не доказательство decoder/PCM — результат нужно проверить прослушиванием.
 
 Установка:
-- Установить BETA37 поверх BETA36 на существующем Honor 50.
+- Установить BETA38 поверх текущей установленной версии CELIKOM (BETA36/BETA37) на существующем Honor 50.
 - Не удалять CELIKOM и не очищать данные или кеш.
 - Убедиться, что статус CELIKOM — ВКЛ.
 
@@ -24,13 +25,14 @@ CELIKOM Android A1 — BETA37 NAV57 (HONOR 50 / Android 13)
 4. Обычным коротким нажатием CELIKOM сохранить TXT после проверки.
 
 Маркер сборки:
-A1_TRACKID_BETA37_NAV57_PRESTART_PERIOD_SOURCE_LINK_20261128
+A1_TRACKID_BETA38_NAV58_COMMITTED_PLAYER_SOURCE_LINK_20261128
 
 В TXT проверить:
-- LIVE_QUEUE_SLOT_B_TYPE1_NOT2_READ_MATCH
-- LIVE_QUEUE_SLOT_B_TYPE1_NOT2_PERIOD_ID_SAME
+- FIRST_OPEN_COMMITTED_LINK_SAVED / FIRST_OPEN_COMMITTED_LINK_MISSING
+- LIVE_PERIOD_SOURCE_COMMITTED_LINK_MATCH / MISMATCH / AMBIGUOUS
 - LIVE_PERIOD_SOURCE_LOOKUP_CALL / LIVE_PERIOD_SOURCE_LOOKUP_RESOLVED
 - LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS (или EOS_UNKNOWN, если EOS accessor недоступен)
+- LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_CURRENT_PERIOD
 - ENGINE_HOLDER_TYPE1_STATE_NOT2 и ENGINE_HOLDER_TYPE1_STATE2
 
 Не повторять NAV55 holder-аудит и MP3/AAC override без нового доказательства.
