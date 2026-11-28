@@ -133,10 +133,13 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
     running: list[JobEvent] = []
     completed: list[JobEvent] = []
     events: list[DispatchEvent] = []
+    event_line_indices: list[int] = []
+    request_line_indices: list[int] = []
 
-    for line in lines:
+    for line_index, line in enumerate(lines):
         match = JOB_REQUEST_RE.search(line)
         if match:
+            request_line_indices.append(line_index)
             request = JobRequest(
                 timestamp=parse_log_time(match.group("ts")),
                 plan_id=match.group("plan"),
@@ -219,6 +222,7 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
             )
         )
 
+        event_line_indices.append(line_index)
         events.append(
             DispatchEvent(
                 timestamp=cancel_time,
@@ -235,15 +239,15 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
             )
         )
 
-    all_requests = list(requests_by_id.values())
     return [
         replace(
             event,
             newer_job_request_after_event=any(
-                request.timestamp > event.timestamp for request in all_requests
+                request_line_index > event_line_index
+                for request_line_index in request_line_indices
             ),
         )
-        for event in events
+        for event, event_line_index in zip(events, event_line_indices)
     ]
 
 
@@ -264,7 +268,7 @@ def latest_runner_event(runner_root: Path) -> DispatchEvent | None:
             continue
 
     events = parse_dispatch_events(lines)
-    return max(events, key=lambda event: event.timestamp) if events else None
+    return max(enumerate(events), key=lambda item: (item[1].timestamp, item[0]))[1] if events else None
 
 
 def read_process_table() -> list[ProcessInfo]:
