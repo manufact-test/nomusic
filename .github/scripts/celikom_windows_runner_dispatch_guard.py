@@ -416,7 +416,13 @@ def inspect_runner(spec: RunnerSpec, now_epoch: float, max_event_age: int, dry_r
 
     state_path = handled_state_path(spec.name)
     fingerprint = event_fingerprint(spec.name, event)
-    already_handled = state_path.is_symlink()
+    if (state_path.parent.exists() and state_path.parent.is_symlink()) or state_path.is_symlink():
+        print(
+            f"CELIKOM_WINDOWS_RUNNER_GUARD runner={spec.name} action=skip reason=state_path_symlink",
+            flush=True,
+        )
+        return
+    already_handled = False
     try:
         if not already_handled:
             already_handled = state_path.read_text(encoding="utf-8").strip() == fingerprint
