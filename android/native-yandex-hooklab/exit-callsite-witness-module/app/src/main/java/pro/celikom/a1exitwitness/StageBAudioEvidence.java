@@ -2025,15 +2025,12 @@ final class StageBAudioEvidence {
         }
         if(sourceCount==1) {
             Object dataSource=sourceMatch.dataSource==null?null:sourceMatch.dataSource.get();
-            NativeTrackSourceLink sourceLink=dataSource==null?null:findBySource(dataSource);
             Object currentDataSource=current==null || current.sourceInstance==null
                 ?null:current.sourceInstance.get();
-            boolean sourceStillCommitted=sourceLink!=null
-                && sourceLink.firstOpenSourceCommitted
-                && sourceLink.factorySourceIdentityBound
-                && sourceLink.sourceInstance!=null
-                && sourceLink.sourceInstance.get()==dataSource;
-            if(sourceMatch.conflicted || dataSource==null || !sourceStillCommitted
+            // The committed record itself is the durable first-open proof.
+            // Requiring the old NativeTrackSourceLink to remain current would
+            // reintroduce the descriptor-rebuild/weak-wrapper failure NAV59 fixes.
+            if(sourceMatch.conflicted || dataSource==null
                     || currentDataSource!=null && currentDataSource!=dataSource
                     || !committedLineageMatchesCurrent(sourceMatch,current)) {
                 mark(liveLinkedSourceCommittedWrapperReboundMismatch);
