@@ -89,6 +89,22 @@ jobs:
           python3 -m py_compile .github/scripts/celikom_windows_runner_dispatch_guard.py
           python3 .github/scripts/tests/celikom-windows-runner-dispatch-guard.test.py
           bash -n .github/deploy/windows-runner-guard-install.sh
+      - name: Validate Floki maintenance payload envelope
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          workflow = Path(".github/workflows/floki-temporary-maintenance.yml").read_text()
+          start = workflow.index('if [[ "$request" == .github/deploy/windows-runner-guard-install.sh ]]; then')
+          payload_block = workflow[start:].split("\n          else\n", 1)[0]
+          first_echoes = re.findall(r"^\s*echo '([^']*)'$", payload_block, re.MULTILINE)
+
+          assert first_echoes and first_echoes[0] == "#!/bin/bash", first_echoes[:3]
+          assert "echo '#!/usr/bin/env bash'" not in payload_block
+          assert 'test "$(wc -c < "$payload")" -le 131072' in payload_block
+          print("Floki maintenance payload matches the remote gateway contract.")
+          PY
 
       - name: Validate Stage 6 restricted library workflow
         run: |

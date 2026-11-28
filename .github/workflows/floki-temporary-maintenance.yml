@@ -84,7 +84,8 @@ jobs:
           if [[ "$request" == .github/deploy/windows-runner-guard-install.sh ]]; then
             payload="$tmp/windows-runner-guard-maintenance.sh"
             {
-              echo '#!/usr/bin/env bash'
+              # The remote celikom-floki-maintenance validator requires this exact shebang.
+              echo '#!/bin/bash'
               echo 'set -Eeuo pipefail'
               echo 'umask 077'
               echo '[[ "$(id -u)" == 0 ]]'
