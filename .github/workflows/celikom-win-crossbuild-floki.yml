@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: celikom-win-crossbuild-floki-${{ github.ref }}
-  cancel-in-progress: true
+  group: celikom-floki-windows-runner-exclusive
+  cancel-in-progress: false
 
 jobs:
   cross-compile:
