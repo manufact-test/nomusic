@@ -189,7 +189,7 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
             state = Path(temporary) / "guard-state" / "celikom-floki-ci01.last"
             with patch.object(guard.os, "chmod", side_effect=AssertionError("chmod must not be used")):
                 guard.write_handled_state(state, "runner|event|old|new")
-            self.assertEqual(state.read_text(encoding="utf-8"), "runner|event|old|new\\n")
+            self.assertEqual(state.read_text(encoding="utf-8"), "runner|event|old|new\n")
             self.assertEqual(stat.S_IMODE(state.parent.stat().st_mode), 0o700)
             self.assertEqual(stat.S_IMODE(state.stat().st_mode), 0o600)
 
