@@ -765,7 +765,6 @@ if command -v getenforce >/dev/null 2>&1; then
 fi
 echo WIN_RUNNER_GUARD_INTAKE_FS_END
 
-echo WINDOWS_OWNER_DELIVERY_INVENTORY_END
 
 
 
@@ -833,3 +832,5 @@ for unit in ssh.service sshd.service; do
     sed "s/^/WIN_MAINTENANCE_SSH_LOG $unit /" | tail -n 100 || true
 done
 echo WINDOWS_MAINTENANCE_ENTRYPOINT_END
+
+echo WINDOWS_OWNER_DELIVERY_INVENTORY_END
