@@ -182,6 +182,45 @@ if [[ -d "$MIRROR" && ! -L "$MIRROR" ]]; then
     exit 1
   }
   echo "WIN_MIRROR_FORGEJO_REPO_PATH=$FORGEJO_GIT_DIR"
+  echo WIN_MIRROR_FORGEJO_ENTRYPOINT_BEGIN
+  for unit in forgejo.service gitea.service; do
+    systemctl show "$unit" -p LoadState -p ActiveState -p FragmentPath -p User -p Group -p ExecStart --no-pager 2>/dev/null |
+      sed -E 's/--token=[^ ]+/--token=[redacted]/g; s/--password=[^ ]+/--password=[redacted]/g' |
+      sed "s#^#WIN_MIRROR_FORGEJO_UNIT $unit #"
+  done
+  sshd -T 2>/dev/null | grep -Ei '^authorizedkeys(command|commanduser|file) ' |
+    sed 's#^#WIN_MIRROR_SSHD #'
+  git_home=$(getent passwd git | cut -d: -f6 || true)
+  echo "WIN_MIRROR_GIT_ACCOUNT_HOME=$git_home"
+  if [[ -n "$git_home" && -f "$git_home/.ssh/authorized_keys" ]]; then
+    awk '{
+      if (match($0, /command="[^"]+"/)) {
+        command = substr($0, RSTART, RLENGTH)
+        gsub(/--hash=[^ ]+/, "--hash=[redacted]", command)
+        gsub(/--token=[^ ]+/, "--token=[redacted]", command)
+        print "WIN_MIRROR_GIT_AUTHORIZED_COMMAND=" command
+      }
+    }' "$git_home/.ssh/authorized_keys"
+  else
+    echo WIN_MIRROR_GIT_AUTHORIZED_KEYS_NOT_FOUND
+  fi
+  while IFS= read -r config_file; do
+    [[ -n "$config_file" ]] || continue
+    awk -v config_path="$config_file" '
+      /^\[repository\][[:space:]]*$/ { section="repository"; next }
+      /^\[server\][[:space:]]*$/ { section="server"; next }
+      /^\[/ { section=""; next }
+      section=="repository" && /^[[:space:]]*ROOT[[:space:]]*=/ {
+        value=substr($0, index($0, "=")+1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+        print "WIN_MIRROR_FORGEJO_CONFIG path=" config_path " repository_ROOT=" value
+      }
+      section=="server" && /^[[:space:]]*APP_DATA_PATH[[:space:]]*=/ {
+        value=substr($0, index($0, "=")+1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+        print "WIN_MIRROR_FORGEJO_CONFIG path=" config_path " APP_DATA_PATH=" value
+      }
+    ' "$config_file"
+  done < <(find /etc /var/lib/forgejo /var/lib/gitea -maxdepth 5 -type f -name app.ini -print 2>/dev/null | LC_ALL=C sort -u)
+  echo WIN_MIRROR_FORGEJO_ENTRYPOINT_END
   GITHUB_REFS="$MIRROR_AUDIT_TMP/github.refs"
   FORGEJO_REFS="$MIRROR_AUDIT_TMP/forgejo.refs"
   GITHUB_ERROR="$MIRROR_AUDIT_TMP/github.error"
