@@ -84,6 +84,12 @@ jobs:
       - name: Validate Floki Windows customer feed read-only audit
         run: bash -n .github/scripts/floki-windows-owner-readonly-inventory.sh
 
+      - name: Verify Windows-only Floki stale-dispatch recovery guard
+        run: |
+          python3 -m py_compile .github/scripts/celikom_windows_runner_dispatch_guard.py
+          python3 .github/scripts/tests/celikom-windows-runner-dispatch-guard.test.py
+          bash -n .github/deploy/windows-runner-guard-install.sh
+
       - name: Validate Stage 6 restricted library workflow
         run: |
           node --test .github/scripts/tests/hostinger-library-contract.test.mjs
