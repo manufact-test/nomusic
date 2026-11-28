@@ -392,6 +392,10 @@ def event_fingerprint(runner_name: str, event: DispatchEvent) -> str:
 
 
 def write_handled_state(path: Path, fingerprint: str) -> None:
+    if path.parent.exists() and path.parent.is_symlink():
+        raise RuntimeError("state_directory_symlink")
+    if path.exists() and path.is_symlink():
+        raise RuntimeError("state_file_symlink")
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(path.parent, 0o700)
     temporary = path.with_name(path.name + f".{os.getpid()}.tmp")
@@ -412,9 +416,10 @@ def inspect_runner(spec: RunnerSpec, now_epoch: float, max_event_age: int, dry_r
 
     state_path = handled_state_path(spec.name)
     fingerprint = event_fingerprint(spec.name, event)
-    already_handled = False
+    already_handled = state_path.is_symlink()
     try:
-        already_handled = state_path.read_text(encoding="utf-8").strip() == fingerprint
+        if not already_handled:
+            already_handled = state_path.read_text(encoding="utf-8").strip() == fingerprint
     except FileNotFoundError:
         pass
     except OSError:
