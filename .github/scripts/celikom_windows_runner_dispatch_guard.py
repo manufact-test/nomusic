@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import os
+import re
 import subprocess
 import sys
 import time
@@ -70,25 +71,25 @@ class ProcessInfo:
         return now_epoch - self.elapsed_seconds
 
 
-JOB_REQUEST_RE = __import__("re").compile(
+JOB_REQUEST_RE = re.compile(
     r"\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)Z INFO JobDispatcher\] "
     r"Job request \d+ for plan (?P<plan>[0-9a-fA-F-]+) "
     r"job (?P<job>[0-9a-fA-F-]+) received\."
 )
-ORCHESTRATION_RE = __import__("re").compile(
+ORCHESTRATION_RE = re.compile(
     r"\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)Z INFO JobDispatcher\] "
     r"Pull OrchestrationId (?P<orchestration>\S+) from JWT claims"
 )
-CANCEL_RE = __import__("re").compile(
+CANCEL_RE = re.compile(
     r"\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)Z ERR\s+JobDispatcher\] "
     r"We are not yet checking the state of jobrequest "
     r"(?P<old_job>[0-9a-fA-F-]+) status\. Cancel running worker right away\."
 )
-RUNNING_RE = __import__("re").compile(
+RUNNING_RE = re.compile(
     r"\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)Z INFO Terminal\] "
     r"WRITE LINE: .*: Running job: (?P<name>.+)$"
 )
-COMPLETED_RE = __import__("re").compile(
+COMPLETED_RE = re.compile(
     r"\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)Z INFO Terminal\] "
     r"WRITE LINE: .*: Job (?P<name>.+) completed with result: "
     r"(?P<result>Succeeded|Failed|Canceled)$"
@@ -452,6 +453,47 @@ def inspect_runner(spec: RunnerSpec, now_epoch: float, max_event_age: int, dry_r
         print(
             f"CELIKOM_WINDOWS_RUNNER_GUARD dry_run action=restart_listener runner={spec.name} "
             f"old={old_label} new={new_label} age={int(now_epoch-event.timestamp)}s",
+            flush=True,
+        )
+        return
+
+    # Recheck after a short quiet window so a newly assigned Android job is not interrupted.
+    time.sleep(5)
+    confirmed_event = latest_runner_event(spec.root)
+    if confirmed_event is None or event_fingerprint(spec.name, confirmed_event) != fingerprint:
+        print(
+            f"CELIKOM_WINDOWS_RUNNER_GUARD runner={spec.name} action=skip reason=dispatch_changed_during_quiet_window",
+            flush=True,
+        )
+        return
+    confirmed_processes = read_process_table()
+    confirmed_listeners = [
+        process for process in confirmed_processes
+        if process.comm == "Runner.Listener" and process_matches_runner(process.pid, spec.root)
+    ]
+    if len(confirmed_listeners) != 1:
+        print(
+            f"CELIKOM_WINDOWS_RUNNER_GUARD runner={spec.name} action=skip reason=listener_changed_during_quiet_window",
+            flush=True,
+        )
+        return
+    confirmed_workers = [
+        process for process in confirmed_processes
+        if process.comm == "Runner.Worker" and process_matches_runner(process.pid, spec.root)
+    ]
+    confirmed_decision = recovery_decision(
+        event=confirmed_event,
+        now_epoch=time.time(),
+        max_event_age=max_event_age,
+        service_active=service_is_active(spec.unit),
+        listener_started_at=confirmed_listeners[0].started_at(time.time()),
+        worker_count=len(confirmed_workers),
+        already_handled=already_handled,
+    )
+    if confirmed_decision != "restart_listener":
+        print(
+            f"CELIKOM_WINDOWS_RUNNER_GUARD runner={spec.name} action=skip "
+            f"reason={confirmed_decision} workers={len(confirmed_workers)}",
             flush=True,
         )
         return
