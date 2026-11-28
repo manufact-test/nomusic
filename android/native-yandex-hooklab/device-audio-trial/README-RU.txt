@@ -1,6 +1,17 @@
 CELIKOM Android A1 — BETA39 NAV59 (HONOR 50 / Android 13)
 28.11.2026. Приватная диагностическая сборка для владельца. Не stable/OTA.
 
+Выдача BETA39 NAV59:
+- Draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-a980ebbdaadd0edf141b
+- APK: CELIKOM-A1-RAMIL-AU-BETA39-HONOR50-20261128.apk (71,610,348 bytes)
+- SHA-256: 49c1f19500d1e22e2b490e85f9ed50543d0e6820fe3c7a2dce40d305fde83999
+- Run: https://github.com/manufact-test/nomusic/actions/runs/46174121319
+- Package: pro.celikom.yandex.nativeclonelab; CELIKOM read-only witness module embedded.
+- Подпись совпадает с постоянным owner signer и установленным сертификатом.
+- Native launch/lifecycle PASS; слышимая подмена НЕ доказана. В CI текущий track/album не attested, MediaDataSource/Extractor read callbacks не наблюдались.
+
+
+
 Что изменено после BETA38:
 - Исправлено хранение committed first-open DataSource: связь больше не теряется только из-за сборки/сбора старого Track Wrapper.
 - При восстановлении проверяются точный original Player Source и тот же Track + Album; для track-only BETA — тот же Track и подтверждённый creator token.
