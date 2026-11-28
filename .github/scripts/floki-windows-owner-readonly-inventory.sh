@@ -808,7 +808,8 @@ if [[ -n "$DEPLOY_HOME" && -d "$DEPLOY_HOME/.ssh" && ! -L "$DEPLOY_HOME/.ssh" ]]
         stat -c 'WIN_MAINTENANCE_WRAPPER %n %U:%G %a %s bytes' "$wrapper"
         sha256sum "$wrapper" | sed 's#  .*#  [wrapper]#'
         echo WIN_MAINTENANCE_WRAPPER_SOURCE_BEGIN
-        sed -n '1,240p' "$wrapper" |
+        grep -nEi 'assert|stdin|maintenance|allow|payload|subprocess|command|hash|sha256|python|argv|exec|authorized|runuser|sudo' "$wrapper" |
+          head -n 160 |
           sed -E 's#(https?://)[^/@ ]+@#\1[redacted]@#g; s#(ssh://)[^/@ ]+@#\1[redacted]@#g; s/(token|password|secret|private[_-]?key|api[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g'
         echo WIN_MAINTENANCE_WRAPPER_SOURCE_END
       fi
