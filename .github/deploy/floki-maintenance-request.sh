@@ -18,7 +18,7 @@ if systemctl is-active --quiet celikom-mirror-sync.service; then
   exit 75
 fi
 
-tmp=$(mktemp -d /root/celikom-mirror-w208.XXXXXXXX)
+tmp=$(mktemp -d /tmp/celikom-mirror-w208.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 cat > "$tmp/new-script" <<'SYNC_SCRIPT'
 #!/bin/bash
@@ -202,6 +202,10 @@ cp -p -- "$TARGET" "$backup_script"
 chmod 600 "$backup_script"
 
 echo FLOKI_MIRROR_DRY_RUN_BEGIN
+runuser -u celikom-mirror -- test -x "$tmp/new-script" || {
+  echo FLOKI_MIRROR_TEMP_SCRIPT_NOT_ACCESSIBLE
+  exit 1
+}
 runuser -u celikom-mirror -- "$tmp/new-script" --dry-run | tee "$tmp/preflight.log"
 grep -Fq 'MIRROR_DRY_RUN_ONLY_OK=true' "$tmp/preflight.log" || {
   echo FLOKI_MIRROR_DRY_RUN_NOT_CONFIRMED
