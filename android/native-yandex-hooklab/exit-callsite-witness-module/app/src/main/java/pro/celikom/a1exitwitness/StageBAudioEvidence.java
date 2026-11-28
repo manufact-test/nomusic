@@ -1973,6 +1973,11 @@ final class StageBAudioEvidence {
         Object currentTrack=current.track.get();
         if(savedTrack==null || currentTrack==null || savedTrack!=currentTrack)return false;
         if(saved.betaOnly) {
+            // A committed creator-only link already carries this exact Track
+            // proof even if its transient wrapper birth is later evicted.
+            // A rebuilt scope-13 wrapper has no creatorOnlyAtBirth bit, so
+            // require its own exact tCa/Track-only token instead.
+            if(current.creatorOnlyAtBirth)return true;
             Object currentWrapper=current.wrapper==null?null:current.wrapper.get();
             return committedBetaCreatorMatches(currentWrapper,currentTrack);
         }
