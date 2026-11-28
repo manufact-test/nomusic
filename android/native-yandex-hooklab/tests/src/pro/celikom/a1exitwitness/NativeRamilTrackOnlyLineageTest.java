@@ -264,7 +264,7 @@ public final class NativeRamilTrackOnlyLineageTest {
             "FLOW_AT_BIRTH_FIRST_OPEN_USES_EXACT_BETA_TOKEN");
         stage.onExoFirstOpenDeferredArmResult(true,dataSource,playerSource,
             wrapper,track,wrapper);
-        check(String.join("\\n",stage.exportLines()).contains(
+        check(String.join("\n",stage.exportLines()).contains(
             "origin=FIRST_OPEN_COMMITTED_LINK_SAVED;error=ONE"),
             "FLOW_AT_BIRTH_COMMITTED_LINK_SAVED");
         stage.onExoSourceInstanceOpenAttempt(dataSource);
