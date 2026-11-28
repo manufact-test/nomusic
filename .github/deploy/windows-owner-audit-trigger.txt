@@ -13,3 +13,4 @@ W202: read-only enumerate complete GitHub and Forgejo branch heads with service 
 W203: read-only compare GitHub and Forgejo heads and tags directly; fetch only differing branch tips into a temporary bare repo to classify ancestry; no production refs changed.
 W204: read-only enumerate Forgejo bare-repository heads and tags on disk to include refs hidden from upload-pack; compare against GitHub and classify ancestry; no production refs changed.
 W205: read-only inspect Forgejo SSH forced command, sshd AuthorizedKeysCommand, active service and repository ROOT config to identify the exact target behind the local push URL; no writes.
+W206: read-only inspect commit summaries and changed paths for Forgejo-ahead feature/api-range; do not inspect or modify Android branch content.
