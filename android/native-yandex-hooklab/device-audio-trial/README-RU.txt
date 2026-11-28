@@ -1,5 +1,5 @@
 CELIKOM Android A1 — BETA39 NAV59 (HONOR 50 / Android 13)
-28.11.2026. Приватная тестовая сборка для владельца. Не stable/OTA.
+28.11.2026. Приватная диагностическая сборка для владельца. Не stable/OTA.
 
 Что изменено после BETA38:
 - Исправлено хранение committed first-open DataSource: связь больше не теряется только из-за сборки/сбора старого Track Wrapper.
@@ -9,11 +9,16 @@ CELIKOM Android A1 — BETA39 NAV59 (HONOR 50 / Android 13)
 - NAV58 exact Player Source и NAV57 pre-start PeriodID сохранены.
 - MP3/AAC override и audio route не менялись. BETA32 codec override не повторять.
 
-Важно: CI/ARM13 PASS подтверждает только технический запуск и совместную установку, НЕ слышимую подмену.
-Положительный LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS подтверждает, что альтернативные байты читает DataSource текущего MediaPeriod. Это ещё не доказательство decoder/PCM — результат нужно проверить прослушиванием.
+Результат CI 28.11.2026:
+- Run: https://github.com/manufact-test/nomusic/actions/runs/46172550637
+- Итоговый gate: METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO.
+- Оригинальный Яндекс был установлен первым (16 splits), стабилен 75 секунд до CELIKOM.
+- CELIKOM установлен рядом с оригиналом и стабилен 75 секунд.
+- Persistent owner signer подтверждён; режим обновления — UPDATE_EXISTING.
+- Это подтверждает native launch/lifecycle и возможность in-place обновления. Слышимая подмена НЕ доказана. Не считать CI PASS доказательством работы музыки.
 
-Установка:
-- Установить BETA39 поверх текущей установленной CELIKOM (BETA38) на существующем Honor 50.
+Установка (только после появления draft APK и проверки SHA-256):
+- Установить BETA39 поверх текущей CELIKOM (BETA38) на существующем Honor 50.
 - Не удалять CELIKOM и не очищать данные или кеш.
 - Убедиться, что статус CELIKOM — ВКЛ.
 

@@ -6,7 +6,6 @@
 ## Состояние владельца
 - На Honor 50 последняя установленная версия — BETA38 NAV58. Подмена не работает.
 - Последняя диагностика: `CELIKOM-A1-Diagnostics-1795887119056.txt`.
-- BETA38: `FIRST_OPEN_COMMITTED_LINK_SAVED=ONE`, но `LIVE_PERIOD_SOURCE_COMMITTED_LINK_MATCH=NONE`; `LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_CURRENT_PERIOD=MANY`; подтверждённого same-current-period read нет.
 - BETA39 NAV59 ещё НЕ выдана владельцу и НЕ установлена на телефон.
 
 ## Найденная ошибка BETA38
@@ -15,20 +14,34 @@
 - Не повторять NAV58 в прежнем виде.
 
 ## BETA39 NAV59 — исправление в ветке
-- Коммит с функциональным изменением: `4bc4f6b1190cd828315b88bb1b6667bd41741743`; guard исправлен в `c549a0edbed299ec0b0e8bd74f496ac0594796ed`; текущая сборочная ревизия: `2a465f33ccfdee231ab6ec5a7e73a6254bcae28f`.
-- Committed link теперь сохраняет weak Track/Album identity и BETA track-only token отдельно от wrapper.
+- Функциональный коммит: `4bc4f6b1190cd828315b88bb1b6667bd41741743`; guard исправлен в `c549a0edbed299ec0b0e8bd74f496ac0594796ed`; сборочная ревизия: `2a465f33ccfdee231ab6ec5a7e73a6254bcae28f`.
+- Committed link хранит weak Track/Album identity и BETA track-only token отдельно от wrapper.
 - Если wrapper rebuilt/collected, rebound допускается только по exact original Player Source + exact Track/Album; для track-only BETA — exact Track + creator token.
 - Different Player Source, Track/Album mismatch, missing/ambiguous lineage остаются fail-closed.
 - Добавлены счётчики: `LIVE_PERIOD_SOURCE_COMMITTED_WRAPPER_REBOUND_MATCH/MISMATCH`, `LIVE_PERIOD_SOURCE_COMMITTED_PLAYER_SOURCE_MISSING`.
-- JVM + NAV17 regressions PASS. Тесты покрывают collected wrapper, sibling wrapper того же Track, а также отказ для другого Track и Player Source.
-- ARM13 owner build ещё выполняется: https://github.com/manufact-test/nomusic/actions/runs/46172550637
-- APK и draft release пока НЕ созданы. Не выдавать ссылку и не просить владельца устанавливать до успешного gate и выпуска.
+- JVM + NAV17 regressions PASS.
 
-## Следующий шаг
-1. Дождаться полного PASS run `46172550637`. Clone-alone differential run отдельно не считать продуктовым gate.
-2. После PASS создать commit с `[export-beta-audio]`, получить owner-only draft APK BETA39, проверить SHA-256 и обновить этот файл точной ссылкой/хешем.
-3. Только после этого попросить владельца установить BETA39 поверх BETA38 на Honor 50. Не удалять CELIKOM и не очищать данные/кеш.
-4. Проверить Ramil / 10AGE — «Ау», album `38902809`, track `144530503`, сегмент 00:43–00:54. Сохранить TXT коротким нажатием CELIKOM.
+## ARM13 gate — 28.11.2026
+- Run: https://github.com/manufact-test/nomusic/actions/runs/46172550637
+- GitHub workflow conclusion: SUCCESS.
+- Итоговый продуктовый verdict: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO` (это не доказательство слышимой подмены).
+- Оригинальный Яндекс установлен первым: 16 splits; publisher stable 75s before clone = true.
+- CELIKOM установлен рядом: single clone installed after original = true; native clone main 75s = true.
+- Publisher remained installed = true; persistent owner signer verified = true; install mode = `UPDATE_EXISTING`.
+- `stage_a=NO_GO` — отдельное поле старого Stage A; итоговый gate принят по publisher-first side-by-side 75s условиям выше.
+- Workflow не создал artifact автоматически: экспорт APK требует явного opt-in.
+
+## Текущий шаг
+- Запущен opt-in экспорт owner-only draft APK коммитом с `[export-beta-audio]`.
+- Ожидается новый workflow run. Проверить, что он завершился SUCCESS, выпустил draft release с APK, README, BUILD-PROVENANCE и SHA256SUMS.
+- Проверить source commit, signer/install mode, APK SHA-256 и точную ссылку draft release.
+- Только после этого дать владельцу ссылку на BETA39 и попросить установить поверх BETA38 на Honor 50. Не удалять CELIKOM и не очищать данные/кеш.
+
+## Проверка на телефоне
+1. В оригинальном Яндекс Музыке открыть Ramil / 10AGE — «Ау», album `38902809`, track `144530503`, сегмент 00:43–00:54.
+2. Убедиться, что трек запускается без ошибки Яндекса.
+3. Проверить, слышна ли подменённая музыка.
+4. Обычным коротким нажатием CELIKOM сохранить TXT.
 
 В новой диагностике проверить:
 - `FIRST_OPEN_COMMITTED_LINK_SAVED/MISSING`
