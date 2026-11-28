@@ -52,14 +52,17 @@ chown root:root "$SERVICE" "$TIMER"
 chmod 644 "$SERVICE" "$TIMER"
 systemctl daemon-reload
 
-dry_output=$("$TARGET" --dry-run --max-event-age 86400)
+before_main_pid=$(systemctl show celikom-ci-runner.service -p MainPID --value)
+dry_output=$("$TARGET" --dry-run --max-event-age 86400 --runner celikom-floki-ci01)
 printf '%s\n' "$dry_output"
 grep -Fq 'dry_run action=restart_listener runner=celikom-floki-ci01' <<<"$dry_output" || {
   echo CELIKOM_WINDOWS_RUNNER_GUARD_CURRENT_INCIDENT_NOT_SAFELY_MATCHED
   exit 78
 }
 
-"$TARGET" --apply --max-event-age 86400
+"$TARGET" --apply --max-event-age 86400 --runner celikom-floki-ci01
+after_main_pid=$(systemctl show celikom-ci-runner.service -p MainPID --value)
+[[ -n "$after_main_pid" && "$after_main_pid" != "$before_main_pid" ]] || { echo CELIKOM_WINDOWS_RUNNER_RESTART_NOT_CONFIRMED; exit 79; }
 systemctl enable --now celikom-windows-runner-dispatch-guard.timer
 systemctl is-active --quiet celikom-windows-runner-dispatch-guard.timer
 systemctl show celikom-windows-runner-dispatch-guard.timer \
