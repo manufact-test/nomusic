@@ -332,8 +332,9 @@ final class NativeRendererStreamEvidence {
     interface AlternateSourceReadEvidence {
         // 1=same DataSource has positive alternate reads; 2=same but unread;
         // -1=route belongs to another DataSource; 0=no route; -2=DataSource
-        // lineage unresolved. No source identity or media values are exported.
-        int status(Object originalTrackWrapper);
+        // lineage unresolved. The exact original Player Source is passed only
+        // as a local identity key; no source identity or media values are exported.
+        int status(Object originalTrackWrapper,Object originalPlayerSource);
     }
     private ExactOriginalTrackAlbumEvidence exactOriginalTrackAlbumEvidence;
     private ActiveOriginalTrackObserver activeOriginalTrackObserver;
@@ -1484,7 +1485,7 @@ final class NativeRendererStreamEvidence {
             Boolean endOfStream) {
         if(alternateSourceReadEvidence==null)return;
         int status;
-        try {status=alternateSourceReadEvidence.status(wrapper);}
+        try {status=alternateSourceReadEvidence.status(wrapper,source);}
         catch(Throwable ignored) {status=-3;}
         // Recheck the exact holder, source and current PeriodID after the
         // Stage B lookup. A Next/queue transition during this callback cannot

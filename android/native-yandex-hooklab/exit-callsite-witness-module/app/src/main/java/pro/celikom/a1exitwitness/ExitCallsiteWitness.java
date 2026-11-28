@@ -2897,9 +2897,9 @@ public final class ExitCallsiteWitness extends XposedModule {
             // current period wrapper's already-created DataSource and compare
             // it by object identity with the route that has returned bytes.
             // Read-only witness; never authorizes or changes audio routing.
-            NATIVE_RENDERER_EVIDENCE.setAlternateSourceReadEvidence(wrapper -> {
+            NATIVE_RENDERER_EVIDENCE.setAlternateSourceReadEvidence((wrapper,playerSource) -> {
                 Object dataSource=
-                    STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(wrapper);
+                    STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource);
                 return dataSource==null ? -2
                     : NATIVE_ALT_EXO_BYTES.readStatusForSource(dataSource);
             });
@@ -4806,7 +4806,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 (Long)setter[0],creator[1],creator[2],
                                                 setter[1],chain.getThisObject());
                                         STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult(
-                                            armed,chain.getThisObject());
+                                            armed,chain.getThisObject(),setter[1],creator[0]);
                                         if(armed)emit("AUDIO_EXO_FIRST_OPEN_ARM",
                                             "ORIGINAL_FACTORY","EXACT_BOUND");
                                     }

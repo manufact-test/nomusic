@@ -958,7 +958,8 @@ public final class NativeRendererStreamEvidenceTest {
         e.onHookRegistration("HOLDER_SELECT_PHASE",true);
         e.onExactHolderSelectPhase(holder,false);
         e.onExactHolderSelectPhase(holder,true);
-        e.setAlternateSourceReadEvidence(w -> w==wrapper ? 1 : -2);
+        e.setAlternateSourceReadEvidence((w, playerSource) ->
+            w==wrapper && playerSource==source ? 1 : -2);
         nav41Attach(e,engine,holder,renderer,stream);
         e.onRendererTypeStateRead(renderer,stream,1,1,-4,Boolean.FALSE);
         String[] out=e.exportLines();
@@ -2004,7 +2005,7 @@ public final class NativeRendererStreamEvidenceTest {
             e.enterTrackPlayerSource(wrapper);
         try {e.onNativePlayerSourceSetter(source);}
         finally {e.exitTrackPlayerSource(player);}
-        e.setAlternateSourceReadEvidence(w -> w==wrapper ? 1 : -2);
+        e.setAlternateSourceReadEvidence((w, playerSource) -> w==wrapper ? 1 : -2);
         e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
         e.onHookRegistration("HOLDER_SELECT_PHASE",true);
         e.onExactHolderSelectPhase(holder,false);
@@ -2036,7 +2037,7 @@ public final class NativeRendererStreamEvidenceTest {
             different.enterTrackPlayerSource(otherWrapper);
         try {different.onNativePlayerSourceSetter(otherSource);}
         finally {different.exitTrackPlayerSource(otherPlayer);}
-        different.setAlternateSourceReadEvidence(w -> -1);
+        different.setAlternateSourceReadEvidence((w, playerSource) -> -1);
         different.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
         different.onHookRegistration("HOLDER_SELECT_PHASE",true);
         different.onExactHolderSelectPhase(otherHolder,false);
@@ -2068,7 +2069,7 @@ public final class NativeRendererStreamEvidenceTest {
             same.enterTrackPlayerSource(wrapper);
         try {same.onNativePlayerSourceSetter(source);}
         finally {same.exitTrackPlayerSource(player);}
-        same.setAlternateSourceReadEvidence(w -> w==wrapper ? 1 : -2);
+        same.setAlternateSourceReadEvidence((w, playerSource) -> w==wrapper ? 1 : -2);
         same.onExactHolderSelectPhase(holder,false);
         same.onExactHolderSelectPhase(holder,true);
         nav41Attach(same,engine,holder,renderer,stream);
@@ -2108,7 +2109,7 @@ public final class NativeRendererStreamEvidenceTest {
             different.enterTrackPlayerSource(otherWrapper);
         try {different.onNativePlayerSourceSetter(otherSource);}
         finally {different.exitTrackPlayerSource(otherPlayer);}
-        different.setAlternateSourceReadEvidence(w -> w==otherWrapper ? 1 : -2);
+        different.setAlternateSourceReadEvidence((w, playerSource) -> w==otherWrapper ? 1 : -2);
         different.onExactHolderSelectPhase(otherHolder,false);
         different.onExactHolderSelectPhase(otherHolder,true);
         nav41Attach(different,otherEngine,otherHolder,otherRenderer,otherStream);
