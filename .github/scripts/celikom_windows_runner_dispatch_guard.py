@@ -15,7 +15,7 @@ import os
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable
 
@@ -54,8 +54,10 @@ class DispatchEvent:
     new_orchestration: str | None
     old_job_name: str | None
     new_job_name: str | None
+    old_started: bool
     old_completed: bool
     new_started: bool
+    newer_job_request_after_event: bool
 
 @dataclass(frozen=True)
 class ProcessInfo:
@@ -188,6 +190,15 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
         old_name = orchestration_job_name(old_orchestration)
         new_name = orchestration_job_name(new_orchestration)
 
+        old_started = bool(
+            old_request
+            and old_name
+            and any(
+                item.name == old_name
+                and old_request.timestamp <= item.timestamp < cancel_time
+                for item in running
+            )
+        )
         old_completed = bool(
             old_request
             and old_name
@@ -216,12 +227,23 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
                 new_orchestration=new_orchestration,
                 old_job_name=old_name,
                 new_job_name=new_name,
+                old_started=old_started,
                 old_completed=old_completed,
                 new_started=new_started,
+                newer_job_request_after_event=False,
             )
         )
 
-    return events
+    all_requests = list(requests_by_id.values())
+    return [
+        replace(
+            event,
+            newer_job_request_after_event=any(
+                request.timestamp > event.timestamp for request in all_requests
+            ),
+        )
+        for event in events
+    ]
 
 
 def latest_runner_event(runner_root: Path) -> DispatchEvent | None:
@@ -310,10 +332,14 @@ def recovery_decision(
         return "event_too_recent"
     if age > max_event_age:
         return "event_expired"
+    if event.newer_job_request_after_event:
+        return "newer_job_request_seen"
     if not is_windows_orchestration(event.old_orchestration):
         return "previous_job_not_windows"
     if not is_windows_orchestration(event.new_orchestration):
         return "new_job_not_windows"
+    if not event.old_started:
+        return "previous_job_not_confirmed_started"
     if not event.old_completed:
         return "previous_job_not_confirmed_complete"
     if event.new_started:
