@@ -784,7 +784,7 @@ echo WINDOWS_RUNNER_GUARD_SYSTEMD_STATE_END
 
 echo WINDOWS_MAINTENANCE_ENTRYPOINT_BEGIN
 DEPLOY_HOME=$(getent passwd celikom-deploy | cut -d: -f6 || true)
-echo "WIN_MAINTENANCE_USER_HOME=\${DEPLOY_HOME:-missing}"
+echo "WIN_MAINTENANCE_USER_HOME=${DEPLOY_HOME:-missing}"
 if [[ -n "$DEPLOY_HOME" && -d "$DEPLOY_HOME/.ssh" && ! -L "$DEPLOY_HOME/.ssh" ]]; then
   auth="$DEPLOY_HOME/.ssh/authorized_keys"
   if [[ -f "$auth" && ! -L "$auth" ]]; then
@@ -832,5 +832,54 @@ for unit in ssh.service sshd.service; do
     sed "s/^/WIN_MAINTENANCE_SSH_LOG $unit /" | tail -n 100 || true
 done
 echo WINDOWS_MAINTENANCE_ENTRYPOINT_END
+
+
+echo WINDOWS_MAINTENANCE_VALIDATOR_SOURCE_BEGIN
+wrapper=/usr/local/sbin/celikom-floki-maintenance
+if [[ -L "$wrapper" ]]; then
+  echo "WIN_MAINTENANCE_VALIDATOR_SYMLINK $wrapper -> $(readlink "$wrapper")"
+  wrapper=$(readlink -f "$wrapper" 2>/dev/null || true)
+fi
+if [[ -n "$wrapper" && -f "$wrapper" && ! -L "$wrapper" ]]; then
+  stat -c 'WIN_MAINTENANCE_VALIDATOR_FILE %n %U:%G %a %s bytes' "$wrapper"
+  sha256sum "$wrapper" | sed 's#  .*#  [maintenance-validator]#'
+  size=$(stat -c %s "$wrapper")
+  echo WIN_MAINTENANCE_VALIDATOR_SOURCE_BEGIN
+  if [[ "$size" -le 16384 ]]; then
+    sed -n '1,260p' "$wrapper"
+  else
+    grep -nEi 'assert|stdin|maintenance|allow|payload|subprocess|command|hash|sha256|python|argv|exec|authorized|runuser|sudo|base64|install|mkdir|chmod|chown' "$wrapper" |
+      head -n 200 || true
+  fi |
+    sed -E 's#(https?://)[^/@ ]+@#\1[redacted]@#g; s#(ssh://)[^/@ ]+@#\1[redacted]@#g; s/(token|password|secret|private[_-]?key|api[_-]?key|ssh[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g'
+  echo WIN_MAINTENANCE_VALIDATOR_SOURCE_END
+
+  while IFS= read -r candidate; do
+    [[ -n "$candidate" && "$candidate" != "$wrapper" && -f "$candidate" && ! -L "$candidate" ]] || continue
+    stat -c 'WIN_MAINTENANCE_VALIDATOR_DEPENDENCY %n %U:%G %a %s bytes' "$candidate"
+    sha256sum "$candidate" | sed 's#  .*#  [validator-dependency]#'
+    size=$(stat -c %s "$candidate")
+    echo "WIN_MAINTENANCE_VALIDATOR_DEPENDENCY_SOURCE_BEGIN $candidate"
+    if [[ "$size" -le 16384 ]]; then
+      sed -n '1,260p' "$candidate"
+    else
+      grep -nEi 'assert|stdin|maintenance|allow|payload|subprocess|command|hash|sha256|python|argv|exec|authorized|runuser|sudo|base64|install|mkdir|chmod|chown' "$candidate" |
+        head -n 200 || true
+    fi |
+      sed -E 's#(https?://)[^/@ ]+@#\1[redacted]@#g; s#(ssh://)[^/@ ]+@#\1[redacted]@#g; s/(token|password|secret|private[_-]?key|api[_-]?key|ssh[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig; s/[A-Za-z0-9_+/=-]{48,}/[LONG_VALUE_REDACTED]/g'
+    echo "WIN_MAINTENANCE_VALIDATOR_DEPENDENCY_SOURCE_END $candidate"
+  done < <(grep -oE '/(usr/local/(sbin|libexec|bin)|usr/libexec|opt/celikom)/[A-Za-z0-9._/-]+' "$wrapper" | sort -u)
+else
+  echo WIN_MAINTENANCE_VALIDATOR_FILE=missing
+fi
+echo WINDOWS_MAINTENANCE_SUDOERS_BEGIN
+for sudoers in /etc/sudoers /etc/sudoers.d/*; do
+  [[ -f "$sudoers" && ! -L "$sudoers" ]] || continue
+  grep -nF 'celikom-floki-maintenance' "$sudoers" |
+    sed -E 's/(token|password|secret|private[_-]?key|api[_-]?key|ssh[_-]?key|authorization|bearer|passphrase)([[:space:]]*[:=][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig' |
+    sed "s#^#WIN_MAINTENANCE_SUDOERS $sudoers #"
+done
+echo WINDOWS_MAINTENANCE_SUDOERS_END
+echo WINDOWS_MAINTENANCE_VALIDATOR_SOURCE_END
 
 echo WINDOWS_OWNER_DELIVERY_INVENTORY_END
