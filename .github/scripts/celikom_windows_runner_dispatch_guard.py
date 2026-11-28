@@ -213,7 +213,7 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
             and new_name
             and any(
                 item.name == new_name
-                and new_request.timestamp <= item.timestamp < cancel_time
+                and new_request.timestamp <= item.timestamp
                 for item in running
             )
         )
