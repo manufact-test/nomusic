@@ -194,34 +194,6 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
         old_name = orchestration_job_name(old_orchestration)
         new_name = orchestration_job_name(new_orchestration)
 
-        old_started = bool(
-            old_request
-            and old_name
-            and any(
-                item.name == old_name
-                and old_request.timestamp <= item.timestamp < cancel_time
-                for item in running
-            )
-        )
-        old_completed = bool(
-            old_request
-            and old_name
-            and any(
-                item.name == old_name
-                and old_request.timestamp <= item.timestamp < cancel_time
-                for item in completed
-            )
-        )
-        new_started = bool(
-            new_request
-            and new_name
-            and any(
-                item.name == new_name
-                and new_request.timestamp <= item.timestamp
-                for item in running
-            )
-        )
-
         event_line_indices.append(line_index)
         events.append(
             DispatchEvent(
@@ -232,23 +204,57 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
                 new_orchestration=new_orchestration,
                 old_job_name=old_name,
                 new_job_name=new_name,
-                old_started=old_started,
-                old_completed=old_completed,
-                new_started=new_started,
+                old_started=False,
+                old_completed=False,
+                new_started=False,
                 newer_job_request_after_event=False,
             )
         )
 
-    return [
-        replace(
-            event,
-            newer_job_request_after_event=any(
-                request_line_index > event_line_index
-                for request_line_index in request_line_indices
-            ),
+    resolved: list[DispatchEvent] = []
+    for event, event_line_index in zip(events, event_line_indices):
+        old_request = requests_by_id.get(event.old_job_id)
+        new_request = requests_by_id.get(event.new_job_id or "")
+        old_started = bool(
+            old_request
+            and event.old_job_name
+            and any(
+                item.name == event.old_job_name
+                and old_request.timestamp <= item.timestamp < event.timestamp
+                for item in running
+            )
         )
-        for event, event_line_index in zip(events, event_line_indices)
-    ]
+        old_completed = bool(
+            old_request
+            and event.old_job_name
+            and any(
+                item.name == event.old_job_name
+                and old_request.timestamp <= item.timestamp < event.timestamp
+                for item in completed
+            )
+        )
+        new_started = bool(
+            new_request
+            and event.new_job_name
+            and any(
+                item.name == event.new_job_name
+                and new_request.timestamp <= item.timestamp
+                for item in running
+            )
+        )
+        resolved.append(
+            replace(
+                event,
+                old_started=old_started,
+                old_completed=old_completed,
+                new_started=new_started,
+                newer_job_request_after_event=any(
+                    request_line_index > event_line_index
+                    for request_line_index in request_line_indices
+                ),
+            )
+        )
+    return resolved
 
 
 def latest_runner_event(runner_root: Path) -> DispatchEvent | None:
