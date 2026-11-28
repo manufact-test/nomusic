@@ -64,6 +64,7 @@ systemctl enable --now celikom-windows-runner-dispatch-guard.timer
 systemctl is-active --quiet celikom-windows-runner-dispatch-guard.timer
 systemctl show celikom-windows-runner-dispatch-guard.timer \
   -p ActiveState -p UnitFileState -p LastTriggerUSec -p NextElapseUSecRealtime
+systemctl is-active --quiet celikom-ci-runner.service
 systemctl show celikom-ci-runner.service -p ActiveState -p MainPID -p ExecMainStartTimestamp
 rm -f -- "$INTAKE/celikom_windows_runner_dispatch_guard.py" "$INTAKE/windows-runner-guard-install.sh"
 rmdir "$INTAKE"
