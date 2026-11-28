@@ -13,7 +13,7 @@ TIMER=/etc/systemd/system/celikom-windows-runner-dispatch-guard.timer
 [[ -d "$INTAKE" && ! -L "$INTAKE" ]]
 [[ "$(stat -c '%u:%g:%a' "$INTAKE")" == "0:0:700" ]]
 [[ -f "$SOURCE" && ! -L "$SOURCE" ]]
-[[ "$(stat -c '%u:%g:%a' "$SOURCE")" == "0:0:600" ]]
+[[ "$(stat -c '%u:%g:%a:%h' "$SOURCE")" == "0:0:600:1" ]]
 [[ ! -L "$TARGET" && ! -L "$SERVICE" && ! -L "$TIMER" ]]
 [[ -d /srv/celikom/ci-runner/runner/_diag && ! -L /srv/celikom/ci-runner/runner/_diag ]]
 [[ -d /srv/celikom/ci-runner/runner2/_diag && ! -L /srv/celikom/ci-runner/runner2/_diag ]]
@@ -25,13 +25,13 @@ TIMER=/etc/systemd/system/celikom-windows-runner-dispatch-guard.timer
 source_sha=$(sha256sum "$SOURCE" | cut -d' ' -f1)
 if [[ -e "$TARGET" || -L "$TARGET" ]]; then
   [[ -f "$TARGET" && ! -L "$TARGET" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_NOT_REGULAR; exit 78; }
-  [[ "$(stat -c '%u:%g:%a' "$TARGET")" == "0:0:600" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_MODE_MISMATCH; exit 78; }
+  [[ "$(stat -c '%u:%g:%a:%h' "$TARGET")" == "0:0:600:1" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_MODE_MISMATCH; exit 78; }
   target_sha=$(sha256sum "$TARGET" | cut -d' ' -f1)
   [[ "$target_sha" == "$source_sha" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_HASH_MISMATCH; exit 78; }
   echo CELIKOM_WINDOWS_RUNNER_GUARD_EXISTING_TARGET_VERIFIED
 else
   cat "$SOURCE" > "$TARGET"
-  [[ "$(stat -c '%u:%g:%a' "$TARGET")" == "0:0:600" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_TARGET_MODE_MISMATCH; exit 78; }
+  [[ "$(stat -c '%u:%g:%a:%h' "$TARGET")" == "0:0:600:1" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_TARGET_MODE_MISMATCH; exit 78; }
   target_sha=$(sha256sum "$TARGET" | cut -d' ' -f1)
   [[ "$target_sha" == "$source_sha" ]] || { echo CELIKOM_WINDOWS_RUNNER_GUARD_TARGET_HASH_MISMATCH; exit 78; }
   echo CELIKOM_WINDOWS_RUNNER_GUARD_TARGET_CREATED
