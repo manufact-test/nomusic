@@ -204,7 +204,7 @@ final class NativeRendererStreamEvidence {
      * equals the SAME successful original Player setter source reference.
      * Used solely to carry that wrapper through this period's factory work.
      */
-    synchronized Object exactOriginalWrapperForPeriod(Object period) {
+    synchronized Object[] exactOriginalSelectionForPeriod(Object period) {
         if(poisoned || period==null || exactPeriodClass==null
                 || !exactPeriodClass.isInstance(period) || periodSourceField==null
                 || earlySourceInFlight!=null)return null;
@@ -215,7 +215,13 @@ final class NativeRendererStreamEvidence {
         if(saved==null || source==null || saved.source.get()!=source)return null;
         Object[] evidence=exactEarlySetterSourceAtGeneration(source,saved.generation);
         if(evidence==null)return null;
-        return saved.wrapper.get();
+        Object wrapper=saved.wrapper.get();
+        return wrapper==null?null:new Object[]{wrapper,source};
+    }
+
+    synchronized Object exactOriginalWrapperForPeriod(Object period) {
+        Object[] selection=exactOriginalSelectionForPeriod(period);
+        return selection==null?null:selection[0];
     }
 
     /**

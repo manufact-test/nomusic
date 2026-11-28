@@ -109,7 +109,9 @@ final class StageBAudioEvidence {
         WeakReference<Object> factoryResult;
         WeakReference<Object> sourceInstance;
         WeakReference<Object> pendingFirstOpenSource;
+        WeakReference<Object> playerSource;
         WeakReference<Object> albumInstance;
+        boolean playerSourceConflicted;
         // True only for the signed creator-owned tCa born BEFORE its Track
         // entered Flow. Keep NAV40 historical 12/16 verdicts unchanged,
         // while allowing exact original Exo descriptor continuity.
@@ -708,6 +710,7 @@ final class StageBAudioEvidence {
     }
     private final ThreadLocal<ArrayList<WeakReference<Object>>> activeTrackScopes = new ThreadLocal<>();
     private final ThreadLocal<ArrayList<WeakReference<Object>>> activeWrapperScopes = new ThreadLocal<>();
+    private final ThreadLocal<ArrayList<WeakReference<Object>>> activePlayerSourceScopes = new ThreadLocal<>();
     // NAV37: exact signed tCa creator method -> owner parameter -> Track field scope.
     private final ThreadLocal<ArrayList<WeakReference<Object>>> activeTcaCreatorOwners =
         new ThreadLocal<>();
@@ -786,6 +789,12 @@ final class StageBAudioEvidence {
         new ArrayList<>();
     private final AtomicLong firstOpenCommittedLinkSaved = new AtomicLong();
     private final AtomicLong firstOpenCommittedLinkMissing = new AtomicLong();
+    private final AtomicLong descriptorPlayerSourceBound = new AtomicLong();
+    private final AtomicLong descriptorPlayerSourceMissing = new AtomicLong();
+    private final AtomicLong descriptorPlayerSourceConflict = new AtomicLong();
+    private final AtomicLong firstOpenPlayerSourceBindingMatch = new AtomicLong();
+    private final AtomicLong firstOpenPlayerSourceBindingMissing = new AtomicLong();
+    private final AtomicLong firstOpenPlayerSourceBindingMismatch = new AtomicLong();
     private final AtomicLong liveLinkedSourceCommittedMatch = new AtomicLong();
     private final AtomicLong liveLinkedSourceCommittedMismatch = new AtomicLong();
     private final AtomicLong liveLinkedSourceCommittedAmbiguous = new AtomicLong();
@@ -1461,13 +1470,19 @@ final class StageBAudioEvidence {
      * from claiming that download2.o.for was entered.
      */
     synchronized void enterNativePlayerSourceSelection(Object wrapper) {
+        enterNativePlayerSourceSelection(wrapper,null);
+    }
+
+    synchronized void enterNativePlayerSourceSelection(Object wrapper,Object playerSource) {
         Object scopedWrapper=wrapper;
         if(scopedWrapper==null || !hasWrapperLink(scopedWrapper))
             scopedWrapper=null;
         pushScope(activeWrapperScopes,scopedWrapper);
+        pushScope(activePlayerSourceScopes,scopedWrapper==null?null:playerSource);
     }
 
     void exitNativePlayerSourceSelection() {
+        popScope(activePlayerSourceScopes);
         popScope(activeWrapperScopes);
     }
 
@@ -1681,6 +1696,17 @@ final class StageBAudioEvidence {
         return true;
     }
 
+    synchronized boolean onOriginalChildCoroutineDescriptor(Object item,
+            Object wrapper,Object descriptor,Object playerSource) {
+        Object[] creator=exactOriginalChildCoroutineCreator(item);
+        if(creator==null || creator.length<4 || creator[0]!=wrapper
+                || descriptor==null || playerSource==null || creator[3]!=playerSource)
+            return false;
+        if(!bindOriginalDescriptor(wrapper,descriptor,playerSource))return false;
+        mark(childCoroutineDescriptorLinks);
+        return true;
+    }
+
     /** Validated immutable child coroutine iLb source identity only. */
     synchronized Object exactOriginalChildCoroutineSource() {
         ArrayList<OriginalChildCoroutineCapture> scopes=activeOriginalChildSourceScopes.get();
@@ -1719,7 +1745,7 @@ final class StageBAudioEvidence {
         Object[] creator=exactCreatorTrackAlbumOrBetaBeforeSourceSet(wrapper);
         if(creator==null || creator.length!=2 || creator[0]!=track ||
                 creator[1]!=albumOrBeta)return false;
-        if(!bindOriginalDescriptor(wrapper,descriptor))return false;
+        if(!bindOriginalDescriptor(wrapper,descriptor,source))return false;
         mark(childCoroutineDescriptorLinks);
         return true;
     }
@@ -1748,7 +1774,20 @@ final class StageBAudioEvidence {
         return bindOriginalDescriptor(wrapper,descriptor);
     }
 
+    synchronized boolean onOriginalMediaItemDescriptor(Object item,
+            Object wrapper,Object descriptor,Object playerSource) {
+        Object[] creator=exactOriginalMediaItemCreator(item);
+        if(creator==null || creator.length<4 || creator[0]!=wrapper
+                || descriptor==null || playerSource==null || creator[3]!=playerSource)
+            return false;
+        return bindOriginalDescriptor(wrapper,descriptor,playerSource);
+    }
+
     private boolean bindOriginalDescriptor(Object wrapper,Object descriptor) {
+        return bindOriginalDescriptor(wrapper,descriptor,null);
+    }
+
+    private boolean bindOriginalDescriptor(Object wrapper,Object descriptor,Object playerSource) {
         NativeTrackSourceLink link=findByWrapper(wrapper);
         if(link==null || link.factoryResult!=null || link.sourceInstance!=null
                 || link.descriptor!=null && link.descriptor.get()!=descriptor)
@@ -1759,16 +1798,42 @@ final class StageBAudioEvidence {
             if(link.albumInstance!=null && link.albumInstance.get()!=null)
                 mark(trackDescriptorAlbumLinks);
         }
+        if(playerSource!=null && !bindDescriptorPlayerSource(link,playerSource))
+            return false;
         mark(originalMediaItemDescriptors);
+        return true;
+    }
+
+    private boolean bindDescriptorPlayerSource(NativeTrackSourceLink link,Object playerSource) {
+        if(link==null || playerSource==null || link.playerSourceConflicted)return false;
+        if(link.playerSource!=null) {
+            Object prior=link.playerSource.get();
+            if(prior==null || prior!=playerSource) {
+                link.playerSourceConflicted=true;
+                mark(descriptorPlayerSourceConflict);
+                return false;
+            }
+            mark(descriptorPlayerSourceBound);
+            return true;
+        }
+        link.playerSource=new WeakReference<>(playerSource);
+        mark(descriptorPlayerSourceBound);
         return true;
     }
 
     synchronized void onNativeExoDescriptorBuiltForCurrentWrapper(Object descriptor) {
         Object wrapper=currentScope(activeWrapperScopes);
+        Object playerSource=currentScope(activePlayerSourceScopes);
         if (wrapper==null || descriptor==null) return;
         NativeTrackSourceLink link=findByWrapper(wrapper);
         if (link!=null) {
+            Object priorDescriptor=link.descriptor==null?null:link.descriptor.get();
+            boolean descriptorChanged=priorDescriptor!=descriptor;
             link.descriptor=new WeakReference<>(descriptor);
+            if(descriptorChanged) {
+                link.playerSource=null;
+                link.playerSourceConflicted=false;
+            }
             link.firstOpenDescriptorPin=null;
             link.factoryResult=null;
             link.sourceInstance=null;
@@ -1778,6 +1843,11 @@ final class StageBAudioEvidence {
             link.sourceOpened=false;
             link.sourceReadAfterOpen=false;
             link.sourceAlbumReadAfterOpen=false;
+            if(playerSource!=null) {
+                bindDescriptorPlayerSource(link,playerSource);
+            } else if(descriptorChanged) {
+                mark(descriptorPlayerSourceMissing);
+            }
             if (link.albumInstance!=null && link.albumInstance.get()!=null)
                 mark(trackDescriptorAlbumLinks);
             mark(wrapperDescriptorLinks);
@@ -1923,6 +1993,8 @@ final class StageBAudioEvidence {
                 || track!=expectedTrack || dataSource==null
                 || (!betaOnly && album==null)
                 || (betaOnly && !committedBetaCreatorMatches(expectedWrapper,expectedTrack))
+                || link.playerSourceConflicted || link.playerSource==null
+                || link.playerSource.get()!=originalPlayerSource
                 || !link.factorySourceIdentityBound || !link.firstOpenSourceCommitted) {
             rememberCommittedDataSourceTombstone(expectedWrapper,originalPlayerSource,
                 expectedTrack,expectedAlbumOrBetaToken);
@@ -2551,6 +2623,40 @@ final class StageBAudioEvidence {
     synchronized void onExoFirstOpenSetterResult(boolean matched) {
         mark(matched?firstOpenSetterMatch:firstOpenSetterMissing);
     }
+
+    synchronized boolean verifyFirstOpenPlayerSourceBinding(
+            Object source,Object expectedWrapper,Object originalPlayerSource) {
+        NativeTrackSourceLink link=findBySource(source);
+        if(link==null || link.wrapper==null || link.wrapper.get()==null
+                || originalPlayerSource==null) {
+            mark(firstOpenPlayerSourceBindingMissing);
+            return false;
+        }
+        if(link.wrapper.get()!=expectedWrapper || link.playerSourceConflicted) {
+            mark(firstOpenPlayerSourceBindingMismatch);
+            return false;
+        }
+        Object bound=link.playerSource==null?null:link.playerSource.get();
+        if(bound==null) {
+            mark(firstOpenPlayerSourceBindingMissing);
+            return false;
+        }
+        if(bound!=originalPlayerSource) {
+            mark(firstOpenPlayerSourceBindingMismatch);
+            return false;
+        }
+        mark(firstOpenPlayerSourceBindingMatch);
+        return true;
+    }
+
+    synchronized void onExoFirstOpenSourceBindingRejected(Object source) {
+        NativeTrackSourceLink link=findBySource(source);
+        if(link==null || link.pendingFirstOpenSource==null
+                || link.pendingFirstOpenSource.get()!=source)return;
+        link.pendingFirstOpenSource=null;
+        link.firstOpenSourceCommitted=false;
+        link.factorySourceIdentityBound=false;
+    }
     synchronized void onExoFirstOpenDeferredArmCalled() {
         mark(firstOpenDeferredArmCalled);
     }
@@ -3057,7 +3163,13 @@ final class StageBAudioEvidence {
                 liveLinkedSourceCommittedWrapperReboundMismatch),
             event("LIVE_PERIOD_SOURCE_COMMITTED_PLAYER_SOURCE_MISSING",
                 liveLinkedSourceCommittedPlayerSourceMissing),
-            event("LIVE_PERIOD_SOURCE_LOOKUP_RESOLVED",liveLinkedSourceResolved)
+            event("LIVE_PERIOD_SOURCE_LOOKUP_RESOLVED",liveLinkedSourceResolved),
+            event("DESCRIPTOR_PLAYER_SOURCE_BOUND",descriptorPlayerSourceBound),
+            event("DESCRIPTOR_PLAYER_SOURCE_MISSING",descriptorPlayerSourceMissing),
+            event("DESCRIPTOR_PLAYER_SOURCE_CONFLICT",descriptorPlayerSourceConflict),
+            event("FIRST_OPEN_PLAYER_SOURCE_BINDING_MATCH",firstOpenPlayerSourceBindingMatch),
+            event("FIRST_OPEN_PLAYER_SOURCE_BINDING_MISSING",firstOpenPlayerSourceBindingMissing),
+            event("FIRST_OPEN_PLAYER_SOURCE_BINDING_MISMATCH",firstOpenPlayerSourceBindingMismatch)
         };
     }
 }

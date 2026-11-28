@@ -83,12 +83,12 @@ public final class ExitCallsiteWitness extends XposedModule {
     // BETA31 preserves a committed alternate cursor across source supersession.
     // BETA34 binds an early nested-factory DataSource after the exact outer factory returns.
     // BETA32's request-only MP3 override is rolled back; publisher codec requests stay unchanged.
-    // BETA39 NAV59 keeps the committed first-open DataSource after wrapper
-    // rebuild/collection, rebinding only on exact Player Source plus Track/Album.
+    // BETA41 NAV61 binds the exact Player Source at descriptor birth and
+    // requires that same object at first open and renderer lookup.
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA39_NAV59_COMMITTED_LINEAGE_WRAPPER_REBOUND_20261128";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA41_NAV61_DESCRIPTOR_PLAYER_SOURCE_BOUND_20261128";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static volatile Context diagnosticContext;
@@ -2939,10 +2939,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .intercept(chain -> {
                         boolean stageScope=false;
                         try {
-                            Object exactWrapper=NATIVE_RENDERER_EVIDENCE
-                                .exactOriginalWrapperForPeriod(chain.getThisObject());
-                            if(exactWrapper!=null) {
-                                STAGE_B_AUDIO.enterNativePlayerSourceSelection(exactWrapper);
+                            Object[] exactSelection=NATIVE_RENDERER_EVIDENCE
+                                .exactOriginalSelectionForPeriod(chain.getThisObject());
+                            if(exactSelection!=null && exactSelection.length==2
+                                    && exactSelection[0]!=null && exactSelection[1]!=null) {
+                                STAGE_B_AUDIO.enterNativePlayerSourceSelection(
+                                    exactSelection[0],exactSelection[1]);
                                 stageScope=true;
                             }
                         } catch(Throwable ignored) { }
@@ -4607,9 +4609,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     if(setter[1]==creator[3]) {
                                         if(coroutineRoute)
                                             childDescriptorLinked=STAGE_B_AUDIO.onOriginalChildCoroutineDescriptor(
-                                                item,creator[0],descriptor);
+                                                item,creator[0],descriptor,setter[1]);
                                         else childDescriptorLinked=STAGE_B_AUDIO.onOriginalMediaItemDescriptor(
-                                                item,creator[0],descriptor);
+                                                item,creator[0],descriptor,setter[1]);
                                     } else
                                         STAGE_B_AUDIO.onOriginalChildSetterSourceDifferent();
                                 }
@@ -4800,7 +4802,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         .exactSetterForFreshSourceCreator(
                                             creator[0],creator[1],creator[2]);
                                     STAGE_B_AUDIO.onExoFirstOpenSetterResult(setter!=null);
-                                    if(setter!=null) {
+                                    boolean sourceBound=STAGE_B_AUDIO.verifyFirstOpenPlayerSourceBinding(
+                                        chain.getThisObject(),creator[0],
+                                        setter==null?null:setter[1]);
+                                    if(setter!=null && sourceBound) {
                                         STAGE_B_AUDIO.onExoFirstOpenDeferredArmCalled();
                                         boolean armed=NATIVE_EARLY_ADMISSION
                                             .armDeferredOriginalDataSource(
@@ -4811,9 +4816,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             creator[1],creator[2]);
                                         if(armed)emit("AUDIO_EXO_FIRST_OPEN_ARM",
                                             "ORIGINAL_FACTORY","EXACT_BOUND");
+                                    } else {
+                                        STAGE_B_AUDIO.onExoFirstOpenSourceBindingRejected(
+                                            chain.getThisObject());
                                     }
+                                } else {
+                                    STAGE_B_AUDIO.onExoFirstOpenSourceBindingRejected(
+                                        chain.getThisObject());
                                 }
                             } catch (Throwable ignored) {
+                                STAGE_B_AUDIO.onExoFirstOpenSourceBindingRejected(
+                                    chain.getThisObject());
                                 STAGE_B_AUDIO.onExoFirstOpenArmException();
                             }
                             // The original open now starts; after this point

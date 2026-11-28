@@ -92,7 +92,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
 
 
     def test_output_name_is_explicitly_owner_consented_trial(self):
-        self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-RAMIL-AU-BETA40-HONOR50-20261128.apk")
+        self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-RAMIL-AU-BETA41-HONOR50-20261128.apk")
         self.assertIn("HONOR50", OUTPUT_NAME)
 
     def test_delivery_keeps_native_success_gate_and_owner_draft(self):
@@ -103,8 +103,8 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         block = raw[start:end]
         self.assertIn("if: success() &&", block)
         self.assertIn("inputs.export_diagnostic_apk", block)
-        self.assertIn("Verify NAV60 committed DataSource survives wrapper collection and joins only by exact Player Source plus Track/Album identity; NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed", raw)
-        self.assertIn("CELIKOM-A1-RAMIL-AU-BETA40-HONOR50-20261128.apk", raw)
+        self.assertIn("Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed", raw)
+        self.assertIn("CELIKOM-A1-RAMIL-AU-BETA41-HONOR50-20261128.apk", raw)
         self.assertNotIn("CELIKOM-A1-RAMIL-AU-BETA36-HONOR50-20261128.apk", raw)
         self.assertIn("NativeRendererStreamEvidenceTest.java", raw)
         self.assertIn("pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest", raw)

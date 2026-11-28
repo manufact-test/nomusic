@@ -553,16 +553,93 @@ public final class StageBAudioEvidenceTest {
         bucket(sibling.exportLines(),0,"FIRST_OPEN_SIBLING_TOUCHED","ONE");
     }
 
+    static StageBAudioEvidence exactTrackOnlySourceBound(Object track,Object wrapper,
+            Object playerSource,Object descriptor,Object factory,Object dataSource) {
+        StageBAudioEvidence evidence=new StageBAudioEvidence();
+        evidence.onNativeTrackFlowEmission(track);
+        evidence.enterNativeTcaCreatorOwner(new Object());
+        evidence.enterNativeTcaCreatorTrackScope(track,1);
+        evidence.onNativeTrackWrapperCreated(wrapper,NativeTrackIdBetaPolicy.RAMIL_AU);
+        evidence.exitNativeTcaCreatorTrackScope();
+        evidence.exitNativeTcaCreatorOwner();
+        evidence.enterNativePlayerSourceSelection(wrapper,playerSource);
+        evidence.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        evidence.exitNativePlayerSourceSelection();
+        evidence.onExoFactoryCreated(descriptor,factory);
+        evidence.onExoSourceInstanceCreated(dataSource,factory);
+        return evidence;
+    }
+
+    static void testFirstOpenRequiresExactDescriptorPlayerSource() {
+        Object track=new Object(),wrapper=new Object(),playerSource=new Object();
+        Object descriptor=new Object(),factory=new Object(),dataSource=new Object();
+        StageBAudioEvidence exact=exactTrackOnlySourceBound(
+            track,wrapper,playerSource,descriptor,factory,dataSource);
+        Object[] candidate=exact.exactFreshCreatorOrBetaAtFirstOpen(dataSource);
+        check(candidate!=null && candidate[0]==wrapper && candidate[1]==track
+                && candidate[2]==wrapper,"NAV61_TRACK_ONLY_FIRST_OPEN_CANDIDATE");
+        check(exact.verifyFirstOpenPlayerSourceBinding(
+            dataSource,wrapper,playerSource),"NAV61_EXACT_DESCRIPTOR_SOURCE_MATCH");
+        exact.onExoFirstOpenDeferredArmResult(
+            true,dataSource,playerSource,wrapper,track,wrapper);
+        check(exact.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)==dataSource,
+            "NAV61_COMMITTED_SOURCE_RESOLVES_ONLY_FOR_EXACT_PLAYER_SOURCE");
+        check(exact.linkedSourceInstanceForCreatorOrBeta(wrapper,new Object())==null,
+            "NAV61_DIFFERENT_PLAYER_SOURCE_REJECTED");
+
+        Object badTrack=new Object(),badWrapper=new Object(),boundSource=new Object();
+        Object badDescriptor=new Object(),badFactory=new Object(),badDataSource=new Object();
+        StageBAudioEvidence wrong=exactTrackOnlySourceBound(
+            badTrack,badWrapper,boundSource,badDescriptor,badFactory,badDataSource);
+        check(wrong.exactFreshCreatorOrBetaAtFirstOpen(badDataSource)!=null,
+            "NAV61_WRONG_SOURCE_FIXTURE_HAS_CANDIDATE");
+        Object otherSource=new Object();
+        check(!wrong.verifyFirstOpenPlayerSourceBinding(
+            badDataSource,badWrapper,otherSource),
+            "NAV61_DIFFERENT_SOURCE_CANNOT_COMMIT");
+        wrong.onExoFirstOpenSourceBindingRejected(badDataSource);
+        wrong.onExoFirstOpenDeferredArmResult(
+            true,badDataSource,otherSource,badWrapper,badTrack,badWrapper);
+        check(wrong.linkedSourceInstanceForCreatorOrBeta(badWrapper,otherSource)==null,
+            "NAV61_MISMATCHED_SOURCE_NEVER_RESOLVES");
+        check(contains(wrong.exportLines(),
+            ";origin=FIRST_OPEN_COMMITTED_LINK_SAVED;error=NONE;"),
+            "NAV61_MISMATCH_DOES_NOT_SAVE_COMMITTED_LINK");
+        check(contains(wrong.exportLines(),
+            ";origin=FIRST_OPEN_COMMITTED_LINK_MISSING;error=ONE;"),
+            "NAV61_MISMATCH_RECORDED_AS_MISSING");
+
+        Object nextSource=new Object(),nextDescriptor=new Object();
+        Object nextFactory=new Object(),nextDataSource=new Object();
+        exact.enterNativePlayerSourceSelection(wrapper,nextSource);
+        exact.onNativeExoDescriptorBuiltForCurrentWrapper(nextDescriptor);
+        exact.exitNativePlayerSourceSelection();
+        exact.onExoFactoryCreated(nextDescriptor,nextFactory);
+        exact.onExoSourceInstanceCreated(nextDataSource,nextFactory);
+        check(exact.exactFreshCreatorOrBetaAtFirstOpen(nextDataSource)!=null,
+            "NAV61_REBUILT_DESCRIPTOR_HAS_NEW_CANDIDATE");
+        check(exact.verifyFirstOpenPlayerSourceBinding(
+            nextDataSource,wrapper,nextSource),
+            "NAV61_REBUILT_DESCRIPTOR_BINDS_NEW_EXACT_SOURCE");
+        exact.onExoFirstOpenDeferredArmResult(
+            true,nextDataSource,nextSource,wrapper,track,wrapper);
+        check(exact.linkedSourceInstanceForCreatorOrBeta(wrapper,nextSource)==nextDataSource,
+            "NAV61_REBUILT_DESCRIPTOR_RESOLVES_NEW_SOURCE");
+        check(exact.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource)==null,
+            "NAV61_OLD_SOURCE_CANNOT_BORROW_REBUILT_DATASOURCE");
+    }
+
     public static void main(String[] argv) {
         originalChildCoroutineCaptureFixture();
         firstOpenDescriptorPinFixture();
         firstOpenReasonBucketsFixture();
+        testFirstOpenRequiresExactDescriptorPlayerSource();
         originalMediaItemSourceBridgeFixture();
         originalChildCallerContextFixture();
         beta9CrossThreadFixture();
         StageBAudioEvidence e = new StageBAudioEvidence();
         String[] initial = e.exportLines();
-        check(initial.length == 162);
+        check(initial.length == 168);
         for (int i=0;i<104;i++) check(initial[i].contains(";error=NONE;"));
         check(contains(initial,"CELIKOM_REPLACEMENT;error=NOT_CONNECTED"));
 
@@ -1197,6 +1274,19 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", code)
 
 
+
+    def test_nav61_descriptor_player_source_binding_is_exact(self):
+        evidence = EVIDENCE.read_text(encoding="utf-8")
+        renderer = (SRC / "NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
+        hook = HOOK.read_text(encoding="utf-8")
+        normalized = " ".join(hook.split())
+        self.assertIn("WeakReference<Object> playerSource", evidence)
+        self.assertIn("verifyFirstOpenPlayerSourceBinding", evidence)
+        self.assertIn("onExoFirstOpenSourceBindingRejected", hook)
+        self.assertIn("exactOriginalSelectionForPeriod", renderer)
+        self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
+        self.assertIn("exactSelection[0],exactSelection[1]", normalized)
+        self.assertIn("A1_TRACKID_BETA41_NAV61_DESCRIPTOR_PLAYER_SOURCE_BOUND_20261128", hook)
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
