@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: celikom-windows-stable-floki-promotion-${{ inputs.version || '0.24.65' }}
+  group: celikom-floki-windows-runner-exclusive
   cancel-in-progress: false
 jobs:
   stage:
