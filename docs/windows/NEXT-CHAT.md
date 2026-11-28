@@ -43,7 +43,8 @@ Merging source to main does not update the installed app.
   - Does not restart the currently active runner for an already superseded dispatch; the guard is designed to act only on a future proven stale Windows dispatch with no Worker.
   - Installs a fail-closed two-minute systemd timer.
 - Exact PR-head checks passed: [Generic CI 46195140468](https://github.com/manufact-test/nomusic/actions/runs/46195140468) and [Windows integration CI 46195140525](https://github.com/manufact-test/nomusic/actions/runs/46195140525).
-- Post-merge Generic CI [46195425055](https://github.com/manufact-test/nomusic/actions/runs/46195425055) passed. Post-merge Windows integration CI [46195425091](https://github.com/manufact-test/nomusic/actions/runs/46195425091) was still running at the last check; verify its final result.
+- Post-merge Generic CI [46195425055](https://github.com/manufact-test/nomusic/actions/runs/46195425055) and Windows integration CI [46195425091](https://github.com/manufact-test/nomusic/actions/runs/46195425091) both passed.
+- Documentation-only handoff PR [#105](https://github.com/manufact-test/nomusic/pull/105) was merged; its Generic CI [46195769177](https://github.com/manufact-test/nomusic/actions/runs/46195769177) and Windows integration CI [46195769166](https://github.com/manufact-test/nomusic/actions/runs/46195769166) both passed.
 - Automatic protected maintenance run [46195425051](https://github.com/manufact-test/nomusic/actions/runs/46195425051) **FAILED** at `Owner-enabled administrative operation`. The remote maintenance command returned:
   `Traceback (most recent call last): File "<string>", line 1, in <module> AssertionError`.
   No guard-install success marker was returned. **Do not claim the guard is installed or the runner problem is fixed.**
