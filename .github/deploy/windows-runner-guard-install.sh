@@ -11,6 +11,7 @@ TIMER=/etc/systemd/system/celikom-windows-runner-dispatch-guard.timer
 
 [[ -d "$INTAKE" && ! -L "$INTAKE" ]]
 [[ -f "$SOURCE" && ! -L "$SOURCE" ]]
+[[ ! -L "$TARGET" && ! -L "$SERVICE" && ! -L "$TIMER" ]]
 [[ -d /srv/celikom/ci-runner/runner/_diag && ! -L /srv/celikom/ci-runner/runner/_diag ]]
 [[ -d /srv/celikom/ci-runner/runner2/_diag && ! -L /srv/celikom/ci-runner/runner2/_diag ]]
 [[ -d /srv/celikom/ci-runner/runner/celikom-windows-signed-spool ]]
