@@ -316,6 +316,21 @@ jobs:
         run: dotnet build windows-companion/w15/Celikom.Companion/Celikom.Companion.csproj -c Release -warnaserror
       - name: W110 build independent update supervisor with warnings as errors
         run: dotnet build windows-companion/w15/Celikom.UpdateSupervisor/Celikom.UpdateSupervisor.csproj -c Release -warnaserror
+      - name: W225 regression — Supervisor must accept actual GUI PE identity
+        shell: pwsh
+        run: |
+          $version=[xml](Get-Content windows-companion/w15/Celikom.Companion/Celikom.Companion.csproj -Raw)
+          $expected="$($version.Project.PropertyGroup.Version).0"
+          foreach ($image in @('Celikom.Companion','Celikom.UpdateSupervisor')) {
+            $name=if ($image -eq 'Celikom.Companion') { 'CELIKOM.Companion.exe' } else { 'CELIKOM.UpdateSupervisor.exe' }
+            $path=Join-Path "windows-companion/w15/$image/bin/Release/net10.0-windows" $name
+            if (!(Test-Path -LiteralPath $path)) { throw "W225_TEST_PE_MISSING_$name" }
+            $pe=[System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path -LiteralPath $path).Path)
+            if ($pe.CompanyName -cne 'CELIKOM' -or $pe.ProductName -cne 'CELIKOM' -or
+                $pe.FileVersion -ne $expected) {
+              throw "W225_TEST_PE_HEALTH_IDENTITY_MISMATCH_$name company=$($pe.CompanyName) product=$($pe.ProductName) fileversion=$($pe.FileVersion)"
+            }
+          }
       - name: W114 same CELIKOM installer carries the signed-payload supervisor
         shell: pwsh
         run: |
