@@ -1,0 +1,108 @@
+package pro.celikom.a1exitwitness;
+
+import java.util.Arrays;
+
+public final class NativeSourceBatchTraceTest {
+    private static void verify(boolean condition,String name) {
+        if(!condition)throw new AssertionError(name);
+    }
+    private static String export(NativeSourceBatchTrace trace) {
+        return String.join("\n",trace.exportLines());
+    }
+    private static void testOneExactTarget() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object();
+        trace.begin(11);
+        trace.pending(11,track,album,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,null);
+        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,source);
+        trace.completed(11,true);
+        trace.identified(11,"132465315");
+        trace.observe(NativeSourceBatchTrace.Stage.S04_CHILD_SOURCE,track,source);
+        trace.observePeriod(11,track,album,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S07_DATASOURCE_OPEN,track,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S08_RENDERER,track,source);
+        String out=export(trace);
+        verify(out.contains("TARGET_2010;error=ONE_SESSION"),"target_present");
+        verify(out.contains("S01_FILEINFO;error=SAME_SELECTION"),"signed_id");
+        verify(out.contains("S02_DESCRIPTOR;error=SEEN"),"descriptor_same_track_not_promoted");
+        verify(out.contains("S03_FACTORY;error=SAME_SELECTION"),"factory_exact");
+        verify(out.contains("S04_CHILD_SOURCE;error=SAME_SELECTION"),"child_exact");
+        verify(out.contains("S05_PLAYER_SETTER;error=SAME_SELECTION"),"successful_setter");
+        verify(out.contains("S06_PERIOD_PREPARE;error=SAME_SELECTION"),"prepare_exact");
+        verify(out.contains("S07_DATASOURCE_OPEN;error=SAME_SELECTION"),"open_exact");
+        verify(out.contains("S08_RENDERER;error=SAME_SELECTION"),"renderer_exact");
+        verify(out.contains("SOURCE_FIRST;error=NOT_CONNECTED"),"no_fake_audio_claim");
+        verify(out.contains("SEEK;error=NOT_VERIFIED"),"no_fake_seek_claim");
+    }
+    private static void testNoOtherSongReported() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object();
+        trace.begin(11);
+        trace.pending(11,track,new Object(),new Object());
+        trace.identified(11,"144530503"); // 'Ау' excluded from BETA57 report
+        trace.completed(11,true);
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,null);
+        String out=export(trace);
+        verify(out.contains("TARGET_2010;error=NO_EXACT_TARGET_ID"),"other_no_report");
+        verify(!out.contains("SESSION_1_"),"no_other_song_export");
+        verify(!out.contains("144530503"),"no_sensitive_ids");
+        verify(!out.contains("132465315"),"no_target_id_leak");
+    }
+    private static void testWrongSourceAndWrongAlbumCannotPromote() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(), album=new Object(), source=new Object();
+        trace.begin(20);
+        trace.pending(20,track,album,source);
+        trace.identified(20,"132465315");
+        trace.completed(20,true);
+        trace.observePeriod(20,track,new Object(),source);
+        trace.observe(NativeSourceBatchTrace.Stage.S07_DATASOURCE_OPEN,track,new Object());
+        String out=export(trace);
+        verify(out.contains("S06_PERIOD_PREPARE;error=MISSING"),"wrong_album");
+        verify(out.contains("S07_DATASOURCE_OPEN;error=AMBIGUOUS"),"wrong_source");
+    }
+    private static void testRepeatedSelectionSharedTrackAmbiguous() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source1=new Object();
+        trace.begin(1);trace.pending(1,track,album,source1);
+        trace.identified(1,"132465315");trace.completed(1,true);
+        trace.begin(2);trace.pending(2,track,album,new Object());
+        trace.identified(2,"132465315");trace.completed(2,true);
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,null);
+        String out=export(trace);
+        verify(out.contains("TARGET_2010;error=MULTIPLE_SESSIONS"),"two_epochs");
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=AMBIGUOUS"),"first_ambiguous");
+        verify(out.contains("SESSION_2_S02_DESCRIPTOR;error=AMBIGUOUS"),"second_ambiguous");
+    }
+    private static void testRejectedSelectionNeverBecomesSuccessful() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(), album=new Object(), source=new Object();
+        trace.begin(3);trace.pending(3,track,album,source);
+        trace.identified(3,"132465315");trace.completed(3,false);
+        trace.observe(NativeSourceBatchTrace.Stage.S08_RENDERER,track,source);
+        String out=export(trace);
+        verify(out.contains("SESSION_1_S05_PLAYER_SETTER;error=ERROR"),"failed_setter");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=ERROR"),"failed_renderer");
+    }
+    private static void testNoStagePromotedByForeignTrack() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object();
+        trace.begin(1);trace.pending(1,track,album,source);
+        trace.identified(1,"132465315");trace.completed(1,true);
+        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,new Object(),source);
+        trace.observe(NativeSourceBatchTrace.Stage.S04_CHILD_SOURCE,track,null);
+        String out=export(trace);
+        verify(out.contains("S03_FACTORY;error=MISSING"),"foreign_track_ignored");
+        verify(out.contains("S04_CHILD_SOURCE;error=SEEN"),"no_source_not_promoted");
+    }
+    public static void main(String[] args) {
+        testOneExactTarget();
+        testNoOtherSongReported();
+        testWrongSourceAndWrongAlbumCannotPromote();
+        testRepeatedSelectionSharedTrackAmbiguous();
+        testRejectedSelectionNeverBecomesSuccessful();
+        testNoStagePromotedByForeignTrack();
+        System.out.println("BETA57_2010_EIGHT_STAGE_BATCH_FAIL_CLOSED_PASS");
+    }
+}
