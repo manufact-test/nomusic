@@ -11,6 +11,9 @@ final class NativePcmAlternateMixer {
     private byte[] source;
     private int sourceRate, sourceChannels, sinkRate, sinkChannels;
     private long acceptedBytes, sourceOffsetFrames;
+    // Read-only comparison of genuinely accepted PCM after the 700ms tone.
+    // No original/alternate samples are retained in diagnostics.
+    private long comparedSamples, comparedDiff, comparedOriginal, comparedOutput;
     private int acceptedWrites, partialWrites, zeroWrites, failedWrites, attempts;
     private boolean completed;
     private String transition = "NONE";
@@ -28,6 +31,7 @@ final class NativePcmAlternateMixer {
         generation=nextGeneration; source=null;
         sourceRate=sourceChannels=sinkRate=sinkChannels=0;
         acceptedBytes=0; sourceOffsetFrames=0; acceptedWrites=partialWrites=zeroWrites=failedWrites=attempts=0;
+        comparedSamples=comparedDiff=comparedOriginal=comparedOutput=0;
         completed=false; transition="NONE"; partialFrameValid=false;
     }
     synchronized void revoke() {
@@ -65,6 +69,18 @@ final class NativePcmAlternateMixer {
         return sinkChannels==0?0:acceptedBytes/(sinkChannels*2);
     }
     synchronized long acceptedBytes() {return acceptedBytes;}
+    /** Coarse difference only for bytes AudioTrack actually accepted, after tone. */
+    synchronized String acceptedPcmContrast() {
+        if(comparedSamples<64)return "INSUFFICIENT";
+        double ratio=comparedDiff/(double)Math.max(1,comparedOriginal+comparedOutput);
+        return ratio<0.08?"VERY_CLOSE":ratio<0.35?"MODERATE":"LARGE";
+    }
+    synchronized String acceptedPcmLevel() {
+        if(comparedSamples<64)return "INSUFFICIENT";
+        double relative=(comparedOutput+1.0)/(comparedOriginal+1.0);
+        return relative<0.2?"MUCH_QUIETER":relative<0.6?"QUIETER":
+            relative>5?"MUCH_LOUDER":relative>1.7?"LOUDER":"SIMILAR";
+    }
     synchronized boolean completed() {return completed;}
     synchronized String transition() {return transition;}
     synchronized String format() {
@@ -206,6 +222,25 @@ final class NativePcmAlternateMixer {
                 if(result==0)zeroWrites++;
                 else {
                     acceptedWrites++;
+                    // Compare only the *accepted* modified PCM against the
+                    // captured original, skipping the initial diagnostic tone.
+                    // Bounded stride: no raw sample is recorded/exported.
+                    if(sinkRate>0 && pendingFrameBytes>=2) {
+                        int stride=pendingFrameBytes*64;
+                        for(int j=0;j+1<accepted;j+=stride) {
+                            long frame=(pendingStart+j)/pendingFrameBytes;
+                            if(frame<8L*sinkRate/10L)continue;
+                            int p=pendingPosition+j;
+                            short modified=(short)((pendingBuffer.get(p)&255)
+                                |((pendingBuffer.get(p+1)&255)<<8));
+                            short pristine=(short)((original[j]&255)
+                                |((original[j+1]&255)<<8));
+                            comparedSamples++;
+                            comparedDiff+=Math.abs((int)modified-pristine);
+                            comparedOriginal+=Math.abs((int)pristine);
+                            comparedOutput+=Math.abs((int)modified);
+                        }
+                    }
                     if(result<pendingSize)partialWrites++;
                     long newBytes=acceptedBytes+accepted;
                     int remainder=(int)(newBytes%pendingFrameBytes);

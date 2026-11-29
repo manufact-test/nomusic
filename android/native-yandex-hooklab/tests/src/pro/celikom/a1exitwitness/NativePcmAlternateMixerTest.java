@@ -74,6 +74,8 @@ public final class NativePcmAlternateMixerTest {
         ok(Arrays.equals(stream.array(),heard),"CALLER_ACCEPTED_BYTES_REMAIN_ALTERNATE");
         ok(m.acceptedBytes()==heard.length,"NATIVE_ACCEPTED_TOTAL");
         ok(m.completed() && "FADED_TO_ORIGINAL".equals(m.transition()),"END_FADED");
+        ok("LARGE".equals(m.acceptedPcmContrast()),"ACCEPTED_SIGNED_PCM_DIFFERS_FROM_ORIGINAL");
+        ok("SIMILAR".equals(m.acceptedPcmLevel()),"ACCEPTED_SIGNED_PCM_SIMILAR_LEVEL");
         return heard;
     }
     private static byte[] original(int length) {
@@ -183,6 +185,6 @@ public final class NativePcmAlternateMixerTest {
         testOneClip(2,48000,44100);
         testNonAlignedPartialAndZeroWrite();
         testWriteFailureAndFormat();
-        System.out.println("NATIVE_PCM_BETA54_TONE_AND_SIGNED_PCM_PASS");
+        System.out.println("NATIVE_PCM_BETA55_EXTENDED_CONTRAST_PASS");
     }
 }

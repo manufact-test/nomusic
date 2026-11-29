@@ -16,17 +16,18 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * BETA54, private owner-only: decode the authenticated signed ALTERNATE MP3
+ * BETA55, private owner-only: decode the authenticated signed ALTERNATE MP3
  * into a bounded PCM clip OFF the AudioTrack thread. Then the existing
  * publisher AudioTrack.write remains the sole output clock. No second player,
  * audio session, network request or decoder work on the output callback.
  *
  * Bounded PCM proof; crossfades are driven by ACTUALLY accepted AudioTrack bytes.
- * BETA54 uses the same BETA53 accepted PCM path with an audible tone probe.
+ * BETA55 extends the signed clip to 12 seconds and records coarse accepted PCM contrast.
  */
 final class NativePcmAlternateDecoder {
     static final int MAX_ENCODED_BYTES=14_000_000;
-    private static final int MAX_PCM_BYTES=2_400_000;
+    private static final int CLIP_SECONDS=12;
+    private static final int MAX_PCM_BYTES=5_000_000;
     private static final String[] STAGES={
         "IDLE","DOWNLOAD_STARTED","DOWNLOAD_REJECTED","DECODE_STARTED",
         "DECODE_FAILED","PCM_READY","PCM_USED","PCM_DONE","REVOKED"
@@ -145,7 +146,7 @@ final class NativePcmAlternateDecoder {
     // write, without requiring that a playback-head-selected sink be pinned.
     // Keep the BETA51 signed grant/generation, PCM decoder, mixer, fade and
     // original grant and route unchanged; accepted bytes now persist after write.
-    // This is a bounded 4-second trial, NOT a full-track replacement.
+    // This is a bounded 12-second trial, NOT a full-track replacement.
     synchronized void sinkPlayed(Object sink,int rate,int channels,long head,long generation) {
         // Observations are intentionally not used as audio authorization.
     }
@@ -183,6 +184,8 @@ final class NativePcmAlternateDecoder {
         return new String[]{
             "event=AUDIO_OWNER_PCM_TRIAL;origin=STAGE;error="+stage+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=SIGNED_PCM_ENERGY;error="+signedPcmLevel+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=ACCEPTED_PCM_CONTRAST;error="+mixer.acceptedPcmContrast()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=ACCEPTED_PCM_RELATIVE_LEVEL;error="+mixer.acceptedPcmLevel()+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=OUTPUT_WRITES;error="+
                 (pcmWrites==0?"NONE":pcmWrites<5?"FEW":"MANY")+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=OUTPUT_FRAMES;error="+count+";thread=OTHER",
@@ -339,7 +342,7 @@ final class NativePcmAlternateDecoder {
                     ByteBuffer output=decoder.getOutputBuffer(outIndex);
                     if(output!=null && info.size>0 && rate>0) {
                         int maxClipBytes=(int)Math.min((long)MAX_PCM_BYTES,
-                            (long)rate*channels*2*4);
+                            (long)rate*channels*2*CLIP_SECONDS);
                         int left=maxClipBytes-out.size();
                         int count=Math.min(info.size,Math.max(0,left));
                         count-=count%(channels*2);
@@ -352,7 +355,7 @@ final class NativePcmAlternateDecoder {
                     }
                     boolean eos=(info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0;
                     decoder.releaseOutputBuffer(outIndex,false);
-                    if(eos || rate>0 && out.size()>=rate*channels*2*4)
+                    if(eos || rate>0 && out.size()>=(long)rate*channels*2*CLIP_SECONDS)
                         break;
                 }
             }
