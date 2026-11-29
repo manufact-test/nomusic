@@ -1011,12 +1011,33 @@ try
          StableUpdateManualRecoveryPolicy.Decide(pendingOnly: false, canInstall: true)
              == StableUpdateManualRecoveryPolicy.Decision.StageSignedUpdate &&
          StableUpdateManualRecoveryPolicy.Decide(pendingOnly: true, canInstall: true)
-             == StableUpdateManualRecoveryPolicy.Decision.Reseed &&
+             == StableUpdateManualRecoveryPolicy.Decision.StageSignedUpdate &&
          StableUpdateManualRecoveryPolicy.Decide(pendingOnly: true, canInstall: false)
              == StableUpdateManualRecoveryPolicy.Decision.Defer,
-         "W231 stale ManualRecovery never blocks authenticated background stage, but pending installer requires safe verified base");
+         "W231/W232 stale ManualRecovery never blocks signed staging, but unsafe startup cannot install");
+
+    // W232: a manually installed newer signed version must not inherit the
+    // old LKG download as a prerequisite to discovering an even newer version.
+    // A previous or equal signed sequence is still rejected, with no downgrade.
+    Test(StableUpdateRecoveryPreparationPolicy.CanStageWithStaleBase(
+             new Version(0, 24, 71, 0), 18, new Version(0, 24, 73, 0), 20) &&
+         !StableUpdateRecoveryPreparationPolicy.CanStageWithStaleBase(
+             new Version(0, 24, 73, 0), 20, new Version(0, 24, 73, 0), 20) &&
+         !StableUpdateRecoveryPreparationPolicy.CanStageWithStaleBase(
+             new Version(0, 24, 73, 0), 20, new Version(0, 24, 72, 0), 19) &&
+         !StableUpdateRecoveryPreparationPolicy.CanStageWithStaleBase(
+             new Version(0, 24, 71, 0), 21, new Version(0, 24, 73, 0), 20),
+         "W232 newer manually installed signed image may stage during Yandex playback, older or consumed sequences cannot");
+    Test(StableUpdateLaunchPolicy.PendingCheckTimeout >= TimeSpan.FromSeconds(20) &&
+         StableUpdateLaunchPolicy.PendingCheckTimeout <= TimeSpan.FromSeconds(30) &&
+         StableUpdateLaunchPolicy.ShouldTryPendingInstall(false, true, false) &&
+         !StableUpdateLaunchPolicy.ShouldTryPendingInstall(false, true, true) &&
+         !StableUpdateLaunchPolicy.ShouldTryPendingInstall(true, true, false),
+         "W232 only a genuinely safe new process checks a cached signed update, with bounded startup");
     Test(DiagnosticLog.IsIncidentCode("STABLE_UPDATE_BACKGROUND_CHECK_STARTED") &&
          DiagnosticLog.IsIncidentCode("STABLE_UPDATE_RECOVERY_DOWNLOAD_ALLOWED") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_RECOVERY_BASE_READY") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_STALE_BASE_ROLLBACK_REJECTED") &&
          DiagnosticLog.IsIncidentCode("STABLE_UPDATE_DOWNLOADED_WAITING_FOR_SAFE_POINT") &&
          DiagnosticLog.IsIncidentCode("STABLE_UPDATE_RECOVERY_BASE_DEFERRED"),
          "W231 no silent OTA deferrals: bounded privacy-safe timeline survives high frequency native events");

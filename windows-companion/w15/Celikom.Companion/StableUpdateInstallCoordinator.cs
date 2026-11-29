@@ -77,20 +77,25 @@ public static class StableUpdateInstallCoordinator
                 if (cached.Release.Version != AppUpdateManager.RunningVersion ||
                     cached.Release.Sequence != installedRelease.Sequence)
                 {
-                    if (pendingOnly || !CanInstall(getContext()) ||
-                        installedRelease.Sequence <= cached.LastAcceptedSequence)
-                        return new(Outcome.Deferred);
-                    cached = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
-                        trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                        trust.ManifestPublicKeySha256, cancellationToken);
-                    if (cached.Release.Version != AppUpdateManager.RunningVersion ||
-                        cached.Release.Sequence != installedRelease.Sequence)
-                        throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
+                    // A manual upgrade may leave a perfectly verified but older
+                    // LKG cache. Its 80 MB replacement must not block checking
+                    // or staging the next signed release while Yandex is playing.
+                    if (!StableUpdateRecoveryPreparationPolicy.CanStageWithStaleBase(
+                            cached.Release.Version, cached.LastAcceptedSequence,
+                            installedRelease.Version, installedRelease.Sequence))
+                        return new(Outcome.PendingTransaction, null,
+                            "STABLE_UPDATE_STALE_BASE_ROLLBACK_REJECTED");
+                    lastAcceptedSequence = Math.Max(
+                        lastAcceptedSequence, cached.LastAcceptedSequence);
+                    DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_DOWNLOAD_ALLOWED");
                 }
-                lastAcceptedSequence = Math.Max(
-                    cached.LastAcceptedSequence, cached.Release.Sequence);
-                verifiedBase = cached;
-                hasLastKnownGood = true;
+                else
+                {
+                    lastAcceptedSequence = Math.Max(
+                        cached.LastAcceptedSequence, cached.Release.Sequence);
+                    verifiedBase = cached;
+                    hasLastKnownGood = true;
+                }
             }
             catch (IOException e) when (e.Message == "STABLE_ROLLBACK_RECORD_MISSING")
             {
@@ -144,26 +149,13 @@ public static class StableUpdateInstallCoordinator
                     if (recoveryDecision == StableUpdateManualRecoveryPolicy.Decision.Defer)
                         return new(Outcome.Deferred, null,
                             "STABLE_UPDATE_RECOVERY_BASE_DEFERRED");
-                    if (recoveryDecision == StableUpdateManualRecoveryPolicy.Decision.Reseed)
-                    {
-                        var repaired = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
-                            trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                            trust.ManifestPublicKeySha256, cancellationToken);
-                        if (repaired.Release.Version != installedRelease.Version ||
-                            repaired.Release.Sequence != installedRelease.Sequence)
-                            throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
-                        lastAcceptedSequence = repaired.LastAcceptedSequence;
-                        verifiedBase = repaired;
-                        hasLastKnownGood = true;
-                    }
-                    else
-                    {
-                        // Anti-downgrade floor comes from the signed installed
-                        // manifest and the consumed failed target sequence.
-                        lastAcceptedSequence = Math.Max(lastAcceptedSequence,
-                            old.TargetSequence);
-                        DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_DOWNLOAD_ALLOWED");
-                    }
+                    // Stage the newer signed package first. Even a safe startup
+                    // must not spend its short prelaunch window downloading a
+                    // previous installer before validating the pending target.
+                    // Anti-downgrade includes the consumed failed sequence.
+                    lastAcceptedSequence = Math.Max(lastAcceptedSequence,
+                        old.TargetSequence);
+                    DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_DOWNLOAD_ALLOWED");
                 }
             }
 
@@ -179,11 +171,25 @@ public static class StableUpdateInstallCoordinator
                 StableUpdatePackageStager.CleanupPendingPackages();
                 // Seed the initial rollback image only when the strict safe
                 // point is available. This never blocks music or installs.
-                if (!pendingOnly && !hasLastKnownGood && CanInstall(getContext()))
+                if (!pendingOnly && !hasLastKnownGood && CanDownload(getContext()))
                 {
-                    await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
-                        trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                        trust.ManifestPublicKeySha256, cancellationToken);
+                    try
+                    {
+                        await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
+                            trust.OfficialOrigin, trust.ManifestPublicKeyDer,
+                            trust.ManifestPublicKeySha256, cancellationToken);
+                        DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_BASE_READY");
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch
+                    {
+                        // Lack of a cached previous installer is not an OTA
+                        // discovery failure; retry at the next background poll.
+                        DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_BASE_DEFERRED");
+                    }
                 }
                 return new(Outcome.NoUpdate);
             }
@@ -194,22 +200,32 @@ public static class StableUpdateInstallCoordinator
             // The package is fully manifest-SHA-256/PE verified before it
             // enters the durable pending cache. A later pass re-verifies it
             // against the freshly authenticated latest manifest.
-            if (pendingOnly && !hasLastKnownGood)
-                return new(Outcome.Deferred);
             staged = pendingOnly
                 ? StableUpdatePackageStager.TryReusePending(latest)
                 : await StableUpdatePackageStager.FetchOrReusePendingAsync(latest, cancellationToken);
             if (staged is null) return new(Outcome.Deferred);
+            if (pendingOnly && !hasLastKnownGood)
+            {
+                // Starting Windows should never synchronously download the
+                // previous 80 MB setup. The background scheduler will cache
+                // that signed base without touching playback; try next launch.
+                keepPendingPackage = true;
+                return new(Outcome.Deferred, latest.Version,
+                    "STABLE_UPDATE_RECOVERY_BASE_DEFERRED");
+            }
             if (!installRequested)
             {
                 keepPendingPackage = true;
-                if (!hasLastKnownGood && CanInstall(getContext()))
+                if (!hasLastKnownGood && CanDownload(getContext()))
                 {
                     try
                     {
+                        // Only the signed *download* happens during playback.
+                        // Installer launch still requires the strict safe gate.
                         await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
                             trust.OfficialOrigin, trust.ManifestPublicKeyDer,
                             trust.ManifestPublicKeySha256, cancellationToken);
+                        DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_BASE_READY");
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                     {
@@ -217,8 +233,8 @@ public static class StableUpdateInstallCoordinator
                     }
                     catch
                     {
-                        // Never discard a fully verified newer package just
-                        // because the old recovery installer could not be cached.
+                        // A failed base cache must not erase the validated
+                        // future target; retry independently next check.
                         DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_BASE_DEFERRED");
                     }
                 }
@@ -378,11 +394,21 @@ public static class StableUpdateInstallCoordinator
 
 internal static class StableUpdateManualRecoveryPolicy
 {
-    internal enum Decision { Defer, Reseed, StageSignedUpdate }
+    internal enum Decision { Defer, StageSignedUpdate }
 
-    // Only the *already-verified* newer installed version reaches this policy.
-    // Pending installs must first prove the rollback base at a safe point.
+    // The signed installed image and failed journal have been checked.
+    // Stage first; do not download 80 MB of previous setup on startup.
     internal static Decision Decide(bool pendingOnly, bool canInstall) =>
-        !pendingOnly ? Decision.StageSignedUpdate :
-        canInstall ? Decision.Reseed : Decision.Defer;
+        pendingOnly && !canInstall ? Decision.Defer : Decision.StageSignedUpdate;
+}
+
+internal static class StableUpdateRecoveryPreparationPolicy
+{
+    // Never stage when the stored accepted sequence is ahead of the actual
+    // signed installed image: a manual downgrade must fail closed.
+    internal static bool CanStageWithStaleBase(
+        Version cachedVersion, long acceptedSequence,
+        Version installedVersion, long installedSequence) =>
+        cachedVersion is not null && installedVersion is not null &&
+        installedVersion > cachedVersion && installedSequence > acceptedSequence;
 }

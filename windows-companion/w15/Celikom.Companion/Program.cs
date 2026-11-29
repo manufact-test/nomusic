@@ -72,13 +72,13 @@ internal static class Program
             var nativeState = NativeIntegrationManager.Inspect();
             var session = SignedUpdateSessionIdentity.ReadExisting();
             if (session is null) return false;
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            using var timeout = new CancellationTokenSource(
+                StableUpdateLaunchPolicy.PendingCheckTimeout);
             var result = StableUpdateInstallCoordinator.CheckAndInstallAsync(
                 () => new StableUpdateInstallCoordinator.Context(false,
                     !AppUpdateManager.CanLaunchWithoutPlaybackInterrupt(false),
                     nativeState is NativeInstallState.Active or NativeInstallState.NotInstalled,
-                    false, SessionStore.IsHexToken(session.AccessToken) &&
-                        SessionStore.IsHexToken(session.RefreshToken),
+                    false, !string.IsNullOrWhiteSpace(session.Email),
                     nativeState == NativeInstallState.Active),
                 timeout.Token, installRequested: true, pendingOnly: true,
                 backgroundStartup: background).GetAwaiter().GetResult();
@@ -92,6 +92,11 @@ internal static class Program
 
 internal static class StableUpdateLaunchPolicy
 {
+    // Bounded only for signed pending-package revalidation at a safe launch.
+    // The slow previous-version setup is always warmed in background, never
+    // downloaded from this startup path when the base cache is missing.
+    internal static readonly TimeSpan PendingCheckTimeout = TimeSpan.FromSeconds(25);
+
     internal static bool ShouldTryPendingInstall(bool completedUpdate, bool pendingPackage,
         bool yandexRunning) => !completedUpdate && pendingPackage && !yandexRunning;
 }
