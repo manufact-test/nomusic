@@ -36,5 +36,14 @@ assert 'python3 "$importer" receive' in tail
 assert '[[ "$(readlink "$root/current")" == versions/0.24.70 ]]' in head
 assert '[[ "$(readlink "$root/current")" == versions/0.24.70 ]]' in tail
 assert "WINDOWS_71_IMMUTABLE_HTTP_READY_PUBLIC_STILL_70" in tail
+assert 'c.CUSTOMER/"versions"/"0.24.71"' in tail
+assert 'fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)' in tail
+assert 'c.verify_signed("0.24.71",a)' in tail
+assert 'c.atomic_immutable_copy(src,stage/name,expected_sha,size)' in tail
+assert 'WINDOWS_CUSTOMER_71_IMMUTABLE_HTTPS_FULL_HASH_VERIFIED_PUBLIC_STILL_70' in tail
+assert 'pub["version"]=="0.24.70" and pub["sequence"]==17' in tail
+assert 'c.publish(' not in tail
+assert 'replace_file(' not in tail
+assert 'atomically_point_accepted_installer(' not in tail
 print("W229_PROTECTED_71_IMMUTABLE_ONLY_DEPLOY_WORKFLOW_PASS")
 PY
