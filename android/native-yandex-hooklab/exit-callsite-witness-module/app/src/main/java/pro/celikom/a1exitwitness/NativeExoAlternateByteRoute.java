@@ -39,7 +39,8 @@ final class NativeExoAlternateByteRoute {
     static final class HttpsCursor implements Cursor {
         private final String signedUrl,expectedMime;
         private HttpsURLConnection connection;
-        private InputStream stream;
+        private volatile InputStream stream;
+        private long bytesRemaining;
         HttpsCursor(String signedUrl,String expectedMime) {
             this.signedUrl=signedUrl;
             this.expectedMime=expectedMime;
@@ -67,11 +68,14 @@ final class NativeExoAlternateByteRoute {
                 long first=Long.parseLong(m.group(1));
                 long last=Long.parseLong(m.group(2));
                 long total=Long.parseLong(m.group(3));
-                if(first!=start || total<=0 || last<first || last>=total
-                        || c.getContentLengthLong()!=last-first+1)
+                // An open-ended Range must cover the whole requested suffix.
+                // A shorter 206 must never be advertised as the full length.
+                if(first!=start || total<=0 || last<first || last!=total-1
+                        || c.getContentLengthLong()!=total-start)
                     throw new IOException("alternate_range_inconsistent");
+                bytesRemaining=total-start;
                 stream=c.getInputStream();
-                return total-start;
+                return bytesRemaining;
             } catch(RuntimeException | IOException ex) {
                 close();
                 if(ex instanceof IOException)throw (IOException)ex;
@@ -79,8 +83,19 @@ final class NativeExoAlternateByteRoute {
             }
         }
         public int read(byte[] out,int offset,int length) throws IOException {
-            if(stream==null)throw new IOException("alternate_not_open");
-            return stream.read(out,offset,length);
+            InputStream in=stream;
+            if(in==null)throw new IOException("alternate_not_open");
+            if(out==null)throw new NullPointerException("buffer");
+            if(offset<0 || length<0 || offset>out.length-length)
+                throw new IndexOutOfBoundsException("buffer_range");
+            if(length==0)return 0;
+            if(bytesRemaining==0)return -1;
+            int limit=(int)Math.min((long)length,bytesRemaining);
+            int count=in.read(out,offset,limit);
+            if(count<0)throw new IOException("alternate_premature_eof");
+            if(count==0 || count>limit)throw new IOException("alternate_read_length_invalid");
+            bytesRemaining-=count;
+            return count;
         }
         public void close() {
             InputStream in=stream;
