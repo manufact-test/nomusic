@@ -40,7 +40,7 @@ jobs:
           set -Eeuo pipefail
           bundle="$RUNNER_TEMP/celikom-71-transfer/CELIKOM-Windows-P256-transfer.zip"
           test -f "$bundle" && test ! -L "$bundle"
-          echo "d987892a93498c2a30554b60028642e0ea3f7154058afd04fa356830123dfc03  $bundle" | sha256sum --check --status
+          echo "60fb70a150f7a9d6c439f2d3f139a065d3d699ab7a5a4a4d272bf3863969dd56  $bundle" | sha256sum --check --status
           test "$(git hash-object .github/scripts/windows-stable-immutable-71-backfill.mjs)" = df0863e1a4acd06737cb4659aaa8028ff23a633b
           bash -n .github/scripts/tests/windows-71-immutable-root-stage.test.sh
           bash .github/scripts/tests/windows-71-immutable-root-stage.test.sh
@@ -150,7 +150,7 @@ jobs:
                   shutil.copyfileobj(src,dst,1024*1024)
           print("WINDOWS_SIGNED_71_ARTIFACT_ENVELOPE_VERIFIED")
           PY
-          [[ "$(sha256sum "$work/transfer.zip" | cut -d' ' -f1)" == d987892a93498c2a30554b60028642e0ea3f7154058afd04fa356830123dfc03 ]]
+          [[ "$(sha256sum "$work/transfer.zip" | cut -d' ' -f1)" == 60fb70a150f7a9d6c439f2d3f139a065d3d699ab7a5a4a4d272bf3863969dd56 ]]
           if [[ -e "$script" || -L "$script" ]]; then
             [[ -f "$script" && ! -L "$script" && "$(git hash-object "$script")" == df0863e1a4acd06737cb4659aaa8028ff23a633b ]]
           else
