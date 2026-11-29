@@ -781,6 +781,23 @@ final class NativeEarlySourceLifecycleBridge
         }
     }
 
+    /**
+     * Independent BETA58 original-current sample from the same renderer read.
+     * This never sets confirmedCurrentOriginalGeneration or promotes S08.
+     */
+    synchronized void observeRendererCurrentCreatorProbe(
+            Object originalTrack,Object originalAlbum,Object originalSource,
+            int scopedAlbumReason) {
+        if(originalTrack==null || originalAlbum==null || originalSource==null
+                || !isSuccessfulOriginalSource(latestSetterGeneration,
+                    originalTrack,originalAlbum,originalSource)) {
+            sourceBatchTrace.noCurrentSetter();
+            return;
+        }
+        sourceBatchTrace.currentCreator(
+            originalTrack,originalAlbum,originalSource,scopedAlbumReason);
+    }
+
     synchronized boolean wasCurrentOriginalSource(long generation,
             Object originalTrack,Object originalAlbum,Object originalSource) {
         return generation==confirmedCurrentOriginalGeneration
