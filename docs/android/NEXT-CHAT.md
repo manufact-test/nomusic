@@ -6,25 +6,13 @@
 
 ## Текущее состояние
 
-**BETA46 NAV66 — приватный диагностический APK собран, CI SUCCESS; звук на Honor 50 не подтверждён.** BETA45 NAV65 — по устройству NOT_CONNECTED, проблема не исправлена.
+**BETA47 NAV67: исправлена доказанная слепая зона собственной read-only диагностики; звук не подтверждён.** Продуктовая подмена не менялась. Ветка только Android A1; Windows/main/stable/OTA не трогать.
 
-- BETA46 source commit: `ec428fa4655c673689689b33e428382bb28ac954`; маркер `A1_TRACKID_BETA46_NAV66_SELECTED_ITEM_BLANK_REASON_20261129`.
-- [Прямой BETA46 APK](https://github.com/manufact-test/nomusic/releases/download/untagged-eab3678a4e875d431849/CELIKOM-A1-RAMIL-AU-BETA46-HONOR50-20261129.apk) (71 618 540 байт), SHA-256 `df8b435d0cb0e53d3e3035800f9830e2ea9ed54bc5af10bb924836bd3fe56659`. [Черновик GitHub release](https://github.com/manufact-test/nomusic/releases/tag/untagged-eab3678a4e875d431849) `celikom-a1-owner-46276711962-1`, private draft, source provenance в составе, подписан тем же owner signer. CI [owner + ARM13 #46276711962](https://github.com/manufact-test/nomusic/actions/runs/46276711962) SUCCESS; JVM [#46276538378](https://github.com/manufact-test/nomusic/actions/runs/46276538378) SUCCESS; differential ARM [#46276421790](https://github.com/manufact-test/nomusic/actions/runs/46276421790) SUCCESS.
-- Изменения BETA46: сохранён полный bounded-line экспорт и loss counters из предыдущего коммита, добавлены 3 enum-группы `PLAYER_MEDIAITEM_ID_BLANK_SELECTED_ONLY`, `_SOURCE_ONLY`, `_BOTH`, не записываются значения ID. Авторизация/подпись/route не ослаблены; **акустического исправления нет**. Для телефона: установка поверх BETA45, тот же трек, проверить звук, сразу TXT.
-- Собственный Media3 MPEG-on-AAC тест: [CI #46275831166](https://github.com/manufact-test/nomusic/actions/runs/46275831166) SUCCESS, `A1_TRANSPORT_MPEG_ON_AAC_URI_PCM_PASS`, 8 корректных 1000 Hz PCM-окон, оригинальный AAC не прочитан; это исключает общий MIME-блокер **для собственного Media3**, не доказывает чужой playback.
-
-
-- Исходный commit BETA45: `22976e770340e08c609d8017ec8109a0ff6df4b3`.
-- Маркер: `A1_TRACKID_BETA45_NAV65_GENERATION_WAIT_DIAGNOSTIC_20261129`.
-- [Скачать приватный APK](https://github.com/manufact-test/nomusic/releases/download/untagged-1ef89f9642596238dbbc/CELIKOM-A1-RAMIL-AU-BETA45-HONOR50-20261129.apk) (71614444 байт); SHA-256 `37f57d7deefc3310779ad6575b4b9e2e22f23d3b1a2488b13c0b644d55c90315`.
-- CI SUCCESS: [owner export #46267385234](https://github.com/manufact-test/nomusic/actions/runs/46267385234), [JVM #46267385121](https://github.com/manufact-test/nomusic/actions/runs/46267385121), [ARM #46267385128](https://github.com/manufact-test/nomusic/actions/runs/46267385128). ARM gate подтверждает запуск, не звук.
-- BETA45: исправлено ожидание разрешения при смене поколения setter/lifecycle; добавлен регрессионный тест и признаки PREPARE_WAIT_SUPERSEDED / DEFERRED_PENDING_AT_EXPORT. Связь этой гонки с NO_GO не доказана. Авторизация и правила допуска не ослаблены.
-
-## Последний результат телефона (BETA45)
-
-BETA45: `CELIKOM-A1-Diagnostics-1795961017463.txt`, точный маркер NAV65, ordered trace DROPPED_EVENTS=0. Повтор BETA44: один arm/open, 30 771 положительный read, close, второй arm/open отсутствует, ALT_EOF=NONE, ошибок альтернативного транспорта нет. После AAC start/AudioTrack play снова 8 OTHER_SOURCE_OTHER и ни одного EXACT; 12 NOT_SAMPLE, 12 PERIOD_UNVERIFIED. PREPARE_WAIT_SUPERSEDED=NONE, DEFERRED_PENDING_AT_EXPORT=ONE. Гонка BETA45 в этом логе не подтверждена как причина отказа; новый дефект собственного кода не установлен. Снимок не содержит подтверждения PCM или логического элемента. Не выпускать очередную версию лишь ради диагностических счётчиков.
-
-BETA44: `CELIKOM-A1-Diagnostics-1795958214717.txt`, маркер NAV64 (стр. 674), ordered trace 761–828, DROPPED_EVENTS=0. Один arm/open, 30 771 положительный read, close, ALT_EOF=NONE, второго arm/open нет; ошибок открытия/чтения нет. После AAC start и AudioTrack play восемь наблюдений LIVE_PERIOD_OTHER_SOURCE_OTHER, EXACT=NONE. Это несовпадение наблюдавшихся объектов, не доказательство идентичности логического трека или декодированного PCM. EOS буфера неизвестен. Пользователь подтвердил отсутствие подмены.
+- Source BETA47: `19c84e78dd55a2c25ecc2007b8a3b232d5528b3b`; маркер `A1_TRACKID_BETA47_NAV67_READONLY_SOURCE_NO_FLOW_20261129`. [Owner/ARM13 и выпуск APK #46279222558](https://github.com/manufact-test/nomusic/actions/runs/46279222558) выполняются; [JVM #46279222579](https://github.com/manufact-test/nomusic/actions/runs/46279222579) SUCCESS; [differential ARM #46279222600](https://github.com/manufact-test/nomusic/actions/runs/46279222600) — отдельная проверка.
+- Исправлен конкретный дефект observer: сравнение current Timeline MediaItem с MediaPeriod source запускалось только после `scopedLateFlowAlbumSame`. BETA46 имела подтверждённый live period/source, но late Track/Album Flow не был подтверждён — проверка вообще не запускалась. NAV67 запускает **только read-only** MediaItem сравнение после точного PeriodID/SLOT_B/source/-4, независимо от album Flow, не продвигает identity, grant, selection, decoder или PCM. Коммиты `0b879b9c2292b84571672b735c765bb194ca89d9`, `307fe2bd11c930f9e1c423d73b41368cba262a5f`; отдельная негативная JVM-регрессия PASS.
+- **Телефон BETA46:** `CELIKOM-A1-Diagnostics-1795966237649.txt`, точный NAV66 маркер. `CELIKOM_REPLACEMENT=NOT_CONNECTED`. Один arm/open, 30 771 reads, close, ALT_EOF и I/O error NONE. При активном AAC playback: `LIVE_PERIOD_OTHER_SOURCE_OTHER=MANY`, `EXACT=NONE`, `LIVE_PERIOD_SOURCE_LOOKUP_RESOLVED=NONE`, `LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_CURRENT_PERIOD=FEW`; `PLAYER_PERIOD_EOS_UNKNOWN_LATE_FLOW_NO_LINK=FEW`. Все 3 NAV66 blank-ID счётчика `NONE` именно потому, что сравнение не произошло; не доказательство одинаковых/непустых ID. Экспорт: `WRITE_FAILURES_0_CONTEXT_MISSING_101_FILTERED_0`, `LOG_TRIMMED`, ordered trace `DROPPED_EVENTS=0`. Устройство и текущая подмена всё ещё не связаны.
+- BETA46 архив: commit `ec428fa4655c673689689b33e428382bb28ac954`, [APK](https://github.com/manufact-test/nomusic/releases/download/untagged-eab3678a4e875d431849/CELIKOM-A1-RAMIL-AU-BETA46-HONOR50-20261129.apk), [owner gate #46276711962](https://github.com/manufact-test/nomusic/actions/runs/46276711962) SUCCESS. BETA45: `22976e770340e08c609d8017ec8109a0ff6df4b3`, APK и результаты в предыдущем handoff/GitHub истории. BETA45–46 не подтверждают звук.
+- Собственный Media3 MPEG на исходном AAC-label: [CI #46275831166](https://github.com/manufact-test/nomusic/actions/runs/46275831166) PASS, 8 PCM 1000Hz окон без fallback. Это **свой** Media3, не доказательство поведения стороннего плеера.
 
 ## Не повторять
 
@@ -35,7 +23,7 @@ BETA44: `CELIKOM-A1-Diagnostics-1795958214717.txt`, маркер NAV64 (стр. 
 
 ## Следующий этап
 
-1. После установки BETA46 на Honor 50 сверить точный NAV66-маркер, звук, `PLAYER_MEDIAITEM_ID_BLANK_SELECTED_ONLY/_SOURCE_ONLY/_BOTH`, `LIVE_RENDERER_ALT_SOURCE_*`, потери экспорта. Не трактовать отсутствие наблюдений как отсутствие операции. Не выпускать BETA47 без проверенной причины.
+1. После успешного owner ARM13 и подтверждённого BETA47 APK установить поверх BETA46 без очистки данных; один тест того же трека, оценить звук и сразу экспортировать TXT. Сверить NAV67 marker, `PLAYER_MEDIAITEM_SOURCE_SAME_CALLBACK_*` и blank-ID категории, current PeriodID/source, alternate route. Не считать JNI/CI/PCM own-lab подтверждением звука.
 2. Проверять жизненный цикл выбранного элемента и реальный PCM на собственном Media3 или документированно разрешённой интеграции. Не обходить защиту стороннего приложения, не ослаблять авторизацию, подпись, identity/grant. Не повторять NAV55–65 без нового основания.
 3. После новой диагностики исправлять только проверяемый дефект собственного кода; перед выпуском — те же JVM/ARM/подпись/гранты, и отдельно проверка звука на телефоне. Без разрешённого интерфейса PCM третьего приложения остаётся неподтверждённым.
 4. Windows, main, stable/OTA не трогать. Документацию вести кратко, не дублировать историю. Не просить повторно уже приложенный TXT.
@@ -50,7 +38,7 @@ BETA44: `CELIKOM-A1-Diagnostics-1795958214717.txt`, маркер NAV64 (стр. 
 - Основной workflow: `.github/workflows/android-a1-metrica-init-state-observer-arm13.yml`. Проверить оставшиеся дубли и параллелизм с сохранением всех gates.
 - Убрать доказанные повторы, использовать проверяемые кэши публичных SDK/Gradle/toolchain с корректными ключами, повторно использовать неизменные проверенные артефакты только при совпадении provenance. Не кэшировать ключи, приватные APK, данные аккаунтов и сгенерированные private targets. Не убирать обязательные проверки подписи, безопасности, изоляции и реального запуска ради скорости; доставка только после всех обязательных gates.
 - Сравнивать реальные timings и cache hit, не уменьшать timeout ради цифр. Не запускать повторную тяжёлую сборку ради документации.
-- Диагностика BETA45 и исправление продукта остаются первыми по приоритету; оптимизацию выполнять параллельно только когда не мешает им. Изменять Android CI в рабочей ветке, общую инфраструктуру/main — отдельным согласованным PR; Windows релизы не трогать.
+- Диагностика BETA46/BETA47 и исправление продукта остаются первыми по приоритету; оптимизацию выполнять параллельно только когда не мешает им. Изменять Android CI в рабочей ветке, общую инфраструктуру/main — отдельным согласованным PR; Windows релизы не трогать.
 
 ## Задача 3 — качество диагностики
 
