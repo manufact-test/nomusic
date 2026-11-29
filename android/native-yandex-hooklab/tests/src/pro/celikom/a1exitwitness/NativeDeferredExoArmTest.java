@@ -93,6 +93,23 @@ public final class NativeDeferredExoArmTest {
         check(ambiguous.chosenSource()==NativeSourceGate.Choice.ORIGINAL,
             "AMBIGUOUS_PERIOD_CANNOT_CLAIM_AUDIO");
 
+        String ordered=String.join("\n",NativeTrackIdBetaPolicy.orderedDiagnosticSummary());
+        check(ordered.indexOf("origin=SETTER_INVALIDATED")>=0
+            && ordered.indexOf("origin=SETTER_CONFIRMED")>ordered.indexOf("origin=SETTER_INVALIDATED")
+            && ordered.indexOf("origin=DATASOURCE_ARMED")>ordered.indexOf("origin=SETTER_CONFIRMED")
+            && ordered.indexOf("origin=LIVE_PERIOD_EXACT")>ordered.indexOf("origin=DATASOURCE_ARMED"),
+            "ORDERED_DIAGNOSTIC_PRESERVES_EVENT_ORDER");
+        check(ordered.contains("origin=LIVE_PERIOD_OTHER_SAME_SOURCE")
+            && ordered.contains("origin=LIVE_PERIOD_OTHER_SOURCE_OTHER")
+            && !ordered.contains(trackId) && !ordered.contains(audio),
+            "ORDERED_DIAGNOSTIC_IS_ENUM_ONLY");
+        for(int i=0;i<240;i++) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LIVE_PERIOD_EXACT);
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LIVE_PERIOD_OTHER_SOURCE_OTHER);
+        }
+        String[] bounded=NativeTrackIdBetaPolicy.orderedDiagnosticSummary();
+        check(bounded.length==193 && !bounded[0].contains("error=0;"),
+            "ORDERED_DIAGNOSTIC_BOUNDED_WITH_DROPPED_COUNT");
         System.out.println("NATIVE_DEFERRED_EXO_AFTER_PREPARE_EXACT_SOURCE_PASS");
     }
 }

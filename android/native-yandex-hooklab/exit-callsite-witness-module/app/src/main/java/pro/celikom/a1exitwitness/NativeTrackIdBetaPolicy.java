@@ -51,7 +51,12 @@ final class NativeTrackIdBetaPolicy {
         GRANT_ADMITTED, EXACT_PREPARE, DECISION_ALTERNATE,
         DATASOURCE_ARMED, AUDIO_OPEN, AUDIO_READ,
         CODEC_CONFIG_MPEG, CODEC_CONFIG_AAC, CODEC_CONFIG_OTHER_AUDIO,
-        CODEC_AUDIO_START, PLATFORM_AUDIOTRACK_PLAY
+        CODEC_AUDIO_START, PLATFORM_AUDIOTRACK_PLAY,
+        SETTER_INVALIDATED, SETTER_CONFIRMED, SETTER_REJECTED, PREPARE_UNVERIFIED,
+        ALT_OPEN_FAILURE, ALT_READ_FAILURE, ALT_CLOSE,
+        LIVE_PERIOD_NO_READ_WITNESS, LIVE_PERIOD_EXACT,
+        LIVE_PERIOD_OTHER_SAME_SOURCE, LIVE_PERIOD_SAME_OTHER_SOURCE,
+        LIVE_PERIOD_OTHER_SOURCE_OTHER, LIVE_PERIOD_AMBIGUOUS
     }
     private static final AtomicIntegerArray counts=
         new AtomicIntegerArray(Step.values().length);
@@ -60,7 +65,63 @@ final class NativeTrackIdBetaPolicy {
         new java.util.ArrayList<>();
     private static final int MAX_PROXY_SHAPE_DETAILS = 64;
 
-    static void mark(Step step) {if(step!=null)counts.incrementAndGet(step.ordinal());}
+    // Bounded ordered diagnostic of already existing, privacy-safe enum events.
+    // No Track IDs, URLs, accounts, object hashes, payload or wall-clock time.
+    // Adjacent repeated events are compressed; never write files on audio reads.
+    private static final int MAX_ORDERED_RUNS=192;
+    private static final java.util.ArrayDeque<TraceRun> orderedRuns=new java.util.ArrayDeque<>();
+    private static long orderedSequence,orderedDropped;
+    private static final class TraceRun {
+        final Step step;
+        final long first;
+        long repeats=1;
+        TraceRun(Step step,long first){this.step=step;this.first=first;}
+    }
+    private static boolean ordered(Step step) {
+        switch(step) {
+            case SETTER_INVALIDATED: case SETTER_CONFIRMED: case SETTER_REJECTED:
+            case OWNER_ENABLED: case ORIGINAL_SETTER: case PREFETCH_STARTED:
+            case OWNER_RESOLVE_REQUEST: case OWNER_RESOLVE_APPROVED:
+            case OWNER_RESOLVE_NOT_FOUND: case OWNER_RESOLVE_NOT_ENTITLED:
+            case OWNER_NETWORK_OR_RESPONSE_ERROR: case OWNER_AUDIO_RANGE_VALID:
+            case OWNER_AUDIO_RANGE_REJECTED: case GRANT_ADMITTED: case EXACT_PREPARE:
+            case PREPARE_UNVERIFIED: case DECISION_ALTERNATE: case DATASOURCE_ARMED:
+            case AUDIO_OPEN: case AUDIO_READ: case ALT_OPEN_FAILURE:
+            case ALT_READ_FAILURE: case ALT_CLOSE:
+            case CODEC_CONFIG_AAC: case CODEC_CONFIG_MPEG: case CODEC_CONFIG_OTHER_AUDIO:
+            case CODEC_AUDIO_START: case PLATFORM_AUDIOTRACK_PLAY:
+            case LIVE_PERIOD_NO_READ_WITNESS: case LIVE_PERIOD_EXACT:
+            case LIVE_PERIOD_OTHER_SAME_SOURCE: case LIVE_PERIOD_SAME_OTHER_SOURCE:
+            case LIVE_PERIOD_OTHER_SOURCE_OTHER: case LIVE_PERIOD_AMBIGUOUS:
+                return true;
+            default:return false;
+        }
+    }
+    static void mark(Step step) {
+        if(step==null)return;
+        counts.incrementAndGet(step.ordinal());
+        if(!ordered(step))return;
+        synchronized(orderedRuns) {
+            long seq=++orderedSequence;
+            TraceRun last=orderedRuns.peekLast();
+            if(last!=null && last.step==step){last.repeats++;return;}
+            if(orderedRuns.size()>=MAX_ORDERED_RUNS) {
+                orderedDropped+=orderedRuns.removeFirst().repeats;
+            }
+            orderedRuns.addLast(new TraceRun(step,seq));
+        }
+    }
+    static String[] orderedDiagnosticSummary() {
+        synchronized(orderedRuns) {
+            java.util.ArrayList<String> lines=new java.util.ArrayList<>();
+            lines.add("event=AUDIO_ORDERED_TRACE;origin=DROPPED_EVENTS;error="+orderedDropped+";thread=OTHER");
+            for(TraceRun run:orderedRuns) {
+                lines.add("event=AUDIO_ORDERED_TRACE;origin="+run.step.name()
+                    +";error=SEQ_"+run.first+"_COUNT_"+run.repeats+";thread=OTHER");
+            }
+            return lines.toArray(new String[0]);
+        }
+    }
 
     /**
      * Retain bounded, non-secret reflection metadata even when the proxy is

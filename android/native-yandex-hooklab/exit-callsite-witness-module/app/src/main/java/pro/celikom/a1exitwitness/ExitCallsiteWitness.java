@@ -88,7 +88,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA42_NAV62_DESCRIPTOR_GENERATION_REPLAY_GUARD_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA43_NAV63_TRANSPORT_PERIOD_ORDERED_DIAGNOSTIC_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static volatile Context diagnosticContext;
@@ -4847,6 +4847,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         alternateLength=NATIVE_ALT_EXO_BYTES.openIfApproved(
                                             chain.getThisObject(),verified.getLong(spec));
                                 } catch(java.io.IOException sourceFailure) {
+                                    NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.ALT_OPEN_FAILURE);
                                     // Once alternate was committed, never mix
                                     // same decoder with original Yandex bytes.
                                     throw sourceFailure;
@@ -4889,6 +4890,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         chain.getThisObject(),(byte[])chain.getArg(0),
                                         (Integer)chain.getArg(1),(Integer)chain.getArg(2));
                                 } catch(java.io.IOException failure) {
+                                    NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.ALT_READ_FAILURE);
                                     throw failure; // never mix original bytes
                                 } catch(Throwable ignored) { }
                                 if(alternate!=null && alternate>0)
@@ -4925,10 +4927,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 STAGE_B_AUDIO.onExoSourceInstanceClose(
                                     chain.getThisObject());
                             } catch (Throwable ignored) { }
-                            return NATIVE_ALT_EXO_BYTES.closeIfApproved(
-                                chain.getThisObject())
-                                ?null
-                                :chain.proceed(); // original close only if vendor opened
+                            boolean alternateClosed=NATIVE_ALT_EXO_BYTES.closeIfApproved(
+                                chain.getThisObject());
+                            if(alternateClosed)NativeTrackIdBetaPolicy.mark(
+                                NativeTrackIdBetaPolicy.Step.ALT_CLOSE);
+                            return alternateClosed?null:chain.proceed(); // original close only if vendor opened
                         });
                     exactExoDataCloseWitnessReady=true;
                     emit("AUDIO_EXO_CLOSE_HOOK", "EXO_DATASOURCE", "REGISTERED");
@@ -6511,6 +6514,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // from the current in-memory clone MAIN process. These do not
                 // prove playback, exact track identity or CELIKOM replacement.
                 for (String summary : NativeTrackIdBetaPolicy.diagnosticSummary()) {
+                    output.write(summary.getBytes(StandardCharsets.UTF_8));
+                    output.write('\n');
+                }
+                for (String summary : NativeTrackIdBetaPolicy.orderedDiagnosticSummary()) {
                     output.write(summary.getBytes(StandardCharsets.UTF_8));
                     output.write('\n');
                 }

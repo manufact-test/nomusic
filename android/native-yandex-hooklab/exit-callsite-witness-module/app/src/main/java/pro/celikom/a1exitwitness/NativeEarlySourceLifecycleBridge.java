@@ -110,13 +110,33 @@ final class NativeEarlySourceLifecycleBridge
             }
         }
         if(exact>1 || samePeriod>0 && exact+sameSource>0) {
-            armPeriodAmbiguous++;return 5;
+            armPeriodAmbiguous++;
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LIVE_PERIOD_AMBIGUOUS);
+            return 5;
         }
-        if(exact==1) {armPeriodExact++;return 1;}
-        if(sameSource>0) {armPeriodSameSourceOther++;return 2;}
-        if(samePeriod>0) {armPeriodSamePeriodOtherSource++;return 3;}
-        if(other>0) {armPeriodOther++;return 4;}
-        armPeriodNoReadWitness++;return 0;
+        if(exact==1) {
+            armPeriodExact++;
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LIVE_PERIOD_EXACT);
+            return 1;
+        }
+        if(sameSource>0) {
+            armPeriodSameSourceOther++;
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LIVE_PERIOD_OTHER_SAME_SOURCE);
+            return 2;
+        }
+        if(samePeriod>0) {
+            armPeriodSamePeriodOtherSource++;
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LIVE_PERIOD_SAME_OTHER_SOURCE);
+            return 3;
+        }
+        if(other>0) {
+            armPeriodOther++;
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LIVE_PERIOD_OTHER_SOURCE_OTHER);
+            return 4;
+        }
+        armPeriodNoReadWitness++;
+        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LIVE_PERIOD_NO_READ_WITNESS);
+        return 0;
     }
     interface AuthenticatedSourceGrantRequester {
         void request(long generation,Object originalTrack,Object originalAlbum,
@@ -210,6 +230,7 @@ final class NativeEarlySourceLifecycleBridge
         // Even an unknown original selection supersedes the previous one.
         // No candidate can inherit another track's revision.
         latestSetterGeneration=generation;
+        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.SETTER_INVALIDATED);
         // A source setter starts a new admission generation, not necessarily
         // a completed playback switch. Revoke the old open right immediately,
         // but let its already committed exact cursor finish until native close.
@@ -221,6 +242,7 @@ final class NativeEarlySourceLifecycleBridge
 
     @Override public synchronized void rejected(long generation) {
         if(generation!=latestSetterGeneration)return;
+        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.SETTER_REJECTED);
         clear();
         lifecycle.cancelPendingNativeSelection(lifecycleGeneration);
     }
@@ -273,6 +295,9 @@ final class NativeEarlySourceLifecycleBridge
                 && albumRef!=null && sourceRef!=null
                 && trackRef.get()!=null && albumRef.get()!=null
                 && sourceRef.get()!=null;
+        NativeTrackIdBetaPolicy.mark(originalSetterSucceeded
+            ?NativeTrackIdBetaPolicy.Step.SETTER_CONFIRMED
+            :NativeTrackIdBetaPolicy.Step.SETTER_REJECTED);
         if(!originalSetterSucceeded) {
             clear();
             // A failed publisher setter must also abort an in-flight model
@@ -599,6 +624,7 @@ final class NativeEarlySourceLifecycleBridge
     }
 
     @Override public synchronized void beforeUnverifiedOriginalPeriodPrepare() {
+        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.PREPARE_UNVERIFIED);
         // An unlinked original MediaPeriod has entered actual prepare.
         // Even if a same-source period later prepares, this generation is
         // no longer UNIQUE; revoke all historical pre-prepare candidates.
