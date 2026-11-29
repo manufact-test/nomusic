@@ -138,6 +138,17 @@ public static class StableUpdateRollbackJournal
         var copiedTarget = Path.Combine(snapshot, TargetName);
         try
         {
+            // Preserve a late-confirmed rollback incident even after the
+            // subsequent update's old snapshot has been safely retired.
+            if (supersededSnapshotId is Guid restoredId)
+            {
+                var originalEvidence = Path.Combine(root, restoredId.ToString("N"),
+                    "late-restoration-original.dpapi");
+                if (File.Exists(originalEvidence))
+                    File.Copy(originalEvidence,
+                        Path.Combine(snapshot, "superseded-manual-recovery.dpapi"),
+                        overwrite: false);
+            }
             CopyVerifiedImage(previousInstaller, copiedPrevious, previous.PackageSize, previous.Sha256);
             CopyVerifiedImage(targetInstaller, copiedTarget, target.PackageSize, target.Sha256);
             verify(copiedPrevious, previous);
@@ -472,6 +483,87 @@ public static class StableUpdateRollbackJournal
         var next = state with { State = Phase.Restored };
         WriteRecord(root, next);
         return next;
+    }
+
+    // W224: a supervisor timeout may mark ManualRecovery even though the
+    // previous signed application was successfully restored. Reopen ONLY that
+    // exact previous image after a fresh bridge/session/native witness. Never
+    // retry the failed target or decrease the consumed target sequence.
+    public static bool TryConfirmLatePreviousRestored(
+        string privateRoot, StableUpdateManifestVerifier.VerifiedRelease installedRelease,
+        string pinnedKey, HealthEvidence evidence)
+    {
+        var paths = StableUpdateBootstrapper.InstalledPayloadPaths.CurrentProcess();
+        return TryConfirmLatePreviousRestoredCore(privateRoot, installedRelease,
+            pinnedKey, AppUpdateManager.RunningVersion, paths.Application,
+            paths.NativeHost, paths.Renderer, paths.Supervisor, evidence,
+            StableUpdatePackageStager.VerifyInstaller,
+            (path, hash) => StableUpdatePayloadVerifier.MatchesFile(path, hash));
+    }
+
+    internal static bool TryConfirmLatePreviousRestoredCore(
+        string privateRoot, StableUpdateManifestVerifier.VerifiedRelease installedRelease,
+        string pinnedKey, Version runningVersion, string applicationPath,
+        string nativeHostPath, string rendererPath, string supervisorPath,
+        HealthEvidence evidence,
+        Action<string, StableUpdateManifestVerifier.VerifiedRelease> verify,
+        Func<string, string, bool> payloadMatches)
+    {
+        RequireWindows();
+        if (!ValidSha(pinnedKey) || installedRelease is null ||
+            !evidence.ExactVerifiedNewExe || !evidence.BridgeResponds ||
+            installedRelease.Version != runningVersion) return false;
+        var root = FullRoot(privateRoot);
+        using var exclusive = AcquireLock(root);
+        var old = ReadRecord(root);
+        if (old.Schema != 3 || old.State != Phase.ManualRecovery ||
+            old.RollbackAttempts != 1 ||
+            !string.Equals(old.ManifestPublicKeySha256, pinnedKey,
+                StringComparison.OrdinalIgnoreCase) ||
+            !Version.TryParse(old.PreviousVersion, out var previousVersion) ||
+            previousVersion != installedRelease.Version ||
+            old.PreviousSequence <= 0 || old.PreviousSequence != installedRelease.Sequence ||
+            old.PreviousSequence >= old.TargetSequence ||
+            old.PreviousSize != installedRelease.PackageSize ||
+            !string.Equals(old.PreviousSha256, installedRelease.Sha256,
+                StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(old.PreviousApplicationSha256, installedRelease.ApplicationSha256,
+                StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(old.PreviousNativeHostSha256, installedRelease.NativeHostSha256,
+                StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(old.PreviousRendererSha256, installedRelease.RendererSha256,
+                StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(old.PreviousSupervisorSha256, installedRelease.SupervisorSha256,
+                StringComparison.OrdinalIgnoreCase) ||
+            (old.ExpectedSession && !evidence.SessionPreserved) ||
+            (old.NativeWasInstalled && !evidence.NativeIntegrationConsistent))
+            return false;
+        var snapshot = GetSnapshotDirectory(root, old.Id);
+        var installer = Path.Combine(snapshot, PreviousName);
+        if (!Directory.Exists(snapshot) ||
+            (File.GetAttributes(snapshot) & FileAttributes.ReparsePoint) != 0 ||
+            !File.Exists(installer) ||
+            (File.GetAttributes(installer) & FileAttributes.ReparsePoint) != 0)
+            return false;
+        // Both immutable signed release and retained cached package must match;
+        // the complete installed payload set is rechecked immediately before use.
+        verify(installer, installedRelease);
+        if (!payloadMatches(applicationPath, installedRelease.ApplicationSha256) ||
+            !payloadMatches(nativeHostPath, installedRelease.NativeHostSha256) ||
+            !payloadMatches(rendererPath, installedRelease.RendererSha256) ||
+            !payloadMatches(supervisorPath, installedRelease.SupervisorSha256))
+            return false;
+        var evidenceFile = Path.Combine(snapshot, "late-restoration-original.dpapi");
+        if (File.Exists(evidenceFile))
+        {
+            var archived = File.ReadAllBytes(evidenceFile);
+            var current = File.ReadAllBytes(JournalPath(root));
+            if (!CryptographicOperations.FixedTimeEquals(archived, current))
+                throw new IOException("STABLE_ROLLBACK_LATE_EVIDENCE_CHANGED");
+        }
+        else File.Copy(JournalPath(root), evidenceFile, overwrite: false);
+        WriteRecord(root, old with { State = Phase.Restored });
+        return true;
     }
 
     public static Decision Decide(Record record, HealthEvidence evidence,
