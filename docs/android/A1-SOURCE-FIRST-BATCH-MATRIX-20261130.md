@@ -1,6 +1,6 @@
 # CELIKOM A1 — source-first широкая матрица, 30.11.2026 (BETA57)
 
-**Ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. **Контрольная APK:** BETA57 NAV77, исходники `6ab157f1f5d0869db2e9b4bc953be26f50253754`, GitHub Actions `46314922377` SUCCESS. **Honor 50 TXT:** ожидается; никакие звуковые результаты не приписывать CI.
+**Ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. **Контрольная APK:** BETA57 NAV77, исходники `6ab157f1f5d0869db2e9b4bc953be26f50253754`, GitHub Actions `46314922377` SUCCESS. **Honor 50 TXT получен 30.11.2026:** итог в [CELIKOM-A1-BETA57-NAV77-PHONE-BATCH-RESULT-20261130.md](CELIKOM-A1-BETA57-NAV77-PHONE-BATCH-RESULT-20261130.md). Никакие звуковые результаты не приписывать CI.
 
 ## Подтверждённое по коду и предыдущим независимым проверкам
 
@@ -26,13 +26,13 @@
 | H14 | Range первого open относится к alternate | Scoped DataSource + правильный DataSpec выбранного ресурса | UNKNOWN |
 | H15 | Точный original UC2 byte-position | Signed `a1_private_uc2_dataspec_position_contract.py` | PASS_STATIC |
 | H16 | Alternate не наследует original byte-offset | Полный новый source/seek contract | UNKNOWN; старый путь H03 REJECT |
-| H17 | Issuer track+album/edition+epoch тождественны setter | BETA57 S01/S05 + creator/issuer | UNKNOWN, ждём TXT |
-| H18 | Prepare относится к selected period, не prefetch | BETA57 S05/S06 + period identity | UNKNOWN, ждём TXT |
-| H19 | Renderer текущего периода использует selected source | BETA57 S07/S08 + active current-period | UNKNOWN, ждём TXT |
+| H17 | Issuer track+album/edition+epoch тождественны setter | BETA57 S01/S05 + creator/issuer | UNKNOWN: constructor fallback, issuer @Query target не наблюдался |
+| H18 | Prepare относится к selected period, не prefetch | BETA57 S05/S06 + period identity | UNKNOWN: S06 same original source, active/current ещё не доказан |
+| H19 | Renderer текущего периода использует selected source | BETA57 S07/S08 + active current-period | UNKNOWN: S08=MISSING, strict current read не подтвержден |
 | H20 | Нативные seek/Next/repeat корректны | Один stock Yandex Player на Honor 50, затем source-first candidate | UNKNOWN |
 
 **Новая CI-проверка:** `android/native-yandex-hooklab/ci/a1_source_first_wide_lineage.py` через ту же pinned signed 2025 XAPK, второй беззвуковой scoped анализ QAa/Of6/UC2, единый JSON с метками H05–H20. Выводит анонимизированные слоты QAa и направления reads/writes; не выводит строки, field names, URL, токены, аудио или сырые байты. Фактический результат CI появится после push; до SUCCESS статусы таблицы выше отражают *старые* подтверждения и честные UNKNOWN.
 
 **Запреты на повтор:** H01 late PCM (BETA56) REJECT, H02 запрос только MP3 codec (BETA32/BETA33) REJECT, H03 замена MP3-байтов под original `UC2.else` (BETA55) REJECT. H04 полный descriptor/source-first остаётся UNKNOWN/NO-GO до доказательства полей, codec, duration, Range, seek и active Period. Бета57 — оригинальный звук, не source-first замена.
 
-**Дальше:** после единственного TXT с «Как в 2010» заполнить S01–S08 отдельно для exact issuer session и anonymous UNVERIFIED; сопоставить с результатом подписанного широкого CI. Пока `source_first_ready_to_ship=false` — **не делать** новую акустическую APK.
+**Дальше:** TXT разобран: S01/S03/S04/S05/S06/S07 SAME_SELECTION, S02/S08 MISSING; S01 базируется на original constructor fallback, не на attested Retrofit issuer @Query. Сопоставить с результатом подписанного широкого CI. Пока `source_first_ready_to_ship=false` — **не делать** новую акустическую APK.
