@@ -345,6 +345,11 @@ final class NativeRendererStreamEvidence {
     private ExactOriginalTrackAlbumEvidence exactOriginalTrackAlbumEvidence;
     private ActiveOriginalTrackObserver activeOriginalTrackObserver;
     private AlternateSourceReadEvidence alternateSourceReadEvidence;
+    interface AdmissionPeriodReadObserver { void observe(Object period,Object source); }
+    private AdmissionPeriodReadObserver admissionPeriodReadObserver;
+    synchronized void setAdmissionPeriodReadObserver(AdmissionPeriodReadObserver observer) {
+        admissionPeriodReadObserver=observer;
+    }
 
     // Early original Exo Player source SETTER boundary, before vendor method
     // execution. This is not by itself source prepare/decoder or permission.
@@ -1044,6 +1049,26 @@ final class NativeRendererStreamEvidence {
         } catch(Throwable ignored) { return false; }
     }
 
+    // Require the same period object, not just another period of the same
+    // source. No broad traversal or fallback to a guessed source.
+    private boolean holderStillHasExactPeriod(Object holder,Object expectedPeriod,Object expectedSource) {
+        if(holder==null || expectedPeriod==null || expectedSource==null
+                || holderWrapperField==null || wrapperPeriodField==null
+                || periodSourceField==null || exactPeriodClass==null)return false;
+        try {
+            Object nested=holderWrapperField.get(holder);
+            Object observed=nested;
+            boolean wrapped=exactWrapperClass!=null && exactWrapperClass.isInstance(nested);
+            if(wrapped)observed=wrapperPeriodField.get(nested);
+            // Do not attribute an indirect adapter unless independently
+            // resolved; this new witness is deliberately direct-only.
+            return exactPeriodClass.isInstance(observed) && observed==expectedPeriod
+                && periodSourceField.get(observed)==expectedSource
+                && holderWrapperField.get(holder)==nested
+                && (!wrapped || wrapperPeriodField.get(nested)==observed);
+        } catch(Throwable ignored) {return false;}
+    }
+
     private int liveQueueSlotHook,queueSlotAttachSame,queueSlotAttachOther;
     private int queueSlotAttachUnavailable,queueSlotReadSame,queueSlotReadOther;
     private int queueSlotReadUnavailable,queueSlotReadMinus4;
@@ -1554,6 +1579,7 @@ final class NativeRendererStreamEvidence {
         if(holderWrapperField==null || wrapperPeriodField==null
                 || periodSourceField==null)return null;
         Object source=null;
+        Object admissionObservedPeriod=null;
         boolean selectedWh6SameAtRead=false;
         Object exactLateFlowSource=null;
         Object exactLateFlowTrack=null,exactLateFlowAlbum=null;
@@ -1581,6 +1607,7 @@ final class NativeRendererStreamEvidence {
                 // field of that very same original period object.
                 if(exactPeriodClass!=null && exactPeriodClass.isInstance(nested)) {
                     livePeriodDirectLo96=inc(livePeriodDirectLo96);
+                    admissionObservedPeriod=nested;
                     source=periodSourceField.get(nested);
                     if(source==null) {
                         directHolderSourceNull=inc(directHolderSourceNull);
@@ -1626,6 +1653,7 @@ final class NativeRendererStreamEvidence {
                 }
                 periodAdapterMapped=inc(periodAdapterMapped);
             } else livePeriodDirectLo96=inc(livePeriodDirectLo96);
+            admissionObservedPeriod=exactPeriod;
             source=periodSourceField.get(exactPeriod);
             if(source==null) {
                 livePeriodSourceNull=inc(livePeriodSourceNull);
@@ -1639,6 +1667,15 @@ final class NativeRendererStreamEvidence {
             return null;
         }
         livePeriodResolved=inc(livePeriodResolved);
+        // Independent of the wrapper->DataSource registry that failed to
+        // resolve in BETA42. Never use the result to authorize audio.
+        if(admissionPeriodReadObserver!=null && eligibleRendererRead
+                && selectedWh6SameAtRead && currentPeriodMatched
+                && originalPeriodIdStillCurrent(currentEngine,currentHolder)
+                && holderStillHasExactPeriod(currentHolder,admissionObservedPeriod,source)) {
+            try {admissionPeriodReadObserver.observe(admissionObservedPeriod,source);}
+            catch(Throwable ignored) { }
+        }
         int matches=0;
         boolean conflicting=false;
         Object uniquelyScopedWrapper=null;

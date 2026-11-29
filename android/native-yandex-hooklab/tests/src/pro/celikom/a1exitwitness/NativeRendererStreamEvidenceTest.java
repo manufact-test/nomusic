@@ -2006,6 +2006,11 @@ public final class NativeRendererStreamEvidenceTest {
         try {e.onNativePlayerSourceSetter(source);}
         finally {e.exitTrackPlayerSource(player);}
         e.setAlternateSourceReadEvidence((w, playerSource) -> w==wrapper ? 1 : -2);
+        java.util.concurrent.atomic.AtomicInteger witnessed=new java.util.concurrent.atomic.AtomicInteger();
+        e.setAdmissionPeriodReadObserver((p,s)->{
+            check(p==selectedPeriod && s==source,"WITNESS_EXACT_LIVE_PERIOD_REFERENCE");
+            witnessed.incrementAndGet();
+        });
         e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
         e.onHookRegistration("HOLDER_SELECT_PHASE",true);
         e.onExactHolderSelectPhase(holder,false);
@@ -2022,6 +2027,11 @@ public final class NativeRendererStreamEvidenceTest {
         check(contains(e.exportLines(),
             "origin=LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS;error=ONE"),
             "NAV50_SAME_ARMED_DATASOURCE_REACHES_LIVE_NON_EOS_RENDERER_READ");
+        check(witnessed.get()==2,"WITNESS_CURRENT_PERIOD_ONLY");
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.TRUE);
+        check(witnessed.get()==2,"WITNESS_NEVER_EOS");
+        e.onRendererTypeStateRead(renderer,stream,1,2,-5,Boolean.FALSE);
+        check(witnessed.get()==2,"WITNESS_NEVER_FORMAT_ONLY");
 
         NativeRendererStreamEvidence different=new NativeRendererStreamEvidence();
         nav47Setup(different);
@@ -2037,7 +2047,12 @@ public final class NativeRendererStreamEvidenceTest {
             different.enterTrackPlayerSource(otherWrapper);
         try {different.onNativePlayerSourceSetter(otherSource);}
         finally {different.exitTrackPlayerSource(otherPlayer);}
-        different.setAlternateSourceReadEvidence((w, playerSource) -> -1);
+        different.setAlternateSourceReadEvidence((w, playerSource) -> -2);
+        java.util.concurrent.atomic.AtomicInteger unresolvedWitness=new java.util.concurrent.atomic.AtomicInteger();
+        different.setAdmissionPeriodReadObserver((p,s)->{
+            check(p==otherSelectedPeriod && s==otherSource,"WITNESS_OTHER_EXACT_PERIOD_REFERENCE");
+            unresolvedWitness.incrementAndGet();
+        });
         different.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
         different.onHookRegistration("HOLDER_SELECT_PHASE",true);
         different.onExactHolderSelectPhase(otherHolder,false);
@@ -2045,8 +2060,9 @@ public final class NativeRendererStreamEvidenceTest {
         nav41Attach(different,otherEngine,otherHolder,otherRenderer,otherStream);
         different.onRendererTypeStateRead(otherRenderer,otherStream,1,2,-4,Boolean.FALSE);
         check(contains(different.exportLines(),
-            "origin=LIVE_RENDERER_ALT_SOURCE_DIFFERENT_CURRENT_PERIOD;error=ONE"),
-            "NAV50_PREFETCH_OR_STALE_DATASOURCE_CANNOT_CLAIM_LIVE_RENDERER");
+            "origin=LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_CURRENT_PERIOD;error=ONE"),
+            "UNRESOLVED_DATASOURCE_CANNOT_CLAIM_LIVE_RENDERER");
+        check(unresolvedWitness.get()==1,"WITNESS_INDEPENDENT_OF_DATASOURCE_LOOKUP");
         check(contains(different.exportLines(),
             "origin=LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD;error=NONE"),
             "NAV50_DIFFERENT_DATASOURCE_NEVER_COUNTS_AS_ACTIVE_ALTERNATE");

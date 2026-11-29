@@ -2898,6 +2898,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             // current period wrapper's already-created DataSource and compare
             // it by object identity with the route that has returned bytes.
             // Read-only witness; never authorizes or changes audio routing.
+            NATIVE_RENDERER_EVIDENCE.setAdmissionPeriodReadObserver(
+                NATIVE_EARLY_ADMISSION::observeArmedPeriodRead);
             NATIVE_RENDERER_EVIDENCE.setAlternateSourceReadEvidence((wrapper,playerSource) -> {
                 Object dataSource=
                     STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource);

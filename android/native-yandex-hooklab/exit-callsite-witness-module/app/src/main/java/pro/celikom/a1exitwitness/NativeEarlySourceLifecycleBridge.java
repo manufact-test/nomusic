@@ -5,6 +5,7 @@ import pro.celikom.yandex.nativehooklab.NativeSourceGate;
 import pro.celikom.yandex.nativehooklab.NativePrePrepareAdmission;
 import pro.celikom.yandex.nativehooklab.NativeGrantContract;
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.function.LongSupplier;
 
 /**
@@ -61,6 +62,62 @@ final class NativeEarlySourceLifecycleBridge
     private long deferredArmPrepareNotProven,deferredArmSourceMismatch;
     private long deferredArmOwnerDisabled,deferredArmNativeRouteRejected;
     private long deferredArmAccepted;
+
+    // Read-only historical admission-period witness, separate from the
+    // mutable latest setter. It never authorizes or redirects a source.
+    private static final class ArmWitness {
+        final WeakReference<Object> period,source,dataSource;
+        ArmWitness(Object p,Object s,Object d) {
+            period=new WeakReference<>(p);source=new WeakReference<>(s);
+            dataSource=new WeakReference<>(d);
+        }
+    }
+    private final ArrayList<ArmWitness> armedPeriodHistory=new ArrayList<>();
+    private long armPeriodNoReadWitness,armPeriodExact,armPeriodSameSourceOther;
+    private long armPeriodSamePeriodOtherSource,armPeriodOther,armPeriodAmbiguous;
+    private void rememberArmedPeriod(Object source,Object dataSource) {
+        Object period=originalPeriodRef==null?null:originalPeriodRef.get();
+        if(period==null || source==null || dataSource==null)return;
+        for(int i=armedPeriodHistory.size()-1;i>=0;i--) {
+            ArmWitness w=armedPeriodHistory.get(i);
+            if(w.period.get()==null || w.source.get()==null || w.dataSource.get()==null)
+                armedPeriodHistory.remove(i);
+        }
+        if(armedPeriodHistory.size()>=32)armedPeriodHistory.remove(0);
+        armedPeriodHistory.add(new ArmWitness(period,source,dataSource));
+    }
+    /**
+     * Called only after stable current holder/period checks. Compare the
+     * historical period for which an alternate was admitted with the live
+     * period, considering only routes that actually returned bytes.
+     * This is NOT a sample-to-PCM or decoder ownership proof.
+     */
+    synchronized int observeArmedPeriodRead(Object livePeriod,Object liveSource) {
+        int exact=0,sameSource=0,samePeriod=0,other=0;
+        if(livePeriod!=null && liveSource!=null) {
+            for(int i=armedPeriodHistory.size()-1;i>=0;i--) {
+                ArmWitness w=armedPeriodHistory.get(i);
+                Object p=w.period.get(),s=w.source.get(),d=w.dataSource.get();
+                if(p==null || s==null || d==null) {
+                    armedPeriodHistory.remove(i);
+                    continue;
+                }
+                if(nativeExoBytes.readStatusForSource(d)!=1)continue;
+                if(p==livePeriod && s==liveSource)exact++;
+                else if(s==liveSource)sameSource++;
+                else if(p==livePeriod)samePeriod++;
+                else other++;
+            }
+        }
+        if(exact>1 || samePeriod>0 && exact+sameSource>0) {
+            armPeriodAmbiguous++;return 5;
+        }
+        if(exact==1) {armPeriodExact++;return 1;}
+        if(sameSource>0) {armPeriodSameSourceOther++;return 2;}
+        if(samePeriod>0) {armPeriodSamePeriodOtherSource++;return 3;}
+        if(other>0) {armPeriodOther++;return 4;}
+        armPeriodNoReadWitness++;return 0;
+    }
     interface AuthenticatedSourceGrantRequester {
         void request(long generation,Object originalTrack,Object originalAlbum,
             Object originalSource,String trackId,String albumId,
@@ -435,8 +492,10 @@ final class NativeEarlySourceLifecycleBridge
             approved.grant,approved.origin,unixClock.getAsLong(),
             decision.source);
         exactAlternateDataSourceInstalled=routed;
-        if(routed)NativeTrackIdBetaPolicy.mark(
-            NativeTrackIdBetaPolicy.Step.DATASOURCE_ARMED);
+        if(routed) {
+            rememberArmedPeriod(originalSource,unopenedOriginalDataSource);
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.DATASOURCE_ARMED);
+        }
         if(!routed)lifecycle.stop(); // never report an uninstalled ALTERNATE
         return routed;
     }
@@ -500,6 +559,7 @@ final class NativeEarlySourceLifecycleBridge
             NativeSourceGate.Choice.ALTERNATE);
         exactAlternateDataSourceInstalled=routed;
         if(routed) {
+            rememberArmedPeriod(originalSource,unopenedOriginalDataSource);
             NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.DATASOURCE_ARMED);
             deferredArmAccepted++;
         } else {
@@ -528,7 +588,13 @@ final class NativeEarlySourceLifecycleBridge
             diagnosticLine("DEFERRED_ARM_SOURCE_MISMATCH",deferredArmSourceMismatch),
             diagnosticLine("DEFERRED_ARM_OWNER_DISABLED",deferredArmOwnerDisabled),
             diagnosticLine("DEFERRED_ARM_NATIVE_ROUTE_REJECTED",deferredArmNativeRouteRejected),
-            diagnosticLine("DEFERRED_ARM_ACCEPTED",deferredArmAccepted)
+            diagnosticLine("DEFERRED_ARM_ACCEPTED",deferredArmAccepted),
+            diagnosticLine("ARM_ADMISSION_PERIOD_NO_READ_WITNESS",armPeriodNoReadWitness),
+            diagnosticLine("ARM_ADMISSION_PERIOD_EXACT_CURRENT",armPeriodExact),
+            diagnosticLine("ARM_ADMISSION_PERIOD_OTHER_SAME_SOURCE",armPeriodSameSourceOther),
+            diagnosticLine("ARM_ADMISSION_PERIOD_SAME_OTHER_SOURCE",armPeriodSamePeriodOtherSource),
+            diagnosticLine("ARM_ADMISSION_PERIOD_OTHER_SOURCE_OTHER",armPeriodOther),
+            diagnosticLine("ARM_ADMISSION_PERIOD_AMBIGUOUS",armPeriodAmbiguous)
         };
     }
 
