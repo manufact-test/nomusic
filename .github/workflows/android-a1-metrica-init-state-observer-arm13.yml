@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA47 NAV67 current-period MediaItem diagnostic — no acoustic proof
+name: CELIKOM A1 BETA48 NAV68 owner PCM16 sink path trial — not song replacement
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -31,6 +31,7 @@ on:
       - 'android/native-yandex-hooklab/ci/lca9_tca_birth_origin.py'
       - 'android/native-yandex-hooklab/ci/a1_private_player_period_current_target.py'
       - 'android/native-yandex-hooklab/ci/a1_private_active_period_source_target.py'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmProbeTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIssuerCodecPreferenceTest.java'
@@ -80,6 +81,15 @@ jobs:
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_issuer_proxy_contract.py -v
       - name: Verify owner diagnostic export and private delivery contract
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_owner_phone_diagnostic_artifact.py -v
+      - name: Verify owner PCM16 acoustic trial is exactly bounded
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/a1-owner-pcm"
+          javac --release 17 -d "$RUNNER_TEMP/a1-owner-pcm" \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePcmProbe.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmProbeTest.java
+          java -cp "$RUNNER_TEMP/a1-owner-pcm" pro.celikom.a1exitwitness.NativePcmProbeTest
       - name: Verify exact descriptor lifetime and Stage B fail-closed regression
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_stage_b_audio_evidence.py -v
       - name: Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed
@@ -402,7 +412,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-RAMIL-AU-BETA47-HONOR50-20261129.apk"
+          apk="$bundle/CELIKOM-A1-RAMIL-AU-BETA48-HONOR50-20261129.apk"
           test -s "$apk"
           cp android/native-yandex-hooklab/device-audio-trial/README-RU.txt "$bundle/README-RU.txt"
           sha256sum "$apk"
@@ -419,7 +429,7 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-RAMIL-AU-BETA47-HONOR50-20261129.apk"
+          apk="$bundle/CELIKOM-A1-RAMIL-AU-BETA48-HONOR50-20261129.apk"
           test -f "$apk" && test ! -L "$apk"
           test -f "$bundle/README-RU.txt" && test ! -L "$bundle/README-RU.txt"
           # Existing private A1 drafts are delivery envelopes on main.
@@ -429,7 +439,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-RAMIL-AU-BETA47-HONOR50-20261129.apk"
+          name = "CELIKOM-A1-RAMIL-AU-BETA48-HONOR50-20261129.apk"
           apk = pathlib.Path(name)
           with apk.open("rb") as f:
               digest = hashlib.file_digest(f, "sha256").hexdigest()
@@ -467,7 +477,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-RAMIL-AU-BETA47-HONOR50-20261129.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-RAMIL-AU-BETA48-HONOR50-20261129.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]
