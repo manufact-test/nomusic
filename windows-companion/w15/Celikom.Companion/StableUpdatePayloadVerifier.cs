@@ -13,6 +13,14 @@ public static class StableUpdatePayloadVerifier
     // Self-contained x64 app and supervisor images are about 144 MB each;
     // the 125 MB limit remains reserved for compressed installer packages.
     private const long DefaultInstalledPayloadMaxBytes = 250_000_000;
+    // The launcher and the independent helper must use the SAME bound.
+    // The published self-contained Supervisor is not a compressed setup file.
+    public static bool MatchesSupervisorImage(string path, string expectedSha256) =>
+        MatchesFile(path, expectedSha256, DefaultInstalledPayloadMaxBytes);
+
+    public static FileStream OpenVerifiedSupervisorImage(string path, string expectedSha256) =>
+        OpenVerifiedReadHandle(path, expectedSha256, maxBytes: DefaultInstalledPayloadMaxBytes);
+
     /// <summary>
     /// Opens the exact SHA-256-verified image while denying write and delete
     /// sharing. Callers keep this handle alive through Process.Start so a

@@ -98,8 +98,8 @@ public static class StableUpdateSupervisorLauncher
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var installRoot = Path.Combine(local, "Programs", "CELIKOM");
             var installedSupervisor = Path.Combine(installRoot, SupervisorFileName);
-            if (!StableUpdatePayloadVerifier.MatchesFile(
-                    installedSupervisor, record.PreviousSupervisorSha256, 50_000_000))
+            if (!StableUpdatePayloadVerifier.MatchesSupervisorImage(
+                    installedSupervisor, record.PreviousSupervisorSha256))
                 return false;
 
             var snapshotDirectory = StableUpdateRollbackJournal.GetSnapshotDirectory(
@@ -115,9 +115,8 @@ public static class StableUpdateSupervisorLauncher
             // Keep the final verified image open with write/delete sharing
             // denied until Windows has created the exact Supervisor process.
             using var supervisorImage =
-                StableUpdatePayloadVerifier.OpenVerifiedReadHandle(
-                    snapshotSupervisor, record.PreviousSupervisorSha256,
-                    maxBytes: 50_000_000);
+                StableUpdatePayloadVerifier.OpenVerifiedSupervisorImage(
+                    snapshotSupervisor, record.PreviousSupervisorSha256);
 
             await using var server = StableUpdateSupervisorHandshake.CreateServer(record.Id);
             var startInfo = new ProcessStartInfo(snapshotSupervisor)
