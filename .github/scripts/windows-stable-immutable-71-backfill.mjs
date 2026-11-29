@@ -1,7 +1,7 @@
 // One-time, root-approved 71 prerequisite for a real 71 -> 72 OTA.
 // Never changes stable/current, public latest, owner downloads or a signed byte.
 import {createHash} from "node:crypto";
-import {constants} from "node:fs";
+import {constants,createReadStream} from "node:fs";
 import {lstat,readFile,readlink,readdir,mkdir,mkdtemp,chmod,copyFile,rename,rm,rmdir} from "node:fs/promises";
 import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
@@ -13,6 +13,7 @@ const FLOOR_VERSION="0.24.70", FLOOR_SEQUENCE=17;
 const EXPECTED_PIN_HASH="46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95";
 const fail=code=>{throw Error("WINDOWS_IMMUTABLE_71_"+code);};
 const hash=x=>createHash("sha256").update(x).digest("hex");
+async function fileHash(path){const h=createHash("sha256");for await(const chunk of createReadStream(path))h.update(chunk);return h.digest("hex");}
 async function info(path){return lstat(path).catch(e=>{if(e.code==="ENOENT")return null;throw e;});}
 async function directory(path,uid,privateOnly=false){
   const s=await info(path);
@@ -43,7 +44,8 @@ async function assertCurrent70(root,uid,pin){
     fail("PUBLIC_FLOOR_UNEXPECTED");
   return hash(bytes);
 }
-export async function stageImmutable71({source,root,pinnedPublicKeyDerBase64,uid=process.getuid()}){
+export async function stageImmutable71({source,root,pinnedPublicKeyDerBase64,
+  expectedPinSha256=EXPECTED_PIN_HASH,uid=process.getuid()}){
   source=resolve(source);root=resolve(root);
   if(source===root||source.startsWith(root+"/")||root.startsWith(source+"/"))
     fail("OVERLAPPING_ROOTS");
@@ -52,8 +54,7 @@ export async function stageImmutable71({source,root,pinnedPublicKeyDerBase64,uid
   await directory(root,uid);
   await directory(join(root,"versions"),uid);
   const pin=Buffer.from(pinnedPublicKeyDerBase64||"","base64");
-  if(hash(pin)!==EXPECTED_PIN_HASH&&process.env.CELIKOM_IMMUTABLE_71_TEST_PIN!=="1")
-    fail("PUBLIC_PIN_MISMATCH");
+  if(hash(pin)!==expectedPinSha256)fail("PUBLIC_PIN_MISMATCH");
   // Even a test pin has to verify a genuine P-256 signature.
   const verified=await verifyPreparedStableRelease(source,{
     origin:"https://celikom.com",version:VERSION,sequence:SEQUENCE,
@@ -75,9 +76,8 @@ export async function stageImmutable71({source,root,pinnedPublicKeyDerBase64,uid
         fail("IMMUTABLE_EXISTS_CONFLICT");
       for(const [name,max] of files){
         await file(join(target,name),uid,max);
-        const a=await readFile(join(source,VERSION,name));
-        const b=await readFile(join(target,name));
-        if(!a.equals(b))fail("IMMUTABLE_EXISTS_CONFLICT");
+        if(await fileHash(join(source,VERSION,name))!==await fileHash(join(target,name)))
+          fail("IMMUTABLE_EXISTS_CONFLICT");
       }
     }else{
       stage=await mkdtemp(join(root,".immutable-71-incoming-"));
@@ -86,7 +86,7 @@ export async function stageImmutable71({source,root,pinnedPublicKeyDerBase64,uid
         const src=join(source,VERSION,name);
         await file(src,uid,max);
         await copyFile(src,join(stage,name),constants.COPYFILE_EXCL);
-        if(!await readFile(src).then(x=>readFile(join(stage,name)).then(y=>x.equals(y))))
+        if(await fileHash(src)!==await fileHash(join(stage,name)))
           fail("COPY_MISMATCH");
         await chmod(join(stage,name),0o644);
       }
