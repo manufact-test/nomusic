@@ -274,7 +274,7 @@ public sealed class WindowsVerifiedRollbackLauncher : ISupervisorRollbackLaunche
         using var process = Process.Start(new ProcessStartInfo(file)
         {
             UseShellExecute = true,
-            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS /CELIKOMAPPUPDATE=1"
+            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCLOSEAPPLICATIONS /CELIKOMAPPUPDATE=1"
         });
         if (process is null)
             throw new IOException("SUPERVISOR_ROLLBACK_LAUNCH_FAILED");
