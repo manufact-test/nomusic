@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Fail-closed recovery for stale Windows-only GitHub Actions Runner dispatch state.
 
-The shared Floki runner pool also serves Android jobs. This guard never kills a
-Worker and never restarts a runner when either the stale or newly assigned job
-is Android. It restarts a listener only after the previous Windows job is
-confirmed completed, the new Windows job never started, and no Worker exists
-inside that exact runner container.
+The shared Floki runner pool also serves Android jobs. Never kill a Worker
+or restart for Android/unknown jobs. A Windows listener can recover only
+when the previous Windows job is proven complete or its exact dispatch was
+previously rejected before starting, the new job never started, and the
+exact runner has no Worker.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import sys
 import tempfile
 import time
 from dataclasses import dataclass, replace
+import fcntl
 from pathlib import Path
 from typing import Iterable
 
@@ -60,6 +61,7 @@ class DispatchEvent:
     old_completed: bool
     new_started: bool
     newer_job_request_after_event: bool
+    old_dispatch_rejected: bool = False
 
 @dataclass(frozen=True)
 class ProcessInfo:
@@ -101,6 +103,8 @@ WINDOWS_ORCHESTRATION_MARKERS = (
     "publish_floki.stage",
     "windows-stable-floki-private-stage",
     "windows-stable-signed-release",
+    "windows-w98-integration-ci",
+    "portable-build-ci",
 )
 
 
@@ -124,6 +128,9 @@ def is_windows_orchestration(value: str | None) -> bool:
     if not value:
         return False
     lowered = value.lower()
+    # Never infer Windows from an Android workflow containing a shared helper name.
+    if "android" in lowered or "celikom-a1-" in lowered:
+        return False
     return any(marker in lowered for marker in WINDOWS_ORCHESTRATION_MARKERS)
 
 
@@ -249,6 +256,17 @@ def parse_dispatch_events(lines: Iterable[str]) -> list[DispatchEvent]:
                 old_started=old_started,
                 old_completed=old_completed,
                 new_started=new_started,
+                # The exact prior job was itself rejected by the dispatcher
+                # before its worker started. A second rejection is not proof
+                # that a worker exists; require the full prior request/event.
+                old_dispatch_rejected=bool(old_request and not old_started and not old_completed and any(
+                    earlier.new_job_id == event.old_job_id
+                    and earlier.timestamp < event.timestamp
+                    and earlier.timestamp >= old_request.timestamp
+                    and earlier.new_orchestration == event.old_orchestration
+                    and earlier.old_job_id != earlier.new_job_id
+                    for earlier in events
+                )),
                 newer_job_request_after_event=any(
                     (request_line_index > event_line_index or request_timestamp >= event.timestamp)
                     and request_job_id != event.new_job_id
@@ -351,10 +369,14 @@ def recovery_decision(
         return "previous_job_not_windows"
     if not is_windows_orchestration(event.new_orchestration):
         return "new_job_not_windows"
-    if not event.old_started:
-        return "previous_job_not_confirmed_started"
-    if not event.old_completed:
-        return "previous_job_not_confirmed_complete"
+    # Only two proven Windows situations are recoverable: a completed
+    # previous worker, or a previous exact request that was rejected before
+    # ever starting. Missing log history alone is not enough.
+    if not event.old_dispatch_rejected:
+        if not event.old_started:
+            return "previous_job_not_confirmed_started"
+        if not event.old_completed:
+            return "previous_job_not_confirmed_complete"
     if event.new_started:
         return "new_job_already_started"
     if listener_started_at >= event.timestamp:
@@ -580,6 +602,17 @@ def main() -> int:
     if args.max_event_age < 60:
         parser.error("--max-event-age must be at least 60 seconds")
 
+    # Manual recovery and the timer must never restart the same listener twice.
+    lock = None
+    if args.apply:
+        lock = os.open("/run/lock/celikom-windows-runner-dispatch-guard.lock",
+                       os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            os.close(lock)
+            print("CELIKOM_WINDOWS_RUNNER_GUARD apply_already_running", flush=True)
+            return 0
     now_epoch = time.time()
     selected_runners = [spec for spec in RUNNERS if not args.runner or spec.name in args.runner]
     for spec in selected_runners:
@@ -591,6 +624,8 @@ def main() -> int:
                 f"action=skip reason=inspection_error type={type(exc).__name__}",
                 flush=True,
             )
+    if lock is not None:
+        os.close(lock)
     return 0
 
 

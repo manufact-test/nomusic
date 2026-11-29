@@ -85,6 +85,23 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
             "previous_job_not_confirmed_started",
         )
 
+    def test_repeated_exact_rejected_windows_dispatch_can_recover(self):
+        older_job = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        lines = fixture(old_workflow="publish_floki.stage", old_job="stage",
+                        include_old_completion=False, include_old_start=False)
+        lines.insert(2, f"[2026-11-28 18:37:07Z ERR  JobDispatcher] We are not yet checking the state of jobrequest {older_job} status. Cancel running worker right away.")
+        event = guard.parse_dispatch_events(lines)[-1]
+        self.assertTrue(event.old_dispatch_rejected)
+        self.assertEqual(guard.recovery_decision(event, EVENT_TIME+120, 900, True, EVENT_TIME-86400, 0, False),
+                         "restart_listener")
+        self.assertEqual(guard.recovery_decision(event, EVENT_TIME+120, 900, True, EVENT_TIME-86400, 1, False),
+                         "worker_present")
+        self.assertEqual(guard.recovery_decision(guard.replace(event, new_orchestration="android-a1-owner-floki-spool.stage"),
+                         EVENT_TIME+120, 900, True, EVENT_TIME-86400, 0, False), "new_job_not_windows")
+        self.assertEqual(guard.recovery_decision(guard.replace(event, newer_job_request_after_event=True),
+                         EVENT_TIME+120, 900, True, EVENT_TIME-86400, 0, False), "newer_job_request_seen")
+        self.assertFalse(guard.parse_dispatch_events(fixture(include_old_start=False, include_old_completion=False))[-1].old_dispatch_rejected)
+
     def test_previous_job_must_be_confirmed_completed(self):
         event = guard.parse_dispatch_events(fixture(include_old_completion=False))[0]
         self.assertFalse(event.old_completed)
@@ -209,7 +226,7 @@ class WindowsRunnerDispatchGuardTests(unittest.TestCase):
             "--apply",
             "--max-event-age", "86400",
             "--runner", "celikom-floki-ci01",
-        ]), patch.object(guard.time, "time", return_value=12345.0), patch.object(guard, "inspect_runner") as inspect:
+        ]), patch.object(guard.time, "time", return_value=12345.0), patch.object(guard, "inspect_runner") as inspect, patch.object(guard.os, "open", return_value=99), patch.object(guard.os, "close"), patch.object(guard.fcntl, "flock"):
             self.assertEqual(guard.main(), 0)
             inspect.assert_called_once_with(guard.RUNNERS[0], 12345.0, 86400, dry_run=False)
 

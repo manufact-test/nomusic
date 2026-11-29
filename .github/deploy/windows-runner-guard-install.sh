@@ -20,6 +20,54 @@ TIMER=/etc/systemd/system/celikom-windows-runner-dispatch-guard.timer
 [[ -d /srv/celikom/ci-runner/runner/celikom-windows-signed-spool ]]
 
 [[ -d /usr/local/sbin && ! -L /usr/local/sbin ]]
+# Upgrade only the known installed W219 guard, never a foreign or partial unit.
+# The same protected maintenance intake is used; no runner credential changes.
+if [[ -f "$SERVICE" && -f "$TIMER" ]]; then
+  [[ $(stat -c '%u:%g:%a:%h' "$TARGET") == 0:0:600:1 ]]
+  [[ $(stat -c '%u:%g:%a:%h' "$SERVICE") == 0:0:600:1 ]]
+  [[ $(stat -c '%u:%g:%a:%h' "$TIMER") == 0:0:600:1 ]]
+  systemctl is-active --quiet celikom-windows-runner-dispatch-guard.timer
+  python3 - "$SOURCE" "$TARGET" "$SERVICE" "$TIMER" <<'PY'
+import hashlib, os, sys, tempfile
+from pathlib import Path
+src,target,service,timer=map(Path,sys.argv[1:])
+old=target.read_bytes()
+new=src.read_bytes()
+def blob(data):
+    return hashlib.sha1(b"blob "+str(len(data)).encode()+b"\x00"+data).hexdigest()
+assert old == new or blob(old) == "762938360ff3a75440bbf9a33fe180a2c8b7a94d", "GUARD_UNKNOWN_INSTALLED_VERSION"
+compile(new, str(target), "exec")
+assert "ExecStart=/usr/bin/python3 /usr/local/sbin/celikom-windows-runner-dispatch-guard.py --apply" in service.read_text()
+schedule=timer.read_text()
+updated=schedule.replace("OnUnitActiveSec=2min", "OnUnitActiveSec=30s").replace("AccuracySec=15s", "AccuracySec=5s")
+assert "OnUnitActiveSec=30s" in updated and "AccuracySec=5s" in updated
+def replace_file(path,data):
+    if path.read_bytes()==data: return
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
+        name=f.name
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    try: os.replace(name,path)
+    finally:
+        if os.path.exists(name): os.unlink(name)
+replace_file(target,new)
+replace_file(timer,updated.encode())
+print("CELIKOM_WINDOWS_RUNNER_GUARD_UPGRADE_VERIFIED")
+PY
+  systemctl daemon-reload
+  systemctl restart celikom-windows-runner-dispatch-guard.timer
+  # The observed incident is older than normal auto-recovery window. Apply
+  # only to ci01, with all current evidence and worker checks still enforced.
+  python3 "$TARGET" --max-event-age 7200 --runner celikom-floki-ci01
+  python3 "$TARGET" --apply --max-event-age 7200 --runner celikom-floki-ci01
+  systemctl is-active --quiet celikom-windows-runner-dispatch-guard.timer
+  systemctl show celikom-windows-runner-dispatch-guard.timer -p ActiveState -p NextElapseUSecRealtime
+  rm -f -- "$INTAKE/celikom_windows_runner_dispatch_guard.py" "$INTAKE/windows-runner-guard-install.sh"
+  rmdir "$INTAKE"
+  echo CELIKOM_WINDOWS_RUNNER_GUARD_UPDATED
+  exit 0
+fi
 [[ ! -e "$SERVICE" && ! -L "$SERVICE" ]]
 [[ ! -e "$TIMER" && ! -L "$TIMER" ]]
 source_sha=$(sha256sum "$SOURCE" | cut -d' ' -f1)
@@ -58,8 +106,8 @@ Description=Check Floki runners for completed Windows jobs with stale dispatch s
 
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=2min
-AccuracySec=15s
+OnUnitActiveSec=30s
+AccuracySec=5s
 Persistent=true
 Unit=celikom-windows-runner-dispatch-guard.service
 
