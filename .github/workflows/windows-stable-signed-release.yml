@@ -18,6 +18,11 @@ on:
         required: true
         default: '13'
         type: string
+      reuse_owner_run_id:
+        description: Optional successful owner-only build run ID; promotes its exact signed bytes without rebuilding
+        required: false
+        default: ''
+        type: string
       expires_at:
         description: Leave blank to use an automatic 7-day UTC expiry
         required: false
@@ -51,13 +56,15 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
+      actions: read
     # Unattended owner-candidate signing/build. This environment must have the P-256
     # signing secret but NO required reviewers. Customer publication remains separately gated below.
     environment: windows-stable-owner-build
     runs-on: windows-2022
     timeout-minutes: 50
     outputs:
-      public_key_der_base64: ${{ steps.derive-public-key.outputs.public_key_der_base64 }}
+      public_key_der_base64: ${{ steps.derive-public-key.outputs.public_key_der_base64 || steps.reuse_pin.outputs.public_key_der_base64 }}
+      source_commit: ${{ steps.resolve_source.outputs.source_commit }}
     env:
       CELIKOM_STABLE_ORIGIN: https://celikom.com
       RELEASE_VERSION: ${{ inputs.version }}
@@ -81,12 +88,24 @@ jobs:
           "RELEASE_VERSION=$($candidate.version)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
           "RELEASE_SEQUENCE=$($candidate.sequence)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
       - uses: actions/setup-dotnet@v4
+        if: inputs.reuse_owner_run_id == ''
         with:
           dotnet-version: '10.0.x'
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Resolve release source commit
+        id: resolve_source
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER_RUN_ID: ${{ inputs.reuse_owner_run_id }}
+          PRODUCTION_REQUESTED: ${{ inputs.publish_to_production }}
+        run: |
+          node .github/scripts/windows-stable-owner-artifact-source.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'OWNER_ARTIFACT_SOURCE_INVALID' }
       - name: Derive public trust pin from protected P-256 private key
+        if: inputs.reuse_owner_run_id == ''
         id: derive-public-key
         shell: pwsh
         env:
@@ -102,6 +121,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'W155_P256_PUBLIC_PIN_DERIVATION_FAILED' }
           Remove-Item Env:MANIFEST_PRIVATE_PEM -ErrorAction SilentlyContinue
       - name: Verify fixed P-256 trust, release version and contracts
+        if: inputs.reuse_owner_run_id == ''
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -143,6 +163,7 @@ jobs:
           node .github/scripts/windows-stable-trust-embed.mjs windows-companion/w15/Celikom.Companion/StableUpdateTrustConfiguration.cs
           if ($LASTEXITCODE -ne 0) { throw 'W155_P256_PUBLIC_TRUST_EMBED_FAILED' }
       - name: Build native and Windows binaries without Authenticode or PFX
+        if: inputs.reuse_owner_run_id == ''
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -170,6 +191,7 @@ jobs:
           if (!(Test-Path $installer)) { throw 'W155_EXACT_INSTALLER_MISSING' }
           "CELIKOM_STABLE_INSTALLER=$installer" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Sign exact manifest with protected P-256 key and verify payload hashes
+        if: inputs.reuse_owner_run_id == ''
         shell: pwsh
         env:
           MANIFEST_PRIVATE_PEM: ${{ secrets.CELIKOM_STABLE_MANIFEST_PRIVATE_KEY_PEM }}
@@ -198,6 +220,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Pack exact signed six-file Floki transfer
+        if: inputs.reuse_owner_run_id == ''
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -210,15 +233,38 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'FLOKI_SIGNED_TRANSFER_PACK_FAILED' }
           $hash=(Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
           "CELIKOM_WINDOWS_SIGNED_TRANSFER_READY version=$env:RELEASE_VERSION sequence=$env:RELEASE_SEQUENCE sha256=$hash" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - name: Download exact prior signed transfer
+        if: inputs.reuse_owner_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-transfer-${{ env.RELEASE_VERSION }}-${{ steps.resolve_source.outputs.source_commit }}
+          path: ${{ runner.temp }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse_owner_run_id }}
+      - name: Download exact prior signed release
+        if: inputs.reuse_owner_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-stable-${{ env.RELEASE_VERSION }}-${{ steps.resolve_source.outputs.source_commit }}
+          path: ${{ runner.temp }}/celikom-stable-ready
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse_owner_run_id }}
+      - name: Re-verify reused signed release and transfer byte identities
+        if: inputs.reuse_owner_run_id != ''
+        id: reuse_pin
+        shell: pwsh
+        run: |
+          python .github/scripts/windows-stable-owner-artifact-reuse.py
+          if ($LASTEXITCODE -ne 0) { throw 'OWNER_ARTIFACT_REUSE_VERIFICATION_FAILED' }
       - uses: actions/upload-artifact@v4
         with:
-          name: CELIKOM-Windows-P256-transfer-${{ env.RELEASE_VERSION }}-${{ github.sha }}
+          name: CELIKOM-Windows-P256-transfer-${{ env.RELEASE_VERSION }}-${{ steps.resolve_source.outputs.source_commit }}
           path: ${{ runner.temp }}/CELIKOM-Windows-P256-transfer.zip
           if-no-files-found: error
           retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
-          name: CELIKOM-Windows-P256-stable-${{ env.RELEASE_VERSION }}-${{ github.sha }}
+          name: CELIKOM-Windows-P256-stable-${{ env.RELEASE_VERSION }}-${{ steps.resolve_source.outputs.source_commit }}
           path: ${{ runner.temp }}/celikom-stable-ready/
           if-no-files-found: error
           retention-days: 1
@@ -236,7 +282,7 @@ jobs:
     with:
       version: ${{ inputs.version || '0.24.66' }}
       sequence: ${{ inputs.sequence || '13' }}
-      source_commit: ${{ github.sha }}
+      source_commit: ${{ needs.prepare.outputs.source_commit }}
 
   publish:
     needs: prepare
@@ -262,7 +308,7 @@ jobs:
           node-version: '24'
       - uses: actions/download-artifact@v4
         with:
-          name: CELIKOM-Windows-P256-stable-${{ inputs.version }}-${{ github.sha }}
+          name: CELIKOM-Windows-P256-stable-${{ inputs.version }}-${{ needs.prepare.outputs.source_commit }}
           path: ${{ runner.temp }}/celikom-stable-ready
       - name: Publish exact P-256 signed immutable release then latest on approved HTTPS
         shell: bash
@@ -296,7 +342,7 @@ jobs:
           node-version: '24'
       - uses: actions/download-artifact@v4
         with:
-          name: CELIKOM-Windows-P256-transfer-${{ inputs.version }}-${{ github.sha }}
+          name: CELIKOM-Windows-P256-transfer-${{ inputs.version }}-${{ needs.prepare.outputs.source_commit }}
           path: ${{ runner.temp }}/exact-windows-transfer
       - name: Extract exact signed expectations and verify package digest
         shell: bash

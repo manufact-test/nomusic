@@ -1,4 +1,5 @@
 import test from "node:test";
+import "./windows-stable-owner-artifact-source.test.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -55,4 +56,11 @@ test("W189 Floki spool is a production publisher and every route is approval-gat
   assert.doesNotMatch(releaseWorkflow, /FLOKI_PRODUCTION_PUBLISH_NOT_YET_APPROVED/);
   assert.match(rootConsumer, /await promoteLocalFeed\(arg\)/);
   assert.match(rootConsumer, /publish_signed_root\(version,sequence\)/);
+});
+
+test("W223 owner artifact promotion reuses original verified bytes and keeps the production gate", () => {
+  assert.match(releaseWorkflow, /reuse_owner_run_id:/);
+  assert.match(releaseWorkflow, /windows-stable-owner-artifact-source\.mjs/);
+  assert.match(releaseWorkflow, /windows-stable-owner-artifact-reuse\.py/);
+  assert.match(releaseWorkflow, /source_commit: \$\{\{ needs\.prepare\.outputs\.source_commit \}\}/);
 });

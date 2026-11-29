@@ -131,7 +131,7 @@ jobs:
           NODE
 
           python3 - "$RELEASE_VERSION" "$RELEASE_SEQUENCE" "$tmp/latest.json" <<'PY'
-          import base64,json,os,re,sys,urllib.error,urllib.request
+          import base64,json,os,re,sys,time,urllib.error,urllib.request
           version,sequence,manifest_path=sys.argv[1:]
           sequence=int(sequence)
           repository=os.environ["GITHUB_REPOSITORY"]
@@ -147,13 +147,23 @@ jobs:
                   "X-GitHub-Api-Version":"2022-11-28",
                   "Content-Type":"application/json"
               })
-              try:
-                  with urllib.request.urlopen(request,timeout=30) as response:
-                      raw=response.read(2*1024*1024+1)
-                      assert len(raw)<=2*1024*1024
-                      return json.loads(raw)
-              except urllib.error.HTTPError as error:
-                  raise RuntimeError("GITHUB_API_"+str(error.code)+"_"+path) from error
+              # Reads may safely retry transient DNS/API failures. Never
+              # blindly repeat a mutation whose response might have been lost.
+              attempts=4 if method=="GET" else 1
+              for attempt in range(attempts):
+                  try:
+                      with urllib.request.urlopen(request,timeout=30) as response:
+                          raw=response.read(2*1024*1024+1)
+                          assert len(raw)<=2*1024*1024
+                          return json.loads(raw)
+                  except urllib.error.HTTPError as error:
+                      if attempt+1==attempts or error.code not in (429,500,502,503,504):
+                          raise RuntimeError("GITHUB_API_"+str(error.code)+"_"+path) from error
+                  except (urllib.error.URLError,TimeoutError) as error:
+                      if attempt+1==attempts:
+                          raise RuntimeError("GITHUB_API_TRANSPORT_"+method+"_"+path) from error
+                  print("GITHUB_API_READ_RETRY",attempt+1)
+                  time.sleep(2**attempt)
           approvals=api("/actions/runs/"+run_id+"/approvals")
           assert any(item.get("state")=="approved" and
                      any(env.get("name")=="windows-stable-production"
