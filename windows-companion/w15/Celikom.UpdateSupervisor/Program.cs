@@ -39,8 +39,7 @@ internal static class Program
             return await ConfirmTargetAsync(journal);
 
         var engine = new UpdateSupervisorEngine(transaction, journal,
-            new WindowsSupervisorHealthProbe(),
-            new WindowsVerifiedRollbackLauncher());
+            new WindowsSupervisorHealthProbe());
 
         // Validate that the engine can read and classify the durable ticket
         // before acknowledging readiness to the GUI launcher.
