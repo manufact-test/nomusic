@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V46_SELECTED_ITEM_BLANK_REASON_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V47_CURRENT_MEDIAITEM_WITHOUT_FLOW_READONLY";
     // BETA25 added first-open rejection evidence; all gates remain fail-closed.
     // BETA31 preserves a committed alternate cursor across source supersession.
     // BETA34 binds an early nested-factory DataSource after the exact outer factory returns.
@@ -88,7 +88,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA46_NAV66_SELECTED_ITEM_BLANK_REASON_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA47_NAV67_READONLY_SOURCE_NO_FLOW_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
