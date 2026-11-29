@@ -2565,6 +2565,18 @@ try
           NetworkRouteBurstPolicy.RouteBurstWindow == TimeSpan.FromSeconds(8) &&
           NetworkRouteBurstPolicy.RecheckQuietPeriod == TimeSpan.FromSeconds(3),
           "W164 delayed VPN adapter notifications share one native hold marker and settle before the final entitlement check");
+    Test(NetworkRouteBurstPolicy.RemainingQuietPeriod(now, now) ==
+             NetworkRouteBurstPolicy.RecheckQuietPeriod &&
+         NetworkRouteBurstPolicy.RemainingQuietPeriod(now.AddSeconds(2), now) ==
+             TimeSpan.FromSeconds(1) &&
+         NetworkRouteBurstPolicy.RemainingQuietPeriod(now.AddSeconds(3), now) ==
+             TimeSpan.Zero &&
+         NetworkRouteBurstPolicy.RemainingQuietPeriod(now.AddSeconds(3),
+             now.AddSeconds(2)) == TimeSpan.FromSeconds(2),
+         "W223 VPN check waits for the last adapter change, not the first");
+    Test(CompactContributionMemory.BlockTitle("requested") == "Версия предложена" &&
+         CompactContributionMemory.BlockNote("requested") == "Повторная отправка не требуется.",
+         "W223 first proposer and subsequent users see neutral proposal wording");
     Test(NetworkRouteBurstPolicy.LogDue(now, DateTimeOffset.MinValue) &&
          !NetworkRouteBurstPolicy.LogDue(now.AddMilliseconds(100),
              now) &&
