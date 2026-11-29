@@ -2,9 +2,9 @@
   "schema": 1,
   "channel": "customer-stable",
   "approved": {
-    "version": "0.24.64",
-    "sequence": 11,
-    "sha256": "5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff",
+    "version": "0.24.65",
+    "sequence": 12,
+    "sha256": "25b06489537bfc501598324b7645319608e3f88b180938233b8ae2781eee9321",
     "owner_accepted": true
   }
 }
