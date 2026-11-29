@@ -16,13 +16,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * BETA49, private owner-only: decode the authenticated signed ALTERNATE MP3
+ * BETA50, private owner-only: decode the authenticated signed ALTERNATE MP3
  * into a bounded PCM clip OFF the AudioTrack thread. Then the existing
  * publisher AudioTrack.write remains the sole output clock. No second player,
  * audio session, network request or decoder work on the output callback.
  *
- * Not a full-track swap. Only a three-second bounded acoustic proof, with
- * source-setter generation checks and original-audio fail-open.
+ * Bounded PCM proof; crossfades are driven by ACTUALLY accepted AudioTrack bytes.
+ * If PCM is late at the first eligible output write, never inject mid-song.
  */
 final class NativePcmAlternateDecoder {
     static final int MAX_ENCODED_BYTES=14_000_000;
@@ -41,16 +41,20 @@ final class NativePcmAlternateDecoder {
     private volatile String stage="IDLE";
     private volatile int pcmWrites;
     private volatile long decoderGeneration=-1;
-    private volatile long admittedAtMs;
+    private boolean missedOpening, started;
+    private Object selectedSink;
 
     void approved(NativeGrantContract.Grant grant,long generation) {
-        if(grant==null || !"audio/mpeg".equals(grant.mimeType)
+        if(grant==null || !NativeTrackIdBetaPolicy.RAMIL_AU.equals(grant.trackId)
+                || !"audio/mpeg".equals(grant.mimeType)
                 || grant.audioUrl==null || grant.audioUrl.isEmpty()
                 || generation<0)return;
         long token=epoch.incrementAndGet();
         decoderGeneration=generation;
-        admittedAtMs=android.os.SystemClock.elapsedRealtime();
-        mixer.reset(generation);
+        synchronized(this) {
+            mixer.reset(generation);
+            missedOpening=false; started=false; selectedSink=null; pcmWrites=0;
+        }
         stage="DOWNLOAD_STARTED";
         worker.execute(()->{
             byte[] encoded=null;
@@ -70,23 +74,48 @@ final class NativePcmAlternateDecoder {
         });
     }
 
-    void revoke() {
+    synchronized void revoke() {
         epoch.incrementAndGet();
         decoderGeneration=-1;
         mixer.revoke();
+        selectedSink=null;
         stage="REVOKED";
     }
     long expectedGeneration(){return decoderGeneration;}
-    int write(ByteBuffer audio,int size,int rate,int channels,long currentGeneration) {
-        if(currentGeneration!=decoderGeneration || decoderGeneration<0
-                || android.os.SystemClock.elapsedRealtime()-admittedAtMs>18000)
-            return 0;
-        int n=mixer.replace(audio,size,rate,channels,currentGeneration);
-        if(n>0) {
-            pcmWrites++;
-            stage=mixer.completed()?"PCM_DONE":"PCM_USED";
+    /**
+     * Only the first eligible, ready write may begin a clip. No retroactive
+     * beginning after a late download. One exact AudioTrack object per grant.
+     */
+    synchronized boolean prepare(ByteBuffer audio,int size,int rate,int channels,
+            long currentGeneration,Object sink) {
+        if(currentGeneration!=decoderGeneration || decoderGeneration<0 || sink==null)
+            return false;
+        if(!started) {
+            if(missedOpening)return false;
+            if(!mixer.isReady(currentGeneration)) {
+                missedOpening=true; stage="NOT_READY_AT_FIRST_WRITE";
+                return false;
+            }
+            selectedSink=sink;
         }
-        return n;
+        if(sink!=selectedSink) {
+            stage="OTHER_SINK_BLOCKED"; return false;
+        }
+        boolean prepared=mixer.prepare(audio,size,rate,channels,currentGeneration);
+        if(prepared) {
+            started=true;
+            stage="PCM_PREPARED";
+        }
+        return prepared;
+    }
+    synchronized void finish(int nativeResult) {
+        mixer.finish(nativeResult);
+        pcmWrites=mixer.writes();
+        if(nativeResult<0 || mixer.failedWrites()>0)stage="WRITE_FAILED";
+        else if(mixer.completed())stage="PCM_DONE";
+        else if(nativeResult==0)stage="WRITE_ZERO_RETRY";
+        else if(mixer.partialWrites()>0)stage="WRITE_PARTIAL";
+        else stage="PCM_USED";
     }
     String[] diagnosticLines(){
         long f=mixer.frames();
@@ -96,6 +125,14 @@ final class NativePcmAlternateDecoder {
             "event=AUDIO_OWNER_PCM_TRIAL;origin=OUTPUT_WRITES;error="+
                 (pcmWrites==0?"NONE":pcmWrites<5?"FEW":"MANY")+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=OUTPUT_FRAMES;error="+count+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=ACCEPTED_BYTES;error="+mixer.acceptedBytes()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=WRITE_ATTEMPTS;error="+mixer.attempts()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=PARTIAL_WRITES;error="+mixer.partialWrites()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=ZERO_WRITES;error="+mixer.zeroWrites()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=FAILED_WRITES;error="+mixer.failedWrites()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=TRANSITION;error="+mixer.transition()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=FORMAT;error="+mixer.format()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=START_POSITION;error=UNKNOWN;thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=COMPLETED;error="+
                 (mixer.completed()?"TRUE":"FALSE")+";thread=OTHER"
         };
