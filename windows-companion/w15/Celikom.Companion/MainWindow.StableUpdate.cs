@@ -25,6 +25,7 @@ public partial class MainWindow
             return;
 
         _stableUpdateCheckBusy = true;
+        DiagnosticLog.Record("STABLE_UPDATE_BACKGROUND_CHECK_STARTED");
         try
         {
             // Periodic work only stages verified bytes; never restarts a live UI.
