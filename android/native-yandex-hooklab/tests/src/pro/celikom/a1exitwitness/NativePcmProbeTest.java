@@ -19,7 +19,7 @@ public final class NativePcmProbeTest {
         ok(n==4000,"STEREO_OR_MONO_WRITES_ALL_FRAMES");
         ok(data.position()==16 && data.limit()==4016
                 && data.order()==ByteOrder.LITTLE_ENDIAN,"CALLER_BUFFER_UNCHANGED");
-        ok(data.get(0)==0x55 && data.get(4016)==0x55,"NEVER_TOUCH_OUTSIDE_RANGE");
+        ok(data.get(0)==0x55 && data.duplicate().clear().get(4016)==0x55,"NEVER_TOUCH_OUTSIDE_RANGE");
         ok(data.getShort(16)==0,"STARTS_SINE_AT_ZERO");
         ok(data.getShort(16+channels*2*12)!=0,"SIGNAL_PRESENT");
         if(channels==2)ok(data.getShort(16)==data.getShort(18),"STEREO_CHANNELS_EQUAL");
