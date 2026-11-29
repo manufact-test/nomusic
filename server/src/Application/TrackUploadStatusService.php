@@ -40,6 +40,15 @@ final class TrackUploadStatusService
             AND (r.status='pending' OR (r.status='approved' AND r.is_active=1))
             ORDER BY CASE WHEN r.status='approved' THEN 0 ELSE 1 END,r.id DESC LIMIT 1");
         $stmt->execute([$service, $trackId]);
-        return ['status' => $stmt->fetchColumn() ?: 'none'];
+        $audio = $stmt->fetchColumn() ?: 'none';
+        $requests = $this->pdo->prepare("SELECT status FROM track_requests
+            WHERE service=? AND service_track_id=?
+            ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,id DESC LIMIT 1");
+        $requests->execute([$service, $trackId]);
+        $request = $requests->fetchColumn() ?: 'none';
+        return ['status' => $audio, 'request_status' => $request,
+            'state' => $audio !== 'none' ? $audio : ($request === 'pending' ? 'requested' : $request),
+            'can_suggest' => $audio === 'none' && $request === 'none',
+            'can_upload' => $audio === 'none'];
     }
 }

@@ -25,21 +25,27 @@ final class TrackRequestService
                 || preg_match('/[\x00-\x1F]/', $value)) throw new \InvalidArgumentException('invalid_track_request');
             $metadata[] = trim($value);
         }
-        $presence=(new TrackUploadStatusService($this->pdo))->state($service,$trackId)['status'];
-        if($presence==='approved')throw new \DomainException('track_already_approved');
-        if($presence==='pending')throw new \DomainException('track_pending');
-        $stmt = $this->pdo->prepare("INSERT INTO track_requests
-            (service, service_track_id, uploader_hash, artist, title, status)
-            VALUES (?, ?, ?, ?, ?, 'pending') ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)");
-        $stmt->execute([$service, $trackId, $uploaderHash, ...$metadata]);
-        $id = (int) $this->pdo->lastInsertId();
-        // A repeat request must not falsely report pending after an admin decision.
-        $read = $this->pdo->prepare('SELECT status FROM track_requests WHERE id = ?');
-        $read->execute([$id]);
-        $status = $read->fetchColumn();
-        if (!in_array($status, ['pending', 'reviewed', 'rejected'], true)) {
-            throw new \RuntimeException('track_request_state_unavailable');
+        // Serialize proposals for the same song across users without changing history/schema.
+        $name = 'celikom.proposal.' . substr(hash('sha256', $service . ':' . $trackId), 0, 40);
+        $lock = $this->pdo->prepare('SELECT GET_LOCK(?, 2)'); $lock->execute([$name]);
+        if ((int) $lock->fetchColumn() !== 1) throw new \RuntimeException('track_request_state_unavailable');
+        try {
+            $presence = (new TrackUploadStatusService($this->pdo))->state($service, $trackId);
+            if ($presence['status'] === 'approved') throw new \DomainException('track_already_approved');
+            if ($presence['status'] === 'pending') throw new \DomainException('track_pending');
+            $read = $this->pdo->prepare("SELECT id,status FROM track_requests WHERE service=? AND service_track_id=?
+                ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,id DESC LIMIT 1");
+            $read->execute([$service,$trackId]); $existing = $read->fetch(\PDO::FETCH_ASSOC);
+            if ($existing) return ['status' => $existing['status'], 'request_id' => (int) $existing['id'],
+                'duplicate' => true, 'track_state' => (new TrackUploadStatusService($this->pdo))->state($service,$trackId)];
+            $stmt = $this->pdo->prepare("INSERT INTO track_requests
+                (service, service_track_id, uploader_hash, artist, title, status)
+                VALUES (?, ?, ?, ?, ?, 'pending')");
+            $stmt->execute([$service, $trackId, $uploaderHash, ...$metadata]);
+            return ['status' => 'pending', 'request_id' => (int) $this->pdo->lastInsertId(), 'duplicate' => false,
+                'track_state' => (new TrackUploadStatusService($this->pdo))->state($service,$trackId)];
+        } finally {
+            $release = $this->pdo->prepare('SELECT RELEASE_LOCK(?)'); $release->execute([$name]);
         }
-        return ['status' => $status, 'request_id' => $id];
     }
 }

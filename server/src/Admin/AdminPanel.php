@@ -566,7 +566,7 @@ final class AdminPanel
         }
         $countQuery=$this->pdo->prepare("SELECT
             (SELECT COUNT(*) FROM track_replacements WHERE status='pending') AS pending_uploads,
-            (SELECT COUNT(*) FROM track_requests r WHERE " . \Celikom\Application\TrackRequestProgress::sql() . " = 'pending') AS pending_requests,
+            (SELECT COUNT(DISTINCT r.service,r.service_track_id) FROM track_requests r WHERE " . \Celikom\Application\TrackRequestProgress::sql() . " = 'pending') AS pending_requests,
             (SELECT COUNT(*) FROM reports WHERE status='pending') AS pending_reports,
             (SELECT COUNT(*) FROM support_tickets WHERE status='open') AS pending_support,
             (SELECT COUNT(*) FROM service_incidents WHERE service='yandex' AND ended_at IS NULL) AS active_incidents,
@@ -957,7 +957,7 @@ final class AdminPanel
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         $html = '<div class="page-head"><div><div class="eyebrow">Обратная связь</div>'
             . '<h1>Предложения песен</h1><p class="muted">'
-            . 'Одна карточка на песню. Чем больше уникальных пользователей её запросили, тем выше она в списке. История сохраняется.'
+            . 'Одна карточка на песню. Повторные предложения не создают новых заявок. После загрузки статус меняется на «Версия на проверке», после одобрения — «Версия доступна». История сохраняется.'
             . '</p></div></div>' . $filter . '<div class="cards">';
         foreach ($rows as $r) {
             $r['status'] = $r['progress'];
@@ -969,7 +969,7 @@ final class AdminPanel
                 . self::e(self::displayTitle($r['artist'], $r['title'])) . '</h2>'
                 . '<div class="track-subtitle">Яндекс Музыка · Track ID '
                 . self::e($trackId) . '</div>' . self::yandexLink($trackId)
-                . '</div></div>' . self::statusPill((string) $r['status'])
+                . '</div></div>' . ($r['status']==='pending' ? '<span class="pill pill-pending">Песня предложена · ожидает версии</span>' : self::statusPill((string) $r['status']))
                 . '</div><div class="track-meta"><span>Уникальных предложений: '
                 . (int) $r['proposal_count'] . '</span><span>Получено: '
                 . self::e(\Celikom\Support\MoscowTime::display($r['created_at'])) . ' (Москва)</span></div>';

@@ -1,3 +1,4 @@
+import { trackState, trackStateLabel } from "../upload/track-state.js";
 import { withDeadline } from "../shared/request-deadline.js";
 import { readDisplay, writeDisplay, clearDisplay, stableText } from "./display-cache.js";
 const labels = {
@@ -17,12 +18,12 @@ export function initVersionStatus(transport) {
   let verifiedAt=0,pendingRead=null;
   const FRESH_FOR_MS=15000;
   if(node)node.hidden=noTrack;
-  stableText(node,noTrack?"":cached?labels[cached.status]:"Версия песни CELIKOM",false);
-  const remember = (id, status) => {
-    cached = { trackId: id, status, displayCheckedAt: Date.now() };
+  stableText(node,noTrack?"":cached?trackStateLabel(cached):"Версия песни CELIKOM",false);
+  const remember = (id, value) => {
+    cached = { trackId: id, ...trackState(value), displayCheckedAt: Date.now() };
     verifiedAt = Date.now();
     writeDisplay("version", cached);
-    stableText(node, labels[status]);
+    stableText(node, trackStateLabel(cached));
   };
   // Share the already running presence check with the upload button. The
   // cache is for display only; submitting an audio file still performs a
@@ -31,7 +32,7 @@ export function initVersionStatus(transport) {
     if (pendingRead?.id === id) return pendingRead.promise;
     const promise = send({ type: "CELIKOM_AUTH", action: "track-status", track_id: id })
       .then(result => {
-        if (result?.ok && Object.hasOwn(labels, result.status)) return result.status;
+        if (result?.ok && Object.hasOwn(labels, result.status)) return trackState(result);
         throw new Error(result?.error || "upload_status_unavailable");
       });
     const entry = { id, promise };
@@ -64,7 +65,7 @@ export function initVersionStatus(transport) {
       cached = { trackId: id, status: "approved", displayCheckedAt: Date.now() }; verifiedAt = 0; writeDisplay("version", cached);
       stableText(node, "Подмена активна · версия CELIKOM"); return;
     }
-    if (cached?.trackId === id) stableText(node, labels[cached.status]);
+    if (cached?.trackId === id) stableText(node, trackStateLabel(cached));
     if (loading || (checkedAt && Date.now() - checkedAt < 15000)) return;
     const current = ++request; loading = true;
     try {
@@ -84,18 +85,22 @@ export function initVersionStatus(transport) {
   }
   // Callers may await an existing in-flight check. An already verified status
   // is returned immediately without a second request or any transient UI.
-  refreshVersion.lookup = async id => {
+  refreshVersion.details = async (id, fresh=false) => {
+    if(fresh)refreshVersion.invalidate(id);
     if (!/^[1-9]\d{0,23}$/.test(id)) throw new Error("invalid_track");
-    if (latestState?.phase === "REPLACEMENT_ACTIVE" && latestState.track?.id === id) return "approved";
+    if (latestState?.phase === "REPLACEMENT_ACTIVE" && latestState.track?.id === id) return trackState({status:"approved"});
     if (cached?.trackId === id && verifiedAt > 0 && Date.now() - verifiedAt < FRESH_FOR_MS)
-      return cached.status;
+      return trackState(cached);
     const generation = request;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const status = await presenceRead(id);
         // A logout, song switch or explicit invalidation may occur while
         // awaiting the server; never publish that older response afterward.
-        if (generation !== request || latestState?.track?.id !== id) throw new Error("track_changed");
+        if (generation !== request || latestState?.track?.id !== id) {
+          if(latestState?.track?.id===id&&cached?.trackId===id&&verifiedAt>0)return trackState(cached);
+          throw new Error("track_changed");
+        }
         remember(id, status);
         checkedAt = Date.now();
         return status;
@@ -112,6 +117,13 @@ export function initVersionStatus(transport) {
       }
     }
     throw new Error("upload_status_unavailable");
+  };
+  refreshVersion.lookup = async id => (await refreshVersion.details(id)).status;
+  refreshVersion.accept = (id,value) => {
+    if(latestState?.track?.id!==id||trackId!==id)return;
+    const normalized=trackState(value);
+    request++;loading=false;pendingRead=null;
+    remember(id,normalized);checkedAt=Date.now();
   };
   refreshVersion.invalidate = id => {
     if (id && id !== trackId) return;

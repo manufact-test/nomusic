@@ -86,7 +86,7 @@ test('contribution preflight checks current session once and refuses revoked acc
 test('track presence is read-only, does not require trial and never returns credentials',async()=>{
  const f=fixture();await f.auth.perform('login',{email:'qa@example.org',password:'correct horse battery staple'});
  f.setAllowed(false);f.calls.length=0;
- assert.deepEqual(await f.auth.perform('track-status',{track_id:'144530503'}),{ok:true,status:'pending'});
+ assert.deepEqual(await f.auth.perform('track-status',{track_id:'144530503'}),{ok:true,status:'pending',request_status:'none',state:'pending',can_suggest:false,can_upload:false});
  assert.equal(f.calls.some(c=>c.path.endsWith('/activate')||c.path.endsWith('/entitlement')),false);
  assert.equal((await f.auth.perform('track-status',{track_id:'1&x=y'})).error,'invalid_request');
  await f.auth.perform('logout');assert.equal((await f.auth.perform('track-status',{track_id:'144530503'})).ok,false);

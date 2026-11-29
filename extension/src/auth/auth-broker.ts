@@ -1,3 +1,4 @@
+import { trackState } from "../upload/track-state.js";
 import { diagnosticsIdentity } from "./diagnostic-access.js";
 import { createReadRecovery } from "../shared/read-recovery.js";
 // Customer tokens are kept in extension-origin IndexedDB, not shared chrome.storage.local.
@@ -349,7 +350,7 @@ export function createAuthBroker(api, options = {}) {
         return await withAccess(async (saved) => {
           const result = await apiRequest("tracks/version-status?service=yandex&track_id=" + encodeURIComponent(message.track_id), "GET", null, saved.access_token);
           if (!["none", "pending", "approved"].includes(result?.status)) throw new Error("auth_unavailable");
-          return { ok: true, status: result.status };
+          return { ok: true, ...trackState(result) };
         });
       }
       if (action === "login" || action === "register") {

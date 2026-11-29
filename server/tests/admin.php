@@ -545,7 +545,16 @@ try{
     run('Grouped proposals use unique accounts, popularity order and one atomic group decision',function()use($app,$sessionHeaders,$pdo,$mod,$adminId):void{
         $requests=new TrackRequestService($pdo);$popular='897'.random_int(100000,999999);$other='898'.random_int(100000,999999);
         $fields=['service'=>'yandex','track_id'=>$popular,'artist'=>'Priority','title'=>'Popular'];$last=0;
-        for($i=0;$i<3;$i++){$who=hash('sha256','priority-'.$popular.'-'.$i);$r=$requests->submit($fields,$who);$last=$r['request_id'];expect($requests->submit($fields,$who)===$r,'Repeat does not add account');}
+        for($i=0;$i<3;$i++){
+            $who=hash('sha256','priority-'.$popular.'-'.$i);$r=$requests->submit($fields,$who);
+            if($last)expect($r['request_id']===$last && $r['duplicate']===true,'New users cannot duplicate a proposal');
+            $last=$r['request_id'];expect($requests->submit($fields,$who)['request_id']===$last,'Repeat does not add account');
+        }
+        // Preserve coverage of pre-existing multi-user history without creating new duplicates through the API.
+        for($i=1;$i<3;$i++){
+            $pdo->prepare("INSERT INTO track_requests(service,service_track_id,uploader_hash,artist,title) VALUES('yandex',?,?,?,?)")
+                ->execute([$popular,hash('sha256','legacy-'.$popular.'-'.$i),'Priority','Popular']);$last=(int)$pdo->lastInsertId();
+        }
         $newer=$requests->submit(['service'=>'yandex','track_id'=>$other,'artist'=>'Priority','title'=>'Newer'],hash('sha256','priority-'.$other))['request_id'];
         $page=$app->handle('GET','/admin',['tab'=>'requests','per_page'=>'50'],$sessionHeaders)->body;
         expect(substr_count($page,'<h2 class="track-title">#'.$last.' ·')===1,'One card per requested track');

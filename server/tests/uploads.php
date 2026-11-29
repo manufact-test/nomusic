@@ -8,6 +8,7 @@ use Celikom\Application;
 use Celikom\Application\UploadService;
 use Celikom\Application\DeferredFingerprintService;
 use Celikom\Application\TrackRequestService;
+use Celikom\Application\TrackUploadStatusService;
 use Celikom\Application\UploadRateLimiter;
 use Celikom\Application\Mp3Inspector;
 use Celikom\Application\Mp3Normalizer;
@@ -340,7 +341,15 @@ try {
         $params = ['service' => 'yandex', 'track_id' => '799009', 'artist' => 'CI', 'title' => 'fixture'];
         $first = $requests->submit($params, $ownerHash);
         $next = $requests->submit($params, $ownerHash);
-        expect($first === $next && $first['status'] === 'pending', 'Same owner+Track returns existing');
+        expect($first['request_id'] === $next['request_id'] && $next['duplicate'] === true && $first['status'] === 'pending', 'Same owner+Track returns existing');
+        $other=$requests->submit($params,hash('sha256','another-contributor'));
+        expect($other['request_id']===$first['request_id'] && $other['duplicate']===true,'Other user cannot duplicate pending proposal');
+        $state=(new TrackUploadStatusService($pdo))->state('yandex','799009');
+        expect($state['status']==='none' && $state['request_status']==='pending' && $state['state']==='requested','Proposals are distinct from audio');
+        expect($state['can_suggest']===false && $state['can_upload']===true,'Own audio stays allowed');
+        $pdo->prepare("UPDATE track_requests SET status='rejected' WHERE id=?")->execute([$first['request_id']]);
+        $closed=$requests->submit($params,hash('sha256','third-contributor'));
+        expect($closed['status']==='rejected' && $closed['duplicate']===true,'Decision cannot be bypassed by another user');
     });
     run('Stage 7 retry never misreports a moderated record as still pending', function () use ($pdo, $created, $service, $fields, $file, $ownerHash): void {
         $pdo->prepare("UPDATE track_replacements SET status = 'rejected', is_active = 0 WHERE id = ?")

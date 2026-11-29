@@ -1,3 +1,4 @@
+import { trackState } from "../upload/track-state.js";
 import { startAccessMessage } from "../auth/start-access.js";
 import { initDiagnosticsButton } from "./diagnostics-button.js";
 import { playbackPresentation } from "./playback-presentation.js";
@@ -39,6 +40,11 @@ function render(state: ExtensionState): void {
     resetUploadPanel();
     if (uploadPanel) uploadPanel.hidden = true;
     addTrackButton?.setAttribute("aria-expanded", "false");
+  }
+  if(suggestTrack&&suggestTrack.id!==state.track?.id&&!suggesting&&!suggestOpening){
+    suggestGeneration++;suggestTrack=null;
+    if(suggestPanel)suggestPanel.hidden=true;
+    suggestButton?.setAttribute("aria-expanded","false");
   }
   const presentation=playbackPresentation(state);
   const labels: Record<ExtensionState["phase"], string> = {
@@ -237,6 +243,7 @@ function setSubmittedView(title: string, note: string): void {
 
 function showSubmitted(title: string, note: string): void {
   refreshVersion.invalidate(pinnedTrack?.id);
+  if(lastState)void refreshVersion(lastState);
   transitionUploadPanel(() => setSubmittedView(title, note));
 }
 
@@ -748,20 +755,24 @@ const suggestNote = document.querySelector<HTMLElement>("[data-suggest-note]");
 let suggestTrack: ReturnType<typeof uploadTargetFromStatus> = null;
 let suggesting = false, suggestOpening=false, suggestGeneration=0;
 const suggestResult=document.querySelector<HTMLElement>("[data-suggest-result]");
-function suggestPresence(status){
-  if(!["approved","pending"].includes(status))return false;
+function suggestPresence(value){
+  const presence=trackState(typeof value==='string'?{status:value}:value);
+  if(presence.can_suggest)return false;
+  const status=presence.status;
   if(suggestResult)suggestResult.hidden=false;
   const title=document.querySelector<HTMLElement>("[data-suggest-result-title]"),note=document.querySelector<HTMLElement>("[data-suggest-result-note]");
-  if(title)title.textContent=status==="approved"?"Версия уже доступна":"Версия уже на проверке";
-  if(note)note.textContent=status==="approved"?"Версия песни CELIKOM уже загружена и доступна. Предлагать её повторно не нужно.":"Версия песни уже отправлена на модерацию. Предлагать её повторно не нужно.";
+  if(title)title.textContent=status==="approved"?"Версия уже доступна":status==="pending"?"Версия уже на проверке":presence.request_status==="pending"?"Песня уже предложена":presence.request_status==="reviewed"?"Предложение уже рассмотрено":"Предложение отклонено";
+  if(note)note.textContent=status==="approved"?"Версия песни CELIKOM уже загружена и доступна. Предлагать её повторно не нужно.":status==="pending"?"Версия песни уже отправлена на модерацию. Предлагать её повторно не нужно.":"Повторно предлагать песню не нужно. Вы можете отправить свой аудиофайл через «Загрузить версию».";
   if(suggestSubmit)suggestSubmit.hidden=true;
   if(suggestNote)suggestNote.hidden=true;
   return true;
 }
 async function suggestionStatus(id){
   const result=await send<any>({type:"CELIKOM_AUTH",action:"track-status",track_id:id});
-  if(!result?.ok||!["none","pending","approved"].includes(result.status))throw new Error(result?.error||"auth_unavailable");
-  return result.status;
+  if(!result?.ok)throw new Error(result?.error||"auth_unavailable");
+  const presence=trackState(result);
+  refreshVersion.accept(id,presence);
+  return presence;
 }
 suggestButton?.addEventListener("click",async()=>{
   if(incidentStatus.active()||!suggestPanel||suggesting||suggestOpening)return;
@@ -770,7 +781,8 @@ suggestButton?.addEventListener("click",async()=>{
   suggestSubmit&&(suggestSubmit.disabled=true);if(suggestSubmit)suggestSubmit.hidden=false;
   if(suggestResult)suggestResult.hidden=true;if(suggestNote)suggestNote.hidden=true;
   try {
-    suggestTrack=uploadTargetFromStatus(await send<ExtensionState>({type:COMMANDS.getStatus}));
+    const detected=await send<ExtensionState>({type:COMMANDS.getStatus});
+    render(detected);suggestTrack=uploadTargetFromStatus(detected);
     const label=document.querySelector<HTMLElement>("[data-suggest-track]");
     if(label)label.textContent=suggestTrack?[suggestTrack.title||"Track ID "+suggestTrack.id,suggestTrack.artist].filter(Boolean).join(" — "):"Сначала запустите песню в Яндекс Музыке.";
     if(suggestTrack){
@@ -797,9 +809,14 @@ suggestSubmit?.addEventListener("click",async()=>{
     if(final?.id!==suggestTrack.id)throw new Error("track_changed");
     const response=await fetch(origin+"/api/v1/track-requests",{method:"POST",body,credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+access}});
     const result=await response.json();
-    if(response.status===409&&["track_pending","track_already_approved"].includes(result.error)){suggestPresence(result.error==="track_pending"?"pending":"approved");return;}
+    if(response.status===409&&["track_pending","track_already_approved"].includes(result.error)){
+      const presence=trackState({status:result.error==="track_pending"?"pending":"approved"});
+      refreshVersion.accept(suggestTrack.id,presence);suggestPresence(presence);return;
+    }
     if(response.status!==202||!["pending","reviewed","rejected"].includes(result.status))throw new Error(result.error||"request_failed");
-    suggestNote.textContent=result.status==="pending"?"Предложение отправлено на рассмотрение.":"Это предложение уже рассмотрено.";suggestTrack=null;
+    const presence=trackState(result.track_state??{status:"none",request_status:result.status});
+    refreshVersion.accept(suggestTrack.id,presence);
+    suggestPresence(presence);
   }catch(error){const code=(error as Error)?.message;suggestNote.textContent=code==="track_changed"?"Трек изменился. Закройте и откройте предложение заново.":code==="rate_limited"?"Слишком много попыток. Попробуйте позже.":contributionError(error);suggestSubmit.disabled=false;}
   finally{suggesting=false;}
 });
@@ -868,6 +885,7 @@ async function syncBackgroundUpload(restoreFailure = false): Promise<void> {
     if (lastTerminalUploadId !== saved.id) {
       lastTerminalUploadId = saved.id;
       refreshVersion.invalidate(saved.trackId);
+      if(lastState)void refreshVersion(lastState);
     }
     uploadMessage(saved.phase==="completed"?"Аудиофайл получен CELIKOM. Версия отправлена на модерацию."
       :"Версия уже есть на сервере. Повторная отправка не нужна.","success");

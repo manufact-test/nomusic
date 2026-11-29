@@ -37,6 +37,7 @@ let current = selected, offline = false;
 let version = "none";
 const intervals = [];
 const pendingTracks = new Set();
+const proposalStates = new Map();
 const requests = [];
 const statusCalls = [];
 let trackStatusResponder = null;
@@ -56,7 +57,7 @@ globalThis.chrome = {
       if (message.type === "CELIKOM_AUTH" && message.action === "track-status") {
         statusCalls.push(message.track_id);
         if (trackStatusResponder) return trackStatusResponder(message.track_id);
-        return {ok:true,status:pendingTracks.has(message.track_id) ? "pending" : version};
+        return {ok:true,status:pendingTracks.has(message.track_id) ? "pending" : version,request_status:proposalStates.get(message.track_id)||"none"};
       }
       if (message.type === "CELIKOM_AUTH" && message.action === "contribution-access") return {ok:true,access_token:"c".repeat(64)};
       if (message.type === "CELIKOM_STATUS_GET") return { ...current, phase: "READY", enabled: true };
@@ -65,7 +66,7 @@ globalThis.chrome = {
   }
 };
 globalThis.fetch = async (url,options={}) => {
-  if(String(url).includes("/api/v1/track-requests")){suggestionPosts.push(options);return {status:suggestionRace?409:202,json:async()=>suggestionRace?{error:suggestionRace}:{status:"pending",request_id:123}};}
+  if(String(url).includes("/api/v1/track-requests")){suggestionPosts.push(options);if(!suggestionRace)proposalStates.set(String(options.body.get("track_id")),"pending");return {status:suggestionRace?409:202,json:async()=>suggestionRace?{error:suggestionRace}:{status:"pending",request_id:123}};}
   if (String(url).includes("/api/v1/tracks/upload-status")) {
     statusCalls.push(String(url));
     const currentTrackId = new URL(String(url)).searchParams.get("track_id");
@@ -754,4 +755,35 @@ test('readable fragmented M4A is delegated intact and server rejection is visibl
   assert.equal(pendingTracks.has(id),false);assert.equal(result().hidden,true);
   assert.equal(find('[data-upload-status]').dataset.kind,'error');
  }finally{FakeXHR.response=null;}
+});
+
+
+test('proposal survives closing and reopening, permits audio upload and then becomes moderation status',async()=>{
+ const id='944530640';current={track:{...selected.track,id}};version='none';pendingTracks.delete(id);proposalStates.delete(id);
+ find('[data-suggest-panel]').hidden=true;await find("[data-action='suggest']").fire('click');
+ const before=suggestionPosts.length;await find('[data-suggest-submit]').fire('click');
+ assert.equal(suggestionPosts.length,before+1);assert.equal(find('[data-suggest-submit]').hidden,true);
+ assert.match(find('[data-version-status]').textContent,/Песня предложена/);
+ await find("[data-action='suggest']").fire('click');await find("[data-action='suggest']").fire('click');
+ assert.equal(find('[data-suggest-submit]').hidden,true);assert.match(find('[data-suggest-result-title]').textContent,/уже предложена/);
+ await find('[data-suggest-submit]').fire('click');assert.equal(suggestionPosts.length,before+1,'hidden button cannot repeat POST');
+ find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');
+ assert.equal(form().hidden,false,'proposal is not an uploaded audio file');
+ selection();await form().fire('submit');await new Promise(r=>setImmediate(r));
+ assert.equal(pendingTracks.has(id),true);assert.match(find('[data-version-status]').textContent,/на проверке/);
+ find('[data-suggest-panel]').hidden=true;await find("[data-action='suggest']").fire('click');
+ assert.match(find('[data-suggest-result-title]').textContent,/на проверке/);
+ assert.equal(suggestionPosts.length,before+1);
+});
+
+test('reviewed and rejected proposals remain closed while own audio upload remains available',async()=>{
+ let index=0;
+ for(const request_status of ['reviewed','rejected']){
+  const id=String(944530641+index++);current={track:{...selected.track,id}};version='none';pendingTracks.delete(id);proposalStates.set(id,request_status);
+  find('[data-suggest-panel]').hidden=true;const before=suggestionPosts.length;
+  await find("[data-action='suggest']").fire('click');
+  assert.equal(find('[data-suggest-submit]').hidden,true);assert.equal(suggestionPosts.length,before);
+  assert.match(find('[data-version-status]').textContent,request_status==='reviewed'?/рассмотрено/:/отклонено/);
+  find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');assert.equal(form().hidden,false);
+ }
 });

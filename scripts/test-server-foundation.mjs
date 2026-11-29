@@ -103,6 +103,8 @@ if (process.env.DB_NAME) {
   if (promos.status !== 0) process.exit(promos.status || 1);
   const incidents = spawnSync("php", [path.join(serverRoot, "tests", "incidents.php")], { stdio: "inherit" });
   if (incidents.status !== 0) process.exit(incidents.status || 1);
+  const trackState = spawnSync("php", [path.join(serverRoot, "tests", "track-state.php")], { stdio: "inherit" });
+  if (trackState.status !== 0) process.exit(trackState.status || 1);
   const uploads = spawnSync("php", [path.join(serverRoot, "tests", "uploads.php")], { stdio: "inherit" });
   if (uploads.status !== 0) process.exit(uploads.status || 1);
   const admin = spawnSync("php", [path.join(serverRoot, "tests", "admin.php")], { stdio: "inherit" });
