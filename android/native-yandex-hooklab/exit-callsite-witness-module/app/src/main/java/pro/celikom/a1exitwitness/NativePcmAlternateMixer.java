@@ -6,6 +6,7 @@ import java.nio.ByteOrder;
 /** Owner-only PCM16 crossfade on the publisher's existing AudioTrack clock. */
 final class NativePcmAlternateMixer {
     static final int FADE_MS = 90;
+    private static final int MAX_WRITE_BYTES = 65536;
     private long generation = -1;
     private byte[] source;
     private int sourceRate, sourceChannels, sinkRate, sinkChannels;
@@ -17,7 +18,7 @@ final class NativePcmAlternateMixer {
     private byte[] original = new byte[0];
     private ByteBuffer pendingBuffer;
     private int pendingPosition, pendingSize, pendingFrameBytes;
-    private long pendingStart;
+    private long pendingStart, pendingGeneration;
     private final byte[] partialFrame = new byte[4];
     private boolean partialFrameValid;
 
@@ -81,7 +82,7 @@ final class NativePcmAlternateMixer {
         if(!isReady(expectedGeneration) || pendingBuffer!=null || output==null
                 || output.isReadOnly() || rate<8000 || rate>192000
                 || (channels!=1 && channels!=2) || byteCount<=0
-                || byteCount>output.remaining())return false;
+                || byteCount>output.remaining() || byteCount>MAX_WRITE_BYTES)return false;
         if(sinkRate!=0 && (sinkRate!=rate || sinkChannels!=channels)) {
             transition="FORMAT_CHANGED"; return false;
         }
@@ -97,6 +98,7 @@ final class NativePcmAlternateMixer {
         copy.get(original,0,byteCount);
         pendingBuffer=output; pendingPosition=start; pendingSize=byteCount;
         pendingStart=acceptedBytes; pendingFrameBytes=frameBytes;
+        pendingGeneration=generation;
         attempts++;
         ByteBuffer dst=output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
         int offset=0;
@@ -132,6 +134,10 @@ final class NativePcmAlternateMixer {
     synchronized void finish(int result) {
         if(pendingBuffer==null)return;
         try {
+            // A blocking native write can finish after Stop/Next/another grant.
+            // Always restore its caller buffer, never charge its bytes to a
+            // different source generation.
+            if(pendingGeneration!=generation)return;
             int accepted=result<0?0:Math.min(result,pendingSize);
             if(result<0 || result>pendingSize) {
                 failedWrites++; completed=true; source=null; transition="WRITE_FAILURE";
