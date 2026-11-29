@@ -6,7 +6,7 @@
 
 ## Состояние
 
-**BETA43 NAV63 — NO_GO**, владелец проверил на устройстве, слышимой подмены нет. BETA44 NAV64 собирается по запросу владельца; подмена не подтверждена.
+**BETA44 NAV64 — NO_GO** на Honor 50, владелец подтвердил отсутствие подмены. BETA45 не создана. BETA43 также NO_GO.
 Диагностика: `CELIKOM-A1-Diagnostics-1795954686117.txt`, маркер `A1_TRACKID_BETA43_NAV63_TRANSPORT_PERIOD_ORDERED_DIAGNOSTIC_20261129` (стр. 544 по нумерации строк TXT).
 
 Сборка: `d57bb34fa81c503bdf0ddfc5d8769f2561b512a0`.
@@ -37,10 +37,16 @@ CI: [owner export #46259525218](https://github.com/manufact-test/nomusic/actions
 - Host-only PCM контрпример: `python3 android/media3-signal-lab/host_trace_ambiguity.py` (Python 3 + ffmpeg). 4/4 PASS: 393 положительных чтения, 25 109 байт, одинаковая проекция trace read/close/setter/AAC, но фактический декодированный PCM 440 либо 1000 Гц; явный EOF также не виден в этой проекции. Синтетические собственные AAC, не Android playback. Commit `3621ff63d2851e8872e8dbf62adedcfc465fff4b`.
 - Найден конкретный дефект покрытия BETA43: `shouldSampleRead()` разрешает максимум 8 вызовов на attach и 256 за жизнь наблюдателя; счётчики не сбрасываются на arm, причины отказа не экспортируются. `ExitCallsiteWitness` вызывает renderer observer только при sampled=true. Поэтому поздние периоды могут остаться невидимыми даже при DROPPED_EVENTS=0. Исчерпание именно в BETA43 не доказано; исходный TXT повторно прочитан, 13 событий до arm подтверждены.
 - Собственный Android 13 тест `completedReadAheadThenPlayOrDiscard` — [CI #46263784489 SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/46263784489), commit `eb42a12dd748cf91dc76e333390a1cc70edb8307`. В обоих сценариях B: 294 219 байт, open=1, close=1, EOF=0, активный A=440 Гц. При выборе B получен PCM 1000 Гц без повторных open/read; при удалении B и выборе нового A — PCM 440 Гц. Reading/playing period подтверждены 4/4. Следовательно, завершённое чтение и close без EOF не доказывают ни воспроизведение, ни отмену; новый decoder может получить ранее буферизованные данные. Только собственный Media3, не доказательство подмены на Honor.
-- BETA44 NAV64 (`fb73e8a39686e2c7d61bb46b22cf38afa0e08274`): по запросу владельца добавлен независимый ограниченный резерв read-only наблюдений (8 на фазу, 128 за жизнь, только после arm), причины пропуска и явный ALT_EOF. Базовый путь и admission/grant/route не менялись. [Сборка с приватным export #46265360553](https://github.com/manufact-test/nomusic/actions/runs/46265360553), [JVM #46265360600](https://github.com/manufact-test/nomusic/actions/runs/46265360600), [ARM #46265360623](https://github.com/manufact-test/nomusic/actions/runs/46265360623). Проверить результаты, provenance и draft до передачи APK. Подмена пока не доказана.
+- BETA44 NAV64 (`fb73e8a39686e2c7d61bb46b22cf38afa0e08274`): по запросу владельца добавлен независимый ограниченный резерв read-only наблюдений (8 на фазу, 128 за жизнь, только после arm), причины пропуска и явный ALT_EOF. Базовый путь и admission/grant/route не менялись. [Сборка с приватным export #46265360553](https://github.com/manufact-test/nomusic/actions/runs/46265360553), [JVM #46265360600](https://github.com/manufact-test/nomusic/actions/runs/46265360600), [ARM #46265360623](https://github.com/manufact-test/nomusic/actions/runs/46265360623). Все три CI SUCCESS; APK передан владельцу. SHA-256 `ad73d4ec1a346e9086f570bcfb6984fc348849c6f4c311898c841567e2392741`.
+
+## Результат BETA44
+
+- `CELIKOM-A1-Diagnostics-1795958214717.txt`, маркер BETA44 NAV64 (стр. 674). Ordered trace 761–828, DROPPED_EVENTS=0. Однократный arm/open, 30 771 положительный read, close, ALT_EOF=NONE; нового arm/open нет. Ошибок открытия, чтения и общего EXO_IO_FAILURE нет.
+- BASE_READ_ATTACH_LIMITED=MANY, BASE_READ_SESSION_LIMITED=NONE; резерв отработал: 5 окон, 12 NOT_SAMPLE, 8 STARTED witness, 12 PERIOD_UNVERIFIED. В 8 наблюдениях (SEQ 30831–30846, после AAC start и AudioTrack play) классификация LIVE_PERIOD_OTHER_SOURCE_OTHER, ни одного EXACT. Это впервые подтверждает несовпадение наблюдавшихся объектов периода и источника с историей допуска; не доказывает, что это тот же логический трек или что PCM альтернативы никогда не воспроизводился. EOS буфера неизвестен.
+- Не повторять исправления лимита/HTTP или расширять доступ на основании этого результата. Следующий исследовательский вопрос: жизненный цикл выбранного логического элемента при пересоздании периода/источника на собственном плеере либо через разрешённый API, с проверкой реального PCM. Причина пересоздания/выбора в стороннем приложении не установлена.
 
 ## Следующий этап
 
 1. Только на собственном Media3 или документированно разрешённой интеграции: проверить сквозную связь загрузки, выбранного периода и PCM, различая EOF, отмену и закрытие; отдельно учитывать непройденные условия наблюдения. Не считать host-контрпример или прежние PCM-тесты доказательством работы стороннего приложения.
-2. Для стороннего runtime необходим доступ к легитимному playback API/разрешённой интеграции. Не повторять NAV55–63, codec override или транспортные исправления без новых данных; не обходить защиту и не ослаблять авторизацию, подпись, identity/grant.
+2. Для стороннего runtime необходим доступ к легитимному playback API/разрешённой интеграции. Не повторять NAV55–64, codec override или транспортные исправления без новых данных; не обходить защиту и не ослаблять авторизацию, подпись, identity/grant.
 3. Не выпускать APK ради счётчиков. Windows, main, stable/OTA не трогать. История прежних этапов — в Git.
