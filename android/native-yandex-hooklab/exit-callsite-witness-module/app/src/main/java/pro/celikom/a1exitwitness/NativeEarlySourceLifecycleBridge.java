@@ -51,6 +51,7 @@ final class NativeEarlySourceLifecycleBridge
     private PendingApprovedAudio pendingApprovedAudio;
     // PCM output may only consume the same successful signed setter grant.
     private long ownerPcmGrantGeneration=-1;
+    private boolean pcmOnlyApproved;
     // The native Exo factory may instantiate its first DataSource AFTER
     // MediaPeriod.prepare. The already committed pre-prepare ALTERNATE may be
     // armed only on the exact same original creator's first UNOPENED DataSource.
@@ -205,6 +206,7 @@ final class NativeEarlySourceLifecycleBridge
         deferredIssuedAudio=null;
         deferredIssuedGeneration=-1;
         ownerPcmGrantGeneration=-1;
+        pcmOnlyApproved=false;
         notifyAll();
         // Never cut already issued/native Exo bytes mid-song on Stop.
     }
@@ -227,6 +229,7 @@ final class NativeEarlySourceLifecycleBridge
         deferredIssuedAudio=null;
         deferredIssuedGeneration=-1;
         ownerPcmGrantGeneration=-1;
+        pcmOnlyApproved=false;
         exactAlternateDataSourceInstalled=false;
         notifyAll();
     }
@@ -522,6 +525,15 @@ final class NativeEarlySourceLifecycleBridge
                 || !decision.applyOnce)
             return false;
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.DECISION_ALTERNATE);
+        if(NativeTrackIdBetaPolicy.originalExoOnly(approved.track)) {
+            // BETA56: do not replace encoded publisher Exo DataSource bytes.
+            // Byte offsets from a different MP3's bitrate break native seek.
+            // This preserves the original Exo source while retaining the
+            // exact signed PCM grant and this original setter generation.
+            pcmOnlyApproved=true;
+            exactAlternateDataSourceInstalled=false;
+            return true;
+        }
         if(unopenedOriginalDataSource==null) {
             // Selection is committed BEFORE publisher prepare, but factory
             // instantiation must still prove the original creator and source.
@@ -620,6 +632,7 @@ final class NativeEarlySourceLifecycleBridge
     }
     synchronized String[] exportLines() {
         return new String[] {
+            diagnosticLine("PCM_ONLY_ORIGINAL_EXO",pcmOnlyApproved?1:0),
             diagnosticLine("PREPARE_WAIT_SUPERSEDED",prepareWaitSuperseded),
             diagnosticLine("DEFERRED_PENDING_AT_EXPORT",
                 deferredIssuedAudio!=null && deferredIssuedGeneration==latestSetterGeneration ? 1:0),
@@ -769,7 +782,7 @@ final class NativeEarlySourceLifecycleBridge
         return lifecycle.isEnabled() && ownerPcmGrantGeneration>=0
             && ownerPcmGrantGeneration==latestSetterGeneration
             && (pendingApprovedAudio!=null || deferredIssuedAudio!=null
-                || exactAlternateDataSourceInstalled)
+                || exactAlternateDataSourceInstalled || pcmOnlyApproved)
             ?ownerPcmGrantGeneration:-1;
     }
     synchronized NativeSourceGate.Choice chosenSource() {

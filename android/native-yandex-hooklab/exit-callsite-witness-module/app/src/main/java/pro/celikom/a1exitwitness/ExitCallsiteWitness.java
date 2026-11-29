@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V55_OWNER_PCM_EXTENDED_CONTRAST";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V56_TATEM_PCM_ONLY_SEEK";
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
     // BETA25 added first-open rejection evidence; all gates remain fail-closed.
@@ -90,7 +90,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA55_NAV75_EXTENDED_PCM_CONTRAST_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA56_NAV76_TATEM_PCM_ONLY_SEEK_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -4619,7 +4619,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 });
             } catch(Throwable ignored) { }
         }
-        // BETA55: 12s signed clip after BETA48 tone, inspect accepted PCM contrast.
+        // BETA56: signed 12s PCM on unchanged original Exo bytes for Tatem; seek/flush bypass.
         // ONLY the later single-sink pinning in decoder for this bounded trial.
         try {
             Method write=android.media.AudioTrack.class.getDeclaredMethod(

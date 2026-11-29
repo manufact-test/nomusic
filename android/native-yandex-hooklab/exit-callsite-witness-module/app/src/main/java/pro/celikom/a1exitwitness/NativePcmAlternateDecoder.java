@@ -16,13 +16,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * BETA55, private owner-only: decode the authenticated signed ALTERNATE MP3
+ * BETA56, private owner-only: decode the authenticated signed ALTERNATE MP3
  * into a bounded PCM clip OFF the AudioTrack thread. Then the existing
  * publisher AudioTrack.write remains the sole output clock. No second player,
  * audio session, network request or decoder work on the output callback.
  *
  * Bounded PCM proof; crossfades are driven by ACTUALLY accepted AudioTrack bytes.
- * BETA55 extends the signed clip to 12 seconds and records coarse accepted PCM contrast.
+ * BETA56 keeps 12 seconds and preserves the publisher Exo seek.
  */
 final class NativePcmAlternateDecoder {
     static final int MAX_ENCODED_BYTES=14_000_000;
@@ -43,6 +43,9 @@ final class NativePcmAlternateDecoder {
     private DecodedAudio warmDecoded;
     private long warmAtMs;
     private final NativePcmAlternateMixer mixer=new NativePcmAlternateMixer();
+    private Object activeSink;
+    private long observedHead;
+    private String pcmSinkLifecycle="NONE";
     private volatile String stage="IDLE";
     private volatile String signedPcmLevel="UNKNOWN";
     private volatile int pcmWrites;
@@ -54,7 +57,7 @@ final class NativePcmAlternateDecoder {
      * admits the SAME signed grant and its current setter generation.
      */
     void warm(NativeGrantContract.Grant grant) {
-        if(grant==null || !NativeTrackIdBetaPolicy.RAMIL_AU.equals(grant.trackId)
+        if(grant==null || !NativeTrackIdBetaPolicy.audiblePcmTrial(grant.trackId)
                 || !"audio/mpeg".equals(grant.mimeType) || grant.audioUrl==null)return;
         final long token=warmEpoch.incrementAndGet();
         final String signedUrl=grant.audioUrl;
@@ -80,7 +83,7 @@ final class NativePcmAlternateDecoder {
     }
 
     synchronized void approved(NativeGrantContract.Grant grant,long generation) {
-        if(grant==null || !NativeTrackIdBetaPolicy.RAMIL_AU.equals(grant.trackId)
+        if(grant==null || !NativeTrackIdBetaPolicy.audiblePcmTrial(grant.trackId)
                 || !"audio/mpeg".equals(grant.mimeType)
                 || grant.audioUrl==null || grant.audioUrl.isEmpty()
                 || generation<0)return;
@@ -92,6 +95,7 @@ final class NativePcmAlternateDecoder {
         decoderGeneration=generation;
         synchronized(this) {
             mixer.reset(generation); sinkGate.reset(generation);
+            activeSink=null; observedHead=0; pcmSinkLifecycle="NONE";
             pcmWrites=0; signedPcmLevel="UNKNOWN";
             activeUrl=grant.audioUrl;
             if(grant.audioUrl.equals(warmUrl) && warmDecoded!=null
@@ -136,6 +140,7 @@ final class NativePcmAlternateDecoder {
         epoch.incrementAndGet();
         decoderGeneration=-1;
         mixer.revoke();
+        activeSink=null; observedHead=0;
         sinkGate.revoke(); activeUrl=null;
         warmEpoch.incrementAndGet();
         warmUrl=null; warmDecoded=null;
@@ -151,23 +156,47 @@ final class NativePcmAlternateDecoder {
         // Observations are intentionally not used as audio authorization.
     }
     synchronized void sinkLifecycle(Object sink,String method,long head) {
-        // The signed source generation still controls revoke and Next.
+        // After seek the original clock changes; never restart the bounded
+        // beginning-only clip at the middle of the publisher's track.
+        if(sink!=null && sink==activeSink
+                && ("FLUSH".equals(method) || "STOP".equals(method)
+                    || "RELEASE".equals(method))
+                && mixer.acceptedBytes()>0 && !mixer.completed()) {
+            mixer.revoke();
+            pcmSinkLifecycle="ACTIVE_"+method+"_ORIGINAL";
+            stage="PCM_SEEK_BYPASS";
+            activeSink=null;
+        }
     }
     long expectedGeneration(){return decoderGeneration;}
     synchronized boolean prepare(ByteBuffer audio,int size,int rate,int channels,
             long currentGeneration,Object sink,long head,boolean playing) {
         if(currentGeneration!=decoderGeneration || decoderGeneration<0 || sink==null)
             return false;
-        // No guessed player position: start at frame zero on the first eligible
-        // write after decoded PCM is ready, as a private acoustic trial.
+        // Do not mix across competing/recreated AudioTracks. A rollback of
+        // the pinned output head also indicates a seek/recreated output clock.
+        if(activeSink!=null && activeSink!=sink)return false;
+        if(activeSink==sink && head>=0 && observedHead>head) {
+            mixer.revoke();
+            pcmSinkLifecycle="ACTIVE_HEAD_RESET_ORIGINAL";
+            stage="PCM_SEEK_BYPASS";
+            activeSink=null;
+            return false;
+        }
+        // Never substitute MP3/Exo byte offsets from the original source.
         boolean prepared=mixer.prepare(audio,size,rate,channels,currentGeneration);
-        if(prepared)stage="PCM_DIRECT_PREPARED";
-        else if(mixer.completed())stage="PCM_DIRECT_DONE";
+        if(prepared) {
+            activeSink=sink;
+            observedHead=Math.max(observedHead,head);
+            stage="PCM_DIRECT_PREPARED";
+        } else if(mixer.completed() && !"PCM_SEEK_BYPASS".equals(stage))
+            stage="PCM_DIRECT_DONE";
         return prepared;
     }
     synchronized void outputWriteFinished(boolean prepared,int nativeResult,int requested,
             long generation,Object sink,long head,boolean playing) {
         if(prepared)mixer.finish(nativeResult);
+        if(activeSink==sink && head>=0)observedHead=Math.max(observedHead,head);
         if(generation!=decoderGeneration || generation<0)return;
         if(prepared) {
             pcmWrites=mixer.writes();
@@ -197,7 +226,7 @@ final class NativePcmAlternateDecoder {
             "event=AUDIO_OWNER_PCM_TRIAL;origin=TRANSITION;error="+mixer.transition()+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=SINK_TERMINAL;error=DIRECT_UNPINNED;thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=SINK_LAST;error=ALL_SIGNED_PCM16_WRITES;thread=OTHER",
-            "event=AUDIO_OWNER_PCM_TRIAL;origin=SINK_LIFECYCLE;error="+sinkGate.lifecycle()+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=SINK_LIFECYCLE;error="+pcmSinkLifecycle+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=SINK_SELECTED;error="+sinkGate.selectedId()+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=SINK_COUNT;error="+sinkGate.sinkCount()+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=SINK_PLAY_EVENTS;error="+sinkGate.playEvents()+";thread=OTHER",

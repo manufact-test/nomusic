@@ -20,6 +20,17 @@ final class NativeTrackIdBetaPolicy {
     // Issuer Yandex Music 10AGE & Ramil' — «Ау», owner confirmed in
     // October CELIKOM library: 144530503 (not album track 38436680).
     static final String RAMIL_AU="144530503";
+    // "Как в 2010" — Татем / Ямыч Восточный Округ.
+    // 132465315 is a candidate from the MTS music listing; it can authorize
+    // nothing without the exact real publisher ID, signed approved/entitled
+    // CELIKOM grant and exact original source lineage.
+    static final String TATEM_2010="132465315";
+    static boolean audiblePcmTrial(String id) {
+        return RAMIL_AU.equals(id) || TATEM_2010.equals(id);
+    }
+    static boolean originalExoOnly(String id) {
+        return TATEM_2010.equals(id);
+    }
     static final String BETA_ALBUM="CELIKOM_BETA_ALBUM_UNVERIFIED";
     static final String BETA_EDITION="CELIKOM_BETA_EDITION_UNVERIFIED";
     /** Privacy-safe event counters; NEVER record IDs, signed URLs or tokens. */
@@ -201,7 +212,8 @@ final class NativeTrackIdBetaPolicy {
     static boolean allows(String publisherTrackId) {
         return RASKOL.equals(publisherTrackId)
             || LESHA_SVIK.equals(publisherTrackId)
-            || RAMIL_AU.equals(publisherTrackId);
+            || RAMIL_AU.equals(publisherTrackId)
+            || TATEM_2010.equals(publisherTrackId);
     }
 
     /**

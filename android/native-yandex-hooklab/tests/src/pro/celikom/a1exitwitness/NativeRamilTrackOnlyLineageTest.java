@@ -351,6 +351,14 @@ public final class NativeRamilTrackOnlyLineageTest {
     }
 
     public static void main(String[] args) {
+        check(NativeTrackIdBetaPolicy.allows(NativeTrackIdBetaPolicy.TATEM_2010),
+                "TATEM_2010_ALLOWED_ONLY_WITH_EXACT_SIGNED_GRANT");
+        check(NativeTrackIdBetaPolicy.originalExoOnly(NativeTrackIdBetaPolicy.TATEM_2010),
+                "TATEM_MUST_KEEP_ORIGINAL_EXO_FOR_SEEK");
+        check(!NativeTrackIdBetaPolicy.originalExoOnly(NativeTrackIdBetaPolicy.RAMIL_AU),
+                "BETA48_AU_REFERENCE_LEGACY_PRESERVED");
+        check(!NativeTrackIdBetaPolicy.allows("132465316"),
+                "CLOSE_ID_NOT_ALLOWED");
         final String ramil=NativeTrackIdBetaPolicy.RAMIL_AU;
         Object track=new Object(), wrapper=new Object(), nativeSource=new Object();
         StageBAudioEvidence stage=fresh(ramil,track,wrapper,true,true);
