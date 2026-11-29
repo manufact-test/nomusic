@@ -218,7 +218,7 @@ def constructor_field_contract(splits):
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
                     continue
                 dex_seen += 1
                 if entry.file_size > audit.DEX_MAX:
