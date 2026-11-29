@@ -178,7 +178,8 @@ public static class TargetHealthConfirmation
         ISupervisorHealthProbe probe, DateTimeOffset now, CancellationToken ct = default)
     {
         var state = journal.Read();
-        if (state.State != StableUpdateRollbackJournal.Phase.NewAppObserved ||
+        if (state.State is not (StableUpdateRollbackJournal.Phase.InstallerStarted or
+                StableUpdateRollbackJournal.Phase.NewAppObserved) ||
             state.Schema != 3 || state.RollbackAttempts != 0 ||
             now.ToUnixTimeSeconds() >= state.DeadlineUnix)
             return false;
@@ -189,6 +190,17 @@ public static class TargetHealthConfirmation
             state.TargetSupervisorSha256, ct);
         now += System.Diagnostics.Stopwatch.GetElapsedTime(started);
         if (now.ToUnixTimeSeconds() >= state.DeadlineUnix) return false;
+        if (state.State == StableUpdateRollbackJournal.Phase.InstallerStarted)
+        {
+            // The old snapshot Supervisor may have died before observing the
+            // new process. Target helper is itself exact-hash verified and may
+            // record observation ONLY after the same independent four-payload,
+            // running-process witness; this does not certify health on its own.
+            if (!evidence.ExactVerifiedNewExe) return false;
+            journal.Advance(StableUpdateRollbackJournal.Phase.InstallerStarted,
+                StableUpdateRollbackJournal.Phase.NewAppObserved);
+            state = journal.Read();
+        }
         if (StableUpdateRollbackJournal.Decide(state, evidence, now) !=
             StableUpdateRollbackJournal.Decision.AcceptNewVersion)
             return false;
