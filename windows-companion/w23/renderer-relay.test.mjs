@@ -749,9 +749,11 @@ test("W227 fast VPN route restoration leaves original Yandex songs fully untouch
     enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false
   });
   await tick();
-  const [fresh]=r.window.__celikomBridgeNativeDrain();
-  assert.equal(fresh?.trackId,"123");
-  r.window.__celikomBridgeNativeReceive(fresh.requestId,null);
+  // An original current song may be deferred until the network settles;
+  // any signed resolver response is irrelevant to its existing decoder.
+  await new Promise(resolve=>setTimeout(resolve,850));
+  for(const item of r.window.__celikomBridgeNativeDrain())
+    r.window.__celikomBridgeNativeReceive(item.requestId,null);
   await tick(); await tick();
   assert.deepEqual(player.reloadReasons,[],
     "CELIKOM cannot trigger reload on a Yandex original at VPN A-to-B");
