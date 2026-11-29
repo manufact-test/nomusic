@@ -22,6 +22,17 @@ final class NativeSourceBatchTrace {
     }
     private enum State { MISSING, SEEN, SAME_SELECTION, AMBIGUOUS, ERROR }
     private static final int MAX_SELECTIONS=12;
+    private static final int MAX_PRESETTER_EVENTS=32;
+    private static final class PreSetterEvent {
+        final Stage stage;
+        final WeakReference<Object> track,source;
+        PreSetterEvent(Stage stage,Object track,Object source) {
+            this.stage=stage;
+            this.track=new WeakReference<>(track);
+            this.source=new WeakReference<>(source);
+        }
+    }
+    private final ArrayList<PreSetterEvent> preSetterEvents=new ArrayList<>();
     private static final class Frame {
         final long epoch;
         WeakReference<Object> track,album,source;
@@ -33,6 +44,30 @@ final class NativeSourceBatchTrace {
         }
     }
     private final ArrayList<Frame> frames=new ArrayList<>();
+    private void noteBeforeSetter(Stage stage,Object track,Object source) {
+        if(stage!=Stage.S02_DESCRIPTOR && stage!=Stage.S03_FACTORY
+                && stage!=Stage.S04_CHILD_SOURCE)return;
+        for(int i=preSetterEvents.size()-1;i>=0;i--) {
+            PreSetterEvent p=preSetterEvents.get(i);
+            if(p.track.get()==null)preSetterEvents.remove(i);
+            else if(p.stage==stage && p.track.get()==track && p.source.get()==source)
+                return;
+        }
+        if(preSetterEvents.size()>=MAX_PRESETTER_EVENTS) {
+            preSetterEvents.remove(0);
+            rejectedOverCapacity++;
+        }
+        preSetterEvents.add(new PreSetterEvent(stage,track,source));
+    }
+    private static void setEvidence(Frame f,Stage stage,Object source) {
+        State prev=f.stages[stage.ordinal()];
+        if(prev==State.AMBIGUOUS || prev==State.ERROR)return;
+        Object expected=f.source==null?null:f.source.get();
+        State incoming=source==null || expected==null?State.SEEN
+            :source==expected?State.SAME_SELECTION:State.AMBIGUOUS;
+        if(incoming==State.AMBIGUOUS || prev!=State.SAME_SELECTION)
+            f.stages[stage.ordinal()]=incoming;
+    }
     private long rejectedOverCapacity;
     private Frame frame(long epoch) {
         for(int i=frames.size()-1;i>=0;i--)
@@ -63,6 +98,19 @@ final class NativeSourceBatchTrace {
         f.track=new WeakReference<>(track);
         f.album=new WeakReference<>(album);
         f.source=new WeakReference<>(source);
+        // Builder and Exo factory may run before original Player source
+        // setter. Retain only bounded weak same-Track observations and
+        // resolve their exact source identity now; NEVER pick "last seen".
+        for(int i=preSetterEvents.size()-1;i>=0;i--) {
+            PreSetterEvent p=preSetterEvents.get(i);
+            Object observedTrack=p.track.get();
+            if(observedTrack==null) {
+                preSetterEvents.remove(i);
+            } else if(observedTrack==track) {
+                setEvidence(f,p.stage,p.source.get());
+                preSetterEvents.remove(i);
+            }
+        }
     }
     synchronized void completed(long epoch,boolean succeeded) {
         Frame f=frame(epoch);
@@ -111,22 +159,17 @@ final class NativeSourceBatchTrace {
             matches++;
             match=f;
         }
-        if(match==null)return;
+        if(match==null) {
+            noteBeforeSetter(stage,track,originalPlayerSource);
+            return;
+        }
         if(matches!=1) {
             for(Frame f:frames)
                 if(!f.invalid && f.track!=null && f.track.get()==track)
                     f.stages[stage.ordinal()]=State.AMBIGUOUS;
             return;
         }
-        State previous=match.stages[stage.ordinal()];
-        if(previous==State.AMBIGUOUS || previous==State.ERROR)return;
-        Object expected=match.source==null?null:match.source.get();
-        State incoming=originalPlayerSource==null || expected==null
-            ? State.SEEN
-            : originalPlayerSource==expected ? State.SAME_SELECTION : State.AMBIGUOUS;
-        if(incoming==State.AMBIGUOUS
-                || previous!=State.SAME_SELECTION)
-            match.stages[stage.ordinal()]=incoming;
+        setEvidence(match,stage,originalPlayerSource);
     }
     synchronized void observePeriod(long epoch,Object track,Object album,
             Object originalPlayerSource) {
