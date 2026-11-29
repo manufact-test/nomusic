@@ -107,7 +107,25 @@ public final class NativePcmAlternateMixerTest {
         m.finish(1024);
         ok(!m.prepare(source,1024,48000,2,11),"RATE_SWITCH_BLOCKED");
     }
+    private static void testStopNextDuringOutstandingWrite() {
+        NativePcmAlternateMixer m=new NativePcmAlternateMixer();
+        m.reset(50);
+        ok(m.load(50,fixture(16000,2),8000,2),"FIRST_GRANT");
+        ByteBuffer buffer=ByteBuffer.allocate(1024);
+        for(int i=0;i<buffer.capacity();i++)buffer.put(i,(byte)0x55);
+        ok(m.prepare(buffer,512,8000,2,50),"PREPARE_BEFORE_STOP");
+        m.revoke();
+        m.reset(51);
+        ok(m.load(51,fixture(16000,2),8000,2),"NEXT_GRANT");
+        m.finish(256);
+        ok(m.acceptedBytes()==0 && m.writes()==0,"STALE_WRITE_NOT_CHARGED_TO_NEXT");
+        for(int i=0;i<512;i++)ok(buffer.get(i)==0x55,"STALE_WRITE_RESTORED");
+        ok(m.prepare(buffer,512,8000,2,51),"NEXT_TRACK_NOT_LOCKED");
+        m.finish(512);
+        ok(m.acceptedBytes()==512,"NEXT_GENERATION_STARTS_AT_ZERO");
+    }
     public static void main(String[] args) {
+        testStopNextDuringOutstandingWrite();
         testOneClip(1,44100,48000);
         testOneClip(2,48000,44100);
         testNonAlignedPartialAndZeroWrite();
