@@ -272,6 +272,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         new NativeEarlySourceLifecycleBridge(
             () -> System.nanoTime()/1_000_000L,
             NATIVE_ALT_EXO_BYTES,System::currentTimeMillis);
+    static {
+        // BETA57 is strictly diagnostic: no encoded Exo source substitution,
+        // owner PCM, 3-second grant wait, or alternate audio downloads.
+        if(SOURCE_FIRST_BATCH_READ_ONLY)
+            NATIVE_EARLY_ADMISSION.enableSourceBatchReadOnly();
+    }
 
     // Signed original embedded in owner-accepted NAV17 only: 2025.10.4
     // code 24025542. Counters are exported on owner tap; no hot-path disk I/O.
