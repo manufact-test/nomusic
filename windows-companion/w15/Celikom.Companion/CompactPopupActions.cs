@@ -212,25 +212,64 @@ public sealed partial class MainWindow
         return string.Equals(current.TrackId, trackId, StringComparison.Ordinal);
     }
 
+    private void InvalidateCompactContributionMemory()
+    {
+        _compactContributionMemory.Reset();
+        _compactPresenceTrack = "";
+        _compactPresenceStatus = "";
+        _compactPresenceChecked = DateTimeOffset.MinValue;
+        _compactPresenceRevalidationRequestedTrack = "";
+        ++_compactPresenceEpoch;
+        ++_compactOpenEpoch;
+        _compactUploadOpen = _compactSuggestOpen = false;
+    }
+
+    private void SyncCompactContributionAccount()
+    {
+        var account = _api.Settings;
+        if (!_compactContributionMemory.BindAccount(_api.IsLoggedIn, account.Origin,
+                account.InstallationId, account.Email)) return;
+        _compactPresenceTrack = "";
+        _compactPresenceStatus = "";
+        _compactPresenceChecked = DateTimeOffset.MinValue;
+        _compactPresenceRevalidationRequestedTrack = "";
+        ++_compactPresenceEpoch;
+        ++_compactOpenEpoch;
+        _compactUploadOpen = _compactSuggestOpen = false;
+    }
+
     private void EnsureCompactPresenceTrack(string trackId)
     {
         if (string.Equals(_compactPresenceTrack, trackId, StringComparison.Ordinal))
             return;
         _compactPresenceTrack = trackId;
-        _compactPresenceStatus = _api.IsLoggedIn ? "checking" : "";
-        _compactPresenceChecked = DateTimeOffset.MinValue;
+        if (_compactContributionMemory.TryGetVersion(trackId, out var cached))
+        {
+            _compactPresenceStatus = cached.Status;
+            _compactPresenceChecked = cached.CheckedAt;
+        }
+        else
+        {
+            _compactPresenceStatus = _api.IsLoggedIn && GrantValidator.IsTrackId(trackId) ? "checking" : "";
+            _compactPresenceChecked = DateTimeOffset.MinValue;
+        }
+        _compactPresenceRevalidationRequestedTrack = "";
         ++_compactPresenceEpoch;
     }
 
     // An authoritative mutation invalidates any older GET that may still be
     // in flight. Its epoch can no longer overwrite the newer local status.
-    private bool SetCompactPresenceStatus(string trackId, string status)
+    private bool SetCompactPresenceStatus(string trackId, string status, int accountGeneration)
     {
+        SyncCompactContributionAccount();
+        if (!_compactContributionMemory.IsCurrent(accountGeneration)) return false;
+        var now = DateTimeOffset.UtcNow;
+        _compactContributionMemory.RememberVersion(trackId, status, now);
         if (!IsCompactCurrentTrack(trackId)) return false;
         EnsureCompactPresenceTrack(trackId);
         ++_compactPresenceEpoch;
         _compactPresenceStatus = status;
-        _compactPresenceChecked = DateTimeOffset.UtcNow;
+        _compactPresenceChecked = now;
         return true;
     }
 
@@ -263,6 +302,7 @@ public sealed partial class MainWindow
             throw new ApiFailure(401, "not_logged_in");
 
         var requestEpoch = _compactPresenceEpoch;
+        var accountGeneration = _compactContributionMemory.Generation;
         var now = DateTimeOffset.UtcNow;
         if (!force && string.Equals(_compactPresenceTrack, trackId, StringComparison.Ordinal) &&
             CompactPlaybackPresentation.PresenceCacheFresh(
@@ -283,7 +323,8 @@ public sealed partial class MainWindow
                 {
                     "approved" => "approved",
                     "pending" => "pending",
-                    _ => "none"
+                    "none" => "none",
+                    _ => "error"
                 };
             }
             catch
@@ -301,10 +342,26 @@ public sealed partial class MainWindow
             var status = await task;
             if (CompactPlaybackPresentation.PresenceResponseMatchesCurrent(
                     _compactPresenceTrack, _compactPresenceEpoch, trackId, requestEpoch) &&
-                IsCompactCurrentTrack(trackId) && _api.IsLoggedIn && !_closing)
+                string.Equals(_bridge.GetPlaybackSnapshot().TrackId, trackId, StringComparison.Ordinal) &&
+                _compactContributionMemory.IsCurrent(accountGeneration) && _api.IsLoggedIn && !_closing)
             {
-                _compactPresenceStatus = status;
-                _compactPresenceChecked = DateTimeOffset.UtcNow;
+                var checkedAt = DateTimeOffset.UtcNow;
+                _compactPresenceStatus = CompactPlaybackPresentation.RetainConfirmedPresence(
+                    _compactPresenceStatus, status);
+                _compactPresenceChecked = checkedAt;
+                if (CompactPlaybackPresentation.HasConfirmedPresence(status))
+                    _compactContributionMemory.RememberVersion(trackId, status, checkedAt);
+                // A background response must also prevent an already-open form
+                // from offering a now-obsolete contribution.
+                if (IsCompactCurrentTrack(trackId) && status is "approved" or "pending")
+                {
+                    if (_compactUploadOpen && _compactUploadView == "form" && _compactUploadCancellation is null)
+                        CompactResult(true, trackId, status == "approved" ? "Версия уже доступна" : "Трек уже добавлен",
+                            "Повторная загрузка не требуется.");
+                    if (_compactSuggestOpen && _compactSuggestView == "form" && !_compactContributionBusy)
+                        CompactResult(false, trackId, status == "approved" ? "Версия уже доступна" : "Версия на проверке",
+                            "Повторное предложение не требуется.");
+                }
                 RenderCompact();
                 LayoutCompact();
             }
@@ -348,23 +405,23 @@ public sealed partial class MainWindow
                     _compactPresenceTrack, _compactPresenceEpoch, trackId, requestEpoch) &&
                 IsCompactCurrentTrack(trackId) && _api.IsLoggedIn && !_closing)
             {
-                _compactPresenceStatus = "error";
-                _compactPresenceChecked = DateTimeOffset.MinValue;
+                _compactPresenceStatus = CompactPlaybackPresentation.RetainConfirmedPresence(
+                    _compactPresenceStatus, "error");
+                _compactPresenceChecked = DateTimeOffset.UtcNow;
                 RenderCompact();
                 LayoutCompact();
             }
         }
     }
 
-    // W198: keep the current song's pending moderation status live without
-    // polling in the tray, during VPN recovery, or while a contribution mutates it.
+    // Keep the current track's known state warm independently of accordion
+    // visibility. Only pending audio needs the fast visible-window cadence.
     private void RefreshPendingCompactPresence()
     {
-        if (_closing || !_compactReady || !Visible ||
-            WindowState == FormWindowState.Minimized || !_api.IsLoggedIn ||
-            _compactPresenceStatus != "pending" || _compactContributionBusy ||
-            _compactUploadCancellation is not null || _compactHoldingTrackTransition)
-            return;
+        if (_closing || !_compactReady) return;
+        SyncCompactContributionAccount();
+        if (!_api.IsLoggedIn || _compactContributionBusy ||
+            _compactUploadCancellation is not null) return;
 
         var playback = _bridge.GetPlaybackSnapshot();
         if (!playback.Enabled || !playback.HeartbeatFresh || playback.PlayerUnavailable ||
@@ -373,10 +430,11 @@ public sealed partial class MainWindow
             return;
 
         var trackId = playback.TrackId;
-        if (!GrantValidator.IsTrackId(trackId) ||
-            !string.Equals(trackId, _compactPresenceTrack, StringComparison.Ordinal) ||
-            !CompactPlaybackPresentation.PendingPresenceRefreshDue(
-                _compactPresenceStatus, _compactPresenceChecked, DateTimeOffset.UtcNow) ||
+        if (!GrantValidator.IsTrackId(trackId)) return;
+        EnsureCompactPresenceTrack(trackId);
+        if (!CompactPlaybackPresentation.CurrentPresenceRefreshDue(
+                _compactPresenceStatus, _compactPresenceChecked, DateTimeOffset.UtcNow,
+                Visible && WindowState != FormWindowState.Minimized) ||
             (_compactPresencePending is { IsCompleted: false } &&
              string.Equals(_compactPresencePendingTrack, trackId, StringComparison.Ordinal) &&
              _compactPresencePendingEpoch == _compactPresenceEpoch))
@@ -388,23 +446,10 @@ public sealed partial class MainWindow
     private async Task OpenCompactContributionAsync(bool upload)
     {
         if (_compactContributionBusy) return;
+        SyncCompactContributionAccount();
         var generation = ++_compactOpenEpoch;
-        if (upload)
-        {
-            _compactUploadOpen = true;
-            _compactSuggestOpen = false;
-            _compactUploadView = "checking";
-            _compactUploadNote.Text = "Проверяем, есть ли версия этой песни…";
-        }
-        else
-        {
-            _compactSuggestOpen = true;
-            _compactUploadOpen = false;
-            _compactSuggestView = "checking";
-            _compactSuggestNote.Text = "Проверяем, есть ли версия этой песни…";
-        }
-        LayoutCompact();
-        ScrollCompactTo(upload ? _compactUploadButton : _compactSuggestButton);
+        // Do not open a temporary checking panel. A confirmed cached answer
+        // is usable immediately; only a genuinely unknown track awaits a read.
 
         var playback = _bridge.GetPlaybackSnapshot();
         var id = playback.TrackId;
@@ -418,17 +463,23 @@ public sealed partial class MainWindow
                 throw new ApiFailure(401, "not_logged_in");
 
             EnsureCompactPresenceTrack(id);
-            // Reuse the fresh 15-second cache or an in-flight request. Opening
-            // the same song window must not force another network round-trip.
-            var status = await ReadCompactPresenceAsync(id, force: false);
+            var status = CompactPlaybackPresentation.HasConfirmedPresence(_compactPresenceStatus)
+                ? _compactPresenceStatus : await ReadCompactPresenceAsync(id, force: false);
             if (generation != _compactOpenEpoch || !IsCompactCurrentTrack(id) || !_api.IsLoggedIn)
                 return;
+            if (CompactPlaybackPresentation.HasConfirmedPresence(_compactPresenceStatus))
+                status = _compactPresenceStatus;
+            _compactUploadOpen = upload;
+            _compactSuggestOpen = !upload;
             if (status == "approved")
                 CompactResult(upload, id, "Версия уже доступна",
                     "Для этой песни уже есть одобренная версия CELIKOM. Повторная отправка не требуется.");
             else if (status == "pending")
                 CompactResult(upload, id, upload ? "Трек уже добавлен" : "Версия уже на проверке",
                     "Альтернативная версия ожидает проверки. Повторная отправка не требуется.");
+            else if (!upload && _compactContributionMemory.WasProposed(id))
+                CompactResult(false, id, "Предложение отправлено",
+                    "Песня отправлена на рассмотрение. Повторное предложение не требуется.");
             else if (status == "error")
                 CompactResult(upload, id, "Не удалось проверить статус",
                     "Не удалось получить состояние песни. Проверь интернет и повтори.");
@@ -453,6 +504,8 @@ public sealed partial class MainWindow
         catch (Exception ex)
         {
             if (generation != _compactOpenEpoch) return;
+            _compactUploadOpen = upload;
+            _compactSuggestOpen = !upload;
             var message = ex is ApiFailure a && a.Category == "TRACK_REQUIRED"
                 ? "Сначала запусти песню в Яндекс.Музыке."
                 : ex is ApiFailure b && b.Category == "TRACK_RESOLVING"
@@ -471,7 +524,8 @@ public sealed partial class MainWindow
         }
         finally
         {
-            if (generation == _compactOpenEpoch)
+            if (generation == _compactOpenEpoch &&
+                (upload ? _compactUploadOpen : _compactSuggestOpen))
             {
                 RenderCompact();
                 LayoutCompact();
@@ -796,7 +850,15 @@ public sealed partial class MainWindow
     private async void CompactSuggestAsync(object? sender, EventArgs e)
     {
         if (_compactContributionBusy || !_api.IsLoggedIn || _compactSuggestView != "form") return;
+        SyncCompactContributionAccount();
+        var accountGeneration = _compactContributionMemory.Generation;
         var track = _compactPinnedSuggestTrack;
+        if (_compactContributionMemory.WasProposed(track))
+        {
+            CompactResult(false, track, "Предложение отправлено",
+                "Повторное предложение не требуется.");
+            return;
+        }
         if (!IsCompactCurrentTrack(track))
         {
             _compactSuggestNote.Text = "Песня сменилась или её данные обновляются. Открой предложение заново.";
@@ -810,7 +872,7 @@ public sealed partial class MainWindow
             var status = JsonText(current, "status");
             if (status is "approved" or "pending")
             {
-                SetCompactPresenceStatus(track, status);
+                SetCompactPresenceStatus(track, status, accountGeneration);
                 CompactResult(false, track, status == "approved" ? "Версия уже доступна" : "Версия на проверке",
                     "Песня уже в CELIKOM. Повторное предложение не требуется.");
                 return;
@@ -822,9 +884,11 @@ public sealed partial class MainWindow
             if (!string.Equals(playback.TrackId, track, StringComparison.Ordinal))
                 throw new ApiFailure(400, "TRACK_CHANGED");
             await _api.SuggestTrackAsync(track, playback.Title, playback.Artist);
+            SyncCompactContributionAccount();
+            if (!_compactContributionMemory.IsCurrent(accountGeneration)) return;
+            _compactContributionMemory.RememberProposal(track);
             if (IsCompactCurrentTrack(track))
             {
-                SetCompactPresenceStatus(track, "pending");
                 CompactResult(false, track, "Предложение отправлено",
                     "Песня отправлена на рассмотрение. Повторное предложение не требуется.");
             }
@@ -837,7 +901,7 @@ public sealed partial class MainWindow
         catch (ApiFailure ex) when (ex.Category is "track_pending" or "track_already_approved")
         {
             var status = ex.Category == "track_pending" ? "pending" : "approved";
-            SetCompactPresenceStatus(track, status);
+            SetCompactPresenceStatus(track, status, accountGeneration);
             CompactResult(false, track, status == "pending" ? "Версия уже на проверке" : "Версия уже доступна",
                 "Песня уже в CELIKOM. Повторное предложение не требуется.");
         }
@@ -889,6 +953,8 @@ public sealed partial class MainWindow
             CompactUploadError("Сначала дождитесь проверки аудиофайла. Неподходящая длительность блокирует загрузку.");
             return;
         }
+        SyncCompactContributionAccount();
+        var accountGeneration = _compactContributionMemory.Generation;
         using var token = new CancellationTokenSource();
         _compactUploadCancellation = token;
         _compactUploadSubmit.Text = "Отменить";
@@ -902,7 +968,7 @@ public sealed partial class MainWindow
             var status = JsonText(version, "status");
             if (status is "approved" or "pending")
             {
-                SetCompactPresenceStatus(track, status);
+                SetCompactPresenceStatus(track, status, accountGeneration);
                 CompactResult(true, track, status == "approved" ? "Версия уже доступна" : "Трек уже добавлен",
                     "Повторно загружать эту песню не требуется.");
                 return;
@@ -935,9 +1001,8 @@ public sealed partial class MainWindow
             await _api.UploadTrackAsync(track, upload, durationMs.Value,
                 currentTrack.Title, currentTrack.Artist,
                 _compactUploadRequestId, progress, token.Token);
-            if (IsCompactCurrentTrack(track))
+            if (SetCompactPresenceStatus(track, "pending", accountGeneration))
             {
-                SetCompactPresenceStatus(track, "pending");
                 CompactResult(true, track, "Отправлено на проверку",
                     "Версия ожидает модерации. Повторная загрузка не требуется.");
             }
@@ -956,7 +1021,7 @@ public sealed partial class MainWindow
         catch (ApiFailure ex) when (ex.Category is "track_pending" or "track_already_approved")
         {
             var status = ex.Category == "track_pending" ? "pending" : "approved";
-            SetCompactPresenceStatus(track, status);
+            SetCompactPresenceStatus(track, status, accountGeneration);
             CompactResult(true, track, status == "pending" ? "Трек уже добавлен" : "Версия уже доступна",
                 "Эта версия уже есть в CELIKOM, повторная отправка не нужна.");
         }

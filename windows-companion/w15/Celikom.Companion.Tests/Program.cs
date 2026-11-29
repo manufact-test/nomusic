@@ -1611,6 +1611,35 @@ try
           !CompactPlaybackPresentation.PendingPresenceRefreshDue("none",
               presenceNow.AddMinutes(-1), presenceNow),
           "W198 only a pending current-track status becomes due for the two-second visible-window refresh");
+     Test(CompactPlaybackPresentation.CurrentPresenceRefreshDue("none",
+              presenceNow.AddSeconds(-15), presenceNow, false) &&
+          !CompactPlaybackPresentation.CurrentPresenceRefreshDue("approved",
+              presenceNow.AddSeconds(-14), presenceNow, true) &&
+          CompactPlaybackPresentation.CurrentPresenceRefreshDue("pending",
+              presenceNow.AddSeconds(-2), presenceNow, true) &&
+          !CompactPlaybackPresentation.CurrentPresenceRefreshDue("pending",
+              presenceNow.AddSeconds(-2), presenceNow, false) &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("none", "error") == "none" &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("pending", "error") == "pending" &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("checking", "error") == "error",
+          "Current-track display is revalidated in the background without discarding confirmed state on transport failure");
+     var contributionMemory = new CompactContributionMemory();
+     Test(contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "a@example.com"),
+          "A contribution cache starts with an authenticated account scope");
+     var accountGeneration = contributionMemory.Generation;
+     contributionMemory.RememberVersion("123", "none", presenceNow);
+     contributionMemory.RememberProposal("123");
+     contributionMemory.RememberVersion("456", "approved", presenceNow);
+     Test(contributionMemory.WasProposed("123") && !contributionMemory.WasProposed("456") &&
+          contributionMemory.TryGetVersion("123", out var proposedVersion) && proposedVersion.Status == "none" &&
+          contributionMemory.TryGetVersion("456", out var secondVersion) && secondVersion.Status == "approved" &&
+          !contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "A@example.com") &&
+          contributionMemory.IsCurrent(accountGeneration),
+          "Confirmed proposals persist across track switches independently of audio-upload state");
+     Test(contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "b@example.com") &&
+          !contributionMemory.IsCurrent(accountGeneration) && !contributionMemory.WasProposed("123") &&
+          !contributionMemory.TryGetVersion("123", out _),
+          "An account switch invalidates all old contribution data and in-flight generations");
      Test(BridgeServer.NextCurrentTrackRevalidationEpoch(0) == 1 &&
           BridgeServer.NextCurrentTrackRevalidationEpoch(41) == 42 &&
           BridgeServer.NextCurrentTrackRevalidationEpoch(int.MaxValue) == 1,

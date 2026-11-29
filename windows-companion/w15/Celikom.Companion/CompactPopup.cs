@@ -113,6 +113,7 @@ public sealed partial class MainWindow
         _compactAccessConfirmedInstallation = "";
         _compactAccessConfirmedEmail = "";
         _compactAccessChecked = DateTimeOffset.MinValue;
+        InvalidateCompactContributionMemory();
     }
     private bool _compactSupportBusy;
     private object? _compactSupportDiagnostics; // cached for idempotent retries
@@ -125,6 +126,7 @@ public sealed partial class MainWindow
     private long _compactPreflightReferenceMs;
     private string _compactUploadView = "error";
     private string _compactSuggestView = "error";
+    private readonly CompactContributionMemory _compactContributionMemory = new();
     private string _compactPresenceTrack = "";
     private string _compactPresenceStatus = "";
     private DateTimeOffset _compactPresenceChecked;
@@ -632,6 +634,7 @@ public sealed partial class MainWindow
     {
         if (!_compactReady) return;
         var playback = playbackSnapshot ?? _bridge.GetPlaybackSnapshot();
+        SyncCompactContributionAccount();
         _compactAccountTrigger.Text = _api.IsLoggedIn ? "Аккаунт · подключён" :
             "Аккаунт · требуется вход";
         _compactAccountFrame.OutlineColor = !_api.IsLoggedIn ? Danger : Border;
@@ -793,11 +796,7 @@ public sealed partial class MainWindow
         // pulse. A genuine new track ID still starts its own presence request.
         if ((!_compactHoldingTrackTransition || valid) && id != _compactPresenceTrack)
         {
-            _compactPresenceTrack = valid ? id : "";
-            _compactPresenceStatus = valid && _api.IsLoggedIn ? "checking" : "";
-            _compactPresenceChecked = DateTimeOffset.MinValue;
-            _compactPresenceRevalidationRequestedTrack = "";
-            ++_compactPresenceEpoch;
+            EnsureCompactPresenceTrack(valid ? id : "");
             if (_compactUploadCancellation is null)
             {
                 _compactUploadRequestId = Guid.NewGuid();
@@ -881,7 +880,9 @@ public sealed partial class MainWindow
         _compactSuggestButton.Enabled = _api.IsLoggedIn &&
             !_compactContributionBusy && !transientRendererGap;
         _compactSuggestSubmit.Enabled = _api.IsLoggedIn &&
-            valid && !_compactContributionBusy && _compactSuggestView == "form";
+            valid && !_compactContributionBusy && _compactSuggestView == "form" &&
+            !_compactContributionMemory.WasProposed(id) &&
+            _compactPresenceStatus == "none";
         _compactUploadSubmit.Enabled = _compactUploadCancellation is not null ||
             (_api.IsLoggedIn && valid && _compactUploadView == "form" &&
              !_compactFileChecking && _compactSelectedAudio is not null &&
@@ -1016,12 +1017,13 @@ public sealed partial class MainWindow
         foreach (var c in new Control[] { _compactEmailLabel,_compactEmailInput,
             _compactPasswordLabel,_compactPasswordInput,_compactCodeInput,
             _compactNewPasswordInput,_login,_compactModeButton,_compactForgotButton,
-            _compactAccountMessage,_signedInIdentity,_compactPromoToggle,
-            _compactPromoInput,_compactPromoSubmit,_compactPromoMessage,_logout }) c.Visible = false;
-
-        HideCompactBenefits();
+            _compactAccountMessage }) c.Visible = false;
         if (signed)
         {
+            // Do not hide/re-show the same signed-in labels on every heartbeat.
+            _compactPromoInput.Visible = _compactPromoOpen;
+            _compactPromoSubmit.Visible = _compactPromoOpen;
+            _compactPromoMessage.Visible = _compactPromoOpen && _compactPromoMessage.Text.Length > 0;
             int y = 8;
             // Exact extension order: summary -> optional promo form -> email
             // -> real benefits -> logout. Everything stays inside one card.
@@ -1045,6 +1047,9 @@ public sealed partial class MainWindow
             Place(_logout, _compactAccountBody, 0, y, w, 40);
             return;
         }
+        foreach (var c in new Control[] { _signedInIdentity,_compactPromoToggle,
+            _compactPromoInput,_compactPromoSubmit,_compactPromoMessage,_logout }) c.Visible = false;
+        HideCompactBenefits();
         _compactEmailLabel.Text = "Email";
         Place(_compactEmailLabel, _compactAccountBody, 0, 2, w, 23);
         Place(_compactEmailInput, _compactAccountBody, 0, 27, w, 42);

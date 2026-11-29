@@ -37,6 +37,21 @@ public static class CompactPlaybackPresentation
         _ => ""
     };
 
+    public static bool HasConfirmedPresence(string? status) =>
+        status is "approved" or "pending" or "none";
+
+    // Freshness governs revalidation, not whether an already known result can
+    // be displayed. A transport failure is never proof of absence.
+    public static string RetainConfirmedPresence(string? previous, string response) =>
+        HasConfirmedPresence(response) ? response :
+        HasConfirmedPresence(previous) ? previous! : "error";
+
+    public static bool CurrentPresenceRefreshDue(string? status,
+        DateTimeOffset checkedAt, DateTimeOffset now, bool visible) =>
+        checkedAt == DateTimeOffset.MinValue ||
+        (now >= checkedAt && now - checkedAt >=
+            (visible && status == "pending" ? TimeSpan.FromSeconds(2) : PresenceCacheLifetime));
+
     public static bool PresenceCacheFresh(string? presenceStatus,
         DateTimeOffset checkedAt, DateTimeOffset now) =>
         presenceStatus is ("approved" or "pending" or "none") &&

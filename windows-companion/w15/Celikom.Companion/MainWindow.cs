@@ -240,8 +240,8 @@ public sealed partial class MainWindow : Form
         _entitlementPulse.Tick += (_, _) =>
         {
             // Entitlement revalidation cadence is independent of the current-player UI lease.
-            if (!_closing && (_bridge.Enabled || _resumeAfterNetworkFailure) && _api.IsLoggedIn)
-                _ = RefreshCompactAccessAsync(force: true);
+            if (!_closing && _api.IsLoggedIn)
+                _ = RefreshCompactAccountBackgroundAsync();
             // Yandex's own updater can replace an ACTIVE native pair while
             // CELIKOM stays in the tray. Detect it without touching vendor files.
             if (!_closing && !_integrationBusy && !_hostProbeBusy &&
@@ -322,6 +322,7 @@ public sealed partial class MainWindow : Form
             {
                 await RefreshDiagnosticsAccessAsync();
                 await RefreshCompactAccessAsync(force: true);
+                _ = RefreshCompactBenefitsAsync();
             }
             if (_backgroundStartup)
                 await ResumeSavedPlaybackAsync();
