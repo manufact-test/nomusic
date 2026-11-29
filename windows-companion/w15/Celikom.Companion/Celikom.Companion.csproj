@@ -10,7 +10,7 @@
     <!-- Must match Supervisor's independently checked PE Company/Product witness. -->
     <Company>CELIKOM</Company>
     <Product>CELIKOM</Product>
-    <Version>0.24.71</Version>
+    <Version>0.24.72</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <!-- Same official CELIKOM extension C icon used in EXE, taskbar, tray and installer. -->
     <ApplicationIcon>../../w20/assets/CELIKOM.ico</ApplicationIcon>

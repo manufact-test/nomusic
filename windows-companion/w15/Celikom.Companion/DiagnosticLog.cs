@@ -259,6 +259,10 @@ public static class DiagnosticLog
             code.StartsWith("NATIVE_ORIGINAL_SOURCE_", StringComparison.Ordinal) ||
             code.StartsWith("NATIVE_UNKNOWN_SOURCE_", StringComparison.Ordinal) ||
             code.StartsWith("NATIVE_REPLACEMENT_SOURCE_", StringComparison.Ordinal) ||
+            code.StartsWith("NATIVE_ROUTE_CURRENT_SOURCE_", StringComparison.Ordinal) ||
+          code == "NATIVE_ROUTE_TRACK_CHANGED_PAUSED" ||
+          code.StartsWith("NATIVE_ROUTE_CURRENT_SOURCE_", StringComparison.Ordinal) ||
+          code == "NATIVE_ROUTE_TRACK_CHANGED_PAUSED" ||
             (code is "NATIVE_CURRENT_SOURCE_REVALIDATE" or "NATIVE_CURRENT_SOURCE_REVALIDATE_STALE") ||
           (code is "RESOLVE_LOCAL_SESSION_MISSING" or "RESOLVE_LOCAL_ORIGIN_INVALID" or
               "RESOLVE_SESSION_CHANGED" or "RESOLVE_GRANT_REJECTED") ||
