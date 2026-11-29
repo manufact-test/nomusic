@@ -684,9 +684,27 @@ try
     failedOnly = StableUpdateRollbackJournal.Advance(failedOnlyRoot, failedOnly.Id,
         StableUpdateRollbackJournal.Phase.Prepared,
         StableUpdateRollbackJournal.Phase.InstallerStarted);
-    failedOnly = StableUpdateRollbackJournal.Advance(failedOnlyRoot, failedOnly.Id,
-        StableUpdateRollbackJournal.Phase.InstallerStarted,
-        StableUpdateRollbackJournal.Phase.ManualRecovery);
+    Test(!StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, testManifestPublicKeySha256, previousRelease,
+             rollbackAt.AddMinutes(5)) &&
+         !StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, new string('f', 64), previousRelease,
+             rollbackAt.AddMinutes(11)) &&
+         !StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, testManifestPublicKeySha256,
+             previousRelease with { ApplicationSha256 = nextAppHash },
+             rollbackAt.AddMinutes(11)) &&
+         StableUpdateRollbackJournal.Read(failedOnlyRoot).State ==
+             StableUpdateRollbackJournal.Phase.InstallerStarted,
+         "W226 stale ticket cannot expire early or with wrong signer or installed payload");
+    Test(StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, testManifestPublicKeySha256, previousRelease,
+             rollbackAt.AddMinutes(11)) &&
+         !StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, testManifestPublicKeySha256, previousRelease,
+             rollbackAt.AddMinutes(12)),
+         "W226 expired signed installation ticket becomes terminal without downgrade");
+    failedOnly = StableUpdateRollbackJournal.Read(failedOnlyRoot);
     var failedCiphertext = File.ReadAllBytes(Path.Combine(failedOnlyRoot,
         "stable-update-rollback.dpapi"));
     Test(StableUpdateRollbackJournal.IsVerifiedRecoveryImage(
