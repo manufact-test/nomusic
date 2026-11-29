@@ -28,3 +28,5 @@ W219: post-install read-only verification after successful Runner Guard install 
 W220: read-only verify first scheduled Runner Guard timer tick after installation; confirm LastTriggerUSec advanced beyond 23:01:11 UTC, service Result/ExecMainStatus remain successful, timer remains active/enabled, and both Runner services remain active with NRestarts=0 and no Worker. No writes, cleanup, restarts or publication.
 
 W221: read-only verify actual 0.24.65/12 publication after run 46246961529 attempt 1 DNS readback failure and attempt 2 dispatch failure; inspect approved record, signed spool, root consumers, mirror, public HTTPS routes, Runner Guard and worker state. No writes, cleanup, restarts or publication.
+
+W230: inspect immutable signed 0.24.71 private owner store vs public customer-stable route after root backfill; read-only only. Public latest must remain 0.24.70/17. No deploy, restarts or changes.
