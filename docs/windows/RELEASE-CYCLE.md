@@ -19,6 +19,8 @@
 
 **ACTIVE gate:** [Run 46312180002](https://github.com/manufact-test/nomusic/actions/runs/46312180002) for prerequisite signed 74 has finished exact owner-artifact reuse in `prepare`, now awaits `windows-stable-production` approval for Floki; owner should Review deployments → approve. Triggered with one-shot `.github/workflows/windows-ota-74-protected-dispatch.yml` after authorization. Do not request 75 until 74 verified public. No 75 manual install.
 
+**LIVE 74→75 PUBLICATION STATUS (30 Nov 2026):** signed 74 promotion [run 46312180002](https://github.com/manufact-test/nomusic/actions/runs/46312180002) **SUCCESS incl. public HTTPS verify**; 74 immutable prerequisite now deployed. The exact already-signed 75 owner artifact (`46311009882`, seq22) is being promoted with [run 46312768005](https://github.com/manufact-test/nomusic/actions/runs/46312768005): `prepare` SUCCESS, protected `windows-stable-production` stage **WAITING FOR OWNER APPROVAL**. Owner must use **Review deployments → windows-stable-production → Approve and deploy**. One-shot request `.github/workflows/windows-ota-75-protected-dispatch.yml` completed successfully. **75 is not yet public and not yet proven on owner PC**. Owner 74 should remain installed; do not download 75 manually. After approval wait for full signed HTTPS verification and real owner 74→75 OTA diagnostics.
+
 ## 2a. Exact approved 74→75 publication order (30 Nov 2026)
 
 Owner explicitly authorized publication as part of testing real OTA. **Not yet dispatched**; signed builds do not themselves publish. Current GitHub connector cannot invoke workflow_dispatch or protected environment approval; do not claim these runs started.
