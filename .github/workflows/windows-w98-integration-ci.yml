@@ -284,7 +284,7 @@ jobs:
             $stablePackageStagerText.Contains('CleanupPendingPackages'),
             $stableBootstrapperText.Contains('FetchInstalledManifestReleaseAsync'),
             $stableTestsText.Contains('CanDownload(installerBusy: false)'),
-            $mainWindowStableText.Contains('Interval = 30 * 60 * 1000'),
+            $mainWindowStableText.Contains('Interval = StableUpdatePendingPollPolicy.StartupDelayMs') -and`n            $mainWindowStableText.Contains('StableUpdatePendingPollPolicy.NormalIntervalMs'),
             $mainWindowStableText.Contains('StableUpdateInstallCoordinator.CheckAndInstallAsync'),
             $appUpdateManagerText.Contains('LaunchManifestVerified')
           )
