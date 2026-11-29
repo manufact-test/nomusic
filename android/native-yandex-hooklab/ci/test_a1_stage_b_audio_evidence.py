@@ -1332,11 +1332,11 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_TRACKID_BETA50_NAV70_PCM_COMMITTED_CROSSFADE_20261129", hook)
+        self.assertIn("A1_TRACKID_BETA51_NAV71_ACTIVE_SINK_CLOCK_20261129", hook)
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V50_OWNER_PCM_WRITE_ACCOUNTED_CROSSFADE"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V51_OWNER_PCM_ACTIVE_SINK_CLOCK"', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
         self.assertIn('CURRENT_MEDIAITEM_SOURCE', code)
         self.assertIn('CURRENT_MEDIAITEM_LOGICAL_ID', code)
