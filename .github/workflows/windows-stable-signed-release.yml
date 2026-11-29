@@ -5,18 +5,18 @@ on:
     branches:
       - main
     paths:
-      - ".github/release/owner-bootstrap-0.24.65.trigger"
+      - ".github/release/windows-owner-build.json"
   workflow_dispatch:
     inputs:
       version:
         description: Version already committed to main
         required: true
-        default: '0.24.65'
+        default: '0.24.66'
         type: string
       sequence:
         description: Strictly increasing signed release sequence
         required: true
-        default: '12'
+        default: '13'
         type: string
       expires_at:
         description: Leave blank to use an automatic 7-day UTC expiry
@@ -60,14 +60,654 @@ jobs:
       public_key_der_base64: ${{ steps.derive-public-key.outputs.public_key_der_base64 }}
     env:
       CELIKOM_STABLE_ORIGIN: https://celikom.com
-      RELEASE_VERSION: ${{ inputs.version || '0.24.65' }}
-      RELEASE_SEQUENCE: ${{ inputs.sequence || '12' }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_SEQUENCE: ${{ inputs.sequence }}
       RELEASE_EXPIRES: ${{ inputs.expires_at || '' }}
       CELIKOM_STABLE_PUBLISHER: ${{ inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki' }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Resolve committed owner build identity
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $candidate=Get-Content .github/release/windows-owner-build.json -Raw | ConvertFrom-Json
+          if ($candidate.version -notmatch '^\d{1,4}\.\d{1,4}\.\d{1,5}
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Derive public trust pin from protected P-256 private key
+        id: derive-public-key
+        shell: pwsh
+        env:
+          MANIFEST_PRIVATE_PEM: ${{ secrets.CELIKOM_STABLE_MANIFEST_PRIVATE_KEY_PEM }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if ('${{ inputs.publish_to_production }}' -eq 'true' -and
+              $env:CELIKOM_STABLE_PUBLISHER -notin @('floki','hostinger','both')) {
+            throw 'W189_STABLE_PUBLISH_TARGETS_NOT_CONFIGURED'
+          }
+          if (!$env:MANIFEST_PRIVATE_PEM) { throw 'W155_P256_PRIVATE_KEY_NOT_CONFIGURED' }
+          node .github/scripts/windows-stable-key-public.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'W155_P256_PUBLIC_PIN_DERIVATION_FAILED' }
+          Remove-Item Env:MANIFEST_PRIVATE_PEM -ErrorAction SilentlyContinue
+      - name: Verify fixed P-256 trust, release version and contracts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_EXPIRES)) {
+            $env:RELEASE_EXPIRES = [DateTimeOffset]::UtcNow.AddDays(7).ToString(
+              "yyyy-MM-ddTHH:mm:ss.fffZ", [Globalization.CultureInfo]::InvariantCulture)
+            "RELEASE_EXPIRES=$env:RELEASE_EXPIRES" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          }
+          if ($env:RELEASE_EXPIRES -notmatch '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$') {
+            throw 'W155_RELEASE_EXPIRY_MUST_BE_UTC_ISO'
+          }
+          $expiry = [DateTimeOffset]::ParseExact($env:RELEASE_EXPIRES,
+            "yyyy-MM-ddTHH:mm:ss.fffZ", [Globalization.CultureInfo]::InvariantCulture,
+            [Globalization.DateTimeStyles]::AssumeUniversal)
+          $now = [DateTimeOffset]::UtcNow
+          if ($expiry -le $now -or $expiry -gt $now.AddDays(30)) {
+            throw 'W155_RELEASE_EXPIRY_OUTSIDE_30_DAY_WINDOW'
+          }
+          if ($env:CELIKOM_STABLE_ORIGIN -ne 'https://celikom.com' -or
+              !$env:CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64) {
+            throw 'W155_PRODUCTION_P256_TRUST_NOT_PROVISIONED'
+          }
+          if ($env:RELEASE_VERSION -notmatch '^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,5}$' -or
+              $env:RELEASE_SEQUENCE -notmatch '^[1-9][0-9]{0,14}$' -or
+              [version]$env:RELEASE_VERSION -le [version]'0.24.37') {
+            throw 'W155_VERSION_OR_SEQUENCE_INVALID'
+          }
+          $gui=[xml](Get-Content windows-companion/w15/Celikom.Companion/Celikom.Companion.csproj -Raw)
+          $supervisor=[xml](Get-Content windows-companion/w15/Celikom.UpdateSupervisor/Celikom.UpdateSupervisor.csproj -Raw)
+          $iss=Get-Content windows-companion/w20/installer/CELIKOM.iss -Raw
+          if ($gui.Project.PropertyGroup.Version -ne $env:RELEASE_VERSION -or
+              $supervisor.Project.PropertyGroup.Version -ne $env:RELEASE_VERSION -or
+              !$iss.Contains("AppVersion=$env:RELEASE_VERSION") -or
+              !$iss.Contains("VersionInfoVersion=$env:RELEASE_VERSION.0")) {
+            throw 'W155_RELEASE_VERSION_MUST_BE_COMMITTED_TO_MAIN'
+          }
+          node --test .github/scripts/tests/windows-stable-manifest.test.mjs .github/scripts/tests/windows-stable-trust-embed.test.mjs .github/scripts/tests/windows-stable-release-verify.test.mjs .github/scripts/tests/windows-stable-provision-key.test.mjs .github/scripts/tests/windows-stable-key-public.test.mjs .github/scripts/tests/windows-stable-owner-package-contract.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'W155_RELEASE_CONTRACT_FAILED' }
+          node .github/scripts/windows-stable-trust-embed.mjs windows-companion/w15/Celikom.Companion/StableUpdateTrustConfiguration.cs
+          if ($LASTEXITCODE -ne 0) { throw 'W155_P256_PUBLIC_TRUST_EMBED_FAILED' }
+      - name: Build native and Windows binaries without Authenticode or PFX
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Push-Location windows-companion/w23
+          try {
+            npm install --no-audit --no-fund --no-package-lock
+            if ($LASTEXITCODE -ne 0) { throw 'W155_NPM_FAILED' }
+            npm run build
+            if ($LASTEXITCODE -ne 0) { throw 'W155_NATIVE_FAILED' }
+          } finally { Pop-Location }
+          foreach ($project in @('Celikom.Companion','Celikom.UpdateSupervisor')) {
+            dotnet publish "windows-companion/w15/$project/$project.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o windows-companion/w20/publish
+            if ($LASTEXITCODE -ne 0) { throw 'W155_DOTNET_PUBLISH_FAILED' }
+          }
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) {
+            choco install innosetup -y --no-progress --limit-output
+            if ($LASTEXITCODE -notin @(0,3010)) { throw 'W155_INNO_INSTALL_FAILED' }
+          }
+          if (!(Test-Path $compiler)) { throw 'W155_INNO_MISSING' }
+          $base="CELIKOM-Windows-$env:RELEASE_VERSION"
+          & $compiler "/F$base" windows-companion/w20/installer/CELIKOM.iss
+          if ($LASTEXITCODE -ne 0) { throw 'W155_INNO_BUILD_FAILED' }
+          $installer="windows-companion/w20/output/$base.exe"
+          if (!(Test-Path $installer)) { throw 'W155_EXACT_INSTALLER_MISSING' }
+          "CELIKOM_STABLE_INSTALLER=$installer" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Sign exact manifest with protected P-256 key and verify payload hashes
+        shell: pwsh
+        env:
+          MANIFEST_PRIVATE_PEM: ${{ secrets.CELIKOM_STABLE_MANIFEST_PRIVATE_KEY_PEM }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if (!$env:MANIFEST_PRIVATE_PEM) { throw 'W155_P256_PRIVATE_KEY_NOT_CONFIGURED' }
+          $key=Join-Path $env:RUNNER_TEMP 'stable-private.pem'
+          $pub=Join-Path $env:RUNNER_TEMP 'stable-public.der'
+          $out=Join-Path $env:RUNNER_TEMP 'celikom-stable-ready'
+          try {
+            [IO.File]::WriteAllText($key,$env:MANIFEST_PRIVATE_PEM,[Text.UTF8Encoding]::new($false))
+            [IO.File]::WriteAllBytes($pub,[Convert]::FromBase64String($env:CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64))
+            Remove-Item Env:MANIFEST_PRIVATE_PEM
+            node .github/scripts/windows-stable-manifest.mjs --package "$env:CELIKOM_STABLE_INSTALLER" --application windows-companion/w20/publish/CELIKOM.Companion.exe --native-host windows-companion/w23/dist/host.cjs --renderer windows-companion/w23/dist/renderer.js --supervisor windows-companion/w20/publish/CELIKOM.UpdateSupervisor.exe --version "$env:RELEASE_VERSION" --sequence "$env:RELEASE_SEQUENCE" --origin "$env:CELIKOM_STABLE_ORIGIN" --private-key-file "$key" --pinned-public-key-der "$pub" --output-dir "$out" --expires-at "$env:RELEASE_EXPIRES"
+            if ($LASTEXITCODE -ne 0) { throw 'W155_MANIFEST_SIGNING_FAILED' }
+            Copy-Item "$env:CELIKOM_STABLE_INSTALLER" (Join-Path $out "$env:RELEASE_VERSION")
+            node .github/scripts/windows-stable-release-verify.mjs "$out" "$env:RELEASE_VERSION" "$env:RELEASE_SEQUENCE"
+            if ($LASTEXITCODE -ne 0) { throw 'W155_RELEASE_VERIFICATION_FAILED' }
+            & .github/scripts/windows-stable-owner-package.ps1 -ReleaseDirectory "$out" -Version "$env:RELEASE_VERSION"
+            if ($LASTEXITCODE -ne 0) { throw 'W156_OWNER_EXE_ZIP_PACKAGING_FAILED' }
+          } finally {
+            Remove-Item $key,$pub -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:MANIFEST_PRIVATE_PEM -ErrorAction SilentlyContinue
+          }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pack exact signed six-file Floki transfer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 'celikom-stable-ready'
+          $pub=Join-Path $env:RUNNER_TEMP 'stable-public.der'
+          $bundle=Join-Path $env:RUNNER_TEMP 'CELIKOM-Windows-P256-transfer.zip'
+          [IO.File]::WriteAllBytes($pub,[Convert]::FromBase64String($env:CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64))
+          Copy-Item $pub (Join-Path $out 'manifest-public-key.der')
+          python .github/scripts/windows-stable-private-import.py pack --source "$out" --output "$bundle" --pin "$pub" --version "$env:RELEASE_VERSION" --sequence "$env:RELEASE_SEQUENCE"
+          if ($LASTEXITCODE -ne 0) { throw 'FLOKI_SIGNED_TRANSFER_PACK_FAILED' }
+          $hash=(Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
+          "CELIKOM_WINDOWS_SIGNED_TRANSFER_READY version=$env:RELEASE_VERSION sequence=$env:RELEASE_SEQUENCE sha256=$hash" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-transfer-${{ env.RELEASE_VERSION }}-${{ github.sha }}
+          path: ${{ runner.temp }}/CELIKOM-Windows-P256-transfer.zip
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-stable-${{ env.RELEASE_VERSION }}-${{ github.sha }}
+          path: ${{ runner.temp }}/celikom-stable-ready/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish_floki:
+    name: Promote signed release to Floki stable (approval-gated)
+    needs: prepare
+    # Floki is the verified source for the public customer-stable consumer.
+    # The protected child records explicit acceptance after staging the signed bundle.
+    if: github.ref == 'refs/heads/main' && inputs.publish_to_production == true && ((inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'floki' || (inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'both') && needs.prepare.result == 'success'
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/windows-stable-floki-private-stage.yml
+    with:
+      version: ${{ inputs.version || '0.24.66' }}
+      sequence: ${{ inputs.sequence || '13' }}
+      source_commit: ${{ github.sha }}
+
+  publish:
+    needs: prepare
+    if: github.ref == 'refs/heads/main' && inputs.publish_to_production == true && ((inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'hostinger' || (inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'both')
+    permissions:
+      contents: read
+    concurrency:
+      group: celikom-windows-stable-production
+      cancel-in-progress: false
+    environment: windows-stable-production
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      CELIKOM_STABLE_ORIGIN: https://celikom.com
+      CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64: ${{ needs.prepare.outputs.public_key_der_base64 }}
+      CELIKOM_STABLE_DEPLOY_ROOT: ${{ vars.CELIKOM_STABLE_DEPLOY_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-stable-${{ inputs.version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/celikom-stable-ready
+      - name: Publish exact P-256 signed immutable release then latest on approved HTTPS
+        shell: bash
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+        run: |
+          bash -n .github/scripts/windows-stable-publish-hostinger.sh
+          bash .github/scripts/windows-stable-publish-hostinger.sh \
+            "$RUNNER_TEMP/celikom-stable-ready" \
+            '${{ inputs.version }}' '${{ inputs.sequence }}'
+
+  verify_customer_stable:
+    name: Verify public customer stable OTA over HTTPS
+    needs: [prepare, publish_floki]
+    if: ${{ github.ref == 'refs/heads/main' && inputs.publish_to_production == true && ((inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'floki' || (inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'both') && needs.prepare.result == 'success' && needs.publish_floki.result == 'success' }}
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_SEQUENCE: ${{ inputs.sequence }}
+      CELIKOM_STABLE_ORIGIN: https://celikom.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-transfer-${{ inputs.version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/exact-windows-transfer
+      - name: Extract exact signed expectations and verify package digest
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - "$RUNNER_TEMP/exact-windows-transfer/CELIKOM-Windows-P256-transfer.zip" "$RUNNER_TEMP/expected" "$RELEASE_VERSION" "$RELEASE_SEQUENCE" <<'PY'
+          import hashlib,json,sys,zipfile
+          from pathlib import Path
+          bundle,destination,version,sequence=sys.argv[1:]
+          sequence=int(sequence)
+          expected={"latest.json","latest.json.sig","manifest-public-key.der",
+                    f"{version}/manifest.json",f"{version}/manifest.json.sig",
+                    f"{version}/CELIKOM-Windows-{version}.exe"}
+          out=Path(destination);out.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile(bundle) as z:
+              assert set(z.namelist())==expected, "PUBLIC_VERIFY_TRANSFER_CONTENTS_INVALID"
+              latest=z.read("latest.json")
+              signature=z.read("latest.json.sig")
+              key=z.read("manifest-public-key.der")
+              assert z.read(f"{version}/manifest.json")==latest
+              assert z.read(f"{version}/manifest.json.sig")==signature
+              data=json.loads(latest)
+              assert data["version"]==version and data["sequence"]==sequence
+              assert hashlib.sha256(key).hexdigest()=="46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95"
+              info=z.getinfo(f"{version}/CELIKOM-Windows-{version}.exe")
+              assert info.file_size==data["packageSize"]
+              h=hashlib.sha256()
+              with z.open(info) as source:
+                  for chunk in iter(lambda:source.read(1024*1024),b""):
+                      h.update(chunk)
+              assert h.hexdigest()==data["sha256"]
+              (out/"latest.json").write_bytes(latest)
+              (out/"latest.json.sig").write_bytes(signature)
+              (out/"manifest-public-key.der").write_bytes(key)
+              (out/"manifest.json").write_bytes(latest)
+              (out/"manifest.json.sig").write_bytes(signature)
+              (out/"identity.json").write_text(json.dumps({
+                  "version":version,"sequence":sequence,"sha256":data["sha256"],
+                  "packageSize":data["packageSize"]}),encoding="utf-8")
+          print("PUBLIC_CUSTOMER_EXPECTED_SIGNED_PACKAGE_OK",version,sequence)
+          PY
+      - name: Verify expected P-256 signature
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64="$(base64 -w0 "$RUNNER_TEMP/expected/manifest-public-key.der")"
+          node --input-type=module - "$RUNNER_TEMP/expected/latest.json" "$RUNNER_TEMP/expected/latest.json.sig" <<'NODE'
+          import {readFile} from 'node:fs/promises';
+          import {verifyExistingStableLatest} from './.github/scripts/windows-stable-existing-latest.mjs';
+          const [manifestPath,signaturePath]=process.argv.slice(2);
+          const manifest=await readFile(manifestPath);
+          const signature=await readFile(signaturePath);
+          const result=verifyExistingStableLatest(manifest,signature,{
+            origin:process.env.CELIKOM_STABLE_ORIGIN,
+            pinnedPublicKeyDerBase64:process.env.CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64
+          });
+          const data=JSON.parse(manifest.toString('utf8'));
+          if(data.version!==process.env.RELEASE_VERSION ||
+             data.sequence!==Number(process.env.RELEASE_SEQUENCE) ||
+             result.sequence!==Number(process.env.RELEASE_SEQUENCE))
+            throw new Error('PUBLIC_CUSTOMER_SIGNED_IDENTITY_MISMATCH');
+          console.log('PUBLIC_CUSTOMER_EXPECTED_P256_SIGNATURE_OK',data.version,result.sequence);
+          NODE
+      - name: Wait for approved public customer feed and verify exact HTTPS bytes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          p="$RUNNER_TEMP/expected"
+          base="$CELIKOM_STABLE_ORIGIN/CELIKOM/Windows/Updates/stable"
+          ready=0
+          for attempt in $(seq 1 36); do
+            if curl --proto '=https' -fsS --max-time 10 "$base/latest.json" -o "$p/public-latest.json" &&
+               curl --proto '=https' -fsS --max-time 10 "$base/latest.json.sig" -o "$p/public-latest.json.sig" &&
+               cmp -s "$p/latest.json" "$p/public-latest.json" &&
+               cmp -s "$p/latest.json.sig" "$p/public-latest.json.sig"; then
+              ready=1
+              break
+            fi
+            sleep 15
+          done
+          test "$ready" = 1 || { echo PUBLIC_CUSTOMER_STABLE_LATEST_NOT_PROMOTED; exit 1; }
+          cmp "$p/latest.json" "$p/public-latest.json"
+          cmp "$p/latest.json.sig" "$p/public-latest.json.sig"
+          v="$RELEASE_VERSION"
+          curl --proto '=https' -fsS --max-time 30 "$base/$v/manifest.json" -o "$p/public-manifest.json"
+          curl --proto '=https' -fsS --max-time 30 "$base/$v/manifest.json.sig" -o "$p/public-manifest.json.sig"
+          cmp "$p/manifest.json" "$p/public-manifest.json"
+          cmp "$p/manifest.json.sig" "$p/public-manifest.json.sig"
+          expected_sha=$(jq -er '.sha256' "$p/identity.json")
+          curl --proto '=https' -fsS --max-time 180 --max-filesize 125000000 \
+            "$base/$v/CELIKOM-Windows-$v.exe" -o "$p/public-installer.exe"
+          printf '%s  %s\n' "$expected_sha" "$p/public-installer.exe" | sha256sum -c
+          curl --proto '=https' -fsS --max-time 180 --max-filesize 125000000 \
+            "$CELIKOM_STABLE_ORIGIN/downloads/windows/CELIKOM-Windows-stable.exe" \
+            -o "$p/public-owner-stable.exe"
+          printf '%s  %s\n' "$expected_sha" "$p/public-owner-stable.exe" | sha256sum -c
+          echo "W198_PUBLIC_CUSTOMER_STABLE_OTA_VERIFIED $v $RELEASE_SEQUENCE $expected_sha" >> "$GITHUB_STEP_SUMMARY"
+ -or
+              [string]$candidate.sequence -notmatch '^[1-9][0-9]{0,14}
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Derive public trust pin from protected P-256 private key
+        id: derive-public-key
+        shell: pwsh
+        env:
+          MANIFEST_PRIVATE_PEM: ${{ secrets.CELIKOM_STABLE_MANIFEST_PRIVATE_KEY_PEM }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if ('${{ inputs.publish_to_production }}' -eq 'true' -and
+              $env:CELIKOM_STABLE_PUBLISHER -notin @('floki','hostinger','both')) {
+            throw 'W189_STABLE_PUBLISH_TARGETS_NOT_CONFIGURED'
+          }
+          if (!$env:MANIFEST_PRIVATE_PEM) { throw 'W155_P256_PRIVATE_KEY_NOT_CONFIGURED' }
+          node .github/scripts/windows-stable-key-public.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'W155_P256_PUBLIC_PIN_DERIVATION_FAILED' }
+          Remove-Item Env:MANIFEST_PRIVATE_PEM -ErrorAction SilentlyContinue
+      - name: Verify fixed P-256 trust, release version and contracts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_EXPIRES)) {
+            $env:RELEASE_EXPIRES = [DateTimeOffset]::UtcNow.AddDays(7).ToString(
+              "yyyy-MM-ddTHH:mm:ss.fffZ", [Globalization.CultureInfo]::InvariantCulture)
+            "RELEASE_EXPIRES=$env:RELEASE_EXPIRES" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          }
+          if ($env:RELEASE_EXPIRES -notmatch '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$') {
+            throw 'W155_RELEASE_EXPIRY_MUST_BE_UTC_ISO'
+          }
+          $expiry = [DateTimeOffset]::ParseExact($env:RELEASE_EXPIRES,
+            "yyyy-MM-ddTHH:mm:ss.fffZ", [Globalization.CultureInfo]::InvariantCulture,
+            [Globalization.DateTimeStyles]::AssumeUniversal)
+          $now = [DateTimeOffset]::UtcNow
+          if ($expiry -le $now -or $expiry -gt $now.AddDays(30)) {
+            throw 'W155_RELEASE_EXPIRY_OUTSIDE_30_DAY_WINDOW'
+          }
+          if ($env:CELIKOM_STABLE_ORIGIN -ne 'https://celikom.com' -or
+              !$env:CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64) {
+            throw 'W155_PRODUCTION_P256_TRUST_NOT_PROVISIONED'
+          }
+          if ($env:RELEASE_VERSION -notmatch '^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,5}$' -or
+              $env:RELEASE_SEQUENCE -notmatch '^[1-9][0-9]{0,14}$' -or
+              [version]$env:RELEASE_VERSION -le [version]'0.24.37') {
+            throw 'W155_VERSION_OR_SEQUENCE_INVALID'
+          }
+          $gui=[xml](Get-Content windows-companion/w15/Celikom.Companion/Celikom.Companion.csproj -Raw)
+          $supervisor=[xml](Get-Content windows-companion/w15/Celikom.UpdateSupervisor/Celikom.UpdateSupervisor.csproj -Raw)
+          $iss=Get-Content windows-companion/w20/installer/CELIKOM.iss -Raw
+          if ($gui.Project.PropertyGroup.Version -ne $env:RELEASE_VERSION -or
+              $supervisor.Project.PropertyGroup.Version -ne $env:RELEASE_VERSION -or
+              !$iss.Contains("AppVersion=$env:RELEASE_VERSION") -or
+              !$iss.Contains("VersionInfoVersion=$env:RELEASE_VERSION.0")) {
+            throw 'W155_RELEASE_VERSION_MUST_BE_COMMITTED_TO_MAIN'
+          }
+          node --test .github/scripts/tests/windows-stable-manifest.test.mjs .github/scripts/tests/windows-stable-trust-embed.test.mjs .github/scripts/tests/windows-stable-release-verify.test.mjs .github/scripts/tests/windows-stable-provision-key.test.mjs .github/scripts/tests/windows-stable-key-public.test.mjs .github/scripts/tests/windows-stable-owner-package-contract.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'W155_RELEASE_CONTRACT_FAILED' }
+          node .github/scripts/windows-stable-trust-embed.mjs windows-companion/w15/Celikom.Companion/StableUpdateTrustConfiguration.cs
+          if ($LASTEXITCODE -ne 0) { throw 'W155_P256_PUBLIC_TRUST_EMBED_FAILED' }
+      - name: Build native and Windows binaries without Authenticode or PFX
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Push-Location windows-companion/w23
+          try {
+            npm install --no-audit --no-fund --no-package-lock
+            if ($LASTEXITCODE -ne 0) { throw 'W155_NPM_FAILED' }
+            npm run build
+            if ($LASTEXITCODE -ne 0) { throw 'W155_NATIVE_FAILED' }
+          } finally { Pop-Location }
+          foreach ($project in @('Celikom.Companion','Celikom.UpdateSupervisor')) {
+            dotnet publish "windows-companion/w15/$project/$project.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o windows-companion/w20/publish
+            if ($LASTEXITCODE -ne 0) { throw 'W155_DOTNET_PUBLISH_FAILED' }
+          }
+          $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) {
+            choco install innosetup -y --no-progress --limit-output
+            if ($LASTEXITCODE -notin @(0,3010)) { throw 'W155_INNO_INSTALL_FAILED' }
+          }
+          if (!(Test-Path $compiler)) { throw 'W155_INNO_MISSING' }
+          $base="CELIKOM-Windows-$env:RELEASE_VERSION"
+          & $compiler "/F$base" windows-companion/w20/installer/CELIKOM.iss
+          if ($LASTEXITCODE -ne 0) { throw 'W155_INNO_BUILD_FAILED' }
+          $installer="windows-companion/w20/output/$base.exe"
+          if (!(Test-Path $installer)) { throw 'W155_EXACT_INSTALLER_MISSING' }
+          "CELIKOM_STABLE_INSTALLER=$installer" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Sign exact manifest with protected P-256 key and verify payload hashes
+        shell: pwsh
+        env:
+          MANIFEST_PRIVATE_PEM: ${{ secrets.CELIKOM_STABLE_MANIFEST_PRIVATE_KEY_PEM }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if (!$env:MANIFEST_PRIVATE_PEM) { throw 'W155_P256_PRIVATE_KEY_NOT_CONFIGURED' }
+          $key=Join-Path $env:RUNNER_TEMP 'stable-private.pem'
+          $pub=Join-Path $env:RUNNER_TEMP 'stable-public.der'
+          $out=Join-Path $env:RUNNER_TEMP 'celikom-stable-ready'
+          try {
+            [IO.File]::WriteAllText($key,$env:MANIFEST_PRIVATE_PEM,[Text.UTF8Encoding]::new($false))
+            [IO.File]::WriteAllBytes($pub,[Convert]::FromBase64String($env:CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64))
+            Remove-Item Env:MANIFEST_PRIVATE_PEM
+            node .github/scripts/windows-stable-manifest.mjs --package "$env:CELIKOM_STABLE_INSTALLER" --application windows-companion/w20/publish/CELIKOM.Companion.exe --native-host windows-companion/w23/dist/host.cjs --renderer windows-companion/w23/dist/renderer.js --supervisor windows-companion/w20/publish/CELIKOM.UpdateSupervisor.exe --version "$env:RELEASE_VERSION" --sequence "$env:RELEASE_SEQUENCE" --origin "$env:CELIKOM_STABLE_ORIGIN" --private-key-file "$key" --pinned-public-key-der "$pub" --output-dir "$out" --expires-at "$env:RELEASE_EXPIRES"
+            if ($LASTEXITCODE -ne 0) { throw 'W155_MANIFEST_SIGNING_FAILED' }
+            Copy-Item "$env:CELIKOM_STABLE_INSTALLER" (Join-Path $out "$env:RELEASE_VERSION")
+            node .github/scripts/windows-stable-release-verify.mjs "$out" "$env:RELEASE_VERSION" "$env:RELEASE_SEQUENCE"
+            if ($LASTEXITCODE -ne 0) { throw 'W155_RELEASE_VERIFICATION_FAILED' }
+            & .github/scripts/windows-stable-owner-package.ps1 -ReleaseDirectory "$out" -Version "$env:RELEASE_VERSION"
+            if ($LASTEXITCODE -ne 0) { throw 'W156_OWNER_EXE_ZIP_PACKAGING_FAILED' }
+          } finally {
+            Remove-Item $key,$pub -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:MANIFEST_PRIVATE_PEM -ErrorAction SilentlyContinue
+          }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pack exact signed six-file Floki transfer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 'celikom-stable-ready'
+          $pub=Join-Path $env:RUNNER_TEMP 'stable-public.der'
+          $bundle=Join-Path $env:RUNNER_TEMP 'CELIKOM-Windows-P256-transfer.zip'
+          [IO.File]::WriteAllBytes($pub,[Convert]::FromBase64String($env:CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64))
+          Copy-Item $pub (Join-Path $out 'manifest-public-key.der')
+          python .github/scripts/windows-stable-private-import.py pack --source "$out" --output "$bundle" --pin "$pub" --version "$env:RELEASE_VERSION" --sequence "$env:RELEASE_SEQUENCE"
+          if ($LASTEXITCODE -ne 0) { throw 'FLOKI_SIGNED_TRANSFER_PACK_FAILED' }
+          $hash=(Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
+          "CELIKOM_WINDOWS_SIGNED_TRANSFER_READY version=$env:RELEASE_VERSION sequence=$env:RELEASE_SEQUENCE sha256=$hash" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-transfer-${{ env.RELEASE_VERSION }}-${{ github.sha }}
+          path: ${{ runner.temp }}/CELIKOM-Windows-P256-transfer.zip
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-stable-${{ env.RELEASE_VERSION }}-${{ github.sha }}
+          path: ${{ runner.temp }}/celikom-stable-ready/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish_floki:
+    name: Promote signed release to Floki stable (approval-gated)
+    needs: prepare
+    # Floki is the verified source for the public customer-stable consumer.
+    # The protected child records explicit acceptance after staging the signed bundle.
+    if: github.ref == 'refs/heads/main' && inputs.publish_to_production == true && ((inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'floki' || (inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'both') && needs.prepare.result == 'success'
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/windows-stable-floki-private-stage.yml
+    with:
+      version: ${{ inputs.version || '0.24.66' }}
+      sequence: ${{ inputs.sequence || '13' }}
+      source_commit: ${{ github.sha }}
+
+  publish:
+    needs: prepare
+    if: github.ref == 'refs/heads/main' && inputs.publish_to_production == true && ((inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'hostinger' || (inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'both')
+    permissions:
+      contents: read
+    concurrency:
+      group: celikom-windows-stable-production
+      cancel-in-progress: false
+    environment: windows-stable-production
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      CELIKOM_STABLE_ORIGIN: https://celikom.com
+      CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64: ${{ needs.prepare.outputs.public_key_der_base64 }}
+      CELIKOM_STABLE_DEPLOY_ROOT: ${{ vars.CELIKOM_STABLE_DEPLOY_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-stable-${{ inputs.version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/celikom-stable-ready
+      - name: Publish exact P-256 signed immutable release then latest on approved HTTPS
+        shell: bash
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+        run: |
+          bash -n .github/scripts/windows-stable-publish-hostinger.sh
+          bash .github/scripts/windows-stable-publish-hostinger.sh \
+            "$RUNNER_TEMP/celikom-stable-ready" \
+            '${{ inputs.version }}' '${{ inputs.sequence }}'
+
+  verify_customer_stable:
+    name: Verify public customer stable OTA over HTTPS
+    needs: [prepare, publish_floki]
+    if: ${{ github.ref == 'refs/heads/main' && inputs.publish_to_production == true && ((inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'floki' || (inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki') == 'both') && needs.prepare.result == 'success' && needs.publish_floki.result == 'success' }}
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_SEQUENCE: ${{ inputs.sequence }}
+      CELIKOM_STABLE_ORIGIN: https://celikom.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: CELIKOM-Windows-P256-transfer-${{ inputs.version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/exact-windows-transfer
+      - name: Extract exact signed expectations and verify package digest
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - "$RUNNER_TEMP/exact-windows-transfer/CELIKOM-Windows-P256-transfer.zip" "$RUNNER_TEMP/expected" "$RELEASE_VERSION" "$RELEASE_SEQUENCE" <<'PY'
+          import hashlib,json,sys,zipfile
+          from pathlib import Path
+          bundle,destination,version,sequence=sys.argv[1:]
+          sequence=int(sequence)
+          expected={"latest.json","latest.json.sig","manifest-public-key.der",
+                    f"{version}/manifest.json",f"{version}/manifest.json.sig",
+                    f"{version}/CELIKOM-Windows-{version}.exe"}
+          out=Path(destination);out.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile(bundle) as z:
+              assert set(z.namelist())==expected, "PUBLIC_VERIFY_TRANSFER_CONTENTS_INVALID"
+              latest=z.read("latest.json")
+              signature=z.read("latest.json.sig")
+              key=z.read("manifest-public-key.der")
+              assert z.read(f"{version}/manifest.json")==latest
+              assert z.read(f"{version}/manifest.json.sig")==signature
+              data=json.loads(latest)
+              assert data["version"]==version and data["sequence"]==sequence
+              assert hashlib.sha256(key).hexdigest()=="46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95"
+              info=z.getinfo(f"{version}/CELIKOM-Windows-{version}.exe")
+              assert info.file_size==data["packageSize"]
+              h=hashlib.sha256()
+              with z.open(info) as source:
+                  for chunk in iter(lambda:source.read(1024*1024),b""):
+                      h.update(chunk)
+              assert h.hexdigest()==data["sha256"]
+              (out/"latest.json").write_bytes(latest)
+              (out/"latest.json.sig").write_bytes(signature)
+              (out/"manifest-public-key.der").write_bytes(key)
+              (out/"manifest.json").write_bytes(latest)
+              (out/"manifest.json.sig").write_bytes(signature)
+              (out/"identity.json").write_text(json.dumps({
+                  "version":version,"sequence":sequence,"sha256":data["sha256"],
+                  "packageSize":data["packageSize"]}),encoding="utf-8")
+          print("PUBLIC_CUSTOMER_EXPECTED_SIGNED_PACKAGE_OK",version,sequence)
+          PY
+      - name: Verify expected P-256 signature
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64="$(base64 -w0 "$RUNNER_TEMP/expected/manifest-public-key.der")"
+          node --input-type=module - "$RUNNER_TEMP/expected/latest.json" "$RUNNER_TEMP/expected/latest.json.sig" <<'NODE'
+          import {readFile} from 'node:fs/promises';
+          import {verifyExistingStableLatest} from './.github/scripts/windows-stable-existing-latest.mjs';
+          const [manifestPath,signaturePath]=process.argv.slice(2);
+          const manifest=await readFile(manifestPath);
+          const signature=await readFile(signaturePath);
+          const result=verifyExistingStableLatest(manifest,signature,{
+            origin:process.env.CELIKOM_STABLE_ORIGIN,
+            pinnedPublicKeyDerBase64:process.env.CELIKOM_STABLE_PUBLIC_KEY_DER_BASE64
+          });
+          const data=JSON.parse(manifest.toString('utf8'));
+          if(data.version!==process.env.RELEASE_VERSION ||
+             data.sequence!==Number(process.env.RELEASE_SEQUENCE) ||
+             result.sequence!==Number(process.env.RELEASE_SEQUENCE))
+            throw new Error('PUBLIC_CUSTOMER_SIGNED_IDENTITY_MISMATCH');
+          console.log('PUBLIC_CUSTOMER_EXPECTED_P256_SIGNATURE_OK',data.version,result.sequence);
+          NODE
+      - name: Wait for approved public customer feed and verify exact HTTPS bytes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          p="$RUNNER_TEMP/expected"
+          base="$CELIKOM_STABLE_ORIGIN/CELIKOM/Windows/Updates/stable"
+          ready=0
+          for attempt in $(seq 1 36); do
+            if curl --proto '=https' -fsS --max-time 10 "$base/latest.json" -o "$p/public-latest.json" &&
+               curl --proto '=https' -fsS --max-time 10 "$base/latest.json.sig" -o "$p/public-latest.json.sig" &&
+               cmp -s "$p/latest.json" "$p/public-latest.json" &&
+               cmp -s "$p/latest.json.sig" "$p/public-latest.json.sig"; then
+              ready=1
+              break
+            fi
+            sleep 15
+          done
+          test "$ready" = 1 || { echo PUBLIC_CUSTOMER_STABLE_LATEST_NOT_PROMOTED; exit 1; }
+          cmp "$p/latest.json" "$p/public-latest.json"
+          cmp "$p/latest.json.sig" "$p/public-latest.json.sig"
+          v="$RELEASE_VERSION"
+          curl --proto '=https' -fsS --max-time 30 "$base/$v/manifest.json" -o "$p/public-manifest.json"
+          curl --proto '=https' -fsS --max-time 30 "$base/$v/manifest.json.sig" -o "$p/public-manifest.json.sig"
+          cmp "$p/manifest.json" "$p/public-manifest.json"
+          cmp "$p/manifest.json.sig" "$p/public-manifest.json.sig"
+          expected_sha=$(jq -er '.sha256' "$p/identity.json")
+          curl --proto '=https' -fsS --max-time 180 --max-filesize 125000000 \
+            "$base/$v/CELIKOM-Windows-$v.exe" -o "$p/public-installer.exe"
+          printf '%s  %s\n' "$expected_sha" "$p/public-installer.exe" | sha256sum -c
+          curl --proto '=https' -fsS --max-time 180 --max-filesize 125000000 \
+            "$CELIKOM_STABLE_ORIGIN/downloads/windows/CELIKOM-Windows-stable.exe" \
+            -o "$p/public-owner-stable.exe"
+          printf '%s  %s\n' "$expected_sha" "$p/public-owner-stable.exe" | sha256sum -c
+          echo "W198_PUBLIC_CUSTOMER_STABLE_OTA_VERIFIED $v $RELEASE_SEQUENCE $expected_sha" >> "$GITHUB_STEP_SUMMARY"
+) {
+            throw 'OWNER_BUILD_IDENTITY_INVALID'
+          }
+          "RELEASE_VERSION=$($candidate.version)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_SEQUENCE=$($candidate.sequence)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -200,13 +840,13 @@ jobs:
           "CELIKOM_WINDOWS_SIGNED_TRANSFER_READY version=$env:RELEASE_VERSION sequence=$env:RELEASE_SEQUENCE sha256=$hash" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - uses: actions/upload-artifact@v4
         with:
-          name: CELIKOM-Windows-P256-transfer-${{ inputs.version || '0.24.65' }}-${{ github.sha }}
+          name: CELIKOM-Windows-P256-transfer-${{ env.RELEASE_VERSION }}-${{ github.sha }}
           path: ${{ runner.temp }}/CELIKOM-Windows-P256-transfer.zip
           if-no-files-found: error
           retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
-          name: CELIKOM-Windows-P256-stable-${{ inputs.version || '0.24.65' }}-${{ github.sha }}
+          name: CELIKOM-Windows-P256-stable-${{ env.RELEASE_VERSION }}-${{ github.sha }}
           path: ${{ runner.temp }}/celikom-stable-ready/
           if-no-files-found: error
           retention-days: 1
@@ -222,8 +862,8 @@ jobs:
       contents: write
     uses: ./.github/workflows/windows-stable-floki-private-stage.yml
     with:
-      version: ${{ inputs.version || '0.24.65' }}
-      sequence: ${{ inputs.sequence || '12' }}
+      version: ${{ inputs.version || '0.24.66' }}
+      sequence: ${{ inputs.sequence || '13' }}
       source_commit: ${{ github.sha }}
 
   publish:
