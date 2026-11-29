@@ -6,12 +6,16 @@ namespace Celikom.Companion;
 public partial class MainWindow
 {
     private readonly System.Windows.Forms.Timer _stableUpdatePulse = new()
-        { Interval = 30 * 60 * 1000 };
+        { Interval = StableUpdatePendingPollPolicy.StartupDelayMs };
     private bool _stableUpdateCheckBusy;
 
     private void InitializeStableUpdateScheduler()
     {
-        _stableUpdatePulse.Tick += async (_, _) => await CheckStableUpdateIfSafeAsync();
+        _stableUpdatePulse.Tick += async (_, _) =>
+        {
+            _stableUpdatePulse.Interval = StableUpdatePendingPollPolicy.NormalIntervalMs;
+            await CheckStableUpdateIfSafeAsync();
+        };
     }
 
     private async Task CheckStableUpdateIfSafeAsync()
@@ -69,6 +73,7 @@ public partial class MainWindow
 /// </summary>
 public static class StableUpdatePendingPollPolicy
 {
+    public const int StartupDelayMs = 2 * 60 * 1000;
     public const int NormalIntervalMs = 30 * 60 * 1000;
     public const int WaitingIntervalMs = 30 * 1000;
 

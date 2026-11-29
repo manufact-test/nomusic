@@ -29,6 +29,8 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
         Path.Combine(InstallRoot, "CELIKOM.UpdateSupervisor.exe");
 
     private StableUpdateRollbackJournal.HealthEvidence? _lastEvidence;
+    private string _lastPayloadFailure = "";
+    private string _payloadFailure = "";
 
     public async Task<StableUpdateRollbackJournal.HealthEvidence> CheckAsync(
         Version expected, string originalSessionFingerprint,
@@ -65,6 +67,11 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
         }
         var evidence = new StableUpdateRollbackJournal.HealthEvidence(
             installedAndRunning, bridgeReady, sessionPreserved, nativeReady);
+        if (_payloadFailure != _lastPayloadFailure)
+        {
+            if (_payloadFailure.Length != 0) DiagnosticLog.Record(_payloadFailure);
+            _lastPayloadFailure = _payloadFailure;
+        }
         if (_lastEvidence != evidence)
         {
             DiagnosticLog.Record(installedAndRunning ? "SUPERVISOR_PAYLOAD_PROCESS_OK" : "SUPERVISOR_PAYLOAD_PROCESS_FAILED");
@@ -95,14 +102,51 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
         string applicationSha256, string nativeHostSha256, string rendererSha256,
         string supervisorSha256)
     {
-        if (!OperatingSystem.IsWindows() ||
-            !StableUpdatePayloadVerifier.MatchesFile(InstalledNativeHost,
-                nativeHostSha256) ||
-            !StableUpdatePayloadVerifier.MatchesFile(InstalledRenderer,
-                rendererSha256) ||
-            !IsExpectedExecutable(InstalledExe, expected, applicationSha256) ||
-            !IsExpectedExecutable(InstalledSupervisor, expected, supervisorSha256))
+        _payloadFailure = "";
+        if (!OperatingSystem.IsWindows()) return false;
+        // Don't hash every installed payload every two seconds while the
+        // installer is replacing files or the new app has not even booted.
+        // After the process appears, still hash ALL signed bytes afresh.
+        if (!ExpectedProcessRunning())
+        {
+            _payloadFailure = "SUPERVISOR_TARGET_PROCESS_NOT_RUNNING";
             return false;
+        }
+        if (!StableUpdatePayloadVerifier.MatchesFile(InstalledNativeHost, nativeHostSha256))
+        {
+            _payloadFailure = "SUPERVISOR_NATIVE_PAYLOAD_HASH_FAILED";
+            return false;
+        }
+        if (!StableUpdatePayloadVerifier.MatchesFile(InstalledRenderer, rendererSha256))
+        {
+            _payloadFailure = "SUPERVISOR_RENDERER_PAYLOAD_HASH_FAILED";
+            return false;
+        }
+        if (!StableUpdatePayloadVerifier.MatchesFile(InstalledExe, applicationSha256))
+        {
+            _payloadFailure = "SUPERVISOR_APPLICATION_HASH_FAILED";
+            return false;
+        }
+        if (!IsExpectedExecutable(InstalledExe, expected))
+        {
+            _payloadFailure = "SUPERVISOR_APPLICATION_PE_FAILED";
+            return false;
+        }
+        if (!StableUpdatePayloadVerifier.MatchesSupervisorImage(InstalledSupervisor, supervisorSha256))
+        {
+            _payloadFailure = "SUPERVISOR_HELPER_HASH_FAILED";
+            return false;
+        }
+        if (!IsExpectedExecutable(InstalledSupervisor, expected))
+        {
+            _payloadFailure = "SUPERVISOR_HELPER_PE_FAILED";
+            return false;
+        }
+        return true;
+    }
+
+    private static bool ExpectedProcessRunning()
+    {
         try
         {
             using var found = new ProcessSnapshot("CELIKOM.Companion");
@@ -124,13 +168,11 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
         return false;
     }
 
-    private static bool IsExpectedExecutable(string path, Version expected,
-        string expectedApplicationSha256)
+    private static bool IsExpectedExecutable(string path, Version expected)
     {
         try
         {
-            if (!StableUpdatePayloadVerifier.MatchesFile(path, expectedApplicationSha256))
-                return false;
+            // Signed SHA-256 was checked immediately by IsExpectedProcess.
             var pe = FileVersionInfo.GetVersionInfo(path);
             return Version.TryParse(pe.FileVersion?.Trim(), out var version) &&
                 version == expected &&
@@ -232,7 +274,7 @@ public sealed class WindowsVerifiedRollbackLauncher : ISupervisorRollbackLaunche
         using var process = Process.Start(new ProcessStartInfo(file)
         {
             UseShellExecute = true,
-            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS /CELIKOMAPPUPDATE=1"
+            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCLOSEAPPLICATIONS /CELIKOMAPPUPDATE=1"
         });
         if (process is null)
             throw new IOException("SUPERVISOR_ROLLBACK_LAUNCH_FAILED");

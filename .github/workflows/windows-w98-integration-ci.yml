@@ -284,7 +284,8 @@ jobs:
             $stablePackageStagerText.Contains('CleanupPendingPackages'),
             $stableBootstrapperText.Contains('FetchInstalledManifestReleaseAsync'),
             $stableTestsText.Contains('CanDownload(installerBusy: false)'),
-            $mainWindowStableText.Contains('Interval = 30 * 60 * 1000'),
+            $mainWindowStableText.Contains('Interval = StableUpdatePendingPollPolicy.StartupDelayMs') -and
+            $mainWindowStableText.Contains('StableUpdatePendingPollPolicy.NormalIntervalMs'),
             $mainWindowStableText.Contains('StableUpdateInstallCoordinator.CheckAndInstallAsync'),
             $appUpdateManagerText.Contains('LaunchManifestVerified')
           )
@@ -384,10 +385,13 @@ jobs:
               $trust.Contains('ProductionSignerCertificateSha256') ) {
             throw 'W117_PRODUCTION_P256_TRUST_MUST_REMAIN_UNPROVISIONED'
           }
-          if (-not $main.Contains('Task.Run(BootstrapStableRollbackIfConfiguredAsync)') -or
+          $signedCoordinator = Get-Content windows-companion/w15/Celikom.Companion/StableUpdateInstallCoordinator.cs -Raw
+          $signedScheduler = Get-Content windows-companion/w15/Celikom.Companion/MainWindow.StableUpdate.cs -Raw
+          if ($main.Contains('Task.Run(BootstrapStableRollbackIfConfiguredAsync)') -or
               -not $main.Contains('StableUpdateTrustConfiguration.TryGetProduction') -or
-              -not $main.Contains('StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync')) {
-            throw 'W117_BOOTSTRAP_STARTUP_GATE_MISSING'
+              -not $signedScheduler.Contains('StableUpdateInstallCoordinator.CheckAndInstallAsync') -or
+              -not $signedCoordinator.Contains('StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync')) {
+            throw 'W117_SINGLE_BACKGROUND_BOOTSTRAP_GATE_MISSING'
           }
           $begin = $main.IndexOf('private async Task BootstrapStableRollbackIfConfiguredAsync()', [StringComparison]::Ordinal)
           $end = $main.IndexOf('private static string DescribeIntegrationFailure', $begin, [StringComparison]::Ordinal)

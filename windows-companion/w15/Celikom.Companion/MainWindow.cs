@@ -62,6 +62,8 @@ public sealed partial class MainWindow : Form
     private readonly PopupButton _rotate = new();
     private readonly PopupButton _copy = new();
     private readonly NotifyIcon _tray;
+    private bool _ownerExitRequested;
+    public bool OwnerExitRequested => _ownerExitRequested;
     private readonly Panel _pages = new();
     private readonly Panel _homePanel = new();
     private readonly Panel _accountPanel = new();
@@ -231,7 +233,7 @@ public sealed partial class MainWindow : Form
                     "CELIKOM", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         };
         menu.Items.Add(launchWithWindows);
-        menu.Items.Add("Выход", null, (_, _) => Close());
+        menu.Items.Add("Выход", null, (_, _) => RequestExit());
         _tray = new NotifyIcon
         {
             Icon = Icon, ContextMenuStrip = menu,
@@ -314,7 +316,7 @@ public sealed partial class MainWindow : Form
             // W117: seed the signed last-known-good package only when the
             // production trust tuple is pinned and Yandex is safely idle.
             _ = Task.Run(StableUpdateSupervisorLauncher.StartTargetHealthConfirmation);
-            _ = Task.Run(BootstrapStableRollbackIfConfiguredAsync);
+            // The updater scheduler owns LKG bootstrap; do not double-download on startup.
             await StartBridgeAsync();
             _entitlementPulse.Start();
             _playbackUiPulse.Start();
@@ -334,8 +336,7 @@ public sealed partial class MainWindow : Form
             // the approved P-256 public key and fixed HTTPS origin.
             if (StableUpdateTrustConfiguration.TryGetProduction(out _))
             {
-                _stableUpdatePulse.Start();
-                _ = CheckStableUpdateIfSafeAsync();
+                _stableUpdatePulse.Start(); // initial background check is deferred until UI settles
             }
         };
         Activated += (_, _) =>
@@ -1383,7 +1384,7 @@ public sealed partial class MainWindow : Form
             AppUpdateManager.Launch(staged);
             installerLaunched = true;
             DiagnosticLog.Record("APP_UPDATE_INSTALLER_LAUNCHED");
-            Close();
+            RequestExit();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
             System.IO.InvalidDataException or System.ComponentModel.Win32Exception or
@@ -1829,10 +1830,28 @@ public sealed partial class MainWindow : Form
         Activate();
     }
 
+    private void RequestExit()
+    {
+        _ownerExitRequested = true;
+        Close();
+    }
+
     private async void ClosingAsync(object? sender, FormClosingEventArgs e)
     {
+        if (WindowClosePolicy.HideToTray(e.CloseReason, _ownerExitRequested))
+        {
+            e.Cancel = true;
+            ShowInTaskbar = false;
+            Hide();
+            DiagnosticLog.Record("WIN_CLOSE_HIDDEN_IN_TRAY");
+            return;
+        }
         if (_closing) return;
-        e.Cancel = true;
+        // Windows logoff/shutdown must never be cancelled to hide the window.
+        // Cleanup is best-effort; the OS owns final process termination.
+        var systemClosing = e.CloseReason is CloseReason.WindowsShutDown or
+            CloseReason.TaskManagerClosing;
+        e.Cancel = !systemClosing;
         _closing = true;
         _autorunAwaitingNativePlayer = false;
         _resumeAfterNetworkFailure = false;
@@ -1852,8 +1871,16 @@ public sealed partial class MainWindow : Form
             _nativeToken?.Dispose();
             _api.Dispose();
             _tray.Dispose();
-            Close();
+            if (!systemClosing) Close();
         }
     }
 }
 
+
+internal static class WindowClosePolicy
+{
+    // Only the titlebar X is converted to hide. Exit, OS logoff and
+    // installer-directed shutdown must remain genuine termination paths.
+    internal static bool HideToTray(CloseReason reason, bool ownerExitRequested) =>
+        reason == CloseReason.UserClosing && !ownerExitRequested;
+}
