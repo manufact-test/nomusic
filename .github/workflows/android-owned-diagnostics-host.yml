@@ -4,6 +4,8 @@ on:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
     paths:
       - 'docs/android/tools/OperationTrace.java'
+      - 'docs/android/tools/DiagnosticFileSnapshotTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticFileSnapshot.java'
       - 'docs/android/tools/OperationTraceTest.java'
       - 'docs/android/tools/diagnostic_quality.py'
       - '.github/workflows/android-owned-diagnostics-host.yml'
@@ -28,4 +30,6 @@ jobs:
           trap 'rm -rf -- "$out"' EXIT
           javac --release 17 -d "$out" docs/android/tools/OperationTrace.java docs/android/tools/OperationTraceTest.java
           java -cp "$out" pro.celikom.diagnostics.OperationTraceTest
+          javac --release 17 -d "$out" android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/DiagnosticFileSnapshot.java docs/android/tools/DiagnosticFileSnapshotTest.java
+          java -cp "$out" pro.celikom.a1exitwitness.DiagnosticFileSnapshotTest
           python3 -B docs/android/tools/diagnostic_quality.py --self-test

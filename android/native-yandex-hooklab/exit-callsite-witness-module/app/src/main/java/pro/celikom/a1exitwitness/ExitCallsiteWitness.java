@@ -91,6 +91,12 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final String BETA_BUILD = "A1_TRACKID_BETA45_NAV65_GENERATION_WAIT_DIAGNOSTIC_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
+    private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
+        new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong diagnosticContextMissing =
+        new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong diagnosticFiltered =
+        new java.util.concurrent.atomic.AtomicLong();
     private static volatile Context diagnosticContext;
     private boolean diagnosticUiReady;
     private boolean ownerAutoStartInFlight;
@@ -6514,12 +6520,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (target == null) throw new IOException("DOWNLOAD_INSERT_FAILED");
         boolean complete = false;
         try {
-            try (InputStream input = new FileInputStream(source);
-                 OutputStream output = resolver.openOutputStream(target, "w")) {
+            DiagnosticFileSnapshot mainSnapshot;
+            synchronized (DIAGNOSTIC_FILE_LOCK) {
+                mainSnapshot = DiagnosticFileSnapshot.read(source, 128 * 1024);
+            }
+            try (OutputStream output = resolver.openOutputStream(target, "w")) {
                 if (output == null) throw new IOException("DOWNLOAD_STREAM_UNAVAILABLE");
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+                mainSnapshot.write(output, DiagnosticFileSnapshot.Section.MAIN);
+                output.write(("event=DIAGNOSTIC_EXPORT_QUALITY;origin=MAIN_PROCESS_LOCAL;"
+                    + "error=WRITE_FAILURES_" + diagnosticWriteFailures.get()
+                    + "_CONTEXT_MISSING_" + diagnosticContextMissing.get()
+                    + "_FILTERED_" + diagnosticFiltered.get()
+                    + ";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 // Always include exact current build marker in owner export:
                 // circular main-process log can trim its startup marker.
                 output.write(("event=DIAGNOSTIC_BUILD;origin="+DIAGNOSTIC_BUILD
@@ -6561,14 +6573,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                 // The :passport process has its own private bounded log: no
                 // cross-process file writes/locks and no account data collected.
                 File passport = new File(context.getFilesDir(), PASSPORT_DIAGNOSTIC_FILE);
-                if (passport.isFile() && passport.length() > 0) {
-                    output.write(("\nevent=PASSPORT_LOG_SECTION;origin=CLONE_PASSPORT;"
-                        + "error=START;thread=MAIN\n").getBytes(StandardCharsets.UTF_8));
-                    try (InputStream second = new FileInputStream(passport)) {
-                        while ((read = second.read(buffer)) != -1)
-                            output.write(buffer, 0, read);
-                    }
-                }
+                output.write(("\nevent=PASSPORT_LOG_SECTION;origin=CLONE_PASSPORT;"
+                    + "error=START;thread=MAIN\n").getBytes(StandardCharsets.UTF_8));
+                DiagnosticFileSnapshot passportSnapshot = DiagnosticFileSnapshot.read(
+                    passport, 128 * 1024);
+                passportSnapshot.write(output, DiagnosticFileSnapshot.Section.PASSPORT);
+                output.write(("event=DIAGNOSTIC_EXPORT_QUALITY;origin=PASSPORT_PROCESS_LOCAL;"
+                    + "error=COUNTERS_NOT_OBSERVED;thread=OTHER\n")
+                    .getBytes(StandardCharsets.UTF_8));
                 output.flush();
             }
             ContentValues ready = new ContentValues();
@@ -6593,28 +6605,16 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private static void appendLocalDiagnosticEvent(String line) {
         Context context = diagnosticContext;
-        if (context == null || line == null) return;
+        if (context == null || line == null) {
+            diagnosticContextMissing.incrementAndGet();
+            return;
+        }
         try {
             synchronized (DIAGNOSTIC_FILE_LOCK) {
                 String name = isPassportProcess() ? PASSPORT_DIAGNOSTIC_FILE : DIAGNOSTIC_FILE;
                 File file = new File(context.getFilesDir(), name);
                 if (file.exists() && file.length() > MAX_DIAGNOSTIC_FILE_BYTES) {
-                    byte[] old = new byte[(int) Math.min(file.length(), 128L * 1024L)];
-                    try (FileInputStream input = new FileInputStream(file)) {
-                        int offset = 0;
-                        while (offset < old.length) {
-                            int read = input.read(old, offset, old.length - offset);
-                            if (read < 0) break;
-                            offset += read;
-                        }
-                    }
-                    int start = Math.max(0, old.length - 32 * 1024);
-                    while (start < old.length && old[start] != (byte) '\n') start++;
-                    try (FileOutputStream output = new FileOutputStream(file, false)) {
-                        output.write("event=LOG_TRIMMED;origin=LOCAL_FILE;error=KEEP_LAST_32KB;thread=OTHER\n"
-                            .getBytes(StandardCharsets.UTF_8));
-                        if (start < old.length) output.write(old, start, old.length - start);
-                    }
+                    DiagnosticFileSnapshot.rotate(file, 32 * 1024);
                 }
                 try (FileOutputStream output = new FileOutputStream(file, true)) {
                     output.write(line.getBytes(StandardCharsets.UTF_8));
@@ -6622,7 +6622,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     output.flush();
                 }
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) {
+            diagnosticWriteFailures.incrementAndGet();
+        }
     }
 
     private static void emit(String event, String origin, String error) {
@@ -6646,5 +6648,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                 !"MEDIA_DS_EXTRACTOR_LINK".equals(event) &&
                 !"MEDIA_EXTRACTOR_SOURCE".equals(event))
             appendLocalDiagnosticEvent(line);
+        else diagnosticFiltered.incrementAndGet();
     }
 }
