@@ -339,7 +339,7 @@ jobs:
       actions: read
       contents: read
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       RELEASE_VERSION: ${{ inputs.version }}
       RELEASE_SEQUENCE: ${{ inputs.sequence }}
@@ -424,7 +424,10 @@ jobs:
           p="$RUNNER_TEMP/expected"
           base="$CELIKOM_STABLE_ORIGIN/CELIKOM/Windows/Updates/stable"
           ready=0
-          for attempt in $(seq 1 36); do
+          # The approved GitHub record reaches the customer feed via the Floki mirror
+          # and a separate customer publisher timer; >10 minutes of lag is possible.
+          # Keep comparing the exact signed bytes, never accept a different latest.
+          for attempt in $(seq 1 96); do
             if curl --proto '=https' -fsS --max-time 10 "$base/latest.json" -o "$p/public-latest.json" &&
                curl --proto '=https' -fsS --max-time 10 "$base/latest.json.sig" -o "$p/public-latest.json.sig" &&
                cmp -s "$p/latest.json" "$p/public-latest.json" &&
