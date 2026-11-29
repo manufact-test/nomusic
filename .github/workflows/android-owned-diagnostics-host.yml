@@ -1,0 +1,31 @@
+name: Android owned diagnostics host tests
+on:
+  push:
+    branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
+    paths:
+      - 'docs/android/tools/OperationTrace.java'
+      - 'docs/android/tools/OperationTraceTest.java'
+      - 'docs/android/tools/diagnostic_quality.py'
+      - '.github/workflows/android-owned-diagnostics-host.yml'
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test owned diagnostic ledger and offline audit
+        run: |
+          set -euo pipefail
+          out=$(mktemp -d)
+          trap 'rm -rf -- "$out"' EXIT
+          javac --release 17 -d "$out" docs/android/tools/OperationTrace.java docs/android/tools/OperationTraceTest.java
+          java -cp "$out" pro.celikom.diagnostics.OperationTraceTest
+          python3 -B docs/android/tools/diagnostic_quality.py --self-test
