@@ -16,13 +16,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * BETA51, private owner-only: decode the authenticated signed ALTERNATE MP3
+ * BETA52, private owner-only: decode the authenticated signed ALTERNATE MP3
  * into a bounded PCM clip OFF the AudioTrack thread. Then the existing
  * publisher AudioTrack.write remains the sole output clock. No second player,
  * audio session, network request or decoder work on the output callback.
  *
  * Bounded PCM proof; crossfades are driven by ACTUALLY accepted AudioTrack bytes.
- * Start only on a witnessed playing sink with a coherent bounded opening clock.
+ * BETA52 uses the first authorized PCM16 write; no guessed sink/head pinning.
  */
 final class NativePcmAlternateDecoder {
     static final int MAX_ENCODED_BYTES=14_000_000;
