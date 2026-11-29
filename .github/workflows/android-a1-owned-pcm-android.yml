@@ -58,13 +58,13 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
-          script: |
-            set -euo pipefail
-            module=android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk
-            adb install "$module/debug/app-debug.apk"
-            adb install "$module/androidTest/debug/app-debug-androidTest.apk"
-            adb shell am instrument -w pro.celikom.a1exitwitness.test/pro.celikom.a1exitwitness.OwnPcmInstrumentation | tee "$RUNNER_TEMP/owned-pcm-result.txt"
-            adb logcat -d -s CELIKOM_OWN_PCM:I '*:S'
-            grep -q 'OWN_PCM_ANDROID_PASS' "$RUNNER_TEMP/owned-pcm-result.txt"
-            grep -q 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/owned-pcm-result.txt"
-            ! grep -q 'OWN_PCM_ANDROID_FAIL' "$RUNNER_TEMP/owned-pcm-result.txt"
+          script: >-
+            bash -euo pipefail -c '
+            module=android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk;
+            adb install "$module/debug/app-debug.apk";
+            adb install "$module/androidTest/debug/app-debug-androidTest.apk";
+            adb shell am instrument -w pro.celikom.a1exitwitness.test/pro.celikom.a1exitwitness.OwnPcmInstrumentation | tee "$RUNNER_TEMP/owned-pcm-result.txt";
+            adb logcat -d -s CELIKOM_OWN_PCM:I "*:S";
+            grep -q "OWN_PCM_ANDROID_PASS" "$RUNNER_TEMP/owned-pcm-result.txt";
+            grep -q "INSTRUMENTATION_CODE: -1" "$RUNNER_TEMP/owned-pcm-result.txt";
+            ! grep -q "OWN_PCM_ANDROID_FAIL" "$RUNNER_TEMP/owned-pcm-result.txt"'
