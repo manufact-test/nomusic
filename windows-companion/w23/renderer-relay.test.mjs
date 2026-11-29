@@ -732,6 +732,97 @@ test("W152 VPN A-to-B preserves an already-playing exact CELIKOM decoder without
   r.handlers.beforeunload();
 });
 
+test("W227 VPN fast recovery revalidates the signed current source without double reload",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123",status:"playing",position:87.25});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const first=new r.Resource().getFileInfo({trackId:"123"});
+  await tick();
+  const [initial]=r.window.__celikomBridgeNativeDrain();
+  r.window.__celikomBridgeNativeReceive(initial.requestId,makeGrant("123"));
+  await first;
+
+  // Common A->B race: no enabled/recoveryPending=true pulse reaches the
+  // renderer before the host announces the new authenticated route.
+  r.window.__celikomBridgeNativeSetState({
+    enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true
+  });
+  r.window.__celikomBridgeNativeSetState({
+    enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false
+  });
+  await tick();
+  const [fresh]=r.window.__celikomBridgeNativeDrain();
+  assert.equal(fresh?.trackId,"123");
+  assert.equal(fresh?.recovery,true);
+  r.window.__celikomBridgeNativeReceive(fresh.requestId,makeGrant("123"));
+  await tick(); await tick();
+  assert.deepEqual(player.reloadReasons,[],
+    "fresh signed approval must not interrupt an already-mapped current decoder");
+  assert.equal(player.state.playerState.status.value,"playing");
+  assert.equal(player.state.playerState.progress.value.position,87.25);
+  const events=r.window.__celikomBridgeNativeDrainDiagnostics();
+  assert.ok(events.some(x=>x[0]==="NATIVE_ROUTE_CURRENT_SOURCE_REVALIDATED_KEPT"));
+  r.handlers.beforeunload();
+});
+
+test("W227 VPN transient revalidation never forces the running replacement to original",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123",status:"paused",position:26.75});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const first=new r.Resource().getFileInfo({trackId:"123"});
+  await tick();
+  const [initial]=r.window.__celikomBridgeNativeDrain();
+  r.window.__celikomBridgeNativeReceive(initial.requestId,makeGrant("123"));
+  await first;
+  r.window.__celikomBridgeNativeSetState({
+    enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true
+  });
+  r.window.__celikomBridgeNativeSetState({
+    enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false
+  });
+  await tick();
+  const [retry]=r.window.__celikomBridgeNativeDrain();
+  assert.equal(retry?.trackId,"123");
+  r.window.__celikomBridgeNativeReceive(retry.requestId,{transient:true});
+  await tick(); await tick();
+  assert.deepEqual(player.reloadReasons,[],
+    "timeout while switching VPN must not cause original->replacement bounce");
+  assert.equal(player.state.playerState.status.value,"paused");
+  assert.equal(player.state.playerState.progress.value.position,26.75);
+  assert.ok(r.window.__celikomBridgeNativeDrainDiagnostics().some(x=>
+    x[0]==="NATIVE_ROUTE_CURRENT_SOURCE_UNCONFIRMED_HELD"));
+  r.handlers.beforeunload();
+});
+
+test("W227 authenticated no-version after VPN still restores Yandex original exactly once",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123",status:"paused",position:26.75});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const first=new r.Resource().getFileInfo({trackId:"123"});
+  await tick();
+  const [initial]=r.window.__celikomBridgeNativeDrain();
+  r.window.__celikomBridgeNativeReceive(initial.requestId,makeGrant("123"));
+  await first;
+  r.window.__celikomBridgeNativeSetState({
+    enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true
+  });
+  r.window.__celikomBridgeNativeSetState({
+    enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false
+  });
+  await tick();
+  const [fresh]=r.window.__celikomBridgeNativeDrain();
+  assert.equal(fresh?.trackId,"123");
+  r.window.__celikomBridgeNativeReceive(fresh.requestId,null);
+  await tick(); await tick();
+  assert.deepEqual(player.reloadReasons,["QUALITY_CHANGE"],
+    "fresh authoritative catalog miss must not keep an old CELIKOM stream");
+  assert.equal(player.state.playerState.status.value,"paused");
+  r.handlers.beforeunload();
+});
+
 test("W157 no-kUrl VPN hold keeps only the same mapped PLAYING current track and stays neutral",async()=>{
   const r=createRenderer({withPlayer:true});
   const player=new r.NativeYandexPlayer({trackId:"123",position:63.5});
