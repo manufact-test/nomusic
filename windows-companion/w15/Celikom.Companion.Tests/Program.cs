@@ -1638,19 +1638,18 @@ try
           !contributionMemory.IsCurrent(accountGeneration) &&
           !contributionMemory.TryGetVersion("123", out _),
           "An account switch invalidates all old contribution data and in-flight generations");
-     foreach (var (audio, proposal, state, suggest, upload) in new[]
+     foreach (var (audioStatus, proposal, state, suggest, upload) in new[]
      {
          ("none", "none", "none", true, true),
          ("none", "pending", "requested", false, true),
          ("none", "reviewed", "reviewed", false, true),
-         ("none", "rejected", "rejected", false, true),
          ("pending", "pending", "pending", false, false),
-         ("approved", "rejected", "approved", false, false)
+         ("approved", "none", "approved", false, false)
      })
      {
          var contract = System.Text.Json.JsonSerializer.SerializeToElement(new
          {
-             status = audio, request_status = proposal, state,
+             status = audioStatus, request_status = proposal, state,
              can_suggest = suggest, can_upload = upload
          });
          var post = System.Text.Json.JsonSerializer.SerializeToElement(new { duplicate = true, track_state = contract });
@@ -1658,7 +1657,7 @@ try
               CompactContributionMemory.ParseSuggestionResult(post) == state &&
               CompactContributionMemory.CanSuggest(state) == suggest &&
               CompactContributionMemory.CanUpload(state) == upload &&
-              CompactContributionMemory.AudioStatus(state) == audio,
+              CompactContributionMemory.AudioStatus(state) == audioStatus,
               "Global moderation v2: " + state);
      }
      Test(CompactContributionMemory.ParseState(System.Text.Json.JsonSerializer.SerializeToElement(new
@@ -1666,6 +1665,19 @@ try
           CompactContributionMemory.ParseState(System.Text.Json.JsonSerializer.SerializeToElement(new { status = "none" })) == "error" &&
           !CompactContributionMemory.CanSuggest("error") && !CompactContributionMemory.CanUpload("error"),
           "Unknown/inconsistent moderation never permits submission");
+     var resetContract = System.Text.Json.JsonSerializer.SerializeToElement(new
+          { status = "none", request_status = "none", state = "none", can_suggest = true, can_upload = true });
+     var resetState = CompactContributionMemory.ParseState(resetContract);
+     contributionMemory.RememberVersion("123", "requested", presenceNow);
+     contributionMemory.RememberVersion("123", resetState, presenceNow.AddSeconds(2));
+     Test(resetState == "none" && CompactContributionMemory.CanSuggest(resetState) &&
+          CompactContributionMemory.CanUpload(resetState) &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("requested", resetState) == "none" &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("pending", resetState) == "none" &&
+          contributionMemory.TryGetVersion("123", out var resetVersion) && resetVersion.Status == "none" &&
+          CompactContributionMemory.ParseState(System.Text.Json.JsonSerializer.SerializeToElement(new
+          { status = "none", request_status = "rejected", state = "rejected", can_suggest = false, can_upload = true })) == "error",
+          "Rejected/deleted contribution resets both forms and cached state; old rejected contract is invalid");
      Test(BridgeServer.NextCurrentTrackRevalidationEpoch(0) == 1 &&
           BridgeServer.NextCurrentTrackRevalidationEpoch(41) == 42 &&
           BridgeServer.NextCurrentTrackRevalidationEpoch(int.MaxValue) == 1,

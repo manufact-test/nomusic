@@ -53,7 +53,7 @@ public sealed class CompactContributionMemory
         var audio = Read("status");
         var request = Read("request_status");
         if (audio is not ("none" or "pending" or "approved") ||
-            request is not ("none" or "pending" or "reviewed" or "rejected")) return "error";
+            request is not ("none" or "pending" or "reviewed")) return "error";
         var expected = audio != "none" ? audio : request == "pending" ? "requested" : request;
         if (Read("state") != expected ||
             !data.TryGetProperty("can_suggest", out var suggest) ||
@@ -67,7 +67,7 @@ public sealed class CompactContributionMemory
         data.ValueKind == JsonValueKind.Object && data.TryGetProperty("track_state", out var state)
             ? ParseState(state) : "error";
     public static bool CanSuggest(string? state) => state == "none";
-    public static bool CanUpload(string? state) => state is "none" or "requested" or "reviewed" or "rejected";
+    public static bool CanUpload(string? state) => state is "none" or "requested" or "reviewed";
     public static string AudioStatus(string? state) => state is "approved" or "pending" ? state :
         CanUpload(state) ? "none" : "error";
     public static string BlockTitle(string state) => state switch
@@ -76,13 +76,12 @@ public sealed class CompactContributionMemory
         "pending" => "Версия уже на проверке",
         "requested" => "Песня уже предложена",
         "reviewed" => "Предложение рассмотрено",
-        "rejected" => "Предложение отклонено",
         _ => "Не удалось проверить статус"
     };
     public static string BlockNote(string state) => state switch
     {
         "approved" or "pending" => "Повторная отправка не требуется.",
-        "requested" or "reviewed" or "rejected" =>
+        "requested" or "reviewed" =>
             "Повторное предложение недоступно. Можно загрузить свою версию.",
         _ => "Не удалось получить состояние песни. Проверь интернет и повтори."
     };

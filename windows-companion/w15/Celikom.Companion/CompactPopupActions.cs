@@ -319,7 +319,12 @@ public sealed partial class MainWindow
         if (_compactPresencePending is { IsCompleted: false } &&
             string.Equals(_compactPresencePendingTrack, trackId, StringComparison.Ordinal) &&
             _compactPresencePendingEpoch == requestEpoch)
-            return await _compactPresencePending;
+        {
+            var shared = await _compactPresencePending;
+            return _compactContributionMemory.IsCurrent(accountGeneration) &&
+                CompactPlaybackPresentation.PresenceResponseMatchesCurrent(
+                    _compactPresenceTrack, _compactPresenceEpoch, trackId, requestEpoch) ? shared : "error";
+        }
 
         async Task<string> Read()
         {
@@ -347,6 +352,7 @@ public sealed partial class MainWindow
                 string.Equals(_bridge.GetPlaybackSnapshot().TrackId, trackId, StringComparison.Ordinal) &&
                 _compactContributionMemory.IsCurrent(accountGeneration) && _api.IsLoggedIn && !_closing)
             {
+                var oldStatus = _compactPresenceStatus;
                 var checkedAt = DateTimeOffset.UtcNow;
                 _compactPresenceStatus = CompactPlaybackPresentation.RetainConfirmedPresence(
                     _compactPresenceStatus, status);
@@ -354,16 +360,15 @@ public sealed partial class MainWindow
                 _compactPresenceReadConfirmed = CompactPlaybackPresentation.HasConfirmedPresence(status);
                 if (CompactPlaybackPresentation.HasConfirmedPresence(status))
                     _compactContributionMemory.RememberVersion(trackId, status, checkedAt);
-                if (IsCompactCurrentTrack(trackId))
+                if (IsCompactCurrentTrack(trackId) && !_compactContributionBusy &&
+                    _compactUploadCancellation is null && _compactPresenceReadConfirmed &&
+                    (status != oldStatus || _compactUploadOpen && _compactUploadView == "error" ||
+                     _compactSuggestOpen && _compactSuggestView == "error"))
                 {
-                    if (_compactUploadOpen && _compactUploadView == "form" && _compactUploadCancellation is null &&
-                        !CompactContributionMemory.CanUpload(status))
-                        CompactResult(true, trackId, CompactContributionMemory.BlockTitle(status),
-                            CompactContributionMemory.BlockNote(status));
-                    if (_compactSuggestOpen && _compactSuggestView == "form" && !_compactContributionBusy &&
-                        !CompactContributionMemory.CanSuggest(status))
-                        CompactResult(false, trackId, CompactContributionMemory.BlockTitle(status),
-                            CompactContributionMemory.BlockNote(status));
+                    if (_compactUploadOpen)
+                        ShowCompactContributionState(true, trackId, status, preserveForm: true);
+                    else if (_compactSuggestOpen)
+                        ShowCompactContributionState(false, trackId, status, preserveForm: true);
                 }
                 RenderCompact();
                 LayoutCompact();
@@ -391,7 +396,7 @@ public sealed partial class MainWindow
         try
         {
             var status = await ReadCompactPresenceAsync(trackId, force);
-            if (status == "pending" && CompactPlaybackPresentation.PresenceResponseMatchesCurrent(
+            if (status != "approved" && CompactPlaybackPresentation.HasConfirmedPresence(status) && CompactPlaybackPresentation.PresenceResponseMatchesCurrent(
                     _compactPresenceTrack, _compactPresenceEpoch, trackId, requestEpoch))
                 _compactPresenceRevalidationRequestedTrack = "";
             else if (previousStatus == "pending" && status == "approved" &&
@@ -455,6 +460,34 @@ public sealed partial class MainWindow
         _ = RefreshCompactPresenceAsync(trackId, force: true);
     }
 
+    private void ShowCompactContributionState(bool upload, string id, string status, bool preserveForm = false)
+    {
+        _compactUploadOpen = upload;
+        _compactSuggestOpen = !upload;
+        if (!(upload ? CompactContributionMemory.CanUpload(status) : CompactContributionMemory.CanSuggest(status)))
+            CompactResult(upload, id, CompactContributionMemory.BlockTitle(status),
+                CompactContributionMemory.BlockNote(status));
+        else if (upload)
+        {
+            if (preserveForm && _compactUploadView == "form" && _compactPinnedUploadTrack == id) return;
+            _compactPinnedUploadTrack = id;
+            _compactUploadView = "form";
+            _compactUploadNote.Text = "";
+            _compactUploadNote.ForeColor = Secondary;
+            _compactFileName.Text = "";
+            _compactSelectedAudio = null;
+            _compactFilePicker.SelectedFile = "";
+            _compactRights.Checked = false;
+        }
+        else
+        {
+            if (preserveForm && _compactSuggestView == "form" && _compactPinnedSuggestTrack == id) return;
+            _compactSuggestView = "form";
+            _compactSuggestNote.Text = "";
+        }
+    }
+
+
     private async Task OpenCompactContributionAsync(bool upload)
     {
         if (_compactContributionBusy) return;
@@ -476,36 +509,11 @@ public sealed partial class MainWindow
 
             EnsureCompactPresenceTrack(id);
             _compactPresenceReadConfirmed = false;
-            void ShowState(string status)
-            {
-                _compactUploadOpen = upload;
-                _compactSuggestOpen = !upload;
-                if (!(upload ? CompactContributionMemory.CanUpload(status) : CompactContributionMemory.CanSuggest(status)))
-                    CompactResult(upload, id, CompactContributionMemory.BlockTitle(status),
-                        CompactContributionMemory.BlockNote(status));
-                else if (upload)
-                {
-                    _compactPinnedUploadTrack = id;
-                    _compactUploadView = "form";
-                    _compactUploadNote.Text = "";
-                    _compactUploadNote.ForeColor = Secondary;
-                    _compactFileName.Text = "";
-                    _compactSelectedAudio = null;
-                    _compactFilePicker.SelectedFile = "";
-                    _compactRights.Checked = false;
-                }
-                else
-                {
-                    _compactPinnedSuggestTrack = id;
-                    _compactSuggestView = "form";
-                    _compactSuggestNote.Text = "";
-                }
-            }
 
             var cached = _compactPresenceStatus;
             if (CompactPlaybackPresentation.HasConfirmedPresence(cached))
             {
-                ShowState(cached);
+                ShowCompactContributionState(upload, id, cached);
                 RenderCompact();
                 LayoutCompact();
                 ScrollCompactTo(upload ? _compactUploadButton : _compactSuggestButton);
@@ -514,8 +522,12 @@ public sealed partial class MainWindow
             var status = await ReadCompactPresenceAsync(id, force: true);
             if (generation != _compactOpenEpoch || !IsCompactCurrentTrack(id) || !_api.IsLoggedIn)
                 return;
-            if (status != cached || !CompactPlaybackPresentation.HasConfirmedPresence(cached))
-                ShowState(status);
+            if (status == "error" && CompactPlaybackPresentation.HasConfirmedPresence(cached))
+            {
+                _compactPresenceReadConfirmed = false;
+            }
+            else if (status != cached || !CompactPlaybackPresentation.HasConfirmedPresence(cached))
+                ShowCompactContributionState(upload, id, status, preserveForm: true);
         }
         catch (Exception ex)
         {

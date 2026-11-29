@@ -35,13 +35,12 @@ public static class CompactPlaybackPresentation
         "none" => "Версия песни CELIKOM ещё не загружена",
         "requested" => "Песня предложена · ожидает загрузки версии",
         "reviewed" => "Предложение рассмотрено · версия ещё не загружена",
-        "rejected" => "Предложение отклонено · версия ещё не загружена",
         "error" => "Не удалось проверить версию песни CELIKOM",
         _ => ""
     };
 
     public static bool HasConfirmedPresence(string? status) =>
-        status is "approved" or "pending" or "none" or "requested" or "reviewed" or "rejected";
+        status is "approved" or "pending" or "none" or "requested" or "reviewed";
 
     // Freshness governs revalidation, not whether an already known result can
     // be displayed. A transport failure is never proof of absence.
