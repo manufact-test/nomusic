@@ -11,7 +11,7 @@ on:
       version:
         description: Version already committed to main
         required: true
-        default: '0.24.72'
+        default: '0.24.73'
         type: string
       sequence:
         description: Strictly increasing signed release sequence
@@ -291,8 +291,8 @@ jobs:
       contents: write
     uses: ./.github/workflows/windows-stable-floki-private-stage.yml
     with:
-      version: ${{ inputs.version || '0.24.72' }}
-      sequence: ${{ inputs.sequence || '19' }}
+      version: ${{ inputs.version || '0.24.73' }}
+      sequence: ${{ inputs.sequence || '20' }}
       source_commit: ${{ needs.prepare.outputs.source_commit }}
 
   publish:
