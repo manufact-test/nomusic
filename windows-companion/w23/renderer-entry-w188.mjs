@@ -99,6 +99,14 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
     onEvent: (code, id) => {
       report(code, id);
       if (code === "RESOLVE_TRANSIENT" || code === "RESOLVE_TIMEOUT") {
+        // A current already-mapped decoder is not a failed prefetch. Its
+        // transient bridge timeout must not queue a delayed QUALITY_CHANGE.
+        // Existing 403/source-left recovery still has its own explicit path.
+        if (adapter.hasMappedTrack(id) &&
+            playerSourceRefresh.currentTrackId() === id) {
+          report("NATIVE_ROUTE_CURRENT_SOURCE_UNCONFIRMED_HELD", id);
+          return;
+        }
         deferredRecovery?.record(id);
         deferredRecovery?.check();
       }
@@ -630,8 +638,9 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
             // Don't force playing audio back to Yandex original. A bounded
             // current-ID retry will re-check entitlement once the bridge recovers.
             report("NATIVE_ROUTE_CURRENT_SOURCE_UNCONFIRMED_HELD", currentTrackId);
-            deferredRecovery.record(currentTrackId);
-            deferredRecovery.check();
+            // Do not schedule W76 here: its positive retry would eventually
+            // reload an already-running player. Natural Next and independent
+            // explicit 403/source-left flows still revalidate their own ID.
           } else if (currentWasMapped) {
             // An authenticated no-version response or explicit disable means
             // the old CELIKOM source must not be used for future playback.
