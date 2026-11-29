@@ -32,6 +32,9 @@ final class NativeEarlySourceLifecycleBridge
     private final LongSupplier elapsedClock;
     private final LongSupplier unixClock;
     private final NativeExoAlternateByteRoute nativeExoBytes;
+    // BETA57: read-only, one-2010-track source chain; never controls admission.
+    private final NativeSourceBatchTrace sourceBatchTrace=new NativeSourceBatchTrace();
+    NativeSourceBatchTrace sourceBatchTrace() {return sourceBatchTrace;}
     // Only a real original Retrofit trackId matched to same source creator
     // may enter this coordinator. Album+edition are still independently needed.
     private String originalPublisherTrackIdCandidate;
@@ -238,6 +241,7 @@ final class NativeEarlySourceLifecycleBridge
         // Even an unknown original selection supersedes the previous one.
         // No candidate can inherit another track's revision.
         latestSetterGeneration=generation;
+        sourceBatchTrace.begin(generation);
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.SETTER_INVALIDATED);
         // A source setter starts a new admission generation, not necessarily
         // a completed playback switch. Revoke the old open right immediately,
@@ -251,6 +255,7 @@ final class NativeEarlySourceLifecycleBridge
     @Override public synchronized void rejected(long generation) {
         if(generation!=latestSetterGeneration)return;
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.SETTER_REJECTED);
+        sourceBatchTrace.rejected(generation);
         clear();
         lifecycle.cancelPendingNativeSelection(lifecycleGeneration);
     }
@@ -262,6 +267,7 @@ final class NativeEarlySourceLifecycleBridge
         trackRef=new WeakReference<>(originalTrack);
         albumRef=new WeakReference<>(originalAlbum);
         sourceRef=new WeakReference<>(originalSource);
+        sourceBatchTrace.pending(generation,originalTrack,originalAlbum,originalSource);
     }
 
     @Override public synchronized void originalPublisherTrackIdCandidate(
@@ -274,6 +280,7 @@ final class NativeEarlySourceLifecycleBridge
             // A second identity for one setter generation is ambiguity, not
             // a reason to replace the first grant candidate.
             publisherTrackIdConflict=true;
+            sourceBatchTrace.rejected(generation);
             publisherTrackIdCandidatePending=false;
             originalPublisherTrackIdCandidate=null;
             pendingApprovedAudio=null;
@@ -282,6 +289,7 @@ final class NativeEarlySourceLifecycleBridge
             return;
         }
         originalPublisherTrackIdCandidate=originalId;
+        sourceBatchTrace.identified(generation,originalId);
         publisherTrackIdCandidatePending=false;
         notifyAll();
         requestLimitedBetaIfReady(generation);
@@ -306,6 +314,7 @@ final class NativeEarlySourceLifecycleBridge
         NativeTrackIdBetaPolicy.mark(originalSetterSucceeded
             ?NativeTrackIdBetaPolicy.Step.SETTER_CONFIRMED
             :NativeTrackIdBetaPolicy.Step.SETTER_REJECTED);
+        sourceBatchTrace.completed(generation,originalSetterSucceeded);
         if(!originalSetterSucceeded) {
             clear();
             // A failed publisher setter must also abort an in-flight model
@@ -709,6 +718,7 @@ final class NativeEarlySourceLifecycleBridge
         prePrepareSourceInstanceRef=originalDataSourceCandidate==null?null:
             new WeakReference<>(originalDataSourceCandidate);
         originalPeriodPrePrepareGeneration=generation;
+        sourceBatchTrace.observePeriod(generation,track,album,source);
         // Only an already authenticated, exact issuer triple can commit
         // the alternate BEFORE this actual publisher MediaPeriod prepare.
         // Without a fresh exact original Exo DataSource instance, original
@@ -746,8 +756,11 @@ final class NativeEarlySourceLifecycleBridge
     @Override public synchronized void observe(
             Object originalTrack,Object originalAlbum,Object activeOriginalSource) {
         if(isSuccessfulOriginalSource(latestSetterGeneration,
-                originalTrack,originalAlbum,activeOriginalSource))
+                originalTrack,originalAlbum,activeOriginalSource)) {
             confirmedCurrentOriginalGeneration=latestSetterGeneration;
+            sourceBatchTrace.observe(NativeSourceBatchTrace.Stage.S08_RENDERER,
+                originalTrack,activeOriginalSource);
+        }
     }
 
     synchronized boolean wasCurrentOriginalSource(long generation,
