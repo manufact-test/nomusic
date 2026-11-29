@@ -62,7 +62,8 @@ final class NativeTrackIdBetaPolicy {
         LATE_DIAG_READ_PERIOD_UNVERIFIED, LATE_DIAG_READ_SOURCE_UNVERIFIED,
         LATE_DIAG_READ_SELECTED_UNVERIFIED, LATE_DIAG_READ_OBSERVER_MISSING,
         LATE_DIAG_READ_REFLECTION_FAILURE, LATE_DIAG_READ_EPOCH_CHANGED,
-        LATE_DIAG_WITNESS_STARTED, LATE_DIAG_WITNESS_PRESTARTED
+        LATE_DIAG_WITNESS_STARTED, LATE_DIAG_WITNESS_PRESTARTED,
+        PREPARE_WAIT_SUPERSEDED
     }
     private static final AtomicIntegerArray counts=
         new AtomicIntegerArray(Step.values().length);
@@ -118,6 +119,7 @@ final class NativeTrackIdBetaPolicy {
             case LATE_DIAG_READ_SELECTED_UNVERIFIED: case LATE_DIAG_READ_OBSERVER_MISSING:
             case LATE_DIAG_READ_REFLECTION_FAILURE: case LATE_DIAG_READ_EPOCH_CHANGED:
             case LATE_DIAG_WITNESS_STARTED: case LATE_DIAG_WITNESS_PRESTARTED:
+            case PREPARE_WAIT_SUPERSEDED:
                 return true;
             default:return false;
         }

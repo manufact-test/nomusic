@@ -62,6 +62,7 @@ final class NativeEarlySourceLifecycleBridge
     private long deferredArmPrepareNotProven,deferredArmSourceMismatch;
     private long deferredArmOwnerDisabled,deferredArmNativeRouteRejected;
     private long deferredArmAccepted;
+    private long prepareWaitSuperseded;
 
     // Read-only historical admission-period witness, separate from the
     // mutable latest setter. It never authorizes or redirects a source.
@@ -444,8 +445,14 @@ final class NativeEarlySourceLifecycleBridge
         // Owner-only allowlisted first-prepare grace: the original network
         // preflight + signed MPEG Range check can outlast the former 450ms.
         // Still worker-only, capped and always fail-open to original audio.
+        // A waiter belongs to the selection that entered it. A later
+        // successful setter must not make an older prepare wait for its grant.
+        final long waitingSetterGeneration=latestSetterGeneration;
+        final long waitingLifecycleGeneration=lifecycleGeneration;
         long finish=System.nanoTime()+Math.min(maxMs,3000L)*1000000L;
-        while(pendingApprovedAudio==null && !originalPeriodPrepareSealed
+        while(waitingSetterGeneration==latestSetterGeneration
+                && waitingLifecycleGeneration==lifecycleGeneration
+                && pendingApprovedAudio==null && !originalPeriodPrepareSealed
                 && originalSetterSucceeded && lifecycle.isEnabled()
                 && !publisherTrackIdConflict
                 && (publisherTrackIdCandidatePending
@@ -457,6 +464,11 @@ final class NativeEarlySourceLifecycleBridge
                 Thread.currentThread().interrupt();
                 break;
             }
+        }
+        if(waitingSetterGeneration!=latestSetterGeneration
+                || waitingLifecycleGeneration!=lifecycleGeneration) {
+            prepareWaitSuperseded++;
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.PREPARE_WAIT_SUPERSEDED);
         }
     }
 
@@ -602,6 +614,9 @@ final class NativeEarlySourceLifecycleBridge
     }
     synchronized String[] exportLines() {
         return new String[] {
+            diagnosticLine("PREPARE_WAIT_SUPERSEDED",prepareWaitSuperseded),
+            diagnosticLine("DEFERRED_PENDING_AT_EXPORT",
+                deferredIssuedAudio!=null && deferredIssuedGeneration==latestSetterGeneration ? 1:0),
             diagnosticLine("DEFERRED_ARM_ENTER",deferredArmEnter),
             diagnosticLine("DEFERRED_ARM_NO_PENDING_APPROVED",deferredArmNoPending),
             diagnosticLine("DEFERRED_ARM_GENERATION_MISMATCH",deferredArmGenerationMismatch),

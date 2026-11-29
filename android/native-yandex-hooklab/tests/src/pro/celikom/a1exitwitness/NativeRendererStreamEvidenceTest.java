@@ -2957,6 +2957,49 @@ public final class NativeRendererStreamEvidenceTest {
         } finally {e.exitTrackPlayerSource(frame);}
     }
 
+    private static void testPrepareWaitDoesNotFollowSupersedingGeneration() {
+        NativeEarlySourceLifecycleBridge b=new NativeEarlySourceLifecycleBridge(()->1000L);
+        Object trackA=new Object(),albumA=new Object(),sourceA=new Object();
+        Object trackB=new Object(),albumB=new Object(),sourceB=new Object();
+        b.setLimitedBetaGrantRequester((g,t,a,s,id)->{});
+        b.startForAuthenticatedOwner();
+        b.invalidated(1);
+        b.pending(1,trackA,albumA,sourceA);
+        b.originalPublisherTrackIdCandidate(1,"42884423");
+        b.completed(1,true);
+        Thread old=new Thread(()->b.awaitLimitedBetaGrantAtPrepare(3000));
+        old.start();
+        try {
+            long deadline=System.nanoTime()+1_000_000_000L;
+            while(old.getState()!=Thread.State.TIMED_WAITING && System.nanoTime()<deadline)
+                Thread.sleep(1);
+            check(old.getState()==Thread.State.TIMED_WAITING,"WAIT_OLD_PREPARE_IS_BLOCKED");
+            synchronized(b) {
+                b.invalidated(2);
+                b.pending(2,trackB,albumB,sourceB);
+                b.originalPublisherTrackIdCandidate(2,"39949113");
+                b.completed(2,true);
+            }
+            old.join(1000);
+            check(!old.isAlive(),"OLD_PREPARE_MUST_NOT_WAIT_FOR_NEW_SELECTION");
+            check(contains(b.exportLines(),"origin=PREPARE_WAIT_SUPERSEDED;error=ONE"),
+                "SUPERSEDED_WAIT_RECORDED");
+            check(b.isSuccessfulOriginalSource(2,trackB,albumB,sourceB)
+                    && b.replacementEnabled()
+                    && b.chosenSource()==pro.celikom.yandex.nativehooklab.NativeSourceGate.Choice.ORIGINAL,
+                "NEW_SELECTION_UNCHANGED_WITHOUT_GRANT");
+        } catch(InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError("WAIT_TEST_INTERRUPTED",ex);
+        } finally {
+            old.interrupt();
+            try {old.join(3000);} catch(InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            b.stopForAuthenticatedOwner();
+        }
+    }
+
     private static void testNestedEarlySourceRejectCannotLeavePendingRevision() {
         StageBAudioEvidence stage=new StageBAudioEvidence();
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
@@ -3529,6 +3572,8 @@ public final class NativeRendererStreamEvidenceTest {
             period,null);
         check(!router.isArmed(exoSource),
             "DEFERRED_APPROVAL_WAITS_FOR_EXACT_FIRST_OPEN");
+        check(contains(bridge.exportLines(),"origin=DEFERRED_PENDING_AT_EXPORT;error=ONE"),
+            "DEFERRED_TICKET_VISIBLE_WITHOUT_ARM");
         check(!bridge.armDeferredOriginalDataSource(2,track,album,
                 originalSource,exoSource),
             "WRONG_FIRST_OPEN_GENERATION_REJECTED");
@@ -3545,6 +3590,8 @@ public final class NativeRendererStreamEvidenceTest {
         check(contains(bridge.exportLines(),
                 "origin=DEFERRED_ARM_ACCEPTED;error=ONE"),
             "DEFERRED_ARM_ACCEPTED_SUMMARY");
+        check(contains(bridge.exportLines(),"origin=DEFERRED_PENDING_AT_EXPORT;error=NONE"),
+            "DEFERRED_TICKET_CONSUMED_ONLY_ON_EXISTING_EXACT_ARM");
         check(!router.isArmed(prefetch)
                 && router.openIfApproved(prefetch,0)==null,
             "OTHER_ORIGINAL_DATASOURCE_NEVER_SEES_ALT_BYTES");
@@ -3741,6 +3788,7 @@ public final class NativeRendererStreamEvidenceTest {
         testRealPublisherAnnotatedTrackIdCorrelatesCreator();
         testRealPublisherTrackIdAtNativeSourceSetter();
         testApprovedNativeGrantRoutesRealOriginalExoPreprepare();
+        testPrepareWaitDoesNotFollowSupersedingGeneration();
         testNestedEarlySourceRejectCannotLeavePendingRevision();
         System.out.println("NATIVE_RENDERER_READONLY_EVIDENCE_MODEL_PASS");
     }

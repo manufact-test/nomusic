@@ -88,7 +88,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA44_NAV64_RENDERER_COVERAGE_DIAGNOSTIC_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA45_NAV65_GENERATION_WAIT_DIAGNOSTIC_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static volatile Context diagnosticContext;
