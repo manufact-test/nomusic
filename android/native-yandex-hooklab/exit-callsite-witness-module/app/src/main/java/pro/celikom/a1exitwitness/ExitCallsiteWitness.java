@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V48_OWNER_PCM16_SINK_TRIAL";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V49_OWNER_ALTERNATE_MP3_PCM_TRIAL";
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
     // BETA25 added first-open rejection evidence; all gates remain fail-closed.
@@ -90,7 +90,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA48_NAV68_OWNER_PCM16_SINK_TRIAL_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA49_NAV69_OWNER_ALTERNATE_MP3_PCM_TRIAL_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -275,8 +275,16 @@ public final class ExitCallsiteWitness extends XposedModule {
     // code 24025542. Counters are exported on owner tap; no hot-path disk I/O.
     private static final NativeRendererStreamEvidence NATIVE_RENDERER_EVIDENCE =
         new NativeRendererStreamEvidence();
-    // Owner-only 700ms audible path trial: never shipped as normal replacement.
-    private static final NativePcmProbe OWNER_PCM_PROBE = new NativePcmProbe();
+    // BETA49: only a real signed owner grant can start an off-thread decoder.
+    // The existing AudioTrack remains the sole renderer/output clock.
+    private static final NativePcmAlternateDecoder OWNER_ALT_PCM =
+        new NativePcmAlternateDecoder();
+    static void approvedOwnerDecodedAudio(
+            pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant,
+            long generation) {
+        OWNER_ALT_PCM.approved(grant,generation);
+    }
+    static void revokeOwnerDecodedAudio() {OWNER_ALT_PCM.revoke();}
     private boolean rendererAttachScopeHooked;
     private boolean rendererStreamSetHooked;
     private boolean rendererSampleReadHooked;
@@ -4566,8 +4574,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch(Throwable ignored) {
             emit("AUDIO_DECODE_WITNESS","AUDIOTRACK_PLAY","NO_HOOK");
         }
-        // BETA48: actual PCM16 sink-path experiment on this disposable owner
-        // clone only. It alters 700ms at most, once, and only after a real
+        // BETA49: decoded signed owner MP3 is trialed on the disposable clone
+        // only. It alters 3000ms at most, once, and only after a real
         // owner-approved grant; all unrelated tracks remain untouched until
         // the owner explicitly enables the approved two-track trial.
         try {
@@ -4585,21 +4593,20 @@ public final class ExitCallsiteWitness extends XposedModule {
                         if(track.getState()==android.media.AudioTrack.STATE_INITIALIZED
                                 && track.getAudioFormat()==
                                     android.media.AudioFormat.ENCODING_PCM_16BIT) {
-                            OWNER_PCM_PROBE.armOnce();
-                            OWNER_PCM_PROBE.replacePcm16(
-                                (java.nio.ByteBuffer)chain.getArg(0),
-                                (Integer)chain.getArg(1),
-                                track.getSampleRate(),track.getChannelCount());
+                            long generation=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
+                            if(generation>=0)
+                                OWNER_ALT_PCM.write((java.nio.ByteBuffer)chain.getArg(0),
+                                    (Integer)chain.getArg(1),
+                                    track.getSampleRate(),track.getChannelCount(),
+                                    generation);
                         }
-                    } else if(!NATIVE_EARLY_ADMISSION.replacementEnabled()) {
-                        OWNER_PCM_PROBE.stop();
                     }
                 } catch(Throwable ignored) { } // preserve actual platform write
                 return chain.proceed();
             });
-            emit("AUDIO_DECODE_WITNESS","OWNER_PCM16_BB_WRITE","REGISTERED");
+            emit("AUDIO_DECODE_WITNESS","OWNER_ALTERNATE_PCM16_BB_WRITE","REGISTERED");
         } catch(Throwable ignored) {
-            emit("AUDIO_DECODE_WITNESS","OWNER_PCM16_BB_WRITE","NO_HOOK");
+            emit("AUDIO_DECODE_WITNESS","OWNER_ALTERNATE_PCM16_BB_WRITE","NO_HOOK");
         }
         try {
             Method write=android.media.AudioTrack.class.getDeclaredMethod(
@@ -4624,9 +4631,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 java.nio.ByteBuffer slice=java.nio.ByteBuffer.wrap(bytes);
                                 slice.position(offset);
                                 slice.limit(offset+length);
-                                OWNER_PCM_PROBE.armOnce();
-                                OWNER_PCM_PROBE.replacePcm16(
-                                    slice,length,track.getSampleRate(),track.getChannelCount());
+                                long generation=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
+                                if(generation>=0)
+                                    OWNER_ALT_PCM.write(slice,length,
+                                        track.getSampleRate(),track.getChannelCount(),
+                                        generation);
                             }
                         }
                     } else if(!NATIVE_EARLY_ADMISSION.replacementEnabled()) {
@@ -4635,9 +4644,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 } catch(Throwable ignored) { }
                 return chain.proceed();
             });
-            emit("AUDIO_DECODE_WITNESS","OWNER_PCM16_ARRAY_WRITE","REGISTERED");
+            emit("AUDIO_DECODE_WITNESS","OWNER_ALTERNATE_PCM16_ARRAY_WRITE","REGISTERED");
         } catch(Throwable ignored) {
-            emit("AUDIO_DECODE_WITNESS","OWNER_PCM16_ARRAY_WRITE","NO_HOOK");
+            emit("AUDIO_DECODE_WITNESS","OWNER_ALTERNATE_PCM16_ARRAY_WRITE","NO_HOOK");
         }
     }
 
@@ -6644,6 +6653,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                     output.write('\n');
                 }
                 for (String summary : NATIVE_EARLY_ADMISSION.exportLines()) {
+                    output.write(summary.getBytes(StandardCharsets.UTF_8));
+                    output.write('\n');
+                }
+                for (String summary : OWNER_ALT_PCM.diagnosticLines()) {
                     output.write(summary.getBytes(StandardCharsets.UTF_8));
                     output.write('\n');
                 }
