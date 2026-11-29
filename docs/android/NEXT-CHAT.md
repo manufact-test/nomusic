@@ -1,26 +1,29 @@
 # CELIKOM Android A1 — NEXT CHAT (29.11.2026)
 
-Репо `manufact-test/nomusic`; только ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. **Windows, main, stable, OTA, архив BETA48 не трогать.** Акустический успех — только отзыв с Honor 50, не CI/счётчики.
+Репо `manufact-test/nomusic`; только ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. **Windows/main/stable/OTA и архив BETA48 не трогать.** Успех звука подтверждает только владелец на Honor 50, не CI/счётчики.
 
-## Сохранённый положительный контроль
+## Сохранённый акустический контроль
 
-- **BETA48 NAV68**, source `33393707d7272c3c0065be87a17e3240716010a1`; архив `archive/android-a1-beta48-nav68-acoustic-positive-20261129` не менять.
-- На «Ау» владелец слышал 700 мс тестового 1000 Гц. [Архивный APK BETA48](https://github.com/manufact-test/nomusic/releases/download/untagged-f588313bacf09c2eca76/CELIKOM-A1-RAMIL-AU-BETA48-HONOR50-20261129.apk).
-- BETA49 — треск/оригинал; BETA50 — оригинал; BETA51 — оригинал и краткий лаг; BETA52 — альтернативного звука не слышно. Подмену целого трека ни одна версия не подтвердила.
+- **BETA48 NAV68**, source `33393707d7272c3c0065be87a17e3240716010a1`; архив `archive/android-a1-beta48-nav68-acoustic-positive-20261129` неизменен.
+- На «Ау» владелец слышал 700 мс тестового сигнала 1000 Гц, не полную подмену. [BETA48 APK](https://github.com/manufact-test/nomusic/releases/download/untagged-f588313bacf09c2eca76/CELIKOM-A1-RAMIL-AU-BETA48-HONOR50-20261129.apk).
+- BETA49 треск/оригинал; BETA50 оригинал; BETA51 оригинал+лаг; BETA52 и **BETA53 — совсем нет слышимой подмены**.
 
-## Последняя проверка пользователя: BETA52 NAV72 — FAIL
+## Последний FAIL — BETA53 NAV73
 
-- TXT от 29.11: `CELIKOM-A1-Diagnostics-1795982247383.txt` (не коммитить).
-- **BETA52 точно установлена**: `NAV_V52_OWNER_PCM_DIRECT_BETA48_STYLE`, `A1_TRACKID_BETA52_NAV72_DIRECT_PCM_TRIAL_20261129`.
-- Подписанный аудиофайл/грант прошли; `SIGNED_MPEG_READY=ONE`, `GRANT_ADMITTED=FEW`; `PCM_DIRECT_DONE`, `ACCEPTED_BYTES=705728`, `WRITE_ATTEMPTS=614`, `ZERO_WRITES=350`, `PARTIAL_WRITES=92`, `FORMAT=44100HZ_2CH_TO_44100HZ_2CH`, `FADED_TO_ORIGINAL`. Это НЕ доказывает слышимый звук.
-- `LIVE_PERIOD_EXACT=NONE`, `ARM_ADMISSION_PERIOD_EXACT_CURRENT=NONE`, `CELIKOM_REPLACEMENT=NOT_CONNECTED`. Убрали отбор S1 в BETA52, но звук не появился. **Ключевое оставшееся отличие BETA48: восстановление исходного caller PCM после write**.
+- Владелец прислал `CELIKOM-A1-Diagnostics-1795983453644.txt` (не коммитить); версия BETA53 подтверждена маркером `NAV_V53_OWNER_PCM_ACCEPTED_PERSIST`.
+- Подписанный грант принят, MP3 готов; `PCM_DIRECT_DONE`, `ACCEPTED_BYTES=705728`, `WRITE_ATTEMPTS=620`, `PARTIAL_WRITES=93`, `ZERO_WRITES=355`, `FAILED_WRITES=0`, `FADED_TO_ORIGINAL`, формат 44100/2ch. При этом `CELIKOM_REPLACEMENT=NOT_CONNECTED`, `LIVE_PERIOD_EXACT=NONE`, `CLIP_WINDOW_HEAD_FRAMES=0`. Эти счётчики **не** доказывают слышимый PCM. BETA53 сохранение accepted PCM в caller buffer не помогло.
+- Не придумывать новые sink heuristics без свидетельства. Нужен акустический контроль именно в текущем микшере + проверка силы декодированного подписанного аудио.
 
-## BETA53 NAV73 — подписана, требуется тест на телефоне
+## BETA54 NAV74 — подписана, акустический тест на Honor ещё не проведён
 
-- Source `71644e3f481e7e85ba16601a4f35defd398780aa`. Изменён **только runtime-контракт сохранения PCM** в `NativePcmAlternateMixer.finish`: уже принятые `AudioTrack.write` альтернативные PCM-байты остаются в caller buffer (как в BETA48); не принятые bytes, zero/error и stale generation восстанавливаются. Добавлены только тесты, версия и сборочная маркировка. Подписанный grant/тройная идентичность/поколение, decode, mix, fade, прямой route от BETA52 не менялись.
-- [Скачать подписанный BETA53 APK](https://github.com/manufact-test/nomusic/releases/download/untagged-2b99a84c6b20de23bd09/CELIKOM-A1-RAMIL-AU-BETA53-HONOR50-20261129.apk); SHA256 `b7d37de4fc79d6fdfd7ae444303ab95f5bf83e380663b0a7bac86c1edcccb28d`, 71634924 bytes. Persistent owner signer, update existing. Draft release 462633586 не публиковать.
-- [ARM13 owner APK CI #46303968089](https://github.com/manufact-test/nomusic/actions/runs/46303968089), [renderer JVM #46303968186](https://github.com/manufact-test/nomusic/actions/runs/46303968186), [own Android MediaCodec/AudioTrack #46303968137](https://github.com/manufact-test/nomusic/actions/runs/46303968137). На owned test успешно получено исходное 1000 Гц и проверено сохранение принятых PCM; это **не** акустическое подтверждение на Honor.
+- Исходный commit `0bb09641ac7a5d2b36e722b9ad6e7715427c78be`. Функциональное изменение к BETA53 — на первые **700 мс** в том же authenticated PCM16 mixer вставлен знакомый тестовый сигнал BETA48 (1000 Гц, амплитуда 5300), следующие до ~3,3 секунды — подписанный MP3. Переход 30 мс. Фазы считаются только по фактически принятым `AudioTrack.write` байтам (zero/partial корректны); BETA53 accepted-byte persistence, грант/поколение, decode и ограниченный 4с фрагмент сохранены. **Не полная замена**.
+- Диагностика добавила `AUDIO_OWNER_PCM_TRIAL;origin=SIGNED_PCM_ENERGY`: только категория `NEAR_SILENT/LOW/MID/HIGH`, без содержимого аудио.
+- [Подписанный BETA54 APK](https://github.com/manufact-test/nomusic/releases/download/untagged-761db81581ea9fd32b22/CELIKOM-A1-RAMIL-AU-BETA54-HONOR50-20261129.apk). SHA256 `40133014c331b804ed9ef348da5fe7152a2fbe19c6cacc3c15767c8c11404e64`; size 71634924. Permanent owner signer, update existing. Draft release `462647027`, **не публиковать**.
+- [ARM13 signed owner APK CI #46306074930](https://github.com/manufact-test/nomusic/actions/runs/46306074930) SUCCESS; [renderer JVM #46306074935](https://github.com/manufact-test/nomusic/actions/runs/46306074935) SUCCESS; [own Android MediaCodec/AudioTrack #46306074925](https://github.com/manufact-test/nomusic/actions/runs/46306074925) SUCCESS. Локально на двух независимых тестовых тонах подтверждено 1000Hz→440Hz в микшере (не на Honor).
 
-## Дальше
+## Дальше — только по акустике владельца
 
-Установить BETA53 поверх BETA52; включить CELIKOM, «Ау» с начала, контрольный обычный трек. Если не слышно — TXT. На следующем шаге не менять много компонентов сразу и не ослаблять авторизацию. При FAIL диагностировать фактическую амплитуду декодированного подписанного PCM на своём/разрешённом проигрывателе, без утечки аудио, либо проверять реальное поведение AudioTrack/caller buffer. Не возвращаться в Media3/sink heuristics без причины.
+1. BETA54 поверх BETA53; «Ау» с начала, слушать не менее 20 сек. Два независимых ответа: **слышен ли 700мс писк?** и **слышна ли альтернативная музыка?** Если FAIL — экспорт TXT.
+2. Если писк **не слышен**, значит нынешняя разрешённая PCM-ветка не доказана как реально слышимая: сравнить BETA48 и BETA54 eligibility/usage/момент записи/реальный AudioTrack. Не предлагать новый микшер.
+3. Если писк **есть**, но музыка **нет**, смотреть `SIGNED_PCM_ENERGY` и тайминг mp3; проверить содержимое подписанного фрагмента на разрешённом источнике. Менять только доказанную причину.
+4. Если слышны оба — развивать именно этот PCM путь, затем полный трек/seek, по одному изменению.
