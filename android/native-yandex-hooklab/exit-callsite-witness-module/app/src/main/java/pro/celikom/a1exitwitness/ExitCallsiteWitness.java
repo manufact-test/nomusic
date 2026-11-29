@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V47_CURRENT_MEDIAITEM_WITHOUT_FLOW_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V48_OWNER_PCM16_SINK_TRIAL";
     // BETA25 added first-open rejection evidence; all gates remain fail-closed.
     // BETA31 preserves a committed alternate cursor across source supersession.
     // BETA34 binds an early nested-factory DataSource after the exact outer factory returns.
@@ -88,7 +88,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA47_NAV67_READONLY_SOURCE_NO_FLOW_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA48_NAV68_OWNER_PCM16_SINK_TRIAL_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -273,6 +273,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     // code 24025542. Counters are exported on owner tap; no hot-path disk I/O.
     private static final NativeRendererStreamEvidence NATIVE_RENDERER_EVIDENCE =
         new NativeRendererStreamEvidence();
+    // Owner-only 700ms audible path trial: never shipped as normal replacement.
+    private static final NativePcmProbe OWNER_PCM_PROBE = new NativePcmProbe();
     private boolean rendererAttachScopeHooked;
     private boolean rendererStreamSetHooked;
     private boolean rendererSampleReadHooked;
@@ -4561,6 +4563,79 @@ public final class ExitCallsiteWitness extends XposedModule {
             emit("AUDIO_DECODE_WITNESS","AUDIOTRACK_PLAY","REGISTERED");
         } catch(Throwable ignored) {
             emit("AUDIO_DECODE_WITNESS","AUDIOTRACK_PLAY","NO_HOOK");
+        }
+        // BETA48: actual PCM16 sink-path experiment on this disposable owner
+        // clone only. It alters 700ms at most, once, and only after a real
+        // owner-approved grant; all unrelated tracks remain untouched until
+        // the owner explicitly enables the approved two-track trial.
+        try {
+            Method write=android.media.AudioTrack.class.getDeclaredMethod(
+                "write",java.nio.ByteBuffer.class,int.class,int.class);
+            hook(write).setExceptionMode(
+                XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
+                try {
+                    if(NATIVE_EARLY_ADMISSION.ownerApprovedOutputProbeEligible()
+                            && chain.getThisObject() instanceof android.media.AudioTrack
+                            && chain.getArg(0) instanceof java.nio.ByteBuffer
+                            && chain.getArg(1) instanceof Integer) {
+                        android.media.AudioTrack track=
+                            (android.media.AudioTrack)chain.getThisObject();
+                        if(track.getState()==android.media.AudioTrack.STATE_INITIALIZED
+                                && track.getAudioFormat()==
+                                    android.media.AudioFormat.ENCODING_PCM_16BIT) {
+                            OWNER_PCM_PROBE.armOnce();
+                            OWNER_PCM_PROBE.replacePcm16(
+                                (java.nio.ByteBuffer)chain.getArg(0),
+                                (Integer)chain.getArg(1),
+                                track.getSampleRate(),track.getChannelCount());
+                        }
+                    } else if(!NATIVE_EARLY_ADMISSION.replacementEnabled()) {
+                        OWNER_PCM_PROBE.stop();
+                    }
+                } catch(Throwable ignored) { } // preserve actual platform write
+                return chain.proceed();
+            });
+            emit("AUDIO_DECODE_WITNESS","OWNER_PCM16_BB_WRITE","REGISTERED");
+        } catch(Throwable ignored) {
+            emit("AUDIO_DECODE_WITNESS","OWNER_PCM16_BB_WRITE","NO_HOOK");
+        }
+        try {
+            Method write=android.media.AudioTrack.class.getDeclaredMethod(
+                "write",byte[].class,int.class,int.class,int.class);
+            hook(write).setExceptionMode(
+                XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
+                try {
+                    if(NATIVE_EARLY_ADMISSION.ownerApprovedOutputProbeEligible()
+                            && chain.getThisObject() instanceof android.media.AudioTrack
+                            && chain.getArg(0) instanceof byte[]
+                            && chain.getArg(1) instanceof Integer
+                            && chain.getArg(2) instanceof Integer) {
+                        android.media.AudioTrack track=
+                            (android.media.AudioTrack)chain.getThisObject();
+                        if(track.getState()==android.media.AudioTrack.STATE_INITIALIZED
+                                && track.getAudioFormat()==
+                                    android.media.AudioFormat.ENCODING_PCM_16BIT) {
+                            byte[] bytes=(byte[])chain.getArg(0);
+                            int offset=(Integer)chain.getArg(1);
+                            int length=(Integer)chain.getArg(2);
+                            if(offset>=0 && length>0 && offset<=bytes.length-length) {
+                                java.nio.ByteBuffer slice=java.nio.ByteBuffer.wrap(bytes);
+                                slice.position(offset);
+                                slice.limit(offset+length);
+                                OWNER_PCM_PROBE.armOnce();
+                                OWNER_PCM_PROBE.replacePcm16(
+                                    slice,length,track.getSampleRate(),track.getChannelCount());
+                            }
+                        }
+                    } else if(!NATIVE_EARLY_ADMISSION.replacementEnabled()) {
+                        OWNER_PCM_PROBE.stop();
+                    }
+                } catch(Throwable ignored) { }
+                return chain.proceed();
+            });
+            emit("AUDIO_DECODE_WITNESS","OWNER_PCM16_ARRAY_WRITE","REGISTERED");
+        } catch(Throwable ignored) {
+            emit("AUDIO_DECODE_WITNESS","OWNER_PCM16_ARRAY_WRITE","NO_HOOK");
         }
     }
 
