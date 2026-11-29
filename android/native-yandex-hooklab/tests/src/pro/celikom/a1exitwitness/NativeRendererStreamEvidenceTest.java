@@ -2579,7 +2579,7 @@ public final class NativeRendererStreamEvidenceTest {
     }
 
     private static void testNav44DifferentAndChangedSlotFailClosed() {
-        for(int scenario=0;scenario<5;scenario++){
+        for(int scenario=0;scenario<7;scenario++){
             StageBAudioEvidence stage=new StageBAudioEvidence();
             NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
             nav41Setup(e);
@@ -2599,12 +2599,13 @@ public final class NativeRendererStreamEvidenceTest {
             Nav41Id id=new Nav41Id(uid,-1,12);
             Nav41Holder holder=new Nav41Holder(id,stream);
             FakeSource source=new FakeSource();
-            source.item=new FakeMediaItem(scenario==4?"":"TRACK_12");
+            source.item=new FakeMediaItem(scenario==4 || scenario==6?"":"TRACK_12");
             holder.nested=new FakeNested(new FakePeriod(source));
             Nav41Engine engine=new Nav41Engine(holder,new Nav41Id(uid,-1,12));
             ItemTimeline timeline=new ItemTimeline(uid,
                 scenario==2?source.item:
-                    new FakeMediaItem(scenario==3?"DIFFERENT_TRACK":"TRACK_12"));
+                    new FakeMediaItem(scenario==3?"DIFFERENT_TRACK"
+                        :(scenario==5 || scenario==6?"":"TRACK_12")));
             engine.playback.timeline=timeline;
             if(scenario==1)timeline.afterWindow=()->
                 engine.queue.slotB=new Nav41Holder(id,stream);
@@ -2613,7 +2614,7 @@ public final class NativeRendererStreamEvidenceTest {
             nav43LinkOriginalSource(e,wrapper,source);
             nav41Attach(e,engine,holder,renderer,stream);
             e.onRendererTypeStateRead(renderer,stream,1,2,-4,null);
-            if(scenario==0 || scenario==3 || scenario==4) {
+            if(scenario==0 || scenario==3 || scenario==4 || scenario==5 || scenario==6) {
                 check(contains(e.exportLines(),
                     "origin=PLAYER_MEDIAITEM_SOURCE_SAME_CALLBACK_DIFFERENT;error=ONE"),
                     "NAV44_DIFFERENT_MEDIAITEM_NEVER_MATCHES");
@@ -2623,9 +2624,21 @@ public final class NativeRendererStreamEvidenceTest {
                 if(scenario==3)check(contains(e.exportLines(),
                     "origin=PLAYER_MEDIAITEM_NONEMPTY_ID_SAME_CALLBACK_DIFFERENT;error=ONE"),
                     "NAV45_DIFFERENT_NONEMPTY_IDS_NOT_PROMOTED");
-                if(scenario==4)check(contains(e.exportLines(),
+                if(scenario>=4)check(contains(e.exportLines(),
                     "origin=PLAYER_MEDIAITEM_NONEMPTY_ID_SAME_CALLBACK_BLANK;error=ONE"),
                     "NAV45_DEFAULT_EMPTY_ID_NOT_PROMOTED");
+                if(scenario==4)check(contains(e.exportLines(),
+                    "origin=PLAYER_MEDIAITEM_ID_BLANK_SOURCE_ONLY;error=ONE"),
+                    "NAV66_SOURCE_BLANK_EXACT_REASON");
+                if(scenario==5)check(contains(e.exportLines(),
+                    "origin=PLAYER_MEDIAITEM_ID_BLANK_SELECTED_ONLY;error=ONE"),
+                    "NAV66_SELECTED_BLANK_EXACT_REASON");
+                if(scenario==6)check(contains(e.exportLines(),
+                    "origin=PLAYER_MEDIAITEM_ID_BLANK_BOTH;error=ONE"),
+                    "NAV66_BOTH_BLANK_EXACT_REASON");
+                if(scenario>=4)check(contains(e.exportLines(),
+                    "origin=PLAYER_MEDIAITEM_NONEMPTY_ID_SAME_CALLBACK_MATCH;error=NONE"),
+                    "NAV66_BLANK_CANNOT_PROMOTE_LOGICAL_ID");
             } else {
                 check(contains(e.exportLines(),
                     "origin=PLAYER_MEDIAITEM_SOURCE_SAME_CALLBACK_SLOT_CHANGED;error=ONE"),

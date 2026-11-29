@@ -725,6 +725,11 @@ final class NativeRendererStreamEvidence {
     private int selectedLogicalIdHook,selectedLogicalIdMatch;
     private int selectedLogicalIdDifferent,selectedLogicalIdBlank;
     private int selectedLogicalIdUnavailable;
+    // NAV66: a blank current Timeline ID and a blank source ID lead to
+    // different integration decisions. Only enum categories, never values.
+    private int selectedLogicalIdSelectedBlankOnly;
+    private int selectedLogicalIdSourceBlankOnly;
+    private int selectedLogicalIdBothBlank;
     synchronized void setSelectedLogicalMediaIdField(Field logicalId) {
         if(logicalId==null || selectedSourceMediaItemField==null
                 || selectedWindowMediaItemField==null
@@ -888,9 +893,16 @@ final class NativeRendererStreamEvidence {
                 try {
                     Object a=selectedLogicalItemIdField.get(selected);
                     Object b=selectedLogicalItemIdField.get(sourceItem);
-                    if(!(a instanceof String) || !(b instanceof String)
-                            || ((String)a).isEmpty() || ((String)b).isEmpty()) {
+                    boolean selectedBlank=!(a instanceof String) || ((String)a).isEmpty();
+                    boolean sourceBlank=!(b instanceof String) || ((String)b).isEmpty();
+                    if(selectedBlank || sourceBlank) {
                         selectedLogicalIdBlank=inc(selectedLogicalIdBlank);
+                        if(selectedBlank && sourceBlank)
+                            selectedLogicalIdBothBlank=inc(selectedLogicalIdBothBlank);
+                        else if(selectedBlank)
+                            selectedLogicalIdSelectedBlankOnly=inc(selectedLogicalIdSelectedBlankOnly);
+                        else
+                            selectedLogicalIdSourceBlankOnly=inc(selectedLogicalIdSourceBlankOnly);
                     } else if(((String)a).equals((String)b)) {
                         selectedLogicalIdMatch=inc(selectedLogicalIdMatch);
                     } else selectedLogicalIdDifferent=inc(selectedLogicalIdDifferent);
@@ -2645,6 +2657,9 @@ final class NativeRendererStreamEvidence {
             line("PLAYER_MEDIAITEM_NONEMPTY_ID_SAME_CALLBACK_MATCH",selectedLogicalIdMatch),
             line("PLAYER_MEDIAITEM_NONEMPTY_ID_SAME_CALLBACK_DIFFERENT",selectedLogicalIdDifferent),
             line("PLAYER_MEDIAITEM_NONEMPTY_ID_SAME_CALLBACK_BLANK",selectedLogicalIdBlank),
+            line("PLAYER_MEDIAITEM_ID_BLANK_SELECTED_ONLY",selectedLogicalIdSelectedBlankOnly),
+            line("PLAYER_MEDIAITEM_ID_BLANK_SOURCE_ONLY",selectedLogicalIdSourceBlankOnly),
+            line("PLAYER_MEDIAITEM_ID_BLANK_BOTH",selectedLogicalIdBothBlank),
             line("PLAYER_MEDIAITEM_NONEMPTY_ID_SAME_CALLBACK_UNAVAILABLE",selectedLogicalIdUnavailable),
             line("TRACK_PLAYER_SOURCE_SCOPE_ENTER",trackPlayerScopeEnter),
             line("TRACK_PLAYER_SOURCE_SAME_SCOPE",playerSourceSameScope),
