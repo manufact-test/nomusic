@@ -8,6 +8,14 @@
 
 **Repo:** `manufact-test/nomusic`; только ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Не трогать Windows/main/stable/OTA/production, не публиковать owner draft, не трогать BETA48 archive.
 
+## 30.11 — source-first: подписанный original Descriptor → Exo Factory → Progressive child, READ-ONLY
+
+- В исходном, оригинально подписанном Yandex 2025.10.4 XAPK (SHA256 `8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053`) выполнен узкий точный DEX-аудит: `download2/o.while(...):LQAa` (строитель descriptor), `download2/exo/c.for(...LQAa...):LOr2$a` (Exo factory), `LlLb.if(...LQAa;LOf6...):LIr8` (progressive child). Используется существующее доказательство `LcA9 → LiLb → ExoPlayer`, повторный общий DEX-поиск запрещён.
+- CI [#46313280680](https://github.com/manufact-test/nomusic/actions/runs/46313280680) и [#46313389088](https://github.com/manufact-test/nomusic/actions/runs/46313389088) SUCCESS, настоящие signer/hash, 6 DEX и исходные методы; 3 parser unit tests PASS. `LQAa` содержит 6 полей; исходная внешняя фабрика читает 2 поля descriptor, progressive child читает 3 поля. Дескриптор **не является одним URL**. Типовое совпадение полей не доказывает совпадение точного field ref; дополнительная проверка в CI [#46313471611](https://github.com/manufact-test/nomusic/actions/runs/46313471611).
+- Код: `android/native-yandex-hooklab/ci/a1_source_first_descriptor_proof.py`; тест и отдельный `android-a1-source-first-descriptor-proof.yml`. Только read-only signed audit: НЕ runtime patch, НЕ owner APK, НЕ работающее seek. **Звуковые hooks, источник BETA56, backend, signer, main, Windows не изменены.**
+- Доказанный блокер для следующего production изменения: прежний `RetryingBalancingDataSource.if(LUC2;)`/ `NativeExoAlternateByteRoute.openIfApproved` использует `UC2.else` — байтовую позицию **оригинального** источника. Нельзя автоматически применять её к другому MP3. Одновременно `NativeIssuerCodecPreference` после BETA32 намеренно всегда возвращает false — подмена одного query codecs MP3 провалилась на телефоне. Нужен **новый полноценный descriptor/media source**, выбранный upstream для того же publisher Track/Album/edition+generation, с форматом и seek/Range от альтернативного файла. До доказательства точной конструкции этот проект — `NO_GO_SOURCE_FIRST_RUNTIME`, без «давайте подключим PCM».
+- Следующее **одно** исследование: точные поля `LQAa`, которые потребляют `c.for` и `LlLb.if`, и их связь с native `Of6` MediaItem и codec/seek metadata. Затем только узкая actual source-first подмена **до** prepare. Поздний PCM никогда не развивать до full-track.
+
 ## Фактически достигнуто
 
 - **BETA56 NAV76 (`ef004727e9f0f41c1cf4841ac63c76c1229356b1`)** — первая реальная **слышимая** альтернативная песня в штатной Яндекс.Музыке на Honor 50, лично подтверждена владельцем. Путь звука до штатного AudioTrack доказан; полная source-first подмена **не** доказана.
