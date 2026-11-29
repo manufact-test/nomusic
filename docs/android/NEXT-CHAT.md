@@ -8,6 +8,20 @@
 
 **Repo:** `manufact-test/nomusic`; только ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Не трогать Windows/main/stable/OTA/production, не публиковать owner draft, не трогать BETA48 archive.
 
+## АКТУАЛЬНО НА 30.11 — BETA57 NAV77, пакетная 2010-диагностика реализована в коде
+
+**Текущий источник:** `fa583dbf53bffe553116e7d2c2b89d4f6842e71f`, рабочая ветка прежняя. **Контрольная песня ТОЛЬКО «Как в 2010» — Татем / Ямыч Восточный Округ**, проверять с первых секунд, перемотка **НЕ нужна**. «Ау» — архивный прежний тест, не использовать для BETA57. Exact оригинальный issuer ID должен быть `132465315`; если не подтвердился, НЕ присваивать эту идентичность по названию.
+
+**Новый код уже сделан:**
+- `NativeSourceBatchTrace.java`: один bounded read-only 8-stage source lineage report по original setter epoch и Java Track/PlayerSource identity, до 12 кадров, 32 weak pre-setter events, fail-closed на повторе Track/source/epoch, никакого логирования ID, URL/PCM или точного offset. Если exact issuer ID нет, показывает до 2 `UNVERIFIED_SESSION` (не выдавать за идентифицированную песню).
+- `NativeEarlySourceLifecycleBridge`: producer `S01_FILEINFO`, `S05_PLAYER_SETTER`, `S06_PERIOD_PREPARE`, `S08_RENDERER`. `StageBAudioEvidence`: существующие hooks `S02_DESCRIPTOR`, `S03_FACTORY`, `S04_CHILD_SOURCE`, `S07_DATASOURCE_OPEN`. НОВЫХ аудио-хуков не добавлено.
+- `ExitCallsiteWitness`: единый экспорт `event=A1_SOURCE_BATCH` в обычный TXT; билд `NAV_V57_2010_BATCH_SOURCE_READONLY`; включён `SOURCE_FIRST_BATCH_READ_ONLY=true`, BETA56 PCM warm/write/play substitution не выполняется в этой диагностической сборке. BETA56 сохранён отдельным APK/коммитом.
+- `NativeSourceBatchTraceTest.java`: positive + wrong song `Ау` excluded, wrong album/foreign source, duplicate Track replay, rejected setter, early descriptor-before-setter, no issuer ID; JVM CI `android-a1-native-renderer-observer-jvm` и main preflight компилируют/запускают этот тест.
+- Владелец получает при успешном native/persistent-signer gate одну owner APK `CELIKOM-A1-2010-BETA57-SOURCE-BATCH-HONOR50-20261130.apk` и README. Только private draft (не публикация). Запрос export запущен коммитом `fa583db` c `[export-beta-audio]`. Проверить итоговый CI и **только если SUCCESS** direct draft URL, SHA256, signer UPDATE_EXISTING перед выдачей владельцу. Первые прежние BETA56 CI с fail ожидаемо устарели, не выдавать за результат текущего коммита.
+- **НЕТ ещё доказанной полноценной source-first замены/seek.** BETA57 не меняет музыку и должна оставить исходное Yandex воспроизведение. Её задача — дать одну TXT для проверки 8 стадий на Honor 50. Не выдавать JVM/ARM startup-only green за подтверждённое звучание.
+
+**Сценарий на Honor 50:** установить как UPDATE_EXISTING без очистки данных → включить CELIKOM → открыть «Как в 2010» с начала, послушать первые секунды (не перематывать) → нажать обычный экспорт TXT. Дополнительный Next/возврат допустим, не обязателен. Прислать этот TXT. `SAME_SELECTION` доказывает только original Java object source identity, не звук; `SEEN` означает без подтверждения source. Никакого отдельного Player/PCM/эквалайзера и второй звуковой дорожки.
+
 ## 30.11 — ВАЖНАЯ ПОПРАВКА ВЛАДЕЛЬЦА: одна APK, пакет из нескольких диагностик
 
 **Не продолжать старый процесс «одна гипотеза = одна диагностическая APK».** Разрешено и предпочтительно объединить **8 read-only точек одной source-chain** в одну owner APK и выдавать **один объединённый TXT** после реального воспроизведения. Это **не разрешение** на 8 одновременных способов подмены! Подробный постоянный контракт и метки: [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
@@ -16,7 +30,7 @@
 
 **Матрица запретов повтора:** `H01` late PCM AudioTrack (BETA56: звук слышен, cold join и seek FAIL) = REJECT как продуктовый путь; `H02` FileInfo `codecs=mp3` request-only (BETA32: Яндекс не смог проиграть, BETA33 rollback) = REJECT без нового доказательства; `H03` `RetryingBalancingDataSource` подмена по оригинальному `UC2.else` offset (ошибочная привязка byte seek) = REJECT как готовый продуктовый путь; `H04` source-first целый descriptor+codec+Range до prepare = UNKNOWN, единственный допустимый кандидат разработки. Не возвращаться к H01–H03, если не выявлено принципиально новое доказательство.
 
-**Честный статус:** в ЭТОМ ходе изменены только документы и ранее добавлен статический signed-DEX проверяющий CI; **пакетные Java hooks и owner APK ещё НЕ реализованы и НЕ проверены на Honor 50.** Следующий инженерный шаг: свести существующие `StageBAudioEvidence`, `NativeRendererStreamEvidence`, `NativeEarlySourceLifecycleBridge` event-пути в один нормализованный bounded report по 8 точкам, без runtime подмены; затем compile/tests/ARM13; выпустить одну signed read-only диагностическую APK только при проверенном подписании. Владелец должен выполнить обычный play, одну перемотку и Next, экспортировать один TXT. Если текущий source descriptor не доказан, звуковую подмену запрещено активировать.
+**Честный статус (обновлено):** пакетный Java-код и export TXT теперь реализованы, в начале документа приведён checkpoint BETA57. ARM13/signing/owner APK требуют отдельного окончательного CI SUCCESS; на телефоне пока не проверено. Владелец может сделать только обычный play первых секунд «Как в 2010», без перемоток. Звуковая source-first подмена по-прежнему НЕ подключена.
 
 ## 30.11 — source-first: подписанный original Descriptor → Exo Factory → Progressive child, READ-ONLY
 
