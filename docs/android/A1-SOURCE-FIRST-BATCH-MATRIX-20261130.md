@@ -2,6 +2,12 @@
 
 **Ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. **Контрольная APK:** BETA57 NAV77, исходники `6ab157f1f5d0869db2e9b4bc953be26f50253754`, GitHub Actions `46314922377` SUCCESS. **Honor 50 TXT получен 30.11.2026:** итог в [CELIKOM-A1-BETA57-NAV77-PHONE-BATCH-RESULT-20261130.md](CELIKOM-A1-BETA57-NAV77-PHONE-BATCH-RESULT-20261130.md). Никакие звуковые результаты не приписывать CI.
 
+## 30.11 — продолжение: точные constructor arguments и S08 (новый подтверждённый CI)
+
+**Читать:** [A1-SOURCE-FIRST-QAA-OF6-CONSTRUCTORS-AND-S08-20261130.md](A1-SOURCE-FIRST-QAA-OF6-CONSTRUCTORS-AND-S08-20261130.md). CI [#46317150754](https://github.com/manufact-test/nomusic/actions/runs/46317150754) и [#46317160168](https://github.com/manufact-test/nomusic/actions/runs/46317160168) оба **SUCCESS**: QAa ctor 6/6 direct arg→field, Of6 ctor 7 direct stores по 6 аргументам из 14 объявленных полей. Конкретный общий factory+child `QAa_02 ← QAa_ctor_arg4`; другой factory `QAa_05 ← arg3` группы NATIVE_BUILDER_INPUT. Это не доказывает codec/seek альтернативы.
+
+BETA57 TXT проверен повторно: `S02=MISSING` совместимо с тем, что child setter exact `bindOriginalDescriptor` записал QAa раньше/вне builder thread-local, но не отправил stage S02. **Не считать это доказанным timing без нового live свидетеля.** `S08=MISSING` конкретнее: `PLAYER_PERIOD_EOS_UNKNOWN_UID_INTS=FEW`, но `PLAYER_PERIOD_EOS_UNKNOWN_LATE_FLOW_NO_LINK=FEW`, `LIVE_PERIOD_SCOPED_WRAPPER_FLOW_ALBUM_NO_LINK=MANY`; current Period/source физически доступны, а Track→Album/Flow same-callback не подтверждено. Не ослаблять strict witness. Статусы H11–H14, H16–H20 остаются UNKNOWN/NO-GO.
+
 ## Подтверждённое по коду и предыдущим независимым проверкам
 
 - BETA57 имеет восемь существующих read-only точек `S01_FILEINFO`, `S02_DESCRIPTOR`, `S03_FACTORY`, `S04_CHILD_SOURCE`, `S05_PLAYER_SETTER`, `S06_PERIOD_PREPARE`, `S07_DATASOURCE_OPEN`, `S08_RENDERER`. `NativeSourceBatchTrace` хранит только weak Java identities, ограниченные history/epoch и экспортирует `UNVERIFIED_SESSION` при отсутствии exact issuer ID. Не превращать `SEEN` в доказательство той же session; `SAME_SELECTION` **не доказывает alternate decoder input**.
