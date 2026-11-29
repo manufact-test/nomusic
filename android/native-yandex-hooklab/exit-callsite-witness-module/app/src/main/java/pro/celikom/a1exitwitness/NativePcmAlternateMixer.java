@@ -20,6 +20,8 @@ final class NativePcmAlternateMixer {
     private int pendingPosition, pendingSize, pendingFrameBytes;
     private long pendingStart, pendingGeneration;
     private final byte[] partialFrame = new byte[4];
+    private final byte[] pendingTail = new byte[4];
+    private int pendingTailStart = -1;
     private boolean partialFrameValid;
 
     synchronized void reset(long nextGeneration) {
@@ -100,6 +102,7 @@ final class NativePcmAlternateMixer {
         pendingStart=acceptedBytes; pendingFrameBytes=frameBytes;
         pendingGeneration=generation;
         attempts++;
+        pendingTailStart=-1;
         ByteBuffer dst=output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
         int offset=0;
         int offsetWithinFrame=(int)(acceptedBytes%frameBytes);
@@ -123,6 +126,29 @@ final class NativePcmAlternateMixer {
                 short alternate=sample(frame,ch);
                 dst.putShort(position,clamp(regular*(1-weight)+alternate*weight));
             }
+        }
+        // A short native write may leave the caller at a non-frame boundary.
+        // When a subsequent request ends mid-frame, peek at its next bytes
+        // (never modify them) to render an identical partial sample.
+        if(offset<byteCount && offset+frameBytes>byteCount
+                && start+offset+frameBytes<=output.capacity()
+                && (pendingStart+offset)/frameBytes<total) {
+            ByteBuffer peek=output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+            peek.limit(output.capacity());
+            long frame=(pendingStart+offset)/frameBytes;
+            double in=Math.min(1.0,frame/(double)fadeFrames);
+            double out=Math.min(1.0,(total-1-frame)/(double)fadeFrames);
+            double weight=Math.max(0,Math.min(in,out));
+            for(int ch=0;ch<channels;ch++) {
+                short regular=peek.getShort(start+offset+ch*2);
+                short alternate=sample(frame,ch);
+                short mixed=clamp(regular*(1-weight)+alternate*weight);
+                pendingTail[ch*2]=(byte)mixed;
+                pendingTail[ch*2+1]=(byte)(mixed>>>8);
+            }
+            pendingTailStart=offset;
+            for(int j=0;j<byteCount-offset;j++)
+                dst.put(start+offset+j,pendingTail[j]);
         }
         if("NONE".equals(transition))transition="CROSSFADE_IN";
         return true;
@@ -154,6 +180,9 @@ final class NativePcmAlternateMixer {
                             ByteBuffer from=pendingBuffer.duplicate();
                             for(int j=0;j<pendingFrameBytes;j++)
                                 partialFrame[j]=from.get(pendingPosition+frameStart+j);
+                            partialFrameValid=true;
+                        } else if(frameStart==pendingTailStart && pendingTailStart>=0) {
+                            System.arraycopy(pendingTail,0,partialFrame,0,pendingFrameBytes);
                             partialFrameValid=true;
                         } else if(!partialFrameValid) {
                             completed=true; source=null; transition="PARTIAL_FRAME_UNKNOWN";
