@@ -1797,7 +1797,6 @@ final class NativeRendererStreamEvidence {
         // NONE without ever comparing two items. This path is READ-ONLY, and
         // requires a stable selected holder and exact signed source fields.
         Object readonlySource=eligibleRendererRead && currentPeriodMatched
-                && selectedWh6SameAtRead
                 && originalPeriodIdStillCurrent(currentEngine,currentHolder)
                 && holderStillHasOriginalSource(currentHolder,source)
             ?source:null;
