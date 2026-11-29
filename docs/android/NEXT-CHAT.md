@@ -1,30 +1,29 @@
 # CELIKOM Android A1 — NEXT CHAT
 
-**Только** `manufact-test/nomusic`, ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Дата: 2026-11-29. **Не трогать Windows/main/stable/OTA.**
+**Только** `manufact-test/nomusic`, ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Дата: 2026-11-29. **Windows/main/stable/OTA не менять.**
 
-## Исходный факт: BETA49 NAV69 на Honor 50 — FAIL
+## BETA49 NAV69 — отрицательный звуковой тест Honor 50
 
-На «Ау» примерно через 3 с слышен треск и идёт оригинал; seek не помог. TXT: `CELIKOM-A1-Diagnostics-1795975065373.txt` (только владелец, не коммитить). `PCM_DONE` у BETA49 означал лишь изменение аргумента `AudioTrack.write` ДО реального native write. Был искусственный `MAX_CLIP_MS=3000` и fade в тишину, без crossfade к оригиналу. Старый Exo `AUDIO_READ` не является доказательством звучания.
+На «Ау» через ~3 с треск, далее оригинал; seek не спас. TXT владельца: `CELIKOM-A1-Diagnostics-1795975065373.txt` (не публиковать). `PCM_DONE` BETA49 учитывал байты, изменённые **до** `AudioTrack.write`, а не принятые системой. Был принудительный обрыв на 3000 мс, без плавного перехода к оригиналу. Старый Exo `AUDIO_READ` не доказывает слышимый звук.
 
-## BETA50 NAV70 — что реально реализовано в экспериментальной ветке
+## BETA50 NAV70 — собрана, тест телефона ещё впереди
 
-- `NativePcmAlternateMixer`: PCM16 кроссфейд **исходный→альтернатива→исходный** по 90 мс, без трёхсекундного тайм-обрыва; альтернативный декодированный буфер ограничен около 4 с — это **не полная замена песни**. 44.1/48 кГц, mono/stereo; выходные границы согласованы в одном write.
-- `AudioTrack.write` ByteBuffer и byte[]: `chain.proceed()` выполняется ровно один раз; `finish(nativeResult)` считает только принятые байты (partial/zero/negative), восстанавливает исходное содержимое буфера. Есть регрессия для **нечётных partial byte**; курсор отделён по grant generation, чтобы Stop/Next не засчитали поздний native write новому треку.
-- `NativePcmAlternateDecoder`: только авторизованный подписанный грант для **Рамиль «Ау»** (`RAMIL_AU`), актуальный setter generation и один AudioTrack. Off-thread ранний декодер при авторизованном prefetch; поздняя готовность пропускает тест, **не запускает замену в середине песни**. `AudioTrack.flush/stop/release` инвалидируют pinned sink. Позиция штатного плеера независимо НЕ удостоверена: `START_POSITION=UNKNOWN`; seek без flush остаётся отдельной границей.
-- Диагностика `AUDIO_OWNER_PCM_TRIAL`: `STAGE`, `ACCEPTED_BYTES`, `WRITE_ATTEMPTS`, `PARTIAL_WRITES`, `ZERO_WRITES`, `FAILED_WRITES`, `TRANSITION`, `FORMAT`, `START_POSITION`. Маркер `A1_TRACKID_BETA50_NAV70_PCM_COMMITTED_CROSSFADE_20261129`.
-- JVM mixer тесты **PASS** (`NATIVE_PCM_BETA50_ACCEPTED_BYTE_CROSSFADE_PASS`) в раннем CI; основной JVM-контракт **PASS** в [run #46293636444](https://github.com/manufact-test/nomusic/actions/runs/46293636444). Android ARM13 на момент обновления документации ещё выполняется. Renderer JVM hardcoded marker обновлён отдельным коммитом `6807915a`.
+**Прямой подписанный APK (не ZIP, поверх BETA49):**
 
-## Что остаётся до звуковой проверки
+https://github.com/manufact-test/nomusic/releases/download/untagged-717712b6186b211829fb/CELIKOM-A1-RAMIL-AU-BETA50-HONOR50-20261129.apk
 
-1. Получить GREEN от BETA50 full ARM13 и renderer JVM (сборка модуля, private publisher-first 75s gate). При ошибке исправить в этой ветке, повторить оба теста.
-2. **Только после GREEN** запустить тот же owner workflow с явным `[export-beta-audio]` в commit message на той же ветке. Он выпускает **один подписанный приватный BETA50 Honor 50 APK**, совместимый с прежней подписью; не выкладывает ZIP. Оригинальный Yandex APK не меняет. CI release — unpublished distribution envelope, а не commit в main. Проверить SHA256 и дать владельцу **реальный прямой URL .apk**.
-3. Владелец устанавливает BETA50 поверх BETA49, слушает «Ау» с начала, отмечает наличие альтернативной музыки/треска/оригинала, присылает TXT. **Не объявлять подмену работающей по JVM/ARM CI или PCM_DONE.**
-4. Если не звучит, сначала читать `NOT_READY_AT_FIRST_WRITE` и `ACCEPTED_BYTES`, `PARTIAL_WRITES`, `TRANSITION`, `FORMAT`, проверять точность фактической позиции штатного плеера и раннюю подготовку. **Не возвращаться к старым Media3-гипотезам, не увеличивать лимит на всю песню без доказательства короткого корректного вывода.**
+- Исходный commit: `1203263120fa119c5e991904b703c89b3c0ae382`; [JVM + native ARM13 CI #46294065191](https://github.com/manufact-test/nomusic/actions/runs/46294065191): **SUCCESS**, включая persistent owner signer и подписанный private APK. Размер **71 630 828 байт**, SHA256 `acea63d7bbe2c8d2f0152a7e81bda06c06997e67f52c5cc70f43fe06f6f2511b`.
+- Отдельная renderer JVM CI #46293718766 **SUCCESS**. Контракты `NativePcmAlternateMixerTest` PASS: 0/partial/нечётные байты, 44.1/48 кГц, mono/stereo, границы, ошибка write, Stop/Next в ходе write.
+- Вывод альтернативного PCM — на **существующем AudioTrack**, без второй сессии. 90-мс crossfade оригинал→альтернатива→оригинал; устранён 3-секундный жёсткий обрыв. Пока это **короткий (~4 с) тест альтернативной музыки**, а не подмена всей песни.
+- Курсор продвигается только по **возвращённому количеству принятых байтов `AudioTrack.write`**, исходные буферы восстанавливаются, включая остаток частичной записи; генерации изолированы. На исключении PCM render — original fail-open.
+- Только **подписанный разрешённый грант Рамиль «Ау»** и актуальный source generation; один pinned AudioTrack. При Stop/Next/flush/release подмена отменяется; прочие песни не затрагиваются. Авторизованный prefetch готовит MP3/PCM до начала; **если первый подходящий output write застал PCM неготовым, поздняя подмена запрещена**.
+- Диагностический маркер `A1_TRACKID_BETA50_NAV70_PCM_COMMITTED_CROSSFADE_20261129`. В `AUDIO_OWNER_PCM_TRIAL`: `STAGE`, `ACCEPTED_BYTES`, `WRITE_ATTEMPTS`, `PARTIAL_WRITES`, `ZERO_WRITES`, `FAILED_WRITES`, `TRANSITION`, `FORMAT`, `START_POSITION=UNKNOWN`.
 
-## Контрольные версии
+## Теперь тестирует владелец
 
-- BETA48 NAV68: 700 мс 1000 Гц слышно на «Ау»; доказан reachable штатный AudioTrack, не полноценная подмена.
-- BETA49 NAV69 source `0694c9e9`, [ARM13 PASS #46289690873](https://github.com/manufact-test/nomusic/actions/runs/46289690873), телефон **FAIL**.
-- BETA47 NAV67: Exo route читал альтернативу, но selected period/renderer не доказан.
+1. Установить APK **поверх BETA49** (не удалять данные); включить CELIKOM.
+2. Запустить **«Ау» с начала**. Слышен ли альтернативный фрагмент, есть ли треск/пауза на переходе, как продолжается оригинал? Затем проверить обычную песню — она должна остаться оригинальной.
+3. Сразу экспортировать TXT и передать его вместе с реальным результатом прослушивания. **CI SUCCESS / PCM_DONE ≠ доказательство слышимой подмены.**
+4. Если не работает, сопоставить `NOT_READY_AT_FIRST_WRITE` / `OUTPUT_SHAPE_UNSUPPORTED_AT_START`, `ACCEPTED_BYTES`, `PARTIAL_WRITES`, `TRANSITION` с фактическим звуком. Независимая точная позиция штатного плеера ещё не установлена (`START_POSITION=UNKNOWN`); возможный следующий этап — привязка PCM к позиции/seek. **Не возвращаться к Media3-стендам и не увеличивать лимит до целой песни до удачного короткого звукового теста.**
 
-Низкий приоритет: ускорение Android CI без ослабления приватности/подписей; расширенная диагностика. Сейчас важен реальный **AudioTrack native write outcome**.
+Контроль: BETA48 NAV68 дал слышимый 700-мс писк на «Ау» — доступность AudioTrack доказана, полнотрековая замена нет. BETA49 source `0694c9e9` ARM13 PASS, телефон FAIL. Не менять Windows/main/stable/OTA.
