@@ -16,7 +16,7 @@ on:
       sequence:
         description: Strictly increasing signed release sequence
         required: true
-        default: '19'
+        default: '20'
         type: string
       reuse_owner_run_id:
         description: Optional successful owner-only build run ID; promotes its exact signed bytes without rebuilding
