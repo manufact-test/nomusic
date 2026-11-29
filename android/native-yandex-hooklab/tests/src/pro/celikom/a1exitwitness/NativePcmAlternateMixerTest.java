@@ -124,12 +124,57 @@ public final class NativePcmAlternateMixerTest {
         m.finish(512);
         ok(m.acceptedBytes()==512,"NEXT_GENERATION_STARTS_AT_ZERO");
     }
+    private static void testActiveSinkGate() {
+        NativePcmAlternateMixer.SinkGate g=new NativePcmAlternateMixer.SinkGate();
+        Object discarded=new Object(), active=new Object(), other=new Object();
+        g.reset(71);
+        ok(g.choose(71,discarded,44100,2,0,false,true)<0,"PREBUFFER_NOT_SELECTED");
+        g.accepted(71,discarded,8000,8000,0,false);
+        g.lifecycle(discarded,"FLUSH",0);
+        ok(!g.ended(),"UNSELECTED_FLUSH_DOES_NOT_REVOKE");
+        g.play(71,active,44100,2,0);
+        ok(g.choose(71,active,44100,2,0,true,true)<0,"PLAY_WITHOUT_HEAD_NOT_SELECTED");
+        g.accepted(71,active,16000,16000,400,true);
+        ok(g.choose(71,active,44100,2,400,true,false)<0,"WAIT_READY_WITH_CLOCK");
+        ok(g.choose(71,active,44100,2,400,true,true)==4000,"ACTIVE_OFFSET_FROM_ACCEPTED_ORIGINAL");
+        ok(g.choose(71,other,44100,2,0,false,true)<0,"OTHER_SINK_BLOCKED");
+        g.accepted(71,active,8000,8000,5000,true);
+        ok(g.playedFrames()==1000,"HEAD_ADVANCE_DISTINCT_FROM_ACCEPTED");
+        g.lifecycle(active,"FLUSH",5000);
+        ok(g.ended() && "SINK_FLUSH".equals(g.terminal()),"TERMINAL_FLUSH");
+        g.play(71,other,44100,2,0);
+        ok(g.choose(71,other,44100,2,1,true,true)<0,"NO_TRANSFER_WITHOUT_POSITION");
+        g.revoke();
+        ok("SINK_FLUSH".equals(g.terminal()),"TERMINAL_STICKY");
+        g.reset(72);
+        ok(g.choose(71,active,44100,2,0,true,true)<0,"NEXT_FENCES_OLD_GENERATION");
+        g.play(72,active,44100,2,0);g.play(72,other,44100,2,0);
+        g.accepted(72,active,8000,8000,100,true);
+        ok(g.choose(72,active,44100,2,100,true,true)<0,"TWO_PLAYING_AMBIGUOUS");
+        g.lifecycle(other,"RELEASE",0);
+        ok(g.choose(72,active,44100,2,100,true,true)==2000,"UNAMBIGUOUS_ACTIVE");
+        g.reset(73);g.play(73,active,44100,2,0);
+        g.accepted(73,active,400,400,200,true);
+        ok(g.choose(73,active,44100,2,200,true,true)<0,"UNKNOWN_OPENING_CLOCK_REJECTED");
+    }
+    private static void testOffsetCrossfade() {
+        NativePcmAlternateMixer m=new NativePcmAlternateMixer();
+        m.reset(71);ok(m.load(71,fixture(16000,2),8000,2),"OFFSET_LOAD");
+        ok(m.startAtFrame(71,4000,8000,2),"OFFSET_SET");
+        ByteBuffer b=ByteBuffer.wrap(original(4096)).order(ByteOrder.LITTLE_ENDIAN);
+        ok(m.prepare(b,4096,8000,2,71),"OFFSET_PREPARE");
+        ok(b.getShort(0)==1200,"OFFSET_FADE_IN_ORIGINAL");
+        ok(b.getShort(4000)==2800,"OFFSET_ALTERNATE");
+        m.finish(4096);ok(m.frames()==1024,"ONLY_ALTERNATE_WRITE_COUNTED");
+    }
     public static void main(String[] args) {
+        testActiveSinkGate();
+        testOffsetCrossfade();
         testStopNextDuringOutstandingWrite();
         testOneClip(1,44100,48000);
         testOneClip(2,48000,44100);
         testNonAlignedPartialAndZeroWrite();
         testWriteFailureAndFormat();
-        System.out.println("NATIVE_PCM_BETA50_ACCEPTED_BYTE_CROSSFADE_PASS");
+        System.out.println("NATIVE_PCM_BETA51_ACTIVE_SINK_CLOCK_PASS");
     }
 }
