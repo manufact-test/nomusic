@@ -173,6 +173,7 @@ final class NativePcmAlternateDecoder {
         if(prepared)mixer.finish(nativeResult);
         if(generation!=decoderGeneration || generation<0)return;
         sinkGate.accepted(generation,sink,nativeResult,requested,head,playing);
+        if(!prepared && !sinkGate.ended())sinkGate.unmixedWrite(sink,nativeResult);
         if(prepared) {
             pcmWrites=mixer.writes();
             if(mixer.completed())sinkGate.completed(mixer.transition());
