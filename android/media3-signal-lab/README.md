@@ -1,0 +1,11 @@
+# Own Media3 signal laboratory
+
+Standalone application `pro.celikom.media3lab`, Media3 1.5.1, no permissions, no vendor app or network. Two 24-second mono AAC fixtures are generated locally (440 Hz and 1000 Hz). The test observes decoded 16-bit PCM through a transparent AudioProcessor before AudioTrack, not microphone/speaker output. A real AAC decoder initialization and input format are required.
+
+Run with JDK 17, Gradle 8.11.1, Android SDK 35, ffmpeg and an Android 13 x86_64 emulator:
+```sh
+bash generate-fixtures.sh
+gradle :app:testDebugUnitTest :app:connectedDebugAndroidTest
+```
+
+Tests: overlapping loader calls with a barrier in two sessions; overlapping active/prepared periods in the same playlist; replay of each source timeline callback; A/B period switches inside one session while the other continues B; source-local create/release balance; cancellation of a blocked loader and playback of a fresh source in the same session. Three rounds and four switches per round. Each acoustic assertion requires fresh 100 ms PCM windows (at least six correctly classified, no wrong/mixed windows after the initial tolerance). The unit classifier rejects silence, quiet signal and mixtures. No external app, owner APK, or release claim. This tests Media3 only; it is not evidence of substitution in another application.

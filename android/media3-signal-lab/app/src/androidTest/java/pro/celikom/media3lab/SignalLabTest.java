@@ -1,0 +1,240 @@
+package pro.celikom.media3lab;
+
+import android.content.Context;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.util.Log;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.common.Format;
+import androidx.media3.common.Timeline;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DataSpec;
+import androidx.media3.datasource.FileDataSource;
+import androidx.media3.datasource.TransferListener;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.analytics.AnalyticsListener;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
+import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.exoplayer.DecoderReuseEvaluation;
+import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.MediaPeriod;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.exoplayer.source.WrappingMediaSource;
+import androidx.media3.exoplayer.upstream.Allocator;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import java.util.function.BooleanSupplier;
+import static org.junit.Assert.*;
+
+@UnstableApi
+@RunWith(AndroidJUnit4.class)
+public class SignalLabTest {
+    private static final String TAG = "Media3SignalLab";
+    private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    private void main(Runnable action) { InstrumentationRegistry.getInstrumentation().runOnMainSync(action); }
+    private void await(String name, BooleanSupplier condition) {
+        long end = SystemClock.elapsedRealtime() + 20000;
+        while (!condition.getAsBoolean() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(25);
+        assertTrue("timeout: " + name, condition.getAsBoolean());
+    }
+    private File fixture(int hz) throws IOException {
+        File f = new File(context.getCacheDir(), hz+".m4a");
+        try (InputStream in = context.getAssets().open(hz+".m4a"); OutputStream out = new FileOutputStream(f)) {
+            byte[] buf = new byte[8192]; int n;
+            while ((n=in.read(buf))!=-1) out.write(buf,0,n);
+        }
+        return f;
+    }
+    // A real loader-thread barrier, not merely two prepare() calls.
+    private static final class Gate {
+        final Set<String> arrived = ConcurrentHashMap.newKeySet();
+        final CountDownLatch all, release = new CountDownLatch(1);
+        final AtomicBoolean interrupted = new AtomicBoolean();
+        Gate(int n) { all = new CountDownLatch(n); }
+        void enter(String id) throws IOException {
+            if (!arrived.add(id)) return;
+            all.countDown();
+            try {
+                if (!release.await(15, TimeUnit.SECONDS)) throw new IOException("gate timeout: "+id);
+            } catch (InterruptedException ex) {
+                interrupted.set(true);
+                Thread.currentThread().interrupt();
+                throw new InterruptedIOException("cancelled "+id);
+            }
+        }
+    }
+    private static final class GatedFile implements DataSource {
+        final FileDataSource inner = new FileDataSource();
+        final Gate gate; final String id;
+        GatedFile(Gate gate,String id) { this.gate=gate; this.id=id; }
+        @Override public void addTransferListener(TransferListener listener) { inner.addTransferListener(listener); }
+        @Override public long open(DataSpec spec) throws IOException { if(gate!=null) gate.enter(id); return inner.open(spec); }
+        @Override public int read(byte[] b,int offset,int len) throws IOException { return inner.read(b,offset,len); }
+        @Override public Uri getUri() { return inner.getUri(); }
+        @Override public void close() throws IOException { inner.close(); }
+    }
+    private static final class Source extends WrappingMediaSource {
+        final String id;
+        final AtomicInteger callbacks = new AtomicInteger(), replays = new AtomicInteger(), creates = new AtomicInteger(), releases = new AtomicInteger();
+        final Set<MediaPeriod> active = Collections.newSetFromMap(new IdentityHashMap<>());
+        final AtomicReference<Throwable> error = new AtomicReference<>();
+        Source(String id, File file, Gate gate) {
+            super(new ProgressiveMediaSource.Factory(() -> new GatedFile(gate,id))
+                .createMediaSource(new MediaItem.Builder().setUri(Uri.fromFile(file)).setMediaId(id).build()));
+            this.id=id;
+        }
+        @Override protected void onChildSourceInfoRefreshed(Timeline timeline) {
+            callbacks.incrementAndGet();
+            super.onChildSourceInfoRefreshed(timeline);
+            // Intentionally replay the same timeline on the playback thread.
+            super.onChildSourceInfoRefreshed(timeline);
+            replays.incrementAndGet();
+        }
+        @Override public MediaPeriod createPeriod(MediaSource.MediaPeriodId periodId, Allocator allocator, long positionUs) {
+            MediaPeriod p=super.createPeriod(periodId,allocator,positionUs);
+            if(!active.add(p)) error.set(new AssertionError("duplicate period "+id));
+            creates.incrementAndGet();
+            return p;
+        }
+        @Override public void releasePeriod(MediaPeriod p) {
+            if(!active.remove(p)) error.set(new AssertionError("foreign period "+id));
+            super.releasePeriod(p); releases.incrementAndGet();
+        }
+    }
+    private final class Session {
+        final PcmTap tap = new PcmTap();
+        final AtomicInteger decoders = new AtomicInteger();
+        final AtomicBoolean aac = new AtomicBoolean();
+        final AtomicReference<Throwable> error = new AtomicReference<>();
+        ExoPlayer player;
+        Session(Source... sources) {
+            main(() -> {
+                DefaultRenderersFactory factory = new DefaultRenderersFactory(context) {
+                    @Override protected AudioSink buildAudioSink(Context c, boolean floats, boolean params) {
+                        return new DefaultAudioSink.Builder(c)
+                            .setEnableFloatOutput(false).setEnableAudioTrackPlaybackParams(false)
+                            .setAudioProcessors(new AudioProcessor[]{tap}).build();
+                    }
+                };
+                player = new ExoPlayer.Builder(context,factory).setUseLazyPreparation(false).build();
+                player.addListener(new Player.Listener() {
+                    @Override public void onPlayerError(androidx.media3.common.PlaybackException e) { error.set(e); }
+                });
+                player.addAnalyticsListener(new AnalyticsListener() {
+                    @Override public void onAudioDecoderInitialized(EventTime time, String name, long initializedMs, long durationMs) {
+                        decoders.incrementAndGet(); Log.i(TAG,"decoder="+name);
+                    }
+                    @Override public void onAudioInputFormatChanged(EventTime time, Format format, DecoderReuseEvaluation reuse) {
+                        if ("audio/mp4a-latm".equals(format.sampleMimeType)) aac.set(true);
+                    }
+                });
+                player.setVolume(0f);
+                player.setMediaSources(Arrays.asList(sources));
+            });
+        }
+        void prepare() { main(player::prepare); }
+        void play() { main(player::play); }
+        void seek(int index) { main(() -> player.seekTo(index,0)); }
+        void release() { main(player::release); }
+        void healthy() { assertNull("player error",error.get()); }
+        boolean ready() {
+            AtomicBoolean r=new AtomicBoolean();
+            main(() -> r.set(player.getPlaybackState()==Player.STATE_READY));
+            healthy(); return r.get();
+        }
+        boolean playing(String id) {
+            AtomicBoolean r=new AtomicBoolean();
+            main(() -> r.set(player.isPlaying() && player.getCurrentMediaItem()!=null && id.equals(player.getCurrentMediaItem().mediaId)));
+            healthy(); return r.get();
+        }
+    }
+    private void signal(Session s, String id, int hz, int mark, int afterEpoch) {
+        await("PCM "+id, () -> {
+            s.healthy();
+            return s.playing(id) && s.tap.since(mark).stream().filter(w -> w.epoch()>afterEpoch && w.epoch()==s.tap.epoch()).count()>=8;
+        });
+        int epoch=s.tap.epoch();
+        List<PcmTap.Window> windows=s.tap.since(mark);
+        int good=0, unknown=0, wrong=0;
+        for(PcmTap.Window w:windows) if(w.epoch()==epoch && w.epoch()>afterEpoch) {
+            if(w.frequency()==hz) good++;
+            else if(w.frequency()==0 && good==0) unknown++;
+            else wrong++;
+        }
+        assertEquals("wrong or mixed PCM "+id,0,wrong);
+        assertTrue("too much initial silence "+id,unknown<=2);
+        assertTrue("insufficient correct PCM "+id,good>=6);
+        assertTrue("AAC decoder not observed",s.aac.get() && s.decoders.get()>0);
+        Log.i(TAG,"PCM_PASS id="+id+" hz="+hz+" epoch="+epoch+" correct="+good+" initialUnknown="+unknown+" wrong="+wrong);
+    }
+    private void balanced(Source... sources) {
+        for(Source s:sources) {
+            assertNull(s.id,s.error.get());
+            assertTrue(s.id+" no period",s.creates.get()>0);
+            assertEquals(s.id+" release balance",s.creates.get(),s.releases.get());
+            assertTrue(s.id+" no replay",s.callbacks.get()>0 && s.callbacks.get()==s.replays.get());
+            Log.i(TAG,"SOURCE_PASS "+s.id+" create="+s.creates+" release="+s.releases+" callbacks="+s.callbacks+" replay="+s.replays);
+        }
+    }
+    @Test public void parallelPrepareAndRepeatedPeriodSwitches() throws Exception {
+        File a=fixture(440), b=fixture(1000);
+        for(int round=0;round<3;round++) {
+            Gate gate=new Gate(2), nextGate=new Gate(1);
+            nextGate.release.countDown();
+            Source a1=new Source("A1",a,gate), b1=new Source("B1",b,nextGate), b2=new Source("B2",b,gate);
+            Session first=new Session(a1,b1), second=new Session(b2);
+            try {
+                first.prepare(); second.prepare();
+                assertTrue("both loaders must overlap",gate.all.await(10,TimeUnit.SECONDS));
+                assertEquals(new HashSet<>(Arrays.asList("A1","B2")),gate.arrived);
+                gate.release.countDown();
+                await("both ready",()->first.ready() && second.ready());
+                first.play(); second.play();
+                signal(first,"A1",440,0,-1);
+                signal(second,"B2",1000,0,-1);
+                await("overlapping periods within same playlist", () -> nextGate.arrived.contains("B1") && a1.creates.get()>a1.releases.get() && b1.creates.get()>b1.releases.get());
+                assertTrue(first.playing("A1"));
+                Log.i(TAG,"OVERLAP_PASS A1 active; B1 loader entered; B2 independent");
+                for(int i=0;i<4;i++) {
+                    int m=first.tap.mark(), peer=second.tap.mark(), old=first.tap.epoch();
+                    boolean toB=i%2==0;
+                    first.seek(toB?1:0);
+                    signal(first,toB?"B1":"A1",toB?1000:440,m,old);
+                    signal(second,"B2",1000,peer,-1);
+                }
+            } finally { gate.release.countDown(); first.release(); second.release(); }
+            balanced(a1,b1,b2);
+            Log.i(TAG,"ROUND_PASS "+round);
+        }
+    }
+    @Test public void cancelBlockedLoadThenUseFreshSource() throws Exception {
+        File a=fixture(440), b=fixture(1000);
+        Gate gate=new Gate(1);
+        Source blocked=new Source("cancel-A",a,gate);
+        Source fresh=new Source("fresh-B",b,null);
+        Session s=new Session(blocked);
+        try {
+            s.prepare();
+            assertTrue("blocked loader never entered",gate.all.await(10,TimeUnit.SECONDS));
+            main(s.player::stop);
+            await("loader interruption",gate.interrupted::get);
+            assertEquals("cancelled source emitted PCM",0,s.tap.mark());
+            await("cancelled period released",()->blocked.creates.get()>0 && blocked.creates.get()==blocked.releases.get());
+            main(() -> s.player.setMediaSource(fresh));
+            s.prepare(); await("fresh ready",s::ready); s.play();
+            signal(s,"fresh-B",1000,0,-1);
+            Log.i(TAG,"CANCELLATION_PASS blocked A interrupted; same player decoded fresh B");
+        } finally { gate.release.countDown(); s.release(); }
+        balanced(blocked,fresh);
+    }
+}
