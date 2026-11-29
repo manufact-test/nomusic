@@ -513,6 +513,7 @@ final class NativeEarlySourceLifecycleBridge
             Object originalSource,NativeSourceGate.Candidate candidate,
             NativeGrantContract.Grant grant,String allowedOrigin,
             long originalDurationMs) {
+        if(sourceBatchReadOnly)return false; // diagnostic must never issue an alternate
         if(!isSuccessfulOriginalSource(generation,originalTrack,
                 originalAlbum,originalSource)
                 || originalPublisherTrackIdCandidate==null
