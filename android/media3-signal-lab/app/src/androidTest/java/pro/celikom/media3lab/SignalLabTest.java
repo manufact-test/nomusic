@@ -69,6 +69,7 @@ public class SignalLabTest {
         final int packetSize;
         final BitSet packetCoverage = new BitSet();
         final AtomicLong bytesRead = new AtomicLong();
+        final AtomicInteger opens = new AtomicInteger(), closes = new AtomicInteger(), eof = new AtomicInteger();
         Gate(int n) { this(n,-1,0); }
         Gate(int n,long packetStart,int packetSize) {
             all = new CountDownLatch(n);
@@ -106,7 +107,9 @@ public class SignalLabTest {
         @Override public long open(DataSpec spec) throws IOException {
             if(gate!=null && !gate.afterPacket()) gate.enter(id);
             position=spec.position;
-            return inner.open(spec);
+            long length=inner.open(spec);
+            if(gate!=null) gate.opens.incrementAndGet();
+            return length;
         }
         @Override public int read(byte[] b,int offset,int len) throws IOException {
             if(gate!=null && gate.hasPacket()) gate.enter(id);
@@ -114,11 +117,14 @@ public class SignalLabTest {
             if(n>0) {
                 if(gate!=null) gate.record(position,n);
                 position+=n;
-            }
+            } else if(n==-1 && gate!=null) gate.eof.incrementAndGet();
             return n;
         }
         @Override public Uri getUri() { return inner.getUri(); }
-        @Override public void close() throws IOException { inner.close(); }
+        @Override public void close() throws IOException {
+            inner.close();
+            if(gate!=null) gate.closes.incrementAndGet();
+        }
     }
     private static final class Source extends WrappingMediaSource {
         final String id;
@@ -126,7 +132,7 @@ public class SignalLabTest {
         final Set<MediaPeriod> active = Collections.newSetFromMap(new IdentityHashMap<>());
         final AtomicReference<Throwable> error = new AtomicReference<>();
         final AtomicReference<MediaSource.MediaPeriodId> lastPeriod = new AtomicReference<>();
-        final AtomicReference<LoadWitness> started = new AtomicReference<>(), cancelled = new AtomicReference<>();
+        final AtomicReference<LoadWitness> started = new AtomicReference<>(), cancelled = new AtomicReference<>(), completed = new AtomicReference<>();
         Source(String id, File file, Gate gate) { this(id,id,file,gate); }
         Source(String id, String mediaId, File file, Gate gate) {
             super(new ProgressiveMediaSource.Factory(() -> new GatedFile(gate,id))
@@ -136,6 +142,9 @@ public class SignalLabTest {
             mediaSource.addEventListener(new Handler(Looper.getMainLooper()), new MediaSourceEventListener() {
                 @Override public void onLoadStarted(int w, MediaSource.MediaPeriodId p, LoadEventInfo info, MediaLoadData data) {
                     if(p!=null) started.set(new LoadWitness(Source.this,p,info.loadTaskId));
+                }
+                @Override public void onLoadCompleted(int w, MediaSource.MediaPeriodId p, LoadEventInfo info, MediaLoadData data) {
+                    if(p!=null) completed.set(new LoadWitness(Source.this,p,info.loadTaskId));
                 }
                 @Override public void onLoadCanceled(int w, MediaSource.MediaPeriodId p, LoadEventInfo info, MediaLoadData data) {
                     if(p!=null) cancelled.set(new LoadWitness(Source.this,p,info.loadTaskId));
@@ -428,6 +437,57 @@ public class SignalLabTest {
                 Log.i(TAG,"SAME_ID_LATE_EVENT_PASS round="+round+" oldRead="+read+" freshRead="+freshRead.bytesRead.get()+" staleRejected=2");
             } finally { blockedAfterRead.release.countDown(); s.release(); }
             balanced(active,stale,replacement,fresh);
+        }
+    }
+
+    // Unlike the blocked-packet regression, this tests a completed, closed load
+    // while another period is actually producing PCM. It uses only local fixtures.
+    @Test public void completedReadAheadThenPlayOrDiscard() throws Exception {
+        File a=fixture(440), b=fixture(1000);
+        for(boolean discard : new boolean[]{false,true}) {
+            String logical="completed-prefetch";
+            Gate read=new Gate(1);
+            read.release.countDown();
+            Source active=new Source("active-A",logical,a,null);
+            Source queued=new Source("queued-B",logical,b,read);
+            Source replacement=discard?new Source("replacement-A",logical,a,null):null;
+            Session s=new Session(active,queued);
+            try {
+                s.prepare(); await("active ready",s::ready); s.play();
+                await("queued load completed and closed",()->belongsTo(queued,queued.completed.get())
+                    && read.opens.get()>0 && read.closes.get()>=read.opens.get());
+                assertNotNull(queued.started.get());
+                assertEquals(queued.started.get().loadTaskId(),queued.completed.get().loadTaskId());
+                assertNull(queued.cancelled.get());
+                assertTrue("queued file returned bytes",read.bytesRead.get()>0);
+                assertEquals("queued period must not be current",0,s.index());
+                Object activeUid=s.currentUid(), queuedUid=s.queuedUid(1);
+                assertNotEquals(activeUid,queuedUid);
+                signal(s,logical,440,s.tap.mark(),-1);
+                assertEquals(activeUid,s.currentUid());
+                periodEvidence(s,active,0,"closed-prefetch-active-A");
+                int opens=read.opens.get();
+                long bytes=read.bytesRead.get();
+                Log.i(TAG,"COMPLETED_PREFETCH_PASS discard="+discard+" activeHz=440"
+                    +" queuedBytes="+bytes+" opens="+opens+" closes="+read.closes.get()+" eof="+read.eof.get());
+                if(discard) {
+                    main(()->{s.player.removeMediaItem(1);s.player.addMediaSource(1,replacement);});
+                    await("completed queued period released",()->queued.creates.get()==queued.releases.get());
+                    assertEquals(activeUid,s.currentUid());
+                }
+                int mark=s.tap.mark(), old=s.tap.epoch(), events=s.rendererEvents.size();
+                s.seek(1);
+                signal(s,logical,discard?440:1000,mark,old);
+                Source expected=discard?replacement:queued;
+                assertEquals(1,s.index());
+                if(discard) assertNotEquals(queuedUid,s.currentUid());
+                else assertEquals(queuedUid,s.currentUid());
+                periodEvidence(s,expected,events,"closed-prefetch-"+(discard?"discard":"consume"));
+                Log.i(TAG,"CLOSED_PREFETCH_PCM_PASS discard="+discard+" pcmHz="+(discard?440:1000)
+                    +" reopenDelta="+(read.opens.get()-opens)+" readDelta="+(read.bytesRead.get()-bytes));
+            } finally { s.release(); }
+            if(discard) balanced(active,queued,replacement);
+            else balanced(active,queued);
         }
     }
 }
