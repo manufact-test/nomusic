@@ -490,4 +490,70 @@ public class SignalLabTest {
             else balanced(active,queued);
         }
     }
+
+    /**
+     * Point sweep on OWN Media3 only: identical blank logical IDs cannot
+     * identify the selected source. Every candidate is isolated in a fresh
+     * player, and only the PCM tap can claim an audible result.
+     */
+    @Test public void isolatedSelectionPointSweepBlankIds() throws Exception {
+        File original=fixture(440), alternate=fixture(1000);
+
+        // POINT 1: a candidate injected into the selected factory's source.
+        Source selectedAtFactory=new Source("POINT_FACTORY_SELECTED","",alternate,null);
+        Session factory=new Session(selectedAtFactory);
+        try {
+            factory.prepare(); await("factory selected ready",factory::ready); factory.play();
+            signal(factory,"",1000,0,-1);
+            periodEvidence(factory,selectedAtFactory,0,"point-factory-selected");
+            Log.i(TAG,"POINT_SWEEP_PASS point=FACTORY_SELECTED pcmHz=1000");
+        } finally {factory.release();}
+        balanced(selectedAtFactory);
+
+        // POINT 2: the exact same candidate on a queued source is read ahead
+        // while the player continues to output the current ORIGINAL 440 Hz.
+        Gate queuedReads=new Gate(1);
+        queuedReads.release.countDown();
+        Source current=new Source("POINT_CURRENT_ORIGINAL","",original,null);
+        Source queued=new Source("POINT_QUEUED_ALTERNATE","",alternate,queuedReads);
+        Session ahead=new Session(current,queued);
+        try {
+            ahead.prepare(); await("current ready",ahead::ready); ahead.play();
+            signal(ahead,"",440,0,-1);
+            Object activeUid=ahead.currentUid();
+            await("queued alternate read-ahead",()->queuedReads.bytesRead.get()>0);
+            assertNotEquals("queued PeriodID must differ",activeUid,ahead.queuedUid(1));
+            assertEquals("read-ahead cannot change current selection",0,ahead.index());
+            signal(ahead,"",440,ahead.tap.mark(),-1);
+            assertEquals(activeUid,ahead.currentUid());
+            periodEvidence(ahead,current,0,"point-queued-not-selected");
+            Log.i(TAG,"POINT_SWEEP_PASS point=FACTORY_QUEUED queuedBytesPositive=true currentPcmHz=440");
+            int mark=ahead.tap.mark(), old=ahead.tap.epoch(), events=ahead.rendererEvents.size();
+            ahead.seek(1);
+            signal(ahead,"",1000,mark,old);
+            periodEvidence(ahead,queued,events,"point-queued-now-selected");
+            Log.i(TAG,"POINT_SWEEP_PASS point=QUEUED_AFTER_SELECTION pcmHz=1000");
+        } finally {ahead.release();}
+        balanced(current,queued);
+
+        // POINT 3: rebind the actually selected Player source to a fresh
+        // alternate instance; both MediaItem IDs stay blank, but the live
+        // period and PCM must switch. This is not a third-party hook.
+        Source before=new Source("POINT_BEFORE_REBIND","",original,null);
+        Source after=new Source("POINT_SELECTED_REBIND","",alternate,null);
+        Session rebinding=new Session(before);
+        try {
+            rebinding.prepare(); await("original ready",rebinding::ready); rebinding.play();
+            signal(rebinding,"",440,0,-1);
+            Object previousUid=rebinding.currentUid();
+            int mark=rebinding.tap.mark(), old=rebinding.tap.epoch(), events=rebinding.rendererEvents.size();
+            main(()->rebinding.player.setMediaSource(after));
+            rebinding.prepare(); await("new selected ready",rebinding::ready); rebinding.play();
+            signal(rebinding,"",1000,mark,old);
+            assertNotEquals("selection must create a different period",previousUid,rebinding.currentUid());
+            periodEvidence(rebinding,after,events,"point-selected-rebind");
+            Log.i(TAG,"POINT_SWEEP_PASS point=PLAYER_SELECTED_SOURCE pcmHz=1000 logicalIds=BLANK_BOTH");
+        } finally {rebinding.release();}
+        balanced(before,after);
+    }
 }
