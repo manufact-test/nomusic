@@ -1,4 +1,4 @@
-# ACTIVE CELIKOM WINDOWS — 0.24.65/12 public; real client OTA pending (29 November 2026)
+# ACTIVE CELIKOM WINDOWS — 0.24.66 owner repair ready; real OTA pending (29 November 2026)
 
 ## Read first
 - This is the only current handoff. Follow this active section; the older material below is historical reference only.
@@ -7,12 +7,13 @@
 - Main before doc-only PR #110: `ed1d285c35e5184dca5f430d53ec33591748acb2`; PR #110 merged as `bf8eb90fcc0dcaac31c25ab6d51b2aba6cd20b11`.
 
 ## Release state
-- Windows app, Update Supervisor and installer source on main: **0.24.65 / sequence 12**. Public customer stable and owner stable now also 0.24.65/12.
-- Approved installer SHA-256: `25b06489537bfc501598324b7645319608e3f88b180938233b8ae2781eee9321`; size `85166018` bytes. Exact source: `1dc91001bcabcef18f2adf31969b18a8ecfabe19`.
-- Protected production [run #31](https://github.com/manufact-test/nomusic/actions/runs/46246961529), attempt 1: prepare passed, signed spool persisted, P-256 verified, owner approval recorded in main (commit `11c032a4e1fcbdc670baaf4894bb80e266b3ac86`), final API readback failed on DNS. Attempt 2: owner approved again, stage failed after 10 minutes without job steps or available log; dispatch stall suspected, not proven. Hosted public verification job skipped both attempts. Do not retry publication: exact release is already live.
-- Fresh read-only [W221 audit](https://github.com/manufact-test/nomusic/actions/runs/46248961020): SUCCESS. Root signed consumer promoted at 09:26:20 UTC; both owner-verified and customer accepted receipts match 0.24.65/12/hash, `https_verified=True`. Public HTTPS latest returned exact version/sequence/hash; mirror approval matches. Immutable 0.24.65 files present. Customer and owner timers active, service results successful. Root customer consumer verifies pinned P-256, byte-exact public latest/immutable manifest and signatures, and both complete public installer downloads against size/SHA-256 before writing receipt. This is server-side verification, not the skipped independent hosted job. Direct external fetch from chat environment unavailable (DNS).
-- Runner Guard still installed and scheduled (W221 tick 09:44:53 UTC, result success), but second attempt dispatch failure is not resolved. Do not claim Guard recovery proven.
-- Actual client OTA from installed 0.24.64 remains untested. No manual EXE or forced Yandex stop.
+- Public stable: **0.24.65 / sequence 12**, SHA-256 `25b06489537bfc501598324b7645319608e3f88b180938233b8ae2781eee9321`. W221 audit `46248961020` verified server-side signed promotion and exact public HTTPS feed/download receipts. Production run `46246961529` failed final GitHub API readback due DNS after approval write; second attempt stalled without job logs. Independent hosted verification skipped; do not retry already-published release.
+- Owner tested real 0.24.64 → 0.24.65: diagnostics `2026-11-29T09:54:57Z` show `STABLE_UPDATE_SUPERVISOR_FAILED`, journal `ManualRecovery` (7), zero rollback attempts. Confirmed installed Supervisor size 144449730 bytes versus 50 MB limit in launcher, snapshot verification and helper self-check.
+- PR #111 first increased cap; PR #112 superseded it and merged as `f44e07cc3f6239b4c66fb15e5a69492175406db4`. No guessed size ceiling for installed components; stream full signed SHA-256, retain exact file verification and separate compressed installer size bounds. Verified newer manual install may reseed a terminal older journal only with higher version and sequence, exact signed installer/all installed hashes and original key; preserve old encrypted journal/snapshot. Active transactions or same/older releases cannot reseed.
+- PR #112 exact head `31ffd81848b06b22b7e516ae38956b9e6ddf0f7c`: Generic CI `46251716152`, Windows integration `46251716211`, live signed OTA reproduction `46251716123` all SUCCESS. Actual 0.24.64 signed package installed in CI and all four payload hashes verified; large-image regression includes >250 MB. This is not a real owner OTA or full real Supervisor handshake proof.
+- **0.24.66 / sequence 13 owner-only candidate** built/signed successfully in `46252016181`; SHA-256 `47c3d88156dccabebeb73f663398eedb5e41c8feb8be2560fb0a52ec4541e014`. Source `f44e07cc3f6239b4c66fb15e5a69492175406db4`. [Owner artifact](https://github.com/manufact-test/nomusic/actions/runs/46252016181/artifacts/15305963212), transfer artifact `15306063155`. Expiry Nov 30 10:24 UTC. No production promotion occurred.
+- Build trigger now `.github/release/windows-owner-build.json`, version/sequence config. Main merge starts owner-only signing/build automatically.
+- PR #113 W223 (open at checkpoint): optional exact signed owner artifact reuse on protected production dispatch, source provenance and signature validation, bounded API GET retries. Do not claim production speed/reliability until live promotion succeeds. No new build of 0.24.66 should be signed under the same version; promote exact accepted artifact.
 
 ## Floki Runner Guard — installed and verified
 - PRs #104, #106, #107, #108 and #109 are merged. Generic CI and Windows integration CI passed for the changes.
@@ -33,10 +34,10 @@
   - Both Runner services remained active, `NRestarts=0`; no Worker process was present.
 - **Runner Guard is restored and its recurring timer has executed successfully.** It did not require a Runner restart.
 
-## Next action — real 0.24.64 → 0.24.65 OTA
-- No further signing, version bump, production approval or publication is needed for this candidate.
-- Ask owner to test existing installed 0.24.64 using the normal CELIKOM update flow while Yandex continues playing; confirm discovery, background download, signature/hash verification, pending-package persistence after close/reboot, and installation on next ordinary CELIKOM launch. Collect fresh diagnostics if anything fails.
-- Independent GitHub-hosted end-to-end verification was skipped; if needed run a read-only public HTTPS verifier without any staging/publishing or new signed artifact. Separate follow-up: diagnose Runner dispatch and DNS reliability; no blind retries.
+## Next action — owner tests 0.24.66, then real OTA
+- Owner downloads and installs the exact 0.24.66 candidate over 0.24.64; verify application version and functionality. Old 0.24.64 cannot auto-repair its own 50 MB gate. No journal deletion, no security bypass.
+- 0.24.66 needs its exact signed immutable manifest/installer publicly available to reseed the old journal and serve as future OTA base. After owner acceptance, promote the exact owner artifact through protected approval (PR #113 if verified); do not rebuild/sign an alternative package under 0.24.66.
+- Then release 0.24.67/14 with owner changes or version-only bump, run CI, protected promotion and actual client OTA, including no playback interruption, durable pending state and Supervisor success. Diagnose any failed Runner dispatch without blind retries. Public 0.24.65 remains current until explicit new production approval.
 
 ## Hard constraints
 - Android A1 and Browser Extension are out of scope.
