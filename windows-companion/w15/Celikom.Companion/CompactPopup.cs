@@ -113,6 +113,7 @@ public sealed partial class MainWindow
         _compactAccessConfirmedInstallation = "";
         _compactAccessConfirmedEmail = "";
         _compactAccessChecked = DateTimeOffset.MinValue;
+        InvalidateCompactContributionMemory();
     }
     private bool _compactSupportBusy;
     private object? _compactSupportDiagnostics; // cached for idempotent retries
@@ -125,8 +126,10 @@ public sealed partial class MainWindow
     private long _compactPreflightReferenceMs;
     private string _compactUploadView = "error";
     private string _compactSuggestView = "error";
+    private readonly CompactContributionMemory _compactContributionMemory = new();
     private string _compactPresenceTrack = "";
     private string _compactPresenceStatus = "";
+    private bool _compactPresenceReadConfirmed;
     private DateTimeOffset _compactPresenceChecked;
     private Task<string>? _compactPresencePending;
     private string _compactPresencePendingTrack = "";
@@ -632,6 +635,7 @@ public sealed partial class MainWindow
     {
         if (!_compactReady) return;
         var playback = playbackSnapshot ?? _bridge.GetPlaybackSnapshot();
+        SyncCompactContributionAccount();
         _compactAccountTrigger.Text = _api.IsLoggedIn ? "Аккаунт · подключён" :
             "Аккаунт · требуется вход";
         _compactAccountFrame.OutlineColor = !_api.IsLoggedIn ? Danger : Border;
@@ -776,9 +780,9 @@ public sealed partial class MainWindow
             _compactRenderedTrackDurationMs = previousRenderedTrackDurationMs;
             _compactMetadataPendingTrackId = previousMetadataPendingTrackId;
             _compactMetadataPendingAt = previousMetadataPendingAt;
-            _compactTrack.Text = CompactPlaybackPresentation.TransientRendererGapMessage;
-            _compactTrackArtist.Text = "";
-            _compactVersionStatus.Text = CompactPlaybackPresentation.TransientRendererGapMessage;
+            _compactTrack.Text = GrantValidator.IsTrackId(previousRenderedTrackId) ? previousTrackTitle : "";
+            _compactTrackArtist.Text = GrantValidator.IsTrackId(previousRenderedTrackId) ? previousTrackArtist : "";
+            _compactVersionStatus.Text = "";
         }
 
         _compactTrack.ForeColor = Ink;
@@ -793,11 +797,7 @@ public sealed partial class MainWindow
         // pulse. A genuine new track ID still starts its own presence request.
         if ((!_compactHoldingTrackTransition || valid) && id != _compactPresenceTrack)
         {
-            _compactPresenceTrack = valid ? id : "";
-            _compactPresenceStatus = valid && _api.IsLoggedIn ? "checking" : "";
-            _compactPresenceChecked = DateTimeOffset.MinValue;
-            _compactPresenceRevalidationRequestedTrack = "";
-            ++_compactPresenceEpoch;
+            EnsureCompactPresenceTrack(valid ? id : "");
             if (_compactUploadCancellation is null)
             {
                 _compactUploadRequestId = Guid.NewGuid();
@@ -810,13 +810,13 @@ public sealed partial class MainWindow
                 _compactSuggestOpen = false;
                 ++_compactOpenEpoch;
             }
-            if (valid && _api.IsLoggedIn && IsHandleCreated)
+            if (valid && playback.Enabled && heartbeatFresh && _api.IsLoggedIn && IsHandleCreated)
                 _ = RefreshCompactPresenceAsync(id);
         }
         var hostHealth = UserFacingPlaybackHealth.Host(
             _nativeInstallState, _hostReport, _installedModule.MatchesApplication);
         var trackHealth = UserFacingPlaybackHealth.CurrentTrack(nativeStatus,
-            playback.Enabled, _compactPresenceStatus, playback.Source,
+            playback.Enabled, CompactContributionMemory.AudioStatus(_compactPresenceStatus), playback.Source,
             playback.PlaybackState, playback.PlayerUnavailable && !transientRendererGap);
         var hostProblem = hostHealth.Level is UserFacingPlaybackHealth.Severity.Error or
             UserFacingPlaybackHealth.Severity.Warning;
@@ -853,19 +853,30 @@ public sealed partial class MainWindow
                 playback.Enabled, nativeStatus, playback.Source) &&
             playback.PlaybackState == "PLAYING";
         var versionStatusText = problemText.Length > 0 ? problemText :
-            _compactHoldingTrackTransition ? _compactVersionStatus.Text :
+            _compactHoldingTrackTransition ? "" :
             hostHint.Length > 0 ? hostHint :
             playback.PlayerUnavailable ? "Подключитесь к Яндекс Музыке" :
-            networkRecoveryPending ? CompactPlaybackPresentation.NetworkRecoveryMessage :
+            networkRecoveryPending ? "" :
             !_api.IsLoggedIn ? "Войди, чтобы проверить версию" :
             activelyReplacing ? CompactPlaybackPresentation.ActiveVersionMessage :
-            originalPlaying ? trackHealth.Message :
+            originalPlaying ? "Играет оригинал" :
             mappingOnly ? CompactPlaybackPresentation.VersionAvailableMessage :
             paused ? "Пауза" :
-            stopped ? "Воспроизведение остановлено" :
+            stopped ? "" :
             playback.Enabled && !heartbeatFresh
                 ? CompactPlaybackPresentation.StaleHeartbeatMessage(_networkRecoveryPlaybackState) :
-            CompactPlaybackPresentation.PresenceStatusMessage(_compactPresenceStatus);
+            playback.PlaybackState == "PLAYING" ? "Трек играет" : "";
+        // Global moderation is independent of playback source.
+        if (valid && !_compactHoldingTrackTransition && playback.Enabled && heartbeatFresh &&
+            _api.IsLoggedIn && problemText.Length == 0 && !playback.PlayerUnavailable &&
+            CompactPlaybackPresentation.HasConfirmedPresence(_compactPresenceStatus) &&
+            !(activelyReplacing && _compactPresenceStatus == "approved") &&
+            !(mappingOnly && _compactPresenceStatus == "approved"))
+        {
+            var moderation = CompactPlaybackPresentation.PresenceStatusMessage(_compactPresenceStatus);
+            versionStatusText = versionStatusText.Length == 0 ? moderation :
+                versionStatusText + "\n" + moderation;
+        }
         if (!string.Equals(_compactVersionStatus.Text, versionStatusText, StringComparison.Ordinal))
             _compactVersionStatus.Text = versionStatusText;
         // A current mapped track uses the same neutral availability copy
@@ -881,9 +892,11 @@ public sealed partial class MainWindow
         _compactSuggestButton.Enabled = _api.IsLoggedIn &&
             !_compactContributionBusy && !transientRendererGap;
         _compactSuggestSubmit.Enabled = _api.IsLoggedIn &&
-            valid && !_compactContributionBusy && _compactSuggestView == "form";
+            valid && playback.Enabled && heartbeatFresh && !_compactContributionBusy && _compactSuggestView == "form" &&
+            _compactPresenceReadConfirmed && CompactContributionMemory.CanSuggest(_compactPresenceStatus);
         _compactUploadSubmit.Enabled = _compactUploadCancellation is not null ||
-            (_api.IsLoggedIn && valid && _compactUploadView == "form" &&
+            (_api.IsLoggedIn && valid && playback.Enabled && heartbeatFresh && _compactUploadView == "form" &&
+             _compactPresenceReadConfirmed && CompactContributionMemory.CanUpload(_compactPresenceStatus) &&
              !_compactFileChecking && _compactSelectedAudio is not null &&
              _compactAudioPreflight is { Blocked: false } &&
              _compactPreflightTrack == playback.TrackId && _compactRights.Checked);
@@ -928,7 +941,8 @@ public sealed partial class MainWindow
                 (_compactAccess, 35, 8, true),
                 (_compactTrack, 32, trackGap, showTrack),
                 (_compactTrackArtist, 25, artistGap, showArtist),
-                (_compactVersionStatus, CompactPlaybackPresentation.ActiveTrackStatusHeightPx,
+                (_compactVersionStatus, _compactVersionStatus.Text.Contains('\n') ? 62 :
+                     _compactVersionStatus.Text.Length > 42 ? 45 : CompactPlaybackPresentation.ActiveTrackStatusHeightPx,
                     CompactPlaybackPresentation.ActiveTrackStatusBottomSpacingPx, showVersionStatus),
                 (_compactAccountFrame, _compactAccountOpen ? 54 + CompactAccountHeight() : 44, 10, true),
                 (_compactSupportFrame, _compactSupportOpen ?
@@ -1016,12 +1030,13 @@ public sealed partial class MainWindow
         foreach (var c in new Control[] { _compactEmailLabel,_compactEmailInput,
             _compactPasswordLabel,_compactPasswordInput,_compactCodeInput,
             _compactNewPasswordInput,_login,_compactModeButton,_compactForgotButton,
-            _compactAccountMessage,_signedInIdentity,_compactPromoToggle,
-            _compactPromoInput,_compactPromoSubmit,_compactPromoMessage,_logout }) c.Visible = false;
-
-        HideCompactBenefits();
+            _compactAccountMessage }) c.Visible = false;
         if (signed)
         {
+            // Do not hide/re-show the same signed-in labels on every heartbeat.
+            _compactPromoInput.Visible = _compactPromoOpen;
+            _compactPromoSubmit.Visible = _compactPromoOpen;
+            _compactPromoMessage.Visible = _compactPromoOpen && _compactPromoMessage.Text.Length > 0;
             int y = 8;
             // Exact extension order: summary -> optional promo form -> email
             // -> real benefits -> logout. Everything stays inside one card.
@@ -1045,6 +1060,9 @@ public sealed partial class MainWindow
             Place(_logout, _compactAccountBody, 0, y, w, 40);
             return;
         }
+        foreach (var c in new Control[] { _signedInIdentity,_compactPromoToggle,
+            _compactPromoInput,_compactPromoSubmit,_compactPromoMessage,_logout }) c.Visible = false;
+        HideCompactBenefits();
         _compactEmailLabel.Text = "Email";
         Place(_compactEmailLabel, _compactAccountBody, 0, 2, w, 23);
         Place(_compactEmailInput, _compactAccountBody, 0, 27, w, 42);

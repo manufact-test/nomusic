@@ -123,10 +123,11 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
     })
   });
 
-  window.__celikomBridgeNativeDrain = () => {
+  window.__celikomBridgeNativeDrain = (capacity = 6) => {
     if (stopped) return [];
     const items = [];
-    while (queued.length > 0 && items.length < 6) {
+    const limit = Number.isSafeInteger(capacity) ? Math.max(0, Math.min(6, capacity)) : 6;
+    while (queued.length > 0 && items.length < limit) {
       const candidate = queued.shift();
       if (pending.has(candidate.requestId)) {
         report("RESOLVE_DEQUEUED", candidate.trackId);
@@ -156,7 +157,7 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
   window.__celikomBridgeNativeRefreshUnfetched = trackId => {
     if (typeof trackId !== "string" || !/^[1-9][0-9]{0,23}$/.test(trackId) ||
         playerSourceRefresh.currentTrackId() !== trackId ||
-        !adapter.enabled || !attached || stopped ||
+        !adapter.enabled || !attached || stopped || networkRecoveryPending ||
         !playerSourceRefresh.attached) return false;
     const now = Date.now();
     if (lastUnfetchedAttemptTrack === trackId &&
@@ -171,7 +172,13 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
     return true;
   };
   sourceRecovery = createTransientSourceRecovery({
-    prime: id => adapter.prime(id),
+    prime: async id => {
+      const granted = await adapter.prime(id);
+      // A definitive no-version response is not a failed recovery. Only
+      // terminate deferred recovery (not a previously mapped expired source).
+      return granted ? true : deferredSourceTrack === id &&
+        adapter.hasConfirmedOriginal(id) ? "original" : false;
+    },
     reload: id => playerSourceRefresh.request(id),
     currentTrackId: () => playerSourceRefresh.currentTrackId(),
     active: () => !stopped && attached && adapter.enabled && playerSourceRefresh.attached,
@@ -187,6 +194,12 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
           deferredSourceTrack = null;
           deferredSourceFailedTrack = null;
         }
+      }
+      if (code === "SOURCE_RECOVERY_ORIGINAL" || code === "SOURCE_RECOVERY_NO_LONGER_CURRENT") {
+        if (deferredSourceTrack === id) deferredSourceTrack = null;
+        if (deferredSourceFailedTrack === id) deferredSourceFailedTrack = null;
+        if (expiredSourceTrack === id) expiredSourceTrack = null;
+        if (expiredSourceFailedTrack === id) expiredSourceFailedTrack = null;
       }
       if (code === "SOURCE_RECOVERY_EXHAUSTED") {
         if (expiredSourceTrack === id) {
@@ -331,6 +344,7 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
     });
   }
   window.__celikomBridgeNativeCheckDeferred = () => {
+    sourceRecovery.cancelObsolete(playerSourceRefresh.currentTrackId());
     const deferred = deferredRecovery.check();
     const initialAttemptId = checkInitialCurrentSource();
     checkCurrentCatchup(initialAttemptId);
@@ -429,7 +443,7 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
          (wasNetworkRecoveryPending && next?.enabled === true)) &&
         currentTrackId &&
         (currentPlaybackState === "PLAYING" || currentPlaybackState === "PAUSED") &&
-        !currentWasMapped) {
+        !currentWasMapped && !adapter.hasConfirmedOriginal(currentTrackId)) {
       deferredRecovery.record(currentTrackId);
     }
     if (recoveryStateChanged) {

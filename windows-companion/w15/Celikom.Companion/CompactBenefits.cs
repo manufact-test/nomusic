@@ -16,6 +16,7 @@ public sealed partial class MainWindow
     private bool _compactBenefitsAvailable;
     private bool _compactBenefitsOpen;
     private bool _compactBenefitsLoaded;
+    private DateTimeOffset _compactBenefitsCheckedAt;
     private bool _compactBenefitsBusy;
     private int _compactBenefitsEpoch;
     private string _compactBenefitsCodeValue = "";
@@ -65,11 +66,26 @@ public sealed partial class MainWindow
            prop.ValueKind == JsonValueKind.Number && prop.TryGetInt32(out var n)
            ? Math.Max(0, n) : 0;
 
+    private async Task RefreshCompactAccountBackgroundAsync()
+    {
+        if (_closing || !_api.IsLoggedIn || _compactAccessBusy) return;
+        await RefreshCompactAccessAsync(force: _bridge.Enabled || _resumeAfterNetworkFailure);
+        if (!_closing && !_resumeAfterNetworkFailure && !_bridge.NativeNetworkRecoveryPending)
+            await RefreshCompactBenefitsAsync();
+    }
+
     private async Task RefreshCompactBenefitsAsync()
     {
-        if (!_api.IsLoggedIn || _compactBenefitsBusy || _compactBenefitsLoaded) return;
+        if (_closing || !_api.IsLoggedIn || _compactBenefitsBusy ||
+            DateTimeOffset.UtcNow - _compactBenefitsCheckedAt <
+                (_compactBenefitsLoaded ? TimeSpan.FromMinutes(2) : TimeSpan.FromSeconds(30))) return;
+        _compactBenefitsCheckedAt = DateTimeOffset.UtcNow;
         var epoch = ++_compactBenefitsEpoch;
-        var account = _api.Email;
+        var account = _api.Settings;
+        bool SameAccount() => epoch == _compactBenefitsEpoch && _api.IsLoggedIn && !_closing &&
+            _api.Settings.Origin == account.Origin &&
+            _api.Settings.InstallationId == account.InstallationId &&
+            string.Equals(_api.Email, account.Email, StringComparison.OrdinalIgnoreCase);
         _compactBenefitsBusy = true;
         try
         {
@@ -78,16 +94,13 @@ public sealed partial class MainWindow
                 config.TryGetProperty("features", out var f) ? f : default;
             var referralsAvailable = ReadFlag(features, "referrals");
             var rewardsAvailable = ReadFlag(features, "rewards");
-            if (epoch != _compactBenefitsEpoch || !_api.IsLoggedIn ||
-                _api.Email != account || _closing) return;
-            _compactBenefitsAvailable = referralsAvailable || rewardsAvailable;
-            _compactReferralsEnabled = referralsAvailable;
-            if (!_compactBenefitsAvailable) { _compactBenefitsLoaded = true; return; }
+            if (!SameAccount()) return;
             JsonElement refs = default, rewards = default;
             if (referralsAvailable) refs = await _api.GetReferralsAsync();
             if (rewardsAvailable) rewards = await _api.GetRewardsAsync();
-            if (epoch != _compactBenefitsEpoch || !_api.IsLoggedIn ||
-                _api.Email != account || _closing) return;
+            if (!SameAccount()) return;
+            _compactBenefitsAvailable = referralsAvailable || rewardsAvailable;
+            _compactReferralsEnabled = referralsAvailable;
             _compactBenefitsCodeValue = JsonText(refs, "code");
             if (_compactBenefitsCodeValue.Length != 0 &&
                 !System.Text.RegularExpressions.Regex.IsMatch(
@@ -116,12 +129,10 @@ public sealed partial class MainWindow
         }
         catch
         {
-            if (epoch == _compactBenefitsEpoch && !_closing)
-            {
-                // Fail closed instead of pretending discounts/referrals exist.
+            // Keep the last confirmed display for this account on a temporary
+            // read failure; this never grants any benefits or playback access.
+            if (SameAccount() && !_compactBenefitsLoaded)
                 _compactBenefitsAvailable = false;
-                _compactBenefitsLoaded = false;
-            }
         }
         finally
         {
@@ -179,6 +190,7 @@ public sealed partial class MainWindow
     {
         ++_compactBenefitsEpoch;
         _compactBenefitsLoaded = false;
+        _compactBenefitsCheckedAt = DateTimeOffset.MinValue;
         _compactBenefitsBusy = false;
         _compactBenefitsOpen = false;
         _compactBenefitsAvailable = false;

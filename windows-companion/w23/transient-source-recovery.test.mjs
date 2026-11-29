@@ -223,3 +223,40 @@ test("W152 route handoff pauses pending source reload and resumes only after rou
   assert.equal(reloads,1,"only one source refresh is issued after route recovery");
   assert.equal(recovery.pendingCount,0);
 });
+
+
+test("authoritative original terminates transient recovery without reload or exhaustion", async () => {
+  const events=[];
+  let attempts=0, reloads=0;
+  const recovery=createTransientSourceRecovery({
+    active:()=>true,currentTrackId:()=>"123",
+    prime:async()=>{attempts++;return "original";},
+    reload:async()=>{reloads++;return true;},delays:[1,1],
+    onEvent:code=>events.push(code)
+  });
+  recovery.schedule("123");
+  await pause(80);
+  assert.equal(attempts,1);
+  assert.equal(reloads,0);
+  assert.equal(recovery.pendingCount,0);
+  assert.ok(events.includes("SOURCE_RECOVERY_ORIGINAL"));
+  assert.ok(!events.includes("SOURCE_RECOVERY_EXHAUSTED"));
+});
+test("next track cancels paused obsolete jobs before route recovery resumes", async () => {
+  let current="123", primes=[];
+  const recovery=createTransientSourceRecovery({
+    active:()=>true,currentTrackId:()=>current,
+    prime:async id=>{primes.push(id);return "original";},
+    reload:async()=>false,delays:[1]
+  });
+  recovery.setPaused(true);
+  recovery.schedule("123");
+  current="456";
+  recovery.cancelObsolete(current);
+  assert.equal(recovery.pendingCount,0);
+  recovery.schedule(current);
+  recovery.setPaused(false);
+  await pause(80);
+  assert.deepEqual(primes,["456"]);
+  assert.equal(recovery.pendingCount,0);
+});

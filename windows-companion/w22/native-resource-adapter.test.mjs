@@ -427,3 +427,15 @@ test('W76: authoritative catalog absence remains a cached original, no transient
   assert.ok(!events.includes('RESOLVE_TRANSIENT'));
   a.dispose();
 });
+
+
+test('rejected or failed resolver response is never cached as confirmed original',async()=>{
+  let calls=0;
+  const a=create(async()=>{calls++;if(calls===1)throw Error('offline');return null;});
+  const {proto}=resource();a.attach(proto);a.enable();
+  assert.equal(await a.prime('123'),false);
+  assert.equal(a.hasConfirmedOriginal('123'),false);
+  assert.equal(await a.prime('123'),false);
+  assert.equal(a.hasConfirmedOriginal('123'),true);
+  assert.equal(calls,2);a.dispose();
+});

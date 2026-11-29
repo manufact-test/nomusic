@@ -107,6 +107,8 @@ public sealed partial class MainWindow : Form
     private DateTimeOffset _lastNetworkRouteLoggedAt;
     private CancellationTokenSource? _compactAccessRequestCancellation;
     private bool _networkRouteRecheckPending;
+    private bool _networkRouteValidationInProgress;
+    private CancellationTokenSource? _networkRouteCancelledRequest;
     private int _networkRouteEpoch;
     private bool _closing;
     private bool _loggingIn;
@@ -240,8 +242,8 @@ public sealed partial class MainWindow : Form
         _entitlementPulse.Tick += (_, _) =>
         {
             // Entitlement revalidation cadence is independent of the current-player UI lease.
-            if (!_closing && (_bridge.Enabled || _resumeAfterNetworkFailure) && _api.IsLoggedIn)
-                _ = RefreshCompactAccessAsync(force: true);
+            if (!_closing && _api.IsLoggedIn)
+                _ = RefreshCompactAccountBackgroundAsync();
             // Yandex's own updater can replace an ACTIVE native pair while
             // CELIKOM stays in the tray. Detect it without touching vendor files.
             if (!_closing && !_integrationBusy && !_hostProbeBusy &&
@@ -259,7 +261,7 @@ public sealed partial class MainWindow : Form
         {
             RefreshPendingCompactPresence();
             var fresh = _bridge.HasFreshHeartbeat;
-            if (fresh != _lastPlaybackUiHeartbeatFresh)
+            if (fresh != _lastPlaybackUiHeartbeatFresh || _resumeAfterNetworkFailure)
                 RefreshPlaybackUi();
         };
         _yandexProcessPulse.Tick += (_, _) =>
@@ -322,6 +324,7 @@ public sealed partial class MainWindow : Form
             {
                 await RefreshDiagnosticsAccessAsync();
                 await RefreshCompactAccessAsync(force: true);
+                _ = RefreshCompactBenefitsAsync();
             }
             if (_backgroundStartup)
                 await ResumeSavedPlaybackAsync();
@@ -527,31 +530,26 @@ public sealed partial class MainWindow : Form
                 if (_closing || IsDisposed || !_api.IsLoggedIn ||
                     !(_bridge.Enabled || _resumeAfterNetworkFailure)) return;
                 var now = DateTimeOffset.UtcNow;
-                // Snapshot the latest fresh player state before the recovery flag suspends the bridge lease.
-                if (!_bridge.NativeNetworkRecoveryPending && !_resumeAfterNetworkFailure)
-                    _networkRecoveryPlaybackState = _bridge.HasFreshHeartbeat
-                        ? _bridge.LastPlaybackState : "UNKNOWN";
-                // Coalesce duplicate route notifications while retaining the
-                // LAST epoch/recheck. The same burst must not repeatedly reset
-                // native hold acknowledgement or cause pause/resume churn.
-                if (!_bridge.NativeNetworkRecoveryPending ||
-                    !NetworkRouteBurstPolicy.SameBurst(now, _lastNetworkRecheckHint))
-                    _bridge.SetNativeNetworkRecoveryPending(true);
-                // A VPN switch emits multiple addresses within milliseconds.
-                // Never DROP the last signal; only throttle the log line.
+                // An address notification is not a failed entitlement check.
+                // Coalesce the burst; keep the healthy player and its metadata live.
                 var shouldLog = NetworkRouteBurstPolicy.LogDue(now, _lastNetworkRouteLoggedAt);
                 _lastNetworkRecheckHint = now;
-                _networkRouteRecheckPending = true;
-                var routeEpoch = _networkRouteEpoch =
-                    NetworkRouteBurstPolicy.NextEpoch(_networkRouteEpoch);
                 if (shouldLog)
                 {
                     _lastNetworkRouteLoggedAt = now;
                     DiagnosticLog.Record("ACTIVE_ENTITLEMENT_ROUTE_CHANGED");
                 }
-                // Abandon a GET attached to the old VPN; a fresh server
-                // response on the new route is still mandatory.
-                _compactAccessRequestCancellation?.Cancel();
+                if (_networkRouteRecheckPending) return;
+                _networkRouteRecheckPending = true;
+                var routeEpoch = _networkRouteEpoch =
+                    NetworkRouteBurstPolicy.NextEpoch(_networkRouteEpoch);
+                // Only cancel a pre-existing poll once; never repeatedly cancel
+                // the fresh check as additional adapter notifications arrive.
+                if (NetworkRouteBurstPolicy.ShouldCancelOldRequest(_networkRouteValidationInProgress))
+                {
+                    _networkRouteCancelledRequest = _compactAccessRequestCancellation;
+                    _networkRouteCancelledRequest?.Cancel();
+                }
                 _ = RecheckAfterRouteSettledAsync(routeEpoch);
             }));
         }
@@ -572,7 +570,9 @@ public sealed partial class MainWindow : Form
         if (_compactAccessBusy) return; // in-flight finally will retry
         if (!_networkRouteRecheckPending) return;
         _networkRouteRecheckPending = false;
-        await RefreshCompactAccessAsync(force: true);
+        _networkRouteValidationInProgress = true;
+        try { await RefreshCompactAccessAsync(force: true); }
+        finally { _networkRouteValidationInProgress = false; }
     }
 
     private void StopPlaybackExplicitly()

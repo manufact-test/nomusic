@@ -20,7 +20,7 @@ public static class CompactPlaybackPresentation
         "PLAYING" => "Музыка продолжает играть.",
         "PAUSED" => "Пауза",
         "STOPPED" => "Воспроизведение остановлено.",
-        _ => "Проверяем состояние воспроизведения…"
+        _ => ""
     };
 
     public static string TrackTitle(string? title, string? previousTitle, bool retainPrevious) =>
@@ -29,17 +29,34 @@ public static class CompactPlaybackPresentation
 
     public static string PresenceStatusMessage(string? presenceStatus) => presenceStatus switch
     {
-        "checking" => "Проверяем статус версии песни…",
+        "checking" => "",
         "approved" => VersionAvailableMessage,
         "pending" => "Версия песни CELIKOM на проверке",
         "none" => "Версия песни CELIKOM ещё не загружена",
+        "requested" => "Песня предложена · ожидает загрузки версии",
+        "reviewed" => "Предложение рассмотрено · версия ещё не загружена",
         "error" => "Не удалось проверить версию песни CELIKOM",
         _ => ""
     };
 
+    public static bool HasConfirmedPresence(string? status) =>
+        status is "approved" or "pending" or "none" or "requested" or "reviewed";
+
+    // Freshness governs revalidation, not whether an already known result can
+    // be displayed. A transport failure is never proof of absence.
+    public static string RetainConfirmedPresence(string? previous, string response) =>
+        HasConfirmedPresence(response) ? response :
+        HasConfirmedPresence(previous) ? previous! : "error";
+
+    public static bool CurrentPresenceRefreshDue(string? status,
+        DateTimeOffset checkedAt, DateTimeOffset now, bool visible) =>
+        checkedAt == DateTimeOffset.MinValue ||
+        (now >= checkedAt && now - checkedAt >=
+            (visible && status is ("pending" or "requested") ? TimeSpan.FromSeconds(2) : PresenceCacheLifetime));
+
     public static bool PresenceCacheFresh(string? presenceStatus,
         DateTimeOffset checkedAt, DateTimeOffset now) =>
-        presenceStatus is ("approved" or "pending" or "none") &&
+        HasConfirmedPresence(presenceStatus) &&
         checkedAt != DateTimeOffset.MinValue && now >= checkedAt &&
         now - checkedAt < PresenceCacheLifetime;
 
@@ -58,7 +75,7 @@ public static class CompactPlaybackPresentation
         string.Equals(currentTrackId, responseTrackId, StringComparison.Ordinal) &&
         currentEpoch == responseEpoch;
 
-    public const string TransientRendererGapMessage = "Проверяем состояние воспроизведения…";
+    public const string TransientRendererGapMessage = "";
 
     // Electron can destroy the selected Yandex WebContents while the same
     // native host is waiting for its replacement. That emits a fresh
@@ -151,7 +168,7 @@ public static class CompactPlaybackPresentation
         "PLAYING" => "Музыка продолжает играть.",
         "PAUSED" => "Музыка на паузе.",
         "STOPPED" => "Воспроизведение остановлено.",
-        _ => "Проверяем состояние воспроизведения…"
+        _ => ""
     };
 
     public static string TrackPlaceholder(bool bridgeEnabled, bool heartbeatFresh,
@@ -174,7 +191,7 @@ public static class CompactPlaybackPresentation
         {
             "PLAYING" => "Играет. Данные текущего трека недоступны.",
             "PAUSED" => "Пауза",
-            "STOPPED" => "Воспроизведение остановлено",
+            "STOPPED" => "",
             _ => ""
         };
     }

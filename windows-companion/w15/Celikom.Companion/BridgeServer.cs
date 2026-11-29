@@ -162,8 +162,11 @@ public sealed class BridgeServer : IAsyncDisposable
         {
             var now = DateTimeOffset.UtcNow;
             var fresh = IsHeartbeatFresh(_lastHeartbeatAt, now) && _enabled;
+            // Authenticated native heartbeats may provide display-only track
+            // metadata while server authorization is temporarily suspended.
+            // Source evidence and CanResolve remain strictly enabled-gated.
             var trackMetadataDisplayable = IsTrackMetadataDisplayable(
-                _lastValidTrackAt, now, _enabled, _playerUnavailable);
+                _lastValidTrackAt, now, _enabled || _nativeNetworkRecoveryPending, _playerUnavailable);
             return new PlaybackSnapshot(
                 _enabled, fresh, _playerUnavailable, _nativeNetworkRecoveryPending,
                 trackMetadataDisplayable ? _lastSong : "",
@@ -184,6 +187,16 @@ public sealed class BridgeServer : IAsyncDisposable
         lock (_gate)
         {
             _nativeNetworkRecoveryPending = pending;
+            if (!pending && !_enabled)
+            {
+                _lastSong = _lastTitle = _lastArtist = "";
+                _lastDurationMs = 0;
+                _lastValidTrackAt = DateTimeOffset.MinValue;
+                _lastHeartbeatAt = DateTimeOffset.MinValue;
+                _lastHeartbeatInstanceId = "";
+                _lastHeartbeatSequence = 0;
+                _retiredHeartbeatInstances.Clear();
+            }
             if (pending)
                 _nativeNetworkRecoveryEpoch = _nativeNetworkRecoveryEpoch == int.MaxValue
                     ? 1 : _nativeNetworkRecoveryEpoch + 1;
@@ -261,19 +274,21 @@ public sealed class BridgeServer : IAsyncDisposable
             _lastStatus = enabled ? "UNAVAILABLE" : "OFF";
             _lastSource = "UNKNOWN";
             _lastPlaybackState = "UNKNOWN";
-            _lastHeartbeatInstanceId = "";
-            _lastHeartbeatSequence = 0;
-            // A transient VPN suspension must not make an exited native-host
-            // instance valid again. Keep its retirement fence until a real
-            // Stop/logout/denial ends the recovery session.
+            // Preserve only bounded display metadata and sequencing through
+            // an actual transient suspension. Authorization and source proof
+            // are invalidated immediately; Stop/denial clear everything.
             if (!_nativeNetworkRecoveryPending)
+            {
+                _lastHeartbeatInstanceId = "";
+                _lastHeartbeatSequence = 0;
                 _retiredHeartbeatInstances.Clear();
+                _lastSong = "";
+                _lastTitle = "";
+                _lastArtist = "";
+                _lastDurationMs = 0;
+                _lastValidTrackAt = DateTimeOffset.MinValue;
+            }
             _lastHeartbeatAt = DateTimeOffset.MinValue;
-            _lastSong = "";
-            _lastTitle = "";
-            _lastArtist = "";
-            _lastDurationMs = 0;
-            _lastValidTrackAt = DateTimeOffset.MinValue;
         }
         DiagnosticLog.Record(enabled ? "START_ENABLED" : "STOP_DISABLED");
         Changed?.Invoke();
@@ -442,7 +457,7 @@ public sealed class BridgeServer : IAsyncDisposable
             var accepted = false;
             lock (_gate)
             {
-                if (_enabled)
+                if (_enabled || (_nativeNetworkRecoveryPending && _api.IsLoggedIn))
                 {
                     var sequenced = beat.InstanceId is { Length: >= 8 and <= 80 } &&
                         beat.InstanceId.All(c => char.IsAsciiLetterOrDigit(c) ||
@@ -508,7 +523,7 @@ public sealed class BridgeServer : IAsyncDisposable
                         }
                         _lastStatus = beat.Status;
                         _playerUnavailable = beat.Status == "UNAVAILABLE" && !valid;
-                        _lastSource = beat.Status == "NATIVE_SOURCE_VERIFIED" &&
+                        _lastSource = _enabled && beat.Status == "NATIVE_SOURCE_VERIFIED" &&
                             beat.Source == "ACTIVE_REPLACEMENT" ? "ACTIVE_REPLACEMENT" :
                             PlaybackSourceEvidence.OriginalVerified(
                                 _enabled, beat.Status, beat.Source) ? "ORIGINAL" : "UNKNOWN";

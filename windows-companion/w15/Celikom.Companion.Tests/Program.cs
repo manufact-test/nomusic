@@ -1546,14 +1546,14 @@ try
     Test(CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("PLAYING") == "Музыка продолжает играть." &&
          CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("PAUSED") == "Музыка на паузе." &&
          CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("STOPPED") == "Воспроизведение остановлено." &&
-         CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("UNKNOWN") == "Проверяем состояние воспроизведения…",
+         CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("UNKNOWN") == "",
          "W160 recovery copy reflects only the last fresh playback state captured before bridge suspension");
     Test(CompactPlaybackPresentation.TrackPlaceholder(false, false, "PLAYING",
              true, false, true) == "Музыка продолжает играть." &&
          CompactPlaybackPresentation.TrackPlaceholder(false, false, "PAUSED",
              true, false, true) == "Музыка на паузе." &&
          CompactPlaybackPresentation.TrackPlaceholder(false, false, "UNKNOWN",
-             true, false, true) == "Проверяем состояние воспроизведения…",
+             true, false, true) == "",
          "W160 compact track line preserves last-known playing/paused state during server recovery");
     Test(CompactPlaybackPresentation.ConnectingMessage ==
              "Подождите, идёт подключение\nк Яндекс Музыке." &&
@@ -1562,7 +1562,7 @@ try
          CompactPlaybackPresentation.ActiveTrackStatusBottomSpacingPx == 2 &&
          CompactPlaybackPresentation.StaleHeartbeatMessage("PLAYING") == "Музыка продолжает играть." &&
          CompactPlaybackPresentation.StaleHeartbeatMessage("PAUSED") == "Пауза" &&
-         CompactPlaybackPresentation.StaleHeartbeatMessage("UNKNOWN") == "Проверяем состояние воспроизведения…" &&
+         CompactPlaybackPresentation.StaleHeartbeatMessage("UNKNOWN") == "" &&
          CompactPlaybackPresentation.TrackPlaceholder(false, false, "UNKNOWN",
              false, false, true) ==
              "Подмена выключена. Нажмите «Старт», чтобы подключиться к Яндекс Музыке" &&
@@ -1582,8 +1582,7 @@ try
          CompactPlaybackPresentation.TrackTitle("Новая песня", "Предыдущая песня", true) ==
              "Новая песня" &&
          CompactPlaybackPresentation.PresenceStatusMessage("") == "" &&
-         CompactPlaybackPresentation.PresenceStatusMessage("checking") ==
-             "Проверяем статус версии песни…" &&
+         CompactPlaybackPresentation.PresenceStatusMessage("checking") == "" &&
          CompactPlaybackPresentation.PresenceStatusMessage("approved") ==
              CompactPlaybackPresentation.VersionAvailableMessage,
          "W189 track transition shows neutral presence-check copy instead of stale action state");
@@ -1611,6 +1610,74 @@ try
           !CompactPlaybackPresentation.PendingPresenceRefreshDue("none",
               presenceNow.AddMinutes(-1), presenceNow),
           "W198 only a pending current-track status becomes due for the two-second visible-window refresh");
+     Test(CompactPlaybackPresentation.CurrentPresenceRefreshDue("none",
+              presenceNow.AddSeconds(-15), presenceNow, false) &&
+          !CompactPlaybackPresentation.CurrentPresenceRefreshDue("approved",
+              presenceNow.AddSeconds(-14), presenceNow, true) &&
+          CompactPlaybackPresentation.CurrentPresenceRefreshDue("pending",
+              presenceNow.AddSeconds(-2), presenceNow, true) &&
+          !CompactPlaybackPresentation.CurrentPresenceRefreshDue("pending",
+              presenceNow.AddSeconds(-2), presenceNow, false) &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("none", "error") == "none" &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("pending", "error") == "pending" &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("checking", "error") == "error",
+          "Current-track display is revalidated in the background without discarding confirmed state on transport failure");
+     var contributionMemory = new CompactContributionMemory();
+     Test(contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "a@example.com"),
+          "A contribution cache starts with an authenticated account scope");
+     var accountGeneration = contributionMemory.Generation;
+     contributionMemory.RememberVersion("123", "requested", presenceNow);
+     contributionMemory.RememberVersion("456", "approved", presenceNow);
+     Test(contributionMemory.TryGetVersion("123", out var proposedVersion) && proposedVersion.Status == "requested" &&
+          !CompactContributionMemory.CanSuggest(proposedVersion.Status) && CompactContributionMemory.CanUpload(proposedVersion.Status) &&
+          contributionMemory.TryGetVersion("456", out var secondVersion) && secondVersion.Status == "approved" &&
+          !contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "A@example.com") &&
+          contributionMemory.IsCurrent(accountGeneration),
+          "Confirmed proposals persist across track switches independently of audio-upload state");
+     Test(contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "b@example.com") &&
+          !contributionMemory.IsCurrent(accountGeneration) &&
+          !contributionMemory.TryGetVersion("123", out _),
+          "An account switch invalidates all old contribution data and in-flight generations");
+     foreach (var (audioStatus, proposal, state, suggest, upload) in new[]
+     {
+         ("none", "none", "none", true, true),
+         ("none", "pending", "requested", false, true),
+         ("none", "reviewed", "reviewed", false, true),
+         ("pending", "pending", "pending", false, false),
+         ("approved", "none", "approved", false, false)
+     })
+     {
+         var contract = System.Text.Json.JsonSerializer.SerializeToElement(new
+         {
+             status = audioStatus, request_status = proposal, state,
+             can_suggest = suggest, can_upload = upload
+         });
+         var post = System.Text.Json.JsonSerializer.SerializeToElement(new { duplicate = true, track_state = contract });
+         Test(CompactContributionMemory.ParseState(contract) == state &&
+              CompactContributionMemory.ParseSuggestionResult(post) == state &&
+              CompactContributionMemory.CanSuggest(state) == suggest &&
+              CompactContributionMemory.CanUpload(state) == upload &&
+              CompactContributionMemory.AudioStatus(state) == audioStatus,
+              "Global moderation v2: " + state);
+     }
+     Test(CompactContributionMemory.ParseState(System.Text.Json.JsonSerializer.SerializeToElement(new
+          { status = "none", request_status = "pending", state = "requested", can_suggest = true, can_upload = true })) == "error" &&
+          CompactContributionMemory.ParseState(System.Text.Json.JsonSerializer.SerializeToElement(new { status = "none" })) == "error" &&
+          !CompactContributionMemory.CanSuggest("error") && !CompactContributionMemory.CanUpload("error"),
+          "Unknown/inconsistent moderation never permits submission");
+     var resetContract = System.Text.Json.JsonSerializer.SerializeToElement(new
+          { status = "none", request_status = "none", state = "none", can_suggest = true, can_upload = true });
+     var resetState = CompactContributionMemory.ParseState(resetContract);
+     contributionMemory.RememberVersion("123", "requested", presenceNow);
+     contributionMemory.RememberVersion("123", resetState, presenceNow.AddSeconds(2));
+     Test(resetState == "none" && CompactContributionMemory.CanSuggest(resetState) &&
+          CompactContributionMemory.CanUpload(resetState) &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("requested", resetState) == "none" &&
+          CompactPlaybackPresentation.RetainConfirmedPresence("pending", resetState) == "none" &&
+          contributionMemory.TryGetVersion("123", out var resetVersion) && resetVersion.Status == "none" &&
+          CompactContributionMemory.ParseState(System.Text.Json.JsonSerializer.SerializeToElement(new
+          { status = "none", request_status = "rejected", state = "rejected", can_suggest = false, can_upload = true })) == "error",
+          "Rejected/deleted contribution resets both forms and cached state; old rejected contract is invalid");
      Test(BridgeServer.NextCurrentTrackRevalidationEpoch(0) == 1 &&
           BridgeServer.NextCurrentTrackRevalidationEpoch(41) == 42 &&
           BridgeServer.NextCurrentTrackRevalidationEpoch(int.MaxValue) == 1,
@@ -1622,14 +1689,14 @@ try
     Test(CompactPlaybackPresentation.TrackPlaceholder(true, false, "PLAYING",
              false, false, true) == "Музыка продолжает играть." &&
          CompactPlaybackPresentation.TrackPlaceholder(true, false, "UNKNOWN",
-             false, false, true) == "Проверяем состояние воспроизведения…" &&
+             false, false, true) == "" &&
          CompactPlaybackPresentation.TrackPlaceholder(true, true, "UNKNOWN",
              false, false, true) == "",
          "W161 unknown track state no longer refers to an unspecified current player");
     Test(CompactPlaybackPresentation.TrackPlaceholder(true, true, "PAUSED",
              false, false, true) == "Пауза" &&
          CompactPlaybackPresentation.TrackPlaceholder(true, true, "STOPPED",
-             false, false, true) == "Воспроизведение остановлено" &&
+             false, false, true) == "" &&
          CompactPlaybackPresentation.TrackPlaceholder(true, true, "PLAYING",
              false, false, true).Contains("Играет"),
          "W151 compact UI preserves PLAYING/PAUSED/STOPPED when metadata is unavailable");
@@ -2477,6 +2544,9 @@ try
          "W164 short timeout is limited to the immediate route-recovery window and successful validation restores normal timing");
     // W94: multiple network-address events during VPN switch are NOT skipped.
     // The last event owns the only new revalidation after the quiet period.
+    Test(NetworkRouteBurstPolicy.ShouldCancelOldRequest(false) &&
+         !NetworkRouteBurstPolicy.ShouldCancelOldRequest(true),
+         "Repeated adapter notifications never cancel a fresh route validation");
     var firstRouteEpoch = NetworkRouteBurstPolicy.NextEpoch(0);
     var secondRouteEpoch = NetworkRouteBurstPolicy.NextEpoch(firstRouteEpoch);
     var lastRouteEpoch = NetworkRouteBurstPolicy.NextEpoch(secondRouteEpoch);
@@ -2881,6 +2951,23 @@ try
             Test(staleRouteBeat.IsSuccessStatusCode && bridge.NativeNetworkRecoveryPending,
                 "W158 stale route heartbeat cannot prematurely clear source hold");
         bridge.SetEnabled(false);
+        var suspended = bridge.GetPlaybackSnapshot();
+        Test(!suspended.Enabled && !suspended.HeartbeatFresh && !bridge.CanResolve &&
+             suspended.TrackId == "123" && suspended.Title == "Ты" &&
+             suspended.Source == "UNKNOWN" && bridge.LastSong == "",
+             "Transient VPN suspension retains display-only metadata but no source or contribution authority");
+        using (var duringVpnNext = await SendW141Heartbeat(new {
+            trackId = "456", status = "ORIGINAL", title = "Следующая песня",
+            artist = "Исполнитель", durationMs = 160000, source = "UNKNOWN",
+            playbackState = "PLAYING", instanceId = "w23-route-resume-1", sequence = 2
+        }))
+        {
+            var nextDuringSuspension = bridge.GetPlaybackSnapshot();
+            Test(duringVpnNext.IsSuccessStatusCode && nextDuringSuspension.TrackId == "456" &&
+                 nextDuringSuspension.Title == "Следующая песня" &&
+                 !nextDuringSuspension.HeartbeatFresh && !bridge.CanResolve,
+                 "Authenticated native metadata follows Next even during suspended server access");
+        }
         bridge.SetEnabled(true);
         using (var oldState = await SendW141Heartbeat(new {
             trackId = "123", status = "NATIVE_CONNECTED",

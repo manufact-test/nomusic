@@ -126,6 +126,10 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       setClassification(id, 'ORIGINAL');
     }
   }
+  function hasConfirmedOriginal(raw) {
+    const id = validId(raw);
+    return !!id && classificationForTrack(id) === 'ORIGINAL' && fromCache(id) === null;
+  }
   function classificationForTrack(raw) {
     const id = validId(raw);
     return id ? sourceClassifications.get(id) || 'UNKNOWN' : 'UNKNOWN';
@@ -191,7 +195,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         }, background ? RECOVERY_DEADLINE_MS : deadlineMs);
       });
       const request = Promise.resolve().then(() => resolve(id, abort.signal, { background }))
-        .catch(() => null);
+        .catch(() => ({transient:true}));
       const cancelled = new Promise(resolveCancelled => {
         abort.signal.addEventListener('abort', () => resolveCancelled(null), { once: true });
       });
@@ -209,7 +213,9 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         const usable = validated && (grant?.mimeType === 'audio/mpeg' || grant?.mimeType === 'audio/mp4')
           ? { ...grant, signedUrl: validated } : null;
         if (!abort.signal.aborted && enabled && !disposed && revision === revisionAtStart) {
-          setCache(id, usable);
+          // Only a definitive catalog miss or a validated grant is cacheable.
+          // Rejected/malformed grant objects are not evidence of absence.
+          if (usable || grant === null) setCache(id, usable);
           setClassification(id, grant === null ? 'ORIGINAL' :
             usable ? 'ACTIVE_REPLACEMENT_CANDIDATE' : 'UNKNOWN');
         }
@@ -403,7 +409,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     prototype = null;
   }
   const adapter = Object.freeze({ attach, prime, revalidate, enable, disable, original,
-    trackChanged, hasMappedTrack, forgetMappedTrack, classificationForTrack, dispose,
+    trackChanged, hasMappedTrack, forgetMappedTrack, classificationForTrack, hasConfirmedOriginal, dispose,
     get status() { return status; },
     get enabled() { return enabled && !disposed; }
   });
