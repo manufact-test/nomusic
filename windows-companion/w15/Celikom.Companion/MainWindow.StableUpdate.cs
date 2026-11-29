@@ -55,7 +55,10 @@ public partial class MainWindow
             InstallerBusy: _integrationBusy || _updatingApplication ||
                 _closing || _hostProbeBusy,
             HasSession: _api.IsLoggedIn,
-            NativeWasInstalled: _nativeInstallState == NativeInstallState.Active);
+            NativeWasInstalled: _nativeInstallState == NativeInstallState.Active &&
+                _installedModule.MatchesApplication,
+            BridgeResponds: _bridgeStarted && _bridge.HasFreshHeartbeat &&
+                !_bridge.PlayerUnavailable);
     }
 }
 
