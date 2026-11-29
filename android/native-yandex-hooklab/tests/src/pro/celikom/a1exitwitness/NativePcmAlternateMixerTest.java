@@ -172,7 +172,7 @@ public final class NativePcmAlternateMixerTest {
         ByteBuffer b=ByteBuffer.wrap(original(4096)).order(ByteOrder.LITTLE_ENDIAN);
         ok(m.prepare(b,4096,8000,2,71),"OFFSET_PREPARE");
         ok(b.getShort(0)==1200,"OFFSET_FADE_IN_ORIGINAL");
-        ok(b.getShort(4000)==2800,"OFFSET_ALTERNATE");
+        ok(b.getShort(4000)!=2800,"BETA54_TONE_CONTROL_IN_OFFSET_WINDOW");
         m.finish(4096);ok(m.frames()==1024,"ONLY_ALTERNATE_WRITE_COUNTED");
     }
     public static void main(String[] args) {
@@ -183,6 +183,6 @@ public final class NativePcmAlternateMixerTest {
         testOneClip(2,48000,44100);
         testNonAlignedPartialAndZeroWrite();
         testWriteFailureAndFormat();
-        System.out.println("NATIVE_PCM_BETA53_ACCEPTED_PCM_PERSIST_PASS");
+        System.out.println("NATIVE_PCM_BETA54_TONE_AND_SIGNED_PCM_PASS");
     }
 }

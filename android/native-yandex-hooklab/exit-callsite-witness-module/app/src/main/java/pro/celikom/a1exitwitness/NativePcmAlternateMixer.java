@@ -81,7 +81,18 @@ final class NativePcmAlternateMixer {
         int x=2*(a*sourceChannels+sc), y=2*(b*sourceChannels+sc);
         short u=(short)((source[x]&255)|((source[x+1]&255)<<8));
         short v=(short)((source[y]&255)|((source[y+1]&255)<<8));
-        return (short)Math.round(u+(v-u)*(index-a));
+        short alternate=(short)Math.round(u+(v-u)*(index-a));
+        // BETA54 positive control: BETA48's known 1000 Hz / 5300 amplitude
+        // signal for 700ms in the SAME accepted-byte-driven PCM path.
+        // Unlike the old one-shot hook, zero/partial native writes cannot
+        // consume the tone before AudioTrack accepts the bytes.
+        long toneEnd=7L*sinkRate/10L;
+        if(outFrame>=toneEnd)return alternate;
+        long blend=Math.max(1,3L*sinkRate/100L);
+        double alternateWeight=Math.max(0,Math.min(1,
+                (outFrame-(toneEnd-blend))/(double)blend));
+        double tone=5300.0*Math.sin(2*Math.PI*1000*outFrame/sinkRate);
+        return clamp(tone*(1-alternateWeight)+alternate*alternateWeight);
     }
     private static short clamp(double value) {
         return (short)Math.max(-32768,Math.min(32767,Math.round(value)));

@@ -16,13 +16,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * BETA53, private owner-only: decode the authenticated signed ALTERNATE MP3
+ * BETA54, private owner-only: decode the authenticated signed ALTERNATE MP3
  * into a bounded PCM clip OFF the AudioTrack thread. Then the existing
  * publisher AudioTrack.write remains the sole output clock. No second player,
  * audio session, network request or decoder work on the output callback.
  *
  * Bounded PCM proof; crossfades are driven by ACTUALLY accepted AudioTrack bytes.
- * BETA53 persists accepted PCM16 bytes after the write; no guessed sink/head pinning.
+ * BETA54 uses the same BETA53 accepted PCM path with an audible tone probe.
  */
 final class NativePcmAlternateDecoder {
     static final int MAX_ENCODED_BYTES=14_000_000;
@@ -43,6 +43,7 @@ final class NativePcmAlternateDecoder {
     private long warmAtMs;
     private final NativePcmAlternateMixer mixer=new NativePcmAlternateMixer();
     private volatile String stage="IDLE";
+    private volatile String signedPcmLevel="UNKNOWN";
     private volatile int pcmWrites;
     private volatile long decoderGeneration=-1;
     private final NativePcmAlternateMixer.SinkGate sinkGate=new NativePcmAlternateMixer.SinkGate();
@@ -68,7 +69,10 @@ final class NativePcmAlternateDecoder {
                     if(signedUrl.equals(activeUrl) && decoderGeneration>=0
                             && !mixer.isReady(decoderGeneration)
                             && mixer.load(decoderGeneration,decoded.pcm,decoded.rate,
-                                decoded.channels))stage="PCM_READY";
+                                decoded.channels)) {
+                        signedPcmLevel=pcmEnergyBand(decoded);
+                        stage="PCM_READY";
+                    }
                 }
             }catch(Throwable ignored) { /* Fail open; signed URL never logged. */ }
         });
@@ -87,12 +91,13 @@ final class NativePcmAlternateDecoder {
         decoderGeneration=generation;
         synchronized(this) {
             mixer.reset(generation); sinkGate.reset(generation);
-            pcmWrites=0;
+            pcmWrites=0; signedPcmLevel="UNKNOWN";
             activeUrl=grant.audioUrl;
             if(grant.audioUrl.equals(warmUrl) && warmDecoded!=null
                     && android.os.SystemClock.elapsedRealtime()-warmAtMs<30000
                     && mixer.load(generation,warmDecoded.pcm,warmDecoded.rate,
                         warmDecoded.channels)) {
+                signedPcmLevel=pcmEnergyBand(warmDecoded);
                 stage="PCM_READY_PREWARMED";
                 return;
             }
@@ -111,8 +116,10 @@ final class NativePcmAlternateDecoder {
                 synchronized(this) {
                     if(epoch.get()!=token)return;
                     if(mixer.isReady(generation))return;
-                    if(mixer.load(generation,decoded.pcm,decoded.rate,decoded.channels))
+                    if(mixer.load(generation,decoded.pcm,decoded.rate,decoded.channels)) {
+                        signedPcmLevel=pcmEnergyBand(decoded);
                         stage="PCM_READY";
+                    }
                     else if(!mixer.completed())stage="DECODE_FAILED";
                 }
             } catch(Throwable failure) {
@@ -131,7 +138,7 @@ final class NativePcmAlternateDecoder {
         sinkGate.revoke(); activeUrl=null;
         warmEpoch.incrementAndGet();
         warmUrl=null; warmDecoded=null;
-        stage="REVOKED";
+        signedPcmLevel="UNKNOWN"; stage="REVOKED";
     }
     // BETA53 keeps the BETA52 routing unchanged; only accepted-byte restore changed.
     // The BETA48 positive acoustic test mutated the first authenticated PCM16
@@ -175,6 +182,7 @@ final class NativePcmAlternateDecoder {
         String count=f==0?"NONE":f<48000?"FEW":"MANY";
         return new String[]{
             "event=AUDIO_OWNER_PCM_TRIAL;origin=STAGE;error="+stage+";thread=OTHER",
+            "event=AUDIO_OWNER_PCM_TRIAL;origin=SIGNED_PCM_ENERGY;error="+signedPcmLevel+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=OUTPUT_WRITES;error="+
                 (pcmWrites==0?"NONE":pcmWrites<5?"FEW":"MANY")+";thread=OTHER",
             "event=AUDIO_OWNER_PCM_TRIAL;origin=OUTPUT_FRAMES;error="+count+";thread=OTHER",
@@ -204,6 +212,25 @@ final class NativePcmAlternateDecoder {
             "event=AUDIO_OWNER_PCM_TRIAL;origin=COMPLETED;error="+
                 (mixer.completed()?"TRUE":"FALSE")+";thread=OTHER"
         };
+    }
+
+    /** Coarse audio energy: no samples or signed URL logged. */
+    private static String pcmEnergyBand(DecodedAudio decoded) {
+        byte[] pcm=decoded.pcm;
+        long squareSum=0;
+        int sampled=0, peak=0;
+        for(int i=0;i+1<pcm.length;i+=64) {
+            short sample=(short)((pcm[i]&255)|((pcm[i+1]&255)<<8));
+            int a=Math.abs((int)sample);
+            peak=Math.max(peak,a);
+            squareSum+=(long)a*a;
+            sampled++;
+        }
+        double rms=Math.sqrt(squareSum/(double)Math.max(1,sampled));
+        if(peak<64 || rms<20)return "NEAR_SILENT";
+        if(rms<300)return "LOW";
+        if(rms<3000)return "MID";
+        return "HIGH";
     }
 
     private static byte[] readSignedAudio(String url,String mime) throws IOException {
