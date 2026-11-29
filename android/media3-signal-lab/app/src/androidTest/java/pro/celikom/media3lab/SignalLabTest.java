@@ -166,10 +166,15 @@ public class SignalLabTest {
     private static boolean belongsTo(Source expected, LoadWitness event) {
         return event!=null && event.source()==expected && event.period().equals(expected.lastPeriod.get());
     }
+    // Public Media3 analytics identifies the reading period, not a byte buffer.
+    // Keep this separate from PCM; a valid association requires both.
+    private record RendererEvent(MediaSource.MediaPeriodId reading,
+            MediaSource.MediaPeriodId playing, long elapsedMs, boolean advancing) {}
     private final class Session {
         final PcmTap tap = new PcmTap();
         final AtomicInteger decoders = new AtomicInteger();
         final AtomicBoolean aac = new AtomicBoolean();
+        final List<RendererEvent> rendererEvents = new CopyOnWriteArrayList<>();
         final AtomicReference<Throwable> error = new AtomicReference<>();
         ExoPlayer player;
         Session(Source... sources) {
@@ -190,7 +195,15 @@ public class SignalLabTest {
                         decoders.incrementAndGet(); Log.i(TAG,"decoder="+name);
                     }
                     @Override public void onAudioInputFormatChanged(EventTime time, Format format, DecoderReuseEvaluation reuse) {
-                        if ("audio/mp4a-latm".equals(format.sampleMimeType)) aac.set(true);
+                        if ("audio/mp4a-latm".equals(format.sampleMimeType)) {
+                            aac.set(true);
+                            rendererEvents.add(new RendererEvent(time.mediaPeriodId,
+                                time.currentMediaPeriodId,time.realtimeMs,false));
+                        }
+                    }
+                    @Override public void onAudioPositionAdvancing(EventTime time,long startMs) {
+                        rendererEvents.add(new RendererEvent(time.mediaPeriodId,
+                            time.currentMediaPeriodId,time.realtimeMs,true));
                     }
                 });
                 player.setVolume(0f);
@@ -249,6 +262,27 @@ public class SignalLabTest {
         assertTrue("insufficient correct PCM "+id,good>=6);
         assertTrue("AAC decoder not observed",s.aac.get() && s.decoders.get()>0);
         Log.i(TAG,"PCM_PASS id="+id+" hz="+hz+" epoch="+epoch+" correct="+good+" initialUnknown="+unknown+" wrong="+wrong);
+    }
+    private void periodEvidence(Session s,Source expected,int eventMark,String phase) {
+        MediaSource.MediaPeriodId local=expected.lastPeriod.get();
+        assertNotNull("source-created period "+phase,local);
+        Object uid=s.currentUid();
+        long sequence=local.windowSequenceNumber;
+        // The child's UID is scoped to its timeline. The player's global UID
+        // is used for analytics; the window sequence is propagated unchanged.
+        await("reading and playing period "+phase,()->s.rendererEvents.stream()
+            .skip(eventMark).anyMatch(e->matchesPeriod(e,uid,sequence)));
+        long matching=s.rendererEvents.stream().skip(eventMark)
+            .filter(e->matchesPeriod(e,uid,sequence)).count();
+        assertEquals("current period stable during evidence",uid,s.currentUid());
+        Log.i(TAG,"PERIOD_PCM_ASSOCIATION_PASS phase="+phase+
+            " sequence="+sequence+" events="+matching);
+    }
+    private static boolean matchesPeriod(RendererEvent e,Object uid,long sequence) {
+        return e.reading()!=null && e.playing()!=null
+            && e.reading().equals(e.playing())
+            && e.reading().periodUid.equals(uid)
+            && e.reading().windowSequenceNumber==sequence;
     }
     private void balanced(Source... sources) {
         for(Source s:sources) {
@@ -347,6 +381,12 @@ public class SignalLabTest {
                 assertEquals(0,s.index());
                 assertEquals(activeUid,s.currentUid());
                 assertEquals("active PCM epoch must stay stable after baseline",activeEpoch,s.tap.epoch());
+                periodEvidence(s,active,0,"active-A");
+                MediaSource.MediaPeriodId stalePeriod=stale.lastPeriod.get();
+                assertNotNull(stalePeriod);
+                assertNotEquals(active.lastPeriod.get().windowSequenceNumber,stalePeriod.windowSequenceNumber);
+                assertFalse("read-ahead cannot be a matching active renderer event",
+                    s.rendererEvents.stream().anyMatch(e->matchesPeriod(e,activeUid,stalePeriod.windowSequenceNumber)));
                 Log.i(TAG,"READ_AHEAD_PCM_PASS bytes="+read+" packetStart="+packetStart+" packetBytes="+blockedAfterRead.coveredPacketBytes()+" activeHz=440 queuedHz=1000");
 
                 // Remove the still-blocked next period; replace it with a new object with same media ID.
@@ -358,7 +398,7 @@ public class SignalLabTest {
                 assertTrue("cancel event must name old period",belongsTo(stale,delayed));
                 assertEquals("cancel must match original load",stale.started.get().loadTaskId(),delayed.loadTaskId());
                 assertEquals(activeUid,s.currentUid());
-                int mark=s.tap.mark(), old=s.tap.epoch();
+                int mark=s.tap.mark(), old=s.tap.epoch(), eventMark=s.rendererEvents.size();
                 s.seek(1);
                 signal(s,logical,440,mark,old);
                 assertEquals(1,s.index());
@@ -366,14 +406,17 @@ public class SignalLabTest {
                 assertNotEquals(activeUid,replacementUid);
                 assertNotEquals(staleUid,replacementUid);
                 assertFalse(belongsTo(replacement,delayed));
+                periodEvidence(s,replacement,eventMark,"replacement-A");
 
                 // A new B uses the identical logical ID and URI as stale B but has a different source instance.
-                mark=s.tap.mark(); old=s.tap.epoch();
+                mark=s.tap.mark(); old=s.tap.epoch(); eventMark=s.rendererEvents.size();
                 main(() -> s.player.setMediaSource(fresh));
                 s.prepare(); s.play();
                 signal(s,logical,1000,mark,old);
                 assertNotEquals(replacementUid,s.currentUid());
                 assertNotEquals(staleUid,s.currentUid());
+                periodEvidence(s,fresh,eventMark,"fresh-B");
+                assertNotEquals(stalePeriod.windowSequenceNumber,fresh.lastPeriod.get().windowSequenceNumber);
                 assertTrue("fresh B must itself return bytes",freshRead.bytesRead.get()>0);
                 await("fresh real load event",()->belongsTo(fresh,fresh.started.get()));
                 // Deliver the recorded old cancellation twice to the test attribution guard
