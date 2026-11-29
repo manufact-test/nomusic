@@ -96,6 +96,7 @@ final class NativePcmAlternateDecoder {
         }
         stage="DOWNLOAD_STARTED";
         worker.execute(()->{
+            if(mixer.isReady(generation))return;
             byte[] encoded=null;
             try {
                 encoded=readSignedAudio(grant.audioUrl,grant.mimeType);
@@ -103,9 +104,10 @@ final class NativePcmAlternateDecoder {
                 stage="DECODE_STARTED";
                 DecodedAudio decoded=decode(encoded);
                 if(epoch.get()!=token)return;
+                if(mixer.isReady(generation))return; // identical early warm already loaded
                 if(mixer.load(generation,decoded.pcm,decoded.rate,decoded.channels))
                     stage="PCM_READY";
-                else stage="DECODE_FAILED";
+                else if(!mixer.completed())stage="DECODE_FAILED";
             } catch(Throwable failure) {
                 if(epoch.get()==token)stage=encoded==null
                     ?"DOWNLOAD_REJECTED":"DECODE_FAILED";
@@ -121,6 +123,13 @@ final class NativePcmAlternateDecoder {
         warmEpoch.incrementAndGet();
         warmUrl=null; warmDecoded=null;
         stage="REVOKED";
+    }
+    synchronized void sinkInvalidated(Object sink) {
+        if(sink==null || sink!=selectedSink)return;
+        mixer.revoke();
+        selectedSink=null;
+        missedOpening=true;
+        stage="SINK_FLUSH_STOP_RELEASE";
     }
     long expectedGeneration(){return decoderGeneration;}
     /**
