@@ -204,9 +204,24 @@ public static class StableUpdateInstallCoordinator
             {
                 keepPendingPackage = true;
                 if (!hasLastKnownGood && CanInstall(getContext()))
-                    await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
-                        trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                        trust.ManifestPublicKeySha256, cancellationToken);
+                {
+                    try
+                    {
+                        await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
+                            trust.OfficialOrigin, trust.ManifestPublicKeyDer,
+                            trust.ManifestPublicKeySha256, cancellationToken);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch
+                    {
+                        // Never discard a fully verified newer package just
+                        // because the old recovery installer could not be cached.
+                        DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_BASE_DEFERRED");
+                    }
+                }
                 return new(Outcome.DownloadedWaitingForSafePoint, latest.Version,
                     "STABLE_UPDATE_DOWNLOADED_WAITING_FOR_SAFE_POINT");
             }
@@ -368,6 +383,6 @@ internal static class StableUpdateManualRecoveryPolicy
     // Only the *already-verified* newer installed version reaches this policy.
     // Pending installs must first prove the rollback base at a safe point.
     internal static Decision Decide(bool pendingOnly, bool canInstall) =>
-        canInstall ? Decision.Reseed :
-        pendingOnly ? Decision.Defer : Decision.StageSignedUpdate;
+        !pendingOnly ? Decision.StageSignedUpdate :
+        canInstall ? Decision.Reseed : Decision.Defer;
 }
