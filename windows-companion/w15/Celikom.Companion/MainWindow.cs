@@ -316,7 +316,7 @@ public sealed partial class MainWindow : Form
             // W117: seed the signed last-known-good package only when the
             // production trust tuple is pinned and Yandex is safely idle.
             _ = Task.Run(StableUpdateSupervisorLauncher.StartTargetHealthConfirmation);
-            _ = Task.Run(BootstrapStableRollbackIfConfiguredAsync);
+            // The updater scheduler owns LKG bootstrap; do not double-download on startup.
             await StartBridgeAsync();
             _entitlementPulse.Start();
             _playbackUiPulse.Start();
@@ -336,8 +336,7 @@ public sealed partial class MainWindow : Form
             // the approved P-256 public key and fixed HTTPS origin.
             if (StableUpdateTrustConfiguration.TryGetProduction(out _))
             {
-                _stableUpdatePulse.Start();
-                _ = CheckStableUpdateIfSafeAsync();
+                _stableUpdatePulse.Start(); // initial background check is deferred until UI settles
             }
         };
         Activated += (_, _) =>
