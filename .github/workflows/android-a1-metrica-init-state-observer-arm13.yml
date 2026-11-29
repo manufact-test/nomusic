@@ -59,6 +59,7 @@ on:
 # Wrapper/Track/Album lineage remains fail-closed; no latest-setter fallback.
 # NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed.
 # Owner export requires existing JVM, publisher-first ARM13, and persistent owner signer.
+# NAV62 initial push passed JVM and ARM13; explicit owner export requested separately.
 # 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-beta-audio].
 permissions:
   contents: read
