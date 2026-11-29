@@ -132,7 +132,7 @@ public static class StableUpdateInstallCoordinator
                     if (!StableUpdateRollbackJournal.CanReseedAfterManualUpgrade(old,
                             installedRelease.Version, installedRelease.Sequence,
                             trust.ManifestPublicKeySha256))
-                        return new(Outcome.PendingTransaction);
+                        return new(Outcome.PendingTransaction, null, "STABLE_UPDATE_BLOCKED_PENDING_JOURNAL");
                     if (pendingOnly || !CanInstall(getContext()))
                         return new(Outcome.Deferred);
                     var repaired = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
@@ -293,7 +293,7 @@ public static class StableUpdateInstallCoordinator
                     StableUpdateRollbackJournal.Phase.ManualRecovery);
             else if (staged is not null)
                 keepPendingPackage = true;
-            return new(Outcome.PendingTransaction);
+            return new(Outcome.PendingTransaction, null, "STABLE_UPDATE_BLOCKED_PENDING_JOURNAL");
         }
         catch
         {
