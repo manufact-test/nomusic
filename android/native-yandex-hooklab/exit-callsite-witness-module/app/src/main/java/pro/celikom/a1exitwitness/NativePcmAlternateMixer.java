@@ -10,7 +10,7 @@ final class NativePcmAlternateMixer {
     private long generation = -1;
     private byte[] source;
     private int sourceRate, sourceChannels, sinkRate, sinkChannels;
-    private long acceptedBytes;
+    private long acceptedBytes, sourceOffsetFrames;
     private int acceptedWrites, partialWrites, zeroWrites, failedWrites, attempts;
     private boolean completed;
     private String transition = "NONE";
@@ -27,21 +27,33 @@ final class NativePcmAlternateMixer {
     synchronized void reset(long nextGeneration) {
         generation=nextGeneration; source=null;
         sourceRate=sourceChannels=sinkRate=sinkChannels=0;
-        acceptedBytes=0; acceptedWrites=partialWrites=zeroWrites=failedWrites=attempts=0;
+        acceptedBytes=0; sourceOffsetFrames=0; acceptedWrites=partialWrites=zeroWrites=failedWrites=attempts=0;
         completed=false; transition="NONE"; partialFrameValid=false;
     }
     synchronized void revoke() {
-        generation=-1; source=null; completed=true; transition="REVOKED";
+        generation=-1; source=null; completed=true;
+        if(!"FADED_TO_ORIGINAL".equals(transition))transition="REVOKED";
     }
     synchronized long generation() {return generation;}
     synchronized boolean isReady(long expected) {
         return generation==expected && source!=null && !completed;
     }
     synchronized boolean load(long expected,byte[] pcm,int rate,int channels) {
-        if(expected!=generation || pcm==null || pcm.length<4096
+        if(expected!=generation || completed || pcm==null || pcm.length<4096
                 || rate<8000 || rate>192000 || (channels!=1 && channels!=2)
                 || pcm.length%(2*channels)!=0 || source!=null)return false;
         source=pcm; sourceRate=rate; sourceChannels=channels;
+        return true;
+    }
+    synchronized boolean startAtFrame(long expected,long offset,int rate,int channels) {
+        if(!isReady(expected) || acceptedBytes!=0 || pendingBuffer!=null
+                || offset<0 || rate<8000 || rate>192000
+                || (channels!=1 && channels!=2))return false;
+        sinkRate=rate; sinkChannels=channels; sourceOffsetFrames=offset;
+        if(totalFrames()<=offset+rate*FADE_MS/1000) {
+            source=null; completed=true; transition="OPENING_WINDOW_EXPIRED";
+            return false;
+        }
         return true;
     }
     synchronized int writes() {return acceptedWrites;}
@@ -91,7 +103,7 @@ final class NativePcmAlternateMixer {
         int frameBytes=channels*2;
         if(sinkRate==0) {sinkRate=rate; sinkChannels=channels;}
         long total=totalFrames();
-        if(acceptedBytes/frameBytes>=total) {
+        if(sourceOffsetFrames+acceptedBytes/frameBytes>=total) {
             completed=true; source=null; transition="FADED_TO_ORIGINAL"; return false;
         }
         if(original.length<byteCount) original=new byte[byteCount];
@@ -116,9 +128,9 @@ final class NativePcmAlternateMixer {
         }
         int fadeFrames=Math.max(1,rate*FADE_MS/1000);
         for(;offset+frameBytes<=byteCount;offset+=frameBytes) {
-            long frame=(pendingStart+offset)/frameBytes;
+            long frame=sourceOffsetFrames+(pendingStart+offset)/frameBytes;
             if(frame>=total)break; // remainder is original in SAME write
-            double in=Math.min(1.0,frame/(double)fadeFrames);
+            double in=Math.min(1.0,(frame-sourceOffsetFrames)/(double)fadeFrames);
             double out=Math.min(1.0,(total-1-frame)/(double)fadeFrames);
             double weight=Math.max(0,Math.min(in,out));
             for(int ch=0;ch<channels;ch++) {
@@ -133,11 +145,11 @@ final class NativePcmAlternateMixer {
         // (never modify them) to render an identical partial sample.
         if(offset<byteCount && offset+frameBytes>byteCount
                 && start+offset+frameBytes<=output.capacity()
-                && (pendingStart+offset)/frameBytes<total) {
+                && sourceOffsetFrames+(pendingStart+offset)/frameBytes<total) {
             ByteBuffer peek=output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
             peek.limit(output.capacity());
-            long frame=(pendingStart+offset)/frameBytes;
-            double in=Math.min(1.0,frame/(double)fadeFrames);
+            long frame=sourceOffsetFrames+(pendingStart+offset)/frameBytes;
+            double in=Math.min(1.0,(frame-sourceOffsetFrames)/(double)fadeFrames);
             double out=Math.min(1.0,(total-1-frame)/(double)fadeFrames);
             double weight=Math.max(0,Math.min(in,out));
             for(int ch=0;ch<channels;ch++) {
@@ -201,7 +213,7 @@ final class NativePcmAlternateMixer {
                         }
                     } else partialFrameValid=false;
                     acceptedBytes=newBytes;
-                    if(source!=null && acceptedBytes/pendingFrameBytes>=totalFrames()) {
+                    if(source!=null && sourceOffsetFrames+acceptedBytes/pendingFrameBytes>=totalFrames()) {
                         completed=true; source=null; transition="FADED_TO_ORIGINAL";
                     } else if(!completed)transition="ALTERNATE_RUNNING";
                 }
@@ -214,5 +226,122 @@ final class NativePcmAlternateMixer {
             restore.put(original,0,pendingSize);
             pendingBuffer=null; pendingSize=0;
         }
+    }
+
+    /** Track only a fresh, advancing output clock within the admitted grant. */
+    static final class SinkGate {
+        private static final int MAX_SINKS=8;
+        private static final class Sink {
+            final int id, rate, channels;
+            long accepted, head;
+            boolean played, playing, invalid;
+            Sink(int id,int rate,int channels,long head) {
+                this.id=id;this.rate=rate;this.channels=channels;this.head=head;
+                invalid=head!=0;
+            }
+        }
+        private final java.util.IdentityHashMap<Object,Sink> sinks=new java.util.IdentityHashMap<>();
+        private long generation=-1, startFrame=-1, playedFrames;
+        private Object selected;
+        private int selectedId, rejectedPrebuffer, blockedOther, invalidated, playEvents;
+        private String terminal="NONE", last="NONE", lastLifecycle="NONE";
+        void reset(long gen) {
+            sinks.clear();generation=gen;selected=null;selectedId=0;startFrame=-1;
+            playedFrames=0;rejectedPrebuffer=blockedOther=invalidated=playEvents=0;
+            terminal=last=lastLifecycle="NONE";
+        }
+        private void end(String reason) {
+            if("NONE".equals(terminal))terminal=reason;
+        }
+        private Sink sample(long gen,Object key,int rate,int channels,long head,boolean playing) {
+            if(gen!=generation || gen<0 || key==null || head<0 || rate<8000
+                    || rate>192000 || (channels!=1 && channels!=2))return null;
+            Sink s=sinks.get(key);
+            if(s==null) {
+                if(sinks.size()>=MAX_SINKS) {end("SINK_LIMIT");return null;}
+                s=new Sink(sinks.size()+1,rate,channels,head);
+                sinks.put(key,s);
+            }
+            if(s.rate!=rate || s.channels!=channels || head<s.head) {
+                s.invalid=true;
+                if(key==selected)end("CLOCK_DISCONTINUITY");
+            }
+            s.head=head;s.playing=playing;
+            if(key==selected && startFrame>=0)
+                playedFrames=Math.max(playedFrames,Math.max(0,head-startFrame));
+            return s;
+        }
+        void play(long gen,Object key,int rate,int channels,long head) {
+            Sink s=sample(gen,key,rate,channels,head,true);
+            if(s==null || s.invalid)return;
+            s.played=true;playEvents++;last="PLAY_OBSERVED";
+            if(selected!=null && selected!=key)end("COMPETING_PLAY");
+        }
+        void lifecycle(Object key,String method,long head) {
+            Sink s=sinks.get(key);
+            if(s==null)return;
+            if(head>=s.head) {
+                s.head=head;
+                if(key==selected && startFrame>=0)
+                    playedFrames=Math.max(playedFrames,Math.max(0,head-startFrame));
+            }
+            s.playing=false;lastLifecycle="S"+s.id+"_"+method;
+            if("PAUSE".equals(method))return;
+            s.invalid=true;invalidated++;
+            if(key==selected)end("SINK_"+method);
+        }
+        void revoke() {end("OWNER_REVOKE");generation=-1;}
+        long choose(long gen,Object key,int rate,int channels,long head,boolean playing,boolean ready) {
+            Sink s=sample(gen,key,rate,channels,head,playing);
+            if(s==null || s.invalid || ended())return -1;
+            if(selected!=null) {
+                if(selected!=key) {blockedOther++;last="OTHER_SINK_BLOCKED";return -1;}
+                if(!playing)return -1;
+                return startFrame;
+            }
+            if(!playing || !s.played || head==0) {
+                rejectedPrebuffer++;last="WAIT_PLAY_HEAD";return -1;
+            }
+            for(java.util.Map.Entry<Object,Sink> item:sinks.entrySet()) {
+                Sink other=item.getValue();
+                if(item.getKey()!=key && other.played && other.playing && !other.invalid) {
+                    blockedOther++;last="AMBIGUOUS_PLAYING_SINKS";return -1;
+                }
+            }
+            long frames=s.accepted/(2*channels);
+            if(s.accepted%(2*channels)!=0 || head>frames || frames>2L*rate) {
+                s.invalid=true;last="OPENING_CLOCK_UNVERIFIED";return -1;
+            }
+            if(!ready) {last="WAIT_PCM_READY";return -1;}
+            selected=key;selectedId=s.id;startFrame=frames;last="ACTIVE_SINK_SELECTED";
+            return frames;
+        }
+        void accepted(long gen,Object key,int result,int requested,long head,boolean playing) {
+            if(gen!=generation || gen<0)return;
+            Sink s=sinks.get(key);
+            if(s==null || s.invalid)return;
+            if(result<0 || result>requested) {
+                s.invalid=true;
+                if(key==selected)end("WRITE_FAILURE");
+                return;
+            }
+            s.accepted+=result;
+            sample(gen,key,s.rate,s.channels,head,playing);
+        }
+        void completed(String reason) {end(reason);}
+        boolean selected(Object key) {return selected!=null && selected==key;}
+        boolean hasSelection() {return selected!=null;}
+        boolean ended() {return !"NONE".equals(terminal);}
+        String terminal() {return terminal;}
+        String last() {return last;}
+        String lifecycle() {return lastLifecycle;}
+        int selectedId() {return selectedId;}
+        int sinkCount() {return sinks.size();}
+        int playEvents() {return playEvents;}
+        int blockedOther() {return blockedOther;}
+        int prebuffer() {return rejectedPrebuffer;}
+        int invalidated() {return invalidated;}
+        long startFrame() {return startFrame;}
+        long playedFrames() {return playedFrames;}
     }
 }
