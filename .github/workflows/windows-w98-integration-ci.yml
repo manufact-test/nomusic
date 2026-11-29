@@ -128,7 +128,8 @@ jobs:
             "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
 
   windows-integration-ci:
-    needs: portable-build-ci
+    # Independent checks: no artifacts or outputs are consumed from portable-build-ci.
+    # Both jobs still must pass; a busy Floki slot must not delay hosted Windows tests.
     runs-on: windows-2022
     timeout-minutes: 50
     steps:
