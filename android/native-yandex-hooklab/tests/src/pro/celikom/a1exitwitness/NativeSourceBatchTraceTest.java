@@ -9,6 +9,26 @@ public final class NativeSourceBatchTraceTest {
     private static String export(NativeSourceBatchTrace trace) {
         return String.join("\n",trace.exportLines());
     }
+    private static void testPreSetterFactoryIsKeptWithoutGuessing() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object();
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,null);
+        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,source);
+        trace.begin(5);
+        trace.pending(5,track,album,source);
+        trace.identified(5,"132465315");
+        trace.completed(5,true);
+        String out=export(trace);
+        verify(out.contains("S02_DESCRIPTOR;error=SEEN"),"pre_setter_descriptor_seen");
+        verify(out.contains("S03_FACTORY;error=SAME_SELECTION"),"pre_setter_exact_factory");
+        // Even a same-Track wrong Player source never proves same selection.
+        NativeSourceBatchTrace bad=new NativeSourceBatchTrace();
+        bad.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,new Object());
+        bad.begin(6);bad.pending(6,track,album,source);
+        bad.identified(6,"132465315");bad.completed(6,true);
+        verify(export(bad).contains("S03_FACTORY;error=AMBIGUOUS"),
+            "pre_setter_wrong_source_rejected");
+    }
     private static void testOneExactTarget() {
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
         Object track=new Object(),album=new Object(),source=new Object();
@@ -97,6 +117,7 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("S04_CHILD_SOURCE;error=SEEN"),"no_source_not_promoted");
     }
     public static void main(String[] args) {
+        testPreSetterFactoryIsKeptWithoutGuessing();
         testOneExactTarget();
         testNoOtherSongReported();
         testWrongSourceAndWrongAlbumCannotPromote();
