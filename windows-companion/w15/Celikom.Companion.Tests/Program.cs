@@ -1000,6 +1000,22 @@ try
         Test(stableUpdateDisabled.Outcome == StableUpdateInstallCoordinator.Outcome.TrustNotConfigured &&
              !stableUpdateContextRead,
             "W124 production updater stays dormant and performs no work while trust pins are empty");
+        Test(WindowClosePolicy.HideToTray(System.Windows.Forms.CloseReason.UserClosing, false) &&
+             !WindowClosePolicy.HideToTray(System.Windows.Forms.CloseReason.UserClosing, true) &&
+             !WindowClosePolicy.HideToTray(System.Windows.Forms.CloseReason.WindowsShutDown, false) &&
+             !WindowClosePolicy.HideToTray(System.Windows.Forms.CloseReason.ApplicationExitCall, false) &&
+             !WindowClosePolicy.HideToTray(System.Windows.Forms.CloseReason.TaskManagerClosing, false),
+             "W225 X hides, tray Exit and system/update shutdown genuinely close");
+        Test(StableUpdatePendingPollPolicy.StartupDelayMs >= 60000 &&
+             StableUpdatePendingPollPolicy.StartupDelayMs < StableUpdatePendingPollPolicy.NormalIntervalMs,
+             "W225 initial download/probe never synchronously blocks GUI startup");
+        var signedSetup = AppUpdateManager.InstallerArguments(false, false);
+        Test(signedSetup.Contains("/NOCLOSEAPPLICATIONS", StringComparison.Ordinal) &&
+             !signedSetup.Contains(" /CLOSEAPPLICATIONS", StringComparison.Ordinal) &&
+             signedSetup.Contains("/CELIKOMAPPUPDATE=1", StringComparison.Ordinal) &&
+             AppUpdateManager.InstallerArguments(true, false).Contains("/CELIKOMBACKGROUND=1",
+                 StringComparison.Ordinal),
+             "W225 signed installer may not force-close CELIKOM/Yandex");
         Test(StableUpdateLaunchPolicy.ShouldTryPendingInstall(false, true, false) &&
              !StableUpdateLaunchPolicy.ShouldTryPendingInstall(true, true, false) &&
              !StableUpdateLaunchPolicy.ShouldTryPendingInstall(false, false, false) &&
