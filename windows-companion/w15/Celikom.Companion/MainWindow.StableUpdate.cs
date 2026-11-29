@@ -8,7 +8,6 @@ public partial class MainWindow
     private readonly System.Windows.Forms.Timer _stableUpdatePulse = new()
         { Interval = 30 * 60 * 1000 };
     private bool _stableUpdateCheckBusy;
-    private bool _stableUpdatePendingSafePoint;
 
     private void InitializeStableUpdateScheduler()
     {
@@ -21,44 +20,15 @@ public partial class MainWindow
             !StableUpdateTrustConfiguration.TryGetProduction(out _))
             return;
 
-        // W145: while a verified package is pending, check for a safe-point
-        // every 30 seconds without redownloading a feed while Yandex runs.
-        if (_stableUpdatePendingSafePoint)
-        {
-            var current = GetStableUpdateInstallContext();
-            var safeNow = StableUpdateInstallSafety.CanInstall(
-                current.BridgeEnabled, current.YandexProcessRunning,
-                current.PlaybackStateKnown, current.InstallerBusy);
-            if (!StableUpdatePendingPollPolicy.ShouldInspectFeed(
-                    waitingForSafePoint: true, safeNow))
-                return;
-        }
-
         _stableUpdateCheckBusy = true;
         try
         {
-            if (_bridgeStarted && !_integrationBusy && !_hostProbeBusy &&
-                DateTimeOffset.UtcNow - _lastHostProbe > TimeSpan.FromMinutes(2))
-                await RefreshHostAsync();
-
-            var result = await StableUpdateInstallCoordinator.CheckAndInstallAsync(
-                GetStableUpdateInstallContext);
-            _stableUpdatePendingSafePoint =
-                result.Outcome == StableUpdateInstallCoordinator.Outcome.DownloadedWaitingForSafePoint ||
-                (_stableUpdatePendingSafePoint &&
-                 result.Outcome == StableUpdateInstallCoordinator.Outcome.Deferred);
-            var nextInterval = StableUpdatePendingPollPolicy.IntervalMs(_stableUpdatePendingSafePoint);
-            if (_stableUpdatePulse.Interval != nextInterval)
-                _stableUpdatePulse.Interval = nextInterval;
-            if (result.Outcome == StableUpdateInstallCoordinator.Outcome.InstallerStarted)
-            {
-                _updatingApplication = true;
-                _stableUpdatePulse.Stop();
-                UpdateSafe();
-                Application.Exit();
-                return;
-            }
-
+            // Periodic work only stages verified bytes; never restarts a live UI.
+            var result = await Task.Run(() =>
+                StableUpdateInstallCoordinator.CheckAndInstallAsync(
+                    () => (StableUpdateInstallCoordinator.Context)Invoke(
+                        new Func<StableUpdateInstallCoordinator.Context>(GetStableUpdateInstallContext))!,
+                    installRequested: false));
             if (!string.IsNullOrWhiteSpace(result.DiagnosticCode))
                 DiagnosticLog.Record(result.DiagnosticCode);
         }

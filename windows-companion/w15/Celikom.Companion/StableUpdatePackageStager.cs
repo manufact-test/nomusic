@@ -116,6 +116,30 @@ public static class StableUpdatePackageStager
         }
     }
 
+    public static bool HasPendingPackage()
+    {
+        try
+        {
+            return Directory.Exists(PendingRoot) &&
+                !File.GetAttributes(PendingRoot).HasFlag(FileAttributes.ReparsePoint) &&
+                Directory.EnumerateFiles(PendingRoot, "CELIKOM-*.exe").Any();
+        }
+        catch { return false; }
+    }
+
+    internal static VerifiedInstaller? TryReusePending(StableUpdateManifestVerifier.VerifiedRelease release)
+    {
+        EnsurePendingDirectory();
+        var path = GetPendingPackagePath(PendingRoot, release);
+        if (!File.Exists(path)) return null;
+        try
+        {
+            VerifyInstaller(path, release);
+            return new VerifiedInstaller(path, release.Version, release.Sequence, release.Sha256);
+        }
+        catch { TryDeletePendingFile(path); return null; }
+    }
+
     internal static string GetPendingPackagePath(
         string root, StableUpdateManifestVerifier.VerifiedRelease release)
     {

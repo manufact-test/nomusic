@@ -36,7 +36,8 @@ public static class StableUpdateInstallCoordinator
 
     public static async Task<Result> CheckAndInstallAsync(
         Func<Context> getContext,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool installRequested = false, bool pendingOnly = false, bool backgroundStartup = false)
     {
         ArgumentNullException.ThrowIfNull(getContext);
         if (!OperatingSystem.IsWindows())
@@ -47,7 +48,7 @@ public static class StableUpdateInstallCoordinator
 
         // This gate deliberately ignores active playback. Only another
         // installer/integration operation may suppress background discovery.
-        if (!CanDownload(getContext()))
+        if (!CanDownload(getContext()) || (pendingOnly && !CanInstall(getContext())))
             return new(Outcome.Deferred);
 
         StableUpdatePackageStager.VerifiedInstaller? staged = null;
@@ -74,7 +75,7 @@ public static class StableUpdateInstallCoordinator
                 if (cached.Release.Version != AppUpdateManager.RunningVersion ||
                     cached.Release.Sequence != installedRelease.Sequence)
                 {
-                    if (!CanInstall(getContext()) ||
+                    if (pendingOnly || !CanInstall(getContext()) ||
                         installedRelease.Sequence <= cached.LastAcceptedSequence)
                         return new(Outcome.Deferred);
                     cached = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
@@ -101,7 +102,7 @@ public static class StableUpdateInstallCoordinator
                         installedRelease.Version, installedRelease.Sequence,
                         trust.ManifestPublicKeySha256))
                     return new(Outcome.PendingTransaction);
-                if (!CanInstall(getContext()))
+                if (pendingOnly || !CanInstall(getContext()))
                     return new(Outcome.Deferred);
                 var repaired = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
                     trust.OfficialOrigin, trust.ManifestPublicKeyDer,
@@ -125,7 +126,7 @@ public static class StableUpdateInstallCoordinator
                 StableUpdatePackageStager.CleanupPendingPackages();
                 // Seed the initial rollback image only when the strict safe
                 // point is available. This never blocks music or installs.
-                if (!hasLastKnownGood && CanInstall(getContext()))
+                if (!pendingOnly && !hasLastKnownGood && CanInstall(getContext()))
                 {
                     await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
                         trust.OfficialOrigin, trust.ManifestPublicKeyDer,
@@ -140,8 +141,21 @@ public static class StableUpdateInstallCoordinator
             // The package is fully manifest-SHA-256/PE verified before it
             // enters the durable pending cache. A later pass re-verifies it
             // against the freshly authenticated latest manifest.
-            staged = await StableUpdatePackageStager.FetchOrReusePendingAsync(
-                latest, cancellationToken);
+            if (pendingOnly && !hasLastKnownGood)
+                return new(Outcome.Deferred);
+            staged = pendingOnly
+                ? StableUpdatePackageStager.TryReusePending(latest)
+                : await StableUpdatePackageStager.FetchOrReusePendingAsync(latest, cancellationToken);
+            if (staged is null) return new(Outcome.Deferred);
+            if (!installRequested)
+            {
+                keepPendingPackage = true;
+                if (!hasLastKnownGood && CanInstall(getContext()))
+                    await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
+                        trust.OfficialOrigin, trust.ManifestPublicKeyDer,
+                        trust.ManifestPublicKeySha256, cancellationToken);
+                return new(Outcome.DownloadedWaitingForSafePoint, latest.Version);
+            }
 
             if (!CanInstall(getContext()))
             {
@@ -169,6 +183,7 @@ public static class StableUpdateInstallCoordinator
             StableUpdatePackageStager.VerifyInstaller(
                 staged.Path, latest);
 
+            cancellationToken.ThrowIfCancellationRequested();
             record = StableUpdateRollbackJournal.PrepareManifestVerified(
                 root,
                 lastKnownGood.Release,
@@ -185,7 +200,7 @@ public static class StableUpdateInstallCoordinator
             // previous and target installers. The pending cache can be removed.
             keepPendingPackage = false;
 
-            if (!await StableUpdateSupervisorLauncher.StartAsync(record, cancellationToken))
+            if (!await StableUpdateSupervisorLauncher.StartAsync(record, CancellationToken.None))
             {
                 TryAdvance(record.Id, StableUpdateRollbackJournal.Phase.Prepared,
                     StableUpdateRollbackJournal.Phase.ManualRecovery);
@@ -217,7 +232,7 @@ public static class StableUpdateInstallCoordinator
             {
                 AppUpdateManager.MarkPending(latest.Version);
                 AppUpdateManager.LaunchManifestVerified(
-                    targetInstaller, record.Id, latest, trust.ManifestPublicKeySha256);
+                    targetInstaller, record.Id, latest, trust.ManifestPublicKeySha256, backgroundStartup);
             }
             catch
             {

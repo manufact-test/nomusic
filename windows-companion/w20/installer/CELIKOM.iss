@@ -38,7 +38,8 @@ Source: "..\publish\CELIKOM.UpdateSupervisor.exe"; DestDir: "{app}"; Flags: igno
 Name: "{autoprograms}\CELIKOM"; Filename: "{app}\{#AppExecutable}"
 
 [Run]
-Filename: "{app}\{#AppExecutable}"; Parameters: "--complete-update"; Flags: nowait; Check: IsAppUpdate
+Filename: "{app}\{#AppExecutable}"; Parameters: "--complete-update"; Flags: nowait; Check: IsForegroundAppUpdate
+Filename: "{app}\{#AppExecutable}"; Parameters: "--complete-update --background"; Flags: nowait; Check: IsBackgroundAppUpdate
 Filename: "{app}\{#AppExecutable}"; Description: "Открыть CELIKOM"; Flags: postinstall nowait skipifsilent; Check: IsNormalInstall
 
 [Code]
@@ -48,6 +49,16 @@ var
 function IsAppUpdate(): Boolean;
 begin
   Result := ExpandConstant('{param:CELIKOMAPPUPDATE|0}') = '1';
+end;
+
+function IsBackgroundAppUpdate(): Boolean;
+begin
+  Result := IsAppUpdate() and (ExpandConstant('{param:CELIKOMBACKGROUND|0}') = '1');
+end;
+
+function IsForegroundAppUpdate(): Boolean;
+begin
+  Result := IsAppUpdate() and not IsBackgroundAppUpdate();
 end;
 
 function IsNormalInstall(): Boolean;

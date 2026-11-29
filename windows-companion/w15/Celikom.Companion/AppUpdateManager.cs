@@ -133,7 +133,7 @@ public static class AppUpdateManager
     internal static void LaunchManifestVerified(
         string verifiedPath, Guid expectedTransaction,
         StableUpdateManifestVerifier.VerifiedRelease release,
-        string pinnedManifestPublicKeySha256)
+        string pinnedManifestPublicKeySha256, bool backgroundStartup = false)
     {
         if (!StableUpdateTrustConfiguration.TryGetProduction(out var trust) ||
             trust is null ||
@@ -158,7 +158,7 @@ public static class AppUpdateManager
             verifiedPath, release.Sha256, release.PackageSize);
         if (!CanLaunchWithoutPlaybackInterrupt(bridgeEnabled: false))
             throw new IOException("UPDATE_DEFER_YANDEX_RUNNING");
-        LaunchInstallerProcess(verifiedPath);
+        LaunchInstallerProcess(verifiedPath, backgroundStartup);
     }
 
     internal static bool IsManifestLaunchRecordValid(
@@ -192,7 +192,7 @@ public static class AppUpdateManager
         return true;
     }
 
-    private static void LaunchInstallerProcess(string path)
+    private static void LaunchInstallerProcess(string path, bool backgroundStartup = false)
     {
         // Invoke the installed application's normal Inno AppId upgrade path,
         // never the uninstaller. The installer restarts the new app with
@@ -200,7 +200,7 @@ public static class AppUpdateManager
         using var process = Process.Start(new ProcessStartInfo(path)
         {
             UseShellExecute = true,
-            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS /CELIKOMAPPUPDATE=1"
+            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS /CELIKOMAPPUPDATE=1" + (backgroundStartup ? " /CELIKOMBACKGROUND=1" : "")
         });
         if (process is null)
             throw new IOException("UPDATE_LAUNCH_FAILED");

@@ -1414,7 +1414,7 @@ public sealed partial class MainWindow : Form
             _bridge.SetEnabled(false);
             await Task.Run(() =>
             {
-                NativeIntegrationManager.Upgrade();
+                NativeIntegrationManager.Upgrade(allowCloseYandex: false);
             });
             DiagnosticLog.Record("APP_UPDATE_NATIVE_REFRESH_OK");
             // An app update must not launch Yandex or restart music.
