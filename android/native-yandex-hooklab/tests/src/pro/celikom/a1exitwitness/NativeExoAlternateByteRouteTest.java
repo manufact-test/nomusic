@@ -185,6 +185,86 @@ public final class NativeExoAlternateByteRouteTest {
         }
     }
 
+
+    // Exercise the real Java HTTPS cursor without network or credentials.
+    // The test process is isolated by the JVM workflow.
+    private static final class FixtureHttps extends javax.net.ssl.HttpsURLConnection {
+        final String contentRange;
+        final long contentLength;
+        final byte[] payload;
+        boolean disconnected,inputRequested;
+        FixtureHttps(java.net.URL url,String range,long length,byte[] bytes) {
+            super(url);contentRange=range;contentLength=length;payload=bytes;
+        }
+        @Override public int getResponseCode(){return 206;}
+        @Override public String getContentType(){return "audio/mp4";}
+        @Override public long getContentLengthLong(){return contentLength;}
+        @Override public String getHeaderField(String name){
+            return "Content-Range".equalsIgnoreCase(name)?contentRange:null;
+        }
+        @Override public java.io.InputStream getInputStream(){
+            inputRequested=true;
+            return new java.io.ByteArrayInputStream(payload);
+        }
+        @Override public void connect(){}
+        @Override public void disconnect(){disconnected=true;}
+        @Override public boolean usingProxy(){return false;}
+        @Override public String getCipherSuite(){return "TEST_ONLY";}
+        @Override public java.security.cert.Certificate[] getLocalCertificates(){return null;}
+        @Override public java.security.cert.Certificate[] getServerCertificates(){return null;}
+    }
+    private static void actualHttpsSuffixContract() throws Exception {
+        final java.util.concurrent.atomic.AtomicReference<FixtureHttps> next=new java.util.concurrent.atomic.AtomicReference<>();
+        java.net.URL.setURLStreamHandlerFactory(protocol->!"https".equals(protocol)?null:new java.net.URLStreamHandler(){
+            @Override protected java.net.URLConnection openConnection(java.net.URL url) throws IOException {
+                FixtureHttps fixture=next.getAndSet(null);
+                if(fixture==null)throw new IOException("unexpected fixture connection");
+                return fixture;
+            }
+        });
+        String url="https://audio.example.invalid/fixture";
+        java.net.URL parsed=new java.net.URL(url);
+        FixtureHttps exact=new FixtureHttps(parsed,"bytes 2-5/6",4,new byte[]{3,4,5,6});
+        next.set(exact);
+        NativeExoAlternateByteRoute.HttpsCursor valid=new NativeExoAlternateByteRoute.HttpsCursor(url,"audio/mp4");
+        try {
+            check(valid.open(2)==4,"HTTPS_EXACT_SUFFIX_LENGTH");
+            check("bytes=2-".equals(exact.getRequestProperty("Range")),"HTTPS_REQUESTS_FULL_SUFFIX");
+            byte[] data=new byte[8];
+            check(valid.read(data,0,0)==0,"HTTPS_ZERO_LENGTH_READ");
+            check(valid.read(data,0,8)==4,"HTTPS_VALID_SUFFIX_READ");
+            check(data[0]==3 && data[3]==6,"HTTPS_VALID_SUFFIX_PAYLOAD");
+            check(valid.read(data,0,8)==-1,"HTTPS_EXACT_EOF");
+        } finally {valid.close();}
+        check(exact.disconnected,"HTTPS_VALID_CURSOR_CLOSED");
+
+        // All header fields are mutually consistent, but the response is a
+        // short subset of the requested open-ended suffix.
+        FixtureHttps partial=new FixtureHttps(parsed,"bytes 2-3/6",2,new byte[]{3,4});
+        next.set(partial);
+        NativeExoAlternateByteRoute.HttpsCursor shortRange=new NativeExoAlternateByteRoute.HttpsCursor(url,"audio/mp4");
+        boolean partialRejected=false;
+        try {shortRange.open(2);}
+        catch(IOException expected){partialRejected=true;}
+        finally {shortRange.close();}
+        check(partialRejected && !partial.inputRequested && partial.disconnected,
+            "HTTPS_SHORT_SUFFIX_MUST_NOT_BE_PUBLISHED_AS_FULL_LENGTH");
+
+        FixtureHttps early=new FixtureHttps(parsed,"bytes 0-5/6",6,new byte[]{1,2});
+        next.set(early);
+        NativeExoAlternateByteRoute.HttpsCursor truncated=new NativeExoAlternateByteRoute.HttpsCursor(url,"audio/mp4");
+        boolean prematureEofRejected=false;
+        try {
+            check(truncated.open(0)==6,"HTTPS_DECLARED_LENGTH");
+            byte[] data=new byte[8];
+            check(truncated.read(data,0,8)==2,"HTTPS_PREFIX_READ");
+            try {truncated.read(data,0,8);}
+            catch(IOException expected){prematureEofRejected=true;}
+        } finally {truncated.close();}
+        check(prematureEofRejected,"HTTPS_PREMATURE_EOF_MUST_NOT_BE_REPORTED_AS_SUCCESS");
+        System.out.println("NATIVE_EXO_HTTPS_EXACT_SUFFIX_AND_EOF_PASS");
+    }
+
     public static void main(String[] args) throws Exception {
         final long now=1795160000000L,expiration=(now / 1000 + 500)*1000;
         final String url="https://audio.example/api/v1/audio/42?token="
@@ -410,6 +490,7 @@ public final class NativeExoAlternateByteRouteTest {
         overlappingPendingOpen(grant,nextGrant,now);
         cancelledRead(grant,now);
         System.out.println("NATIVE_EXO_PENDING_OPEN_AND_CANCELLED_READ_PASS");
+        actualHttpsSuffixContract();
         System.out.println("NATIVE_EXO_SINGLE_PLAYER_ENCODED_BYTES_ROUTE_PASS");
     }
 }
