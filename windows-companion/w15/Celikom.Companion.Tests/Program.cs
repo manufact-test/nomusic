@@ -936,12 +936,11 @@ try
         Test(stableUpdateDisabled.Outcome == StableUpdateInstallCoordinator.Outcome.TrustNotConfigured &&
              !stableUpdateContextRead,
             "W124 production updater stays dormant and performs no work while trust pins are empty");
-        Test(StableUpdatePendingPollPolicy.IntervalMs(false) == 30 * 60 * 1000 &&
-             StableUpdatePendingPollPolicy.IntervalMs(true) == 30 * 1000 &&
-             !StableUpdatePendingPollPolicy.ShouldInspectFeed(true, false) &&
-             StableUpdatePendingPollPolicy.ShouldInspectFeed(true, true) &&
-             StableUpdatePendingPollPolicy.ShouldInspectFeed(false, false),
-             "W145 pending update checks safe point every 30s without repeat network fetch while unsafe");
+        Test(StableUpdateLaunchPolicy.ShouldTryPendingInstall(false, true, false) &&
+             !StableUpdateLaunchPolicy.ShouldTryPendingInstall(true, true, false) &&
+             !StableUpdateLaunchPolicy.ShouldTryPendingInstall(false, false, false) &&
+             !StableUpdateLaunchPolicy.ShouldTryPendingInstall(false, true, true),
+             "W68 only a new safe launch may install a staged update");
         Test(StableUpdateRollbackJournal.IsAllowedTransition(
                 StableUpdateRollbackJournal.Phase.InstallerStarted,
                 StableUpdateRollbackJournal.Phase.ManualRecovery),
@@ -1390,8 +1389,12 @@ try
     Test(CompactPlaybackPresentation.StatusIsGreen(
              CompactPlaybackPresentation.VersionAvailableMessage,
              true, true, false, true, false) &&
-         CompactPlaybackPresentation.StatusIsGreen(
+         !CompactPlaybackPresentation.StatusIsGreen(
              "Пауза", true, true, false, false, false) &&
+         CompactPlaybackPresentation.StatusIsGreen(
+             "Играет оригинал · Версия песни CELIKOM ещё не загружена", true, true, false, false, false, true) &&
+         !CompactPlaybackPresentation.StatusIsGreen(
+             "Играет оригинал", true, true, false, false, false) &&
          CompactPlaybackPresentation.StatusIsGreen(
              CompactPlaybackPresentation.ActiveVersionMessage,
              true, true, false, true, true) &&
@@ -1405,7 +1408,7 @@ try
              "Пауза", true, false, false, false, false) &&
          !CompactPlaybackPresentation.StatusIsGreen(
              "Пауза", true, true, true, false, false),
-         "W168 green availability and connected pause never fake active-decoder proof");
+         "W168 green original requires proof; pause remains neutral");
     Test(CompactPlaybackPresentation.HoldPreviousTrackDuringGap(
              true, true, false, false, false, true, "Предыдущая песня",
              "NATIVE_CONNECTED", "UNKNOWN", TimeSpan.FromMilliseconds(500)) &&

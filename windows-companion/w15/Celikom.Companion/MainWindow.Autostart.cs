@@ -61,7 +61,7 @@ public sealed partial class MainWindow
                 {
                     if (!StillRequested()) return;
                     DiagnosticLog.Record("WIN_AUTORUN_MODULE_REPAIR_REQUEST");
-                    await Task.Run(() => NativeIntegrationManager.Upgrade());
+                    await Task.Run(() => NativeIntegrationManager.Upgrade(allowCloseYandex: false));
                     DiagnosticLog.Record("WIN_AUTORUN_MODULE_REPAIR_OK");
                 }
                 finally

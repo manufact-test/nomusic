@@ -1407,6 +1407,11 @@ public sealed partial class MainWindow : Form
             DiagnosticLog.Record("APP_UPDATE_NATIVE_VERSION_MATCHED");
             return;
         }
+        if (!AppUpdateManager.CanLaunchWithoutPlaybackInterrupt(_bridge.Enabled))
+        {
+            DiagnosticLog.Record("APP_UPDATE_NATIVE_REFRESH_DEFERRED");
+            return;
+        }
         _integrationBusy = true;
         UpdateSafe();
         try
@@ -1420,6 +1425,10 @@ public sealed partial class MainWindow : Form
             // An app update must not launch Yandex or restart music.
             // The owner presses Start later for a fresh entitlement check.
             _bridge.SetEnabled(false);
+        }
+        catch (IOException error) when (error.Message == "YANDEX_RUNNING_NATIVE_UPGRADE_DEFERRED")
+        {
+            DiagnosticLog.Record("APP_UPDATE_NATIVE_REFRESH_DEFERRED");
         }
         catch (Exception error)
         {
@@ -1665,14 +1674,14 @@ public sealed partial class MainWindow : Form
                 ? "Открой Яндекс Музыку — CELIKOM подключится автоматически."
                 : CompactPlaybackPresentation.StaleHeartbeatMessage(_networkRecoveryPlaybackState)) :
             sourceVerified ? CompactPlaybackPresentation.ActiveVersionMessage :
-            originalPlaying ? "Играет оригинал. Подмена сейчас не активна." :
+            originalPlaying ? "Играет оригинал" :
             paused ? "Пауза" :
             stopped ? "Воспроизведение остановлено." :
             mappingAvailable ? CompactPlaybackPresentation.VersionAvailableMessage :
             "";
         _switchHint.ForeColor = CompactPlaybackPresentation.StatusIsGreen(
             _switchHint.Text, playback.Enabled, heartbeatFresh,
-            playback.PlayerUnavailable, mappingAvailable, sourceVerified)
+            playback.PlayerUnavailable, mappingAvailable, sourceVerified, originalPlaying)
             ? Accent : Secondary;
         if (_bridge.PairCode.Length == 6 && _api.IsLoggedIn &&
             _bridge.CodeExpires > DateTimeOffset.UtcNow)
@@ -1706,10 +1715,10 @@ public sealed partial class MainWindow : Form
             : paused ? "Пауза"
             : stopped ? "Воспроизведение остановлено."
             : sourceVerified ? CompactPlaybackPresentation.ActiveVersionMessage
-            : originalPlaying ? "Играет оригинальная версия."
+            : originalPlaying ? "Играет оригинал"
             : mappingAvailable ? CompactPlaybackPresentation.VersionAvailableMessage
             : playbackState == "PLAYING"
-                ? "Трек играет. Проверяем доступность версии CELIKOM."
+                ? ""
             : state switch
             {
                 "HOST_ERROR" => "Ошибка подключения к модулю Яндекса.",
@@ -1720,7 +1729,7 @@ public sealed partial class MainWindow : Form
             ? ColorTranslator.FromHtml("#D36A6A")
             : CompactPlaybackPresentation.StatusIsGreen(
                 _song.Text, playback.Enabled, heartbeatFresh,
-                playback.PlayerUnavailable, mappingAvailable, sourceVerified)
+                playback.PlayerUnavailable, mappingAvailable, sourceVerified, originalPlaying)
                 ? Accent : Secondary;
         _status.Text = !_bridgeStarted ? "Не удалось запустить CELIKOM"
             : !_api.IsLoggedIn ? "Для начала войди в аккаунт."

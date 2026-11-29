@@ -482,6 +482,7 @@ public sealed partial class MainWindow
         else
         {
             if (preserveForm && _compactSuggestView == "form" && _compactPinnedSuggestTrack == id) return;
+            _compactPinnedSuggestTrack = id;
             _compactSuggestView = "form";
             _compactSuggestNote.Text = "";
         }
@@ -883,17 +884,27 @@ public sealed partial class MainWindow
         SyncCompactContributionAccount();
         var accountGeneration = _compactContributionMemory.Generation;
         var track = _compactPinnedSuggestTrack;
+        var openEpoch = _compactOpenEpoch;
+        bool FormStillCurrent() => _compactOpenEpoch == openEpoch && _compactSuggestOpen &&
+            _compactContributionMemory.IsCurrent(accountGeneration) && _api.IsLoggedIn;
         if (!_compactPresenceReadConfirmed || !CompactContributionMemory.CanSuggest(_compactPresenceStatus)) return;
         if (!IsCompactCurrentTrack(track))
         {
             _compactSuggestNote.Text = "Песня сменилась или её данные обновляются. Открой предложение заново.";
+            LayoutCompact();
             return;
         }
         _compactContributionBusy = true;
         _compactSuggestSubmit.Enabled = false;
+        _compactSuggestNote.Text = "Отправляем…";
+        LayoutCompact();
         try
         {
-            var current = await _api.GetTrackVersionStatusAsync(track);
+            var current = await Task.Run(() => _api.GetTrackVersionStatusAsync(track));
+            SyncCompactContributionAccount();
+            if (!FormStillCurrent()) return;
+            if (!IsCompactCurrentTrack(track))
+                throw new ApiFailure(400, "TRACK_CHANGED");
             var status = CompactContributionMemory.ParseState(current);
             if (!SetCompactPresenceStatus(track, status, accountGeneration)) return;
             if (!CompactContributionMemory.CanSuggest(status))
@@ -903,15 +914,16 @@ public sealed partial class MainWindow
                 return;
             }
             var playback = _bridge.GetPlaybackSnapshot();
+            if (!FormStillCurrent()) return;
             if (!IsCompactCurrentTrack(track) || !string.Equals(playback.TrackId, track, StringComparison.Ordinal))
                 throw new ApiFailure(400, "TRACK_CHANGED");
             var result = await _api.SuggestTrackAsync(track, playback.Title, playback.Artist);
             status = CompactContributionMemory.ParseSuggestionResult(result);
-            if (SetCompactPresenceStatus(track, status, accountGeneration))
+            if (SetCompactPresenceStatus(track, status, accountGeneration) && FormStillCurrent())
             {
                 if (status == "error" || status == "none")
                     status = await ReadCompactPresenceAsync(track, force: true);
-                if (IsCompactCurrentTrack(track) && _compactContributionMemory.IsCurrent(accountGeneration))
+                if (IsCompactCurrentTrack(track) && FormStillCurrent())
                     CompactResult(false, track, CompactContributionMemory.BlockTitle(status),
                         CompactContributionMemory.BlockNote(status));
             }
@@ -919,13 +931,18 @@ public sealed partial class MainWindow
         catch (ApiFailure ex) when (ex.Category is "track_pending" or "track_already_approved")
         {
             var status = ex.Category == "track_pending" ? "pending" : "approved";
-            SetCompactPresenceStatus(track, status, accountGeneration);
+            if (!SetCompactPresenceStatus(track, status, accountGeneration) || !FormStillCurrent()) return;
             CompactResult(false, track, status == "pending" ? "Версия уже на проверке" : "Версия уже доступна",
                 "Песня уже в CELIKOM. Повторное предложение не требуется.");
         }
-        catch (Exception ex) { _compactSuggestNote.Text = DescribeAccountError(ex); }
+        catch (Exception ex)
+        {
+            SyncCompactContributionAccount();
+            if (FormStillCurrent()) _compactSuggestNote.Text = DescribeAccountError(ex);
+        }
         finally
         {
+            if (_compactSuggestNote.Text == "Отправляем…") _compactSuggestNote.Text = "";
             _compactContributionBusy = false;
             RenderCompact();
             LayoutCompact();

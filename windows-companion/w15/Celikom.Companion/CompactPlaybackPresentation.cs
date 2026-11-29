@@ -135,15 +135,16 @@ public static class CompactPlaybackPresentation
         !seenTrack && playbackState == "UNKNOWN" &&
         noTrackFor >= TimeSpan.FromMilliseconds(2500);
 
-    // An approved available version and connected pause are positive statuses,
-    // but "playing CELIKOM" still requires strict current-decoder proof.
+    // Do not mistake a pause, mapping or unknown source for active playback.
     public static bool StatusIsGreen(string? visibleText,
         bool enabled, bool heartbeatFresh, bool playerUnavailable,
-        bool versionApproved, bool replacementVerified) =>
+        bool versionApproved, bool replacementVerified, bool originalVerified = false) =>
         ServiceConnected(enabled, heartbeatFresh, playerUnavailable) &&
         ((visibleText == ActiveVersionMessage && replacementVerified) ||
          (visibleText == VersionAvailableMessage && versionApproved) ||
-         visibleText == "Пауза");
+         (originalVerified && visibleText is not null &&
+             (visibleText == "Играет оригинал" ||
+              visibleText.StartsWith("Играет оригинал · ", StringComparison.Ordinal))));
 
     // W169: bridge/renderer briefly lose track identity while moving between
     // songs. Keep the last displayed real title for a bounded 2.5-second
