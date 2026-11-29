@@ -2,6 +2,8 @@
 
 **Current state (29 Nov 2026):** Public stable **0.24.72/19** signed and verified through [production run 46301477811](https://github.com/manufact-test/nomusic/actions/runs/46301477811) (first delayed HTTPS check timed out, isolated recheck succeeded). [Floki read-only audit 46303668213](https://github.com/manufact-test/nomusic/actions/runs/46303668213) confirms 72/19, P-256 and full EXE HTTPS SHA256. Owner still runs **0.24.71/18**. **Real 71→72 OTA and VPN→Next need PC confirmation**; no manual installation of 72.
 
+**Owner-only signed candidate:** 0.24.73 / seq20 [run 46307406126](https://github.com/manufact-test/nomusic/actions/runs/46307406126), P-256 + EXE SHA256 `1d3ec6b35bc38d77a3fbf7bf6fcdd1aedf0028be53b2abced4af42ef103c4786` verified; NOT public and NOT PC-tested. The 71→72 OTA remains unresolved on owner's installed 71. Source-code hotfix #141 does not retroactively alter the old updater. Cached-LKG/8-second startup dependency remains, so no claim of fully independent update until tested. Avoid repeated manual installs/publishing without a verified delivery plan.
+
 ## 1. Owner-only test (normal development)
 - Collect owner feedback, fix in a working branch, add targeted regression tests, verify required CI. Do not mix unrelated Android/extension/server edits. Merge normal PR to main.
 - For a new owner candidate, bump version/strictly increasing sequence together in `.github/release/windows-owner-build.json`, GUI and Supervisor .csproj, Inno installer and signed workflow defaults. The main push changing owner-build JSON triggers one owner-only P-256 manifest-signed package build in `.github/workflows/windows-stable-signed-release.yml`. No protected production approval, no public feed update.
