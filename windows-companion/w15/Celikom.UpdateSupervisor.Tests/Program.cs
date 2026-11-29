@@ -7,6 +7,34 @@ void Check(bool condition, string why)
     checks++;
     if (!condition) throw new Exception("W110_SUPERVISOR_FAILED: " + why);
 }
+// W222: reproduce the exact installed 0.24.64 Supervisor size reported
+// by the owner. The former 50 MB limit rejected it before process launch.
+var largeSupervisor = Path.Combine(Path.GetTempPath(), "celikom-supervisor-size-" + Guid.NewGuid().ToString("N") + ".exe");
+try
+{
+    const long observedSupervisorSize = 144449730;
+    using (var file = File.Create(largeSupervisor))
+        file.SetLength(observedSupervisorSize);
+    string expectedHash;
+    using (var file = File.OpenRead(largeSupervisor))
+        expectedHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file)).ToLowerInvariant();
+    Check(!StableUpdatePayloadVerifier.MatchesFile(largeSupervisor, expectedHash, 50_000_000),
+        "reproduces old limit on actual owner-observed image size");
+    Check(StableUpdatePayloadVerifier.MatchesSupervisorImage(largeSupervisor, expectedHash),
+        "both launcher and Supervisor self-check accept the exact verified large image");
+    using (var image = StableUpdatePayloadVerifier.OpenVerifiedSupervisorImage(largeSupervisor, expectedHash))
+        Check(image.Length == observedSupervisorSize && image.Position == 0,
+            "execution-boundary verification retains a readable verified large image");
+    var wrongHash = (expectedHash[0] == '0' ? "1" : "0") + expectedHash[1..];
+    Check(!StableUpdatePayloadVerifier.MatchesSupervisorImage(largeSupervisor, wrongHash),
+        "large-image acceptance does not relax SHA-256");
+    using (var file = File.OpenWrite(largeSupervisor))
+        file.SetLength(250_000_001);
+    Check(!StableUpdatePayloadVerifier.MatchesSupervisorImage(largeSupervisor, expectedHash),
+        "installed Supervisor size remains bounded");
+}
+finally { File.Delete(largeSupervisor); }
+
 var start = new DateTimeOffset(2026, 11, 14, 8, 0, 0, TimeSpan.Zero);
 var guid = Guid.NewGuid();
 

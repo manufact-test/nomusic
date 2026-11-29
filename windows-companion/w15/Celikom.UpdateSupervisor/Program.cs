@@ -90,6 +90,6 @@ internal static class Program
     {
         return string.Equals(Path.GetFileName(path), "CELIKOM.UpdateSupervisor.exe",
                    StringComparison.OrdinalIgnoreCase) &&
-            StableUpdatePayloadVerifier.MatchesFile(path, expectedSha256, 50_000_000);
+            StableUpdatePayloadVerifier.MatchesSupervisorImage(path, expectedSha256);
     }
 }
