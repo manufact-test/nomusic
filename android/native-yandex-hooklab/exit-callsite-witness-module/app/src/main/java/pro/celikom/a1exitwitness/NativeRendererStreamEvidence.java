@@ -672,10 +672,14 @@ final class NativeRendererStreamEvidence {
     private static final class ActivePeriodSourceRead {
         final boolean selectedWh6Same;
         final ExactOriginalSourceRead exactLateSource;
+        // Current period's directly observed source for read-only Timeline
+        // comparison. Never passed to admission, identity or audio routing.
+        final Object readonlyCurrentSource;
         ActivePeriodSourceRead(boolean selectedWh6Same,
-                ExactOriginalSourceRead exactLateSource) {
+                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource) {
             this.selectedWh6Same=selectedWh6Same;
             this.exactLateSource=exactLateSource;
+            this.readonlyCurrentSource=readonlyCurrentSource;
         }
     }
     private final ThreadLocal<Scope> inAttach = new ThreadLocal<>();
@@ -1787,7 +1791,18 @@ final class NativeRendererStreamEvidence {
         ExactOriginalSourceRead lateSource=exactLateFlowSource==null ? null :
             new ExactOriginalSourceRead(
                 exactLateFlowSource,exactLateFlowTrack,exactLateFlowAlbum);
-        return new ActivePeriodSourceRead(selectedWh6SameAtRead,lateSource);
+        // NAV67 diagnostic gap: NAV44's Timeline/MediaItem read was gated by
+        // late Track/Album Flow. BETA46 had an exact current PeriodID+source,
+        // but no late album link; therefore all NAV66 blank-ID counters stayed
+        // NONE without ever comparing two items. This path is READ-ONLY, and
+        // requires a stable selected holder and exact signed source fields.
+        Object readonlySource=eligibleRendererRead && currentPeriodMatched
+                && selectedWh6SameAtRead
+                && originalPeriodIdStillCurrent(currentEngine,currentHolder)
+                && holderStillHasOriginalSource(currentHolder,source)
+            ?source:null;
+        return new ActivePeriodSourceRead(
+            selectedWh6SameAtRead,lateSource,readonlySource);
     }
 
     synchronized void setLiveQueueSlotFields(Field engineField,Field slotField) {
@@ -2439,6 +2454,16 @@ final class NativeRendererStreamEvidence {
                     ?null:activePeriodRead.exactLateSource;
                 boolean selectedWh6SameAtRead=activePeriodRead!=null
                     && activePeriodRead.selectedWh6Same;
+                // NAV67: read-only selected Timeline vs current MediaPeriod
+                // MediaItem, even when the independent late Flow/Album identity
+                // is unavailable. This NEVER promotes replacement eligibility,
+                // renderer ownership or selected track/edition proof.
+                if(activePeriodRead!=null
+                        && activePeriodRead.readonlyCurrentSource!=null
+                        && livePeriodSourceMatched>beforeSourceSame)
+                    observeSelectedMediaItemSameRead(
+                        live.engine.get(),live.holder.get(),
+                        activePeriodRead.readonlyCurrentSource);
                 // NAV47 full same-callback identity: renderer's exact stream
                 // is the adapter retained by this holder's active MediaPeriod,
                 // its child stream exists, and the same period source resolves
@@ -2463,12 +2488,8 @@ final class NativeRendererStreamEvidence {
                         // playback / Next changes during this callback.
                         if(liveQueueSlotMatches(live.engine.get(),live.holder.get())==1) {
                             jointUnknownEosPeriodFlowSame=inc(jointUnknownEosPeriodFlowSame);
-                            // NAV44 strictly read-only Timeline/source MediaItem
-                            // comparison, after all NAV43 synchronized guards.
-                            // This callback is useful for future pre-decoder
-                            // identity resolution; only exact original Track +
-                            // Album Java references are delivered. An observer
-                            // MUST NOT infer trackId, edition or audible PCM.
+                            // NAV43 Track/Album observation remains strictly
+                            // separate from read-only NAV67 MediaItem sampling.
                             if(exactLateSource!=null
                                     && exactLateSource.track!=null
                                     && exactLateSource.album!=null
@@ -2483,9 +2504,6 @@ final class NativeRendererStreamEvidence {
                                         exactLateSource.source);
                                 } catch(Throwable ignored) { }
                             }
-                            observeSelectedMediaItemSameRead(
-                                live.engine.get(),live.holder.get(),
-                                exactLateSource==null?null:exactLateSource.source);
                         } else jointUnknownEosPeriodSlotChanged=inc(jointUnknownEosPeriodSlotChanged);
                     } else jointUnknownEosPeriodNoFlow=inc(jointUnknownEosPeriodNoFlow);
                 }

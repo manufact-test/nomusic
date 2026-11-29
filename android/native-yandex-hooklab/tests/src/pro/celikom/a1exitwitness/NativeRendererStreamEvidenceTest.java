@@ -2533,6 +2533,49 @@ public final class NativeRendererStreamEvidenceTest {
         } catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
     }
 
+    private static void testNav67ReadOnlyMediaItemWithoutLateAlbumFlow() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav41Setup(e);
+        nav43SetupLiveSource(e);
+        nav44SetupItem(e);
+        // BETA46 real-device cohort: source/period known but album Flow
+        // deliberately unproven. Do not fabricate original Track+Album.
+        e.setScopedAlbumEvidence(wrapper->5);
+        Object uid=new Object(),renderer=new Object(),stream=new Object();
+        Object wrapper=new Object();
+        FakeSource source=new FakeSource();
+        source.item=new FakeMediaItem("SOURCE_TRACK");
+        Nav41Id id=new Nav41Id(uid,-1,67);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=new FakeNested(new FakePeriod(source));
+        Nav41Engine engine=new Nav41Engine(holder,new Nav41Id(uid,-1,67));
+        engine.playback.timeline=new ItemTimeline(uid,new FakeMediaItem(""));
+        nav43LinkOriginalSource(e,wrapper,source);
+        nav41Attach(e,engine,holder,renderer,stream);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,null);
+        check(contains(e.exportLines(),
+            "origin=PLAYER_PERIOD_EOS_UNKNOWN_LATE_FLOW_NO_LINK;error=ONE"),
+            "NAV67_EXPECT_UNPROVEN_LATE_ALBUM_FLOW");
+        check(contains(e.exportLines(),
+            "origin=PLAYER_MEDIAITEM_SOURCE_SAME_CALLBACK_DIFFERENT;error=ONE"),
+            "NAV67_READONLY_SOURCE_ITEM_WITHOUT_LATE_FLOW");
+        check(contains(e.exportLines(),
+            "origin=PLAYER_MEDIAITEM_ID_BLANK_SELECTED_ONLY;error=ONE"),
+            "NAV67_SELECTED_ID_BLANK_REACHABLE_WITHOUT_LATE_FLOW");
+        check(contains(e.exportLines(),
+            "origin=PLAYER_PERIOD_EOS_UNKNOWN_LATE_FLOW_SAME_CALLBACK;error=NONE"),
+            "NAV67_NO_FALSE_TRACK_ALBUM_PROOF");
+        check(contains(e.exportLines(),
+            "origin=IDENTITY_STATUS;error=STRUCTURAL_ONLY"),
+            "NAV67_NEVER_PROMOTE_TO_SELECTED_AUDIO");
+        // Stable period/slot and exact signed original source still required.
+        e.onDetach(renderer);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,null);
+        check(contains(e.exportLines(),
+            "origin=PLAYER_MEDIAITEM_ID_BLANK_SELECTED_ONLY;error=ONE"),
+            "NAV67_DETACHED_NO_EXTRA_OBSERVATIONS");
+    }
+
     private static void testNav44OriginalTimelineAndSourceSameItem() {
         StageBAudioEvidence stage=new StageBAudioEvidence();
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
@@ -3782,6 +3825,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav43JointUnknownEosExactSourceAndPlayerSameRead();
         testNav43JointRequiresFlowAndUniqueSourceAndStableSlot();
         testNav43MissingSourceNoHistoryJoin();
+        testNav67ReadOnlyMediaItemWithoutLateAlbumFlow();
         testNav44OriginalTimelineAndSourceSameItem();
         testNav44DifferentAndChangedSlotFailClosed();
         testOriginalCreatorEarlySourceSetterBeforeFlow();
