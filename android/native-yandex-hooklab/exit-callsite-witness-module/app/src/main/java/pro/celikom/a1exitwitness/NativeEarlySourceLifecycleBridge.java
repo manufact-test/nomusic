@@ -34,6 +34,17 @@ final class NativeEarlySourceLifecycleBridge
     private final NativeExoAlternateByteRoute nativeExoBytes;
     // BETA57: read-only, one-2010-track source chain; never controls admission.
     private final NativeSourceBatchTrace sourceBatchTrace=new NativeSourceBatchTrace();
+    private boolean sourceBatchReadOnly;
+    // Explicit owner diagnostic mode; not enabled by legacy JVM audio tests.
+    synchronized void enableSourceBatchReadOnly() {
+        sourceBatchReadOnly=true;
+        nativeExoBytes.cancelForNext();
+        deferredIssuedAudio=null;
+        pendingApprovedAudio=null;
+        pcmOnlyApproved=false;
+        ownerPcmGrantGeneration=-1;
+        exactAlternateDataSourceInstalled=false;
+    }
     NativeSourceBatchTrace sourceBatchTrace() {return sourceBatchTrace;}
     // Only a real original Retrofit trackId matched to same source creator
     // may enter this coordinator. Album+edition are still independently needed.
@@ -329,6 +340,7 @@ final class NativeEarlySourceLifecycleBridge
     }
 
     private void requestLimitedBetaIfReady(long generation) {
+        if(sourceBatchReadOnly)return; // BETA57 never downloads alternate audio
         if(generation!=latestSetterGeneration || !originalSetterSucceeded
                 || publisherTrackIdConflict || !lifecycle.isEnabled()
                 || originalPeriodPrepareSealed || originalPeriodRef!=null
@@ -415,6 +427,7 @@ final class NativeEarlySourceLifecycleBridge
             Object originalTrack,Object originalAlbum,Object originalSource,
             String exactPublisherTrackId,NativeGrantContract.Grant serverGrant,
             String allowedOrigin) {
+        if(sourceBatchReadOnly)return false;
         if(!lifecycle.isEnabled() || publisherTrackIdConflict
                 || originalPeriodPrepareSealed || originalPeriodRef!=null
                 || pendingApprovedAudio!=null
@@ -452,6 +465,7 @@ final class NativeEarlySourceLifecycleBridge
 
     /** Optional bounded grace window on the native Exo worker, never UI thread. */
     synchronized void awaitLimitedBetaGrantAtPrepare(long maxMs) {
+        if(sourceBatchReadOnly)return; // no 3s Exo grace in read-only diagnostics
         if(!lifecycle.isEnabled() || !originalSetterSucceeded
                 || publisherTrackIdConflict || limitedBetaRequester==null
                 || pendingApprovedAudio!=null || originalPeriodPrepareSealed
@@ -521,6 +535,7 @@ final class NativeEarlySourceLifecycleBridge
     private boolean commitApprovedAtOriginalPrepare(
             long generation,Object originalTrack,Object originalAlbum,
             Object originalSource,Object unopenedOriginalDataSource) {
+        if(sourceBatchReadOnly)return false; // no PCM or encoded source route
         PendingApprovedAudio approved=pendingApprovedAudio;
         if(approved==null
                 || !isSuccessfulOriginalSource(generation,originalTrack,
@@ -573,6 +588,7 @@ final class NativeEarlySourceLifecycleBridge
     synchronized boolean armDeferredOriginalDataSource(long generation,
             Object originalTrack,Object originalAlbum,Object originalSource,
             Object unopenedOriginalDataSource) {
+        if(sourceBatchReadOnly)return false;
         deferredArmEnter++;
         PendingApprovedAudio approved=deferredIssuedAudio;
         if(approved==null) {
@@ -641,6 +657,7 @@ final class NativeEarlySourceLifecycleBridge
     }
     synchronized String[] exportLines() {
         return new String[] {
+            diagnosticLine("SOURCE_BATCH_READ_ONLY",sourceBatchReadOnly?1:0),
             diagnosticLine("PCM_ONLY_ORIGINAL_EXO",pcmOnlyApproved?1:0),
             diagnosticLine("PREPARE_WAIT_SUPERSEDED",prepareWaitSuperseded),
             diagnosticLine("DEFERRED_PENDING_AT_EXPORT",
