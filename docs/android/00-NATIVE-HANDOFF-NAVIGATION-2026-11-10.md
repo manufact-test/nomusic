@@ -1,3 +1,11 @@
+> # СТОП: АКТУАЛЬНОЕ РЕШЕНИЕ ВЛАДЕЛЬЦА 30.11.2026
+>
+> **Не начинать работу по историческим планам ниже** — многие устарели и противоречат текущему решению. **Вначале обязательно читать** [текущий NEXT-CHAT](NEXT-CHAT.md) и [НЕИЗМЕННОЕ АРХИТЕКТУРНОЕ ПРАВИЛО SOURCE-FIRST](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
+>
+> **Один нативный плеер Яндекса. CELIKOM выбирает один полноценный alternate source до начала playback, со своим codec/duration/range/seek; Яндекс сам делает pause/seek/next. Строго запрещены отдельный плеер, эквалайзер, поздняя AudioTrack/PCM-подмена, самодельная перемотка и хаотичный перебор аудиохуков как путь реализации.** BETA56 доказала слышимый alternate, но 3-секундный cold join и seek FAIL: сохранить как акустический контроль, НЕ развивать PCM-слой. Только точечный аудит существующего Exo source-selection контракта, затем один проверяемый тест. Старые разделы ниже — исторические сведения, не действующие задания.
+>
+> ---
+
 > **АКТУАЛЬНАЯ ПЕРЕДАЧА НА 16.11.2026 — читать первой:** [NEXT-CHAT.md](NEXT-CHAT.md), затем [текущий MediaItem / Player / playlist checkpoint](ANDROID-A1-MEDIAITEM-PLAYER-PLAYLIST-HANDOFF-20261116.md) и [текст первого сообщения следующему чату](NEXT-CHAT-START-MESSAGE-20261116.md). Рабочая ветка: experiment/android-a1-metrica-init-state-observer-arm13-20261112. Последний code checkpoint: 31fc7e48dfe7f77eca038277ff61783ed784e6a6, CI #204 SUCCESS 122/122. Stage A / NAV17 PASS; Stage B NOT CONNECTED / NO-GO. Следующая задача — только direct callers LXk6.if(LsO7;LXi6$e;List)V и источник его List. Старые инструкции ниже — исторический архив, не запускать.
 
 ---
