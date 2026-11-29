@@ -157,6 +157,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+          cache-disabled: true
+      # Public Maven/Gradle dependencies only; no source, generated code, APKs or keys.
+      - name: Restore public Gradle dependencies only
+        id: public-gradle-deps
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/modules-2/files-2.1
+          key: a1-own-module-public-deps-${{ runner.os }}-${{ runner.arch }}-gradle-8.11.1-jdk17-${{ hashFiles('android/native-yandex-hooklab/exit-callsite-witness-module/**/*.gradle.kts', 'android/native-yandex-hooklab/exit-callsite-witness-module/gradle.properties') }}
       - uses: android-actions/setup-android@v4
         with:
           packages: ''
@@ -180,9 +188,16 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
-          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
           mkdir -p "$RUNNER_TEMP/celikom-own-metrica-module"
           cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
+      # Save before any private input or signing material is accessed.
+      - name: Save public Gradle dependencies only
+        if: steps.public-gradle-deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.gradle/caches/modules-2/files-2.1
+          key: ${{ steps.public-gradle-deps.outputs.cache-primary-key }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -283,7 +298,7 @@ jobs:
           test ! -e "$provider_target"
           python3 -B android/a1-permission-catch-sourcecheck/permission_catch.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk" --provider-java "$provider_target"
           test -s "$provider_target"
-          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
           cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
       - name: Install cryptographic publisher verification and own signing tools before MediaDataSource target generation
         shell: bash
@@ -339,7 +354,7 @@ jobs:
             --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk" \
             --private-java "$child_target"
           test -s "$child_target"
-          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
           cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
           python3 - <<'PY'
           from pathlib import Path
