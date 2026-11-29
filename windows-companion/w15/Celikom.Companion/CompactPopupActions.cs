@@ -144,7 +144,10 @@ public sealed partial class MainWindow
             else
             {
                 _resumeAfterNetworkFailure = false;
-                _bridge.SetNativeNetworkRecoveryPending(false);
+                // A concurrent periodic success must not release the source
+                // hold while newer VPN route notifications are still arriving.
+                if (!_networkRouteRecheckPending)
+                    _bridge.SetNativeNetworkRecoveryPending(false);
             }
         }
         catch (OperationCanceledException) when (
