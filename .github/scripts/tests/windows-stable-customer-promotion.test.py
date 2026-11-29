@@ -37,7 +37,10 @@ class WindowsCustomerStablePromotionContract(unittest.TestCase):
     def test_public_customer_feed_is_verified_against_exact_signed_artifact(self):
         self.assertIn("verify_customer_stable:", RELEASE)
         self.assertIn("needs: [prepare, publish_floki]", RELEASE)
-        self.assertIn("CELIKOM-Windows-P256-transfer-${{ inputs.version }}-${{ github.sha }}", RELEASE)
+        self.assertIn("CELIKOM-Windows-P256-transfer-${{ inputs.version }}-${{ needs.prepare.outputs.source_commit }}", RELEASE)
+        self.assertIn("source_commit: ${{ steps.resolve_source.outputs.source_commit }}", RELEASE)
+        self.assertIn("source_commit: ${{ needs.prepare.outputs.source_commit }}", RELEASE)
+        self.assertIn("windows-stable-owner-artifact-reuse.py", RELEASE)
         self.assertIn("cmp \"$p/latest.json\" \"$p/public-latest.json\"", RELEASE)
         self.assertIn("sha256sum -c", RELEASE)
         self.assertIn("/downloads/windows/CELIKOM-Windows-stable.exe", RELEASE)

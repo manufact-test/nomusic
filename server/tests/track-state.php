@@ -19,9 +19,10 @@ $count=0;
 foreach (['none','pending','approved'] as $audio) foreach (['none','pending','reviewed','rejected'] as $proposal) {
     $pdo = new StateContractConnection([$audio === 'none' ? false : $audio, $proposal === 'none' ? false : $proposal]);
     $state = (new Celikom\Application\TrackUploadStatusService($pdo))->state('yandex','12345');
-    $expected = ['status'=>$audio,'request_status'=>$proposal,
-        'state'=>$audio!=='none'?$audio:($proposal==='pending'?'requested':$proposal),
-        'can_suggest'=>$audio==='none'&&$proposal==='none','can_upload'=>$audio==='none'];
+    $effective = $proposal === 'rejected' ? 'none' : $proposal;
+    $expected = ['status'=>$audio,'request_status'=>$effective,
+        'state'=>$audio!=='none'?$audio:($effective==='pending'?'requested':$effective),
+        'can_suggest'=>$audio==='none'&&$effective==='none','can_upload'=>$audio==='none'];
     if ($state !== $expected) throw new RuntimeException('Track state contract mismatch');
     ++$count;
 }

@@ -122,7 +122,8 @@ final class ModerationService
             if(!$ids)throw new \DomainException('request_not_pending');
             foreach($ids as $requestId){
                 $this->pdo->prepare('UPDATE track_requests SET status=? WHERE id=?')->execute([$action,$requestId]);
-                $this->pdo->prepare('INSERT INTO track_request_reviews(track_request_id,admin_id,reason) VALUES (?,?,?)')->execute([$requestId,$adminId,$reason]);
+                $this->pdo->prepare('INSERT INTO track_request_reviews(track_request_id,admin_id,reason) VALUES (?,?,?)
+                    ON DUPLICATE KEY UPDATE admin_id=VALUES(admin_id),reason=VALUES(reason),reviewed_at=UTC_TIMESTAMP(6)')->execute([$requestId,$adminId,$reason]);
                 $this->audit($adminId,'track_request_'.$action,'track_request',(int)$requestId,$reason,['status'=>'pending'],['status'=>$action]);
             }
             $this->pdo->commit();

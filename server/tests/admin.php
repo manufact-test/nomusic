@@ -542,6 +542,33 @@ try{
         expect($retry['request_id']===$requestId && $retry['status']==='reviewed',
             'Reviewed suggestion stays reviewed on retry');
     });
+    run('Rejected proposal resets public state and same-account resubmission retains moderation history',function()use($app,$sessionHeaders,$pdo,$mod,$adminId):void{
+        $track='896'.random_int(100000,999999);$who=hash('sha256','reopen-'.$track);
+        $fields=['service'=>'yandex','track_id'=>$track,'artist'=>'Synthetic','title'=>'Reopen rejection'];
+        $requests=new TrackRequestService($pdo);$first=$requests->submit($fields,$who);$id=$first['request_id'];
+        $mod->trackRequest($adminId,$id,'rejected','No suitable version yet');
+        $state=(new Celikom\Application\TrackUploadStatusService($pdo))->state('yandex',$track);
+        expect($state['state']==='none' && $state['request_status']==='none' && $state['can_suggest'] && $state['can_upload'],'Rejection returns initial state');
+        $page=$app->handle('GET','/admin',['tab'=>'requests','status'=>'rejected','q'=>$track],$sessionHeaders)->body;
+        expect(str_contains($page,'#'.$id.' ·'),'Admin retains rejected decision');
+        $pdo->prepare("INSERT INTO track_requests(service,service_track_id,uploader_hash,artist,title,status,created_at) VALUES('yandex',?,?,?,?,'rejected',DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 DAY))")
+            ->execute([$track,hash('sha256','old-other-'.$track),'Synthetic','Older rejected history']);
+        $again=$requests->submit($fields,$who);
+        expect($again['status']==='pending' && !$again['duplicate'] && $again['request_id']===$id,'Same account can submit again despite unique identity');
+        $q=$pdo->prepare('SELECT COUNT(*) FROM track_request_reviews WHERE track_request_id=?');$q->execute([$id]);
+        expect((int)$q->fetchColumn()===1,'Decision history survives reopening');
+        expect($requests->submit($fields,hash('sha256','reopen-other-'.$track))['duplicate']===true,'Open attempt still deduplicates other users');
+        $page=$app->handle('GET','/admin',['tab'=>'requests','status'=>'','q'=>$track],$sessionHeaders)->body;
+        expect(str_contains($page,'#'.$id.' ·') && substr_count($page,'class="track-card"')===1,'All-states admin view selects reopened attempt over higher legacy IDs');
+        $mod->trackRequest($adminId,$id,'reviewed','Reviewed current attempt');
+        $state=(new Celikom\Application\TrackUploadStatusService($pdo))->state('yandex',$track);
+        expect($state['state']==='reviewed' && !$state['can_suggest'],'Latest reviewed attempt takes priority over higher rejected IDs');
+        $q=$pdo->prepare("SELECT action,reason FROM audit_log WHERE entity_type='track_request' AND entity_id=? ORDER BY id");$q->execute([$id]);$history=$q->fetchAll(PDO::FETCH_ASSOC);
+        expect(count($history)===2 && $history[0]['action']==='track_request_rejected' && $history[0]['reason']==='No suitable version yet'
+            && $history[1]['action']==='track_request_reviewed','Every moderation decision stays in immutable audit history');
+        $q=$pdo->prepare('SELECT reason FROM track_request_reviews WHERE track_request_id=?');$q->execute([$id]);
+        expect($q->fetchColumn()==='Reviewed current attempt','Single-row review summary follows the latest decision');
+    });
     run('Grouped proposals use unique accounts, popularity order and one atomic group decision',function()use($app,$sessionHeaders,$pdo,$mod,$adminId):void{
         $requests=new TrackRequestService($pdo);$popular='897'.random_int(100000,999999);$other='898'.random_int(100000,999999);
         $fields=['service'=>'yandex','track_id'=>$popular,'artist'=>'Priority','title'=>'Popular'];$last=0;

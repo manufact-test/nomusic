@@ -80,11 +80,11 @@ try {
   const statusUrl = (id) => origin + "/api/v1/tracks/upload-status?service=yandex&track_id=" + id;
   const currentState = await fetch(statusUrl("799101"));
   assert.equal(currentState.status, 200);
-  assert.deepEqual(await currentState.json(), { status: "pending" },
-    "Anonymous status reports moderation presence only; no private file metadata");
+  assert.deepEqual(await currentState.json(), { status: "pending",request_status:"none",state:"pending",can_suggest:false,can_upload:false },
+    "Anonymous status reports contribution presence only; no private file metadata");
   const emptyState = await fetch(statusUrl("799105"));
   assert.equal(emptyState.status, 200);
-  assert.deepEqual(await emptyState.json(), { status: "none" });
+  assert.deepEqual(await emptyState.json(), { status: "none",request_status:"none",state:"none",can_suggest:true,can_upload:true });
   const replay = await fetch(origin + "/api/v1/uploads", { method: "POST",
     headers: ownerHeaders, body: uploadBody("799101", requestId, "renamed.mp3") });
   assert.equal(replay.status, 202);
@@ -104,7 +104,12 @@ try {
   const request = new FormData(); request.set("service", "yandex"); request.set("track_id", "799199");
   const suggestion = await fetch(origin + "/api/v1/track-requests", {
     method: "POST", headers: ownerHeaders, body: request });
-  assert.equal(suggestion.status, 202); assert.equal((await suggestion.json()).status, "pending");
+  assert.equal(suggestion.status, 202); const proposed=await suggestion.json();assert.equal(proposed.status, "pending");
+  assert.deepEqual(await (await fetch(statusUrl("799199"))).json(),
+    {status:"none",request_status:"pending",state:"requested",can_suggest:false,can_upload:true});
+  const proposalRetry=await fetch(origin+"/api/v1/track-requests",{method:"POST",headers:ownerHeaders,body:request});
+  assert.equal(proposalRetry.status,202);const repeated=await proposalRetry.json();
+  assert.equal(repeated.request_id,proposed.request_id);assert.equal(repeated.duplicate,true);
   console.log("PASS Stage 7 real PHP multipart owner gate, MP3 validation, retry, multi-track pending isolation");
   // Four separate PHP workers race on one exact Track ID with identical media.
   // The test uses the same disposable MySQL; no user music or production data.

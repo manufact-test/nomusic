@@ -34,13 +34,15 @@ final class TrackRequestService
             if ($presence['status'] === 'approved') throw new \DomainException('track_already_approved');
             if ($presence['status'] === 'pending') throw new \DomainException('track_pending');
             $read = $this->pdo->prepare("SELECT id,status FROM track_requests WHERE service=? AND service_track_id=?
-                ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,id DESC LIMIT 1");
+                ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,created_at DESC,id DESC LIMIT 1");
             $read->execute([$service,$trackId]); $existing = $read->fetch(\PDO::FETCH_ASSOC);
-            if ($existing) return ['status' => $existing['status'], 'request_id' => (int) $existing['id'],
+            if ($existing && $existing['status'] !== 'rejected') return ['status' => $existing['status'], 'request_id' => (int) $existing['id'],
                 'duplicate' => true, 'track_state' => (new TrackUploadStatusService($this->pdo))->state($service,$trackId)];
             $stmt = $this->pdo->prepare("INSERT INTO track_requests
                 (service, service_track_id, uploader_hash, artist, title, status)
-                VALUES (?, ?, ?, ?, ?, 'pending')");
+                VALUES (?, ?, ?, ?, ?, 'pending')
+                ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id),status='pending',artist=VALUES(artist),
+                    title=VALUES(title),created_at=UTC_TIMESTAMP(6)");
             $stmt->execute([$service, $trackId, $uploaderHash, ...$metadata]);
             return ['status' => 'pending', 'request_id' => (int) $this->pdo->lastInsertId(), 'duplicate' => false,
                 'track_state' => (new TrackUploadStatusService($this->pdo))->state($service,$trackId)];

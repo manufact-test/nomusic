@@ -181,7 +181,12 @@ try {
         $presenceQuery=$query;
         expect($app->handle('GET','/api/v1/tracks/version-status',$presenceQuery)->status===401,'Presence requires user session');
         $presence=$app->handle('GET','/api/v1/tracks/version-status',$presenceQuery,$headers);
-        expect($presence->status===200 && json_decode($presence->body,true)===['status'=>'approved'], 'Only presence, before trial activation');
+        $presenceBody=json_decode($presence->body,true);
+        $keys=array_keys($presenceBody);sort($keys);
+        expect($presence->status===200 && $presenceBody['status']==='approved' && $presenceBody['state']==='approved'
+            && $presenceBody['can_suggest']===false && $presenceBody['can_upload']===false
+            && in_array($presenceBody['request_status'],['none','pending','reviewed','rejected'],true)
+            && $keys===['can_suggest','can_upload','request_status','state','status'], 'Only contribution presence, before trial activation');
         $readOnly=$cfg; $readOnly['user_uploads_enabled']=false;
         expect((new Celikom\Application($readOnly))->handle('GET','/api/v1/tracks/version-status',$presenceQuery,$headers)->status===200,'Read-only status independent of upload switch');
         expect($app->handle('GET', '/api/v1/resolve', $query)->status === 401, 'anonymous denied');

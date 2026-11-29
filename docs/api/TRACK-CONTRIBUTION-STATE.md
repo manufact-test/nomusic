@@ -1,6 +1,6 @@
 # Track contribution state — API contract v2
 
-29 November 2026. Used by extension 0.4.99; Android/Windows code is unchanged.
+29 November 2026. Used by extension 0.4.100; Android/Windows code is unchanged.
 
 `GET /api/v1/tracks/version-status?service=yandex&track_id=ID` and the existing
 `upload-status` alias return the same global state. Authentication requirements
@@ -10,10 +10,13 @@ filename, file hash or private media URL.
 | Field | Meaning |
 | --- | --- |
 | `status` | Existing audio status: `none`, `pending`, `approved`. Unchanged for old clients. |
-| `request_status` | Proposal: `none`, `pending`, `reviewed`, `rejected`. |
-| `state` | Combined display state: `none`, `requested`, `pending`, `approved`, `reviewed`, `rejected`. |
+| `request_status` | Proposal: `none`, `pending`, `reviewed`; rejected history is exposed as `none`. |
+| `state` | Combined display state: `none`, `requested`, `pending`, `approved`, `reviewed`. |
 | `can_suggest` | True only when audio and proposal are both `none`. |
 | `can_upload` | True when audio is `none`, including an existing/closed proposal. |
+
+These flags describe song-state eligibility only. Existing account/access, rights
+declaration and upload limits remain mandatory.
 
 Audio `approved` takes priority, then audio `pending`. Otherwise proposal
 `pending` becomes display state `requested`; the other proposal states retain
@@ -28,13 +31,18 @@ is playing, display the original/replacement playback indicator independently.
 | `pending` | Версия песни CELIKOM на проверке | No | No |
 | `approved` | Версия песни CELIKOM доступна для подмены | No | No |
 | `reviewed` | Предложение рассмотрено · версия ещё не загружена | No | Yes |
-| `rejected` | Предложение отклонено · версия ещё не загружена | No | Yes |
+| Rejected attempt | Same initial display as `none`; history stays in admin | Yes | Yes |
 
 `POST /api/v1/track-requests` retains its existing HTTP 202 and top-level
 `status` (proposal status) / `request_id`. It additionally returns `duplicate`
 and `track_state` (the complete GET contract). Repeating a proposal from the
 same or another account returns the existing global proposal without creating
-another row. Reviewed/rejected proposals remain closed. Requests for actual
+another pending row. Reviewed proposals remain closed. Rejected attempts reset
+to the initial public state and may be proposed again. Resubmission reopens an
+existing same-account row (refreshing the current attempt date/metadata) or
+creates a new-account row; the latest-review summary is updated on each decision and full decision history
+remains in the append-only audit log. The per-song lock
+still prevents multiple open attempts. Requests for actual
 pending/approved audio retain existing HTTP 409 codes `track_pending` /
 `track_already_approved`. Per-song advisory locking serializes concurrent
 proposal creation; no schema migration or deletion of historical rows.
