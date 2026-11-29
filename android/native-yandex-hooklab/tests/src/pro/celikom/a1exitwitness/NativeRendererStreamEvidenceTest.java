@@ -2047,7 +2047,7 @@ public final class NativeRendererStreamEvidenceTest {
             different.enterTrackPlayerSource(otherWrapper);
         try {different.onNativePlayerSourceSetter(otherSource);}
         finally {different.exitTrackPlayerSource(otherPlayer);}
-        different.setAlternateSourceReadEvidence((w, playerSource) -> -2);
+        different.setAlternateSourceReadEvidence((w, playerSource) -> -1);
         java.util.concurrent.atomic.AtomicInteger unresolvedWitness=new java.util.concurrent.atomic.AtomicInteger();
         different.setAdmissionPeriodReadObserver((p,s)->{
             check(p==otherSelectedPeriod && s==otherSource,"WITNESS_OTHER_EXACT_PERIOD_REFERENCE");
@@ -2060,9 +2060,15 @@ public final class NativeRendererStreamEvidenceTest {
         nav41Attach(different,otherEngine,otherHolder,otherRenderer,otherStream);
         different.onRendererTypeStateRead(otherRenderer,otherStream,1,2,-4,Boolean.FALSE);
         check(contains(different.exportLines(),
+            "origin=LIVE_RENDERER_ALT_SOURCE_DIFFERENT_CURRENT_PERIOD;error=ONE"),
+            "NAV50_PREFETCH_OR_STALE_DATASOURCE_CANNOT_CLAIM_LIVE_RENDERER");
+        check(unresolvedWitness.get()==1,"WITNESS_OTHER_ROUTE_OBSERVED");
+        different.setAlternateSourceReadEvidence((w, playerSource) -> -2);
+        different.onRendererTypeStateRead(otherRenderer,otherStream,1,2,-4,Boolean.FALSE);
+        check(contains(different.exportLines(),
             "origin=LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_CURRENT_PERIOD;error=ONE"),
             "UNRESOLVED_DATASOURCE_CANNOT_CLAIM_LIVE_RENDERER");
-        check(unresolvedWitness.get()==1,"WITNESS_INDEPENDENT_OF_DATASOURCE_LOOKUP");
+        check(unresolvedWitness.get()==2,"WITNESS_INDEPENDENT_OF_DATASOURCE_LOOKUP");
         check(contains(different.exportLines(),
             "origin=LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD;error=NONE"),
             "NAV50_DIFFERENT_DATASOURCE_NEVER_COUNTS_AS_ACTIVE_ALTERNATE");
