@@ -1,0 +1,70 @@
+name: CELIKOM A1 owned PCM Android decoder and output test
+on:
+  push:
+    branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
+    paths:
+      - 'android/native-yandex-hooklab/owned-pcm-test/**'
+      - '.github/workflows/android-a1-owned-pcm-android.yml'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePcmAlternateDecoder.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePcmAlternateMixer.java'
+permissions:
+  contents: read
+jobs:
+  owned-android-pcm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - name: Enable KVM for the owned emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build own test APKs with generated MP3 (no vendor input or keys)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = manufact-test/nomusic
+          test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          command -v ffmpeg >/dev/null || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          base=android/native-yandex-hooklab
+          module="$base/exit-callsite-witness-module"
+          testdir="$module/app/src/androidTest"
+          mkdir -p "$testdir/java/pro/celikom/a1exitwitness" "$testdir/assets"
+          cp "$base/owned-pcm-test/OwnPcmInstrumentation.java" "$testdir/java/pro/celikom/a1exitwitness/"
+          ffmpeg -hide_banner -loglevel error -f lavfi -i 'sine=frequency=1000:sample_rate=44100:duration=5' -ac 2 -c:a libmp3lame -b:a 192k "$testdir/assets/owned-tone.mp3"
+          # Change only the ephemeral build checkout, not the repository module.
+          sed -i '/targetSdk = 33/a\        testInstrumentationRunner = "pro.celikom.a1exitwitness.OwnPcmInstrumentation"' "$module/app/build.gradle.kts"
+          gradle -p "$module" :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --no-build-cache
+      - name: Run actual Android MediaCodec and own AudioTrack
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: |
+            set -euo pipefail
+            module=android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk
+            adb install "$module/debug/app-debug.apk"
+            adb install "$module/androidTest/debug/app-debug-androidTest.apk"
+            adb shell am instrument -w pro.celikom.a1exitwitness.test/pro.celikom.a1exitwitness.OwnPcmInstrumentation | tee "$RUNNER_TEMP/owned-pcm-result.txt"
+            adb logcat -d -s CELIKOM_OWN_PCM:I '*:S'
+            grep -q 'OWN_PCM_ANDROID_PASS' "$RUNNER_TEMP/owned-pcm-result.txt"
+            grep -q 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/owned-pcm-result.txt"
+            ! grep -q 'OWN_PCM_ANDROID_FAIL' "$RUNNER_TEMP/owned-pcm-result.txt"
