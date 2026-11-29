@@ -732,6 +732,34 @@ test("W152 VPN A-to-B preserves an already-playing exact CELIKOM decoder without
   r.handlers.beforeunload();
 });
 
+test("W227 fast VPN route restoration leaves original Yandex songs fully untouched",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123",status:"playing",position:35.5});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const original=new r.Resource().getFileInfo({trackId:"123"});
+  await tick();
+  const [initial]=r.window.__celikomBridgeNativeDrain();
+  r.window.__celikomBridgeNativeReceive(initial.requestId,null);
+  await original;
+  r.window.__celikomBridgeNativeSetState({
+    enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true
+  });
+  r.window.__celikomBridgeNativeSetState({
+    enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false
+  });
+  await tick();
+  const [fresh]=r.window.__celikomBridgeNativeDrain();
+  assert.equal(fresh?.trackId,"123");
+  r.window.__celikomBridgeNativeReceive(fresh.requestId,null);
+  await tick(); await tick();
+  assert.deepEqual(player.reloadReasons,[],
+    "CELIKOM cannot trigger reload on a Yandex original at VPN A-to-B");
+  assert.equal(player.state.playerState.status.value,"playing");
+  assert.equal(player.state.playerState.progress.value.position,35.5);
+  r.handlers.beforeunload();
+});
+
 test("W227 VPN fast recovery revalidates the signed current source without double reload",async()=>{
   const r=createRenderer({withPlayer:true});
   const player=new r.NativeYandexPlayer({trackId:"123",status:"playing",position:87.25});
