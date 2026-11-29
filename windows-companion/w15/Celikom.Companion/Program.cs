@@ -20,8 +20,8 @@ internal static class Program
             catch { return 2; }
         }
 
-        var background = args.Length == 1 && args[0] == "--background";
-        var completedUpdate = args.Length == 1 && args[0] == "--complete-update";
+        var background = args.Contains("--background");
+        var completedUpdate = args.Contains("--complete-update");
         using var mutex = new Mutex(true, MutexName, out var firstInstance);
         if (!firstInstance)
         {
@@ -39,6 +39,13 @@ internal static class Program
             }
             return 0;
         }
+        // Only a genuinely new launch may install an already staged release.
+        // Never install on a tray activation or on the installer's own relaunch.
+        if (StableUpdateLaunchPolicy.ShouldTryPendingInstall(completedUpdate,
+                StableUpdatePackageStager.HasPendingPackage(),
+                !AppUpdateManager.CanLaunchWithoutPlaybackInterrupt(false)) &&
+            TryInstallPendingAtLaunch(background))
+            return 0;
         ApplicationConfiguration.Initialize();
         using var signal = new EventWaitHandle(false,
             EventResetMode.AutoReset, SignalName);
@@ -56,4 +63,35 @@ internal static class Program
         finally { registration.Unregister(null); }
         return 0;
     }
+
+    private static bool TryInstallPendingAtLaunch(bool background)
+    {
+        try
+        {
+            if (!StableUpdateTrustConfiguration.TryGetProduction(out _)) return false;
+            var nativeState = NativeIntegrationManager.Inspect();
+            var session = SignedUpdateSessionIdentity.ReadExisting();
+            if (session is null) return false;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var result = StableUpdateInstallCoordinator.CheckAndInstallAsync(
+                () => new StableUpdateInstallCoordinator.Context(false,
+                    !AppUpdateManager.CanLaunchWithoutPlaybackInterrupt(false),
+                    nativeState is NativeInstallState.Active or NativeInstallState.NotInstalled,
+                    false, SessionStore.IsHexToken(session.AccessToken) &&
+                        SessionStore.IsHexToken(session.RefreshToken),
+                    nativeState == NativeInstallState.Active),
+                timeout.Token, installRequested: true, pendingOnly: true,
+                backgroundStartup: background).GetAwaiter().GetResult();
+            if (!string.IsNullOrWhiteSpace(result.DiagnosticCode))
+                DiagnosticLog.Record(result.DiagnosticCode);
+            return result.Outcome == StableUpdateInstallCoordinator.Outcome.InstallerStarted;
+        }
+        catch { return false; }
+    }
+}
+
+internal static class StableUpdateLaunchPolicy
+{
+    internal static bool ShouldTryPendingInstall(bool completedUpdate, bool pendingPackage,
+        bool yandexRunning) => !completedUpdate && pendingPackage && !yandexRunning;
 }

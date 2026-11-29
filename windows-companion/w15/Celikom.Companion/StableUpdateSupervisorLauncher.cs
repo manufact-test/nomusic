@@ -75,6 +75,47 @@ public static class StableUpdateSupervisorLauncher
 {
     private const string SupervisorFileName = "CELIKOM.UpdateSupervisor.exe";
 
+    // The target helper is independently hash-bound to the signed journal.
+    // It may only confirm health, never replace the previous rollback supervisor.
+    public static void StartTargetHealthConfirmation()
+    {
+        if (!OperatingSystem.IsWindows() ||
+            !StableUpdateTrustConfiguration.TryGetProduction(out var trust) || trust is null)
+            return;
+        try
+        {
+            var record = StableUpdateRollbackJournal.ReadSnapshot(StableUpdateRollbackJournal.DefaultPrivateRoot);
+            if (record.State is not (StableUpdateRollbackJournal.Phase.InstallerStarted or
+                    StableUpdateRollbackJournal.Phase.NewAppObserved) ||
+                record.RollbackAttempts != 0 ||
+                !string.Equals(record.ManifestPublicKeySha256, trust.ManifestPublicKeySha256,
+                    StringComparison.Ordinal) ||
+                !Version.TryParse(record.TargetVersion, out var version) ||
+                version != AppUpdateManager.RunningVersion ||
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= record.DeadlineUnix)
+                return;
+            var installed = StableUpdateBootstrapper.InstalledPayloadPaths.CurrentProcess();
+            using var image = StableUpdatePayloadVerifier.OpenVerifiedSupervisorImage(
+                installed.Supervisor, record.TargetSupervisorSha256);
+            var info = new ProcessStartInfo(installed.Supervisor)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = Path.GetDirectoryName(installed.Supervisor)!
+            };
+            info.ArgumentList.Add("--confirm-target");
+            info.ArgumentList.Add(record.Id.ToString("N"));
+            using var process = Process.Start(info);
+            if (process is null) DiagnosticLog.Record("SUPERVISOR_TARGET_CONFIRM_UNAVAILABLE");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or
+            System.Security.Cryptography.CryptographicException or InvalidOperationException or
+            ArgumentException or System.ComponentModel.Win32Exception)
+        {
+            DiagnosticLog.Record("SUPERVISOR_TARGET_CONFIRM_UNAVAILABLE");
+        }
+    }
+
     public static async Task<bool> StartAsync(
         StableUpdateRollbackJournal.Record record,
         CancellationToken cancellationToken = default)

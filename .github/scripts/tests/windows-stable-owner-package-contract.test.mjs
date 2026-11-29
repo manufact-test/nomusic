@@ -36,7 +36,7 @@ test("W156 owner bootstrap uses a short-lived signed transfer artifact; Floki pr
   assert.match(releaseWorkflow, /windows-stable-private-import\.py pack/);
   assert.match(releaseWorkflow, /actions\/upload-artifact@v4/);
   assert.match(releaseWorkflow, /CELIKOM-Windows-P256-transfer-/);
-  assert.match(releaseWorkflow, /retention-days: 1/);
+  assert.match(releaseWorkflow, /retention-days: 14\b/);
   assert.doesNotMatch(releaseWorkflow, /gh release create/);
   assert.match(flokiStageWorkflow, /actions\/download-artifact@v4/);
   assert.match(flokiStageWorkflow, /floki-windows-signed-spool\.py/);

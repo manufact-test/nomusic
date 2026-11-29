@@ -11,12 +11,12 @@ on:
       version:
         description: Version already committed to main
         required: true
-        default: '0.24.67'
+        default: '0.24.68'
         type: string
       sequence:
         description: Strictly increasing signed release sequence
         required: true
-        default: '14'
+        default: '15'
         type: string
       reuse_owner_run_id:
         description: Optional successful owner-only build run ID; promotes its exact signed bytes without rebuilding
@@ -261,13 +261,13 @@ jobs:
           name: CELIKOM-Windows-P256-transfer-${{ env.RELEASE_VERSION }}-${{ steps.resolve_source.outputs.source_commit }}
           path: ${{ runner.temp }}/CELIKOM-Windows-P256-transfer.zip
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: CELIKOM-Windows-P256-stable-${{ env.RELEASE_VERSION }}-${{ steps.resolve_source.outputs.source_commit }}
           path: ${{ runner.temp }}/celikom-stable-ready/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
 
   publish_floki:
     name: Promote signed release to Floki stable (approval-gated)
@@ -280,8 +280,8 @@ jobs:
       contents: write
     uses: ./.github/workflows/windows-stable-floki-private-stage.yml
     with:
-      version: ${{ inputs.version || '0.24.67' }}
-      sequence: ${{ inputs.sequence || '14' }}
+      version: ${{ inputs.version || '0.24.68' }}
+      sequence: ${{ inputs.sequence || '15' }}
       source_commit: ${{ needs.prepare.outputs.source_commit }}
 
   publish:

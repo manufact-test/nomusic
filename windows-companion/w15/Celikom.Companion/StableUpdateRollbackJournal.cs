@@ -177,6 +177,16 @@ public static class StableUpdateRollbackJournal
         }
     }
 
+    // DPAPI records are atomically replaced. Readers of this snapshot never
+    // contend for the previous supervisor's exclusive transaction lock.
+    public static Record ReadSnapshot(string privateRoot)
+    {
+        RequireWindows();
+        var root = FullRoot(privateRoot);
+        EnsureNoReparseAncestors(root);
+        return ReadRecord(root);
+    }
+
     public static Record Read(string privateRoot)
     {
         RequireWindows();
@@ -619,7 +629,7 @@ public static class StableUpdateRollbackJournal
 
             byte[] protectedBytes;
             using (var input = new FileStream(file, FileMode.Open, FileAccess.Read,
-                FileShare.Read, 4096, FileOptions.SequentialScan))
+                FileShare.Read | FileShare.Delete, 4096, FileOptions.SequentialScan))
             {
                 if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0 ||
                     input.Length is < 32 or > 8192)

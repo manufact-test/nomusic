@@ -28,6 +28,8 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
     private static readonly string InstalledSupervisor =
         Path.Combine(InstallRoot, "CELIKOM.UpdateSupervisor.exe");
 
+    private StableUpdateRollbackJournal.HealthEvidence? _lastEvidence;
+
     public async Task<StableUpdateRollbackJournal.HealthEvidence> CheckAsync(
         Version expected, string originalSessionFingerprint,
         string expectedApplicationSha256, string expectedNativeHostSha256,
@@ -52,7 +54,8 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
             {
                 var state = NativeIntegrationManager.Inspect();
                 nativeReady = state == NativeInstallState.Active &&
-                    NativeModuleIdentity.Inspect(state).MatchesApplication;
+                    NativeModuleIdentity.Inspect(state, integrationAssets:
+                        Path.Combine(InstallRoot, "integration")).MatchesApplication;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or
                 InvalidOperationException or ArgumentException or CryptographicException)
@@ -60,8 +63,17 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
                 nativeReady = false;
             }
         }
-        return new StableUpdateRollbackJournal.HealthEvidence(
+        var evidence = new StableUpdateRollbackJournal.HealthEvidence(
             installedAndRunning, bridgeReady, sessionPreserved, nativeReady);
+        if (_lastEvidence != evidence)
+        {
+            DiagnosticLog.Record(installedAndRunning ? "SUPERVISOR_PAYLOAD_PROCESS_OK" : "SUPERVISOR_PAYLOAD_PROCESS_FAILED");
+            DiagnosticLog.Record(bridgeReady ? "SUPERVISOR_BRIDGE_OK" : "SUPERVISOR_BRIDGE_FAILED");
+            DiagnosticLog.Record(sessionPreserved ? "SUPERVISOR_SESSION_OK" : "SUPERVISOR_SESSION_NOT_MATCHED");
+            DiagnosticLog.Record(nativeReady ? "SUPERVISOR_NATIVE_OK" : "SUPERVISOR_NATIVE_FAILED");
+            _lastEvidence = evidence;
+        }
+        return evidence;
     }
 
     public bool SafeForRollback()

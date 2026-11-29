@@ -7,7 +7,7 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         if (!OperatingSystem.IsWindows() || args.Length != 2 ||
-            args[0] != "--supervise" ||
+            args[0] is not ("--supervise" or "--confirm-target") ||
             !Guid.TryParseExact(args[1], "N", out var transaction))
             return 2;
         // Shared immutable build-pinned trust. Missing or malformed production
@@ -18,20 +18,25 @@ internal static class Program
             return 3;
         var productionManifestPublicKeySha256 = trust.ManifestPublicKeySha256;
 
+        var confirmOnly = args[0] == "--confirm-target";
         using var mutex = new Mutex(true,
-            "Local\\CELIKOM.Windows.SignedUpdate." + transaction.ToString("N"),
+            (confirmOnly ? "Local\\CELIKOM.Windows.TargetHealth." :
+                "Local\\CELIKOM.Windows.SignedUpdate.") + transaction.ToString("N"),
             out bool firstInstance);
         if (!firstInstance) return 4;
         var root = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CELIKOM", "Windows", "StableRollback");
         var journal = new DurableSupervisorJournal(root, transaction,
-            productionManifestPublicKeySha256);
+            productionManifestPublicKeySha256, snapshotReads: confirmOnly);
         var journalState = journal.Read();
         var runningImage = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(runningImage) ||
-            !IsTrustedRunningImage(runningImage, journalState.PreviousSupervisorSha256))
+            !IsTrustedRunningImage(runningImage, confirmOnly
+                ? journalState.TargetSupervisorSha256 : journalState.PreviousSupervisorSha256))
             return 8;
+        if (confirmOnly)
+            return await ConfirmTargetAsync(journal);
 
         var engine = new UpdateSupervisorEngine(transaction, journal,
             new WindowsSupervisorHealthProbe(),
@@ -86,6 +91,44 @@ internal static class Program
             return 7;
         }
     }
+    private static async Task<int> ConfirmTargetAsync(DurableSupervisorJournal journal)
+    {
+        var probe = new WindowsSupervisorHealthProbe();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+        try
+        {
+            while (!timeout.IsCancellationRequested)
+            {
+                var state = journal.Read();
+                var now = DateTimeOffset.UtcNow;
+                if (state.State == StableUpdateRollbackJournal.Phase.Healthy) return 0;
+                if (state.State is not (StableUpdateRollbackJournal.Phase.InstallerStarted or
+                    StableUpdateRollbackJournal.Phase.NewAppObserved) ||
+                    now.ToUnixTimeSeconds() >= state.DeadlineUnix)
+                    return 5;
+                try
+                {
+                    if (await TargetHealthConfirmation.TryConfirmAsync(journal, probe, now, timeout.Token))
+                    {
+                        DiagnosticLog.Record("SUPERVISOR_TARGET_HEALTHY");
+                        return 0;
+                    }
+                }
+                catch (IOException)
+                {
+                    // The older supervisor may concurrently advance the
+                    // same journal. Re-read it; never overwrite a later phase.
+                }
+                await Task.Delay(TimeSpan.FromSeconds(2), timeout.Token);
+            }
+        }
+        catch (Exception e) when (e is IOException or OperationCanceledException or
+            UnauthorizedAccessException or CryptographicException or InvalidOperationException or ArgumentException)
+        { }
+        DiagnosticLog.Record("SUPERVISOR_TARGET_CONFIRM_UNAVAILABLE");
+        return 6;
+    }
+
     private static bool IsTrustedRunningImage(string path, string expectedSha256)
     {
         return string.Equals(Path.GetFileName(path), "CELIKOM.UpdateSupervisor.exe",

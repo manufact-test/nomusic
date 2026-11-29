@@ -865,17 +865,18 @@ public sealed partial class MainWindow
             stopped ? "" :
             playback.Enabled && !heartbeatFresh
                 ? CompactPlaybackPresentation.StaleHeartbeatMessage(_networkRecoveryPlaybackState) :
-            playback.PlaybackState == "PLAYING" ? "Трек играет" : "";
+            "";
         // Global moderation is independent of playback source.
         if (valid && !_compactHoldingTrackTransition && playback.Enabled && heartbeatFresh &&
             _api.IsLoggedIn && problemText.Length == 0 && !playback.PlayerUnavailable &&
             CompactPlaybackPresentation.HasConfirmedPresence(_compactPresenceStatus) &&
-            !(activelyReplacing && _compactPresenceStatus == "approved") &&
+            !paused && !stopped && !activelyReplacing &&
+            hostHint.Length == 0 && !networkRecoveryPending &&
             !(mappingOnly && _compactPresenceStatus == "approved"))
         {
             var moderation = CompactPlaybackPresentation.PresenceStatusMessage(_compactPresenceStatus);
             versionStatusText = versionStatusText.Length == 0 ? moderation :
-                versionStatusText + "\n" + moderation;
+                originalPlaying ? versionStatusText + " · " + moderation : versionStatusText;
         }
         if (!string.Equals(_compactVersionStatus.Text, versionStatusText, StringComparison.Ordinal))
             _compactVersionStatus.Text = versionStatusText;
@@ -886,13 +887,15 @@ public sealed partial class MainWindow
             CompactPlaybackPresentation.StatusIsGreen(
                 versionStatusText, playback.Enabled, heartbeatFresh,
                 playback.PlayerUnavailable, valid && _compactPresenceStatus == "approved",
-                activelyReplacing) ? Accent : Secondary;
+                activelyReplacing, originalPlaying) ? Accent : Secondary;
         _compactUploadButton.Enabled = _api.IsLoggedIn &&
             !_compactContributionBusy && !transientRendererGap;
         _compactSuggestButton.Enabled = _api.IsLoggedIn &&
             !_compactContributionBusy && !transientRendererGap;
         _compactSuggestSubmit.Enabled = _api.IsLoggedIn &&
             valid && playback.Enabled && heartbeatFresh && !_compactContributionBusy && _compactSuggestView == "form" &&
+            _compactSuggestOpen && _compactPinnedSuggestTrack == playback.TrackId &&
+            _compactPresenceTrack == playback.TrackId &&
             _compactPresenceReadConfirmed && CompactContributionMemory.CanSuggest(_compactPresenceStatus);
         _compactUploadSubmit.Enabled = _compactUploadCancellation is not null ||
             (_api.IsLoggedIn && valid && playback.Enabled && heartbeatFresh && _compactUploadView == "form" &&
@@ -1173,7 +1176,10 @@ public sealed partial class MainWindow
 
     private int CompactSuggestFormHeight() =>
         14 + 25 + 37 + 48 + 44 +
-        (string.IsNullOrWhiteSpace(_compactSuggestNote.Text) ? 0 : 55) + 16;
+        CompactSuggestNoteHeight() + 10;
+
+    private int CompactSuggestNoteHeight() => string.IsNullOrWhiteSpace(_compactSuggestNote.Text) ? 0 :
+        _compactSuggestNote.Text.Length <= 24 ? 26 : 55;
 
     private void LayoutCompactContributions(int w)
     {
@@ -1273,7 +1279,7 @@ public sealed partial class MainWindow
             Place(_compactSuggestSubmit, _compactSuggestBody, 13, y, inner, 44);
             y += 44;
             if (!string.IsNullOrWhiteSpace(_compactSuggestNote.Text))
-                Place(_compactSuggestNote, _compactSuggestBody, 13, y, inner, 55);
+                Place(_compactSuggestNote, _compactSuggestBody, 13, y, inner, CompactSuggestNoteHeight());
         }
         else Place(_compactSuggestNote, _compactSuggestBody, 13, 13, inner, 104);
     }

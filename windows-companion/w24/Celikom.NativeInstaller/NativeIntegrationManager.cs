@@ -213,7 +213,7 @@ public static class NativeIntegrationManager
     /// If Yandex auto-updated outside our recorded pair, refuse without writes.
     /// </summary>
     public static NativeInstallState Upgrade(string? root = null, string? assets = null,
-        string? backup = null)
+        string? backup = null, bool allowCloseYandex = true)
     {
         if (!OperatingSystem.IsWindows()) throw new IOException("WINDOWS_ONLY");
         root ??= DefaultYandexDirectory;
@@ -261,7 +261,17 @@ public static class NativeIntegrationManager
             if (PairRecovery.Hash(stagedExe) != images.NewExeSha256 ||
                 PairRecovery.Hash(stagedAsar) != images.NewAsarSha256)
                 throw new IOException("STAGED_FILES_NOT_VERIFIED");
-            CloseYandexGracefully();
+            if (allowCloseYandex) CloseYandexGracefully();
+            else
+            {
+                var hosts = Process.GetProcessesByName("Яндекс Музыка");
+                try
+                {
+                    if (hosts.Length != 0)
+                        throw new IOException("YANDEX_RUNNING_NATIVE_UPGRADE_DEFERRED");
+                }
+                finally { foreach (var host in hosts) host.Dispose(); }
+            }
             if (Inspect(root, backup) != NativeInstallState.Active)
                 throw new IOException("YANDEX_CHANGED_DURING_UPGRADE_PREFLIGHT");
             PairRecovery.ApplyUpgradeStaged(root, backup, stagedExe, stagedAsar);

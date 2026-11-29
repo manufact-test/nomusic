@@ -71,6 +71,7 @@ public static class DiagnosticLog
               "RESOLVE_SESSION_CHANGED" or "RESOLVE_GRANT_REJECTED") ||
           code.StartsWith("ACTIVE_ENTITLEMENT_", StringComparison.Ordinal) ||
             code.StartsWith("LOGIN_", StringComparison.Ordinal) ||
+         code.StartsWith("SUPERVISOR_", StringComparison.Ordinal) ||
          code.StartsWith("START_ENTITLEMENT_", StringComparison.Ordinal) ||
          code.Contains("DISCONNECT", StringComparison.Ordinal) ||
          code.Contains("NETWORK", StringComparison.Ordinal) ||
@@ -344,6 +345,23 @@ public static class DiagnosticLog
         text.AppendLine("BridgeStarted=" + bridgeStarted.ToString().ToLowerInvariant());
         text.AppendLine("Enabled=" + enabled.ToString().ToLowerInvariant());
         text.AppendLine("SignedIn=" + signedIn.ToString().ToLowerInvariant());
+        if (diagnosticDirectory is null && OperatingSystem.IsWindows())
+        {
+            try
+            {
+                var state = StableUpdateRollbackJournal.ReadSnapshot(StableUpdateRollbackJournal.DefaultPrivateRoot);
+                text.AppendLine("StableRollbackPhase=" + state.State);
+                text.AppendLine("StableRollbackPreviousVersion=" + Version.Parse(state.PreviousVersion));
+                text.AppendLine("StableRollbackTargetVersion=" + Version.Parse(state.TargetVersion));
+                text.AppendLine("StableRollbackPreviousSequence=" + state.PreviousSequence);
+                text.AppendLine("StableRollbackTargetSequence=" + state.TargetSequence);
+                text.AppendLine("StableRollbackDeadlineUnix=" + state.DeadlineUnix);
+                text.AppendLine("StableRollbackAttempts=" + state.RollbackAttempts);
+                text.AppendLine("StableRollbackExpectedSession=" + state.ExpectedSession);
+                text.AppendLine("StableRollbackNativeWasInstalled=" + state.NativeWasInstalled);
+            }
+            catch { text.AppendLine("StableRollbackPhase=unavailable"); }
+        }
         text.AppendLine("W53 makes NO separate audio probe requests. PLAYER_NET_* is passive CDP observation of Yandex network/preloading, not confirmation of audible playback.");
         text.AppendLine("PLAYER_ENGINE_* and PLAYER_AUDIO_* are Electron webContents events; only PLAYER_AUDIO_AUDIBLE indicates webContents emitted sound, NOT confirmed replacement.");
         text.AppendLine("MEDIA_* DOM events may remain NOT_OBSERVED for WebAudio. UI Play/Pause label changes are NOT monitored.");

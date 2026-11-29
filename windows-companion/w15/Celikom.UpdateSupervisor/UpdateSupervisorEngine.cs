@@ -68,6 +68,7 @@ public sealed class UpdateSupervisorEngine(
                 if (now.ToUnixTimeSeconds() >= state.DeadlineUnix)
                 {
                     journal.Advance(state.State, StableUpdateRollbackJournal.Phase.RollbackNeeded);
+                    DiagnosticLog.Record("SUPERVISOR_ROLLBACK_QUEUED");
                     return Step.RollbackQueued;
                 }
                 return Step.Waiting;
@@ -82,11 +83,13 @@ public sealed class UpdateSupervisorEngine(
                 if (decision == StableUpdateRollbackJournal.Decision.AcceptNewVersion)
                 {
                     journal.ConfirmNewHealthy(health, now);
+                    DiagnosticLog.Record("SUPERVISOR_TARGET_HEALTHY");
                     return Step.NewApplicationHealthy;
                 }
                 if (decision == StableUpdateRollbackJournal.Decision.RequestRollback)
                 {
                     journal.Advance(state.State, StableUpdateRollbackJournal.Phase.RollbackNeeded);
+                    DiagnosticLog.Record("SUPERVISOR_ROLLBACK_QUEUED");
                     return Step.RollbackQueued;
                 }
                 return Step.Waiting;
@@ -125,6 +128,7 @@ public sealed class UpdateSupervisorEngine(
                 try
                 {
                     launcher.Launch(previousInstaller, state.PreviousSha256, state.PreviousSize);
+                    DiagnosticLog.Record("SUPERVISOR_ROLLBACK_LAUNCHED");
                     return Step.RollbackLaunched;
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or
@@ -146,6 +150,7 @@ public sealed class UpdateSupervisorEngine(
                     (!state.NativeWasInstalled || health.NativeIntegrationConsistent))
                 {
                     journal.ConfirmPreviousHealthy(health);
+                    DiagnosticLog.Record("SUPERVISOR_PREVIOUS_RESTORED");
                     return Step.PreviousVersionRestored;
                 }
                 if (now.ToUnixTimeSeconds() >= state.DeadlineUnix)
@@ -162,6 +167,34 @@ public sealed class UpdateSupervisorEngine(
     private static bool ValidSha(string? value) =>
         value is { Length: 64 } &&
         value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
+}
+
+/// <summary>Compatibility witness for transactions started by an older snapshot
+/// supervisor. It can only confirm an independently observed, fully healthy
+/// target before its deadline. It cannot queue or execute any installer.</summary>
+public static class TargetHealthConfirmation
+{
+    public static async Task<bool> TryConfirmAsync(ISupervisorJournal journal,
+        ISupervisorHealthProbe probe, DateTimeOffset now, CancellationToken ct = default)
+    {
+        var state = journal.Read();
+        if (state.State != StableUpdateRollbackJournal.Phase.NewAppObserved ||
+            state.Schema != 3 || state.RollbackAttempts != 0 ||
+            now.ToUnixTimeSeconds() >= state.DeadlineUnix)
+            return false;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        var evidence = await probe.CheckAsync(Version.Parse(state.TargetVersion),
+            state.SessionIdentitySha256, state.TargetApplicationSha256,
+            state.TargetNativeHostSha256, state.TargetRendererSha256,
+            state.TargetSupervisorSha256, ct);
+        now += System.Diagnostics.Stopwatch.GetElapsedTime(started);
+        if (now.ToUnixTimeSeconds() >= state.DeadlineUnix) return false;
+        if (StableUpdateRollbackJournal.Decide(state, evidence, now) !=
+            StableUpdateRollbackJournal.Decision.AcceptNewVersion)
+            return false;
+        journal.ConfirmNewHealthy(evidence, now);
+        return true;
+    }
 }
 
 public interface ISupervisorJournal
@@ -192,7 +225,7 @@ public interface ISupervisorRollbackLauncher
 }
 
 public sealed class DurableSupervisorJournal(
-    string privateRoot, Guid expectedId, string pinnedManifestPublicKeySha256)
+    string privateRoot, Guid expectedId, string pinnedManifestPublicKeySha256, bool snapshotReads = false)
     : ISupervisorJournal
 {
     private static bool ValidSha(string? value) =>
@@ -201,7 +234,8 @@ public sealed class DurableSupervisorJournal(
 
     public StableUpdateRollbackJournal.Record Read()
     {
-        var record = StableUpdateRollbackJournal.Read(privateRoot);
+        var record = snapshotReads ? StableUpdateRollbackJournal.ReadSnapshot(privateRoot) :
+            StableUpdateRollbackJournal.Read(privateRoot);
         return ValidateTrustBinding(record, expectedId, pinnedManifestPublicKeySha256);
     }
 
