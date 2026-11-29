@@ -54,12 +54,23 @@ public class A1TransportPcmTest {
         }
         return f;
     }
+    private File fixtureMp3(int hz) throws IOException {
+        File f=new File(context.getCacheDir(),"route-"+hz+".mp3");
+        try(InputStream in=context.getAssets().open(hz+".mp3"); OutputStream out=new FileOutputStream(f)) {
+            byte[] buf=new byte[8192]; int n;
+            while((n=in.read(buf))!=-1)out.write(buf,0,n);
+        }
+        return f;
+    }
     private static NativeGrantContract.Grant fixtureGrant(String track,String album) {
+        return fixtureGrant(track,album,"audio/mp4");
+    }
+    private static NativeGrantContract.Grant fixtureGrant(String track,String album,String mime) {
         // Structurally valid fake fixture. No network or real signature/token.
         String url=ORIGIN+"/api/v1/audio/"+track+
             "?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"+
             "&expires="+EXPIRES/1000+"&sid=1";
-        return new NativeGrantContract.Grant(track,album,"main",24000,1,true,true,url,EXPIRES,"audio/mp4");
+        return new NativeGrantContract.Grant(track,album,"main",24000,1,true,true,url,EXPIRES,mime);
     }
     private static final class Block {
         final CountDownLatch entered=new CountDownLatch(1), resume=new CountDownLatch(1);
@@ -130,7 +141,7 @@ public class A1TransportPcmTest {
     private final class Session {
         final PcmTap tap=new PcmTap();
         final AtomicReference<Throwable> error=new AtomicReference<>();
-        final AtomicBoolean aac=new AtomicBoolean();
+        final AtomicReference<String> decodedMime=new AtomicReference<>();
         final AtomicInteger decoderCount=new AtomicInteger();
         ExoPlayer player;
         Session(RoutedFile file,File originalFixture,String id) {
@@ -148,7 +159,7 @@ public class A1TransportPcmTest {
                 });
                 player.addAnalyticsListener(new AnalyticsListener(){
                     @Override public void onAudioInputFormatChanged(EventTime t,Format f,DecoderReuseEvaluation r) {
-                        if("audio/mp4a-latm".equals(f.sampleMimeType))aac.set(true);
+                        decodedMime.set(f.sampleMimeType);
                     }
                     @Override public void onAudioDecoderInitialized(EventTime t,String name,long at,long duration) {
                         decoderCount.incrementAndGet();Log.i(TAG,"A1_TRANSPORT_DECODER "+id+" "+name);
@@ -161,14 +172,16 @@ public class A1TransportPcmTest {
         }
         void start(){main(()->{player.prepare();player.play();});}
         void release(){main(player::release);}
-        void checkPcm(int mark) {
+        void checkPcm(int mark) {checkPcm(mark,"audio/mp4a-latm");}
+        void checkPcm(int mark,String expectedMime) {
             await("B PCM",()->{
                 if(error.get()!=null)throw new AssertionError("B player error",error.get());
                 AtomicBoolean playing=new AtomicBoolean();
                 main(()->playing.set(player.isPlaying()));
                 return playing.get() && tap.since(mark).size()>=8;
             });
-            assertTrue("AAC decoder required",aac.get() && decoderCount.get()>0);
+            assertEquals("decoded alternate container codec",expectedMime,decodedMime.get());
+            assertTrue("real audio decoder required",decoderCount.get()>0);
             int checked=0;
             for(PcmTap.Window w:tap.since(mark)) {
                 assertEquals("B must decode alternate 1000 Hz, not original 440 Hz",1000,w.frequency());
@@ -178,6 +191,34 @@ public class A1TransportPcmTest {
             Log.i(TAG,"A1_TRANSPORT_PCM_PASS correct="+checked+" wrong=0 hz=1000");
         }
     }
+    /** Unresolved BETA45 question: product grants audio/mpeg while original
+     * ProgressiveMediaSource URI/metadata can indicate AAC. Does *own* Media3
+     * sniff and decode alternate MPEG bytes without any MIME rewrite?
+     */
+    @Test public void actualMpegAlternateOnAacLabeledOriginal() throws Exception {
+        File original=fixture(440), alternate=fixtureMp3(1000);
+        NativeGrantContract.Grant grant=fixtureGrant("3","30","audio/mpeg");
+        NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute((url,mime)->{
+            if(!grant.audioUrl.equals(url) || !"audio/mpeg".equals(mime))
+                throw new AssertionError("synthetic signed grant or MIME mismatch");
+            return new LocalCursor(alternate,null);
+        });
+        RoutedFile file=new RoutedFile(route);
+        Session session=new Session(file,original,"AAC_URI_MPEG_ALTERNATE");
+        try {
+            assertTrue("strict MPEG grant accepted",route.armApproved(1,file,"3","30","main",
+                24000,grant,ORIGIN,NOW,NativeSourceGate.Choice.ALTERNATE));
+            session.start();
+            session.checkPcm(0,"audio/mpeg");
+            assertEquals("no fallback to original AAC",0,file.fallbackOpens.get());
+            assertEquals("alternate source read",1,route.readStatusForSource(file));
+            Log.i(TAG,"A1_TRANSPORT_MPEG_ON_AAC_URI_PCM_PASS codec=audio/mpeg expected=1000");
+        } finally {
+            session.release();
+            route.cancelForNext();
+        }
+    }
+
     @Test public void actualTransportOldPendingOpenDoesNotBlockNewDecoder() throws Exception {
         File original=fixture(440),alternate=fixture(1000);
         for(int round=0;round<3;round++) {
