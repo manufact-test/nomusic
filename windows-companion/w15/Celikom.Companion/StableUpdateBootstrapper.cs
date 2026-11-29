@@ -104,15 +104,29 @@ public static class StableUpdateBootstrapper
         {
             var existing = StableUpdateRollbackJournal.GetLastKnownGood(
                 root, manifestPublicKeySha256);
-            VerifyInstalledPayloads(existing.Release, installed);
-            if (!SameVersion(existing.Release.Version, installedVersion))
+            if (SameVersion(existing.Release.Version, installedVersion))
+            {
+                VerifyInstalledPayloads(existing.Release, installed);
+                return existing;
+            }
+            if (installedVersion <= existing.Release.Version)
                 throw new IOException("STABLE_ROLLBACK_BOOTSTRAP_INSTALLED_VERSION_MISMATCH");
-            return existing;
+            // A newer manually installed version must prove its own signed
+            // identity and strictly advance the old journal floor below.
         }
         catch (IOException e) when (e.Message == "STABLE_ROLLBACK_RECORD_MISSING")
         {
-            // Only a genuinely absent journal permits first-install bootstrap.
-            // Pending, corrupt, untrusted or incomplete records fail closed.
+            // First signed install.
+        }
+        catch (IOException e) when (e.Message == "STABLE_ROLLBACK_LAST_KNOWN_GOOD_NOT_READY")
+        {
+            var old = StableUpdateRollbackJournal.Read(root);
+            if (!Version.TryParse(old.TargetVersion, out var oldTarget) ||
+                installedVersion <= oldTarget ||
+                old.State != StableUpdateRollbackJournal.Phase.ManualRecovery)
+                throw;
+            // Do not trust the installed version alone: exact signed
+            // manifest/sequence, package and all installed hashes follow.
         }
 
         var release = await StableUpdateManifestFetcher.FetchSignedVersionAsync(

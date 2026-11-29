@@ -73,7 +73,17 @@ public static class StableUpdateInstallCoordinator
                     root, trust.ManifestPublicKeySha256);
                 if (cached.Release.Version != AppUpdateManager.RunningVersion ||
                     cached.Release.Sequence != installedRelease.Sequence)
-                    throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
+                {
+                    if (!CanInstall(getContext()) ||
+                        installedRelease.Sequence <= cached.LastAcceptedSequence)
+                        return new(Outcome.Deferred);
+                    cached = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
+                        trust.OfficialOrigin, trust.ManifestPublicKeyDer,
+                        trust.ManifestPublicKeySha256, cancellationToken);
+                    if (cached.Release.Version != AppUpdateManager.RunningVersion ||
+                        cached.Release.Sequence != installedRelease.Sequence)
+                        throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
+                }
                 lastAcceptedSequence = Math.Max(
                     cached.LastAcceptedSequence, cached.Release.Sequence);
                 hasLastKnownGood = true;
@@ -82,6 +92,25 @@ public static class StableUpdateInstallCoordinator
             {
                 // First signed bootstrap: the immutable current-version
                 // manifest supplies the monotonic sequence until LKG is seeded.
+            }
+
+            catch (IOException e) when (e.Message == "STABLE_ROLLBACK_LAST_KNOWN_GOOD_NOT_READY")
+            {
+                var old = StableUpdateRollbackJournal.Read(root);
+                if (!StableUpdateRollbackJournal.CanReseedAfterManualUpgrade(old,
+                        installedRelease.Version, installedRelease.Sequence,
+                        trust.ManifestPublicKeySha256))
+                    return new(Outcome.PendingTransaction);
+                if (!CanInstall(getContext()))
+                    return new(Outcome.Deferred);
+                var repaired = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
+                    trust.OfficialOrigin, trust.ManifestPublicKeyDer,
+                    trust.ManifestPublicKeySha256, cancellationToken);
+                if (repaired.Release.Version != installedRelease.Version ||
+                    repaired.Release.Sequence != installedRelease.Sequence)
+                    throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
+                lastAcceptedSequence = repaired.LastAcceptedSequence;
+                hasLastKnownGood = true;
             }
 
             if (!CanDownload(getContext()))

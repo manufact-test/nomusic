@@ -85,9 +85,9 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
     {
         if (!OperatingSystem.IsWindows() ||
             !StableUpdatePayloadVerifier.MatchesFile(InstalledNativeHost,
-                nativeHostSha256, 32_000_000) ||
+                nativeHostSha256) ||
             !StableUpdatePayloadVerifier.MatchesFile(InstalledRenderer,
-                rendererSha256, 32_000_000) ||
+                rendererSha256) ||
             !IsExpectedExecutable(InstalledExe, expected, applicationSha256) ||
             !IsExpectedExecutable(InstalledSupervisor, expected, supervisorSha256))
             return false;
