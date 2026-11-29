@@ -43,6 +43,148 @@ public final class NativeExoAlternateByteRouteTest {
             return cursor;
         }
     }
+
+    private static final class BlockingCursor implements NativeExoAlternateByteRoute.Cursor {
+        final java.util.concurrent.CountDownLatch entered=new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.CountDownLatch resume=new java.util.concurrent.CountDownLatch(1);
+        final boolean blockOpen;
+        final byte value;
+        volatile boolean closed;
+        BlockingCursor(boolean blockOpen,byte value) {
+            this.blockOpen=blockOpen;this.value=value;
+        }
+        private void block() throws IOException {
+            entered.countDown();
+            try {
+                if(!resume.await(8,java.util.concurrent.TimeUnit.SECONDS))
+                    throw new IOException("fixture_timeout");
+            } catch(InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new IOException("fixture_interrupted",ex);
+            }
+        }
+        public long open(long start) throws IOException {
+            if(blockOpen)block();
+            return 32-start;
+        }
+        public int read(byte[] out,int offset,int length) throws IOException {
+            if(!blockOpen)block();
+            if(length==0)return 0;
+            out[offset]=value;
+            return 1;
+        }
+        public void close() {closed=true;}
+    }
+    private static void waitEntered(BlockingCursor c) throws Exception {
+        check(c.entered.await(5,java.util.concurrent.TimeUnit.SECONDS),"CURSOR_ACTUALLY_BLOCKED");
+    }
+    private static void joinThread(Thread t) throws Exception {
+        if(t!=null) {
+            t.join(5000);
+            check(!t.isAlive(),"FIXTURE_THREAD_FINISHED");
+        }
+    }
+
+    private static void overlappingPendingOpen(NativeGrantContract.Grant grant,
+            NativeGrantContract.Grant nextGrant,long now) throws Exception {
+        BlockingCursor a=new BlockingCursor(true,(byte)65);
+        BlockingCursor b=new BlockingCursor(true,(byte)66);
+        java.util.concurrent.atomic.AtomicInteger creations=new java.util.concurrent.atomic.AtomicInteger();
+        NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute(
+            (url,mime)->creations.getAndIncrement()==0?a:b);
+        Object previous=new Object(),next=new Object(),unrelated=new Object();
+        check(route.armApproved(10,previous,"42884423","41","main",180000,
+            grant,"https://audio.example",now,NativeSourceGate.Choice.ALTERNATE),
+            "PENDING_A_EXACT_GRANT");
+        java.util.concurrent.atomic.AtomicReference<Throwable> oldFailure=new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<Throwable> nextFailure=new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<Long> nextLength=new java.util.concurrent.atomic.AtomicReference<>();
+        Thread oldThread=new Thread(()->{
+            try {
+                route.openIfApproved(previous,0);
+                oldFailure.set(new AssertionError("OLD_OPEN_MUST_THROW"));
+            } catch(Throwable ex){oldFailure.set(ex);}
+        });
+        Thread nextThread=null;
+        oldThread.start();
+        try {
+            waitEntered(a);
+            route.supersedeSelection();
+            check(!route.armApproved(11,next,"42884423","41","main",180000,
+                nextGrant,"https://audio.example",now,NativeSourceGate.Choice.ALTERNATE),
+                "INDEPENDENT_OPEN_DOES_NOT_WEAKEN_GRANT_VALIDATION");
+            check(route.armApproved(11,next,"39949113","42","main",180000,
+                nextGrant,"https://audio.example",now,NativeSourceGate.Choice.ALTERNATE),
+                "PENDING_OLD_OPEN_MUST_NOT_BLOCK_NEW_EXACT_GRANT");
+            nextThread=new Thread(()->{
+                try {nextLength.set(route.openIfApproved(next,0));}
+                catch(Throwable ex){nextFailure.set(ex);}
+            });
+            nextThread.start();
+            waitEntered(b);
+            a.resume.countDown();
+            joinThread(oldThread);
+            check(oldFailure.get() instanceof IOException && a.closed,
+                "STALE_A_COMPLETION_REJECTED_AND_CLOSED");
+            boolean pendingReadRejected=false,duplicateOpenRejected=false;
+            try {route.readIfApproved(next,new byte[1],0,1);}
+            catch(IOException expected){pendingReadRejected=true;}
+            try {route.openIfApproved(next,0);}
+            catch(IOException expected){duplicateOpenRejected=true;}
+            check(pendingReadRejected && duplicateOpenRejected && !b.closed
+                    && creations.get()==2,
+                "STALE_A_COMPLETION_MUST_NOT_CLEAR_PENDING_B");
+            check(route.openIfApproved(unrelated,0)==null,
+                "UNRELATED_SOURCE_NOT_ADMITTED");
+            b.resume.countDown();
+            joinThread(nextThread);
+            check(nextFailure.get()==null && Long.valueOf(32).equals(nextLength.get()),
+                "B_OPEN_PUBLISHES_ITS_OWN_CURSOR");
+            byte[] data=new byte[1];
+            check(route.readIfApproved(next,data,0,1)==1 && data[0]==66,
+                "B_ONLY_ITS_OWN_BYTES");
+            check(route.readIfApproved(unrelated,data,0,1)==null,
+                "UNRELATED_NEVER_READS_B");
+            check(route.closeIfApproved(next) && b.closed,"B_OWNS_ITS_CLOSE");
+        } finally {
+            a.resume.countDown();b.resume.countDown();
+            joinThread(oldThread);joinThread(nextThread);
+            route.cancelForNext();
+        }
+    }
+
+    private static void cancelledRead(NativeGrantContract.Grant grant,long now) throws Exception {
+        BlockingCursor cursor=new BlockingCursor(false,(byte)65);
+        NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute((url,mime)->cursor);
+        Object source=new Object();
+        check(route.armApproved(20,source,"42884423","41","main",180000,
+            grant,"https://audio.example",now,NativeSourceGate.Choice.ALTERNATE),
+            "READ_RACE_EXACT_GRANT");
+        check(route.openIfApproved(source,0)!=null,"READ_RACE_OPEN");
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure=new java.util.concurrent.atomic.AtomicReference<>();
+        Thread reading=new Thread(()->{
+            try {
+                route.readIfApproved(source,new byte[1],0,1);
+                failure.set(new AssertionError("STALE_READ_MUST_THROW"));
+            } catch(Throwable ex){failure.set(ex);}
+        });
+        reading.start();
+        try {
+            waitEntered(cursor);
+            route.cancelForNext();
+            check(cursor.closed,"READ_RACE_CURSOR_CLOSED");
+            cursor.resume.countDown();
+            joinThread(reading);
+            check(failure.get() instanceof IOException,
+                "LATE_READ_MUST_NOT_RETURN_SUCCESS_AFTER_CANCELLATION");
+            check(route.readStatusForSource(source)==0,"CANCELLED_READ_NOT_EVIDENCE");
+        } finally {
+            cursor.resume.countDown();
+            joinThread(reading);
+            route.cancelForNext();
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         final long now=1795160000000L,expiration=(now / 1000 + 500)*1000;
         final String url="https://audio.example/api/v1/audio/42?token="
@@ -265,6 +407,9 @@ public final class NativeExoAlternateByteRouteTest {
                 && !staleOriginalFallback.get(),
             "NEXT_CANCELLED_OPEN_NEVER_FALLS_THROUGH_TO_STALE_VENDOR");
 
+        overlappingPendingOpen(grant,nextGrant,now);
+        cancelledRead(grant,now);
+        System.out.println("NATIVE_EXO_PENDING_OPEN_AND_CANCELLED_READ_PASS");
         System.out.println("NATIVE_EXO_SINGLE_PLAYER_ENCODED_BYTES_ROUTE_PASS");
     }
 }
