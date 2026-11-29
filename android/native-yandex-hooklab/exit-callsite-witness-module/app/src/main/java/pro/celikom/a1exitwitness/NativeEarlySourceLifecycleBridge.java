@@ -49,6 +49,8 @@ final class NativeEarlySourceLifecycleBridge
         }
     }
     private PendingApprovedAudio pendingApprovedAudio;
+    // PCM output may only consume the same successful signed setter grant.
+    private long ownerPcmGrantGeneration=-1;
     // The native Exo factory may instantiate its first DataSource AFTER
     // MediaPeriod.prepare. The already committed pre-prepare ALTERNATE may be
     // armed only on the exact same original creator's first UNOPENED DataSource.
@@ -202,6 +204,7 @@ final class NativeEarlySourceLifecycleBridge
         pendingApprovedAudio=null;
         deferredIssuedAudio=null;
         deferredIssuedGeneration=-1;
+        ownerPcmGrantGeneration=-1;
         notifyAll();
         // Never cut already issued/native Exo bytes mid-song on Stop.
     }
@@ -223,6 +226,7 @@ final class NativeEarlySourceLifecycleBridge
         pendingApprovedAudio=null;
         deferredIssuedAudio=null;
         deferredIssuedGeneration=-1;
+        ownerPcmGrantGeneration=-1;
         exactAlternateDataSourceInstalled=false;
         notifyAll();
     }
@@ -428,6 +432,7 @@ final class NativeEarlySourceLifecycleBridge
         pendingApprovedAudio=new PendingApprovedAudio(
             scoped.trackId,scoped.albumId,scoped.editionId,allowedOrigin,
             scoped.durationMs,scoped);
+        ownerPcmGrantGeneration=generation;
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.GRANT_ADMITTED);
         notifyAll(); // bounded Exo pre-prepare beta wait only
         return true;
@@ -497,6 +502,7 @@ final class NativeEarlySourceLifecycleBridge
         pendingApprovedAudio=new PendingApprovedAudio(
             candidate.track,candidate.album,candidate.edition,
             allowedOrigin,originalDurationMs,grant);
+        ownerPcmGrantGeneration=generation;
         return true;
     }
 
@@ -757,9 +763,14 @@ final class NativeEarlySourceLifecycleBridge
     // arm the short private acoustic-output experiment. This never approves
     // additional tracks or changes the DataSource/MediaPeriod grant policy.
     synchronized boolean ownerApprovedOutputProbeEligible() {
-        return lifecycle.isEnabled()
+        return approvedOwnerPcmGeneration()>=0;
+    }
+    synchronized long approvedOwnerPcmGeneration() {
+        return lifecycle.isEnabled() && ownerPcmGrantGeneration>=0
+            && ownerPcmGrantGeneration==latestSetterGeneration
             && (pendingApprovedAudio!=null || deferredIssuedAudio!=null
-                || exactAlternateDataSourceInstalled);
+                || exactAlternateDataSourceInstalled)
+            ?ownerPcmGrantGeneration:-1;
     }
     synchronized NativeSourceGate.Choice chosenSource() {
         return exactAlternateDataSourceInstalled
