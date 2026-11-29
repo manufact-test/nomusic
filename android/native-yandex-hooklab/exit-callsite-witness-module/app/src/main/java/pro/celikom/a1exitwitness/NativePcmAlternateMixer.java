@@ -328,6 +328,9 @@ final class NativePcmAlternateMixer {
             s.accepted+=result;
             sample(gen,key,s.rate,s.channels,head,playing);
         }
+        void unmixedWrite(Object key,int result) {
+            if(selected(key) && result>0)end("UNMIXED_GAP_AFTER_SELECTION");
+        }
         void completed(String reason) {end(reason);}
         boolean selected(Object key) {return selected!=null && selected==key;}
         boolean hasSelection() {return selected!=null;}
