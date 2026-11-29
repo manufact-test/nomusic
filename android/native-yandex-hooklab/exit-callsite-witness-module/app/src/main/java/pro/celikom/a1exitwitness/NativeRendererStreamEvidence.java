@@ -346,6 +346,14 @@ final class NativeRendererStreamEvidence {
     }
     private ExactOriginalTrackAlbumEvidence exactOriginalTrackAlbumEvidence;
     private ActiveOriginalTrackObserver activeOriginalTrackObserver;
+    // BETA58: read-only independent current original-setter witness; never S08.
+    interface CurrentCreatorReadProbe {
+        void observe(Object track,Object album,Object source,int scopedAlbumReason);
+    }
+    private CurrentCreatorReadProbe currentCreatorReadProbe;
+    synchronized void setCurrentCreatorReadProbe(CurrentCreatorReadProbe probe) {
+        currentCreatorReadProbe=probe;
+    }
     private AlternateSourceReadEvidence alternateSourceReadEvidence;
     interface AdmissionPeriodReadObserver { void observe(Object period,Object source); }
     private AdmissionPeriodReadObserver admissionPeriodReadObserver;
@@ -675,11 +683,14 @@ final class NativeRendererStreamEvidence {
         // Current period's directly observed source for read-only Timeline
         // comparison. Never passed to admission, identity or audio routing.
         final Object readonlyCurrentSource;
+        final int scopedAlbumReason;
         ActivePeriodSourceRead(boolean selectedWh6Same,
-                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource) {
+                ExactOriginalSourceRead exactLateSource,Object readonlyCurrentSource,
+                int scopedAlbumReason) {
             this.selectedWh6Same=selectedWh6Same;
             this.exactLateSource=exactLateSource;
             this.readonlyCurrentSource=readonlyCurrentSource;
+            this.scopedAlbumReason=scopedAlbumReason;
         }
     }
     private final ThreadLocal<Scope> inAttach = new ThreadLocal<>();
@@ -1699,6 +1710,7 @@ final class NativeRendererStreamEvidence {
         }
         int matches=0;
         boolean conflicting=false;
+        int scopedAlbumReason=0;
         Object uniquelyScopedWrapper=null;
         for(PlayerSourceLink link:playerSources) {
             if(link.source.get()!=source)continue;
@@ -1720,6 +1732,7 @@ final class NativeRendererStreamEvidence {
                 int result=0;
                 try { result=scopedAlbumEvidence.classify(uniquelyScopedWrapper); }
                 catch(Throwable ignored) { result=0; }
+                scopedAlbumReason=result;
                 if(result==1)scopedAlbumMatch=inc(scopedAlbumMatch);
                 else if(result==-1)scopedAlbumConflict=inc(scopedAlbumConflict);
                 else if(result==20) {
@@ -1801,7 +1814,7 @@ final class NativeRendererStreamEvidence {
                 && holderStillHasOriginalSource(currentHolder,source)
             ?source:null;
         return new ActivePeriodSourceRead(
-            selectedWh6SameAtRead,lateSource,readonlySource);
+            selectedWh6SameAtRead,lateSource,readonlySource,scopedAlbumReason);
     }
 
     synchronized void setLiveQueueSlotFields(Field engineField,Field slotField) {
@@ -2463,6 +2476,28 @@ final class NativeRendererStreamEvidence {
                     observeSelectedMediaItemSameRead(
                         live.engine.get(),live.holder.get(),
                         activePeriodRead.readonlyCurrentSource);
+                // BETA58: independent SAME-CALL source/PeriodID+SLOT_B
+                // original setter evidence when EOS cannot be inspected.
+                // Keep late Flow+Album S08 gate untouched and unpromoted.
+                if(currentCreatorReadProbe!=null && originalResult==-4
+                        && endOfStream==null && currentPeriodMatched
+                        && selectedWh6SameAtRead && activePeriodRead!=null
+                        && activePeriodRead.readonlyCurrentSource!=null
+                        && livePeriodSourceMatched>beforeSourceSame
+                        && originalPeriodIdStillCurrent(
+                            live.engine.get(),live.holder.get())
+                        && liveQueueSlotMatches(
+                            live.engine.get(),live.holder.get())==1) {
+                    Object current=activePeriodRead.readonlyCurrentSource;
+                    Object[] setter=exactSelectedOriginalSetterForSource(current);
+                    try {
+                        if(setter!=null && setter.length==4 && setter[3]==current)
+                            currentCreatorReadProbe.observe(
+                                setter[1],setter[2],current,
+                                activePeriodRead.scopedAlbumReason);
+                        else currentCreatorReadProbe.observe(null,null,current,0);
+                    } catch(Throwable ignored) { }
+                }
                 // NAV47 full same-callback identity: renderer's exact stream
                 // is the adapter retained by this holder's active MediaPeriod,
                 // its child stream exists, and the same period source resolves
