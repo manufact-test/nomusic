@@ -99,6 +99,7 @@ final class NativeExoAlternateByteRoute {
     private static final class RetiredSource {
         final WeakReference<Object> source;
         Cursor drainingCursor;
+        Object drainingToken;
         long positiveReads;
         RetiredSource(Object source) {this.source=new WeakReference<>(source);}
     }
@@ -133,7 +134,10 @@ final class NativeExoAlternateByteRoute {
     private long revision=-1;
     private long highestAcceptedGeneration=-1;
     private Cursor openedCursor;
-    private boolean opening,everCommitted,aborted;
+    // An in-flight open owns only its own attempt token; a superseded
+    // operation may finish later but must never clear a new operation.
+    private Object pendingOpen,openedToken;
+    private boolean everCommitted,aborted;
     // Positive alternate reads are scoped to this exact DataSource identity.
     // They are retained after close so a buffered live renderer can be joined
     // to the same source; selection supersession preserves only the exact
@@ -159,7 +163,7 @@ final class NativeExoAlternateByteRoute {
         if(nativeDecision!=NativeSourceGate.Choice.ALTERNATE
                 || selectionGeneration<=highestAcceptedGeneration || nativeSource==null
                 || wasRetired(nativeSource)
-                || originalSource!=null || opening || openedCursor!=null
+                || originalSource!=null || pendingOpen!=null || openedCursor!=null
                 || !NativeGrantContract.isAcceptable(grant,trackId,albumId,
                     editionId,originalDurationMs,origin,unixNowMs))
             return false;
@@ -184,19 +188,24 @@ final class NativeExoAlternateByteRoute {
         for(RetiredSource retired:retiredSources) {
             if(retired.drainingCursor!=null)retired.drainingCursor.close();
             retired.drainingCursor=null;
+            retired.drainingToken=null;
             retired.positiveReads=0;
         }
     }
     private void resetForNext(boolean drainCommitted) {
         Object previous=originalSource==null?null:originalSource.get();
-        if(everCommitted || opening) {
+        if(everCommitted || pendingOpen!=null) {
             RetiredSource retired=retire(previous);
-            if(retired!=null && drainCommitted && everCommitted && !opening) {
+            if(retired!=null && drainCommitted && everCommitted && pendingOpen==null) {
                 retired.drainingCursor=openedCursor;
+                retired.drainingToken=openedToken;
                 retired.positiveReads=positiveReadCount;
                 openedCursor=null;
+                openedToken=null;
             }
         }
+        // Detach only the previous attempt. Its own completion closes its cursor.
+        pendingOpen=null;
         revision=-1;
         aborted=true;
         originalSource=null;
@@ -205,6 +214,7 @@ final class NativeExoAlternateByteRoute {
         positiveReadCount=0;
         Cursor open=openedCursor;
         openedCursor=null;
+        openedToken=null;
         if(open!=null)open.close();
         // An in-flight open tests revision and closes itself before publish.
     }
@@ -212,18 +222,19 @@ final class NativeExoAlternateByteRoute {
     Long openIfApproved(Object source,long offset) throws IOException {
         final Cursor cursor;
         final long token;
+        final Object attempt=new Object();
         synchronized(this) {
             if(wasRetired(source))throw new IOException("stale_alternate_source");
             if(aborted || source==null || offset<0
                     || originalSource==null || originalSource.get()!=source
                     || signedUrl==null)return null;
-            if(opening)throw new IOException("alternate_open_overlap");
-            opening=true;
+            if(pendingOpen!=null)throw new IOException("alternate_open_overlap");
+            pendingOpen=attempt;
             token=revision;
             try {cursor=factory.create(signedUrl,expectedMime);}
             catch(RuntimeException error) {
                 if(everCommitted)retire(source);
-                opening=false;
+                pendingOpen=null;
                 aborted=true;
                 originalSource=null;
                 signedUrl=null;
@@ -233,37 +244,38 @@ final class NativeExoAlternateByteRoute {
             }
             Cursor old=openedCursor;
             openedCursor=null;
+            openedToken=null;
             if(old!=null)old.close();
         }
         try {
             long remaining=cursor.open(offset);
             synchronized(this) {
-                if(revision!=token || aborted || originalSource==null
-                        || originalSource.get()!=source) {
-                    cursor.close();
+                if(pendingOpen!=attempt || revision!=token || aborted
+                        || originalSource==null || originalSource.get()!=source)
                     throw new IOException("stale_alternate_source");
-                }
                 openedCursor=cursor;
+                openedToken=attempt;
                 everCommitted=true;
-                opening=false;
+                pendingOpen=null;
                 return remaining;
             }
         } catch(IOException | RuntimeException failure) {
             cursor.close();
             synchronized(this) {
-                opening=false;
-                boolean stale=(revision!=token);
-                if(revision==token) {
-                    if(everCommitted)retire(source);
-                    aborted=true;
-                    signedUrl=null;
-                    expectedMime=null;
-                    originalSource=null;
-                }
-                // A Next/close during an in-flight alternate open must
-                // never silently fall through to the stale original source.
-                // Nor may a previously emitted alternate stream mix with it.
-                if(stale || everCommitted)
+                // A stale completion owns neither the new pending operation
+                // nor its source, committed flag or grant.
+                boolean stale=pendingOpen!=attempt || revision!=token
+                    || aborted || originalSource==null || originalSource.get()!=source;
+                if(stale)
+                    throw failure instanceof IOException
+                        ?(IOException)failure:new IOException("alternate_open_failed",failure);
+                pendingOpen=null;
+                if(everCommitted)retire(source);
+                aborted=true;
+                signedUrl=null;
+                expectedMime=null;
+                originalSource=null;
+                if(everCommitted)
                     throw failure instanceof IOException
                         ?(IOException)failure:new IOException("alternate_open_failed",failure);
             }
@@ -274,39 +286,44 @@ final class NativeExoAlternateByteRoute {
     Integer readIfApproved(Object source,byte[] buffer,int start,int size)
             throws IOException {
         Cursor cursor;
+        Object readToken;
         synchronized(this) {
             RetiredSource retired=findRetired(source);
             if(retired!=null) {
                 if(retired.drainingCursor==null)
                     throw new IOException("stale_alternate_source");
                 cursor=retired.drainingCursor;
+                readToken=retired.drainingToken;
             } else {
                 if(source==null || originalSource==null
                         || originalSource.get()!=source)return null;
-                if(opening)throw new IOException("alternate_open_in_progress");
+                if(pendingOpen!=null)throw new IOException("alternate_open_in_progress");
                 if(openedCursor==null) {
                     if(everCommitted)throw new IOException("alternate_read_without_open");
                     return null;
                 }
                 cursor=openedCursor;
+                readToken=openedToken;
             }
         }
-        // No additional player or buffer/PCM transformation. Blocking read
-        // happens on the original Exo loader thread, not the UI thread.
+        // Blocking I/O stays outside the monitor. A concurrent Close or
+        // cancellation can detach the cursor before it returns.
         int count=cursor.read(buffer,start,size);
-        if(count>0) synchronized(this) {
-            if(!aborted && originalSource!=null
-                    && originalSource.get()==source && openedCursor==cursor
-                    && positiveReadCount<Long.MAX_VALUE)
-                positiveReadCount++;
-            else {
-                RetiredSource retired=findRetired(source);
-                if(retired!=null && retired.drainingCursor==cursor
-                        && retired.positiveReads<Long.MAX_VALUE)
-                    retired.positiveReads++;
+        synchronized(this) {
+            if(!aborted && originalSource!=null && originalSource.get()==source
+                    && openedCursor==cursor && openedToken==readToken) {
+                if(count>0 && positiveReadCount<Long.MAX_VALUE)positiveReadCount++;
+                return count;
             }
+            RetiredSource retired=findRetired(source);
+            if(retired!=null && retired.drainingCursor==cursor
+                    && retired.drainingToken==readToken) {
+                if(count>0 && retired.positiveReads<Long.MAX_VALUE)retired.positiveReads++;
+                return count;
+            }
+            // Never publish late bytes or return null (original fallback).
+            throw new IOException("stale_alternate_read");
         }
-        return count;
     }
     /** True: alternate owned open, so do NOT close unopened vendor delegate. */
     boolean closeIfApproved(Object source) {
@@ -316,13 +333,16 @@ final class NativeExoAlternateByteRoute {
             if(retired!=null) {
                 cursor=retired.drainingCursor;
                 retired.drainingCursor=null;
+                retired.drainingToken=null;
                 if(cursor==null)return true; // vendor was never opened
             } else {
                 if(originalSource==null || originalSource.get()!=source)
                     return false;
-                if(opening) {
+                if(pendingOpen!=null) {
                     // A concurrent close invalidates the in-flight alternate
                     // before it can publish a stream for the old DataSource.
+                    retire(source);
+                    pendingOpen=null;
                     aborted=true;
                     revision=-1;
                     originalSource=null;
@@ -333,6 +353,7 @@ final class NativeExoAlternateByteRoute {
                 if(openedCursor==null)return everCommitted;
                 cursor=openedCursor;
                 openedCursor=null;
+                openedToken=null;
             }
         }
         cursor.close();
