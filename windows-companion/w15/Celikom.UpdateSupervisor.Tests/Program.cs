@@ -167,6 +167,27 @@ Check(await good.TickAsync(start.AddSeconds(9)) ==
       goodLaunch.LaunchCount == 0,
       "fully checked target app stays installed and old setup never runs");
 
+// W225: target helper may rescue an orphan InstallerStarted only after the
+// exact verified new process and every original health witness are present.
+var orphan = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.InstallerStarted));
+var orphanProbe = new FakeProbe { Evidence = notReady };
+Check(!await TargetHealthConfirmation.TryConfirmAsync(orphan, orphanProbe, start.AddSeconds(1)) &&
+      orphan.Current.State == StableUpdateRollbackJournal.Phase.InstallerStarted,
+      "missing signed target never advances an orphan launch");
+orphanProbe.Evidence = signedNoBridge;
+Check(!await TargetHealthConfirmation.TryConfirmAsync(orphan, orphanProbe, start.AddSeconds(2)) &&
+      orphan.Current.State == StableUpdateRollbackJournal.Phase.NewAppObserved,
+      "verified running target may be observed but not certified without bridge");
+orphanProbe.Evidence = valid;
+Check(await TargetHealthConfirmation.TryConfirmAsync(orphan, orphanProbe, start.AddSeconds(3)) &&
+      orphan.Current.State == StableUpdateRollbackJournal.Phase.Healthy,
+      "fully verified orphan transaction reaches Healthy without repeating installer");
+var expiredOrphan = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.InstallerStarted));
+Check(!await TargetHealthConfirmation.TryConfirmAsync(expiredOrphan,
+      new FakeProbe { Evidence = valid }, start.AddMinutes(11)) &&
+      expiredOrphan.Current.State == StableUpdateRollbackJournal.Phase.InstallerStarted,
+      "expired orphan cannot be certified or rearmed");
+
 // A 66/67 snapshot cannot locate installed native assets; the verified target
 // helper may confirm an already observed target, but cannot request rollback.
 var compatibility = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.NewAppObserved));
