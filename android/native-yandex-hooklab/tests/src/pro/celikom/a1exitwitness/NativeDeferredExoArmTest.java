@@ -110,6 +110,39 @@ public final class NativeDeferredExoArmTest {
         String[] bounded=NativeTrackIdBetaPolicy.orderedDiagnosticSummary();
         check(bounded.length==193 && !bounded[0].contains("error=0;"),
             "ORDERED_DIAGNOSTIC_BOUNDED_WITH_DROPPED_COUNT");
+        // BETA57 contract: owner-enabled diagnostic does not authorize either
+        // encoded alternate, deferred arm or late PCM even with a valid grant.
+        NativeExoAlternateByteRoute readOnlyRoute=new NativeExoAlternateByteRoute();
+        NativeEarlySourceLifecycleBridge diagnostic=
+            new NativeEarlySourceLifecycleBridge(()->1000L,readOnlyRoute,()->unix);
+        diagnostic.enableSourceBatchReadOnly();
+        diagnostic.startForAuthenticatedOwner();
+        diagnostic.invalidated(77);
+        diagnostic.pending(77,track,album,source);
+        diagnostic.originalPublisherTrackIdCandidate(77,trackId);
+        diagnostic.completed(77,true);
+        check(diagnostic.onSourceBoundPublisherFileInfo(77,track,album,source,
+            trackId,albumId,edition),"DIAG_CANNOT_CORRUPT_ORIGINAL_IDENTITY");
+        check(!diagnostic.offerAuthenticatedApprovedAudio(77,track,album,source,
+            candidate,grant,"https://audio.example",180000),
+            "DIAG_CERTIFIED_GRANT_REJECTED");
+        check(!diagnostic.offerLimitedBetaSignedAudio(77,track,album,source,
+            trackId,grant,"https://audio.example"),
+            "DIAG_LEGACY_GRANT_REJECTED");
+        diagnostic.beforeOriginalPeriodPrepare(77,track,album,source,
+            new Object(),actualDataSource);
+        check(diagnostic.chosenSource()==NativeSourceGate.Choice.ORIGINAL,
+            "DIAG_ALWAYS_ONE_ORIGINAL_EXO_SOURCE");
+        check(!diagnostic.armDeferredOriginalDataSource(77,track,album,source,
+            actualDataSource),"DIAG_CANNOT_ARM_ENCODED_SWAP");
+        check(!readOnlyRoute.isArmed(actualDataSource),
+            "DIAG_NO_ENCODED_ALTERNATE_ROUTE");
+        check(diagnostic.approvedOwnerPcmGeneration()<0,
+            "DIAG_NO_PCM_REPLACEMENT_PERMISSION");
+        check(String.join("\n",diagnostic.exportLines()).contains(
+            "SOURCE_BATCH_READ_ONLY;error=ONE"),
+            "DIAG_READONLY_FLAG_EXPORTED");
+
         System.out.println("NATIVE_DEFERRED_EXO_AFTER_PREPARE_EXACT_SOURCE_PASS");
     }
 }
