@@ -134,17 +134,36 @@ public static class StableUpdateInstallCoordinator
                             installedRelease.Version, installedRelease.Sequence,
                             trust.ManifestPublicKeySha256))
                         return new(Outcome.PendingTransaction, null, "STABLE_UPDATE_BLOCKED_PENDING_JOURNAL");
-                    if (pendingOnly || !CanInstall(getContext()))
-                        return new(Outcome.Deferred);
-                    var repaired = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
-                        trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                        trust.ManifestPublicKeySha256, cancellationToken);
-                    if (repaired.Release.Version != installedRelease.Version ||
-                        repaired.Release.Sequence != installedRelease.Sequence)
-                        throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
-                    lastAcceptedSequence = repaired.LastAcceptedSequence;
-                    verifiedBase = repaired;
-                    hasLastKnownGood = true;
+                    // ManualRecovery may contain the *older* 68→69 ticket,
+                    // while the actual signed 71 installation is healthy.
+                    // Never make an 80 MB LKG re-seed a prerequisite for
+                    // discovering/downloading a newer signed release during
+                    // Yandex playback. Only *installation* needs that base.
+                    var recoveryDecision = StableUpdateManualRecoveryPolicy.Decide(
+                        pendingOnly, CanInstall(getContext()));
+                    if (recoveryDecision == StableUpdateManualRecoveryPolicy.Decision.Defer)
+                        return new(Outcome.Deferred, null,
+                            "STABLE_UPDATE_RECOVERY_BASE_DEFERRED");
+                    if (recoveryDecision == StableUpdateManualRecoveryPolicy.Decision.Reseed)
+                    {
+                        var repaired = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
+                            trust.OfficialOrigin, trust.ManifestPublicKeyDer,
+                            trust.ManifestPublicKeySha256, cancellationToken);
+                        if (repaired.Release.Version != installedRelease.Version ||
+                            repaired.Release.Sequence != installedRelease.Sequence)
+                            throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
+                        lastAcceptedSequence = repaired.LastAcceptedSequence;
+                        verifiedBase = repaired;
+                        hasLastKnownGood = true;
+                    }
+                    else
+                    {
+                        // Anti-downgrade floor comes from the signed installed
+                        // manifest and the consumed failed target sequence.
+                        lastAcceptedSequence = Math.Max(lastAcceptedSequence,
+                            old.TargetSequence);
+                        DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_DOWNLOAD_ALLOWED");
+                    }
                 }
             }
 
@@ -185,10 +204,26 @@ public static class StableUpdateInstallCoordinator
             {
                 keepPendingPackage = true;
                 if (!hasLastKnownGood && CanInstall(getContext()))
-                    await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
-                        trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                        trust.ManifestPublicKeySha256, cancellationToken);
-                return new(Outcome.DownloadedWaitingForSafePoint, latest.Version);
+                {
+                    try
+                    {
+                        await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
+                            trust.OfficialOrigin, trust.ManifestPublicKeyDer,
+                            trust.ManifestPublicKeySha256, cancellationToken);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch
+                    {
+                        // Never discard a fully verified newer package just
+                        // because the old recovery installer could not be cached.
+                        DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_BASE_DEFERRED");
+                    }
+                }
+                return new(Outcome.DownloadedWaitingForSafePoint, latest.Version,
+                    "STABLE_UPDATE_DOWNLOADED_WAITING_FOR_SAFE_POINT");
             }
 
             if (!CanInstall(getContext()))
@@ -339,4 +374,15 @@ public static class StableUpdateInstallCoordinator
         }
         catch { /* A newer Supervisor phase always wins; never overwrite it. */ }
     }
+}
+
+internal static class StableUpdateManualRecoveryPolicy
+{
+    internal enum Decision { Defer, Reseed, StageSignedUpdate }
+
+    // Only the *already-verified* newer installed version reaches this policy.
+    // Pending installs must first prove the rollback base at a safe point.
+    internal static Decision Decide(bool pendingOnly, bool canInstall) =>
+        !pendingOnly ? Decision.StageSignedUpdate :
+        canInstall ? Decision.Reseed : Decision.Defer;
 }

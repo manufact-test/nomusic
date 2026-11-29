@@ -1003,6 +1003,24 @@ try
          !StableUpdateInstallSafety.CanDownload(installerBusy: true),
          "W140 signed feed discovery and package download remain available during playback, but defer during installer work");
 
+    // W231: the owner manually installed signed 71 after 68→69 ManualRecovery.
+    // Music and VPN may be active when 72 is discovered and downloaded;
+    // only applying an already signed stage needs a safe playback-free launch.
+    Test(StableUpdateManualRecoveryPolicy.Decide(pendingOnly: false, canInstall: false)
+             == StableUpdateManualRecoveryPolicy.Decision.StageSignedUpdate &&
+         StableUpdateManualRecoveryPolicy.Decide(pendingOnly: false, canInstall: true)
+             == StableUpdateManualRecoveryPolicy.Decision.StageSignedUpdate &&
+         StableUpdateManualRecoveryPolicy.Decide(pendingOnly: true, canInstall: true)
+             == StableUpdateManualRecoveryPolicy.Decision.Reseed &&
+         StableUpdateManualRecoveryPolicy.Decide(pendingOnly: true, canInstall: false)
+             == StableUpdateManualRecoveryPolicy.Decision.Defer,
+         "W231 stale ManualRecovery never blocks authenticated background stage, but pending installer requires safe verified base");
+    Test(DiagnosticLog.IsIncidentCode("STABLE_UPDATE_BACKGROUND_CHECK_STARTED") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_RECOVERY_DOWNLOAD_ALLOWED") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_DOWNLOADED_WAITING_FOR_SAFE_POINT") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_RECOVERY_BASE_DEFERRED"),
+         "W231 no silent OTA deferrals: bounded privacy-safe timeline survives high frequency native events");
+
     // W101: signed stable update contracts are read-only and fail closed.
     // No unattended updater is enabled while signing/rollback gates are missing.
     using (var releaseKey = ECDsa.Create(ECCurve.NamedCurves.nistP256))

@@ -149,9 +149,18 @@ jobs:
       - name: Install FFmpeg for repository MP3/AAC fixture tests
         shell: pwsh
         run: |
-          choco install ffmpeg -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw 'W98_FFMPEG_INSTALL_FAILED' }
-          Get-Command ffmpeg
+          # Chocolatey community V2 intermittently returns 503/504.
+          # Retry the same trusted source; never skip audio integration tests.
+          $ready = $false
+          for ($attempt=1; $attempt -le 3; $attempt++) {
+            choco install ffmpeg -y --no-progress
+            if ($LASTEXITCODE -eq 0 -and (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+              $ready = $true
+              break
+            }
+            if ($attempt -lt 3) { Start-Sleep -Seconds (15 * $attempt) }
+          }
+          if (-not $ready) { throw 'W98_FFMPEG_INSTALL_FAILED' }
           ffmpeg -version | Select-Object -First 1
       - name: Windows-compatible repository checks (Linux PHP smoke runs in server CI)
         shell: pwsh
