@@ -8,6 +8,16 @@
 
 **Repo:** `manufact-test/nomusic`; только ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Не трогать Windows/main/stable/OTA/production, не публиковать owner draft, не трогать BETA48 archive.
 
+## 30.11 — ВАЖНАЯ ПОПРАВКА ВЛАДЕЛЬЦА: одна APK, пакет из нескольких диагностик
+
+**Не продолжать старый процесс «одна гипотеза = одна диагностическая APK».** Разрешено и предпочтительно объединить **8 read-only точек одной source-chain** в одну owner APK и выдавать **один объединённый TXT** после реального воспроизведения. Это **не разрешение** на 8 одновременных способов подмены! Подробный постоянный контракт и метки: [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
+
+Контрольные метки одного session/selection: `S01_FILEINFO`, `S02_DESCRIPTOR`, `S03_FACTORY`, `S04_CHILD_SOURCE`, `S05_PLAYER_SETTER`, `S06_PERIOD_PREPARE`, `S07_DATASOURCE_OPEN`, `S08_RENDERER`. Для каждой: `SEEN/SAME_SELECTION/AMBIGUOUS/MISSING/ERROR` + bounded причина; записи привязывать к одному оригинальному selected source/epoch, а не только к process-wide `FEW/MANY`. **Сначала инвентаризировать уже имеющиеся hooks; не размножать обработчики `read/write`.** Если для причинного связывания эпох и current period информации не хватает — явно `UNKNOWN`, не выдумывать идентичность.
+
+**Матрица запретов повтора:** `H01` late PCM AudioTrack (BETA56: звук слышен, cold join и seek FAIL) = REJECT как продуктовый путь; `H02` FileInfo `codecs=mp3` request-only (BETA32: Яндекс не смог проиграть, BETA33 rollback) = REJECT без нового доказательства; `H03` `RetryingBalancingDataSource` подмена по оригинальному `UC2.else` offset (ошибочная привязка byte seek) = REJECT как готовый продуктовый путь; `H04` source-first целый descriptor+codec+Range до prepare = UNKNOWN, единственный допустимый кандидат разработки. Не возвращаться к H01–H03, если не выявлено принципиально новое доказательство.
+
+**Честный статус:** в ЭТОМ ходе изменены только документы и ранее добавлен статический signed-DEX проверяющий CI; **пакетные Java hooks и owner APK ещё НЕ реализованы и НЕ проверены на Honor 50.** Следующий инженерный шаг: свести существующие `StageBAudioEvidence`, `NativeRendererStreamEvidence`, `NativeEarlySourceLifecycleBridge` event-пути в один нормализованный bounded report по 8 точкам, без runtime подмены; затем compile/tests/ARM13; выпустить одну signed read-only диагностическую APK только при проверенном подписании. Владелец должен выполнить обычный play, одну перемотку и Next, экспортировать один TXT. Если текущий source descriptor не доказан, звуковую подмену запрещено активировать.
+
 ## 30.11 — source-first: подписанный original Descriptor → Exo Factory → Progressive child, READ-ONLY
 
 - В исходном, оригинально подписанном Yandex 2025.10.4 XAPK (SHA256 `8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053`) выполнен узкий точный DEX-аудит: `download2/o.while(...):LQAa` (строитель descriptor), `download2/exo/c.for(...LQAa...):LOr2$a` (Exo factory), `LlLb.if(...LQAa;LOf6...):LIr8` (progressive child). Используется существующее доказательство `LcA9 → LiLb → ExoPlayer`, повторный общий DEX-поиск запрещён.
