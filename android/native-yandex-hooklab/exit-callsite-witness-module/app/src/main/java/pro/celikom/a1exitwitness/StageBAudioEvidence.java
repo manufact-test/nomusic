@@ -21,6 +21,18 @@ final class StageBAudioEvidence {
     // exact original player source setter, never to a guessed current track.
     private static final long ASYNC_ISSUER_MAX_AGE_MS = 30_000L;
     private final java.util.function.LongSupplier issuerClock;
+    // The existing source observers feed one bounded read-only 2010 diagnostic.
+    private NativeSourceBatchTrace sourceBatchTrace;
+    synchronized void setSourceBatchTrace(NativeSourceBatchTrace trace) {
+        sourceBatchTrace=trace;
+    }
+    private void traceStage(NativeSourceBatchTrace.Stage stage,NativeTrackSourceLink link) {
+        if(sourceBatchTrace==null || link==null || link.track==null)return;
+        if(link.playerSourceConflicted)return;
+        Object track=link.track.get();
+        Object playerSource=link.playerSource==null?null:link.playerSource.get();
+        sourceBatchTrace.observe(stage,track,playerSource);
+    }
     StageBAudioEvidence() { this(() -> System.nanoTime()/1_000_000L); }
     StageBAudioEvidence(java.util.function.LongSupplier clock) {
         if(clock==null) throw new IllegalArgumentException("ISSUER_CLOCK_REQUIRED");
@@ -1804,6 +1816,8 @@ final class StageBAudioEvidence {
         if(playerSource!=null && !bindDescriptorPlayerSource(link,playerSource))
             return false;
         mark(originalMediaItemDescriptors);
+        if(playerSource!=null)traceStage(
+            NativeSourceBatchTrace.Stage.S04_CHILD_SOURCE,link);
         return true;
     }
 
@@ -1860,6 +1874,7 @@ final class StageBAudioEvidence {
             if (link.albumInstance!=null && link.albumInstance.get()!=null)
                 mark(trackDescriptorAlbumLinks);
             mark(wrapperDescriptorLinks);
+            traceStage(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,link);
         }
     }
 
@@ -2383,6 +2398,7 @@ final class StageBAudioEvidence {
             if (link.albumInstance!=null && link.albumInstance.get()!=null)
                 mark(trackFactoryAlbumLinks);
             mark(trackDescriptorFactoryLinks);
+            traceStage(NativeSourceBatchTrace.Stage.S03_FACTORY,link);
         }
     }
 
@@ -2896,6 +2912,7 @@ final class StageBAudioEvidence {
                 if (link.albumInstance!=null && link.albumInstance.get()!=null)
                     mark(trackSourceAlbumOpenLinks);
                 mark(trackSourceOpenLinks);
+                traceStage(NativeSourceBatchTrace.Stage.S07_DATASOURCE_OPEN,link);
             }
         }
     }
