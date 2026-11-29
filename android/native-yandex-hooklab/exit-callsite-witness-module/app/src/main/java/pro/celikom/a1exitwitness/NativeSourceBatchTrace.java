@@ -202,6 +202,23 @@ final class NativeSourceBatchTrace {
                     +";error="+label(f,stage)+";thread=OTHER");
             }
         }
+        // If publisher ID was never attested, still export the two newest
+        // unidentified scoped selections. These are NEVER labeled "2010";
+        // this prevents the exact diagnostic we need from being empty merely
+        // because FileInfo/Flow identity is the broken upstream boundary.
+        if(count==0) {
+            int unknown=0;
+            for(int i=frames.size()-1;i>=0 && unknown<2;i--) {
+                Frame f=frames.get(i);
+                if(f.identified || f.track==null)continue; // other proven ID hidden
+                unknown++;
+                for(Stage stage:Stage.values()) {
+                    out.add("event=A1_SOURCE_BATCH;origin=UNVERIFIED_SESSION_"
+                        +unknown+"_"+stage.name()+";error="+label(f,stage)
+                        +";thread=OTHER");
+                }
+            }
+        }
         out.add("event=A1_SOURCE_BATCH;origin=SOURCE_FIRST;error=NOT_CONNECTED;thread=OTHER");
         out.add("event=A1_SOURCE_BATCH;origin=SEEK;error=NOT_VERIFIED;thread=OTHER");
         return out.toArray(new String[0]);
