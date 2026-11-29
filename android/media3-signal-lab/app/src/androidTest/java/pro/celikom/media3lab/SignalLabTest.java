@@ -65,10 +65,26 @@ public class SignalLabTest {
         final Set<String> arrived = ConcurrentHashMap.newKeySet();
         final CountDownLatch all, release = new CountDownLatch(1);
         final AtomicBoolean interrupted = new AtomicBoolean();
-        final boolean afterRead;
+        final long packetStart;
+        final int packetSize;
+        final BitSet packetCoverage = new BitSet();
         final AtomicLong bytesRead = new AtomicLong();
-        Gate(int n) { this(n,false); }
-        Gate(int n,boolean afterRead) { all = new CountDownLatch(n); this.afterRead=afterRead; }
+        Gate(int n) { this(n,-1,0); }
+        Gate(int n,long packetStart,int packetSize) {
+            all = new CountDownLatch(n);
+            this.packetStart=packetStart;
+            this.packetSize=packetSize;
+            if(packetStart>=0 && packetSize<=0) throw new IllegalArgumentException("packet range");
+        }
+        boolean afterPacket() { return packetStart>=0; }
+        synchronized void record(long position,int count) {
+            bytesRead.addAndGet(count);
+            if(!afterPacket()) return;
+            long from=Math.max(position,packetStart), to=Math.min(position+count,packetStart+packetSize);
+            if(from<to) packetCoverage.set((int)(from-packetStart),(int)(to-packetStart));
+        }
+        synchronized int coveredPacketBytes() { return packetCoverage.cardinality(); }
+        boolean hasPacket() { return afterPacket() && coveredPacketBytes()==packetSize; }
         void enter(String id) throws IOException {
             if (!arrived.add(id)) return;
             all.countDown();
@@ -84,19 +100,20 @@ public class SignalLabTest {
     private static final class GatedFile implements DataSource {
         final FileDataSource inner = new FileDataSource();
         final Gate gate; final String id;
-        private boolean readOnce;
+        private long position;
         GatedFile(Gate gate,String id) { this.gate=gate; this.id=id; }
         @Override public void addTransferListener(TransferListener listener) { inner.addTransferListener(listener); }
         @Override public long open(DataSpec spec) throws IOException {
-            if(gate!=null && !gate.afterRead) gate.enter(id);
+            if(gate!=null && !gate.afterPacket()) gate.enter(id);
+            position=spec.position;
             return inner.open(spec);
         }
         @Override public int read(byte[] b,int offset,int len) throws IOException {
-            if(gate!=null && gate.afterRead && readOnce) gate.enter(id);
+            if(gate!=null && gate.hasPacket()) gate.enter(id);
             int n=inner.read(b,offset,len);
             if(n>0) {
-                readOnce=true;
-                if(gate!=null) gate.bytesRead.addAndGet(n);
+                if(gate!=null) gate.record(position,n);
+                position+=n;
             }
             return n;
         }
@@ -298,8 +315,15 @@ public class SignalLabTest {
         File a=fixture(440), b=fixture(1000);
         // All four source instances intentionally share the same logical media ID.
         String logical="same-track";
+        long packetStart;
+        int packetSize;
+        try (Scanner metadata=new Scanner(context.getAssets().open("1000.packet"))) {
+            packetStart=metadata.nextLong();
+            packetSize=metadata.nextInt();
+        }
+        assertTrue("fixture packet must fit file",packetStart>0 && packetSize>0 && packetStart+packetSize<=b.length());
         for(int round=0;round<3;round++) {
-            Gate blockedAfterRead=new Gate(1,true), freshRead=new Gate(1);
+            Gate blockedAfterRead=new Gate(1,packetStart,packetSize), freshRead=new Gate(1);
             freshRead.release.countDown();
             Source active=new Source("active-A",logical,a,null);
             Source stale=new Source("prefetch-B",logical,b,blockedAfterRead);
@@ -310,7 +334,8 @@ public class SignalLabTest {
                 s.prepare(); await("active ready",s::ready); s.play();
                 assertTrue("prefetch never read then blocked",blockedAfterRead.all.await(10,TimeUnit.SECONDS));
                 long read=blockedAfterRead.bytesRead.get();
-                assertTrue("actual stale B bytes must have been returned to extractor",read>0);
+                assertEquals("entire known AAC packet must have been returned by stale B",packetSize,blockedAfterRead.coveredPacketBytes());
+                assertTrue("AAC packet bytes must be included in total bytes",read>=packetSize);
                 assertTrue("prefetch period active",stale.creates.get()>stale.releases.get());
                 Object activeUid=s.currentUid(), staleUid=s.queuedUid(1);
                 assertNotEquals(activeUid,staleUid);
@@ -322,7 +347,7 @@ public class SignalLabTest {
                 assertEquals(0,s.index());
                 assertEquals(activeUid,s.currentUid());
                 assertEquals("active PCM epoch must stay stable after baseline",activeEpoch,s.tap.epoch());
-                Log.i(TAG,"READ_AHEAD_PCM_PASS bytes="+read+" activeHz=440 queuedHz=1000");
+                Log.i(TAG,"READ_AHEAD_PCM_PASS bytes="+read+" packetStart="+packetStart+" packetBytes="+blockedAfterRead.coveredPacketBytes()+" activeHz=440 queuedHz=1000");
 
                 // Remove the still-blocked next period; replace it with a new object with same media ID.
                 main(() -> { s.player.removeMediaItem(1); s.player.addMediaSource(1,replacement); });
