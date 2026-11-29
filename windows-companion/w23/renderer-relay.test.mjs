@@ -815,6 +815,7 @@ test("W227 VPN transient revalidation never forces the running replacement to or
   assert.equal(retry?.trackId,"123");
   r.window.__celikomBridgeNativeReceive(retry.requestId,{transient:true});
   await tick(); await tick();
+  await new Promise(resolve=>setTimeout(resolve,950));
   assert.deepEqual(player.reloadReasons,[],
     "timeout while switching VPN must not cause original->replacement bounce");
   assert.equal(player.state.playerState.status.value,"paused");
