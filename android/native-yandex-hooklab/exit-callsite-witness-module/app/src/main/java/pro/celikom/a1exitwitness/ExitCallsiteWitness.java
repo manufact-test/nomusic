@@ -285,6 +285,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         OWNER_ALT_PCM.approved(grant,generation);
     }
     static void revokeOwnerDecodedAudio() {OWNER_ALT_PCM.revoke();}
+    static void warmOwnerDecodedAudio(
+            pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant) {
+        OWNER_ALT_PCM.warm(grant);
+    }
     private boolean rendererAttachScopeHooked;
     private boolean rendererStreamSetHooked;
     private boolean rendererSampleReadHooked;
