@@ -12,11 +12,10 @@ namespace Celikom.UpdateSupervisor;
 /// </summary>
 public sealed class UpdateSupervisorEngine(
     Guid expectedTransaction, ISupervisorJournal journal,
-    ISupervisorHealthProbe probe, ISupervisorRollbackLauncher launcher)
+    ISupervisorHealthProbe probe)
 {
     public enum Step { Waiting, NewApplicationSeen, NewApplicationHealthy,
-        RollbackQueued, RollbackLaunched, PreviousVersionRestored,
-        ManualRecovery, Completed }
+        PreviousVersionRestored, ManualRecovery, Completed }
 
     public async Task<Step> TickAsync(DateTimeOffset now, CancellationToken ct = default)
     {
@@ -67,9 +66,11 @@ public sealed class UpdateSupervisorEngine(
                 }
                 if (now.ToUnixTimeSeconds() >= state.DeadlineUnix)
                 {
-                    journal.Advance(state.State, StableUpdateRollbackJournal.Phase.RollbackNeeded);
-                    DiagnosticLog.Record("SUPERVISOR_ROLLBACK_QUEUED");
-                    return Step.RollbackQueued;
+                    // An unconfirmed update is a diagnostic failure, NEVER permission
+                    // to reinstall older bytes. Next signed version remains eligible.
+                    journal.Advance(state.State, StableUpdateRollbackJournal.Phase.ManualRecovery);
+                    DiagnosticLog.Record("SUPERVISOR_UPDATE_UNCONFIRMED_NO_ROLLBACK");
+                    return Step.ManualRecovery;
                 }
                 return Step.Waiting;
             }
@@ -88,57 +89,18 @@ public sealed class UpdateSupervisorEngine(
                 }
                 if (decision == StableUpdateRollbackJournal.Decision.RequestRollback)
                 {
-                    journal.Advance(state.State, StableUpdateRollbackJournal.Phase.RollbackNeeded);
-                    DiagnosticLog.Record("SUPERVISOR_ROLLBACK_QUEUED");
-                    return Step.RollbackQueued;
+                    journal.Advance(state.State, StableUpdateRollbackJournal.Phase.ManualRecovery);
+                    DiagnosticLog.Record("SUPERVISOR_UPDATE_UNCONFIRMED_NO_ROLLBACK");
+                    return Step.ManualRecovery;
                 }
                 return Step.Waiting;
             }
             case StableUpdateRollbackJournal.Phase.RollbackNeeded:
-            {
-                // If Yandex or CELIKOM is running, NEVER interrupt music or
-                // terminate applications to force the version downgrade.
-                if (!probe.SafeForRollback())
-                {
-                    if (now.ToUnixTimeSeconds() >= state.DeadlineUnix + 15 * 60L)
-                    {
-                        journal.Advance(state.State, StableUpdateRollbackJournal.Phase.ManualRecovery);
-                        return Step.ManualRecovery;
-                    }
-                    return Step.Waiting;
-                }
-
-                // Re-check signed cached EXE immediately before arming one-shot
-                // recovery. A missing/bad package is a hard stop, not a
-                // reason to download/execute untrusted code.
-                string previousInstaller;
-                try { previousInstaller = journal.VerifiedPreviousInstaller(); }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException or
-                    System.Security.Cryptography.CryptographicException)
-                {
-                    journal.Advance(state.State, StableUpdateRollbackJournal.Phase.ManualRecovery);
-                    return Step.ManualRecovery;
-                }
-                if (!probe.SafeForRollback())
-                    return Step.Waiting;
-
-                // Persist the attempt BEFORE invoking the installer. A crash of
-                // this supervisor can never spawn a second rollback installer.
-                journal.BeginRollback(now);
-                try
-                {
-                    launcher.Launch(previousInstaller, state.PreviousSha256, state.PreviousSize);
-                    DiagnosticLog.Record("SUPERVISOR_ROLLBACK_LAUNCHED");
-                    return Step.RollbackLaunched;
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException or
-                    System.ComponentModel.Win32Exception or InvalidOperationException)
-                {
-                    journal.Advance(StableUpdateRollbackJournal.Phase.RollbackStarted,
-                        StableUpdateRollbackJournal.Phase.ManualRecovery);
-                    return Step.ManualRecovery;
-                }
-            }
+                // Compatibility for an old journal phase. This binary must never
+                // execute a previous installer, even if an old ticket requests it.
+                journal.Advance(state.State, StableUpdateRollbackJournal.Phase.ManualRecovery);
+                DiagnosticLog.Record("SUPERVISOR_LEGACY_ROLLBACK_SUPPRESSED");
+                return Step.ManualRecovery;
             case StableUpdateRollbackJournal.Phase.RollbackStarted:
             {
                 var health = await probe.CheckAsync(Version.Parse(state.PreviousVersion),
@@ -229,11 +191,6 @@ public interface ISupervisorHealthProbe
         string expectedRendererSha256, string expectedSupervisorSha256,
         CancellationToken cancellationToken);
     bool SafeForRollback();
-}
-
-public interface ISupervisorRollbackLauncher
-{
-    void Launch(string verifiedPreviousInstaller, string expectedSha256, long expectedSize);
 }
 
 public sealed class DurableSupervisorJournal(
