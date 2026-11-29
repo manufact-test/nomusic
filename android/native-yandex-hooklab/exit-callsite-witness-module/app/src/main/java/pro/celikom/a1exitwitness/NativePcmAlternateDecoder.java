@@ -37,12 +37,43 @@ final class NativePcmAlternateDecoder {
         return thread;
     });
     private final AtomicLong epoch=new AtomicLong();
+    private final AtomicLong warmEpoch=new AtomicLong();
+    private String warmUrl, activeUrl;
+    private DecodedAudio warmDecoded;
+    private long warmAtMs;
     private final NativePcmAlternateMixer mixer=new NativePcmAlternateMixer();
     private volatile String stage="IDLE";
     private volatile int pcmWrites;
     private volatile long decoderGeneration=-1;
     private boolean missedOpening, started;
     private Object selectedSink;
+
+    /**
+     * Owner-authenticated early predecode: inert until exact source lineage
+     * admits the SAME signed grant and its current setter generation.
+     */
+    void warm(NativeGrantContract.Grant grant) {
+        if(grant==null || !NativeTrackIdBetaPolicy.RAMIL_AU.equals(grant.trackId)
+                || !"audio/mpeg".equals(grant.mimeType) || grant.audioUrl==null)return;
+        final long token=warmEpoch.incrementAndGet();
+        final String signedUrl=grant.audioUrl;
+        worker.execute(()->{
+            try {
+                byte[] encoded=readSignedAudio(signedUrl,grant.mimeType);
+                DecodedAudio decoded=decode(encoded);
+                if(warmEpoch.get()!=token)return;
+                synchronized(this) {
+                    if(warmEpoch.get()!=token)return;
+                    warmUrl=signedUrl; warmDecoded=decoded;
+                    warmAtMs=android.os.SystemClock.elapsedRealtime();
+                    if(signedUrl.equals(activeUrl) && decoderGeneration>=0
+                            && !missedOpening && !mixer.isReady(decoderGeneration)
+                            && mixer.load(decoderGeneration,decoded.pcm,decoded.rate,
+                                decoded.channels))stage="PCM_READY";
+                }
+            }catch(Throwable ignored) { /* Fail open; signed URL never logged. */ }
+        });
+    }
 
     void approved(NativeGrantContract.Grant grant,long generation) {
         if(grant==null || !NativeTrackIdBetaPolicy.RAMIL_AU.equals(grant.trackId)
@@ -54,6 +85,14 @@ final class NativePcmAlternateDecoder {
         synchronized(this) {
             mixer.reset(generation);
             missedOpening=false; started=false; selectedSink=null; pcmWrites=0;
+            activeUrl=grant.audioUrl;
+            if(grant.audioUrl.equals(warmUrl) && warmDecoded!=null
+                    && android.os.SystemClock.elapsedRealtime()-warmAtMs<30000
+                    && mixer.load(generation,warmDecoded.pcm,warmDecoded.rate,
+                        warmDecoded.channels)) {
+                stage="PCM_READY_PREWARMED";
+                return;
+            }
         }
         stage="DOWNLOAD_STARTED";
         worker.execute(()->{
@@ -78,7 +117,9 @@ final class NativePcmAlternateDecoder {
         epoch.incrementAndGet();
         decoderGeneration=-1;
         mixer.revoke();
-        selectedSink=null;
+        selectedSink=null; activeUrl=null;
+        warmEpoch.incrementAndGet();
+        warmUrl=null; warmDecoded=null;
         stage="REVOKED";
     }
     long expectedGeneration(){return decoderGeneration;}
