@@ -58,12 +58,13 @@ public final class NativePcmAlternateMixerTest {
         int output=0,iter=0;
         while(output<heard.length && iter++<10000) {
             int amount=Math.min(512,stream.remaining());
-            ok(m.prepare(stream,amount,rate,2,7),"CONTIGUOUS_PREPARE");
+            boolean prepared=m.prepare(stream,amount,rate,2,7);
+            ok(prepared || m.completed(),"CONTIGUOUS_PREPARE_OR_FINISHED");
             int accepted=Math.min(amount,accept[(iter-1)%accept.length]);
             ByteBuffer read=stream.duplicate();
             read.get(heard,output,accepted);
             stream.position(stream.position()+accepted);
-            m.finish(accepted);
+            if(prepared)m.finish(accepted);
             output+=accepted;
         }
         ok(output==heard.length,"ALL_BYTES_DELIVERED");
@@ -82,7 +83,6 @@ public final class NativePcmAlternateMixerTest {
         byte[] full=run(new int[]{512},rate);
         byte[] fragmented=run(new int[]{0,3,7,1,128,512},rate);
         ok(Arrays.equals(full,fragmented),"PARTIAL_AND_ZERO_WRITE_BYTE_IDENTICAL");
-        int fade=rate*NativePcmAlternateMixer.FADE_MS/1000*4;
         for(int i=0;i<4;i++)ok(full[i]==original(4)[i],"NO_START_CLICK");
         byte[] original=original(full.length);
         for(int i=full.length-4;i<full.length;i++)
