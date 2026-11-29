@@ -129,6 +129,46 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("S03_FACTORY;error=MISSING"),"foreign_track_ignored");
         verify(out.contains("S04_CHILD_SOURCE;error=SEEN"),"no_source_not_promoted");
     }
+    private static void testCurrentCreatorDoesNotPromoteRenderer() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object();
+        trace.begin(5);trace.pending(5,track,album,source);
+        trace.identified(5,"132465315");trace.completed(5,true);
+        trace.currentCreator(track,album,source,5);
+        trace.builderCause(NativeSourceBatchTrace.BuilderCause.NO_WRAPPER_SCOPE);
+        trace.builderCause(NativeSourceBatchTrace.BuilderCause.EXACT_REOBSERVED);
+        String out=export(trace);
+        verify(out.contains("SESSION_1_CURRENT_CREATOR;error=CURRENT_SETTER_ALBUM_UNSET"),
+            "current_creator_with_missing_flow_is_classified");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
+            "current_creator_must_not_promote_S08");
+        verify(out.contains("BUILDER_NO_WRAPPER_SCOPE;error=FEW"),
+            "missing_wrapper_scope_is_visible");
+        verify(out.contains("BUILDER_EXACT_REOBSERVED;error=FEW"),
+            "descriptor_same_object_is_reported");
+    }
+    private static void testCurrentCreatorAmbiguityAndMismatch() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object();
+        trace.begin(7);trace.pending(7,track,album,source);
+        trace.completed(7,true);trace.identified(7,"132465315");
+        trace.currentCreator(track,new Object(),source,20);
+        verify(export(trace).contains("CURRENT_CREATOR;error=DIFFERENT_SOURCE_OR_ALBUM"),
+            "foreign_album_is_not_current_creator");
+        NativeSourceBatchTrace replay=new NativeSourceBatchTrace();
+        replay.begin(1);replay.pending(1,track,album,source);replay.completed(1,true);
+        replay.identified(1,"132465315");
+        replay.begin(2);replay.pending(2,track,album,new Object());
+        replay.completed(2,true);replay.identified(2,"132465315");
+        replay.currentCreator(track,album,source,16);
+        String out=export(replay);
+        verify(out.contains("SESSION_1_CURRENT_CREATOR;error=AMBIGUOUS_EPOCH"),
+            "two_epoch_first_ambiguous");
+        verify(out.contains("SESSION_2_CURRENT_CREATOR;error=AMBIGUOUS_EPOCH"),
+            "two_epoch_second_ambiguous");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
+            "two_epoch_does_not_promote_strict_renderer");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -138,6 +178,8 @@ public final class NativeSourceBatchTraceTest {
         testRepeatedSelectionSharedTrackAmbiguous();
         testRejectedSelectionNeverBecomesSuccessful();
         testNoStagePromotedByForeignTrack();
-        System.out.println("BETA57_2010_EIGHT_STAGE_BATCH_FAIL_CLOSED_PASS");
+        testCurrentCreatorDoesNotPromoteRenderer();
+        testCurrentCreatorAmbiguityAndMismatch();
+        System.out.println("BETA58_2010_S02_S08_DIFFERENTIAL_SOURCE_PROBES_PASS");
     }
 }
