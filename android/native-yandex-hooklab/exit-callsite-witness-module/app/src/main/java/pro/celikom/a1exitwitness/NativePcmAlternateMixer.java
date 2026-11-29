@@ -103,6 +103,7 @@ final class NativePcmAlternateMixer {
         pendingGeneration=generation;
         attempts++;
         pendingTailStart=-1;
+        try {
         ByteBuffer dst=output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
         int offset=0;
         int offsetWithinFrame=(int)(acceptedBytes%frameBytes);
@@ -152,6 +153,17 @@ final class NativePcmAlternateMixer {
         }
         if("NONE".equals(transition))transition="CROSSFADE_IN";
         return true;
+        } catch(RuntimeException failure) {
+            // Fail open even if rendering rejects an unusual direct ByteBuffer.
+            try {
+                ByteBuffer restore=output.duplicate();
+                restore.position(start);
+                restore.put(original,0,byteCount);
+            } catch(RuntimeException ignored) { }
+            pendingBuffer=null; pendingSize=0;
+            source=null; completed=true; transition="RENDER_FAILED";
+            return false;
+        }
     }
     /**
      * result is native accepted byte count; a negative result or exception
