@@ -46,8 +46,8 @@ def verified_customer_consumer():
             "CUSTOMER_PATH_CHANGED")
     return module
 
-def stage_immutable():
-    require(os.geteuid() == 0, "ROOT_ONLY")
+def stage_immutable(root_uid=0):
+    require(os.geteuid() == root_uid, "ROOT_ONLY")
     consumer = verified_customer_consumer()
     consumer.secure_directory(CUSTOMER)
     consumer.secure_directory(CUSTOMER / "versions")
@@ -57,7 +57,7 @@ def stage_immutable():
                    os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
         s = os.fstat(lock)
-        require(stat.S_ISREG(s.st_mode) and s.st_uid == 0 and not s.st_mode & 0o022,
+        require(stat.S_ISREG(s.st_mode) and s.st_uid == root_uid and not s.st_mode & 0o022,
                 "UNSAFE_LOCK")
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         approval = consumer.approved()
@@ -99,7 +99,7 @@ def stage_immutable():
         for name in sorted(names):
             src = SIGNED / VERSION / name
             source_stat = src.lstat()
-            require(stat.S_ISREG(source_stat.st_mode) and source_stat.st_uid == 0 and
+            require(stat.S_ISREG(source_stat.st_mode) and source_stat.st_uid == root_uid and
                     not source_stat.st_mode & 0o022, "UNSAFE_SIGNED_SOURCE")
             expected_sha = EXE_SHA if name.endswith(".exe") else hashlib.sha256(signed_files[name]).hexdigest()
             require(hash_file(src) == expected_sha, "SOURCE_HASH_CHANGED")
