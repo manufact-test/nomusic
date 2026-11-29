@@ -159,6 +159,97 @@ jobs:
           python3 "$importer" receive --dest-root /root/celikom-release-import \
             --floor-root "$root" --pin "$pin" --version 0.24.71 --sequence 18 < "$work/transfer.zip"
           node "$script"
+          # The customer-facing nginx route points to the SEPARATE
+          # root-owned public/windows-customer-stable/versions tree.
+          # Backfill 71 immutables there without accepting or promoting 71.
+          python3 - <<'PY'
+          import fcntl, hashlib, importlib.util, json, os, pathlib, shutil, stat, subprocess, tempfile
+          from urllib.request import Request, urlopen
+          consumer=pathlib.Path("/usr/local/lib/celikom-windows-intake/customer-stable-consumer.py")
+          assert consumer.is_file() and not consumer.is_symlink() and consumer.stat().st_uid==0
+          data=consumer.read_bytes()
+          blob=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+          assert blob=="e705c71c94b02727c7eb81de791b061075306b6b","CUSTOMER_CONSUMER_BLOB_CHANGED"
+          spec=importlib.util.spec_from_file_location("celikom_pinned_customer",consumer)
+          c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
+          source=c.SIGNED_ROOT/"0.24.71"
+          target=c.CUSTOMER/"versions"/"0.24.71"
+          a={"version":"0.24.71","sequence":18,
+             "sha256":"9fe40856d0ab6c2fc29edce10902d8d2b34152e039012f2b09be05eca65c8a7d",
+             "owner_accepted":True}
+          # This local proof is NOT a customer approval: no calls to publish().
+          def digest(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as stream:
+                  for chunk in iter(lambda:stream.read(1024*1024),b""):h.update(chunk)
+              return h.hexdigest()
+          def unchanged(path):
+              s=path.lstat()
+              assert stat.S_ISREG(s.st_mode) and not path.is_symlink() and s.st_uid==0
+              return (s.st_ino,s.st_size,digest(path))
+          c.secure_directory(c.CUSTOMER/"versions")
+          lock_path=c.CUSTOMER/".publish.lock"
+          fd=os.open(lock_path,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
+          try:
+              locked=os.fstat(fd)
+              assert locked.st_uid==0 and stat.S_ISREG(locked.st_mode) and locked.st_nlink==1 and not locked.st_mode&0o022
+              fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+              paths=[c.CUSTOMER/x for x in
+                     ("latest.json","latest.json.sig","accepted.json","CELIKOM-Windows-stable.exe")]
+              before={str(p):unchanged(p) for p in paths}
+              latest=json.loads(paths[0].read_bytes())
+              accepted=json.loads(paths[2].read_bytes())
+              assert latest["version"]=="0.24.70" and latest["sequence"]==17
+              assert accepted["version"]=="0.24.70" and accepted["sequence"]==17 and accepted["https_verified"] is True
+              assert latest["sha256"]==accepted["sha256"]
+              proof=c.verify_signed("0.24.71",a)  # pinned P-256 + full PE SHA256
+              assert set(proof)=={"manifest.json","manifest.json.sig","CELIKOM-Windows-0.24.71.exe"}
+              tmp=None
+              try:
+                  if target.exists() or target.is_symlink():
+                      c.secure_directory(target)
+                      names={p.name for p in target.iterdir()}
+                      assert names==set(proof),"CUSTOMER_71_EXISTING_FILES_CONFLICT"
+                      stage=target
+                  else:
+                      tmp=pathlib.Path(tempfile.mkdtemp(prefix=".immutable-71-",dir=c.CUSTOMER/"versions"))
+                      stage=tmp
+                  for name,content in proof.items():
+                      src=source/name
+                      expected_sha=a["sha256"] if content is None else c.sha(content)
+                      size=src.stat().st_size
+                      c.atomic_immutable_copy(src,stage/name,expected_sha,size)
+                  if tmp is not None:
+                      os.chmod(tmp,0o755)
+                      os.rename(tmp,target);tmp=None
+              finally:
+                  if tmp is not None:shutil.rmtree(tmp)
+              assert target.stat().st_mode&0o005==0o005,"CUSTOMER_71_NOT_TRAVERSABLE"
+              assert all(unchanged(p)==before[str(p)] for p in paths),"CUSTOMER_LATEST_CHANGED"
+              assert all((target/name).read_bytes()==content for name,content in proof.items()
+                         if content is not None),"CUSTOMER_71_MANIFEST_COPY_MISMATCH"
+              assert digest(target/"CELIKOM-Windows-0.24.71.exe")==a["sha256"]
+          finally:
+              os.close(fd)
+          # Full public GET/sha proof, outside lock: no customer latest change.
+          base="https://celikom.com/CELIKOM/Windows/Updates/stable/"
+          with urlopen(Request(base+"latest.json",headers={"Cache-Control":"no-cache"}),timeout=30) as f:
+              pub=json.loads(f.read(16385))
+          assert pub["version"]=="0.24.70" and pub["sequence"]==17
+          for name,content in proof.items():
+              with urlopen(Request(base+"0.24.71/"+name,headers={"Cache-Control":"no-cache"}),timeout=180) as f:
+                  assert f.status==200,"CUSTOMER_IMMUTABLE_NOT_200"
+                  h=hashlib.sha256()
+                  size=0
+                  for chunk in iter(lambda:f.read(1024*1024),b""):
+                      size+=len(chunk)
+                      assert size<=125000000,"CUSTOMER_IMMUTABLE_OVERSIZE"
+                      h.update(chunk)
+              assert size==(source/name).stat().st_size,"CUSTOMER_HTTP_SIZE"
+              expected_sha=a["sha256"] if content is None else c.sha(content)
+              assert h.hexdigest()==expected_sha,"CUSTOMER_HTTPS_HASH_MISMATCH"
+          print("WINDOWS_CUSTOMER_71_IMMUTABLE_HTTPS_FULL_HASH_VERIFIED_PUBLIC_STILL_70")
+          PY
           [[ "$(readlink "$root/current")" == versions/0.24.70 ]]
           [[ "$(sha256sum "$root/versions/0.24.70/manifest.json" | cut -d' ' -f1)" == "$before" ]]
           python3 - <<'PY'
