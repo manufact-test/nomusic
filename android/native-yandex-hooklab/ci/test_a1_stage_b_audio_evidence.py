@@ -13,6 +13,7 @@ BASE = pathlib.Path(__file__).resolve().parents[1]
 SRC = BASE / "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness"
 HOOK = SRC / "ExitCallsiteWitness.java"
 EVIDENCE = SRC / "StageBAudioEvidence.java"
+SOURCE_BATCH = SRC / "NativeSourceBatchTrace.java"
 BETA_POLICY = SRC / "NativeTrackIdBetaPolicy.java"
 GRANT_CONTRACT = BASE / "app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java"
 HARNESS = """
@@ -1203,7 +1204,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
             test = pathlib.Path(tmp) / "StageBAudioEvidenceTest.java"
             test.write_text(HARNESS, encoding="utf-8")
             compiled = subprocess.run(["javac", "-d", tmp, str(GRANT_CONTRACT),
-                                       str(BETA_POLICY), str(EVIDENCE), str(test)],
+                                       str(BETA_POLICY), str(SOURCE_BATCH), str(EVIDENCE), str(test)],
                                       check=False, capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0,
                              compiled.stdout + "\\n" + compiled.stderr)
@@ -1332,11 +1333,13 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_TRACKID_BETA56_NAV76_TATEM_PCM_ONLY_SEEK_20261129", hook)
+        self.assertIn("A1_BETA57_NAV77_2010_EIGHT_STAGE_SOURCE_READONLY_20261130", hook)
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V56_TATEM_PCM_ONLY_SEEK"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V57_2010_BATCH_SOURCE_READONLY"', code)
+        self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
+        self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
         self.assertIn('CURRENT_MEDIAITEM_SOURCE', code)
         self.assertIn('CURRENT_MEDIAITEM_LOGICAL_ID', code)
