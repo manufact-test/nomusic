@@ -1,4 +1,4 @@
-# ACTIVE CELIKOM WINDOWS — Runner Guard restored; 0.24.65/12 awaits protected production dispatch (29 November 2026)
+# ACTIVE CELIKOM WINDOWS — 0.24.65/12 public; real client OTA pending (29 November 2026)
 
 ## Read first
 - This is the only current handoff. Follow this active section; the older material below is historical reference only.
@@ -7,21 +7,12 @@
 - Main before doc-only PR #110: `ed1d285c35e5184dca5f430d53ec33591748acb2`; PR #110 merged as `bf8eb90fcc0dcaac31c25ab6d51b2aba6cd20b11`.
 
 ## Release state
-- Windows app, Update Supervisor and installer source on main are **0.24.65 / sequence 12**.
-- Public customer stable remains **0.24.64 / sequence 11**.
-- Approved 0.24.64 SHA-256: `5245f2bec09ea4a1c8d732b30dde8ef84da4b6f827a45d9e0629a436abc4a5ff`; package size `85160055`.
-- Fresh Floki audit [W220](https://github.com/manufact-test/nomusic/actions/runs/46199714706), successful rerun, confirmed:
-  - Floki stable pointer and owner receipt still approve 0.24.64/11.
-  - Public `latest.json`, immutable 0.24.64 manifest/installer and owner stable download respond over HTTPS with HTTP 200.
-  - Immutable 0.24.65 directory is missing.
-  - No 0.24.65/12 transfer ZIP was present in the signed spool.
-  - Root-owned customer stable consumer timer remains active and its service result is successful.
-- Previous signed production workflow [run 46181484017](https://github.com/manufact-test/nomusic/actions/runs/46181484017), run #30:
-  - `prepare`: SUCCESS; P-256 package build/signature verification succeeded.
-  - Floki `stage`: FAILURE; `publish_floki` did not complete.
-  - Public HTTPS verification: SKIPPED.
-  - Artifacts 15278191213 and 15277434723 were still unexpired at the W220 audit (expiry 2026-11-29 19:32 UTC), but were built from commit `816102050af42771295fa56f197f3011b64a9ee0`. The stage workflow has since changed. **Use a fresh signed build from current main rather than reusing those artifacts.**
-- Do not claim 0.24.65 is public or installed. The owner's Windows client remains on 0.24.64. The first real in-app OTA has not passed.
+- Windows app, Update Supervisor and installer source on main: **0.24.65 / sequence 12**. Public customer stable and owner stable now also 0.24.65/12.
+- Approved installer SHA-256: `25b06489537bfc501598324b7645319608e3f88b180938233b8ae2781eee9321`; size `85166018` bytes. Exact source: `1dc91001bcabcef18f2adf31969b18a8ecfabe19`.
+- Protected production [run #31](https://github.com/manufact-test/nomusic/actions/runs/46246961529), attempt 1: prepare passed, signed spool persisted, P-256 verified, owner approval recorded in main (commit `11c032a4e1fcbdc670baaf4894bb80e266b3ac86`), final API readback failed on DNS. Attempt 2: owner approved again, stage failed after 10 minutes without job steps or available log; dispatch stall suspected, not proven. Hosted public verification job skipped both attempts. Do not retry publication: exact release is already live.
+- Fresh read-only [W221 audit](https://github.com/manufact-test/nomusic/actions/runs/46248961020): SUCCESS. Root signed consumer promoted at 09:26:20 UTC; both owner-verified and customer accepted receipts match 0.24.65/12/hash, `https_verified=True`. Public HTTPS latest returned exact version/sequence/hash; mirror approval matches. Immutable 0.24.65 files present. Customer and owner timers active, service results successful. Root customer consumer verifies pinned P-256, byte-exact public latest/immutable manifest and signatures, and both complete public installer downloads against size/SHA-256 before writing receipt. This is server-side verification, not the skipped independent hosted job. Direct external fetch from chat environment unavailable (DNS).
+- Runner Guard still installed and scheduled (W221 tick 09:44:53 UTC, result success), but second attempt dispatch failure is not resolved. Do not claim Guard recovery proven.
+- Actual client OTA from installed 0.24.64 remains untested. No manual EXE or forced Yandex stop.
 
 ## Floki Runner Guard — installed and verified
 - PRs #104, #106, #107, #108 and #109 are merged. Generic CI and Windows integration CI passed for the changes.
@@ -42,20 +33,10 @@
   - Both Runner services remained active, `NRestarts=0`; no Worker process was present.
 - **Runner Guard is restored and its recurring timer has executed successfully.** It did not require a Runner restart.
 
-## Next action — protected 0.24.65 / sequence 12 publication
-The signed release workflow is `.github/workflows/windows-stable-signed-release.yml`:
-- Push-triggered owner builds do not publish; `publish_to_production` defaults to false.
-- Production promotion requires a manual `workflow_dispatch` and approval of the protected `windows-stable-production` environment.
-- Open [CELIKOM Windows P-256 signed stable release](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml), select branch `main`, then use:
-  - version: `0.24.65`
-  - sequence: `12`
-  - expires_at: leave blank (automatic seven-day UTC expiry)
-  - publish_target: `floki`
-  - publish_to_production: `true`
-- Approve the `windows-stable-production` environment when GitHub requests it. The previous run's approval does not approve a new run.
-- Then monitor `prepare`, Floki `publish_floki` stage, and `verify_customer_stable`. Do not stage manually or bypass the environment.
-- After success, independently verify public `latest.json`, detached P-256 signature, immutable 0.24.65 manifest/signature, installer SHA-256 and owner stable download over HTTPS.
-- Only after those checks ask the owner to test the first real OTA from installed 0.24.64: discovery, background download while Yandex continues playing, signature/hash verification, pending-package persistence after close/reboot, and installation on the next ordinary CELIKOM launch.
+## Next action — real 0.24.64 → 0.24.65 OTA
+- No further signing, version bump, production approval or publication is needed for this candidate.
+- Ask owner to test existing installed 0.24.64 using the normal CELIKOM update flow while Yandex continues playing; confirm discovery, background download, signature/hash verification, pending-package persistence after close/reboot, and installation on next ordinary CELIKOM launch. Collect fresh diagnostics if anything fails.
+- Independent GitHub-hosted end-to-end verification was skipped; if needed run a read-only public HTTPS verifier without any staging/publishing or new signed artifact. Separate follow-up: diagnose Runner dispatch and DNS reliability; no blind retries.
 
 ## Hard constraints
 - Android A1 and Browser Extension are out of scope.
