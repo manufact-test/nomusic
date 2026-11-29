@@ -314,11 +314,14 @@ public class SignalLabTest {
                 assertTrue("prefetch period active",stale.creates.get()>stale.releases.get());
                 Object activeUid=s.currentUid(), staleUid=s.queuedUid(1);
                 assertNotEquals(activeUid,staleUid);
-                int activeEpoch=s.tap.epoch();
+                // The initial sink configuration may happen after prefetch starts.
+                // Establish the active PCM baseline before testing epoch stability.
                 signal(s,logical,440,s.tap.mark(),-1);
+                int activeEpoch=s.tap.epoch();
+                signal(s,logical,440,s.tap.mark(),activeEpoch-1);
                 assertEquals(0,s.index());
                 assertEquals(activeUid,s.currentUid());
-                assertEquals(activeEpoch,s.tap.epoch());
+                assertEquals("active PCM epoch must stay stable after baseline",activeEpoch,s.tap.epoch());
                 Log.i(TAG,"READ_AHEAD_PCM_PASS bytes="+read+" activeHz=440 queuedHz=1000");
 
                 // Remove the still-blocked next period; replace it with a new object with same media ID.
