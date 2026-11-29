@@ -29,6 +29,7 @@ internal static class StableOtaLiveRepro
             "0.24.62" => (new Version(0, 24, 62, 0), 9),
             "0.24.63" => (new Version(0, 24, 63, 0), 10),
             "0.24.64" => (new Version(0, 24, 64, 0), 11),
+            "0.24.71" => (new Version(0, 24, 71, 0), 18),
             _ => throw new InvalidDataException("W196_LIVE_INSTALL_VERSION_INVALID")
         };
 
