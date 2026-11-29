@@ -1,0 +1,103 @@
+name: CELIKOM Windows 71 public immutable-only prerequisite (protected Floki)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/deploy/windows-71-public-immutable.trigger"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-windows-71-customer-immutable-stage
+  cancel-in-progress: false
+
+jobs:
+  public-immutable-71:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    environment: floki-deploy
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate exact reviewed root code
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$(git hash-object .github/scripts/windows-customer-immutable-71-backfill.py)" == e3d9fe3e05a2204204a1e0e94ad2cbb8fc89716f ]]
+          python3 -m py_compile .github/scripts/windows-customer-immutable-71-backfill.py
+          python3 .github/scripts/tests/windows-customer-immutable-71-backfill.test.py
+          echo WIN_71_PUBLIC_IMMUTABLE_REVIEWED
+
+      - name: Root copy of pinned 71 immutable bytes to actual public Nginx path
+        shell: bash
+        env:
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          [[ -n "$FLOKI_DEPLOY_CONNECTION" ]] || { echo FLOKI_DEPLOY_SECRET_MISSING; exit 2; }
+          temp=$(mktemp -d)
+          trap 'rm -rf -- "$temp"' EXIT
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$temp/secret"
+          unset FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$temp/secret" > "$temp/known_hosts"
+          tail -n +2 "$temp/secret" > "$temp/key"
+          rm -- "$temp/secret"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$temp/known_hosts"
+          ssh-keygen -y -P '' -f "$temp/key" > /dev/null
+          payload="$temp/customer-71.sh"
+          {
+            cat <<'ROOT_HEAD'
+          #!/bin/bash
+          set -Eeuo pipefail
+          umask 077
+          [[ "$(id -u)" == 0 ]]
+          [[ "$(readlink /srv/celikom-releases/windows/stable/current)" == versions/0.24.70 ]]
+          work="$(mktemp -d /root/.celikom-71-public-immutable.XXXXXXXX)"
+          trap 'rm -rf -- "$work"' EXIT
+          base64 -d > "$work/customer-71.py" <<'CELIKOM_71_CODE'
+          ROOT_HEAD
+            base64 -w0 .github/scripts/windows-customer-immutable-71-backfill.py
+            cat <<'ROOT_TAIL'
+          CELIKOM_71_CODE
+          [[ "$(git hash-object "$work/customer-71.py")" == e3d9fe3e05a2204204a1e0e94ad2cbb8fc89716f ]]
+          python3 "$work/customer-71.py"
+          [[ "$(readlink /srv/celikom-releases/windows/stable/current)" == versions/0.24.70 ]]
+          runuser -u www-data -- test -r /srv/celikom-releases/public/windows-customer-stable/versions/0.24.71/manifest.json
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request
+          origin="https://celikom.com/CELIKOM/Windows/Updates/stable/"
+          src=pathlib.Path("/srv/celikom-releases/windows/stable/versions/0.24.71")
+          with urllib.request.urlopen(origin+"latest.json",timeout=30) as f:
+              current=json.load(f)
+          assert current["version"]=="0.24.70" and current["sequence"]==17
+          for name in ("manifest.json","manifest.json.sig"):
+              with urllib.request.urlopen(origin+"0.24.71/"+name,timeout=30) as f:
+                  public=f.read(16385)
+              assert public== (src/name).read_bytes(), "PUBLIC_71_MANIFEST_NOT_EXACT"
+          path=origin+"0.24.71/CELIKOM-Windows-0.24.71.exe"
+          with urllib.request.urlopen(path,timeout=180) as f:
+              h=hashlib.sha256()
+              for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
+          assert h.hexdigest()=="9fe40856d0ab6c2fc29edce10902d8d2b34152e039012f2b09be05eca65c8a7d"
+          with urllib.request.urlopen(origin+"latest.json",timeout=30) as f:
+              current=json.load(f)
+          assert current["version"]=="0.24.70" and current["sequence"]==17
+          print("WIN_71_PUBLIC_IMMUTABLE_HTTPS_FULL_HASH_VERIFIED_PUBLIC_STILL_70")
+          PY
+          ROOT_TAIL
+          } > "$payload"
+          bash -n "$payload"
+          test "$(wc -c < "$payload")" -le 131072
+          ssh -T -i "$temp/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$temp/known_hosts" \
+              -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 \
+              -o ClearAllForwardings=yes celikom-deploy@95.133.160.111 maintenance < "$payload"
+          echo WIN_71_PUBLIC_IMMUTABLE_PREREQUISITE_DONE_NO_72_RELEASE
