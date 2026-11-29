@@ -349,7 +349,7 @@ public static class DiagnosticLog
         {
             try
             {
-                var state = StableUpdateRollbackJournal.Read(StableUpdateRollbackJournal.DefaultPrivateRoot);
+                var state = StableUpdateRollbackJournal.ReadSnapshot(StableUpdateRollbackJournal.DefaultPrivateRoot);
                 text.AppendLine("StableRollbackPhase=" + state.State);
                 text.AppendLine("StableRollbackPreviousVersion=" + Version.Parse(state.PreviousVersion));
                 text.AppendLine("StableRollbackTargetVersion=" + Version.Parse(state.TargetVersion));

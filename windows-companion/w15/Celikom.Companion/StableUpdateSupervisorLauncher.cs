@@ -84,7 +84,7 @@ public static class StableUpdateSupervisorLauncher
             return;
         try
         {
-            var record = StableUpdateRollbackJournal.Read(StableUpdateRollbackJournal.DefaultPrivateRoot);
+            var record = StableUpdateRollbackJournal.ReadSnapshot(StableUpdateRollbackJournal.DefaultPrivateRoot);
             if (record.State is not (StableUpdateRollbackJournal.Phase.InstallerStarted or
                     StableUpdateRollbackJournal.Phase.NewAppObserved) ||
                 record.RollbackAttempts != 0 ||

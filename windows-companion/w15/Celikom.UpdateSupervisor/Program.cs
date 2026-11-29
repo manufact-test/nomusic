@@ -28,7 +28,7 @@ internal static class Program
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CELIKOM", "Windows", "StableRollback");
         var journal = new DurableSupervisorJournal(root, transaction,
-            productionManifestPublicKeySha256);
+            productionManifestPublicKeySha256, snapshotReads: confirmOnly);
         var journalState = journal.Read();
         var runningImage = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(runningImage) ||

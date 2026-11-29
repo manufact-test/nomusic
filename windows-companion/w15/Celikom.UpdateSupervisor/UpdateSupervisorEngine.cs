@@ -182,10 +182,13 @@ public static class TargetHealthConfirmation
             state.Schema != 3 || state.RollbackAttempts != 0 ||
             now.ToUnixTimeSeconds() >= state.DeadlineUnix)
             return false;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         var evidence = await probe.CheckAsync(Version.Parse(state.TargetVersion),
             state.SessionIdentitySha256, state.TargetApplicationSha256,
             state.TargetNativeHostSha256, state.TargetRendererSha256,
             state.TargetSupervisorSha256, ct);
+        now += System.Diagnostics.Stopwatch.GetElapsedTime(started);
+        if (now.ToUnixTimeSeconds() >= state.DeadlineUnix) return false;
         if (StableUpdateRollbackJournal.Decide(state, evidence, now) !=
             StableUpdateRollbackJournal.Decision.AcceptNewVersion)
             return false;
@@ -222,7 +225,7 @@ public interface ISupervisorRollbackLauncher
 }
 
 public sealed class DurableSupervisorJournal(
-    string privateRoot, Guid expectedId, string pinnedManifestPublicKeySha256)
+    string privateRoot, Guid expectedId, string pinnedManifestPublicKeySha256, bool snapshotReads = false)
     : ISupervisorJournal
 {
     private static bool ValidSha(string? value) =>
@@ -231,7 +234,8 @@ public sealed class DurableSupervisorJournal(
 
     public StableUpdateRollbackJournal.Record Read()
     {
-        var record = StableUpdateRollbackJournal.Read(privateRoot);
+        var record = snapshotReads ? StableUpdateRollbackJournal.ReadSnapshot(privateRoot) :
+            StableUpdateRollbackJournal.Read(privateRoot);
         return ValidateTrustBinding(record, expectedId, pinnedManifestPublicKeySha256);
     }
 
