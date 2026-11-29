@@ -556,4 +556,50 @@ public class SignalLabTest {
         } finally {rebinding.release();}
         balanced(before,after);
     }
+
+    /**
+     * Own Media3 selected-source recovery: a fully prefetched ORIGINAL B
+     * is not upgraded in-place. Replace its entire media source before
+     * selecting B; the newly selected source must decode the alternate.
+     * Blank MediaItem IDs deliberately cannot distinguish the two B instances.
+     */
+    @Test public void completedOriginalPrefetchReplacedBeforeSelectionBlankIds() throws Exception {
+        File original=fixture(440), alternate=fixture(1000);
+        Gate originalRead=new Gate(1);
+        originalRead.release.countDown();
+        Source active=new Source("ACTIVE_A","",original,null);
+        Source stale=new Source("PREFETCH_B_ORIGINAL","",original,originalRead);
+        Source approved=new Source("SELECTED_B_ALTERNATE","",alternate,null);
+        Session s=new Session(active,stale);
+        try {
+            s.prepare(); await("original active ready",s::ready); s.play();
+            await("original B fully prefetched and closed",()->
+                belongsTo(stale,stale.completed.get()) && originalRead.bytesRead.get()>0
+                && originalRead.opens.get()>0
+                && originalRead.closes.get()>=originalRead.opens.get());
+            Object activeUid=s.currentUid(), staleUid=s.queuedUid(1);
+            assertNotEquals("prefetched B must not be current",activeUid,staleUid);
+            assertEquals(0,s.index());
+            signal(s,"",440,s.tap.mark(),-1);
+            periodEvidence(s,active,0,"original-A-before-approved-selection");
+            int staleOpens=originalRead.opens.get();
+            long staleBytes=originalRead.bytesRead.get();
+            main(()->{s.player.removeMediaItem(1);s.player.addMediaSource(1,approved);});
+            await("unselected original B period released",
+                ()->stale.creates.get()==stale.releases.get());
+            assertEquals("player must still select original A",0,s.index());
+            assertEquals(activeUid,s.currentUid());
+            int mark=s.tap.mark(), old=s.tap.epoch(), events=s.rendererEvents.size();
+            s.seek(1);
+            signal(s,"",1000,mark,old);
+            assertEquals(1,s.index());
+            assertNotEquals("replaced B must not reuse stale PeriodID",staleUid,s.currentUid());
+            periodEvidence(s,approved,events,"approved-selected-B-after-prefetch");
+            assertEquals("stale original B must never reopen",staleOpens,originalRead.opens.get());
+            assertEquals("stale original B must never return more bytes",staleBytes,originalRead.bytesRead.get());
+            Log.i(TAG,"SELECTED_SOURCE_RECOVERY_PASS currentHz=1000 stalePrefetchHz=440"
+                +" logicalIds=BLANK_BOTH staleReopen=0 staleReadDelta=0");
+        } finally {s.release();}
+        balanced(active,stale,approved);
+    }
 }
