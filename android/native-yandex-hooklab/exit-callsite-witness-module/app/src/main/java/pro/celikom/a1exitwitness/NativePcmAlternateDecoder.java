@@ -155,6 +155,10 @@ final class NativePcmAlternateDecoder {
         if(prepared) {
             started=true;
             stage="PCM_PREPARED";
+        } else if(!started) {
+            // Unsupported first output buffer must never cause a late start.
+            missedOpening=true; selectedSink=null;
+            stage="OUTPUT_SHAPE_UNSUPPORTED_AT_START";
         }
         return prepared;
     }
