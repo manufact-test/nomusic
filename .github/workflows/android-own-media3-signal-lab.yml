@@ -24,6 +24,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+          cache-disabled: true
+      - name: Restore public Gradle dependencies only
+        id: public-gradle-deps
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/modules-2/files-2.1
+          key: own-media3-public-deps-${{ runner.os }}-${{ runner.arch }}-gradle-8.11.1-jdk17-${{ hashFiles('android/media3-signal-lab/**/*.gradle', 'android/media3-signal-lab/**/*.gradle.kts', 'android/media3-signal-lab/gradle.properties') }}
       - name: Generate own AAC and run classifier tests
         run: |
           if ! command -v ffmpeg; then
@@ -32,7 +39,13 @@ jobs:
           fi
           ffmpeg -version | head -n 1
           bash android/media3-signal-lab/generate-fixtures.sh
-          gradle -p android/media3-signal-lab :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+          gradle -p android/media3-signal-lab :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --daemon --no-build-cache
+      - name: Save public Gradle dependencies only
+        if: steps.public-gradle-deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.gradle/caches/modules-2/files-2.1
+          key: ${{ steps.public-gradle-deps.outputs.cache-primary-key }}
       - name: Enable KVM for disposable runner
         run: |
           test -e /dev/kvm
@@ -49,7 +62,7 @@ jobs:
           emulator-boot-timeout: 420
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: bash -c 'set -o pipefail; gradle -p android/media3-signal-lab :app:connectedDebugAndroidTest --no-daemon; result=$?; adb logcat -d -s Media3SignalLab:I ExoPlayerImplInternal:E > android/media3-signal-lab/pcm-evidence.log; cat android/media3-signal-lab/pcm-evidence.log; exit "$result"'
+          script: bash -c 'set -o pipefail; gradle -p android/media3-signal-lab :app:connectedDebugAndroidTest --daemon --no-build-cache; result=$?; adb logcat -d -s Media3SignalLab:I ExoPlayerImplInternal:E > android/media3-signal-lab/pcm-evidence.log; cat android/media3-signal-lab/pcm-evidence.log; exit "$result"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
