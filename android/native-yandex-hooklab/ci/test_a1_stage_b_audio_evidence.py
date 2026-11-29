@@ -634,7 +634,48 @@ public final class StageBAudioEvidenceTest {
             "NAV61_OLD_SOURCE_RETAINS_ONLY_ITS_OWN_DATASOURCE");
     }
 
+    static void testNav62RepeatedCallbacksPreserveExactFactoryGeneration() {
+        Object track=new Object(),wrapper=new Object(),player=new Object();
+        Object descriptor=new Object(),factory=new Object(),dataSource=new Object();
+        StageBAudioEvidence stage=exactTrackOnlySourceBound(
+            track,wrapper,player,descriptor,factory,dataSource);
+        stage.enterNativePlayerSourceSelection(wrapper,player);
+        stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        stage.exitNativePlayerSourceSelection();
+        stage.onExoFactoryCreated(descriptor,factory);
+        check(stage.exactFreshCreatorOrBetaAtFirstOpen(dataSource)!=null,
+            "NAV62_DUPLICATE_DESCRIPTOR_FACTORY_PRESERVES_PRODUCT");
+        check(stage.verifyFirstOpenPlayerSourceBinding(dataSource,wrapper,player),
+            "NAV62_EXACT_PENDING_SOURCE");
+        stage.enterNativePlayerSourceSelection(wrapper,player);
+        stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        stage.exitNativePlayerSourceSelection();
+        stage.onExoFactoryCreated(descriptor,factory);
+        stage.onExoFirstOpenDeferredArmResult(true,dataSource,player,wrapper,track,wrapper);
+        check(stage.linkedSourceInstanceForCreatorOrBeta(wrapper,player)==dataSource,
+            "NAV62_DUPLICATE_CALLBACK_CANNOT_ERASE_PENDING_COMMIT");
+        check(stage.linkedSourceInstanceForCreatorOrBeta(wrapper,new Object())==null,
+            "NAV62_DIFFERENT_PLAYER_CANNOT_BORROW_COMMITTED_SOURCE");
+
+        Object t2=new Object(),w2=new Object(),p2=new Object(),d2=new Object();
+        Object f2=new Object(),oldProduct=new Object(),newDescriptor=new Object();
+        StageBAudioEvidence rebuilt=exactTrackOnlySourceBound(t2,w2,p2,d2,f2,oldProduct);
+        rebuilt.enterNativePlayerSourceSelection(w2,p2);
+        rebuilt.onNativeExoDescriptorBuiltForCurrentWrapper(newDescriptor);
+        rebuilt.exitNativePlayerSourceSelection();
+        rebuilt.onExoFactoryCreated(newDescriptor,f2);
+        check(rebuilt.exactFreshCreatorOrBetaAtFirstOpen(oldProduct)==null,
+            "NAV62_REUSED_FACTORY_CANNOT_REBIND_OLD_PRODUCT");
+        Object newProduct=new Object();
+        rebuilt.onExoSourceInstanceCreated(newProduct,f2);
+        check(rebuilt.exactFreshCreatorOrBetaAtFirstOpen(newProduct)!=null,
+            "NAV62_FRESH_PRODUCT_OWNS_NEW_DESCRIPTOR_GENERATION");
+        check(rebuilt.verifyFirstOpenPlayerSourceBinding(newProduct,w2,p2),
+            "NAV62_NEW_PRODUCT_STAYS_EXACT");
+    }
+
     public static void main(String[] argv) {
+        testNav62RepeatedCallbacksPreserveExactFactoryGeneration();
         originalChildCoroutineCaptureFixture();
         firstOpenDescriptorPinFixture();
         firstOpenReasonBucketsFixture();
@@ -1291,7 +1332,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_TRACKID_BETA41_NAV61_DESCRIPTOR_PLAYER_SOURCE_BOUND_20261128", hook)
+        self.assertIn("A1_TRACKID_BETA42_NAV62_DESCRIPTOR_GENERATION_REPLAY_GUARD_20261129", hook)
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")

@@ -52,3 +52,10 @@ Native gate: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. Original publish
 В новой диагностике в первую очередь смотреть новые Player Source counters, `LIVE_PERIOD_SOURCE_COMMITTED_LINK_MATCH`, `LIVE_PERIOD_SOURCE_COMMITTED_PLAYER_SOURCE_MISSING`, `LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_CURRENT_PERIOD` и `LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD_NON_EOS`.
 
 Не повторять NAV55–NAV60, старые MP3/AAC и codec override эксперименты без новых данных. Не менять Windows, main и stable/OTA.
+
+
+## BETA41 owner phone result / NAV62 candidate (2026-11-29)
+
+Owner reports no audible replacement. Actual TXT `CELIKOM-A1-Diagnostics-1795898187735.txt` confirms BETA41 NAV61, first-open binding match FEW, committed link saved ONE, live committed Player Source missing MANY, current PeriodID same MANY, alternate read same current period NONE, DataSource unresolved current period MANY. Deferred arm accepted ONE, no pending approved ONE, other deferred rejection reasons NONE. Do not infer a proven global concurrency root cause from these aggregate buckets.
+
+NAV62 fixes an independently identified state bug: identical descriptor/factory callbacks must not erase a pending or existing exact factory product; first-open birth now retains the descriptor identity and rejects old products even if a factory object is reused across descriptor generations. Added JVM regressions. Current grant/selection fences, signature, codec, Windows, main and OTA are unchanged. This is a bounded lineage repair, NOT a completed multi-generation admission refactor or acoustic proof. Verify JVM and ARM13 before offering any newly produced owner draft. Do not offer BETA41 again.

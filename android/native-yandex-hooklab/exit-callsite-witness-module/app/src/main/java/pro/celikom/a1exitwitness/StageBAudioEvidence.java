@@ -180,12 +180,15 @@ final class StageBAudioEvidence {
         final WeakReference<Object> source;
         final WeakReference<Object> factory;
         final WeakReference<Object> nestedFactory;
+        final WeakReference<Object> descriptor;
         final NativeTrackSourceLink link;
         boolean conflicted;
         ExactFactorySourceBirth(Object source,Object factory,
                 NativeTrackSourceLink link,Object nestedFactory) {
             this.source=new WeakReference<>(source);
             this.factory=new WeakReference<>(factory);
+            this.descriptor=new WeakReference<>(
+                link.descriptor==null?null:link.descriptor.get());
             this.nestedFactory=nestedFactory==null
                 ?null:new WeakReference<>(nestedFactory);
             this.link=link;
@@ -1829,6 +1832,12 @@ final class StageBAudioEvidence {
         if (link!=null) {
             Object priorDescriptor=link.descriptor==null?null:link.descriptor.get();
             boolean descriptorChanged=priorDescriptor!=descriptor;
+            // Re-observing the identical descriptor is not a new generation.
+            // Do not erase a sibling worker's pending first-open witness.
+            if(!descriptorChanged) {
+                if(playerSource!=null)bindDescriptorPlayerSource(link,playerSource);
+                return;
+            }
             link.descriptor=new WeakReference<>(descriptor);
             if(descriptorChanged) {
                 link.playerSource=null;
@@ -2361,7 +2370,8 @@ final class StageBAudioEvidence {
             // factory callback on this descriptor is not a new selected lineage.
             if(hasLiveFirstOpenSource(link)) {
                 link.firstOpenDescriptorPin=null;
-            } else {
+            } else if(link.factoryResult==null || link.factoryResult.get()!=factoryResult) {
+                // Duplicate observations of the same factory are idempotent.
                 link.firstOpenDescriptorPin=link.sourceEverTouched?null:descriptor;
                 link.factoryResult=new WeakReference<>(factoryResult);
                 link.sourceInstance=null;
@@ -2416,7 +2426,9 @@ final class StageBAudioEvidence {
                         :birth.nestedFactory.get()==nestedFactory;
                     if(existing!=null || birth.link!=link
                             || birth.factory.get()!=factoryObject
-                            || !sameNestedFactory) {
+                            || birth.descriptor.get()!=(link.descriptor==null
+                                 ?null:link.descriptor.get())
+                             || !sameNestedFactory) {
                         birth.conflicted=true;
                         exactFactoryBirthsSaturated=true; // never guess
                     } else existing=birth;
@@ -2752,6 +2764,10 @@ final class StageBAudioEvidence {
             return rejectFirstOpenCandidate(firstOpenFactoryLinkMismatch);
         if(link.descriptor==null || link.descriptor.get()==null)
             return rejectFirstOpenCandidate(firstOpenDescriptorLost);
+        // A reused factory is not proof that an old product belongs to a
+        // new descriptor generation.
+        if(found.descriptor.get()!=link.descriptor.get())
+            return rejectFirstOpenCandidate(firstOpenFactoryLinkMismatch);
         Object track=link.track==null?null:link.track.get();
         if(track==null)
             return rejectFirstOpenCandidate(firstOpenTrackLost);
