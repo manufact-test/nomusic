@@ -635,8 +635,8 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
               adapter.hasMappedTrack(currentTrackId) &&
               adapter.classificationForTrack(currentTrackId) === "UNKNOWN") {
             // Route timeout is not a definitive catalog miss or denial.
-            // Don't force playing audio back to Yandex original. A bounded
-            // current-ID retry will re-check entitlement once the bridge recovers.
+            // Keep the already-running decoder untouched; entitlement has
+            // its own route recheck, and Next/403/source-left revalidate IDs.
             report("NATIVE_ROUTE_CURRENT_SOURCE_UNCONFIRMED_HELD", currentTrackId);
             // Do not schedule W76 here: its positive retry would eventually
             // reload an already-running player. Natural Next and independent
