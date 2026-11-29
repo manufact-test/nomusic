@@ -559,9 +559,30 @@ public sealed partial class MainWindow : Form
 
     private async Task RecheckAfterRouteSettledAsync(int epoch)
     {
-        await Task.Delay(NetworkRouteBurstPolicy.RecheckQuietPeriod);
+        // Windows often reports more route changes AFTER the first 3 seconds.
+        // Observe the last address notification before contacting entitlement:
+        // probing the retired VPN route needlessly suspends a healthy player.
+        for (var checks = 0; checks < 8; checks++)
+        {
+            var remaining = NetworkRouteBurstPolicy.RemainingQuietPeriod(
+                DateTimeOffset.UtcNow, _lastNetworkRecheckHint);
+            if (remaining == TimeSpan.Zero) break;
+            await Task.Delay(remaining);
+            if (!NetworkRouteBurstPolicy.Latest(epoch, _networkRouteEpoch) ||
+                _closing || IsDisposed) return;
+        }
+        if (NetworkRouteBurstPolicy.RemainingQuietPeriod(
+                DateTimeOffset.UtcNow, _lastNetworkRecheckHint) != TimeSpan.Zero)
+        {
+            DiagnosticLog.Record("ACTIVE_ENTITLEMENT_ROUTE_UNSTABLE");
+            // Do not induce a fresh failure against a still-changing route.
+            // The existing entitlement pulse handles genuine expiry/failure.
+            _networkRouteRecheckPending = false;
+            return;
+        }
         if (!NetworkRouteBurstPolicy.Latest(epoch, _networkRouteEpoch) ||
             _closing || IsDisposed) return;
+        DiagnosticLog.Record("ACTIVE_ENTITLEMENT_ROUTE_SETTLED");
         if (!_api.IsLoggedIn || !(_bridge.Enabled || _resumeAfterNetworkFailure))
         {
             _networkRouteRecheckPending = false;
