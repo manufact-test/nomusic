@@ -106,6 +106,8 @@ def scan_signed(splits):
     descriptor_defined = 0
     exact_factory_descriptor_field_types = set()
     exact_child_descriptor_field_types = set()
+    exact_factory_descriptor_fields = set()
+    exact_child_descriptor_fields = set()
     dex_count = 0
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
@@ -137,11 +139,15 @@ def scan_signed(splits):
                         target = (exact_factory_descriptor_field_types
                                   if method == FACTORY
                                   else exact_child_descriptor_field_types)
+                        exact = (exact_factory_descriptor_fields
+                                 if method == FACTORY
+                                 else exact_child_descriptor_fields)
                         for _pc, opcode, words in audit.instructions(dex, code_off):
                             if opcode in FIELD_OPCODES:
-                                owner, typ, _name = field_info(dex, words[1])
+                                owner, typ, name = field_info(dex, words[1])
                                 if owner == DESCRIPTOR:
                                     target.add(typ)
+                                    exact.add((owner, typ, name))
     if dex_count != MAX_DEX:
         raise ValueError("A1_EXPECTED_SIX_DEX")
     if descriptor_defined != 1 or len(targets) != 3:
@@ -183,6 +189,11 @@ def scan_signed(splits):
         "original_child_descriptor_field_count": len(exact_child_descriptor_field_types),
         "overlap_descriptor_field_types": len(exact_factory_descriptor_field_types
                                               & exact_child_descriptor_field_types),
+        # Field-ref equality, not merely two obfuscated fields with one type.
+        "overlap_exact_descriptor_fields": len(exact_factory_descriptor_fields
+                                               & exact_child_descriptor_fields),
+        "original_factory_exact_descriptor_fields": len(exact_factory_descriptor_fields),
+        "original_child_exact_descriptor_fields": len(exact_child_descriptor_fields),
         "directly_referenced_nested_descriptor_field_types":
             dict(sorted(nested_field_types.items())),
         "exact_child_source_builder_found": True,
