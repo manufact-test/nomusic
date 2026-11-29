@@ -541,6 +541,11 @@ public sealed partial class MainWindow : Form
                     DiagnosticLog.Record("ACTIVE_ENTITLEMENT_ROUTE_CHANGED");
                 }
                 if (_networkRouteRecheckPending) return;
+                // A route switch invalidates pending reload work, not the
+                // authenticated access. Hold source-retry QUALITY_CHANGE until
+                // the route settles; leave CELIKOM/Yandex playback enabled.
+                _bridge.SetNativeNetworkRecoveryPending(true);
+                DiagnosticLog.Record("ACTIVE_ENTITLEMENT_ROUTE_SOURCE_HOLD");
                 _networkRouteRecheckPending = true;
                 var routeEpoch = _networkRouteEpoch =
                     NetworkRouteBurstPolicy.NextEpoch(_networkRouteEpoch);
@@ -578,6 +583,8 @@ public sealed partial class MainWindow : Form
             // Do not induce a fresh failure against a still-changing route.
             // The existing entitlement pulse handles genuine expiry/failure.
             _networkRouteRecheckPending = false;
+            if (_bridge.Enabled && !_resumeAfterNetworkFailure)
+                _bridge.SetNativeNetworkRecoveryPending(false);
             return;
         }
         if (!NetworkRouteBurstPolicy.Latest(epoch, _networkRouteEpoch) ||
