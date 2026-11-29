@@ -19,3 +19,23 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }
+
+// Compile the actual transport and its structural dependencies into androidTest only.
+// No hook module, publisher app, credentials, or network in this laboratory.
+def a1TransportSources = layout.buildDirectory.dir('generated/a1-transport-test')
+def syncA1TransportForTests = tasks.register('syncA1TransportForTests', Sync) {
+    from('../../native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java') {
+        include 'pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java'
+    }
+    from('../../native-yandex-hooklab/app/src/main/java') {
+        include 'pro/celikom/yandex/nativehooklab/NativeGrantContract.java'
+        include 'pro/celikom/yandex/nativehooklab/NativeSourceGate.java'
+    }
+    into a1TransportSources
+}
+android.sourceSets.androidTest.java.srcDir a1TransportSources
+tasks.configureEach {
+    if (name == 'preDebugAndroidTestBuild' || name == 'compileDebugAndroidTestJavaWithJavac') {
+        dependsOn syncA1TransportForTests
+    }
+}

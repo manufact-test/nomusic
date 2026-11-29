@@ -5,6 +5,9 @@ on:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
       - 'android/media3-signal-lab/**'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeSourceGate.java'
       - '.github/workflows/android-own-media3-signal-lab.yml'
 permissions:
   contents: read
