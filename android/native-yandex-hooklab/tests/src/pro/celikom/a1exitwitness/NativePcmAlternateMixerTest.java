@@ -153,6 +153,12 @@ public final class NativePcmAlternateMixerTest {
         ok(g.choose(72,active,44100,2,100,true,true)<0,"TWO_PLAYING_AMBIGUOUS");
         g.lifecycle(other,"RELEASE",0);
         ok(g.choose(72,active,44100,2,100,true,true)==2000,"UNAMBIGUOUS_ACTIVE");
+        g.unmixedWrite(active,0);
+        ok(!g.ended(),"ZERO_UNMIXED_WRITE_NO_GAP");
+        g.unmixedWrite(other,400);
+        ok(!g.ended(),"OTHER_SINK_ORIGINAL_UNAFFECTED");
+        g.unmixedWrite(active,400);
+        ok("UNMIXED_GAP_AFTER_SELECTION".equals(g.terminal()),"UNMIXED_GAP_TERMINATES");
         g.reset(73);g.play(73,active,44100,2,0);
         g.accepted(73,active,400,400,200,true);
         ok(g.choose(73,active,44100,2,200,true,true)<0,"UNKNOWN_OPENING_CLOCK_REJECTED");
