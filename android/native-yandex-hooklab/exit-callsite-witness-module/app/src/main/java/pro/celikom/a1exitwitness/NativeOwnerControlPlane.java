@@ -208,6 +208,7 @@ final class NativeOwnerControlPlane {
         latestPrefetch.incrementAndGet();
         enabled=false;
         bridge.stopForAuthenticatedOwner();
+        ExitCallsiteWitness.revokeOwnerDecodedAudio();
         // Current native decoder/source is not rewritten mid-song.
     }
     private String access(long generation) throws Exception {
@@ -363,9 +364,10 @@ final class NativeOwnerControlPlane {
                 NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
                     originalTrackId,originalAlbumId,originalEditionId,
                     true,true,true,true,true,true);
-                bridge.offerAuthenticatedApprovedAudio(generation,originalTrack,
-                    originalAlbum,originalSource,candidate,grant,ORIGIN,
-                    originalDurationMs);
+                if(bridge.offerAuthenticatedApprovedAudio(generation,originalTrack,
+                        originalAlbum,originalSource,candidate,grant,ORIGIN,
+                        originalDurationMs))
+                    ExitCallsiteWitness.approvedOwnerDecodedAudio(grant,generation);
             } catch(Exception ignored) {
                 // Any failure => original. Never log signed URL or credentials.
             }
@@ -413,10 +415,13 @@ final class NativeOwnerControlPlane {
     }
     private void offerExactBeta(long generation,Object originalTrack,Object originalAlbum,
             Object originalSource,String publisherTrackId,NativeGrantContract.Grant grant) {
-        if(!bridge.offerLimitedBetaSignedAudio(generation,originalTrack,
-                originalAlbum,originalSource,publisherTrackId,grant,ORIGIN))
+        if(bridge.offerLimitedBetaSignedAudio(generation,originalTrack,
+                originalAlbum,originalSource,publisherTrackId,grant,ORIGIN)) {
+            ExitCallsiteWitness.approvedOwnerDecodedAudio(grant,generation);
+        } else {
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.OWNER_OFFER_REJECTED);
+        }
     }
     private static void markResolveFailure(Exception failure) {
         NativeTrackIdBetaPolicy.mark(
