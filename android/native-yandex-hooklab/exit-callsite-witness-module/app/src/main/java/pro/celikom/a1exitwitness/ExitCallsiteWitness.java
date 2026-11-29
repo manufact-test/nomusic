@@ -4638,8 +4638,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         generation);
                             }
                         }
-                    } else if(!NATIVE_EARLY_ADMISSION.replacementEnabled()) {
-                        OWNER_PCM_PROBE.stop();
                     }
                 } catch(Throwable ignored) { }
                 return chain.proceed();
