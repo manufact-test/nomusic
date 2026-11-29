@@ -29,6 +29,19 @@ public final class NativeSourceBatchTraceTest {
         verify(export(bad).contains("S03_FACTORY;error=AMBIGUOUS"),
             "pre_setter_wrong_source_rejected");
     }
+    private static void testNoPublisherIdStillReportsUnverifiedChain() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object();
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,source);
+        trace.begin(44);trace.pending(44,track,album,source);
+        trace.completed(44,true);
+        String out=export(trace);
+        verify(out.contains("TARGET_2010;error=NO_EXACT_TARGET_ID"),
+            "missing_issuer_id_is_not_claimed");
+        verify(out.contains("UNVERIFIED_SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),
+            "no_id_still_reports_exact_source");
+        verify(!out.contains("SESSION_1_S01_FILEINFO"),"unverified_not_named_target");
+    }
     private static void testOneExactTarget() {
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
         Object track=new Object(),album=new Object(),source=new Object();
@@ -117,6 +130,7 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("S04_CHILD_SOURCE;error=SEEN"),"no_source_not_promoted");
     }
     public static void main(String[] args) {
+        testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
         testOneExactTarget();
         testNoOtherSongReported();
