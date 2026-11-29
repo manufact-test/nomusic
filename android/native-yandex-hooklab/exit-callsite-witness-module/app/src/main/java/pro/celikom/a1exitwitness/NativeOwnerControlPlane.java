@@ -91,6 +91,8 @@ final class NativeOwnerControlPlane {
                 }
                 warmGrant=new WarmGrant(owner,originalTrackId,grant,
                     System.currentTimeMillis());
+                if(NativeTrackIdBetaPolicy.RAMIL_AU.equals(originalTrackId))
+                    ExitCallsiteWitness.warmOwnerDecodedAudio(grant);
             } catch(Exception failure) {
                 markResolveFailure(failure);
             } finally {if(owner==epoch.get())warmingId=null;}
