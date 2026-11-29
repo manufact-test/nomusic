@@ -120,13 +120,19 @@ public static class StableUpdateRollbackJournal
         Directory.CreateDirectory(root);
         using var exclusive = AcquireLock(root);
         Guid? supersededSnapshotId = null;
+        var preserveFailedJournal = false;
         if (File.Exists(JournalPath(root)))
         {
-            // A completed, separately proven transaction may be superseded
-            // by the next signed upgrade. Never discard a live/failed
-            // rollback ticket, or silently overwrite an unreadable record.
+            // A failed update must never block a strictly newer signed release.
+            // ManualRecovery may be superseded ONLY when the current running
+            // version is byte-identical to one of the retained signed images.
             var previousTransaction = ReadRecord(root);
-            if (previousTransaction.State is not (Phase.Seeded or Phase.Healthy or Phase.Restored))
+            preserveFailedJournal = previousTransaction.State == Phase.ManualRecovery &&
+                IsVerifiedRecoveryImage(previousTransaction, previous, pinnedManifestPublicKeySha256) &&
+                Version.TryParse(previousTransaction.TargetVersion, out var failedVersion) &&
+                target.Version > failedVersion && target.Sequence > previousTransaction.TargetSequence;
+            if (!preserveFailedJournal &&
+                previousTransaction.State is not (Phase.Seeded or Phase.Healthy or Phase.Restored))
                 throw new IOException("STABLE_ROLLBACK_PENDING_EXISTS");
             supersededSnapshotId = previousTransaction.Id;
         }
@@ -142,9 +148,15 @@ public static class StableUpdateRollbackJournal
             // subsequent update's old snapshot has been safely retired.
             if (supersededSnapshotId is Guid restoredId)
             {
+                // Immutable audit evidence remains even when a later release
+                // succeeds; never forge Healthy or erase failed history.
                 var originalEvidence = Path.Combine(root, restoredId.ToString("N"),
                     "late-restoration-original.dpapi");
-                if (File.Exists(originalEvidence))
+                if (preserveFailedJournal)
+                    File.Copy(JournalPath(root),
+                        Path.Combine(snapshot, "superseded-manual-recovery.dpapi"),
+                        overwrite: false);
+                else if (File.Exists(originalEvidence))
                     File.Copy(originalEvidence,
                         Path.Combine(snapshot, "superseded-manual-recovery.dpapi"),
                         overwrite: false);
@@ -403,6 +415,63 @@ public static class StableUpdateRollbackJournal
     }
 
     /// <summary>
+    /// Allows another strictly newer signed OTA after an expired/failed update.
+    /// Neither bridge availability nor VPN state determines version rollback.
+    /// The installed current image was already checked against a signed manifest
+    /// by FetchInstalledManifestReleaseAsync. Verify the retained EXE again here.
+    /// </summary>
+    public static CachedVerifiedPackage GetVerifiedManualRecoveryBase(
+        string privateRoot, string pinnedManifestPublicKeySha256,
+        StableUpdateManifestVerifier.VerifiedRelease installedRelease) =>
+        GetVerifiedManualRecoveryBaseCore(privateRoot, pinnedManifestPublicKeySha256,
+            installedRelease, StableUpdatePackageStager.VerifyInstaller);
+
+    internal static CachedVerifiedPackage GetVerifiedManualRecoveryBaseCore(
+        string privateRoot, string pinnedManifestPublicKeySha256,
+        StableUpdateManifestVerifier.VerifiedRelease installedRelease,
+        Action<string, StableUpdateManifestVerifier.VerifiedRelease> verify)
+    {
+        RequireWindows();
+        var root = FullRoot(privateRoot);
+        using var exclusive = AcquireLock(root);
+        var state = ReadRecord(root);
+        if (!IsVerifiedRecoveryImage(state, installedRelease, pinnedManifestPublicKeySha256))
+            throw new IOException("STABLE_UPDATE_RECOVERY_IMAGE_NOT_VERIFIED");
+        var useTarget = Version.Parse(state.TargetVersion) == installedRelease.Version;
+        var installer = Path.Combine(root, state.Id.ToString("N"),
+            useTarget ? TargetName : PreviousName);
+        var info = new FileInfo(installer);
+        if (!info.Exists || info.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
+            info.Length != installedRelease.PackageSize)
+            throw new IOException("STABLE_UPDATE_RECOVERY_INSTALLER_MISSING");
+        verify(installer, installedRelease);
+        return new CachedVerifiedPackage(installer, installedRelease, state.TargetSequence);
+    }
+
+    internal static bool IsVerifiedRecoveryImage(Record state,
+        StableUpdateManifestVerifier.VerifiedRelease installedRelease, string pinnedKey)
+    {
+        if (state.Schema != 3 || state.State != Phase.ManualRecovery ||
+            state.RollbackAttempts is < 0 or > 1 ||
+            !ValidSha(pinnedKey) || installedRelease is null ||
+            installedRelease.RollbackFrom is not null ||
+            !string.Equals(state.ManifestPublicKeySha256, pinnedKey, StringComparison.OrdinalIgnoreCase))
+            return false;
+        var target = Version.TryParse(state.TargetVersion, out var targetVersion) &&
+            installedRelease.Version == targetVersion;
+        var previous = Version.TryParse(state.PreviousVersion, out var previousVersion) &&
+            installedRelease.Version == previousVersion;
+        if (!target && !previous) return false;
+        return installedRelease.Sequence == (target ? state.TargetSequence : state.PreviousSequence) &&
+            installedRelease.PackageSize == (target ? state.TargetSize : state.PreviousSize) &&
+            string.Equals(installedRelease.Sha256, target ? state.TargetSha256 : state.PreviousSha256, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(installedRelease.ApplicationSha256, target ? state.TargetApplicationSha256 : state.PreviousApplicationSha256, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(installedRelease.NativeHostSha256, target ? state.TargetNativeHostSha256 : state.PreviousNativeHostSha256, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(installedRelease.RendererSha256, target ? state.TargetRendererSha256 : state.PreviousRendererSha256, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(installedRelease.SupervisorSha256, target ? state.TargetSupervisorSha256 : state.PreviousSupervisorSha256, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Every phase change is an atomic DPAPI-protected journal rewrite.
     /// Unexpected transition, replayed phase or a second rollback is denied.
     /// </summary>
@@ -646,6 +715,7 @@ public static class StableUpdateRollbackJournal
         (Phase.InstallerStarted, Phase.RollbackNeeded) => true,
         (Phase.InstallerStarted, Phase.ManualRecovery) => true,
         (Phase.NewAppObserved, Phase.RollbackNeeded) => true,
+        (Phase.NewAppObserved, Phase.ManualRecovery) => true,
         (Phase.RollbackNeeded, Phase.RollbackStarted) => true,
         (Phase.RollbackStarted, Phase.ManualRecovery) => true,
         (Phase.RollbackNeeded, Phase.ManualRecovery) => true,
