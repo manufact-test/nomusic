@@ -574,6 +574,12 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
         const preservedTrack = next?.preserveCurrentSource === true &&
           next?.preserveCurrentTrackId === currentTrackId &&
           (currentPlaybackState === "PLAYING" || currentPlaybackState === "PAUSED");
+        // W227: route recovery can finish before the first enabled pulse.
+        // A mapped PLAYING/PAUSED current source needs signed revalidation,
+        // but a successful grant must not trigger a redundant QUALITY_CHANGE.
+        const routeJustRecovered = wasNetworkRecoveryPending &&
+          !networkRecoveryPending && currentWasMapped &&
+          (currentPlaybackState === "PLAYING" || currentPlaybackState === "PAUSED");
         if (approvalRevalidationStarted && currentTrackId) {
           // The exact approval ticket owns this source-only refresh.
         } else if (deferredRecoveryScheduled && currentTrackId) {
@@ -605,15 +611,30 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
             return;
           }
           if (found) {
+            if (routeJustRecovered && adapter.hasMappedTrack(currentTrackId)) {
+              // Exact same current entity; fresh grant is approved. A CDP
+              // source-left callback can still invalidate this mapping.
+              report("NATIVE_ROUTE_CURRENT_SOURCE_REVALIDATED_KEPT", currentTrackId);
+              return;
+            }
             report("NATIVE_REPLACEMENT_SOURCE_RELOAD", currentTrackId);
             void playerSourceRefresh.request(currentTrackId).then(ok => {
               if (transitionGeneration !== stateTransitionGeneration) return;
               report(ok ? "NATIVE_REPLACEMENT_SOURCE_RELOAD_OK" :
                 "NATIVE_REPLACEMENT_SOURCE_RELOAD_DEFERRED", currentTrackId);
             });
+          } else if (currentWasMapped && routeJustRecovered &&
+              adapter.hasMappedTrack(currentTrackId) &&
+              adapter.classificationForTrack(currentTrackId) === "UNKNOWN") {
+            // Route timeout is not a definitive catalog miss or denial.
+            // Don't force playing audio back to Yandex original. A bounded
+            // current-ID retry will re-check entitlement once the bridge recovers.
+            report("NATIVE_ROUTE_CURRENT_SOURCE_UNCONFIRMED_HELD", currentTrackId);
+            deferredRecovery.record(currentTrackId);
+            deferredRecovery.check();
           } else if (currentWasMapped) {
-            // A prior CELIKOM source may still be loaded under the old route.
-            // With no fresh grant, restore Yandex original instead of reusing it.
+            // An authenticated no-version response or explicit disable means
+            // the old CELIKOM source must not be used for future playback.
             report("NATIVE_ORIGINAL_SOURCE_RESTORE", currentTrackId);
             void playerSourceRefresh.request(currentTrackId).then(ok => {
               if (transitionGeneration !== stateTransitionGeneration) return;
