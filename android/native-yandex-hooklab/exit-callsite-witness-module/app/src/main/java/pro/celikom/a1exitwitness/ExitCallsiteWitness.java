@@ -88,7 +88,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA43_NAV63_TRANSPORT_PERIOD_ORDERED_DIAGNOSTIC_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA44_NAV64_RENDERER_COVERAGE_DIAGNOSTIC_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static volatile Context diagnosticContext;
@@ -3323,21 +3323,31 @@ public final class ExitCallsiteWitness extends XposedModule {
                         // Sample only bounded original b.g() calls. Never inspect
                         // RF2 bytes, private values, IDs or active song metadata.
                         Object renderer=null, attached=null;
-                        boolean sampled=false;
+                        boolean sampled=false,lateSampled=false;
+                        long lateEpoch=0;
                         try {
                             if (NATIVE_RENDERER_EVIDENCE.shouldSampleRead()) {
                                 renderer=chain.getThisObject();
                                 attached=getter.invoke(renderer);
                                 NATIVE_RENDERER_EVIDENCE.onRead(renderer,attached);
                                 sampled=true;
+                            } else {
+                                lateEpoch=NativeTrackIdBetaPolicy.lateDiagnosticEpoch();
+                                if(NATIVE_RENDERER_EVIDENCE.shouldSampleLateDiagnosticRead(lateEpoch)) {
+                                    lateSampled=true;
+                                    renderer=chain.getThisObject();
+                                    attached=getter.invoke(renderer);
+                                }
                             }
                         } catch (Throwable ignored) {
-                            try { NATIVE_RENDERER_EVIDENCE.onRead(null,null); }
+                            if(lateSampled)NativeTrackIdBetaPolicy.mark(
+                                NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_REFLECTION_FAILURE);
+                            else try { NATIVE_RENDERER_EVIDENCE.onRead(null,null); }
                             catch (Throwable ignoredAgain) { }
                         }
                         Object original=chain.proceed(); // one unchanged original call
-                        if (sampled && original instanceof Integer) {
-                            try {
+                        if ((sampled || lateSampled) && original instanceof Integer) {
+                            if(sampled)try {
                                 NATIVE_RENDERER_EVIDENCE.onReadReturn(
                                     renderer,attached,((Integer)original).intValue());
                             } catch (Throwable ignored) { }
@@ -3362,17 +3372,26 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             }
                                         } catch(Throwable ignoredBuffer) { }
                                     }
-                                    NATIVE_RENDERER_EVIDENCE.onRendererTypeStateRead(
+                                    if(lateSampled)
+                                        NATIVE_RENDERER_EVIDENCE.onLateDiagnosticRead(
+                                            renderer,attached,((Integer)t).intValue(),
+                                            ((Integer)s).intValue(),((Integer)original).intValue(),eos,
+                                            lateEpoch,NativeTrackIdBetaPolicy.lateDiagnosticEpoch());
+                                    else NATIVE_RENDERER_EVIDENCE.onRendererTypeStateRead(
                                         renderer,attached,((Integer)t).intValue(),
                                         ((Integer)s).intValue(),((Integer)original).intValue(),eos);
                                 } catch (Throwable ignored) {
-                                    try {
+                                    if(lateSampled)NativeTrackIdBetaPolicy.mark(
+                                        NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_REFLECTION_FAILURE);
+                                    else try {
                                         NATIVE_RENDERER_EVIDENCE
                                             .onRendererTypeStateUnavailable(renderer,attached);
                                     } catch (Throwable ignoredAgain) { }
                                 }
-                            }
-                        }
+                            } else if(lateSampled)NativeTrackIdBetaPolicy.mark(
+                                NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_REFLECTION_FAILURE);
+                        } else if(lateSampled)NativeTrackIdBetaPolicy.mark(
+                            NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_NOT_SAMPLE);
                         return original;
                     });
                 rendererSampleReadHooked=true;
@@ -4896,6 +4915,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 if(alternate!=null && alternate>0)
                                     NativeTrackIdBetaPolicy.mark(
                                         NativeTrackIdBetaPolicy.Step.AUDIO_READ);
+                                else if(alternate!=null && alternate==-1)
+                                    NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.ALT_EOF);
                                 Object result=alternate!=null
                                     ?alternate
                                     :chain.proceed(); // original read unless alt active

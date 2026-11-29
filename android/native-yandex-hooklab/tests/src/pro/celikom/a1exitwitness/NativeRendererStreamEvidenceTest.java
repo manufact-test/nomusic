@@ -108,6 +108,33 @@ public final class NativeRendererStreamEvidenceTest {
                 "origin=UNSCOPED_ATTACHED_STREAM_READ_MATCH;error=ONE"),
               "LATE_VALID_RENDERER_READ");
     }
+    private static void testNav64LateDiagnosticBudgetIsIndependentAndBounded() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        Object renderer=new Object(),stream=new Object();
+        check(!e.shouldSampleLateDiagnosticRead(0),"NAV64_NO_LATE_SAMPLING_BEFORE_ARM");
+        for(int attach=0;attach<32;attach++) {
+            e.onAttach(renderer,stream);
+            for(int read=0;read<8;read++)check(e.shouldSampleRead(),"NAV64_BASE_BUDGET");
+        }
+        check(!e.shouldSampleRead(),"NAV64_BASE_LIFETIME_LIMIT");
+        for(long epoch=1;epoch<=16;epoch++) {
+            for(int read=0;read<8;read++)
+                check(e.shouldSampleLateDiagnosticRead(epoch),"NAV64_RESERVED_PHASE_BUDGET");
+            check(!e.shouldSampleLateDiagnosticRead(epoch),"NAV64_PER_PHASE_LIMIT");
+            check(!e.shouldSampleLateDiagnosticRead(epoch-1),"NAV64_NO_STALE_PHASE_REARM");
+            check(!e.shouldSampleRead(),"NAV64_BASE_NOT_RENEWED");
+        }
+        check(!e.shouldSampleLateDiagnosticRead(17),"NAV64_RESERVE_LIFETIME_LIMIT");
+        String[] out=e.exportLines();
+        check(contains(out,"origin=BASE_READ_SESSION_LIMITED;error=MANY"),"NAV64_BASE_LIMIT_VISIBLE");
+        check(contains(out,"origin=LATE_READ_SAMPLED;error=MANY"),"NAV64_EXTRA_SAMPLES_VISIBLE");
+        check(contains(out,"origin=LATE_READ_SESSION_LIMITED;error="),"NAV64_EXTRA_LIMIT_VISIBLE");
+        NativeRendererStreamEvidence poisoned=new NativeRendererStreamEvidence();
+        NativeRendererStreamEvidence.Scope a=poisoned.enter(renderer,new Object());
+        NativeRendererStreamEvidence.Scope b=poisoned.enter(renderer,new Object());
+        poisoned.exit(a);poisoned.exit(b);
+        check(!poisoned.shouldSampleLateDiagnosticRead(1),"NAV64_POISONED_NEVER_REARMS");
+    }
     private static void testRegistrationSurvivesTrimmedEventLog() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         check(contains(e.exportLines(),
@@ -2032,6 +2059,17 @@ public final class NativeRendererStreamEvidenceTest {
         check(witnessed.get()==2,"WITNESS_NEVER_EOS");
         e.onRendererTypeStateRead(renderer,stream,1,2,-5,Boolean.FALSE);
         check(witnessed.get()==2,"WITNESS_NEVER_FORMAT_ONLY");
+        String originalCohorts=String.join("\n",e.exportLines());
+        e.onLateDiagnosticRead(renderer,stream,1,2,-4,null,1,1);
+        check(witnessed.get()==3,"NAV64_LATE_EXACT_PERIOD_WITNESSED");
+        check(originalCohorts.equals(String.join("\n",e.exportLines())),
+            "NAV64_LATE_WITNESS_NEVER_MUTATES_ORIGINAL_COHORTS");
+        e.onLateDiagnosticRead(renderer,stream,1,2,-4,null,1,2);
+        e.onLateDiagnosticRead(renderer,new Object(),1,2,-4,null,2,2);
+        e.onLateDiagnosticRead(renderer,stream,1,2,-4,Boolean.TRUE,2,2);
+        e.onLateDiagnosticRead(renderer,stream,1,2,-5,Boolean.FALSE,2,2);
+        e.onLateDiagnosticRead(renderer,stream,2,2,-4,Boolean.FALSE,2,2);
+        check(witnessed.get()==3,"NAV64_REJECTS_STALE_UNLINKED_EOS_FORMAT_OTHER_TYPE");
 
         NativeRendererStreamEvidence different=new NativeRendererStreamEvidence();
         nav47Setup(different);
@@ -3604,6 +3642,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNoPrivateValuesInReport();
         testUnscopedReadNeverAttestsQueueHolder();
         testEarlyReadBudgetMustNotHideLaterUnscopedAttach();
+        testNav64LateDiagnosticBudgetIsIndependentAndBounded();
         testRegistrationSurvivesTrimmedEventLog();
         testRealReturnCodesNeverInferAudibleTrack();
         testScopedAndUnscopedReturnsNeverMix();

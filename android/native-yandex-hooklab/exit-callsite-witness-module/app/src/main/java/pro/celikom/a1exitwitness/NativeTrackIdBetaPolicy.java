@@ -56,7 +56,13 @@ final class NativeTrackIdBetaPolicy {
         ALT_OPEN_FAILURE, ALT_READ_FAILURE, ALT_CLOSE,
         LIVE_PERIOD_NO_READ_WITNESS, LIVE_PERIOD_EXACT,
         LIVE_PERIOD_OTHER_SAME_SOURCE, LIVE_PERIOD_SAME_OTHER_SOURCE,
-        LIVE_PERIOD_OTHER_SOURCE_OTHER, LIVE_PERIOD_AMBIGUOUS
+        LIVE_PERIOD_OTHER_SOURCE_OTHER, LIVE_PERIOD_AMBIGUOUS,
+        ALT_EOF, LATE_DIAG_WINDOW, LATE_DIAG_READ_NO_LINK,
+        LATE_DIAG_READ_NOT_AUDIO, LATE_DIAG_READ_NOT_SAMPLE,
+        LATE_DIAG_READ_PERIOD_UNVERIFIED, LATE_DIAG_READ_SOURCE_UNVERIFIED,
+        LATE_DIAG_READ_SELECTED_UNVERIFIED, LATE_DIAG_READ_OBSERVER_MISSING,
+        LATE_DIAG_READ_REFLECTION_FAILURE, LATE_DIAG_READ_EPOCH_CHANGED,
+        LATE_DIAG_WITNESS_STARTED, LATE_DIAG_WITNESS_PRESTARTED
     }
     private static final AtomicIntegerArray counts=
         new AtomicIntegerArray(Step.values().length);
@@ -71,6 +77,19 @@ final class NativeTrackIdBetaPolicy {
     private static final int MAX_ORDERED_RUNS=192;
     private static final java.util.ArrayDeque<TraceRun> orderedRuns=new java.util.ArrayDeque<>();
     private static long orderedSequence,orderedDropped;
+    // A diagnostic-only epoch; no admission, grant or route can depend on it.
+    private static volatile long lateDiagnosticEpoch;
+    static long lateDiagnosticEpoch() { return lateDiagnosticEpoch; }
+    private static boolean newDiagnosticPhase(Step step) {
+        switch(step) {
+            case DATASOURCE_ARMED: case AUDIO_OPEN: case ALT_CLOSE:
+            case SETTER_INVALIDATED: case SETTER_CONFIRMED:
+            case CODEC_CONFIG_AAC: case CODEC_CONFIG_MPEG:
+            case CODEC_AUDIO_START: case PLATFORM_AUDIOTRACK_PLAY:
+                return true;
+            default:return false;
+        }
+    }
     private static final class TraceRun {
         final Step step;
         final long first;
@@ -93,6 +112,12 @@ final class NativeTrackIdBetaPolicy {
             case LIVE_PERIOD_NO_READ_WITNESS: case LIVE_PERIOD_EXACT:
             case LIVE_PERIOD_OTHER_SAME_SOURCE: case LIVE_PERIOD_SAME_OTHER_SOURCE:
             case LIVE_PERIOD_OTHER_SOURCE_OTHER: case LIVE_PERIOD_AMBIGUOUS:
+            case ALT_EOF: case LATE_DIAG_WINDOW: case LATE_DIAG_READ_NO_LINK:
+            case LATE_DIAG_READ_NOT_AUDIO: case LATE_DIAG_READ_NOT_SAMPLE:
+            case LATE_DIAG_READ_PERIOD_UNVERIFIED: case LATE_DIAG_READ_SOURCE_UNVERIFIED:
+            case LATE_DIAG_READ_SELECTED_UNVERIFIED: case LATE_DIAG_READ_OBSERVER_MISSING:
+            case LATE_DIAG_READ_REFLECTION_FAILURE: case LATE_DIAG_READ_EPOCH_CHANGED:
+            case LATE_DIAG_WITNESS_STARTED: case LATE_DIAG_WITNESS_PRESTARTED:
                 return true;
             default:return false;
         }
@@ -102,6 +127,8 @@ final class NativeTrackIdBetaPolicy {
         counts.incrementAndGet(step.ordinal());
         if(!ordered(step))return;
         synchronized(orderedRuns) {
+            if(step==Step.DATASOURCE_ARMED
+                    || (lateDiagnosticEpoch>0 && newDiagnosticPhase(step))) lateDiagnosticEpoch++;
             long seq=++orderedSequence;
             TraceRun last=orderedRuns.peekLast();
             if(last!=null && last.step==step){last.repeats++;return;}

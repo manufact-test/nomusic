@@ -19,6 +19,8 @@ final class NativeRendererStreamEvidence {
     private static final int MAX_HANDLES = 12;
     private static final int MAX_HOT_READ_OBSERVATIONS = 256;
     private static final int MAX_READS_PER_ATTACH = 8;
+    private static final int MAX_LATE_READ_OBSERVATIONS = 128;
+    private static final int MAX_LATE_READS_PER_PHASE = 8;
     private static final int MAX_COUNT = 1000;
 
     static final class Scope {
@@ -1123,6 +1125,9 @@ final class NativeRendererStreamEvidence {
     private int weakMinus4,weakMinus5,weakMinus3,weakOther;
     private int totalReadObservations;
     private int readSamplesRemaining = 8;
+    private int baseReadAttachLimited,baseReadSessionLimited,baseReadPoisoned;
+    private long lateReadEpoch;
+    private int lateReadRemaining,lateReadObservations,lateReadWindows,lateReadSessionLimited;
     private boolean poisoned;
 
     Scope enter(Object renderer,Object holder) {
@@ -2004,11 +2009,118 @@ final class NativeRendererStreamEvidence {
     }
 
     synchronized boolean shouldSampleRead() {
-        if (poisoned || totalReadObservations>=MAX_HOT_READ_OBSERVATIONS
-                || readSamplesRemaining<=0) return false;
+        if(poisoned) {baseReadPoisoned=inc(baseReadPoisoned);return false;}
+        if(totalReadObservations>=MAX_HOT_READ_OBSERVATIONS) {
+            baseReadSessionLimited=inc(baseReadSessionLimited);return false;
+        }
+        if(readSamplesRemaining<=0) {
+            baseReadAttachLimited=inc(baseReadAttachLimited);return false;
+        }
         totalReadObservations++;
         readSamplesRemaining--;
         return true;
+    }
+
+    // Independent bounded reserve for observation AFTER the normal budget
+    // is exhausted. It never renews the original sampling/admission path.
+    synchronized boolean shouldSampleLateDiagnosticRead(long epoch) {
+        if(poisoned || epoch<=0 || epoch<lateReadEpoch)return false;
+        if(lateReadObservations>=MAX_LATE_READ_OBSERVATIONS) {
+            lateReadSessionLimited=inc(lateReadSessionLimited);return false;
+        }
+        if(epoch>lateReadEpoch) {
+            lateReadEpoch=epoch;lateReadRemaining=MAX_LATE_READS_PER_PHASE;
+            lateReadWindows=inc(lateReadWindows);
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_WINDOW);
+        }
+        if(lateReadRemaining<=0)return false;
+        lateReadRemaining--;lateReadObservations++;
+        return true;
+    }
+
+    // Extra observations have no path to the normal active-track callback,
+    // Stage B lookup, admission setter, source selection or route. Reuse
+    // the existing strict reference and current-period checks only.
+    synchronized void onLateDiagnosticRead(Object renderer,Object stream,
+            int trackType,int state,int originalResult,Boolean endOfStream,
+            long sampledEpoch,long currentEpoch) {
+        if(sampledEpoch<=0 || sampledEpoch!=currentEpoch) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_EPOCH_CHANGED);return;
+        }
+        if(poisoned || typeStateAccessHook<=0 || renderer==null || stream==null) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_NO_LINK);return;
+        }
+        if(trackType!=1) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_NOT_AUDIO);return;
+        }
+        if(originalResult!=-4 || Boolean.TRUE.equals(endOfStream)) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_NOT_SAMPLE);return;
+        }
+        Object holder=null;
+        for(Link link:engineHolderLinks) {
+            Object candidate=link.holder.get();
+            if(link.renderer.get()!=renderer || candidate==null || link.stream.get()!=stream)continue;
+            if(holder!=null && holder!=candidate) {
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_NO_LINK);return;
+            }
+            holder=candidate;
+        }
+        boolean attached=false;
+        for(Link link:links)if(link.renderer.get()==renderer && link.stream.get()==stream
+                && link.holder.get()==holder && holder!=null) {attached=true;break;}
+        if(!attached)for(Link link:unscopedLinks)if(link.renderer.get()==renderer
+                && link.stream.get()==stream) {attached=true;break;}
+        if(holder==null || !attached) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_NO_LINK);return;
+        }
+        Object engine=null;
+        for(LiveQueueLink live:liveQueueLinks) {
+            if(live.renderer.get()!=renderer || live.stream.get()!=stream || live.holder.get()!=holder)continue;
+            Object candidate=live.engine.get();
+            if(candidate==null || liveQueueSlotMatches(candidate,holder)!=1)continue;
+            if(engine!=null && engine!=candidate) {
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_PERIOD_UNVERIFIED);return;
+            }
+            engine=candidate;
+        }
+        if(engine==null || !originalPeriodIdStillCurrent(engine,holder)) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_PERIOD_UNVERIFIED);return;
+        }
+        if(livePeriodSourceHook<=0 || holderWrapperField==null || wrapperPeriodField==null
+                || periodSourceField==null || exactPeriodClass==null) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_SOURCE_UNVERIFIED);return;
+        }
+        try {
+            Object nested=holderWrapperField.get(holder);
+            Object period=nested;
+            if(exactWrapperClass!=null && exactWrapperClass.isInstance(nested))
+                period=wrapperPeriodField.get(nested);
+            if(!exactPeriodClass.isInstance(period)) {
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_SOURCE_UNVERIFIED);return;
+            }
+            Object source=periodSourceField.get(period);
+            if(source==null || !holderStillHasExactPeriod(holder,period,source)) {
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_SOURCE_UNVERIFIED);return;
+            }
+            if(publisherMediaPeriodInterface==null || !publisherMediaPeriodInterface.isInstance(period)
+                    || otherReferenceRelation(otherSelectedLinks,holder,period)!=1
+                    || otherReferenceRelation(otherAttachedLinks,holder,period)!=1) {
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_SELECTED_UNVERIFIED);return;
+            }
+            if(admissionPeriodReadObserver==null) {
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_OBSERVER_MISSING);return;
+            }
+            if(!originalPeriodIdStillCurrent(engine,holder)
+                    || !holderStillHasExactPeriod(holder,period,source)) {
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_PERIOD_UNVERIFIED);return;
+            }
+            admissionPeriodReadObserver.observe(period,source);
+            NativeTrackIdBetaPolicy.mark(state==2
+                ?NativeTrackIdBetaPolicy.Step.LATE_DIAG_WITNESS_STARTED
+                :NativeTrackIdBetaPolicy.Step.LATE_DIAG_WITNESS_PRESTARTED);
+        } catch(Throwable ignored) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.LATE_DIAG_READ_REFLECTION_FAILURE);
+        }
     }
 
     synchronized void onRead(Object renderer,Object actualFieldStream) {
@@ -2469,6 +2581,13 @@ final class NativeRendererStreamEvidence {
             registrationLine("RENDERER_TYPE_STATE_ACCESS",typeStateAccessHook),
             registrationLine("BUFFER_EOS_ACCESS",bufferEosAccessHook),
             registrationLine("RENDERER_COMPARATOR",rendererComparatorHook),
+            line("BASE_READ_SAMPLED",totalReadObservations),
+            line("BASE_READ_ATTACH_LIMITED",baseReadAttachLimited),
+            line("BASE_READ_SESSION_LIMITED",baseReadSessionLimited),
+            line("BASE_READ_POISONED",baseReadPoisoned),
+            line("LATE_READ_SAMPLED",lateReadObservations),
+            line("LATE_READ_WINDOWS",lateReadWindows),
+            line("LATE_READ_SESSION_LIMITED",lateReadSessionLimited),
             line("RENDERER_COMPARATOR_TRUE",rendererComparatorTrue),
             line("RENDERER_COMPARATOR_FALSE",rendererComparatorFalse),
             line("RENDERER_COMPARATOR_UNAVAILABLE",rendererComparatorUnavailable),
