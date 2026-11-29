@@ -3,6 +3,8 @@ package pro.celikom.media3lab;
 import android.content.Context;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
@@ -21,6 +23,9 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.exoplayer.DecoderReuseEvaluation;
 import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.MediaSourceEventListener;
+import androidx.media3.exoplayer.source.LoadEventInfo;
+import androidx.media3.exoplayer.source.MediaLoadData;
 import androidx.media3.exoplayer.source.MediaPeriod;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.exoplayer.source.WrappingMediaSource;
@@ -60,7 +65,10 @@ public class SignalLabTest {
         final Set<String> arrived = ConcurrentHashMap.newKeySet();
         final CountDownLatch all, release = new CountDownLatch(1);
         final AtomicBoolean interrupted = new AtomicBoolean();
-        Gate(int n) { all = new CountDownLatch(n); }
+        final boolean afterRead;
+        final AtomicLong bytesRead = new AtomicLong();
+        Gate(int n) { this(n,false); }
+        Gate(int n,boolean afterRead) { all = new CountDownLatch(n); this.afterRead=afterRead; }
         void enter(String id) throws IOException {
             if (!arrived.add(id)) return;
             all.countDown();
@@ -76,10 +84,22 @@ public class SignalLabTest {
     private static final class GatedFile implements DataSource {
         final FileDataSource inner = new FileDataSource();
         final Gate gate; final String id;
+        private boolean readOnce;
         GatedFile(Gate gate,String id) { this.gate=gate; this.id=id; }
         @Override public void addTransferListener(TransferListener listener) { inner.addTransferListener(listener); }
-        @Override public long open(DataSpec spec) throws IOException { if(gate!=null) gate.enter(id); return inner.open(spec); }
-        @Override public int read(byte[] b,int offset,int len) throws IOException { return inner.read(b,offset,len); }
+        @Override public long open(DataSpec spec) throws IOException {
+            if(gate!=null && !gate.afterRead) gate.enter(id);
+            return inner.open(spec);
+        }
+        @Override public int read(byte[] b,int offset,int len) throws IOException {
+            if(gate!=null && gate.afterRead && readOnce) gate.enter(id);
+            int n=inner.read(b,offset,len);
+            if(n>0) {
+                readOnce=true;
+                if(gate!=null) gate.bytesRead.addAndGet(n);
+            }
+            return n;
+        }
         @Override public Uri getUri() { return inner.getUri(); }
         @Override public void close() throws IOException { inner.close(); }
     }
@@ -88,10 +108,22 @@ public class SignalLabTest {
         final AtomicInteger callbacks = new AtomicInteger(), replays = new AtomicInteger(), creates = new AtomicInteger(), releases = new AtomicInteger();
         final Set<MediaPeriod> active = Collections.newSetFromMap(new IdentityHashMap<>());
         final AtomicReference<Throwable> error = new AtomicReference<>();
-        Source(String id, File file, Gate gate) {
+        final AtomicReference<MediaSource.MediaPeriodId> lastPeriod = new AtomicReference<>();
+        final AtomicReference<LoadWitness> started = new AtomicReference<>(), cancelled = new AtomicReference<>();
+        Source(String id, File file, Gate gate) { this(id,id,file,gate); }
+        Source(String id, String mediaId, File file, Gate gate) {
             super(new ProgressiveMediaSource.Factory(() -> new GatedFile(gate,id))
-                .createMediaSource(new MediaItem.Builder().setUri(Uri.fromFile(file)).setMediaId(id).build()));
+                .createMediaSource(new MediaItem.Builder().setUri(Uri.fromFile(file)).setMediaId(mediaId).build()));
             this.id=id;
+            // Direct child listener survives playlist detachment so cancellation is observable.
+            mediaSource.addEventListener(new Handler(Looper.getMainLooper()), new MediaSourceEventListener() {
+                @Override public void onLoadStarted(int w, MediaSource.MediaPeriodId p, LoadEventInfo info, MediaLoadData data) {
+                    if(p!=null) started.set(new LoadWitness(Source.this,p,info.loadTaskId));
+                }
+                @Override public void onLoadCanceled(int w, MediaSource.MediaPeriodId p, LoadEventInfo info, MediaLoadData data) {
+                    if(p!=null) cancelled.set(new LoadWitness(Source.this,p,info.loadTaskId));
+                }
+            });
         }
         @Override protected void onChildSourceInfoRefreshed(Timeline timeline) {
             callbacks.incrementAndGet();
@@ -103,6 +135,7 @@ public class SignalLabTest {
         @Override public MediaPeriod createPeriod(MediaSource.MediaPeriodId periodId, Allocator allocator, long positionUs) {
             MediaPeriod p=super.createPeriod(periodId,allocator,positionUs);
             if(!active.add(p)) error.set(new AssertionError("duplicate period "+id));
+            lastPeriod.set(periodId);
             creates.incrementAndGet();
             return p;
         }
@@ -110,6 +143,11 @@ public class SignalLabTest {
             if(!active.remove(p)) error.set(new AssertionError("foreign period "+id));
             super.releasePeriod(p); releases.incrementAndGet();
         }
+    }
+    // Test-only attribution of real Media3 events, not a production source selector.
+    private record LoadWitness(Source source, MediaSource.MediaPeriodId period, long loadTaskId) {}
+    private static boolean belongsTo(Source expected, LoadWitness event) {
+        return event!=null && event.source()==expected && event.period().equals(expected.lastPeriod.get());
     }
     private final class Session {
         final PcmTap tap = new PcmTap();
@@ -146,6 +184,24 @@ public class SignalLabTest {
         void play() { main(player::play); }
         void seek(int index) { main(() -> player.seekTo(index,0)); }
         void release() { main(player::release); }
+        Object currentUid() {
+            AtomicReference<Object> uid=new AtomicReference<>();
+            main(() -> uid.set(player.getCurrentTimeline().getUidOfPeriod(player.getCurrentPeriodIndex())));
+            return uid.get();
+        }
+        int index() {
+            AtomicInteger index=new AtomicInteger();
+            main(() -> index.set(player.getCurrentMediaItemIndex()));
+            return index.get();
+        }
+        Object queuedUid(int windowIndex) {
+            AtomicReference<Object> uid=new AtomicReference<>();
+            main(() -> {
+                Timeline t=player.getCurrentTimeline();
+                uid.set(t.getUidOfPeriod(t.getWindow(windowIndex,new Timeline.Window()).firstPeriodIndex));
+            });
+            return uid.get();
+        }
         void healthy() { Throwable e=error.get(); if(e!=null) throw new AssertionError("player error",e); }
         boolean ready() {
             AtomicBoolean r=new AtomicBoolean();
@@ -236,5 +292,71 @@ public class SignalLabTest {
             Log.i(TAG,"CANCELLATION_PASS blocked A interrupted; same player decoded fresh B");
         } finally { gate.release.countDown(); s.release(); }
         balanced(blocked,fresh);
+    }
+
+    @Test public void readAheadCancelledAndSameIdReplaced() throws Exception {
+        File a=fixture(440), b=fixture(1000);
+        // All four source instances intentionally share the same logical media ID.
+        String logical="same-track";
+        for(int round=0;round<3;round++) {
+            Gate blockedAfterRead=new Gate(1,true), freshRead=new Gate(1);
+            freshRead.release.countDown();
+            Source active=new Source("active-A",logical,a,null);
+            Source stale=new Source("prefetch-B",logical,b,blockedAfterRead);
+            Source replacement=new Source("replacement-A",logical,a,null);
+            Source fresh=new Source("fresh-B",logical,b,freshRead);
+            Session s=new Session(active,stale);
+            try {
+                s.prepare(); await("active ready",s::ready); s.play();
+                assertTrue("prefetch never read then blocked",blockedAfterRead.all.await(10,TimeUnit.SECONDS));
+                long read=blockedAfterRead.bytesRead.get();
+                assertTrue("actual stale B bytes must have been returned to extractor",read>0);
+                assertTrue("prefetch period active",stale.creates.get()>stale.releases.get());
+                Object activeUid=s.currentUid(), staleUid=s.queuedUid(1);
+                assertNotEquals(activeUid,staleUid);
+                int activeEpoch=s.tap.epoch();
+                signal(s,logical,440,s.tap.mark(),-1);
+                assertEquals(0,s.index());
+                assertEquals(activeUid,s.currentUid());
+                assertEquals(activeEpoch,s.tap.epoch());
+                Log.i(TAG,"READ_AHEAD_PCM_PASS bytes="+read+" activeHz=440 queuedHz=1000");
+
+                // Remove the still-blocked next period; replace it with a new object with same media ID.
+                main(() -> { s.player.removeMediaItem(1); s.player.addMediaSource(1,replacement); });
+                await("stale loader cancelled",blockedAfterRead.interrupted::get);
+                await("actual old cancellation event",()->stale.cancelled.get()!=null);
+                await("stale period released",()->stale.creates.get()==stale.releases.get());
+                LoadWitness delayed=stale.cancelled.get();
+                assertTrue("cancel event must name old period",belongsTo(stale,delayed));
+                assertEquals("cancel must match original load",stale.started.get().loadTaskId(),delayed.loadTaskId());
+                assertEquals(activeUid,s.currentUid());
+                int mark=s.tap.mark(), old=s.tap.epoch();
+                s.seek(1);
+                signal(s,logical,440,mark,old);
+                assertEquals(1,s.index());
+                Object replacementUid=s.currentUid();
+                assertNotEquals(activeUid,replacementUid);
+                assertNotEquals(staleUid,replacementUid);
+                assertFalse(belongsTo(replacement,delayed));
+
+                // A new B uses the identical logical ID and URI as stale B but has a different source instance.
+                mark=s.tap.mark(); old=s.tap.epoch();
+                main(() -> s.player.setMediaSource(fresh));
+                s.prepare(); s.play();
+                signal(s,logical,1000,mark,old);
+                assertNotEquals(replacementUid,s.currentUid());
+                assertNotEquals(staleUid,s.currentUid());
+                assertTrue("fresh B must itself return bytes",freshRead.bytesRead.get()>0);
+                await("fresh real load event",()->belongsTo(fresh,fresh.started.get()));
+                // Deliver the recorded old cancellation twice to the test attribution guard
+                // only now; this deliberately simulates late application delivery, not a second Media3 callback.
+                assertFalse(belongsTo(fresh,delayed));
+                assertFalse(belongsTo(fresh,delayed));
+                assertTrue(belongsTo(fresh,fresh.started.get()));
+                signal(s,logical,1000,s.tap.mark(),-1);
+                Log.i(TAG,"SAME_ID_LATE_EVENT_PASS round="+round+" oldRead="+read+" freshRead="+freshRead.bytesRead.get()+" staleRejected=2");
+            } finally { blockedAfterRead.release.countDown(); s.release(); }
+            balanced(active,stale,replacement,fresh);
+        }
     }
 }
