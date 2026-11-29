@@ -28,6 +28,7 @@ internal static class StableOtaLiveRepro
         {
             "0.24.62" => (new Version(0, 24, 62, 0), 9),
             "0.24.63" => (new Version(0, 24, 63, 0), 10),
+            "0.24.64" => (new Version(0, 24, 64, 0), 11),
             _ => throw new InvalidDataException("W196_LIVE_INSTALL_VERSION_INVALID")
         };
 
@@ -80,11 +81,15 @@ internal static class StableOtaLiveRepro
                 LogPayloadHash(installVersion, "renderer", renderer, selectedRelease.RendererSha256),
                 LogPayloadHash(installVersion, "supervisor", supervisor, selectedRelease.SupervisorSha256)
             };
-            var allExpandedChecksPass = payloadChecks.All(x => x.Expanded && x.ExpandedOpen);
             var allDefaultChecksPass = payloadChecks.All(x => x.Default && x.DefaultOpen);
+            test(StableUpdatePayloadVerifier.MatchesSupervisorImage(supervisor,
+                selectedRelease.SupervisorSha256),
+                "W222 actual installed Supervisor passes the production launcher verification");
+            using (var verifiedSupervisor = StableUpdatePayloadVerifier.OpenVerifiedSupervisorImage(
+                supervisor, selectedRelease.SupervisorSha256))
+                test(verifiedSupervisor.Length == new FileInfo(supervisor).Length,
+                    "W222 actual installed Supervisor passes the execution-boundary verification");
 
-            test(allExpandedChecksPass,
-                "W196 installed package payloads pass the 250 MB verifier limit");
             test(allDefaultChecksPass,
                 "W196 production default payload verifier and supervisor handle accept every installed payload");
 
@@ -129,25 +134,19 @@ internal static class StableOtaLiveRepro
                      staleCached.LastAcceptedSequence == 2,
                     "W196 synthetic completed older LKG journal is readable and retains its sequence");
 
-                var staleRebaseDenied = false;
-                try
-                {
-                    StableUpdateRollbackJournal.SeedInitialLastKnownGoodCore(
-                        staleRoot, current, currentPackage.Path, PublicKeySha256,
-                        installedVersion, app, nativeHost, renderer, supervisor,
-                        DateTimeOffset.UtcNow, StableUpdatePackageStager.VerifyInstaller,
-                        (path, hash) => StableUpdatePayloadVerifier.MatchesFile(path, hash));
-                }
-                catch (IOException e) when (
-                    e.Message == "STABLE_ROLLBACK_BOOTSTRAP_ALREADY_INITIALIZED")
-                {
-                    staleRebaseDenied = true;
-                }
-                test(staleRebaseDenied &&
-                     (staleCached.Release.Version != installedVersion ||
-                      staleCached.Release.Sequence != current.Sequence),
-                    "W196 current bootstrap rejects a completed stale LKG instead of safely reconciling it");
-                Console.WriteLine("W196_SYNTHETIC_STALE_LKG_BLOCK_REPRODUCED");
+                var repaired = StableUpdateRollbackJournal.SeedInitialLastKnownGoodCore(
+                    staleRoot, current, currentPackage.Path, PublicKeySha256,
+                    installedVersion, app, nativeHost, renderer, supervisor,
+                    DateTimeOffset.UtcNow, StableUpdatePackageStager.VerifyInstaller,
+                    (path, hash) => StableUpdatePayloadVerifier.MatchesFile(path, hash));
+                var repairedCache = StableUpdateRollbackJournal.GetLastKnownGoodCore(
+                    staleRoot, PublicKeySha256, StableUpdatePackageStager.VerifyInstaller);
+                test(repaired.State == StableUpdateRollbackJournal.Phase.Seeded &&
+                     repairedCache.Release.Version == installedVersion &&
+                     repairedCache.LastAcceptedSequence == current.Sequence,
+                    "W222 exact verified newer manual install reconciles stale completed LKG");
+                Console.WriteLine("W222_SYNTHETIC_STALE_LKG_REPAIRED");
+
             }
 
             Console.WriteLine($"W196_DOTNET_PACKAGE_PAYLOAD_HASH_COMPARISON_COMPLETE version={installVersion}");

@@ -10,16 +10,15 @@ namespace Celikom.Companion;
 /// </summary>
 public static class StableUpdatePayloadVerifier
 {
-    // Self-contained x64 app and supervisor images are about 144 MB each;
-    // the 125 MB limit remains reserved for compressed installer packages.
-    private const long DefaultInstalledPayloadMaxBytes = 250_000_000;
-    // The launcher and the independent helper must use the SAME bound.
-    // The published self-contained Supervisor is not a compressed setup file.
+    // Installed components are already present on disk. A streaming hash of
+    // the entire file binds both its length and contents to the signed manifest.
+    // Do not impose a guessed size ceiling on a self-contained executable.
+    // Network/installer size contracts are independent and remain enforced.
     public static bool MatchesSupervisorImage(string path, string expectedSha256) =>
-        MatchesFile(path, expectedSha256, DefaultInstalledPayloadMaxBytes);
+        MatchesFile(path, expectedSha256);
 
     public static FileStream OpenVerifiedSupervisorImage(string path, string expectedSha256) =>
-        OpenVerifiedReadHandle(path, expectedSha256, maxBytes: DefaultInstalledPayloadMaxBytes);
+        OpenVerifiedReadHandle(path, expectedSha256);
 
     /// <summary>
     /// Opens the exact SHA-256-verified image while denying write and delete
@@ -28,15 +27,15 @@ public static class StableUpdatePayloadVerifier
     /// </summary>
     public static FileStream OpenVerifiedReadHandle(
         string path, string expectedSha256, long? expectedSize = null,
-        long maxBytes = DefaultInstalledPayloadMaxBytes)
+        long? maxBytes = null)
     {
         if (string.IsNullOrWhiteSpace(path) ||
             expectedSha256 is not { Length: 64 } ||
             expectedSha256.Any(c => c is not
                 (>= '0' and <= '9' or >= 'a' and <= 'f')) ||
-            maxBytes is < 1 or > 250_000_000 ||
+            maxBytes is <= 0 ||
             expectedSize.HasValue &&
-                (expectedSize.Value < 1 || expectedSize.Value > maxBytes))
+                (expectedSize.Value < 1 || maxBytes.HasValue && expectedSize.Value > maxBytes.Value))
             throw new IOException("STABLE_UPDATE_LAUNCH_IDENTITY_INVALID");
 
         var fullPath = Path.GetFullPath(path);
@@ -51,7 +50,7 @@ public static class StableUpdatePayloadVerifier
         try
         {
             if (File.GetAttributes(fullPath).HasFlag(FileAttributes.ReparsePoint) ||
-                file.Length is < 1 || file.Length > maxBytes ||
+                file.Length < 1 || maxBytes.HasValue && file.Length > maxBytes.Value ||
                 expectedSize.HasValue && file.Length != expectedSize.Value)
                 throw new IOException("STABLE_UPDATE_LAUNCH_IMAGE_INVALID");
 
@@ -88,20 +87,20 @@ public static class StableUpdatePayloadVerifier
     }
 
     public static bool MatchesFile(string path, string expectedSha256,
-        long maxBytes = DefaultInstalledPayloadMaxBytes)
+        long? maxBytes = null)
     {
         if (string.IsNullOrWhiteSpace(path) ||
             expectedSha256 is not { Length: 64 } ||
             expectedSha256.Any(c => c is not
                 (>= '0' and <= '9' or >= 'a' and <= 'f')) ||
-            maxBytes is < 1 or > 250_000_000)
+            maxBytes is <= 0)
             return false;
         try
         {
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read,
                 FileShare.Read, 64 * 1024, FileOptions.SequentialScan);
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0 ||
-                file.Length is < 1 || file.Length > maxBytes)
+                file.Length < 1 || maxBytes.HasValue && file.Length > maxBytes.Value)
                 return false;
             var expected = Convert.FromHexString(expectedSha256);
             var actual = SHA256.HashData(file);

@@ -10,6 +10,9 @@ const releaseWorkflow = await readFile(
 const gui = await readFile(
   new URL("../../../windows-companion/w15/Celikom.Companion/Celikom.Companion.csproj", import.meta.url), "utf8");
 
+const ownerBuild = JSON.parse(await readFile(
+  new URL("../../release/windows-owner-build.json", import.meta.url), "utf8"));
+
 test("W155 owner key setup uses only built-in Windows PowerShell and GitHub web UI", () => {
   assert.match(provision, /ECDsaCng/);
   assert.match(provision, /BEGIN PRIVATE KEY/);
@@ -33,11 +36,15 @@ test("W155 release derives the public pin from the protected private key", () =>
   const version = gui.match(/<Version>(\d+\.\d+\.\d+)<\/Version>/)?.[1];
   assert.ok(version);
   assert.ok(releaseWorkflow.includes("default: '" + version + "'"));
-  assert.ok(releaseWorkflow.includes(".github/release/owner-bootstrap-" + version + ".trigger"));
-  assert.ok(releaseWorkflow.includes("inputs.version || '" + version + "'"));
-  const sequence = releaseWorkflow.match(/RELEASE_SEQUENCE:\s*\$\{\{\s*inputs\.sequence \|\| '([1-9]\d*)'\s*\}\}/)?.[1];
-  assert.ok(sequence && Number(sequence) >= 2, "signed release sequence stays monotonic");
-  assert.ok(releaseWorkflow.includes("default: '" + sequence + "'"));
+  assert.equal(ownerBuild.version, version);
+  assert.ok(Number.isSafeInteger(ownerBuild.sequence) && ownerBuild.sequence >= 2,
+    "signed release sequence stays monotonic");
+  assert.ok(releaseWorkflow.includes(".github/release/windows-owner-build.json"));
+  assert.match(releaseWorkflow, /if: github\.event_name == 'push'/);
+  assert.match(releaseWorkflow, /Get-Content \.github\/release\/windows-owner-build\.json -Raw/);
+  assert.ok(releaseWorkflow.includes("RELEASE_VERSION=$($candidate.version)"));
+  assert.ok(releaseWorkflow.includes("RELEASE_SEQUENCE=$($candidate.sequence)"));
+  assert.ok(releaseWorkflow.includes("default: '" + ownerBuild.sequence + "'"));
   assert.doesNotMatch(releaseWorkflow, /FLOKI_PRODUCTION_PUBLISH_NOT_YET_APPROVED/);
   assert.match(releaseWorkflow, /W189_STABLE_PUBLISH_TARGETS_NOT_CONFIGURED/);
   assert.match(releaseWorkflow, /publish_target:\s*\n\s+description: Verified Windows customer OTA route/);

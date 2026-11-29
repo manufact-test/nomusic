@@ -31,7 +31,14 @@ try
     using (var file = File.OpenWrite(largeSupervisor))
         file.SetLength(250_000_001);
     Check(!StableUpdatePayloadVerifier.MatchesSupervisorImage(largeSupervisor, expectedHash),
-        "installed Supervisor size remains bounded");
+        "appending bytes invalidates the signed hash");
+    using (var file = File.OpenRead(largeSupervisor))
+        expectedHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file)).ToLowerInvariant();
+    Check(StableUpdatePayloadVerifier.MatchesSupervisorImage(largeSupervisor, expectedHash),
+        "future signed images exceeding the former 250 MB ceiling are accepted");
+    using (var image = StableUpdatePayloadVerifier.OpenVerifiedSupervisorImage(largeSupervisor, expectedHash))
+        Check(image.Length == 250_000_001 && image.Position == 0,
+            "execution-boundary check also has no guessed size ceiling");
 }
 finally { File.Delete(largeSupervisor); }
 

@@ -202,6 +202,19 @@ public static class StableUpdateRollbackJournal
             StableUpdatePackageStager.VerifyInstaller,
             (path, hash) => StableUpdatePayloadVerifier.MatchesFile(path, hash));
 
+    // An explicitly installed newer, signed release can supersede a failed
+    // transaction only after exact package and installed-payload verification.
+    // Never reset an active transaction, retry its failed target, or lower
+    // the consumed sequence floor. Preserve the old encrypted journal.
+    internal static bool CanReseedAfterManualUpgrade(Record old,
+        Version installedVersion, long installedSequence, string pinnedKey) =>
+        old.Schema == 3 &&
+        old.State is (Phase.ManualRecovery or Phase.Seeded or Phase.Healthy or Phase.Restored) &&
+        Version.TryParse(old.TargetVersion, out var oldTarget) &&
+        installedVersion > oldTarget &&
+        installedSequence > old.TargetSequence &&
+        string.Equals(old.ManifestPublicKeySha256, pinnedKey, StringComparison.Ordinal);
+
     internal static Record SeedInitialLastKnownGoodCore(
         string privateRoot, StableUpdateManifestVerifier.VerifiedRelease release,
         string signedInstaller, string pinnedManifestPublicKeySha256, Version runningVersion,
@@ -241,8 +254,15 @@ public static class StableUpdateRollbackJournal
         var root = FullRoot(privateRoot);
         Directory.CreateDirectory(root);
         using var exclusive = AcquireLock(root);
+        Record? superseded = null;
         if (File.Exists(JournalPath(root)))
-            throw new IOException("STABLE_ROLLBACK_BOOTSTRAP_ALREADY_INITIALIZED");
+        {
+            var old = ReadRecord(root);
+            if (!CanReseedAfterManualUpgrade(old, release.Version, release.Sequence,
+                    pinnedManifestPublicKeySha256))
+                throw new IOException("STABLE_ROLLBACK_BOOTSTRAP_ALREADY_INITIALIZED");
+            superseded = old;
+        }
 
         var identifier = Guid.NewGuid();
         var snapshot = Path.Combine(root, identifier.ToString("N"));
@@ -272,6 +292,14 @@ public static class StableUpdateRollbackJournal
                 release.RendererSha256, release.RendererSha256,
                 release.SupervisorSha256, release.SupervisorSha256,
                 TargetSize: release.PackageSize);
+            if (superseded is not null)
+            {
+                // Keep the original encrypted evidence and snapshot. The
+                // current record is replaced atomically only after the new
+                // installer and installed payloads have been re-verified.
+                File.Copy(JournalPath(root),
+                    Path.Combine(snapshot, "superseded-rollback.dpapi"), overwrite: false);
+            }
             WriteRecord(root, record);
             return record;
         }

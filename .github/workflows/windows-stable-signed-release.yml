@@ -5,18 +5,18 @@ on:
     branches:
       - main
     paths:
-      - ".github/release/owner-bootstrap-0.24.65.trigger"
+      - ".github/release/windows-owner-build.json"
   workflow_dispatch:
     inputs:
       version:
         description: Version already committed to main
         required: true
-        default: '0.24.65'
+        default: '0.24.66'
         type: string
       sequence:
         description: Strictly increasing signed release sequence
         required: true
-        default: '12'
+        default: '13'
         type: string
       expires_at:
         description: Leave blank to use an automatic 7-day UTC expiry
@@ -60,14 +60,26 @@ jobs:
       public_key_der_base64: ${{ steps.derive-public-key.outputs.public_key_der_base64 }}
     env:
       CELIKOM_STABLE_ORIGIN: https://celikom.com
-      RELEASE_VERSION: ${{ inputs.version || '0.24.65' }}
-      RELEASE_SEQUENCE: ${{ inputs.sequence || '12' }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_SEQUENCE: ${{ inputs.sequence }}
       RELEASE_EXPIRES: ${{ inputs.expires_at || '' }}
       CELIKOM_STABLE_PUBLISHER: ${{ inputs.publish_target || vars.CELIKOM_STABLE_PUBLISHER || 'floki' }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Resolve committed owner build identity
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $candidate=Get-Content .github/release/windows-owner-build.json -Raw | ConvertFrom-Json
+          if ($candidate.version -notmatch '^\d{1,4}\.\d{1,4}\.\d{1,5}$' -or
+              [string]$candidate.sequence -notmatch '^[1-9][0-9]{0,14}$') {
+            throw 'OWNER_BUILD_IDENTITY_INVALID'
+          }
+          "RELEASE_VERSION=$($candidate.version)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_SEQUENCE=$($candidate.sequence)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -200,13 +212,13 @@ jobs:
           "CELIKOM_WINDOWS_SIGNED_TRANSFER_READY version=$env:RELEASE_VERSION sequence=$env:RELEASE_SEQUENCE sha256=$hash" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - uses: actions/upload-artifact@v4
         with:
-          name: CELIKOM-Windows-P256-transfer-${{ inputs.version || '0.24.65' }}-${{ github.sha }}
+          name: CELIKOM-Windows-P256-transfer-${{ env.RELEASE_VERSION }}-${{ github.sha }}
           path: ${{ runner.temp }}/CELIKOM-Windows-P256-transfer.zip
           if-no-files-found: error
           retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
-          name: CELIKOM-Windows-P256-stable-${{ inputs.version || '0.24.65' }}-${{ github.sha }}
+          name: CELIKOM-Windows-P256-stable-${{ env.RELEASE_VERSION }}-${{ github.sha }}
           path: ${{ runner.temp }}/celikom-stable-ready/
           if-no-files-found: error
           retention-days: 1
@@ -222,8 +234,8 @@ jobs:
       contents: write
     uses: ./.github/workflows/windows-stable-floki-private-stage.yml
     with:
-      version: ${{ inputs.version || '0.24.65' }}
-      sequence: ${{ inputs.sequence || '12' }}
+      version: ${{ inputs.version || '0.24.66' }}
+      sequence: ${{ inputs.sequence || '13' }}
       source_commit: ${{ github.sha }}
 
   publish:

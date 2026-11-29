@@ -639,6 +639,39 @@ try
              "previous-verified-setup.exe")),
          "W116 first seeded package becomes the exact previous installer for the first signed update");
 
+    // W222 manual repair after a failed Supervisor READY transaction.
+    var repairRelease = seededRelease with
+    {
+        Version = new Version(0, 24, 38, 0),
+        Sequence = targetRelease.Sequence + 1,
+        PackageUri = new Uri("https://celikom.example.test/CELIKOM/Windows/Updates/stable/0.24.38/CELIKOM-Windows-0.24.38.exe")
+    };
+    bool CanRepair(StableUpdateRollbackJournal.Record old, long sequence, Version version) =>
+        StableUpdateRollbackJournal.CanReseedAfterManualUpgrade(old, version, sequence,
+            testManifestPublicKeySha256);
+    Test(!CanRepair(seedNext, repairRelease.Sequence, repairRelease.Version),
+        "W222 active Prepared transaction cannot be superseded by manual bootstrap");
+    var failedUpdate = StableUpdateRollbackJournal.Advance(
+        bootstrapRoot, seedNext.Id, StableUpdateRollbackJournal.Phase.Prepared,
+        StableUpdateRollbackJournal.Phase.ManualRecovery);
+    Test(!CanRepair(failedUpdate, repairRelease.Sequence, targetRelease.Version) &&
+         !CanRepair(failedUpdate, targetRelease.Sequence, repairRelease.Version),
+         "W222 failed version and consumed sequence cannot be replayed");
+    var oldJournal = File.ReadAllBytes(Path.Combine(bootstrapRoot, "stable-update-rollback.dpapi"));
+    var repairedSeed = StableUpdateRollbackJournal.SeedInitialLastKnownGoodCore(
+        bootstrapRoot, repairRelease, previousSetup, testManifestPublicKeySha256,
+        repairRelease.Version, bootstrapApp, bootstrapHost, bootstrapRenderer,
+        bootstrapSupervisor, rollbackAt, VerifySyntheticSetup,
+        (file, hash) => StableUpdatePayloadVerifier.MatchesFile(file, hash));
+    var repairedLkg = StableUpdateRollbackJournal.GetLastKnownGoodCore(
+        bootstrapRoot, testManifestPublicKeySha256, VerifySyntheticSetup);
+    Test(repairedSeed.State == StableUpdateRollbackJournal.Phase.Seeded &&
+         repairedLkg.Release.Version == repairRelease.Version &&
+         repairedLkg.LastAcceptedSequence == repairRelease.Sequence &&
+         File.ReadAllBytes(Path.Combine(bootstrapRoot, repairedSeed.Id.ToString("N"),
+             "superseded-rollback.dpapi")).SequenceEqual(oldJournal),
+         "W222 verified strictly newer manual repair seeds exact new LKG and preserves failed journal");
+
     var dpapiJournal = Path.Combine(rollbackRoot, "stable-update-rollback.dpapi");
     var ciphertext = File.ReadAllBytes(dpapiJournal);
     // Mutate the authenticated ciphertext tail, not merely a DPAPI header
