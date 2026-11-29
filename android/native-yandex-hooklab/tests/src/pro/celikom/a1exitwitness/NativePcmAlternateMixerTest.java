@@ -25,7 +25,7 @@ public final class NativePcmAlternateMixerTest {
         ok(!m.prepare(sink,4000,outRate,channels,52),"WRONG_GENERATION_BLOCKED");
         ok(m.prepare(sink,4000,outRate,channels,51),"PREPARED");
         ok(sink.position()==16 && sink.limit()==4016,"EXACT_OUTPUT_BOUNDS");
-        ok(sink.get(0)==0x55 && sink.get(4016)==0x55,"SENTINELS_UNTOUCHED");
+        ok(sink.get(0)==0x55 && sink.duplicate().clear().get(4016)==0x55,"SENTINELS_UNTOUCHED");
         ok(sink.getShort(16)==(short)0x5555,"CROSSFADE_BEGINS_WITH_ORIGINAL");
         ok(sink.getShort(16+200*channels*2)!=(short)0x5555,"ALTERNATE_PCM_MIXED");
         m.finish(0);
@@ -40,7 +40,8 @@ public final class NativePcmAlternateMixerTest {
         m.finish(3000);
         ok(m.acceptedBytes()==4000 && m.writes()==2,"ACCEPTED_CURSOR_CONTINUOUS");
         ok(m.frames()==4000L/(channels*2),"FRAMES_NOT_PROPOSED");
-        ok(!m.prepare(sink,128,48000,channels,51) || outRate==48000,"FORMAT_REJECT");
+        if(outRate!=48000)
+            ok(!m.prepare(sink,128,48000,channels,51),"FORMAT_REJECT");
         m.reset(52);
         ok(!m.isReady(51),"NEW_SOURCE_REVOKES_OLD_PCM");
         ok(m.load(52,fixture(srcRate*4,channels),srcRate,channels),"NEW_GRANT");
