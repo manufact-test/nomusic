@@ -18,3 +18,33 @@ Android or Windows changes.
 528 extension tests pass. Server policy/admin resubmission and history tests
 were updated; real rejection → reset → reproposal/upload and private delivery
 verification follow after execution. API contract: docs/api/TRACK-CONTRIBUTION-STATE.md.
+
+Verified delivery:
+
+- Initial runtime/API probe: run 46259193280, job 141334719076. Twelve PHP
+  policy cases and two-account HTTPS flow passed, including rejection → initial
+  state → same-account resubmission, direct audio upload after rejection,
+  concurrent dedupe, admin rendering and pending-private boundaries. Only
+  probe-owned accounts/records/media/counters/barriers were cleaned.
+- The new repeated-moderation test caught the existing single-row review PK.
+  Fixed by upserting the latest-review summary while appending every decision
+  to audit_log. No migration or deletion of history. Generic CI 46259501888,
+  job 141335688877, SUCCESS, including repeated review and both audit reasons.
+- Final source d4c6f4d4143d3dda8498cde6987daeabb2d99071. Actual final isolated
+  build/review deployment: run 46259532259, job 141335782905, SUCCESS. All 528
+  extension tests, production ZIP, manifest and security passed as spool UID
+  1001 using existing Node 24. No Chrome/runner/auth/Android/Windows changes.
+- Package celikom-extension-0.4.100.zip, 2,508,874 bytes, SHA256
+  0d80df04ee874ca8c593a44c6b6185d4497f9d93a5095075b2d973f6dfbe3e30.
+- Independent trusted spool validation: run 46259683980, job 141336263355,
+  SUCCESS; exact owner-only approval only afterward. Public stable remains null.
+- Final runtime hash/receipt/full HTTPS verification: run 46259796735, job
+  141336627761, SUCCESS. Versioned/latest: anonymous 401, authorized 200,
+  complete size/hash match. Own isolated build directories removed; private
+  source backups retained and owned maintenance request cleared to no-op.
+- Verified URL: https://celikom.com/downloads/extension/celikom-extension-0.4.100.zip
+
+Owner: reload updated unpacked extension, refresh Yandex once; rejected
+proposal should show the ordinary initial display and permit both actions.
+Actual installed UI confirmation remains the owner's test. API contract for
+other clients was updated; their code was not changed.

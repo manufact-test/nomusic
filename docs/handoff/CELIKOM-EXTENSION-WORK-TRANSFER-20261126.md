@@ -1,7 +1,7 @@
 # CELIKOM Extension — handoff to ChatGPT Work / Chrome
 
-Latest verified owner release: **0.4.99 shared contribution states**, 29 November 2026.
-Read `CELIKOM-EXTENSION-099-CONTRIBUTION-STATE-20261129.md` first for the current
+Latest verified owner release: **0.4.100 rejected-proposal reset**, 29 November 2026.
+Read `CELIKOM-EXTENSION-100-REJECTION-RESET-20261129.md` first for the current
 client/server/admin contribution changes and verified owner delivery. Historical
 candidate versions below must not override the newest verified owner receipt.
 **Date:** 2026-11-26  
