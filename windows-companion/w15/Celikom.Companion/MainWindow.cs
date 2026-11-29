@@ -1847,7 +1847,11 @@ public sealed partial class MainWindow : Form
             return;
         }
         if (_closing) return;
-        e.Cancel = true;
+        // Windows logoff/shutdown must never be cancelled to hide the window.
+        // Cleanup is best-effort; the OS owns final process termination.
+        var systemClosing = e.CloseReason is CloseReason.WindowsShutDown or
+            CloseReason.TaskManagerClosing;
+        e.Cancel = !systemClosing;
         _closing = true;
         _autorunAwaitingNativePlayer = false;
         _resumeAfterNetworkFailure = false;
@@ -1867,7 +1871,7 @@ public sealed partial class MainWindow : Form
             _nativeToken?.Dispose();
             _api.Dispose();
             _tray.Dispose();
-            Close();
+            if (!systemClosing) Close();
         }
     }
 }
