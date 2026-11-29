@@ -672,6 +672,70 @@ try
              "superseded-rollback.dpapi")).SequenceEqual(oldJournal),
          "W222 verified strictly newer manual repair seeds exact new LKG and preserves failed journal");
 
+
+    // W224: the owner observed a completed rollback that timed out and then
+    // remained in ManualRecovery. Never silently retry the failed target; a
+    // newer OTA is allowed only after the exact previous signed release,
+    // preserved session and live native bridge have all been confirmed.
+    var lateRoot = Path.Combine(rollbackFixtureRoot, "late-restoration");
+    var late = StableUpdateRollbackJournal.PrepareCore(
+        lateRoot, previousRelease, previousSetup, targetRelease, nextSetup,
+        testManifestPublicKeySha256, previousRelease.Version, rollbackAt,
+        hasSession: true, nativeWasInstalled: true, VerifySyntheticSetup,
+        sessionIdentitySha256: new string('d', 64));
+    late = StableUpdateRollbackJournal.Advance(lateRoot, late.Id,
+        StableUpdateRollbackJournal.Phase.Prepared,
+        StableUpdateRollbackJournal.Phase.InstallerStarted);
+    late = StableUpdateRollbackJournal.Advance(lateRoot, late.Id,
+        StableUpdateRollbackJournal.Phase.InstallerStarted,
+        StableUpdateRollbackJournal.Phase.RollbackNeeded);
+    late = StableUpdateRollbackJournal.BeginRollback(lateRoot, late.Id, rollbackAt);
+    late = StableUpdateRollbackJournal.Advance(lateRoot, late.Id,
+        StableUpdateRollbackJournal.Phase.RollbackStarted,
+        StableUpdateRollbackJournal.Phase.ManualRecovery);
+    var lateRaw = File.ReadAllBytes(Path.Combine(lateRoot, "stable-update-rollback.dpapi"));
+    bool LateRestore(StableUpdateManifestVerifier.VerifiedRelease signedRelease,
+        StableUpdateRollbackJournal.HealthEvidence evidence,
+        Func<string, string, bool>? payloadMatches = null) =>
+        StableUpdateRollbackJournal.TryConfirmLatePreviousRestoredCore(
+            lateRoot, signedRelease, testManifestPublicKeySha256,
+            previousRelease.Version, "application", "host", "renderer", "supervisor",
+            evidence, VerifySyntheticSetup, payloadMatches ?? ((_, _) => true));
+    var allHealthy = new StableUpdateRollbackJournal.HealthEvidence(true, true, true, true);
+    Test(!LateRestore(targetRelease, allHealthy) &&
+         !LateRestore(previousRelease, new(true, false, true, true)) &&
+         !LateRestore(previousRelease, new(true, true, false, true)) &&
+         !LateRestore(previousRelease, new(true, true, true, false)) &&
+         !LateRestore(previousRelease with { Sequence = targetRelease.Sequence }, allHealthy) &&
+         !LateRestore(previousRelease with { ApplicationSha256 = nextAppHash }, allHealthy) &&
+         !LateRestore(previousRelease, allHealthy, (_, _) => false) &&
+         StableUpdateRollbackJournal.Read(lateRoot).State ==
+             StableUpdateRollbackJournal.Phase.ManualRecovery,
+         "W224 unsigned/wrong version, stale bridge, session, native, payload or sequence cannot clear ManualRecovery");
+    Test(LateRestore(previousRelease, allHealthy) &&
+         StableUpdateRollbackJournal.Read(lateRoot).State ==
+             StableUpdateRollbackJournal.Phase.Restored,
+         "W224 exact previous signed installer and restored live health clear stale ManualRecovery");
+    var latePackage = StableUpdateRollbackJournal.GetLastKnownGoodCore(
+        lateRoot, testManifestPublicKeySha256, VerifySyntheticSetup);
+    Test(latePackage.Release.Version == previousRelease.Version &&
+         latePackage.LastAcceptedSequence == targetRelease.Sequence &&
+         File.ReadAllBytes(Path.Combine(lateRoot, late.Id.ToString("N"),
+             "late-restoration-original.dpapi")).SequenceEqual(lateRaw),
+         "W224 consumed failed target floor and original encrypted rollback evidence survive repair");
+    var lateNext = targetRelease with {
+        Version = new Version(0, 24, 38, 0), Sequence = targetRelease.Sequence + 1
+    };
+    var lateNextTx = StableUpdateRollbackJournal.PrepareCore(
+        lateRoot, latePackage.Release, latePackage.InstallerPath,
+        lateNext, nextSetup, testManifestPublicKeySha256, previousRelease.Version,
+        rollbackAt.AddMinutes(2), true, true, VerifySyntheticSetup,
+        sessionIdentitySha256: new string('d', 64));
+    Test(lateNextTx.State == StableUpdateRollbackJournal.Phase.Prepared &&
+         File.ReadAllBytes(Path.Combine(lateRoot, lateNextTx.Id.ToString("N"),
+             "superseded-manual-recovery.dpapi")).SequenceEqual(lateRaw),
+         "W224 only a STRICTLY newer signed target can proceed with retained incident evidence");
+
     var dpapiJournal = Path.Combine(rollbackRoot, "stable-update-rollback.dpapi");
     var ciphertext = File.ReadAllBytes(dpapiJournal);
     // Mutate the authenticated ciphertext tail, not merely a DPAPI header
