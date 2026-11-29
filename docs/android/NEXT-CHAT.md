@@ -8,6 +8,8 @@
 
 **Repo:** `manufact-test/nomusic`; только ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Не трогать Windows/main/stable/OTA/production, не публиковать owner draft, не трогать BETA48 archive.
 
+> **30.11.2026 — ВАЖНЫЙ ТЕКУЩИЙ CHECKPOINT.** Последний исходный коммит запуска owner APK **`6ab157f1f5d0869db2e9b4bc953be26f50253754`**, CI [#46314922377](https://github.com/manufact-test/nomusic/actions/runs/46314922377). До полного SUCCESS двух jobs и настоящего owner draft **никакой APK не считать доставленной**. В BETA57 `ExitCallsiteWitness` теперь при static init вызывает `NativeEarlySourceLifecycleBridge.enableSourceBatchReadOnly()`; запрет не только PCM, но и всех веток signed encoded-byte альтернативы, включая `offerAuthenticatedApprovedAudio`, `offerLimitedBetaSignedAudio`, deferred arm, и 3s prepare wait. Негативная Java регрессия в `NativeDeferredExoArmTest` проверяет даже «валидный» signed grant в read-only режиме. Иные BETA56 старые APK/тесты — отдельный архив. Контрольная песня только «Как в 2010», сразу с первых секунд, **никаких перемоток**.
+>
 ## АКТУАЛЬНО НА 30.11 — BETA57 NAV77, пакетная 2010-диагностика реализована в коде
 
 **Текущий источник:** `fa583dbf53bffe553116e7d2c2b89d4f6842e71f`, рабочая ветка прежняя. **Контрольная песня ТОЛЬКО «Как в 2010» — Татем / Ямыч Восточный Округ**, проверять с первых секунд, перемотка **НЕ нужна**. «Ау» — архивный прежний тест, не использовать для BETA57. Exact оригинальный issuer ID должен быть `132465315`; если не подтвердился, НЕ присваивать эту идентичность по названию.
