@@ -6,7 +6,7 @@
 
 ## Состояние
 
-**BETA43 NAV63 — NO_GO**, владелец проверил на устройстве, слышимой подмены нет. BETA44 не создана.
+**BETA43 NAV63 — NO_GO**, владелец проверил на устройстве, слышимой подмены нет. BETA44 NAV64 собирается по запросу владельца; подмена не подтверждена.
 Диагностика: `CELIKOM-A1-Diagnostics-1795954686117.txt`, маркер `A1_TRACKID_BETA43_NAV63_TRANSPORT_PERIOD_ORDERED_DIAGNOSTIC_20261129` (стр. 544 по нумерации строк TXT).
 
 Сборка: `d57bb34fa81c503bdf0ddfc5d8769f2561b512a0`.
@@ -37,7 +37,7 @@ CI: [owner export #46259525218](https://github.com/manufact-test/nomusic/actions
 - Host-only PCM контрпример: `python3 android/media3-signal-lab/host_trace_ambiguity.py` (Python 3 + ffmpeg). 4/4 PASS: 393 положительных чтения, 25 109 байт, одинаковая проекция trace read/close/setter/AAC, но фактический декодированный PCM 440 либо 1000 Гц; явный EOF также не виден в этой проекции. Синтетические собственные AAC, не Android playback. Commit `3621ff63d2851e8872e8dbf62adedcfc465fff4b`.
 - Найден конкретный дефект покрытия BETA43: `shouldSampleRead()` разрешает максимум 8 вызовов на attach и 256 за жизнь наблюдателя; счётчики не сбрасываются на arm, причины отказа не экспортируются. `ExitCallsiteWitness` вызывает renderer observer только при sampled=true. Поэтому поздние периоды могут остаться невидимыми даже при DROPPED_EVENTS=0. Исчерпание именно в BETA43 не доказано; исходный TXT повторно прочитан, 13 событий до arm подтверждены.
 - Собственный Android 13 тест `completedReadAheadThenPlayOrDiscard` — [CI #46263784489 SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/46263784489), commit `eb42a12dd748cf91dc76e333390a1cc70edb8307`. В обоих сценариях B: 294 219 байт, open=1, close=1, EOF=0, активный A=440 Гц. При выборе B получен PCM 1000 Гц без повторных open/read; при удалении B и выборе нового A — PCM 440 Гц. Reading/playing period подтверждены 4/4. Следовательно, завершённое чтение и close без EOF не доказывают ни воспроизведение, ни отмену; новый decoder может получить ранее буферизованные данные. Только собственный Media3, не доказательство подмены на Honor.
-- Блокер: нет подтверждённого доступа к авторизованной runtime-трассе реального стороннего playback с привязкой к PCM. Локально нет Android SDK/ADB. Причина NO_GO не установлена. BETA44 не создана; production-код не изменён.
+- BETA44 NAV64 (`fb73e8a39686e2c7d61bb46b22cf38afa0e08274`): по запросу владельца добавлен независимый ограниченный резерв read-only наблюдений (8 на фазу, 128 за жизнь, только после arm), причины пропуска и явный ALT_EOF. Базовый путь и admission/grant/route не менялись. [Сборка с приватным export #46265360553](https://github.com/manufact-test/nomusic/actions/runs/46265360553), [JVM #46265360600](https://github.com/manufact-test/nomusic/actions/runs/46265360600), [ARM #46265360623](https://github.com/manufact-test/nomusic/actions/runs/46265360623). Проверить результаты, provenance и draft до передачи APK. Подмена пока не доказана.
 
 ## Следующий этап
 
