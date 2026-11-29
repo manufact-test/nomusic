@@ -2,8 +2,12 @@ package pro.celikom.a1exitwitness;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
+
 public final class NativePcmAlternateMixerTest {
-    private static void ok(boolean v,String message){if(!v)throw new AssertionError(message);}
+    private static void ok(boolean v,String message) {
+        if(!v)throw new AssertionError(message);
+    }
     private static byte[] fixture(int frames,int channels) {
         ByteBuffer b=ByteBuffer.allocate(frames*channels*2).order(ByteOrder.LITTLE_ENDIAN);
         for(int i=0;i<frames;i++)for(int c=0;c<channels;c++)
@@ -15,45 +19,98 @@ public final class NativePcmAlternateMixerTest {
         m.reset(51);
         ok(!m.load(52,fixture(srcRate*4,channels),srcRate,channels),"STALE_LOAD_BLOCKED");
         ok(m.load(51,fixture(srcRate*4,channels),srcRate,channels),"LOAD_PASS");
-        ByteBuffer sink=ByteBuffer.allocate(4096);
+        ByteBuffer sink=ByteBuffer.allocate(8192).order(ByteOrder.LITTLE_ENDIAN);
         for(int i=0;i<sink.capacity();i++)sink.put(i,(byte)0x55);
         sink.position(16);sink.limit(4016);
-        ok(m.replace(sink,4000,outRate,channels,52)==0,"WRONG_GENERATION_BLOCKED");
-        int n=m.replace(sink,4000,outRate,channels,51);
-        ok(n==4000,"REAL_PCM_WRITTEN");
+        ok(!m.prepare(sink,4000,outRate,channels,52),"WRONG_GENERATION_BLOCKED");
+        ok(m.prepare(sink,4000,outRate,channels,51),"PREPARED");
         ok(sink.position()==16 && sink.limit()==4016,"EXACT_OUTPUT_BOUNDS");
-        ok(sink.get(0)==0x55 && sink.duplicate().clear().get(4016)==0x55,
-                "SENTINELS_UNTOUCHED");
-        ok(sink.duplicate().order(ByteOrder.LITTLE_ENDIAN).getShort(16)==0,
-                "FADE_START_ZERO");
-        ok(sink.duplicate().order(ByteOrder.LITTLE_ENDIAN).getShort(16+20*channels*2)!=0,
-                "NOT_TONE_OR_SILENCE");
-        int spin=0;
-        while(!m.completed() && spin++<500)
-            m.replace(ByteBuffer.allocate(8192),8192,outRate,channels,51);
-        ok(m.completed(),"FINITE_3_SECOND_CLIP");
-        ok(m.frames()<=outRate*3L && m.frames()>outRate*2L,"CLIP_FRAME_LIMIT");
-        ok(m.replace(ByteBuffer.allocate(64),64,outRate,channels,51)==0,"ONE_SHOT");
+        ok(sink.get(0)==0x55 && sink.get(4016)==0x55,"SENTINELS_UNTOUCHED");
+        ok(sink.getShort(16)==(short)0x5555,"CROSSFADE_BEGINS_WITH_ORIGINAL");
+        ok(sink.getShort(16+200*channels*2)!=(short)0x5555,"ALTERNATE_PCM_MIXED");
+        m.finish(0);
+        ok(m.acceptedBytes()==0 && m.zeroWrites()==1,"ZERO_WRITES_DO_NOT_ADVANCE");
+        ok(sink.get(16)==0x55,"ORIGINAL_RESTORED_ON_ZERO");
+        ok(m.prepare(sink,4000,outRate,channels,51),"RETRY_PREPARED");
+        m.finish(1000);
+        ok(m.acceptedBytes()==1000 && m.partialWrites()==1,"PARTIAL_ADVANCES_ONLY_ACCEPTED");
+        ok(sink.get(16)==0x55 && sink.get(2000)==0x55,"ORIGINAL_RESTORED_ON_PARTIAL");
+        sink.position(1016);
+        ok(m.prepare(sink,3000,outRate,channels,51),"REMAINDER_PREPARED");
+        m.finish(3000);
+        ok(m.acceptedBytes()==4000 && m.writes()==2,"ACCEPTED_CURSOR_CONTINUOUS");
+        ok(m.frames()==4000L/(channels*2),"FRAMES_NOT_PROPOSED");
+        ok(!m.prepare(sink,128,48000,channels,51) || outRate==48000,"FORMAT_REJECT");
         m.reset(52);
         ok(!m.isReady(51),"NEW_SOURCE_REVOKES_OLD_PCM");
         ok(m.load(52,fixture(srcRate*4,channels),srcRate,channels),"NEW_GRANT");
         m.revoke();
-        ok(m.replace(ByteBuffer.allocate(64),64,outRate,channels,52)==0,
-                "OWNER_STOP_REVOKES");
+        ok(!m.prepare(ByteBuffer.allocate(64),64,outRate,channels,52),"STOP_REVOKES");
+    }
+
+    private static byte[] run(int[] accept,int rate) {
+        NativePcmAlternateMixer m=new NativePcmAlternateMixer();
+        m.reset(7);
+        ok(m.load(7,fixture(rate*2,2),rate,2),"FIXTURE_LOAD");
+        ByteBuffer stream=ByteBuffer.allocate(rate*2*4).order(ByteOrder.LITTLE_ENDIAN);
+        for(int i=0;i<stream.capacity()/2;i++)stream.putShort(i*2,(short)1200);
+        byte[] heard=new byte[stream.capacity()];
+        int output=0,iter=0;
+        while(output<heard.length && iter++<10000) {
+            int amount=Math.min(512,stream.remaining());
+            ok(m.prepare(stream,amount,rate,2,7),"CONTIGUOUS_PREPARE");
+            int accepted=Math.min(amount,accept[(iter-1)%accept.length]);
+            ByteBuffer read=stream.duplicate();
+            read.get(heard,output,accepted);
+            stream.position(stream.position()+accepted);
+            m.finish(accepted);
+            output+=accepted;
+        }
+        ok(output==heard.length,"ALL_BYTES_DELIVERED");
+        ok(Arrays.equals(stream.array(),original(stream.capacity())),"CALLER_BYTES_RESTORED");
+        ok(m.acceptedBytes()==heard.length,"NATIVE_ACCEPTED_TOTAL");
+        ok(m.completed() && "FADED_TO_ORIGINAL".equals(m.transition()),"END_FADED");
+        return heard;
+    }
+    private static byte[] original(int length) {
+        byte[] data=new byte[length];
+        for(int i=0;i<length;i+=2){data[i]=(byte)1200;data[i+1]=(byte)(1200>>8);}
+        return data;
+    }
+    private static void testNonAlignedPartialAndZeroWrite() {
+        int rate=8000;
+        byte[] full=run(new int[]{512},rate);
+        byte[] fragmented=run(new int[]{0,3,7,1,128,512},rate);
+        ok(Arrays.equals(full,fragmented),"PARTIAL_AND_ZERO_WRITE_BYTE_IDENTICAL");
+        int fade=rate*NativePcmAlternateMixer.FADE_MS/1000*4;
+        for(int i=0;i<4;i++)ok(full[i]==original(4)[i],"NO_START_CLICK");
+        byte[] original=original(full.length);
+        for(int i=full.length-4;i<full.length;i++)
+            ok(full[i]==original[i],"NO_END_CLICK");
+        ok(!Arrays.equals(full,original),"ALTERNATE_AUDIBLE_WINDOW");
+    }
+    private static void testWriteFailureAndFormat() {
+        NativePcmAlternateMixer m=new NativePcmAlternateMixer();
+        m.reset(10);
+        ok(m.load(10,fixture(12000,2),8000,2),"LOAD");
+        ByteBuffer source=ByteBuffer.allocate(1024);
+        ok(!m.prepare(source.asReadOnlyBuffer(),1024,8000,2,10),"READ_ONLY_FAIL_OPEN");
+        ok(!m.prepare(source,1025,8000,2,10),"NO_OVERRUN");
+        ok(m.prepare(source,1024,8000,2,10),"PREPARE");
+        m.finish(-6);
+        ok(m.failedWrites()==1 && m.acceptedBytes()==0,"FAILED_NATIVE_WRITE_NOT_COUNTED");
+        ok(m.completed(),"FAIL_CLOSED_AFTER_WRITE_ERROR");
+        m.reset(11);
+        ok(m.load(11,fixture(12000,2),8000,2),"RELOAD");
+        ok(m.prepare(source,1024,8000,2,11),"FIRST_FORMAT");
+        m.finish(1024);
+        ok(!m.prepare(source,1024,48000,2,11),"RATE_SWITCH_BLOCKED");
     }
     public static void main(String[] args) {
         testOneClip(1,44100,48000);
         testOneClip(2,48000,44100);
-        NativePcmAlternateMixer m=new NativePcmAlternateMixer();
-        m.reset(6);
-        ok(!m.load(6,new byte[3000],44100,2),"SMALL_PCM_NOT_ACCEPTED");
-        ok(m.load(6,fixture(5000,2),44100,2),"VALID_AFTER_REJECTION");
-        ok(m.replace(ByteBuffer.allocate(1024).asReadOnlyBuffer(),
-                1024,44100,2,6)==0,"READ_ONLY_REJECTED");
-        ok(m.replace(ByteBuffer.allocate(1024),1025,44100,2,6)==0,"NO_OVERRUN");
-        ok(m.replace(ByteBuffer.allocate(1024),1024,44100,2,6)>0,"VALID_PCM");
-        ok(m.replace(ByteBuffer.allocate(1024),1024,48000,2,6)==0,
-                "RATE_CHANGE_NOT_ALLOWED");
-        System.out.println("NATIVE_PCM_ALTERNATE_FINITE_RESAMPLE_PASS");
+        testNonAlignedPartialAndZeroWrite();
+        testWriteFailureAndFormat();
+        System.out.println("NATIVE_PCM_BETA50_ACCEPTED_BYTE_CROSSFADE_PASS");
     }
 }
