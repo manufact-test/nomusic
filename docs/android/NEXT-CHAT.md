@@ -6,7 +6,7 @@
 
 ## Состояние
 
-**BETA44 NAV64 — NO_GO** на Honor 50, владелец подтвердил отсутствие подмены. BETA45 не создана. BETA43 также NO_GO.
+**BETA44 NAV64 — NO_GO** на Honor 50, владелец подтвердил отсутствие подмены. BETA45 NAV65 в сборке, результат не подтверждён. BETA43 также NO_GO.
 Диагностика: `CELIKOM-A1-Diagnostics-1795954686117.txt`, маркер `A1_TRACKID_BETA43_NAV63_TRANSPORT_PERIOD_ORDERED_DIAGNOSTIC_20261129` (стр. 544 по нумерации строк TXT).
 
 Сборка: `d57bb34fa81c503bdf0ddfc5d8769f2561b512a0`.
@@ -44,6 +44,11 @@ CI: [owner export #46259525218](https://github.com/manufact-test/nomusic/actions
 - `CELIKOM-A1-Diagnostics-1795958214717.txt`, маркер BETA44 NAV64 (стр. 674). Ordered trace 761–828, DROPPED_EVENTS=0. Однократный arm/open, 30 771 положительный read, close, ALT_EOF=NONE; нового arm/open нет. Ошибок открытия, чтения и общего EXO_IO_FAILURE нет.
 - BASE_READ_ATTACH_LIMITED=MANY, BASE_READ_SESSION_LIMITED=NONE; резерв отработал: 5 окон, 12 NOT_SAMPLE, 8 STARTED witness, 12 PERIOD_UNVERIFIED. В 8 наблюдениях (SEQ 30831–30846, после AAC start и AudioTrack play) классификация LIVE_PERIOD_OTHER_SOURCE_OTHER, ни одного EXACT. Это впервые подтверждает несовпадение наблюдавшихся объектов периода и источника с историей допуска; не доказывает, что это тот же логический трек или что PCM альтернативы никогда не воспроизводился. EOS буфера неизвестен.
 - Не повторять исправления лимита/HTTP или расширять доступ на основании этого результата. Следующий исследовательский вопрос: жизненный цикл выбранного логического элемента при пересоздании периода/источника на собственном плеере либо через разрешённый API, с проверкой реального PCM. Причина пересоздания/выбора в стороннем приложении не установлена.
+
+## BETA45 NAV65
+
+- `22976e770340e08c609d8017ec8109a0ff6df4b3`: ожидание grant привязано к исходному поколению setter/lifecycle; добавлен тест смены поколения и признаки PREPARE_WAIT_SUPERSEDED / DEFERRED_PENDING_AT_EXPORT. Допуск и выбор источника не ослаблены; связь гонки с NO_GO не доказана.
+- CI: [owner export #46267385234](https://github.com/manufact-test/nomusic/actions/runs/46267385234), [JVM #46267385121](https://github.com/manufact-test/nomusic/actions/runs/46267385121), [ARM #46267385128](https://github.com/manufact-test/nomusic/actions/runs/46267385128). Проверить результаты и provenance перед передачей APK.
 
 ## Следующий этап
 
