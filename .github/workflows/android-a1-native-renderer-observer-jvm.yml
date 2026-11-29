@@ -7,6 +7,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIssuerCodecPreference.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIssuerCodecPreferenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmProbeTest.java'
       - 'android/native-yandex-hooklab/tests/src/retrofit2/http/Query.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoAlternateByteRouteTest.java'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCertifiedResolveBridgeTest.java'
@@ -64,6 +65,8 @@ jobs:
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIssuerCodecPreference.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativePcmProbe.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmProbeTest.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIssuerCodecPreferenceTest.java \
             android/native-yandex-hooklab/tests/src/retrofit2/http/Query.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java \
@@ -73,6 +76,7 @@ jobs:
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeDeferredFactoryIdentityTest.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeTrackIdBetaTrialTest.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRamilTrackOnlyLineageTest.java
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativePcmProbeTest
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeIssuerCodecPreferenceTest
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeExoAlternateByteRouteTest
@@ -109,7 +113,7 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V47_CURRENT_MEDIAITEM_WITHOUT_FLOW_READONLY' in src
+          assert 'NAV_V48_OWNER_PCM16_SINK_TRIAL' in src
           assert 'PrivateNativePlayerPeriodTarget' in src
           assert 'PrivateNativeCurrentMediaItemTarget' in src
           assert 'CURRENT_MEDIAITEM_SOURCE' in model
