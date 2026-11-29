@@ -1816,6 +1816,8 @@ final class StageBAudioEvidence {
         if(playerSource!=null && !bindDescriptorPlayerSource(link,playerSource))
             return false;
         mark(originalMediaItemDescriptors);
+        if(sourceBatchTrace!=null)sourceBatchTrace.builderCause(
+            NativeSourceBatchTrace.BuilderCause.CHILD_DESCRIPTOR_EXACT_BOUND);
         if(playerSource!=null)traceStage(
             NativeSourceBatchTrace.Stage.S04_CHILD_SOURCE,link);
         return true;
@@ -1841,17 +1843,42 @@ final class StageBAudioEvidence {
     synchronized void onNativeExoDescriptorBuiltForCurrentWrapper(Object descriptor) {
         Object wrapper=currentScope(activeWrapperScopes);
         Object playerSource=currentScope(activePlayerSourceScopes);
-        if (wrapper==null || descriptor==null) return;
+        if(descriptor==null) {
+            if(sourceBatchTrace!=null)sourceBatchTrace.builderCause(
+                NativeSourceBatchTrace.BuilderCause.NULL_DESCRIPTOR);
+            return;
+        }
+        if(wrapper==null) {
+            if(sourceBatchTrace!=null)sourceBatchTrace.builderCause(
+                NativeSourceBatchTrace.BuilderCause.NO_WRAPPER_SCOPE);
+            return;
+        }
         NativeTrackSourceLink link=findByWrapper(wrapper);
-        if (link!=null) {
+        if(link==null) {
+            if(sourceBatchTrace!=null)sourceBatchTrace.builderCause(
+                NativeSourceBatchTrace.BuilderCause.NO_WRAPPER_LINK);
+            return;
+        }
+        if(sourceBatchTrace!=null && playerSource==null)sourceBatchTrace.builderCause(
+            NativeSourceBatchTrace.BuilderCause.SOURCE_SCOPE_MISSING);
+        {
             Object priorDescriptor=link.descriptor==null?null:link.descriptor.get();
             boolean descriptorChanged=priorDescriptor!=descriptor;
             // Re-observing the identical descriptor is not a new generation.
             // Do not erase a sibling worker's pending first-open witness.
             if(!descriptorChanged) {
-                if(playerSource!=null)bindDescriptorPlayerSource(link,playerSource);
+                if(sourceBatchTrace!=null)sourceBatchTrace.builderCause(
+                    NativeSourceBatchTrace.BuilderCause.EXACT_REOBSERVED);
+                if(playerSource!=null && !bindDescriptorPlayerSource(link,playerSource)
+                        && sourceBatchTrace!=null)sourceBatchTrace.builderCause(
+                    NativeSourceBatchTrace.BuilderCause.SOURCE_IDENTITY_CONFLICT);
+                // The exact original builder returned this descriptor. Preserve
+                // idempotence without suppressing the actual S02 observation.
+                traceStage(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,link);
                 return;
             }
+            if(sourceBatchTrace!=null)sourceBatchTrace.builderCause(
+                NativeSourceBatchTrace.BuilderCause.NEW_DESCRIPTOR);
             link.descriptor=new WeakReference<>(descriptor);
             if(descriptorChanged) {
                 link.playerSource=null;
