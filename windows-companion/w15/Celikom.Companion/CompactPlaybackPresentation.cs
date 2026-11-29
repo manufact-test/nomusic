@@ -33,12 +33,15 @@ public static class CompactPlaybackPresentation
         "approved" => VersionAvailableMessage,
         "pending" => "Версия песни CELIKOM на проверке",
         "none" => "Версия песни CELIKOM ещё не загружена",
+        "requested" => "Песня предложена · ожидает загрузки версии",
+        "reviewed" => "Предложение рассмотрено · версия ещё не загружена",
+        "rejected" => "Предложение отклонено · версия ещё не загружена",
         "error" => "Не удалось проверить версию песни CELIKOM",
         _ => ""
     };
 
     public static bool HasConfirmedPresence(string? status) =>
-        status is "approved" or "pending" or "none";
+        status is "approved" or "pending" or "none" or "requested" or "reviewed" or "rejected";
 
     // Freshness governs revalidation, not whether an already known result can
     // be displayed. A transport failure is never proof of absence.
@@ -50,11 +53,11 @@ public static class CompactPlaybackPresentation
         DateTimeOffset checkedAt, DateTimeOffset now, bool visible) =>
         checkedAt == DateTimeOffset.MinValue ||
         (now >= checkedAt && now - checkedAt >=
-            (visible && status == "pending" ? TimeSpan.FromSeconds(2) : PresenceCacheLifetime));
+            (visible && status is ("pending" or "requested") ? TimeSpan.FromSeconds(2) : PresenceCacheLifetime));
 
     public static bool PresenceCacheFresh(string? presenceStatus,
         DateTimeOffset checkedAt, DateTimeOffset now) =>
-        presenceStatus is ("approved" or "pending" or "none") &&
+        HasConfirmedPresence(presenceStatus) &&
         checkedAt != DateTimeOffset.MinValue && now >= checkedAt &&
         now - checkedAt < PresenceCacheLifetime;
 

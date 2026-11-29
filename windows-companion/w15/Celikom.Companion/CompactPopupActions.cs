@@ -220,6 +220,7 @@ public sealed partial class MainWindow
         _compactContributionMemory.Reset();
         _compactPresenceTrack = "";
         _compactPresenceStatus = "";
+        _compactPresenceReadConfirmed = false;
         _compactPresenceChecked = DateTimeOffset.MinValue;
         _compactPresenceRevalidationRequestedTrack = "";
         ++_compactPresenceEpoch;
@@ -234,6 +235,7 @@ public sealed partial class MainWindow
                 account.InstallationId, account.Email)) return;
         _compactPresenceTrack = "";
         _compactPresenceStatus = "";
+        _compactPresenceReadConfirmed = false;
         _compactPresenceChecked = DateTimeOffset.MinValue;
         _compactPresenceRevalidationRequestedTrack = "";
         ++_compactPresenceEpoch;
@@ -246,6 +248,7 @@ public sealed partial class MainWindow
         if (string.Equals(_compactPresenceTrack, trackId, StringComparison.Ordinal))
             return;
         _compactPresenceTrack = trackId;
+        _compactPresenceReadConfirmed = false;
         if (_compactContributionMemory.TryGetVersion(trackId, out var cached))
         {
             _compactPresenceStatus = cached.Status;
@@ -271,7 +274,8 @@ public sealed partial class MainWindow
         if (!IsCompactCurrentTrack(trackId)) return false;
         EnsureCompactPresenceTrack(trackId);
         ++_compactPresenceEpoch;
-        _compactPresenceStatus = status;
+        _compactPresenceStatus = CompactPlaybackPresentation.RetainConfirmedPresence(_compactPresenceStatus, status);
+        _compactPresenceReadConfirmed = CompactPlaybackPresentation.HasConfirmedPresence(status);
         _compactPresenceChecked = now;
         return true;
     }
@@ -322,13 +326,7 @@ public sealed partial class MainWindow
             try
             {
                 var response = await _api.GetTrackVersionStatusAsync(trackId);
-                return JsonText(response, "status") switch
-                {
-                    "approved" => "approved",
-                    "pending" => "pending",
-                    "none" => "none",
-                    _ => "error"
-                };
+                return CompactContributionMemory.ParseState(response);
             }
             catch
             {
@@ -353,23 +351,27 @@ public sealed partial class MainWindow
                 _compactPresenceStatus = CompactPlaybackPresentation.RetainConfirmedPresence(
                     _compactPresenceStatus, status);
                 _compactPresenceChecked = checkedAt;
+                _compactPresenceReadConfirmed = CompactPlaybackPresentation.HasConfirmedPresence(status);
                 if (CompactPlaybackPresentation.HasConfirmedPresence(status))
                     _compactContributionMemory.RememberVersion(trackId, status, checkedAt);
-                // A background response must also prevent an already-open form
-                // from offering a now-obsolete contribution.
-                if (IsCompactCurrentTrack(trackId) && status is "approved" or "pending")
+                if (IsCompactCurrentTrack(trackId))
                 {
-                    if (_compactUploadOpen && _compactUploadView == "form" && _compactUploadCancellation is null)
-                        CompactResult(true, trackId, status == "approved" ? "Версия уже доступна" : "Трек уже добавлен",
-                            "Повторная загрузка не требуется.");
-                    if (_compactSuggestOpen && _compactSuggestView == "form" && !_compactContributionBusy)
-                        CompactResult(false, trackId, status == "approved" ? "Версия уже доступна" : "Версия на проверке",
-                            "Повторное предложение не требуется.");
+                    if (_compactUploadOpen && _compactUploadView == "form" && _compactUploadCancellation is null &&
+                        !CompactContributionMemory.CanUpload(status))
+                        CompactResult(true, trackId, CompactContributionMemory.BlockTitle(status),
+                            CompactContributionMemory.BlockNote(status));
+                    if (_compactSuggestOpen && _compactSuggestView == "form" && !_compactContributionBusy &&
+                        !CompactContributionMemory.CanSuggest(status))
+                        CompactResult(false, trackId, CompactContributionMemory.BlockTitle(status),
+                            CompactContributionMemory.BlockNote(status));
                 }
                 RenderCompact();
                 LayoutCompact();
             }
-            return status;
+            return _compactContributionMemory.IsCurrent(accountGeneration) &&
+                CompactPlaybackPresentation.PresenceResponseMatchesCurrent(
+                    _compactPresenceTrack, _compactPresenceEpoch, trackId, requestEpoch)
+                ? status : "error";
         }
         finally
         {
@@ -413,6 +415,7 @@ public sealed partial class MainWindow
                 _compactPresenceStatus = CompactPlaybackPresentation.RetainConfirmedPresence(
                     _compactPresenceStatus, "error");
                 _compactPresenceChecked = DateTimeOffset.UtcNow;
+                _compactPresenceReadConfirmed = false;
                 RenderCompact();
                 LayoutCompact();
             }
@@ -472,43 +475,47 @@ public sealed partial class MainWindow
                 throw new ApiFailure(401, "not_logged_in");
 
             EnsureCompactPresenceTrack(id);
-            var status = CompactPlaybackPresentation.HasConfirmedPresence(_compactPresenceStatus)
-                ? _compactPresenceStatus : await ReadCompactPresenceAsync(id, force: false);
+            _compactPresenceReadConfirmed = false;
+            void ShowState(string status)
+            {
+                _compactUploadOpen = upload;
+                _compactSuggestOpen = !upload;
+                if (!(upload ? CompactContributionMemory.CanUpload(status) : CompactContributionMemory.CanSuggest(status)))
+                    CompactResult(upload, id, CompactContributionMemory.BlockTitle(status),
+                        CompactContributionMemory.BlockNote(status));
+                else if (upload)
+                {
+                    _compactPinnedUploadTrack = id;
+                    _compactUploadView = "form";
+                    _compactUploadNote.Text = "";
+                    _compactUploadNote.ForeColor = Secondary;
+                    _compactFileName.Text = "";
+                    _compactSelectedAudio = null;
+                    _compactFilePicker.SelectedFile = "";
+                    _compactRights.Checked = false;
+                }
+                else
+                {
+                    _compactPinnedSuggestTrack = id;
+                    _compactSuggestView = "form";
+                    _compactSuggestNote.Text = "";
+                }
+            }
+
+            var cached = _compactPresenceStatus;
+            if (CompactPlaybackPresentation.HasConfirmedPresence(cached))
+            {
+                ShowState(cached);
+                RenderCompact();
+                LayoutCompact();
+                ScrollCompactTo(upload ? _compactUploadButton : _compactSuggestButton);
+            }
+            // Display known state immediately, but revalidate on every open.
+            var status = await ReadCompactPresenceAsync(id, force: true);
             if (generation != _compactOpenEpoch || !IsCompactCurrentTrack(id) || !_api.IsLoggedIn)
                 return;
-            if (CompactPlaybackPresentation.HasConfirmedPresence(_compactPresenceStatus))
-                status = _compactPresenceStatus;
-            _compactUploadOpen = upload;
-            _compactSuggestOpen = !upload;
-            if (status == "approved")
-                CompactResult(upload, id, "Версия уже доступна",
-                    "Для этой песни уже есть одобренная версия CELIKOM. Повторная отправка не требуется.");
-            else if (status == "pending")
-                CompactResult(upload, id, upload ? "Трек уже добавлен" : "Версия уже на проверке",
-                    "Альтернативная версия ожидает проверки. Повторная отправка не требуется.");
-            else if (!upload && _compactContributionMemory.WasProposed(id))
-                CompactResult(false, id, "Предложение отправлено",
-                    "Песня отправлена на рассмотрение. Повторное предложение не требуется.");
-            else if (status == "error")
-                CompactResult(upload, id, "Не удалось проверить статус",
-                    "Не удалось получить состояние песни. Проверь интернет и повтори.");
-            else if (upload)
-            {
-                _compactPinnedUploadTrack = id;
-                _compactUploadView = "form";
-                _compactUploadNote.Text = "";
-                _compactUploadNote.ForeColor = Secondary;
-                _compactFileName.Text = "";
-                _compactSelectedAudio = null;
-                _compactFilePicker.SelectedFile = "";
-                _compactRights.Checked = false;
-            }
-            else
-            {
-                _compactPinnedSuggestTrack = id;
-                _compactSuggestView = "form";
-                _compactSuggestNote.Text = "";
-            }
+            if (status != cached || !CompactPlaybackPresentation.HasConfirmedPresence(cached))
+                ShowState(status);
         }
         catch (Exception ex)
         {
@@ -864,12 +871,7 @@ public sealed partial class MainWindow
         SyncCompactContributionAccount();
         var accountGeneration = _compactContributionMemory.Generation;
         var track = _compactPinnedSuggestTrack;
-        if (_compactContributionMemory.WasProposed(track))
-        {
-            CompactResult(false, track, "Предложение отправлено",
-                "Повторное предложение не требуется.");
-            return;
-        }
+        if (!_compactPresenceReadConfirmed || !CompactContributionMemory.CanSuggest(_compactPresenceStatus)) return;
         if (!IsCompactCurrentTrack(track))
         {
             _compactSuggestNote.Text = "Песня сменилась или её данные обновляются. Открой предложение заново.";
@@ -880,33 +882,26 @@ public sealed partial class MainWindow
         try
         {
             var current = await _api.GetTrackVersionStatusAsync(track);
-            var status = JsonText(current, "status");
-            if (status is "approved" or "pending")
+            var status = CompactContributionMemory.ParseState(current);
+            if (!SetCompactPresenceStatus(track, status, accountGeneration)) return;
+            if (!CompactContributionMemory.CanSuggest(status))
             {
-                SetCompactPresenceStatus(track, status, accountGeneration);
-                CompactResult(false, track, status == "approved" ? "Версия уже доступна" : "Версия на проверке",
-                    "Песня уже в CELIKOM. Повторное предложение не требуется.");
+                CompactResult(false, track, CompactContributionMemory.BlockTitle(status),
+                    CompactContributionMemory.BlockNote(status));
                 return;
             }
-            if (status != "none" || !IsCompactCurrentTrack(track))
-                throw new ApiFailure(400, "TRACK_CHANGED");
-
             var playback = _bridge.GetPlaybackSnapshot();
-            if (!string.Equals(playback.TrackId, track, StringComparison.Ordinal))
+            if (!IsCompactCurrentTrack(track) || !string.Equals(playback.TrackId, track, StringComparison.Ordinal))
                 throw new ApiFailure(400, "TRACK_CHANGED");
-            await _api.SuggestTrackAsync(track, playback.Title, playback.Artist);
-            SyncCompactContributionAccount();
-            if (!_compactContributionMemory.IsCurrent(accountGeneration)) return;
-            _compactContributionMemory.RememberProposal(track);
-            if (IsCompactCurrentTrack(track))
+            var result = await _api.SuggestTrackAsync(track, playback.Title, playback.Artist);
+            status = CompactContributionMemory.ParseSuggestionResult(result);
+            if (SetCompactPresenceStatus(track, status, accountGeneration))
             {
-                CompactResult(false, track, "Предложение отправлено",
-                    "Песня отправлена на рассмотрение. Повторное предложение не требуется.");
-            }
-            else
-            {
-                _compactSuggestView = "error";
-                _compactSuggestNote.Text = "Предложение по предыдущей песне отправлено.";
+                if (status == "error" || status == "none")
+                    status = await ReadCompactPresenceAsync(track, force: true);
+                if (IsCompactCurrentTrack(track) && _compactContributionMemory.IsCurrent(accountGeneration))
+                    CompactResult(false, track, CompactContributionMemory.BlockTitle(status),
+                        CompactContributionMemory.BlockNote(status));
             }
         }
         catch (ApiFailure ex) when (ex.Category is "track_pending" or "track_already_approved")
@@ -935,7 +930,8 @@ public sealed partial class MainWindow
             if (answer == DialogResult.Yes) _compactUploadCancellation.Cancel();
             return;
         }
-        if (_compactUploadView != "form") return;
+        if (_compactUploadView != "form" || !_compactPresenceReadConfirmed ||
+            !CompactContributionMemory.CanUpload(_compactPresenceStatus)) return;
         var track = _compactPinnedUploadTrack;
         if (!_api.IsLoggedIn || !IsCompactCurrentTrack(track))
         {
@@ -976,15 +972,15 @@ public sealed partial class MainWindow
         try
         {
             var version = await _api.GetTrackVersionStatusAsync(track, token.Token);
-            var status = JsonText(version, "status");
-            if (status is "approved" or "pending")
+            var status = CompactContributionMemory.ParseState(version);
+            if (!SetCompactPresenceStatus(track, status, accountGeneration)) return;
+            if (!CompactContributionMemory.CanUpload(status))
             {
-                SetCompactPresenceStatus(track, status, accountGeneration);
-                CompactResult(true, track, status == "approved" ? "Версия уже доступна" : "Трек уже добавлен",
-                    "Повторно загружать эту песню не требуется.");
+                CompactResult(true, track, CompactContributionMemory.BlockTitle(status),
+                    CompactContributionMemory.BlockNote(status));
                 return;
             }
-            if (status != "none" || !IsCompactCurrentTrack(track))
+            if (!IsCompactCurrentTrack(track))
                 throw new ApiFailure(400, "TRACK_CHANGED");
             var upload = _compactSelectedAudio;
             if (upload is null) throw new ApiFailure(400, "INVALID_FILE");
@@ -1016,11 +1012,7 @@ public sealed partial class MainWindow
             {
                 CompactResult(true, track, "Отправлено на проверку",
                     "Версия ожидает модерации. Повторная загрузка не требуется.");
-            }
-            else
-            {
-                _compactUploadView = "error";
-                _compactUploadNote.Text = "Файл предыдущей песни отправлен на проверку.";
+                await RefreshCompactPresenceAsync(track, force: true);
             }
             _compactSelectedAudio = null;
             _compactFilePicker.SelectedFile = "";

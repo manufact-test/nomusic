@@ -129,6 +129,7 @@ public sealed partial class MainWindow
     private readonly CompactContributionMemory _compactContributionMemory = new();
     private string _compactPresenceTrack = "";
     private string _compactPresenceStatus = "";
+    private bool _compactPresenceReadConfirmed;
     private DateTimeOffset _compactPresenceChecked;
     private Task<string>? _compactPresencePending;
     private string _compactPresencePendingTrack = "";
@@ -815,7 +816,7 @@ public sealed partial class MainWindow
         var hostHealth = UserFacingPlaybackHealth.Host(
             _nativeInstallState, _hostReport, _installedModule.MatchesApplication);
         var trackHealth = UserFacingPlaybackHealth.CurrentTrack(nativeStatus,
-            playback.Enabled, _compactPresenceStatus, playback.Source,
+            playback.Enabled, CompactContributionMemory.AudioStatus(_compactPresenceStatus), playback.Source,
             playback.PlaybackState, playback.PlayerUnavailable && !transientRendererGap);
         var hostProblem = hostHealth.Level is UserFacingPlaybackHealth.Severity.Error or
             UserFacingPlaybackHealth.Severity.Warning;
@@ -858,13 +859,24 @@ public sealed partial class MainWindow
             networkRecoveryPending ? "" :
             !_api.IsLoggedIn ? "Войди, чтобы проверить версию" :
             activelyReplacing ? CompactPlaybackPresentation.ActiveVersionMessage :
-            originalPlaying ? trackHealth.Message :
+            originalPlaying ? "Играет оригинал" :
             mappingOnly ? CompactPlaybackPresentation.VersionAvailableMessage :
             paused ? "Пауза" :
             stopped ? "" :
             playback.Enabled && !heartbeatFresh
                 ? CompactPlaybackPresentation.StaleHeartbeatMessage(_networkRecoveryPlaybackState) :
-            CompactPlaybackPresentation.PresenceStatusMessage(_compactPresenceStatus);
+            playback.PlaybackState == "PLAYING" ? "Трек играет" : "";
+        // Global moderation is independent of playback source.
+        if (valid && !_compactHoldingTrackTransition && playback.Enabled && heartbeatFresh &&
+            _api.IsLoggedIn && problemText.Length == 0 && !playback.PlayerUnavailable &&
+            CompactPlaybackPresentation.HasConfirmedPresence(_compactPresenceStatus) &&
+            !(activelyReplacing && _compactPresenceStatus == "approved") &&
+            !(mappingOnly && _compactPresenceStatus == "approved"))
+        {
+            var moderation = CompactPlaybackPresentation.PresenceStatusMessage(_compactPresenceStatus);
+            versionStatusText = versionStatusText.Length == 0 ? moderation :
+                versionStatusText + "\n" + moderation;
+        }
         if (!string.Equals(_compactVersionStatus.Text, versionStatusText, StringComparison.Ordinal))
             _compactVersionStatus.Text = versionStatusText;
         // A current mapped track uses the same neutral availability copy
@@ -881,10 +893,10 @@ public sealed partial class MainWindow
             !_compactContributionBusy && !transientRendererGap;
         _compactSuggestSubmit.Enabled = _api.IsLoggedIn &&
             valid && playback.Enabled && heartbeatFresh && !_compactContributionBusy && _compactSuggestView == "form" &&
-            !_compactContributionMemory.WasProposed(id) &&
-            _compactPresenceStatus == "none";
+            _compactPresenceReadConfirmed && CompactContributionMemory.CanSuggest(_compactPresenceStatus);
         _compactUploadSubmit.Enabled = _compactUploadCancellation is not null ||
             (_api.IsLoggedIn && valid && playback.Enabled && heartbeatFresh && _compactUploadView == "form" &&
+             _compactPresenceReadConfirmed && CompactContributionMemory.CanUpload(_compactPresenceStatus) &&
              !_compactFileChecking && _compactSelectedAudio is not null &&
              _compactAudioPreflight is { Blocked: false } &&
              _compactPreflightTrack == playback.TrackId && _compactRights.Checked);
@@ -929,7 +941,8 @@ public sealed partial class MainWindow
                 (_compactAccess, 35, 8, true),
                 (_compactTrack, 32, trackGap, showTrack),
                 (_compactTrackArtist, 25, artistGap, showArtist),
-                (_compactVersionStatus, CompactPlaybackPresentation.ActiveTrackStatusHeightPx,
+                (_compactVersionStatus, _compactVersionStatus.Text.Contains('\n') ? 62 :
+                     _compactVersionStatus.Text.Length > 42 ? 45 : CompactPlaybackPresentation.ActiveTrackStatusHeightPx,
                     CompactPlaybackPresentation.ActiveTrackStatusBottomSpacingPx, showVersionStatus),
                 (_compactAccountFrame, _compactAccountOpen ? 54 + CompactAccountHeight() : 44, 10, true),
                 (_compactSupportFrame, _compactSupportOpen ?

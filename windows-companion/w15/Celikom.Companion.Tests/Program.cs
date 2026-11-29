@@ -1626,19 +1626,46 @@ try
      Test(contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "a@example.com"),
           "A contribution cache starts with an authenticated account scope");
      var accountGeneration = contributionMemory.Generation;
-     contributionMemory.RememberVersion("123", "none", presenceNow);
-     contributionMemory.RememberProposal("123");
+     contributionMemory.RememberVersion("123", "requested", presenceNow);
      contributionMemory.RememberVersion("456", "approved", presenceNow);
-     Test(contributionMemory.WasProposed("123") && !contributionMemory.WasProposed("456") &&
-          contributionMemory.TryGetVersion("123", out var proposedVersion) && proposedVersion.Status == "none" &&
+     Test(contributionMemory.TryGetVersion("123", out var proposedVersion) && proposedVersion.Status == "requested" &&
+          !CompactContributionMemory.CanSuggest(proposedVersion.Status) && CompactContributionMemory.CanUpload(proposedVersion.Status) &&
           contributionMemory.TryGetVersion("456", out var secondVersion) && secondVersion.Status == "approved" &&
           !contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "A@example.com") &&
           contributionMemory.IsCurrent(accountGeneration),
           "Confirmed proposals persist across track switches independently of audio-upload state");
      Test(contributionMemory.BindAccount(true, "https://api.celikom.com", "install", "b@example.com") &&
-          !contributionMemory.IsCurrent(accountGeneration) && !contributionMemory.WasProposed("123") &&
+          !contributionMemory.IsCurrent(accountGeneration) &&
           !contributionMemory.TryGetVersion("123", out _),
           "An account switch invalidates all old contribution data and in-flight generations");
+     foreach (var (audio, proposal, state, suggest, upload) in new[]
+     {
+         ("none", "none", "none", true, true),
+         ("none", "pending", "requested", false, true),
+         ("none", "reviewed", "reviewed", false, true),
+         ("none", "rejected", "rejected", false, true),
+         ("pending", "pending", "pending", false, false),
+         ("approved", "rejected", "approved", false, false)
+     })
+     {
+         var contract = System.Text.Json.JsonSerializer.SerializeToElement(new
+         {
+             status = audio, request_status = proposal, state,
+             can_suggest = suggest, can_upload = upload
+         });
+         var post = System.Text.Json.JsonSerializer.SerializeToElement(new { duplicate = true, track_state = contract });
+         Test(CompactContributionMemory.ParseState(contract) == state &&
+              CompactContributionMemory.ParseSuggestionResult(post) == state &&
+              CompactContributionMemory.CanSuggest(state) == suggest &&
+              CompactContributionMemory.CanUpload(state) == upload &&
+              CompactContributionMemory.AudioStatus(state) == audio,
+              "Global moderation v2: " + state);
+     }
+     Test(CompactContributionMemory.ParseState(System.Text.Json.JsonSerializer.SerializeToElement(new
+          { status = "none", request_status = "pending", state = "requested", can_suggest = true, can_upload = true })) == "error" &&
+          CompactContributionMemory.ParseState(System.Text.Json.JsonSerializer.SerializeToElement(new { status = "none" })) == "error" &&
+          !CompactContributionMemory.CanSuggest("error") && !CompactContributionMemory.CanUpload("error"),
+          "Unknown/inconsistent moderation never permits submission");
      Test(BridgeServer.NextCurrentTrackRevalidationEpoch(0) == 1 &&
           BridgeServer.NextCurrentTrackRevalidationEpoch(41) == 42 &&
           BridgeServer.NextCurrentTrackRevalidationEpoch(int.MaxValue) == 1,
