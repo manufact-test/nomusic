@@ -128,7 +128,7 @@ public class SignalLabTest {
                 };
                 player = new ExoPlayer.Builder(context,factory).setUseLazyPreparation(false).build();
                 player.addListener(new Player.Listener() {
-                    @Override public void onPlayerError(androidx.media3.common.PlaybackException e) { error.set(e); }
+                    @Override public void onPlayerError(androidx.media3.common.PlaybackException e) { error.set(e); Log.e(TAG,"player error",e); }
                 });
                 player.addAnalyticsListener(new AnalyticsListener() {
                     @Override public void onAudioDecoderInitialized(EventTime time, String name, long initializedMs, long durationMs) {
@@ -146,7 +146,7 @@ public class SignalLabTest {
         void play() { main(player::play); }
         void seek(int index) { main(() -> player.seekTo(index,0)); }
         void release() { main(player::release); }
-        void healthy() { assertNull("player error",error.get()); }
+        void healthy() { Throwable e=error.get(); if(e!=null) throw new AssertionError("player error",e); }
         boolean ready() {
             AtomicBoolean r=new AtomicBoolean();
             main(() -> r.set(player.getPlaybackState()==Player.STATE_READY));

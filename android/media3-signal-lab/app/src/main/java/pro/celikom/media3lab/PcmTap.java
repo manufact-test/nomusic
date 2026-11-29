@@ -27,6 +27,8 @@ public final class PcmTap extends BaseAudioProcessor {
         samples = inputAudioFormat.sampleRate > 0 ? new short[inputAudioFormat.sampleRate / 10] : new short[0];
     }
     @Override public synchronized void queueInput(ByteBuffer input) {
+        // Media3 polls with the shared EMPTY_BUFFER; never put a buffer into itself.
+        if (!input.hasRemaining()) return;
         ByteBuffer view = input.duplicate().order(ByteOrder.nativeOrder());
         if (samples.length == 0 || view.remaining() % 2 != 0) throw new IllegalStateException("PCM format");
         while (view.hasRemaining()) {

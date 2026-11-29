@@ -46,7 +46,7 @@ jobs:
           emulator-boot-timeout: 420
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: bash -c 'set -o pipefail; gradle -p android/media3-signal-lab :app:connectedDebugAndroidTest --no-daemon; result=$?; adb logcat -d -s Media3SignalLab:I > android/media3-signal-lab/pcm-evidence.log; exit "$result"'
+          script: bash -c 'set -o pipefail; gradle -p android/media3-signal-lab :app:connectedDebugAndroidTest --no-daemon; result=$?; adb logcat -d -s Media3SignalLab:I ExoPlayerImplInternal:E > android/media3-signal-lab/pcm-evidence.log; cat android/media3-signal-lab/pcm-evidence.log; exit "$result"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
