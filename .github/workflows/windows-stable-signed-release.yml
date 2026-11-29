@@ -11,12 +11,12 @@ on:
       version:
         description: Version already committed to main
         required: true
-        default: '0.24.70'
+        default: '0.24.71'
         type: string
       sequence:
         description: Strictly increasing signed release sequence
         required: true
-        default: '17'
+        default: '18'
         type: string
       reuse_owner_run_id:
         description: Optional successful owner-only build run ID; promotes its exact signed bytes without rebuilding
@@ -178,6 +178,17 @@ jobs:
             dotnet publish "windows-companion/w15/$project/$project.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o windows-companion/w20/publish
             if ($LASTEXITCODE -ne 0) { throw 'W155_DOTNET_PUBLISH_FAILED' }
           }
+          # The rollback Supervisor checks the *actual published* EXE PE Company/Product/FileVersion.
+          # A healthy running GUI must not be rejected because its assembly defaults differ.
+          foreach ($image in @('CELIKOM.Companion.exe', 'CELIKOM.UpdateSupervisor.exe')) {
+            $candidate=Join-Path 'windows-companion/w20/publish' $image
+            if (!(Test-Path -LiteralPath $candidate)) { throw "W225_SIGNED_PE_MISSING_$image" }
+            $pe=[System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path -LiteralPath $candidate).Path)
+            if ($pe.CompanyName -cne 'CELIKOM' -or $pe.ProductName -cne 'CELIKOM' -or
+                $pe.FileVersion -ne "$env:RELEASE_VERSION.0") {
+              throw "W225_SIGNED_PE_HEALTH_IDENTITY_MISMATCH_$image company=$($pe.CompanyName) product=$($pe.ProductName) fileversion=$($pe.FileVersion)"
+            }
+          }
           $compiler=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path $compiler)) {
             choco install innosetup -y --no-progress --limit-output
@@ -280,8 +291,8 @@ jobs:
       contents: write
     uses: ./.github/workflows/windows-stable-floki-private-stage.yml
     with:
-      version: ${{ inputs.version || '0.24.70' }}
-      sequence: ${{ inputs.sequence || '17' }}
+      version: ${{ inputs.version || '0.24.71' }}
+      sequence: ${{ inputs.sequence || '18' }}
       source_commit: ${{ needs.prepare.outputs.source_commit }}
 
   publish:

@@ -67,69 +67,38 @@ var notReady = new StableUpdateRollbackJournal.HealthEvidence(false, false, fals
 var signedNoNative = new StableUpdateRollbackJournal.HealthEvidence(true, true, true, false);
 var signedNoBridge = new StableUpdateRollbackJournal.HealthEvidence(true, false, true, true);
 
-// W110 is independently testable even when the GUI executable crashes.
-// A failed new process queues a rollback only after the manifest-verified transaction's
-// deadline, not just because a user hasn't clicked Start yet.
+// W226: independent Supervisor records an unverified update, never installs old bytes.
 var journal = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.Prepared));
 var probe = new FakeProbe { Evidence = notReady };
-var installer = new FakeLauncher();
-var engine = new UpdateSupervisorEngine(guid, journal, probe, installer);
+var engine = new UpdateSupervisorEngine(guid, journal, probe);
 Check(await engine.TickAsync(start) == UpdateSupervisorEngine.Step.Waiting &&
-      journal.Current.State == StableUpdateRollbackJournal.Phase.Prepared &&
-      installer.LaunchCount == 0,
-      "staged old installer is not touched before update launch");
-
-var abandonedPrepared = new FakeJournal(
-    NewRecord(StableUpdateRollbackJournal.Phase.Prepared));
-var abandonedLauncher = new FakeLauncher();
-var abandonedEngine = new UpdateSupervisorEngine(guid, abandonedPrepared,
-    new FakeProbe(), abandonedLauncher);
-Check(await abandonedEngine.TickAsync(start.AddMinutes(11)) ==
-        UpdateSupervisorEngine.Step.ManualRecovery &&
-      abandonedPrepared.Current.State == StableUpdateRollbackJournal.Phase.ManualRecovery &&
-      abandonedLauncher.LaunchCount == 0,
-      "W155 an abandoned READY transaction expires safely instead of leaving a permanent pending ticket");
-
+      journal.Current.State == StableUpdateRollbackJournal.Phase.Prepared,
+      "signed installation remains untouched until its explicit launch");
+var abandoned = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.Prepared));
+Check(await new UpdateSupervisorEngine(guid, abandoned, probe).TickAsync(start.AddMinutes(11)) ==
+      UpdateSupervisorEngine.Step.ManualRecovery &&
+      abandoned.Current.State == StableUpdateRollbackJournal.Phase.ManualRecovery,
+      "an abandoned installation is recorded without any downgrade");
 journal.Current = journal.Current with { State = StableUpdateRollbackJournal.Phase.InstallerStarted };
-Check(await engine.TickAsync(start.AddMinutes(1)) == UpdateSupervisorEngine.Step.Waiting &&
-      installer.LaunchCount == 0,
-      "missing new app during bounded boot window is not immediately rolled back");
-Check(await engine.TickAsync(start.AddMinutes(11)) == UpdateSupervisorEngine.Step.RollbackQueued &&
-      journal.Current.State == StableUpdateRollbackJournal.Phase.RollbackNeeded,
-      "new app can crash completely and independent helper schedules rollback");
-probe.Safe = false;
-Check(await engine.TickAsync(start.AddMinutes(11)) == UpdateSupervisorEngine.Step.Waiting &&
-      installer.LaunchCount == 0 && journal.VerifyCount == 0,
-      "cannot interrupt a still-running Yandex player or CELIKOM");
-probe.Safe = true;
-Check(await engine.TickAsync(start.AddMinutes(12)) == UpdateSupervisorEngine.Step.RollbackLaunched &&
-      installer.LaunchCount == 1 && journal.VerifyCount == 1 &&
-      installer.LastExpectedSha256 == new string('a', 64) &&
-      installer.LastExpectedSize == 40_000 &&
-      journal.Current.RollbackAttempts == 1 &&
-      journal.Current.DeadlineUnix == start.AddMinutes(22).ToUnixTimeSeconds(),
-      "manifest-verified previous setup executes once after safe-stop checks; own health deadline");
-Check(await engine.TickAsync(start.AddMinutes(13)) == UpdateSupervisorEngine.Step.Waiting,
-      "rollback installer start is not mistaken for actual restored health");
-probe.Evidence = valid;
-probe.ObservedApplicationSha256 = new string('1', 64);
-probe.ObservedNativeHostSha256 = new string('3', 64);
-probe.ObservedRendererSha256 = new string('5', 64);
-probe.ObservedSupervisorSha256 = new string('7', 64);
-Check(await engine.TickAsync(start.AddMinutes(14)) ==
-        UpdateSupervisorEngine.Step.PreviousVersionRestored &&
-      journal.Current.State == StableUpdateRollbackJournal.Phase.Restored &&
-      installer.LaunchCount == 1,
-      "previous manifest-verified version and bridge/session/native evidence complete recovery");
-Check(await engine.TickAsync(start.AddMinutes(15)) == UpdateSupervisorEngine.Step.Completed &&
-      installer.LaunchCount == 1,
-      "finished recovery cannot launch installer again");
+Check(await engine.TickAsync(start.AddMinutes(1)) == UpdateSupervisorEngine.Step.Waiting,
+      "unconfirmed new process stays pending during installation window");
+Check(await engine.TickAsync(start.AddMinutes(11)) == UpdateSupervisorEngine.Step.ManualRecovery &&
+      journal.Current.State == StableUpdateRollbackJournal.Phase.ManualRecovery &&
+      journal.Current.RollbackAttempts == 0 && journal.VerifyCount == 0,
+      "expired target is diagnostic-only; previous installer is never touched");
+Check(await engine.TickAsync(start.AddMinutes(12)) == UpdateSupervisorEngine.Step.ManualRecovery,
+      "expired transaction never restarts a previous installer");
+var unpaired = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.NewAppObserved));
+Check(await new UpdateSupervisorEngine(guid, unpaired,
+      new FakeProbe { Evidence = signedNoBridge }).TickAsync(start.AddMinutes(11)) ==
+      UpdateSupervisorEngine.Step.ManualRecovery &&
+      unpaired.Current.RollbackAttempts == 0 && unpaired.VerifyCount == 0,
+      "VPN or bridge failure cannot cause an automatic downgrade");
 
 // Successful signed new app must first be detected by the external process.
 var goodStore = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.InstallerStarted));
 var goodProbe = new FakeProbe { Evidence = valid };
-var goodLaunch = new FakeLauncher();
-var good = new UpdateSupervisorEngine(guid, goodStore, goodProbe, goodLaunch);
+var good = new UpdateSupervisorEngine(guid, goodStore, goodProbe);
 Check(await good.TickAsync(start.AddSeconds(5)) ==
         UpdateSupervisorEngine.Step.NewApplicationSeen &&
       goodStore.Current.State == StableUpdateRollbackJournal.Phase.NewAppObserved,
@@ -164,7 +133,7 @@ goodProbe.ObservedSessionFingerprint = new string('d', 64);
 Check(await good.TickAsync(start.AddSeconds(9)) ==
         UpdateSupervisorEngine.Step.NewApplicationHealthy &&
       goodStore.Current.State == StableUpdateRollbackJournal.Phase.Healthy &&
-      goodLaunch.LaunchCount == 0,
+      goodStore.Current.RollbackAttempts == 0,
       "fully checked target app stays installed and old setup never runs");
 
 // W225: target helper may rescue an orphan InstallerStarted only after the
@@ -208,7 +177,7 @@ Check(!await TargetHealthConfirmation.TryConfirmAsync(compatibility, compatibili
 bool wrongTransactionRejected = false;
 try
 {
-    var wrong = new UpdateSupervisorEngine(Guid.NewGuid(), goodStore, goodProbe, goodLaunch);
+    var wrong = new UpdateSupervisorEngine(Guid.NewGuid(), goodStore, goodProbe);
     await wrong.TickAsync(start.AddSeconds(9));
 }
 catch (IOException e) when (e.Message == "SUPERVISOR_TRANSACTION_MISMATCH")
@@ -244,34 +213,13 @@ catch (IOException e) when (e.Message == "SUPERVISOR_TRANSACTION_MISMATCH")
 Check(wrongBoundTransactionRejected,
     "W155 Supervisor trust binding rejects a different transaction before health checks");
 
-// No usable signed rollback image? Stop safely, don't download or execute.
-var missing = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.RollbackNeeded))
-    { VerifiedPackageAvailable = false };
-var noLauncher = new FakeLauncher();
-var failed = new UpdateSupervisorEngine(guid, missing,
-    new FakeProbe { Safe = true }, noLauncher);
-Check(await failed.TickAsync(start.AddMinutes(12)) ==
-        UpdateSupervisorEngine.Step.ManualRecovery &&
-      missing.Current.State == StableUpdateRollbackJournal.Phase.ManualRecovery &&
-      noLauncher.LaunchCount == 0,
-      "missing or unsigned previous package never executes");
-// Rollback launcher fails: journal remains at one attempt, never retries.
-var refused = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.RollbackNeeded));
-var rejects = new FakeLauncher { ThrowOnLaunch = true };
-var refuseEngine = new UpdateSupervisorEngine(guid, refused,
-    new FakeProbe { Safe = true }, rejects);
-Check(await refuseEngine.TickAsync(start.AddMinutes(12)) ==
-        UpdateSupervisorEngine.Step.ManualRecovery &&
-      refused.Current.RollbackAttempts == 1 && rejects.LaunchCount == 1,
-      "failed setup execution is manual recovery, not retry storm");
-// Second app is still running: never terminate it for a forced downgrade.
-var busy = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.RollbackNeeded));
-var waiting = new UpdateSupervisorEngine(guid, busy,
-    new FakeProbe { Safe = false }, new FakeLauncher());
-Check(await waiting.TickAsync(start.AddMinutes(26)) ==
-        UpdateSupervisorEngine.Step.ManualRecovery &&
-      busy.VerifyCount == 0,
-      "beyond bounded playback deferral remain safe, require manual recovery");
+// Legacy RollbackNeeded tickets must also be terminal: a new Supervisor never launches old bytes.
+var legacyRollback = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.RollbackNeeded));
+Check(await new UpdateSupervisorEngine(guid, legacyRollback, new FakeProbe()).TickAsync(start.AddMinutes(12)) ==
+      UpdateSupervisorEngine.Step.ManualRecovery &&
+      legacyRollback.Current.State == StableUpdateRollbackJournal.Phase.ManualRecovery &&
+      legacyRollback.Current.RollbackAttempts == 0 && legacyRollback.VerifyCount == 0,
+      "older RollbackNeeded phase is suppressed without executing any old installer");
 // W112 legacy schema-1 records have no signed payload witness and are
 // never eligible for unattended install or rollback.
 var legacy = NewRecord(StableUpdateRollbackJournal.Phase.RollbackNeeded) with
@@ -290,7 +238,7 @@ bool legacyDenied = false;
 try
 {
     await new UpdateSupervisorEngine(guid, new FakeJournal(legacy),
-        new FakeProbe { Safe = true }, new FakeLauncher()).TickAsync(start.AddMinutes(12));
+        new FakeProbe { Safe = true }).TickAsync(start.AddMinutes(12));
 }
 catch (IOException e) when (e.Message == "SUPERVISOR_TRANSACTION_SCHEMA_UNSUPPORTED")
 { legacyDenied = true; }
@@ -299,12 +247,11 @@ Check(legacyDenied, "W112 legacy journal without exact installed-payload hashes 
 // Failed restoration must not claim success and stops after health timeout.
 var incomplete = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.RollbackStarted)
     with { RollbackAttempts = 1, DeadlineUnix = start.AddMinutes(20).ToUnixTimeSeconds() });
-var limitedLaunch = new FakeLauncher();
 var incompleteEngine = new UpdateSupervisorEngine(guid, incomplete,
-    new FakeProbe { Evidence = notReady }, limitedLaunch);
+    new FakeProbe { Evidence = notReady });
 Check(await incompleteEngine.TickAsync(start.AddMinutes(21)) ==
         UpdateSupervisorEngine.Step.ManualRecovery &&
-      limitedLaunch.LaunchCount == 0,
+      incomplete.VerifyCount == 0,
       "failed restore health never triggers another install loop");
 
 if (OperatingSystem.IsWindows())
@@ -329,27 +276,6 @@ if (OperatingSystem.IsWindows())
     await spoofSignal;
     Check(!spoofReady, "W155 a different same-user process cannot spoof Supervisor READY");
 
-    var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-    var rollbackTestRoot = Path.Combine(local, "CELIKOM", "Windows", "StableRollback");
-    var rollbackTestDirectory = Path.Combine(rollbackTestRoot, Guid.NewGuid().ToString("N"));
-    Directory.CreateDirectory(rollbackTestDirectory);
-    var tamperedInstaller = Path.Combine(rollbackTestDirectory, "previous-verified-setup.exe");
-    var tamperedBytes = new byte[12_000];
-    File.WriteAllBytes(tamperedInstaller, tamperedBytes);
-    var tamperedLaunchRejected = false;
-    try
-    {
-        new WindowsVerifiedRollbackLauncher().Launch(
-            tamperedInstaller, new string('0', 64), tamperedBytes.Length);
-    }
-    catch (IOException e) when (e.Message == "SUPERVISOR_ROLLBACK_IMAGE_HASH_MISMATCH")
-    { tamperedLaunchRejected = true; }
-    finally
-    {
-        try { Directory.Delete(rollbackTestDirectory, recursive: true); } catch { }
-    }
-    Check(tamperedLaunchRejected,
-        "W155 rollback launcher re-hashes the exact previous EXE immediately before process creation");
 }
 Console.WriteLine("W110_INDEPENDENT_SUPERVISOR_CONTRACT_PASS " + checks);
 
@@ -438,19 +364,4 @@ sealed class FakeProbe : ISupervisorHealthProbe
         });
 
     public bool SafeForRollback() => Safe;
-}
-
-sealed class FakeLauncher : ISupervisorRollbackLauncher
-{
-    public int LaunchCount { get; private set; }
-    public bool ThrowOnLaunch { get; set; }
-    public string? LastExpectedSha256 { get; private set; }
-    public long LastExpectedSize { get; private set; }
-    public void Launch(string verifiedPreviousInstaller, string expectedSha256, long expectedSize)
-    {
-        LaunchCount++;
-        LastExpectedSha256 = expectedSha256;
-        LastExpectedSize = expectedSize;
-        if (ThrowOnLaunch) throw new IOException("INNO_ROLLBACK_REFUSED");
-    }
 }

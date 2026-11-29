@@ -673,6 +673,87 @@ try
          "W222 verified strictly newer manual repair seeds exact new LKG and preserves failed journal");
 
 
+    // W226: a failed Supervisor health witness must not prevent a *later*,
+    // strictly newer signed release. No old installer is executed or journal erased.
+    var failedOnlyRoot = Path.Combine(rollbackFixtureRoot, "failed-no-downgrade");
+    var failedOnly = StableUpdateRollbackJournal.PrepareCore(
+        failedOnlyRoot, previousRelease, previousSetup, targetRelease, nextSetup,
+        testManifestPublicKeySha256, previousRelease.Version, rollbackAt,
+        hasSession: true, nativeWasInstalled: true, VerifySyntheticSetup,
+        sessionIdentitySha256: new string('d', 64));
+    failedOnly = StableUpdateRollbackJournal.Advance(failedOnlyRoot, failedOnly.Id,
+        StableUpdateRollbackJournal.Phase.Prepared,
+        StableUpdateRollbackJournal.Phase.InstallerStarted);
+    Test(!StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, testManifestPublicKeySha256, previousRelease,
+             rollbackAt.AddMinutes(5)) &&
+         !StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, new string('f', 64), previousRelease,
+             rollbackAt.AddMinutes(11)) &&
+         !StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, testManifestPublicKeySha256,
+             previousRelease with { ApplicationSha256 = nextAppHash },
+             rollbackAt.AddMinutes(11)) &&
+         StableUpdateRollbackJournal.Read(failedOnlyRoot).State ==
+             StableUpdateRollbackJournal.Phase.InstallerStarted,
+         "W226 stale ticket cannot expire early or with wrong signer or installed payload");
+    Test(StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, testManifestPublicKeySha256, previousRelease,
+             rollbackAt.AddMinutes(11)) &&
+         !StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+             failedOnlyRoot, testManifestPublicKeySha256, previousRelease,
+             rollbackAt.AddMinutes(12)),
+         "W226 expired signed installation ticket becomes terminal without downgrade");
+    failedOnly = StableUpdateRollbackJournal.Read(failedOnlyRoot);
+    var failedCiphertext = File.ReadAllBytes(Path.Combine(failedOnlyRoot,
+        "stable-update-rollback.dpapi"));
+    Test(StableUpdateRollbackJournal.IsVerifiedRecoveryImage(
+             failedOnly, previousRelease, testManifestPublicKeySha256) &&
+         StableUpdateRollbackJournal.IsVerifiedRecoveryImage(
+             failedOnly, targetRelease, testManifestPublicKeySha256) &&
+         !StableUpdateRollbackJournal.IsVerifiedRecoveryImage(
+             failedOnly, previousRelease with { Sequence = targetRelease.Sequence },
+             testManifestPublicKeySha256) &&
+         !StableUpdateRollbackJournal.IsVerifiedRecoveryImage(
+             failedOnly, previousRelease with { ApplicationSha256 = nextAppHash },
+             testManifestPublicKeySha256) &&
+         !StableUpdateRollbackJournal.IsVerifiedRecoveryImage(
+             failedOnly, previousRelease, new string('f', 64)),
+         "W226 recovery accepts only current signed previous/target bytes and original signer");
+    var recoveryBase = StableUpdateRollbackJournal.GetVerifiedManualRecoveryBaseCore(
+        failedOnlyRoot, testManifestPublicKeySha256, previousRelease, VerifySyntheticSetup);
+    Test(recoveryBase.Release.Version == previousRelease.Version &&
+         recoveryBase.LastAcceptedSequence == targetRelease.Sequence,
+         "W226 failed sequence stays consumed but exact installed image can be a new upgrade base");
+    var afterFailure = targetRelease with
+    {
+        Version = new Version(0, 24, 38, 0),
+        Sequence = targetRelease.Sequence + 1
+    };
+    var replayBlocked = false;
+    try
+    {
+        StableUpdateRollbackJournal.PrepareCore(failedOnlyRoot,
+            recoveryBase.Release, recoveryBase.InstallerPath,
+            targetRelease, nextSetup, testManifestPublicKeySha256,
+            previousRelease.Version, rollbackAt, true, true, VerifySyntheticSetup,
+            sessionIdentitySha256: new string('d', 64));
+    }
+    catch (IOException e) when (e.Message == "STABLE_ROLLBACK_PENDING_EXISTS")
+    { replayBlocked = true; }
+    Test(replayBlocked, "W226 failed target cannot be retried under the same signed sequence");
+    var followup = StableUpdateRollbackJournal.PrepareCore(failedOnlyRoot,
+        recoveryBase.Release, recoveryBase.InstallerPath,
+        afterFailure, nextSetup, testManifestPublicKeySha256,
+        previousRelease.Version, rollbackAt, true, true, VerifySyntheticSetup,
+        sessionIdentitySha256: new string('d', 64));
+    Test(followup.State == StableUpdateRollbackJournal.Phase.Prepared &&
+         followup.RollbackAttempts == 0 &&
+         File.ReadAllBytes(Path.Combine(failedOnlyRoot,
+             followup.Id.ToString("N"), "superseded-manual-recovery.dpapi"))
+             .SequenceEqual(failedCiphertext),
+         "W226 next higher signed OTA supersedes failed ticket but retains original encrypted evidence");
+
     // W224: the owner observed a completed rollback that timed out and then
     // remained in ManualRecovery. Never silently retry the failed target; a
     // newer OTA is allowed only after the exact previous signed release,
