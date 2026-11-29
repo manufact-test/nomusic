@@ -1070,6 +1070,8 @@ test("W198 VPN Next during route recovery is revalidated only when the same curr
   const candidateEvents=r.window.__celikomBridgeNativeDrainDiagnostics();
   assert.ok(candidateEvents.some(x=>x[0]==="SOURCE_DEFERRED_WAITING"&&x[1]==="456"),
     JSON.stringify(candidateEvents));
+  assert.ok(candidateEvents.some(x=>x[0]==="NATIVE_ROUTE_TRACK_CHANGED_PAUSED"&&x[1]==="456"),
+    "owner's VPN→Next paused transition is reported before any CELIKOM reload");
 
   // Yandex briefly hides the current entity during the reconnect.
   player.snapshot.queueState.currentEntity.value.entity.data.meta.id="";
