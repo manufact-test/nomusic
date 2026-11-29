@@ -127,7 +127,7 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
             _payloadFailure = "SUPERVISOR_APPLICATION_HASH_FAILED";
             return false;
         }
-        if (!IsExpectedExecutable(InstalledExe, expected, applicationSha256))
+        if (!IsExpectedExecutable(InstalledExe, expected))
         {
             _payloadFailure = "SUPERVISOR_APPLICATION_PE_FAILED";
             return false;
@@ -137,7 +137,7 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
             _payloadFailure = "SUPERVISOR_HELPER_HASH_FAILED";
             return false;
         }
-        if (!IsExpectedExecutable(InstalledSupervisor, expected, supervisorSha256))
+        if (!IsExpectedExecutable(InstalledSupervisor, expected))
         {
             _payloadFailure = "SUPERVISOR_HELPER_PE_FAILED";
             return false;
@@ -168,13 +168,11 @@ public sealed class WindowsSupervisorHealthProbe : ISupervisorHealthProbe
         return false;
     }
 
-    private static bool IsExpectedExecutable(string path, Version expected,
-        string expectedApplicationSha256)
+    private static bool IsExpectedExecutable(string path, Version expected)
     {
         try
         {
-            if (!StableUpdatePayloadVerifier.MatchesFile(path, expectedApplicationSha256))
-                return false;
+            // Signed SHA-256 was checked immediately by IsExpectedProcess.
             var pe = FileVersionInfo.GetVersionInfo(path);
             return Version.TryParse(pe.FileVersion?.Trim(), out var version) &&
                 version == expected &&
