@@ -62,6 +62,8 @@ public sealed partial class MainWindow : Form
     private readonly PopupButton _rotate = new();
     private readonly PopupButton _copy = new();
     private readonly NotifyIcon _tray;
+    private bool _ownerExitRequested;
+    public bool OwnerExitRequested => _ownerExitRequested;
     private readonly Panel _pages = new();
     private readonly Panel _homePanel = new();
     private readonly Panel _accountPanel = new();
@@ -231,7 +233,7 @@ public sealed partial class MainWindow : Form
                     "CELIKOM", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         };
         menu.Items.Add(launchWithWindows);
-        menu.Items.Add("Выход", null, (_, _) => Close());
+        menu.Items.Add("Выход", null, (_, _) => RequestExit());
         _tray = new NotifyIcon
         {
             Icon = Icon, ContextMenuStrip = menu,
@@ -1383,7 +1385,7 @@ public sealed partial class MainWindow : Form
             AppUpdateManager.Launch(staged);
             installerLaunched = true;
             DiagnosticLog.Record("APP_UPDATE_INSTALLER_LAUNCHED");
-            Close();
+            RequestExit();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
             System.IO.InvalidDataException or System.ComponentModel.Win32Exception or
@@ -1829,8 +1831,22 @@ public sealed partial class MainWindow : Form
         Activate();
     }
 
+    private void RequestExit()
+    {
+        _ownerExitRequested = true;
+        Close();
+    }
+
     private async void ClosingAsync(object? sender, FormClosingEventArgs e)
     {
+        if (WindowClosePolicy.HideToTray(e.CloseReason, _ownerExitRequested))
+        {
+            e.Cancel = true;
+            ShowInTaskbar = false;
+            Hide();
+            DiagnosticLog.Record("WIN_CLOSE_HIDDEN_IN_TRAY");
+            return;
+        }
         if (_closing) return;
         e.Cancel = true;
         _closing = true;
@@ -1857,3 +1873,11 @@ public sealed partial class MainWindow : Form
     }
 }
 
+
+internal static class WindowClosePolicy
+{
+    // Only the titlebar X is converted to hide. Exit, OS logoff and
+    // installer-directed shutdown must remain genuine termination paths.
+    internal static bool HideToTray(CloseReason reason, bool ownerExitRequested) =>
+        reason == CloseReason.UserClosing && !ownerExitRequested;
+}
