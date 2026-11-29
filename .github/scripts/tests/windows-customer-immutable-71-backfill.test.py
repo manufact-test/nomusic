@@ -74,9 +74,9 @@ with tempfile.TemporaryDirectory() as td:
             dest.chmod(0o644)
 
     mock = MockVerifiedConsumer()
-    with patch.object(stage, "verified_customer_consumer", lambda: mock), patch.object(stage.os, "geteuid", lambda: 0):
-        stage.stage_immutable()
-        stage.stage_immutable()  # idempotent
+    with patch.object(stage, "verified_customer_consumer", lambda: mock):
+        stage.stage_immutable(root_uid=os.getuid())
+        stage.stage_immutable(root_uid=os.getuid())  # idempotent
         target = customer / "versions/0.24.71"
         assert set(p.name for p in target.iterdir()) == {
             "manifest.json", "manifest.json.sig", "CELIKOM-Windows-0.24.71.exe"
@@ -85,14 +85,14 @@ with tempfile.TemporaryDirectory() as td:
             ("latest.json", old_manifest), ("latest.json.sig", old_signature), ("accepted.json", receipt)])
         (target / "manifest.json").write_bytes(b"evil")
         try:
-            stage.stage_immutable()
+            stage.stage_immutable(root_uid=os.getuid())
             raise AssertionError("IMMUTABLE_OVERWRITE_NOT_REFUSED")
         except AssertionError as exc:
             assert "IMMUTABLE_OVERWRITE_NOT_REFUSED" not in str(exc)
         (target / "manifest.json").write_bytes(b"signed-71")
         (customer / "latest.json").write_bytes(b"wrong-latest")
         try:
-            stage.stage_immutable()
+            stage.stage_immutable(root_uid=os.getuid())
             raise AssertionError("PUBLIC_FLOOR_CHANGE_NOT_REFUSED")
         except RuntimeError as exc:
             assert "PUBLIC_LATEST_NOT_SIGNED_70" in str(exc)
