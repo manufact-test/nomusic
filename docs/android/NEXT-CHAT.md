@@ -61,3 +61,16 @@ Owner reports no audible replacement. Actual TXT `CELIKOM-A1-Diagnostics-1795898
 NAV62 fixes an independently identified state bug: identical descriptor/factory callbacks must not erase a pending or existing exact factory product; first-open birth now retains the descriptor identity and rejects old products even if a factory object is reused across descriptor generations. Added JVM regressions. Current grant/selection fences, signature, codec, Windows, main and OTA are unchanged. This is a bounded lineage repair, NOT a completed multi-generation admission refactor or acoustic proof. Verify JVM and ARM13 before offering any newly produced owner draft. Do not offer BETA41 again.
 
 NAV62 source `1d0119381d04055c5e09d4b3d51db1d034057d32`: JVM run 46243845396 PASS; ARM13 run 46243845403 PASS, owner export skipped because explicit flag absent. This follow-up requests owner export with unchanged production code and unchanged gates.
+
+## BETA42 NAV62 owner result — NO_GO (2026-11-29)
+
+Source fix: `1d0119381d04055c5e09d4b3d51db1d034057d32`. Export commit: `7757cfb3c649379e18b2bac93bd5f3538acf871c`. JVM and ARM13 PASS; owner draft run 46247022331 SUCCESS; APK SHA-256 `91498b1e91b28fde88688611a1aa38581baa9265ccbafba4a55b3a463a840ce7`. Owner tested and reported no audible replacement. TXT: `CELIKOM-A1-Diagnostics-1795944964430.txt`, exact marker `A1_TRACKID_BETA42_NAV62_DESCRIPTOR_GENERATION_REPLAY_GUARD_20261129`.
+
+- DATASOURCE_ARMED ONE, AUDIO_OPEN ONE, AUDIO_READ MANY.
+- FIRST_OPEN_DEFERRED_ARM_ACCEPTED ONE, FIRST_OPEN_COMMITTED_LINK_SAVED ONE, FIRST_OPEN_FACTORY_LINK_MISMATCH NONE.
+- LIVE_PERIOD_SOURCE_COMMITTED_LINK_MATCH NONE, LIVE_PERIOD_SOURCE_COMMITTED_PLAYER_SOURCE_MISSING FEW, LIVE_PERIOD_SOURCE_LOOKUP_RESOLVED NONE.
+- LIVE_QUEUE_SLOT_B_TYPE1_NOT2_PERIOD_ID_SAME MANY, ENGINE_HOLDER_TYPE1_STATE2 NONE, LIVE_RENDERER_ALT_SOURCE_READ_SAME_CURRENT_PERIOD NONE, DATASOURCE_UNRESOLVED_CURRENT_PERIOD FEW.
+- CODEC_CONFIG_MPEG NONE, CODEC_CONFIG_AAC FEW; these aggregate counters cannot identify the exact decoder consuming the alternate bytes.
+- CELIKOM_REPLACEMENT NOT_CONNECTED.
+
+NAV62 fixed an independently testable callback replay defect, not the end-to-end failure. Aggregate counts do not demonstrate whether the armed source was prefetch, another period, or a stale lineage. FEW versus MANY is not a comparable rate. No BETA43 or new audio-routing change has been made. Do not reissue NAV62 or repeat NAV55–NAV62 variants without new evidence. Next engineering milestone: reproduce independent source/period ownership on a standalone owned Media3 fixture with two synthetic distinguishable audio sources and concurrent preparation/selection, asserting actual decoded output rather than merely open/read counters; distinguish a validated fixture from vendor-app behavior. Preserve all authorization and identity fences. Windows, main, stable/OTA untouched.
