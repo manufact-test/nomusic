@@ -15,6 +15,9 @@ filename, file hash or private media URL.
 | `can_suggest` | True only when audio and proposal are both `none`. |
 | `can_upload` | True when audio is `none`, including an existing/closed proposal. |
 
+These flags describe song-state eligibility only. Existing account/access, rights
+declaration and upload limits remain mandatory.
+
 Audio `approved` takes priority, then audio `pending`. Otherwise proposal
 `pending` becomes display state `requested`; the other proposal states retain
 their names. Existing pending proposals take priority over closed legacy rows.

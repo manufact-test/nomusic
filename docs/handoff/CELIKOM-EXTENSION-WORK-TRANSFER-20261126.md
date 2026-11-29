@@ -1,8 +1,8 @@
 # CELIKOM Extension — handoff to ChatGPT Work / Chrome
 
-Latest verified owner release: **0.4.98 M4A container normalization**, 28 November 2026.
-Read `CELIKOM-EXTENSION-098-M4A-NORMALIZATION-20261128.md` first for the current
-client/server normalization change and its verified delivery status. Historical
+Latest verified owner release: **0.4.99 shared contribution states**, 29 November 2026.
+Read `CELIKOM-EXTENSION-099-CONTRIBUTION-STATE-20261129.md` first for the current
+client/server/admin contribution changes and verified owner delivery. Historical
 candidate versions below must not override the newest verified owner receipt.
 **Date:** 2026-11-26  
 **Status:** development paused at owner's request; resume inside ChatGPT Work with a real Chrome-capable environment.  
