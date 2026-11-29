@@ -101,6 +101,17 @@ public static class StableUpdateInstallCoordinator
             catch (IOException e) when (e.Message == "STABLE_ROLLBACK_LAST_KNOWN_GOOD_NOT_READY")
             {
                 var old = StableUpdateRollbackJournal.Read(root);
+                // If the previous Supervisor died, a stale ticket must not
+                // permanently prevent the *next* signed update. The current
+                // installed image and immutable manifest were just verified.
+                if (!getContext().InstallerBusy &&
+                    StableUpdateRollbackJournal.TryExpireStaleWithoutDowngrade(
+                        root, trust.ManifestPublicKeySha256, installedRelease,
+                        DateTimeOffset.UtcNow))
+                {
+                    old = StableUpdateRollbackJournal.Read(root);
+                    DiagnosticLog.Record("STABLE_UPDATE_STALE_JOURNAL_EXPIRED_NO_ROLLBACK");
+                }
                 if (old.State == StableUpdateRollbackJournal.Phase.ManualRecovery &&
                     StableUpdateRollbackJournal.IsVerifiedRecoveryImage(
                         old, installedRelease, trust.ManifestPublicKeySha256))
