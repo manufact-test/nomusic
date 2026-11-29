@@ -2912,6 +2912,23 @@ try
             Test(staleRouteBeat.IsSuccessStatusCode && bridge.NativeNetworkRecoveryPending,
                 "W158 stale route heartbeat cannot prematurely clear source hold");
         bridge.SetEnabled(false);
+        var suspended = bridge.GetPlaybackSnapshot();
+        Test(!suspended.Enabled && !suspended.HeartbeatFresh && !bridge.CanResolve &&
+             suspended.TrackId == "123" && suspended.Title == "Ты" &&
+             suspended.Source == "UNKNOWN" && bridge.LastSong == "",
+             "Transient VPN suspension retains display-only metadata but no source or contribution authority");
+        using (var duringVpnNext = await SendW141Heartbeat(new {
+            trackId = "456", status = "ORIGINAL", title = "Следующая песня",
+            artist = "Исполнитель", durationMs = 160000, source = "UNKNOWN",
+            playbackState = "PLAYING", instanceId = "w23-route-resume-1", sequence = 2
+        }))
+        {
+            var nextDuringSuspension = bridge.GetPlaybackSnapshot();
+            Test(duringVpnNext.IsSuccessStatusCode && nextDuringSuspension.TrackId == "456" &&
+                 nextDuringSuspension.Title == "Следующая песня" &&
+                 !nextDuringSuspension.HeartbeatFresh && !bridge.CanResolve,
+                 "Authenticated native metadata follows Next even during suspended server access");
+        }
         bridge.SetEnabled(true);
         using (var oldState = await SendW141Heartbeat(new {
             trackId = "123", status = "NATIVE_CONNECTED",

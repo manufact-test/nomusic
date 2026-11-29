@@ -211,7 +211,8 @@ public sealed partial class MainWindow
         if (!GrantValidator.IsTrackId(trackId) || _compactHoldingTrackTransition)
             return false;
         var current = _bridge.GetPlaybackSnapshot();
-        return string.Equals(current.TrackId, trackId, StringComparison.Ordinal);
+        return current.Enabled && current.HeartbeatFresh && !current.PlayerUnavailable &&
+            string.Equals(current.TrackId, trackId, StringComparison.Ordinal);
     }
 
     private void InvalidateCompactContributionMemory()
@@ -463,7 +464,7 @@ public sealed partial class MainWindow
         var id = playback.TrackId;
         try
         {
-            if (!GrantValidator.IsTrackId(id))
+            if (!playback.Enabled || !playback.HeartbeatFresh || !GrantValidator.IsTrackId(id))
                 throw new ApiFailure(409,
                     playback.HeartbeatFresh && !playback.PlayerUnavailable
                         ? "TRACK_RESOLVING" : "TRACK_REQUIRED");

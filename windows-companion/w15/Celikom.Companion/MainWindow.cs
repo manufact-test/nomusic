@@ -261,7 +261,7 @@ public sealed partial class MainWindow : Form
         {
             RefreshPendingCompactPresence();
             var fresh = _bridge.HasFreshHeartbeat;
-            if (fresh != _lastPlaybackUiHeartbeatFresh)
+            if (fresh != _lastPlaybackUiHeartbeatFresh || _resumeAfterNetworkFailure)
                 RefreshPlaybackUi();
         };
         _yandexProcessPulse.Tick += (_, _) =>

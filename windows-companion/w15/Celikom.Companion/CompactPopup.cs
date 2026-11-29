@@ -809,7 +809,7 @@ public sealed partial class MainWindow
                 _compactSuggestOpen = false;
                 ++_compactOpenEpoch;
             }
-            if (valid && _api.IsLoggedIn && IsHandleCreated)
+            if (valid && playback.Enabled && heartbeatFresh && _api.IsLoggedIn && IsHandleCreated)
                 _ = RefreshCompactPresenceAsync(id);
         }
         var hostHealth = UserFacingPlaybackHealth.Host(
@@ -855,7 +855,7 @@ public sealed partial class MainWindow
             _compactHoldingTrackTransition ? "" :
             hostHint.Length > 0 ? hostHint :
             playback.PlayerUnavailable ? "Подключитесь к Яндекс Музыке" :
-            networkRecoveryPending ? CompactPlaybackPresentation.NetworkRecoveryMessage :
+            networkRecoveryPending ? "" :
             !_api.IsLoggedIn ? "Войди, чтобы проверить версию" :
             activelyReplacing ? CompactPlaybackPresentation.ActiveVersionMessage :
             originalPlaying ? trackHealth.Message :
@@ -880,11 +880,11 @@ public sealed partial class MainWindow
         _compactSuggestButton.Enabled = _api.IsLoggedIn &&
             !_compactContributionBusy && !transientRendererGap;
         _compactSuggestSubmit.Enabled = _api.IsLoggedIn &&
-            valid && !_compactContributionBusy && _compactSuggestView == "form" &&
+            valid && playback.Enabled && heartbeatFresh && !_compactContributionBusy && _compactSuggestView == "form" &&
             !_compactContributionMemory.WasProposed(id) &&
             _compactPresenceStatus == "none";
         _compactUploadSubmit.Enabled = _compactUploadCancellation is not null ||
-            (_api.IsLoggedIn && valid && _compactUploadView == "form" &&
+            (_api.IsLoggedIn && valid && playback.Enabled && heartbeatFresh && _compactUploadView == "form" &&
              !_compactFileChecking && _compactSelectedAudio is not null &&
              _compactAudioPreflight is { Blocked: false } &&
              _compactPreflightTrack == playback.TrackId && _compactRights.Checked);
