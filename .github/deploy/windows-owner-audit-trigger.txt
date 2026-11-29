@@ -30,3 +30,5 @@ W220: read-only verify first scheduled Runner Guard timer tick after installatio
 W221: read-only verify actual 0.24.65/12 publication after run 46246961529 attempt 1 DNS readback failure and attempt 2 dispatch failure; inspect approved record, signed spool, root consumers, mirror, public HTTPS routes, Runner Guard and worker state. No writes, cleanup, restarts or publication.
 
 W230: inspect immutable signed 0.24.71 private owner store vs public customer-stable route after root backfill; read-only only. Public latest must remain 0.24.70/17. No deploy, restarts or changes.
+
+W231: READ-ONLY Floki customer 0.24.72/seq19 post protected signed approval #46301477811. Diagnose customer timer, mirror main approval, signed root 72 installer, public latest, stable 72 routes and journals; NO writes/restarts/publish.
