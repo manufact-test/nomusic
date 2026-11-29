@@ -13,7 +13,8 @@
 - PR #112 exact head `31ffd81848b06b22b7e516ae38956b9e6ddf0f7c`: Generic CI `46251716152`, Windows integration `46251716211`, live signed OTA reproduction `46251716123` all SUCCESS. Actual 0.24.64 signed package installed in CI and all four payload hashes verified; large-image regression includes >250 MB. This is not a real owner OTA or full real Supervisor handshake proof.
 - **0.24.66 / sequence 13 owner-only candidate** built/signed successfully in `46252016181`; SHA-256 `47c3d88156dccabebeb73f663398eedb5e41c8feb8be2560fb0a52ec4541e014`. Source `f44e07cc3f6239b4c66fb15e5a69492175406db4`. [Owner artifact](https://github.com/manufact-test/nomusic/actions/runs/46252016181/artifacts/15305963212), transfer artifact `15306063155`. Expiry Nov 30 10:24 UTC. No production promotion occurred.
 - Build trigger now `.github/release/windows-owner-build.json`, version/sequence config. Main merge starts owner-only signing/build automatically.
-- PR #113 W223 (open at checkpoint): optional exact signed owner artifact reuse on protected production dispatch, source provenance and signature validation, bounded API GET retries. Do not claim production speed/reliability until live promotion succeeds. No new build of 0.24.66 should be signed under the same version; promote exact accepted artifact.
+- PR #113 W223 OPEN, exact head `00f9e3bc794fa3a8ccbe991c487d031367af7610`: Generic CI `46252453710` and Windows integration `46252453712` SUCCESS. Reuses exact owner artifact via optional `reuse_owner_run_id`, verifies provenance/signature/bytes and retries read-only API requests. Review diff and merge after confirming live head; protected approval remains mandatory. Live promotion speed/reliability unproven.
+- Owner delivery: extract only `0.24.66/CELIKOM-Windows-0.24.66.exe` from artifact `15305963212`; independently rehashed exact EXE (85161346 bytes), SHA-256 matches above. Give standalone EXE directly, never full technical artifact/nested ZIP. Keep signed manifests and transfer artifacts internal.
 
 ## Floki Runner Guard — installed and verified
 - PRs #104, #106, #107, #108 and #109 are merged. Generic CI and Windows integration CI passed for the changes.
@@ -35,9 +36,9 @@
 - **Runner Guard is restored and its recurring timer has executed successfully.** It did not require a Runner restart.
 
 ## Next action — owner tests 0.24.66, then real OTA
-- Owner downloads and installs the exact 0.24.66 candidate over 0.24.64; verify application version and functionality. Old 0.24.64 cannot auto-repair its own 50 MB gate. No journal deletion, no security bypass.
+- Owner is testing 0.24.66 manually and will provide concrete product fixes in next chat. Confirm installed version and handle those fixes narrowly. Old 0.24.64 cannot auto-repair its own 50 MB gate. No journal deletion, no security bypass.
 - 0.24.66 needs its exact signed immutable manifest/installer publicly available to reseed the old journal and serve as future OTA base. After owner acceptance, promote the exact owner artifact through protected approval (PR #113 if verified); do not rebuild/sign an alternative package under 0.24.66.
-- Then release 0.24.67/14 with owner changes or version-only bump, run CI, protected promotion and actual client OTA, including no playback interruption, durable pending state and Supervisor success. Diagnose any failed Runner dispatch without blind retries. Public 0.24.65 remains current until explicit new production approval.
+- Once exact 0.24.66 is promoted, confirm signed immutable HTTPS package and successful local rollback bootstrap before promoting 0.24.67/14 with owner fixes (or version-only bump). Build from main, reuse exact artifact and protected approval, verify HTTPS, test real client OTA including no playback interruption, pending persistence and Supervisor success. No blind retries. Public 0.24.65 remains current until explicit approval. Avoid redundant builds/audits; report only actionable blockers and final deliverables.
 
 ## Hard constraints
 - Android A1 and Browser Extension are out of scope.
