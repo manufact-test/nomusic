@@ -449,10 +449,14 @@ public static class StableUpdateRollbackJournal
     }
 
     internal static bool IsVerifiedRecoveryImage(Record state,
+        StableUpdateManifestVerifier.VerifiedRelease installedRelease, string pinnedKey) =>
+        state.State == Phase.ManualRecovery &&
+        MatchesSignedInstalledImage(state, installedRelease, pinnedKey);
+
+    private static bool MatchesSignedInstalledImage(Record state,
         StableUpdateManifestVerifier.VerifiedRelease installedRelease, string pinnedKey)
     {
-        if (state.Schema != 3 || state.State != Phase.ManualRecovery ||
-            state.RollbackAttempts is < 0 or > 1 ||
+        if (state.Schema != 3 || state.RollbackAttempts is < 0 or > 1 ||
             !ValidSha(pinnedKey) || installedRelease is null ||
             installedRelease.RollbackFrom is not null ||
             !string.Equals(state.ManifestPublicKeySha256, pinnedKey, StringComparison.OrdinalIgnoreCase))
@@ -469,6 +473,31 @@ public static class StableUpdateRollbackJournal
             string.Equals(installedRelease.NativeHostSha256, target ? state.TargetNativeHostSha256 : state.PreviousNativeHostSha256, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(installedRelease.RendererSha256, target ? state.TargetRendererSha256 : state.PreviousRendererSha256, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(installedRelease.SupervisorSha256, target ? state.TargetSupervisorSha256 : state.PreviousSupervisorSha256, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The external Supervisor can crash after a signed installer attempt.
+    /// Only after its deadline, and only while the actually installed image
+    /// matches an original authenticated transaction image, terminate the
+    /// stale journal. Never run or select any older installer here.
+    /// </summary>
+    public static bool TryExpireStaleWithoutDowngrade(
+        string privateRoot, string pinnedKey,
+        StableUpdateManifestVerifier.VerifiedRelease installedRelease,
+        DateTimeOffset now)
+    {
+        RequireWindows();
+        var root = FullRoot(privateRoot);
+        using var exclusive = AcquireLock(root);
+        var state = ReadRecord(root);
+        if (state.State is not (Phase.Prepared or Phase.InstallerStarted or
+                Phase.NewAppObserved or Phase.RollbackNeeded) ||
+            now.ToUnixTimeSeconds() < state.DeadlineUnix ||
+            !MatchesSignedInstalledImage(state, installedRelease, pinnedKey) ||
+            !Allowed(state.State, Phase.ManualRecovery))
+            return false;
+        WriteRecord(root, state with { State = Phase.ManualRecovery });
+        return true;
     }
 
     /// <summary>
@@ -711,9 +740,10 @@ public static class StableUpdateRollbackJournal
     {
         (Phase.Prepared, Phase.InstallerStarted) => true,
         (Phase.Prepared, Phase.ManualRecovery) => true,
+        (Phase.InstallerStarted, Phase.ManualRecovery) => true,
         (Phase.InstallerStarted, Phase.NewAppObserved) => true,
         (Phase.InstallerStarted, Phase.RollbackNeeded) => true,
-        (Phase.InstallerStarted, Phase.ManualRecovery) => true,
+
         (Phase.NewAppObserved, Phase.RollbackNeeded) => true,
         (Phase.NewAppObserved, Phase.ManualRecovery) => true,
         (Phase.RollbackNeeded, Phase.RollbackStarted) => true,
