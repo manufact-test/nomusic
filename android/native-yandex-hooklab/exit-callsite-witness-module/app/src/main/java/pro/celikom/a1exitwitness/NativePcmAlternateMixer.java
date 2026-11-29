@@ -3,27 +3,33 @@ package pro.celikom.a1exitwitness;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/** Owner-only finite decoded-audio clip. All rendering is on the existing player AudioTrack. */
+/** Owner-only PCM16 crossfade on the publisher's existing AudioTrack clock. */
 final class NativePcmAlternateMixer {
-    static final int MAX_CLIP_MS = 3000;
-    private static final int FADE_MS = 18;
-    private volatile long generation = -1;
+    static final int FADE_MS = 90;
+    private long generation = -1;
     private byte[] source;
-    private int sourceRate, sourceChannels;
-    private int sinkRate, sinkChannels;
-    private long emitted;
+    private int sourceRate, sourceChannels, sinkRate, sinkChannels;
+    private long acceptedBytes;
+    private int acceptedWrites, partialWrites, zeroWrites, failedWrites, attempts;
     private boolean completed;
-    private int acceptedWrites;
+    private String transition = "NONE";
+    // Reused scratch: restore caller bytes even when a native write is partial.
+    private byte[] original = new byte[0];
+    private ByteBuffer pendingBuffer;
+    private int pendingPosition, pendingSize, pendingFrameBytes;
+    private long pendingStart;
+    private final byte[] partialFrame = new byte[4];
+    private boolean partialFrameValid;
 
     synchronized void reset(long nextGeneration) {
-        generation=nextGeneration;
-        source=null;
+        generation=nextGeneration; source=null;
         sourceRate=sourceChannels=sinkRate=sinkChannels=0;
-        emitted=0;
-        completed=false;
-        acceptedWrites=0;
+        acceptedBytes=0; acceptedWrites=partialWrites=zeroWrites=failedWrites=attempts=0;
+        completed=false; transition="NONE"; partialFrameValid=false;
     }
-    synchronized void revoke() {generation=-1;source=null;completed=true;}
+    synchronized void revoke() {
+        generation=-1; source=null; completed=true; transition="REVOKED";
+    }
     synchronized long generation() {return generation;}
     synchronized boolean isReady(long expected) {
         return generation==expected && source!=null && !completed;
@@ -32,54 +38,134 @@ final class NativePcmAlternateMixer {
         if(expected!=generation || pcm==null || pcm.length<4096
                 || rate<8000 || rate>192000 || (channels!=1 && channels!=2)
                 || pcm.length%(2*channels)!=0 || source!=null)return false;
-        source=pcm; sourceRate=rate;sourceChannels=channels;
+        source=pcm; sourceRate=rate; sourceChannels=channels;
         return true;
     }
     synchronized int writes() {return acceptedWrites;}
-    synchronized long frames() {return emitted;}
+    synchronized int partialWrites() {return partialWrites;}
+    synchronized int zeroWrites() {return zeroWrites;}
+    synchronized int failedWrites() {return failedWrites;}
+    synchronized int attempts() {return attempts;}
+    synchronized long frames() {
+        return sinkChannels==0?0:acceptedBytes/(sinkChannels*2);
+    }
+    synchronized long acceptedBytes() {return acceptedBytes;}
     synchronized boolean completed() {return completed;}
-
-    synchronized int replace(ByteBuffer output,int byteCount,int rate,int channels,
+    synchronized String transition() {return transition;}
+    synchronized String format() {
+        return sourceRate+"HZ_"+sourceChannels+"CH_TO_"+sinkRate+"HZ_"+sinkChannels+"CH";
+    }
+    private long totalFrames() {
+        long frames=source.length/(2*sourceChannels);
+        return (long)Math.floor((frames-1)*(double)sinkRate/sourceRate);
+    }
+    private short sample(long outFrame,int channel) {
+        double index=outFrame*((double)sourceRate/sinkRate);
+        int a=(int)index, b=Math.min(source.length/(2*sourceChannels)-1,a+1);
+        int sc=sourceChannels==1?0:Math.min(channel,sourceChannels-1);
+        int x=2*(a*sourceChannels+sc), y=2*(b*sourceChannels+sc);
+        short u=(short)((source[x]&255)|((source[x+1]&255)<<8));
+        short v=(short)((source[y]&255)|((source[y+1]&255)<<8));
+        return (short)Math.round(u+(v-u)*(index-a));
+    }
+    private static short clamp(double value) {
+        return (short)Math.max(-32768,Math.min(32767,Math.round(value)));
+    }
+    /**
+     * Render only to the caller's requested slice. No source cursor advances
+     * until finish() observes the actual native AudioTrack.write result.
+     * The owner thread must call finish() in finally after chain.proceed().
+     */
+    synchronized boolean prepare(ByteBuffer output,int byteCount,int rate,int channels,
             long expectedGeneration) {
-        if(!isReady(expectedGeneration) || output==null || output.isReadOnly()
-                || rate<8000 || rate>192000 || (channels!=1 && channels!=2)
-                || byteCount<=0 || byteCount>output.remaining())return 0;
-        if(sinkRate!=0 && (sinkRate!=rate || sinkChannels!=channels))return 0;
-        int availableFrames=source.length/(2*sourceChannels);
-        int requestedFrames=byteCount/(2*channels);
-        if(requestedFrames<=0)return 0;
-        long maxFrames=(long)rate*MAX_CLIP_MS/1000;
-        double step=(double)sourceRate/rate;
-        long availableOutputFrames=(long)Math.floor((availableFrames-1)/step);
-        long limit=Math.min(maxFrames,availableOutputFrames);
-        if(limit<=emitted) {completed=true;source=null;return 0;}
-        int frames=(int)Math.min((long)requestedFrames,limit-emitted);
-        ByteBuffer dst=output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        if(!isReady(expectedGeneration) || pendingBuffer!=null || output==null
+                || output.isReadOnly() || rate<8000 || rate>192000
+                || (channels!=1 && channels!=2) || byteCount<=0
+                || byteCount>output.remaining())return false;
+        if(sinkRate!=0 && (sinkRate!=rate || sinkChannels!=channels)) {
+            transition="FORMAT_CHANGED"; return false;
+        }
+        int frameBytes=channels*2;
+        if(sinkRate==0) {sinkRate=rate; sinkChannels=channels;}
+        long total=totalFrames();
+        if(acceptedBytes/frameBytes>=total) {
+            completed=true; source=null; transition="FADED_TO_ORIGINAL"; return false;
+        }
+        if(original.length<byteCount) original=new byte[byteCount];
         int start=output.position();
+        ByteBuffer copy=output.duplicate();
+        copy.get(original,0,byteCount);
+        pendingBuffer=output; pendingPosition=start; pendingSize=byteCount;
+        pendingStart=acceptedBytes; pendingFrameBytes=frameBytes;
+        attempts++;
+        ByteBuffer dst=output.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        int offset=0;
+        int offsetWithinFrame=(int)(acceptedBytes%frameBytes);
+        if(offsetWithinFrame!=0) {
+            if(!partialFrameValid) {transition="PARTIAL_FRAME_UNKNOWN";return true;}
+            int take=Math.min(byteCount,frameBytes-offsetWithinFrame);
+            for(int j=0;j<take;j++)
+                dst.put(start+j,partialFrame[offsetWithinFrame+j]);
+            offset=take;
+        }
         int fadeFrames=Math.max(1,rate*FADE_MS/1000);
-        for(int frame=0;frame<frames;frame++) {
-            long outputFrame=emitted+frame;
-            double inputFrame=outputFrame*step;
-            int first=(int)inputFrame;
-            int next=Math.min(availableFrames-1,first+1);
-            double fraction=inputFrame-first;
-            double fade=Math.min(1.0,
-                    Math.min((double)outputFrame/fadeFrames,
-                             (double)(limit-outputFrame-1)/fadeFrames));
+        for(;offset+frameBytes<=byteCount;offset+=frameBytes) {
+            long frame=(pendingStart+offset)/frameBytes;
+            if(frame>=total)break; // remainder is original in SAME write
+            double in=Math.min(1.0,frame/(double)fadeFrames);
+            double out=Math.min(1.0,(total-1-frame)/(double)fadeFrames);
+            double weight=Math.max(0,Math.min(in,out));
             for(int ch=0;ch<channels;ch++) {
-                int srcCh=sourceChannels==1?0:Math.min(ch,sourceChannels-1);
-                int p=2*(first*sourceChannels+srcCh);
-                int q=2*(next*sourceChannels+srcCh);
-                short x=(short)((source[p]&255)|source[p+1]<<8);
-                short y=(short)((source[q]&255)|source[q+1]<<8);
-                int value=(int)Math.round(((1-fraction)*x+fraction*y)*fade);
-                short signed=(short)Math.max(-32768,Math.min(32767,value));
-                dst.putShort(start+(frame*channels+ch)*2,signed);
+                int position=start+offset+ch*2;
+                short regular=dst.getShort(position);
+                short alternate=sample(frame,ch);
+                dst.putShort(position,clamp(regular*(1-weight)+alternate*weight));
             }
         }
-        sinkRate=rate;sinkChannels=channels;
-        emitted+=frames;acceptedWrites++;
-        if(emitted>=limit){completed=true;source=null;}
-        return frames*channels*2;
+        if("NONE".equals(transition))transition="CROSSFADE_IN";
+        return true;
+    }
+    /**
+     * result is native accepted byte count; a negative result or exception
+     * revokes the experiment rather than pretending the write succeeded.
+     */
+    synchronized void finish(int result) {
+        if(pendingBuffer==null)return;
+        try {
+            int accepted=result<0?0:Math.min(result,pendingSize);
+            if(result<0 || result>pendingSize) {
+                failedWrites++; completed=true; source=null; transition="WRITE_FAILURE";
+            } else {
+                if(result==0)zeroWrites++;
+                else {
+                    acceptedWrites++;
+                    if(result<pendingSize)partialWrites++;
+                    long newBytes=acceptedBytes+accepted;
+                    int remainder=(int)(newBytes%pendingFrameBytes);
+                    if(remainder!=0) {
+                        int frameStart=result-remainder;
+                        if(frameStart>=0 && frameStart+pendingFrameBytes<=pendingSize) {
+                            ByteBuffer from=pendingBuffer.duplicate();
+                            for(int j=0;j<pendingFrameBytes;j++)
+                                partialFrame[j]=from.get(pendingPosition+frameStart+j);
+                            partialFrameValid=true;
+                        } else if(!partialFrameValid) {
+                            completed=true; source=null; transition="PARTIAL_FRAME_UNKNOWN";
+                        }
+                    } else partialFrameValid=false;
+                    acceptedBytes=newBytes;
+                    if(source!=null && acceptedBytes/pendingFrameBytes>=totalFrames()) {
+                        completed=true; source=null; transition="FADED_TO_ORIGINAL";
+                    } else if(!completed)transition="ALTERNATE_RUNNING";
+                }
+            }
+        } finally {
+            // Restore the exact original bytes, preserving position/limit/order,
+            // including the unconsumed suffix after a partial/nonblocking write.
+            ByteBuffer restore=pendingBuffer.duplicate();
+            restore.position(pendingPosition);
+            restore.put(original,0,pendingSize);
+            pendingBuffer=null; pendingSize=0;
+        }
     }
 }
