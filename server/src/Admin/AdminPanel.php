@@ -945,14 +945,17 @@ final class AdminPanel
         $searchWhere = self::songSearchWhere($search, 'r', $params);
         if ($searchWhere !== '') $conditions[] = $searchWhere;
         $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) . ' ' : ' ';
-        $grouped="SELECT MAX(r.id) AS id FROM track_requests r $where GROUP BY r.service,r.service_track_id";
+        $grouped="SELECT id FROM (SELECT r.id,ROW_NUMBER() OVER (
+            PARTITION BY r.service,r.service_track_id
+            ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,r.created_at DESC,r.id DESC
+            ) AS row_rank FROM track_requests r $where) ranked_requests WHERE row_rank=1";
         $count=$this->pdo->prepare("SELECT COUNT(*) FROM ($grouped) grouped_requests");
         $count->execute($params);
         $total=(int)$count->fetchColumn();
         $stmt=$this->pdo->prepare("SELECT r.id,r.service,r.service_track_id,r.artist,r.title,r.status,r.created_at,".$progress." AS progress,
             (SELECT COUNT(DISTINCT x.uploader_hash) FROM track_requests x WHERE x.service=r.service AND x.service_track_id=r.service_track_id) AS proposal_count
             FROM track_requests r JOIN ($grouped) grouped_requests ON grouped_requests.id=r.id
-            ORDER BY proposal_count DESC,r.id DESC LIMIT ".$perPage." OFFSET ".$offset);
+            ORDER BY proposal_count DESC,r.created_at DESC,r.id DESC LIMIT ".$perPage." OFFSET ".$offset);
         $stmt->execute($params);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         $html = '<div class="page-head"><div><div class="eyebrow">Обратная связь</div>'

@@ -349,7 +349,10 @@ try {
         expect($state['can_suggest']===false && $state['can_upload']===true,'Own audio stays allowed');
         $pdo->prepare("UPDATE track_requests SET status='rejected' WHERE id=?")->execute([$first['request_id']]);
         $closed=$requests->submit($params,hash('sha256','third-contributor'));
-        expect($closed['status']==='rejected' && $closed['duplicate']===true,'Decision cannot be bypassed by another user');
+        expect($closed['status']==='pending' && $closed['duplicate']===false,'Rejection permits a new proposal by another user');
+        $pdo->prepare("UPDATE track_requests SET status='rejected' WHERE service='yandex' AND service_track_id='799009'")->execute();
+        $reopened=$requests->submit($params,$ownerHash);
+        expect($reopened['status']==='pending' && $reopened['request_id']===$first['request_id'],'Same user can reopen its rejected attempt without losing decision history');
     });
     run('Stage 7 retry never misreports a moderated record as still pending', function () use ($pdo, $created, $service, $fields, $file, $ownerHash): void {
         $pdo->prepare("UPDATE track_replacements SET status = 'rejected', is_active = 0 WHERE id = ?")

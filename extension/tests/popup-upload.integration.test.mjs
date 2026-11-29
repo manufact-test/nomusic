@@ -776,9 +776,9 @@ test('proposal survives closing and reopening, permits audio upload and then bec
  assert.equal(suggestionPosts.length,before+1);
 });
 
-test('reviewed and rejected proposals remain closed while own audio upload remains available',async()=>{
+test('reviewed proposals remain closed while own audio upload remains available',async()=>{
  let index=0;
- for(const request_status of ['reviewed','rejected']){
+ for(const request_status of ['reviewed']){
   const id=String(944530641+index++);current={track:{...selected.track,id}};version='none';pendingTracks.delete(id);proposalStates.set(id,request_status);
   find('[data-suggest-panel]').hidden=true;const before=suggestionPosts.length;
   await find("[data-action='suggest']").fire('click');
@@ -786,4 +786,16 @@ test('reviewed and rejected proposals remain closed while own audio upload remai
   assert.match(find('[data-version-status]').textContent,request_status==='reviewed'?/рассмотрено/:/отклонено/);
   find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');assert.equal(form().hidden,false);
  }
+});
+
+
+test('rejection clears all contribution UI and permits a fresh proposal followed by own upload',async()=>{
+ const id='944530645';current={track:{...selected.track,id}};version='none';pendingTracks.delete(id);proposalStates.set(id,'rejected');
+ find('[data-suggest-panel]').hidden=true;await find("[data-action='suggest']").fire('click');
+ assert.equal(find('[data-suggest-result]').hidden,true);assert.equal(find('[data-suggest-submit]').hidden,false);
+ assert.equal(find('[data-suggest-submit]').disabled,false);
+ assert.match(find('[data-version-status]').textContent,/ещё не загружена/);assert.doesNotMatch(find('[data-version-status]').textContent,/отклонено/);
+ const before=suggestionPosts.length;await find('[data-suggest-submit]').fire('click');
+ assert.equal(suggestionPosts.length,before+1);assert.match(find('[data-version-status]').textContent,/Песня предложена/);
+ find('[data-upload-panel]').hidden=true;await find("[data-action='add']").fire('click');assert.equal(form().hidden,false);
 });

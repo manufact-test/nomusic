@@ -43,9 +43,11 @@ final class TrackUploadStatusService
         $audio = $stmt->fetchColumn() ?: 'none';
         $requests = $this->pdo->prepare("SELECT status FROM track_requests
             WHERE service=? AND service_track_id=?
-            ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,id DESC LIMIT 1");
+            ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,created_at DESC,id DESC LIMIT 1");
         $requests->execute([$service, $trackId]);
         $request = $requests->fetchColumn() ?: 'none';
+        // Rejection closes this attempt, not future suggestions or uploads.
+        if ($request === 'rejected') $request = 'none';
         return ['status' => $audio, 'request_status' => $request,
             'state' => $audio !== 'none' ? $audio : ($request === 'pending' ? 'requested' : $request),
             'can_suggest' => $audio === 'none' && $request === 'none',
