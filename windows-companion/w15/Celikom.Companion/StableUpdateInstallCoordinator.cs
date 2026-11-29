@@ -14,7 +14,8 @@ public static class StableUpdateInstallCoordinator
         bool PlaybackStateKnown,
         bool InstallerBusy,
         bool HasSession,
-        bool NativeWasInstalled);
+        bool NativeWasInstalled,
+        bool BridgeResponds = false);
 
     public enum Outcome
     {
@@ -98,20 +99,51 @@ public static class StableUpdateInstallCoordinator
             catch (IOException e) when (e.Message == "STABLE_ROLLBACK_LAST_KNOWN_GOOD_NOT_READY")
             {
                 var old = StableUpdateRollbackJournal.Read(root);
-                if (!StableUpdateRollbackJournal.CanReseedAfterManualUpgrade(old,
-                        installedRelease.Version, installedRelease.Sequence,
-                        trust.ManifestPublicKeySha256))
-                    return new(Outcome.PendingTransaction);
-                if (pendingOnly || !CanInstall(getContext()))
-                    return new(Outcome.Deferred);
-                var repaired = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
-                    trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                    trust.ManifestPublicKeySha256, cancellationToken);
-                if (repaired.Release.Version != installedRelease.Version ||
-                    repaired.Release.Sequence != installedRelease.Sequence)
-                    throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
-                lastAcceptedSequence = repaired.LastAcceptedSequence;
-                hasLastKnownGood = true;
+                var current = getContext();
+                // A failed target remains consumed. Only independent proof of
+                // the exact restored previous signed version can re-arm OTA.
+                var sessionMatches = !old.ExpectedSession ||
+                    (current.HasSession && string.Equals(
+                        SignedUpdateSessionIdentity.ReadExistingFingerprint(),
+                        old.SessionIdentitySha256, StringComparison.OrdinalIgnoreCase));
+                var restored = old.State == StableUpdateRollbackJournal.Phase.ManualRecovery &&
+                    current.BridgeResponds && sessionMatches &&
+                    StableUpdateRollbackJournal.TryConfirmLatePreviousRestored(
+                        root, installedRelease, trust.ManifestPublicKeySha256,
+                        new StableUpdateRollbackJournal.HealthEvidence(
+                            ExactVerifiedNewExe: true,
+                            BridgeResponds: current.BridgeResponds,
+                            SessionPreserved: sessionMatches,
+                            NativeIntegrationConsistent:
+                                !old.NativeWasInstalled || current.NativeWasInstalled));
+                if (restored)
+                {
+                    var cached = StableUpdateRollbackJournal.GetLastKnownGood(
+                        root, trust.ManifestPublicKeySha256);
+                    if (cached.Release.Version != installedRelease.Version ||
+                        cached.Release.Sequence != installedRelease.Sequence)
+                        throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
+                    lastAcceptedSequence = cached.LastAcceptedSequence;
+                    hasLastKnownGood = true;
+                    DiagnosticLog.Record("STABLE_ROLLBACK_LATE_RESTORED");
+                }
+                else
+                {
+                    if (!StableUpdateRollbackJournal.CanReseedAfterManualUpgrade(old,
+                            installedRelease.Version, installedRelease.Sequence,
+                            trust.ManifestPublicKeySha256))
+                        return new(Outcome.PendingTransaction);
+                    if (pendingOnly || !CanInstall(getContext()))
+                        return new(Outcome.Deferred);
+                    var repaired = await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
+                        trust.OfficialOrigin, trust.ManifestPublicKeyDer,
+                        trust.ManifestPublicKeySha256, cancellationToken);
+                    if (repaired.Release.Version != installedRelease.Version ||
+                        repaired.Release.Sequence != installedRelease.Sequence)
+                        throw new IOException("STABLE_UPDATE_CURRENT_LKG_MISMATCH");
+                    lastAcceptedSequence = repaired.LastAcceptedSequence;
+                    hasLastKnownGood = true;
+                }
             }
 
             if (!CanDownload(getContext()))

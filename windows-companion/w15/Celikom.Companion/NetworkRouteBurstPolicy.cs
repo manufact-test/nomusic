@@ -22,6 +22,16 @@ public static class NetworkRouteBurstPolicy
         previousRouteAt != DateTimeOffset.MinValue && now >= previousRouteAt &&
         now - previousRouteAt < RouteBurstWindow;
 
+    // A real quiet period begins after the LATEST adapter notification,
+    // not the first signal in the same VPN burst.
+    public static TimeSpan RemainingQuietPeriod(DateTimeOffset now, DateTimeOffset latestChange)
+    {
+        if (latestChange == DateTimeOffset.MinValue || now < latestChange)
+            return RecheckQuietPeriod;
+        var elapsed = now - latestChange;
+        return elapsed >= RecheckQuietPeriod ? TimeSpan.Zero : RecheckQuietPeriod - elapsed;
+    }
+
     public static bool LogDue(DateTimeOffset now, DateTimeOffset previousLoggedAt) =>
         previousLoggedAt == DateTimeOffset.MinValue ||
         now - previousLoggedAt >= TimeSpan.FromMilliseconds(1400);
