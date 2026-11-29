@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V50_OWNER_PCM_WRITE_ACCOUNTED_CROSSFADE";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V51_OWNER_PCM_ACTIVE_SINK_CLOCK";
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
     // BETA25 added first-open rejection evidence; all gates remain fail-closed.
@@ -90,7 +90,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA50_NAV70_PCM_COMMITTED_CROSSFADE_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA51_NAV71_ACTIVE_SINK_CLOCK_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -4508,6 +4508,20 @@ public final class ExitCallsiteWitness extends XposedModule {
     private final java.util.WeakHashMap<Object,Boolean> configuredAudioCodecs =
         new java.util.WeakHashMap<>();
 
+    private static boolean ownerMediaPcm(android.media.AudioTrack track) {
+        return track.getState()==android.media.AudioTrack.STATE_INITIALIZED
+            && track.getAudioFormat()==android.media.AudioFormat.ENCODING_PCM_16BIT
+            && track.getAudioAttributes()!=null
+            && track.getAudioAttributes().getUsage()==android.media.AudioAttributes.USAGE_MEDIA;
+    }
+    private static long ownerPlaybackHead(android.media.AudioTrack track) {
+        try {return Integer.toUnsignedLong(track.getPlaybackHeadPosition());}
+        catch(Throwable ignored) {return -1;}
+    }
+    private static boolean ownerSinkPlaying(android.media.AudioTrack track) {
+        try {return track.getPlayState()==android.media.AudioTrack.PLAYSTATE_PLAYING;}
+        catch(Throwable ignored) {return false;}
+    }
     private synchronized void installPlatformAudioOutputWitness() {
         if(platformAudioOutputWitnessAttempted
                 || !PACKAGE.equals(Application.getProcessName()))return;
@@ -4572,6 +4586,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                 Object result=chain.proceed(); // unchanged platform AudioTrack
                 NativeTrackIdBetaPolicy.mark(
                     NativeTrackIdBetaPolicy.Step.PLATFORM_AUDIOTRACK_PLAY);
+                try {
+                    if(chain.getThisObject() instanceof android.media.AudioTrack) {
+                        android.media.AudioTrack track=(android.media.AudioTrack)chain.getThisObject();
+                        long generation=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
+                        if(generation>=0 && ownerMediaPcm(track) && ownerSinkPlaying(track))
+                            OWNER_ALT_PCM.sinkPlayed(track,track.getSampleRate(),
+                                track.getChannelCount(),ownerPlaybackHead(track),generation);
+                    }
+                } catch(Throwable ignored) { }
                 return result;
             });
             emit("AUDIO_DECODE_WITNESS","AUDIOTRACK_PLAY","REGISTERED");
@@ -4580,46 +4603,44 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         // Seek/next/teardown invalidates only the AudioTrack pinned to the
         // currently approved alternate; never alter another sink or call twice.
-        for(String methodName:new String[]{"flush","stop","release"}) {
+        for(String methodName:new String[]{"pause","flush","stop","release"}) {
             try {
                 Method lifecycle=android.media.AudioTrack.class.getDeclaredMethod(methodName);
                 hook(lifecycle).setExceptionMode(
                     XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
-                    try {OWNER_ALT_PCM.sinkInvalidated(chain.getThisObject());}
-                    catch(Throwable ignored) { }
+                    try {
+                        if(chain.getThisObject() instanceof android.media.AudioTrack) {
+                            android.media.AudioTrack track=(android.media.AudioTrack)chain.getThisObject();
+                            OWNER_ALT_PCM.sinkLifecycle(track,methodName.toUpperCase(java.util.Locale.ROOT),
+                                ownerPlaybackHead(track));
+                        }
+                    } catch(Throwable ignored) { }
                     return chain.proceed();
                 });
             } catch(Throwable ignored) { }
         }
-        // BETA50: owner-approved Ramil Au PCM16, mixed on the existing track;
-        // native accepted bytes (NOT proposed bytes) advance the PCM cursor.
-        // Restore the caller's original buffer even for short/zero writes.
+        // BETA51: witness native play/head and accepted original writes before
+        // selecting a single active PCM sink. Existing grant checks unchanged.
         try {
             Method write=android.media.AudioTrack.class.getDeclaredMethod(
                 "write",java.nio.ByteBuffer.class,int.class,int.class);
             hook(write).setExceptionMode(
                 XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
                 boolean prepared=false;
+                long generation=-1;
+                int requested=0;
+                android.media.AudioTrack observed=null;
                 try {
-                    if(NATIVE_EARLY_ADMISSION.ownerApprovedOutputProbeEligible()
-                            && chain.getThisObject() instanceof android.media.AudioTrack
+                    if(chain.getThisObject() instanceof android.media.AudioTrack
                             && chain.getArg(0) instanceof java.nio.ByteBuffer
                             && chain.getArg(1) instanceof Integer) {
-                        android.media.AudioTrack track=
-                            (android.media.AudioTrack)chain.getThisObject();
-                        if(track.getState()==android.media.AudioTrack.STATE_INITIALIZED
-                                && track.getAudioFormat()==
-                                    android.media.AudioFormat.ENCODING_PCM_16BIT
-                                && track.getAudioAttributes()!=null
-                                && track.getAudioAttributes().getUsage()==
-                                    android.media.AudioAttributes.USAGE_MEDIA) {
-                            long generation=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
-                            if(generation>=0)
-                                prepared=OWNER_ALT_PCM.prepare(
-                                    (java.nio.ByteBuffer)chain.getArg(0),
-                                    (Integer)chain.getArg(1),
-                                    track.getSampleRate(),track.getChannelCount(),
-                                    generation,track);
+                        android.media.AudioTrack track=(android.media.AudioTrack)chain.getThisObject();
+                        long current=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
+                        if(current>=0 && ownerMediaPcm(track)) {
+                            generation=current; observed=track; requested=(Integer)chain.getArg(1);
+                            prepared=OWNER_ALT_PCM.prepare((java.nio.ByteBuffer)chain.getArg(0),
+                                requested,track.getSampleRate(),track.getChannelCount(),
+                                generation,track,ownerPlaybackHead(track),ownerSinkPlaying(track));
                         }
                     }
                 } catch(Throwable ignored) { }
@@ -4629,8 +4650,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     if(result instanceof Integer)nativeAccepted=(Integer)result;
                     return result;
                 } finally {
-                    if(prepared) {
-                        try {OWNER_ALT_PCM.finish(nativeAccepted);}
+                    if(observed!=null) {
+                        try {OWNER_ALT_PCM.outputWriteFinished(prepared,nativeAccepted,requested,
+                                generation,observed,ownerPlaybackHead(observed),ownerSinkPlaying(observed));}
                         catch(Throwable ignored) { }
                     }
                 }
@@ -4645,32 +4667,27 @@ public final class ExitCallsiteWitness extends XposedModule {
             hook(write).setExceptionMode(
                 XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
                 boolean prepared=false;
+                long generation=-1;
+                int requested=0;
+                android.media.AudioTrack observed=null;
                 try {
-                    if(NATIVE_EARLY_ADMISSION.ownerApprovedOutputProbeEligible()
-                            && chain.getThisObject() instanceof android.media.AudioTrack
+                    if(chain.getThisObject() instanceof android.media.AudioTrack
                             && chain.getArg(0) instanceof byte[]
                             && chain.getArg(1) instanceof Integer
                             && chain.getArg(2) instanceof Integer) {
-                        android.media.AudioTrack track=
-                            (android.media.AudioTrack)chain.getThisObject();
-                        if(track.getState()==android.media.AudioTrack.STATE_INITIALIZED
-                                && track.getAudioFormat()==
-                                    android.media.AudioFormat.ENCODING_PCM_16BIT
-                                && track.getAudioAttributes()!=null
-                                && track.getAudioAttributes().getUsage()==
-                                    android.media.AudioAttributes.USAGE_MEDIA) {
+                        android.media.AudioTrack track=(android.media.AudioTrack)chain.getThisObject();
+                        long current=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
+                        if(current>=0 && ownerMediaPcm(track)) {
                             byte[] bytes=(byte[])chain.getArg(0);
                             int offset=(Integer)chain.getArg(1);
                             int length=(Integer)chain.getArg(2);
                             if(offset>=0 && length>0 && offset<=bytes.length-length) {
                                 java.nio.ByteBuffer slice=java.nio.ByteBuffer.wrap(bytes);
-                                slice.position(offset);
-                                slice.limit(offset+length);
-                                long generation=NATIVE_EARLY_ADMISSION.approvedOwnerPcmGeneration();
-                                if(generation>=0)
-                                    prepared=OWNER_ALT_PCM.prepare(slice,length,
-                                        track.getSampleRate(),track.getChannelCount(),
-                                        generation,track);
+                                slice.position(offset);slice.limit(offset+length);
+                                generation=current;observed=track;requested=length;
+                                prepared=OWNER_ALT_PCM.prepare(slice,length,track.getSampleRate(),
+                                    track.getChannelCount(),generation,track,
+                                    ownerPlaybackHead(track),ownerSinkPlaying(track));
                             }
                         }
                     }
@@ -4681,8 +4698,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                     if(result instanceof Integer)nativeAccepted=(Integer)result;
                     return result;
                 } finally {
-                    if(prepared) {
-                        try {OWNER_ALT_PCM.finish(nativeAccepted);}
+                    if(observed!=null) {
+                        try {OWNER_ALT_PCM.outputWriteFinished(prepared,nativeAccepted,requested,
+                                generation,observed,ownerPlaybackHead(observed),ownerSinkPlaying(observed));}
                         catch(Throwable ignored) { }
                     }
                 }
