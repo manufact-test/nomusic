@@ -21,13 +21,17 @@
 
 ## Пакет независимых выводов
 
-- H05/H07/H08/H09/H10/H15: ранее подтверждённые **только статические** факты исходного signed DEX, дополнительный CI `46316619049` после нового source-audit коммита `693b3d6` (результат нужно отдельно проверить).
+- H05/H07/H08/H09/H10/H15: ранее подтверждённые **только статические** факты исходного signed DEX, дополнительный CI `46316619049` SUCCESS; original signed DEX + один полный read-only batch.
 - H06/H11–H14/H16: реальная семантика шести QAa полей, producer→consumer, codec, duration, Map→seek/Range остаются `UNKNOWN`.
 - H17 exact issuer + Track/Album/edition+epoch: `UNKNOWN` из-за constructor fallback и отсутствующего `ISSUER_VALUE_TARGET_ALLOWLISTED`; нельзя считать результат S01 финальной аттестацией.
 - H18 active selected period без prefetch: `UNKNOWN`; original S06 `SAME_SELECTION` говорит о проведённой prepare-связи, не об активном декодировании именно этой epoch.
 - H19 renderer current source: `UNKNOWN`, S08 MISSING.
 - H20 штатная подмена + seek/Next: `UNKNOWN`; BETA57 не изменяет источник.
 - H01 late PCM, H02 запрос только MP3 codec, H03 старый `UC2.else` — `REJECT` без новой независимой улики. H04 полный source-first — `NO_GO` до доказанного MediaSource descriptor/format/Range/seek.
+
+## Совместная интерпретация с подписанным CI #46316619049
+
+Результат 16 статических гипотез: H05/H07/H08/H09/H10/H15 PASS_STATIC, H06 FAIL_STATIC (непосредственный builder не пишет поля QAa; все 6 заполняет constructor), H11–H14 и H16–H20 UNKNOWN. Из 6 `QAa` полей factory читает #2/#5, child #2/#3/#6, общий exact field-ref — #2. В `Of6` объявлено 14 полей; их назначение, а также codec/duration/Range/seek source-first ещё не установлено. CI SUCCESS доказывает прохождение анализа, не исправленный плеер.
 
 ## Отдельная UI-регрессия, не смешивать с audio
 

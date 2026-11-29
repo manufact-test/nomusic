@@ -8,6 +8,20 @@
 - Подписанный original 2025 DEX: `LQAa` имеет 6 полей; точная фабрика `c.for` читает 2, `LlLb.if` читает 3; один **общий точный field-ref**. Старый `UC2.else` — позиция исходного файла, **не** универсальный seek для alternate. `NativeIssuerCodecPreference` намеренно возвращает false после BETA32/BETA33.
 - BETA56 — подтверждённая акустика, но поздняя PCM-подмена и сломанный seek; категорически не развивать. Никакого второго плеера или новых hot-path hooks.
 
+## 30.11.2026 — ФАКТИЧЕСКИЙ РЕЗУЛЬТАТ подписанного широкого CI
+
+[Run #46316619049](https://github.com/manufact-test/nomusic/actions/runs/46316619049) — **SUCCESS**, ша запуска `693b3d69ef0c5c7cbd0a7b140ab9972f696160cd`, 3 старых и 4 новых unit tests PASS, original signed 16-split/6 DEX проверены. JSON нового анализатора:
+
+- `declared_qaa_fields=6`, `declared_of6_fields=14`, `scoped_method_count=40`.
+- **QAa constructor:** пишет во все шесть полей; внешний `download2/o.while` напрямую не пишет ни в одно, он создаёт descriptor через конструктор. **H06 = FAIL_STATIC для гипотезы о *прямой* записи builder**, не «конструктор сломан».
+- **Exo factory `c.for`:** читает `QAa_02` и `QAa_05`. **Child factory `LlLb.if`:** читает `QAa_02`, `QAa_03`, `QAa_06`. **QAa_02** — единственный доказанный общий exact field-ref между ними. `QAa_01` и `QAa_04` остаются в других scoped readers; их реальную семантику тоже установить.
+- `QAa_05` относится к группе `NATIVE_BUILDER_INPUT`; остальные пять — `OTHER`. Это типовая классификация, **не имя реального codec, URL или seek-поля**.
+- `H05=PASS_STATIC`, `H06=FAIL_STATIC`, `H07=PASS_STATIC`, `H08=PASS_STATIC`, `H09=PASS_STATIC`, `H10=PASS_STATIC`, `H15=PASS_STATIC`. `H11-H14`, `H16-H20` — `UNKNOWN`. `source_first_ready_to_ship=false`.
+- `original_dataspec_position_pinned=true` — подтверждается только `UC2.else` **оригинала**, не правильный alternate seek.
+- Весь проход — read-only CI, **не** акустическая APK и не phone/seek proof.
+
+**Следующая широкая группа вопросов по точной цепи:** семантическая роль всех 6 `QAa` полей и `Of6`, args→constructor→exact readers, media format/codec/duration, объект MediaSource/MediaPeriod, собственный Range/seek alternate, causal selected Track/album/edition/epoch и активный renderer. Не превращать общий `QAa_02` в автоматическое решение без проверки.
+
 ## 16 независимых проверок одного source-first направления
 
 `PASS_STATIC` = только подписанная структура/сигнатура/текущий Java код, **не тест на телефоне**. `UNKNOWN` = нет полного доказательства, не разрешено включать подмену. `FAIL_STATIC` = конкретная проверка не сошлась.
@@ -15,7 +29,7 @@
 | ID | Проверка | Источник / критерий | До нового CI |
 | --- | --- | --- | --- |
 | H05 | Все 6 объявленных полей QAa | Signed DEX class data, полный перечень типов без значений | PASS_STATIC (ранний DEX audit) |
-| H06 | Записи в QAa в original builder/constructor | Exact method field read/write, без предположений по именам | UNKNOWN |
+| H06 | Direct QAa field write внешним builder | Original builder direct field write vs QAa constructor | FAIL_STATIC: builder=0, constructor=6 (не ошибка самого ctor) |
 | H07 | 2 exact QAa field-ref в Exo factory | Signed `download2/exo/c.for` | PASS_STATIC |
 | H08 | 3 exact QAa field-ref в child factory | Signed `LlLb.if` | PASS_STATIC |
 | H09 | Один и тот же field-ref на обоих этапах | Пересечение точных field tuple, не только типов | PASS_STATIC |
@@ -31,7 +45,7 @@
 | H19 | Renderer текущего периода использует selected source | BETA57 S07/S08 + active current-period | UNKNOWN: S08=MISSING, strict current read не подтвержден |
 | H20 | Нативные seek/Next/repeat корректны | Один stock Yandex Player на Honor 50, затем source-first candidate | UNKNOWN |
 
-**Новая CI-проверка:** `android/native-yandex-hooklab/ci/a1_source_first_wide_lineage.py` через ту же pinned signed 2025 XAPK, второй беззвуковой scoped анализ QAa/Of6/UC2, единый JSON с метками H05–H20. Выводит анонимизированные слоты QAa и направления reads/writes; не выводит строки, field names, URL, токены, аудио или сырые байты. Фактический результат CI появится после push; до SUCCESS статусы таблицы выше отражают *старые* подтверждения и честные UNKNOWN.
+**Новая CI-проверка:** `android/native-yandex-hooklab/ci/a1_source_first_wide_lineage.py` через ту же pinned signed 2025 XAPK, второй беззвуковой scoped анализ QAa/Of6/UC2, единый JSON с метками H05–H20. Выводит анонимизированные слоты QAa и направления reads/writes; не выводит строки, field names, URL, токены, аудио или сырые байты. Итоговый CI #46316619049 SUCCESS, подробный результат выше. Таблица ниже сохраняет первоначальную гипотезу и отдельно уточнённый phone/CI результат.
 
 **Запреты на повтор:** H01 late PCM (BETA56) REJECT, H02 запрос только MP3 codec (BETA32/BETA33) REJECT, H03 замена MP3-байтов под original `UC2.else` (BETA55) REJECT. H04 полный descriptor/source-first остаётся UNKNOWN/NO-GO до доказательства полей, codec, duration, Range, seek и active Period. Бета57 — оригинальный звук, не source-first замена.
 
