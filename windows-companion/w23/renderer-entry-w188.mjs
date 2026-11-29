@@ -30,6 +30,11 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
   // without a post-attach getFileInfo call. Never inspect prefetched tracks.
   let currentCatchup = null;
   let networkRecoveryPending = false;
+  // Read-only witness for the owner's VPN→Next unexpectedly-paused report.
+  // No automatic Play: a real manual pause is indistinguishable without
+  // an authenticated vendor Next-intent event.
+  let lastPreRoutePlayingTrackId = "";
+  let routeGraceUntil = 0, routePausedReportedId = "";
   let lastCurrentTrackRevalidationEpoch = 0;
   let pendingCount = 0, sequence = 0, lastReported = "";
   const queued = [], pending = new Map();
@@ -429,6 +434,29 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
       next?.networkRecoveryPending === true;
     const recoveryStateChanged = networkRecoveryPending !== nextNetworkRecoveryPending;
     networkRecoveryPending = nextNetworkRecoveryPending;
+    if (originChanged || next?.signedIn !== true) {
+      lastPreRoutePlayingTrackId = "";
+      routeGraceUntil = 0;
+      routePausedReportedId = "";
+    } else {
+      if (!wasNetworkRecoveryPending && networkRecoveryPending) {
+        lastPreRoutePlayingTrackId = currentPlaybackState === "PLAYING" ? currentTrackId : "";
+        routeGraceUntil = 0;
+        routePausedReportedId = "";
+      } else if (wasNetworkRecoveryPending && !networkRecoveryPending &&
+          lastPreRoutePlayingTrackId) {
+        routeGraceUntil = Date.now() + 60000;
+      }
+      if (!networkRecoveryPending && Date.now() >= routeGraceUntil) {
+        lastPreRoutePlayingTrackId = "";
+      } else if (lastPreRoutePlayingTrackId && currentTrackId &&
+          currentTrackId !== lastPreRoutePlayingTrackId &&
+          currentPlaybackState === "PAUSED" &&
+          currentTrackId !== routePausedReportedId) {
+        routePausedReportedId = currentTrackId;
+        report("NATIVE_ROUTE_TRACK_CHANGED_PAUSED", currentTrackId);
+      }
+    }
     if (originChanged) {
       sourceRecovery.cancel();
       deferredRecovery.cancel();
