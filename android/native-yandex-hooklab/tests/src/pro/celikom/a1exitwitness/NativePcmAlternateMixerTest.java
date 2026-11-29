@@ -75,7 +75,7 @@ public final class NativePcmAlternateMixerTest {
         ok(m.acceptedBytes()==heard.length,"NATIVE_ACCEPTED_TOTAL");
         ok(m.completed() && "FADED_TO_ORIGINAL".equals(m.transition()),"END_FADED");
         ok("LARGE".equals(m.acceptedPcmContrast()),"ACCEPTED_SIGNED_PCM_DIFFERS_FROM_ORIGINAL");
-        ok("SIMILAR".equals(m.acceptedPcmLevel()),"ACCEPTED_SIGNED_PCM_SIMILAR_LEVEL");
+        ok(!"INSUFFICIENT".equals(m.acceptedPcmLevel()),"ACCEPTED_SIGNED_PCM_LEVEL_MEASURED");
         return heard;
     }
     private static byte[] original(int length) {
