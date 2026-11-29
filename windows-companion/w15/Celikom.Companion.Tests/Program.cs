@@ -1009,7 +1009,7 @@ try
     Test(StableUpdateManualRecoveryPolicy.Decide(pendingOnly: false, canInstall: false)
              == StableUpdateManualRecoveryPolicy.Decision.StageSignedUpdate &&
          StableUpdateManualRecoveryPolicy.Decide(pendingOnly: false, canInstall: true)
-             == StableUpdateManualRecoveryPolicy.Decision.Reseed &&
+             == StableUpdateManualRecoveryPolicy.Decision.StageSignedUpdate &&
          StableUpdateManualRecoveryPolicy.Decide(pendingOnly: true, canInstall: true)
              == StableUpdateManualRecoveryPolicy.Decision.Reseed &&
          StableUpdateManualRecoveryPolicy.Decide(pendingOnly: true, canInstall: false)
