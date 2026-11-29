@@ -180,6 +180,145 @@ def scan_scope(splits):
             "of6_exact_child_parameter": OF6 in proof.CHILD_FACTORY[2]}
 
 
+
+def constructor_param_registers(dex, method, flags, code):
+    """Registers of declared constructor arguments, no runtime values."""
+    register_count = dex.u16(code)
+    incoming_words = dex.u16(code + 2)
+    if incoming_words > register_count:
+        raise ValueError("A1_CTOR_REGISTER_SHAPE")
+    first = register_count - incoming_words
+    next_register = first
+    receiver = None
+    if not flags & 0x8:
+        receiver = next_register
+        next_register += 1
+    arguments = {}
+    for arg_index, param in enumerate(audit.parse_types(method[2]), 1):
+        arguments[next_register] = (arg_index, proof.type_group(param))
+        next_register += 2 if param in ("J", "D") else 1
+    if next_register != register_count:
+        raise ValueError("A1_CTOR_ARGUMENT_REGISTER_SHAPE")
+    return receiver, arguments
+
+
+def constructor_field_contract(splits):
+    """Follow exact QAa/Of6 constructor stores and original three callsites.
+
+    This proves only direct, unmodified parameter-register field stores.
+    Any transform, move, branch ambiguity or foreign receiver remains UNKNOWN.
+    No field names, literal strings, source URLs, media bytes or values exported.
+    """
+    defined = {QA: [], OF6: []}
+    calls = {name: defaultdict(int) for name in EXACT}
+    qa_constructor = []
+    of6_constructor = []
+    dex_seen = 0
+    scoped_methods = 0
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                    continue
+                dex_seen += 1
+                if entry.file_size > audit.DEX_MAX:
+                    raise ValueError("A1_CTOR_DEX_BUDGET")
+                dex = audit.Dex(archive.read(entry.filename))
+                for ci in range(dex.class_count):
+                    owner = dex.descriptor(dex.u32(dex.class_offset + 32 * ci))
+                    if owner in defined:
+                        if defined[owner]:
+                            raise ValueError("A1_CTOR_DUPLICATE_OWNER")
+                        defined[owner] = class_fields(dex, ci)
+                for method, flags, code in audit.method_definitions_with_flags(dex):
+                    if method[0] not in SCOPE or not code:
+                        continue
+                    scoped_methods += 1
+                    if scoped_methods > MAX_SCOPE_METHODS:
+                        raise ValueError("A1_CTOR_SCOPE_LIMIT")
+                    which = role(method)
+                    is_constructor = method[1] == "<init>" and method[0] in (QA, OF6)
+                    receiver, arguments = (constructor_param_registers(dex, method, flags, code)
+                                           if is_constructor else (None, {}))
+                    steps = list(audit.instructions(dex, code))
+                    if len(steps) > MAX_METHOD_INSTRUCTIONS:
+                        raise ValueError("A1_CTOR_INSTRUCTION_BUDGET")
+                    overwritten = {audit.written_register(op, words)
+                                   for _, op, words in steps}
+                    if is_constructor:
+                        record = {"parameter_groups": [entry[1] for entry in arguments.values()],
+                                  "parameter_count": len(arguments),
+                                  "direct_param_field_stores": [],
+                                  "other_target_field_stores": 0,
+                                  "branch_or_move_not_proven": False}
+                        ctor_set = qa_constructor if method[0] == QA else of6_constructor
+                        ctor_set.append(record)
+                        if len(ctor_set) > 24:
+                            raise ValueError("A1_CTOR_COUNT_LIMIT")
+                    for pc, op, words in steps:
+                        if which in calls and op in audit.INVOKES and 0x6E <= op <= 0x78:
+                            callee = dex.method(words[1])
+                            if callee[0] == QA:
+                                key = "QAa_CONSTRUCTOR" if callee[1] == "<init>" else "QAa_METHOD"
+                            elif callee[0] == OF6:
+                                key = "Of6_CONSTRUCTOR" if callee[1] == "<init>" else "Of6_METHOD"
+                            elif callee == proof.CHILD_FACTORY:
+                                key = "EXACT_CHILD_FACTORY"
+                            elif callee == proof.FACTORY:
+                                key = "EXACT_EXO_FACTORY"
+                            else:
+                                key = "OTHER_CALL"
+                            calls[which][key] += 1
+                        if not is_constructor or op not in range(0x59, 0x60):
+                            continue
+                        field_owner, field_type, field_name = proof.field_info(dex, words[1])
+                        if field_owner != method[0]:
+                            continue
+                        value_register = (words[0] >> 8) & 15
+                        object_register = (words[0] >> 12) & 15
+                        is_direct = (object_register == receiver
+                                     and receiver not in overwritten
+                                     and value_register in arguments
+                                     and value_register not in overwritten)
+                        if is_direct:
+                            record["direct_param_field_stores"].append({
+                                "_field": (field_owner, field_type, field_name),
+                                "argument_index": arguments[value_register][0],
+                                "argument_type_group": arguments[value_register][1],
+                            })
+                        else:
+                            record["other_target_field_stores"] += 1
+                            record["branch_or_move_not_proven"] = True
+    if dex_seen != 6 or not defined[QA] or not defined[OF6]:
+        raise ValueError("A1_CTOR_SIGNED_SCOPE_INCOMPLETE")
+    indexes = {}
+    for owner in (QA, OF6):
+        indexes[owner] = {field: "QAa_%02d" % i if owner == QA else "Of6_%02d" % i
+                          for i, field in enumerate(
+                              sorted(defined[owner], key=lambda x: (x[1], x[2])), 1)}
+    for rows in (qa_constructor, of6_constructor):
+        for record in rows:
+            for stored in record["direct_param_field_stores"]:
+                field = stored.pop("_field")
+                stored["field_slot"] = indexes[field[0]][field]
+    if len(qa_constructor) == 0:
+        raise ValueError("A1_QAA_CONSTRUCTOR_NOT_DEFINED")
+    return {
+        "qaa_declared_fields_by_type_group": [
+            {"slot": indexes[QA][field], "type_group": proof.type_group(field[1])}
+            for field in sorted(defined[QA], key=lambda x: (x[1], x[2]))],
+        "of6_declared_fields_by_type_group": [
+            {"slot": indexes[OF6][field], "type_group": proof.type_group(field[1])}
+            for field in sorted(defined[OF6], key=lambda x: (x[1], x[2]))],
+        "qaa_constructors_direct_parameter_witnesses": qa_constructor,
+        "of6_constructors_direct_parameter_witnesses": of6_constructor,
+        "exact_builder_factory_child_callsite_categories":
+            {name: dict(sorted(row.items())) for name, row in calls.items()},
+        "direct_store_contract_only": True,
+        "metadata_values_codec_duration_alternate_seek_unknown": True,
+    }
+
+
 def run(xapk):
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_REPOSITORY") != "manufact-test/nomusic":
         raise RuntimeError("PINNED_READ_ONLY_CI_ONLY")
@@ -191,6 +330,7 @@ def run(xapk):
         if len(splits) != 16:
             raise ValueError("A1_EXPECTED_SIXTEEN_SPLITS")
         scope = scan_scope(splits)
+        constructor_contract = constructor_field_contract(splits)
         dataspec = uc2.scan(splits)  # original UC2 only, never alternate seek
     report = hypotheses(scope["declared_qaa_fields"], scope["builder_qaa_field_writes"],
                         scope["exact_factory_qaa_read_fields"],
@@ -200,7 +340,8 @@ def run(xapk):
                         dataspec["byte_offset_field_semantically_attested"])
     return {"mode": "SIGNED_SOURCE_FIRST_WIDE_BATCH_READ_ONLY",
             "source": "PINNED_YANDEX_2025_10_4",
-            **scope, "hypotheses": report,
+            **scope, "constructor_and_mediaitem_field_contract": constructor_contract,
+            "hypotheses": report,
             "original_dataspec_position_pinned": dataspec["byte_offset_field_semantically_attested"],
             "alternate_codec_duration_range_seek_proven": False,
             "phone_session_lineage_proven": False,
