@@ -167,6 +167,22 @@ Check(await good.TickAsync(start.AddSeconds(9)) ==
       goodLaunch.LaunchCount == 0,
       "fully checked target app stays installed and old setup never runs");
 
+// A 66/67 snapshot cannot locate installed native assets; the verified target
+// helper may confirm an already observed target, but cannot request rollback.
+var compatibility = new FakeJournal(NewRecord(StableUpdateRollbackJournal.Phase.NewAppObserved));
+var compatibilityProbe = new FakeProbe { Evidence = signedNoNative };
+Check(!await TargetHealthConfirmation.TryConfirmAsync(compatibility, compatibilityProbe, start.AddSeconds(10)) &&
+      compatibility.Current.State == StableUpdateRollbackJournal.Phase.NewAppObserved,
+      "target witness never accepts missing native proof");
+compatibilityProbe.Evidence = valid;
+Check(!await TargetHealthConfirmation.TryConfirmAsync(compatibility, compatibilityProbe, start.AddMinutes(11)),
+      "target witness cannot override the old supervisor after deadline");
+Check(await TargetHealthConfirmation.TryConfirmAsync(compatibility, compatibilityProbe, start.AddSeconds(11)) &&
+      compatibility.Current.State == StableUpdateRollbackJournal.Phase.Healthy,
+      "independent target witness durably completes an observed signed target");
+Check(!await TargetHealthConfirmation.TryConfirmAsync(compatibility, compatibilityProbe, start.AddSeconds(12)),
+      "target witness cannot re-confirm a terminal transaction");
+
 // Attempt to swap journal transaction ID must be rejected before any effect.
 bool wrongTransactionRejected = false;
 try

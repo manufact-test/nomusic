@@ -313,6 +313,7 @@ public sealed partial class MainWindow : Form
             }
             // W117: seed the signed last-known-good package only when the
             // production trust tuple is pinned and Yandex is safely idle.
+            _ = Task.Run(StableUpdateSupervisorLauncher.StartTargetHealthConfirmation);
             _ = Task.Run(BootstrapStableRollbackIfConfiguredAsync);
             await StartBridgeAsync();
             _entitlementPulse.Start();
