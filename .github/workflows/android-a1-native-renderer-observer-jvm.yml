@@ -122,7 +122,7 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V57_2010_BATCH_SOURCE_READONLY' in src
+          assert 'NAV_V58_2010_CURRENT_SOURCE_PROBES_READONLY' in src
           assert 'SOURCE_FIRST_BATCH_READ_ONLY = true' in src
           assert 'sourceBatchTrace().exportLines()' in src
           assert 'PrivateNativePlayerPeriodTarget' in src
