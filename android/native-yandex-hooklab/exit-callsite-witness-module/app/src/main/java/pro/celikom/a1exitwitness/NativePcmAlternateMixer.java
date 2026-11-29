@@ -14,7 +14,7 @@ final class NativePcmAlternateMixer {
     private int acceptedWrites, partialWrites, zeroWrites, failedWrites, attempts;
     private boolean completed;
     private String transition = "NONE";
-    // Reused scratch: restore caller bytes even when a native write is partial.
+    // Scratch retains pristine caller bytes so rejected/unaccepted writes are restored.
     private byte[] original = new byte[0];
     private ByteBuffer pendingBuffer;
     private int pendingPosition, pendingSize, pendingFrameBytes;
@@ -219,11 +219,17 @@ final class NativePcmAlternateMixer {
                 }
             }
         } finally {
-            // Restore the exact original bytes, preserving position/limit/order,
-            // including the unconsumed suffix after a partial/nonblocking write.
+            // BETA53: match BETA48's persistent PCM mutation on bytes that
+            // AudioTrack actually accepted. BETA49-52 restored those bytes
+            // before the caller could reuse/read its own PCM buffer.
+            // Failed, zero and superseded writes still restore everything.
+            // For short writes, restore the unaccepted suffix to avoid
+            // repeatedly crossfading caller data on retry.
+            int kept=pendingGeneration==generation && result>0
+                    && result<=pendingSize ? result : 0;
             ByteBuffer restore=pendingBuffer.duplicate();
-            restore.position(pendingPosition);
-            restore.put(original,0,pendingSize);
+            restore.position(pendingPosition+kept);
+            restore.put(original,kept,pendingSize-kept);
             pendingBuffer=null; pendingSize=0;
         }
     }
