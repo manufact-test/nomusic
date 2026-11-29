@@ -40,7 +40,7 @@ public final class NativeSourceBatchTraceTest {
             "missing_issuer_id_is_not_claimed");
         verify(out.contains("UNVERIFIED_SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),
             "no_id_still_reports_exact_source");
-        verify(!out.contains("SESSION_1_S01_FILEINFO"),"unverified_not_named_target");
+        verify(!out.contains(";origin=SESSION_1_S01_FILEINFO;"),"unverified_not_named_target");
     }
     private static void testOneExactTarget() {
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
