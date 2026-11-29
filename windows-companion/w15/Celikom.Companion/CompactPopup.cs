@@ -779,9 +779,9 @@ public sealed partial class MainWindow
             _compactRenderedTrackDurationMs = previousRenderedTrackDurationMs;
             _compactMetadataPendingTrackId = previousMetadataPendingTrackId;
             _compactMetadataPendingAt = previousMetadataPendingAt;
-            _compactTrack.Text = CompactPlaybackPresentation.TransientRendererGapMessage;
-            _compactTrackArtist.Text = "";
-            _compactVersionStatus.Text = CompactPlaybackPresentation.TransientRendererGapMessage;
+            _compactTrack.Text = GrantValidator.IsTrackId(previousRenderedTrackId) ? previousTrackTitle : "";
+            _compactTrackArtist.Text = GrantValidator.IsTrackId(previousRenderedTrackId) ? previousTrackArtist : "";
+            _compactVersionStatus.Text = "";
         }
 
         _compactTrack.ForeColor = Ink;
@@ -852,7 +852,7 @@ public sealed partial class MainWindow
                 playback.Enabled, nativeStatus, playback.Source) &&
             playback.PlaybackState == "PLAYING";
         var versionStatusText = problemText.Length > 0 ? problemText :
-            _compactHoldingTrackTransition ? _compactVersionStatus.Text :
+            _compactHoldingTrackTransition ? "" :
             hostHint.Length > 0 ? hostHint :
             playback.PlayerUnavailable ? "Подключитесь к Яндекс Музыке" :
             networkRecoveryPending ? CompactPlaybackPresentation.NetworkRecoveryMessage :
@@ -861,7 +861,7 @@ public sealed partial class MainWindow
             originalPlaying ? trackHealth.Message :
             mappingOnly ? CompactPlaybackPresentation.VersionAvailableMessage :
             paused ? "Пауза" :
-            stopped ? "Воспроизведение остановлено" :
+            stopped ? "" :
             playback.Enabled && !heartbeatFresh
                 ? CompactPlaybackPresentation.StaleHeartbeatMessage(_networkRecoveryPlaybackState) :
             CompactPlaybackPresentation.PresenceStatusMessage(_compactPresenceStatus);

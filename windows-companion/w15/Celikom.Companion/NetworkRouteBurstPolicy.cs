@@ -2,8 +2,8 @@ namespace Celikom.Companion;
 
 /// <summary>
 /// A VPN switch can emit delayed address notifications while Windows settles
-/// several adapters. Keep one native source-hold marker across that burst,
-/// while the last notification still owns the entitlement recheck.
+/// several adapters. Coalesce hints without interrupting playback or
+/// cancelling an already-running fresh entitlement check.
 /// </summary>
 public static class NetworkRouteBurstPolicy
 {
@@ -12,6 +12,8 @@ public static class NetworkRouteBurstPolicy
 
     public static int NextEpoch(int previous) =>
         previous == int.MaxValue ? 1 : previous + 1;
+
+    public static bool ShouldCancelOldRequest(bool validationInProgress) => !validationInProgress;
 
     public static bool Latest(int scheduledEpoch, int currentEpoch) =>
         scheduledEpoch == currentEpoch;

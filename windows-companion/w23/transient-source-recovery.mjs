@@ -47,15 +47,20 @@ export function createTransientSourceRecovery({
       }
       job.phase = "prime";
       emit("SOURCE_RECOVERY_RETRY", id);
-      let found = false;
-      try { found = await prime(id) === true; } catch {}
+      let result = false;
+      try { result = await prime(id); } catch {}
       if (!current(id, job)) { finish(id, job); return; }
       if (paused) {
         job.attempt = Math.max(0, job.attempt - 1);
         job.phase = "paused";
         return;
       }
-      if (found) {
+      if (result === "original") {
+        finish(id, job);
+        emit("SOURCE_RECOVERY_ORIGINAL", id);
+        return;
+      }
+      if (result === true) {
         emit("SOURCE_RECOVERY_GRANTED", id);
         // Give Yandex's own retry a short chance to surface a fresh, playing
         // decoder URL. CDP confirmation can cancel this window before the
@@ -131,11 +136,20 @@ export function createTransientSourceRecovery({
     for (const [id, job] of pending)
       if (job.phase === "paused") attempt(id, job);
   }
+  function cancelObsolete(id) {
+    if (typeof id !== "string" || !TRACK.test(id)) return;
+    for (const [other, job] of pending) {
+      if (other === id) continue;
+      if (job.timer !== null) clearTimer(job.timer);
+      finish(other, job);
+      emit("SOURCE_RECOVERY_NO_LONGER_CURRENT", other);
+    }
+  }
   function cancel() {
     epoch++;
     for (const job of pending.values()) if (job.timer !== null) clearTimer(job.timer);
     pending.clear();
   }
-  return Object.freeze({schedule, cancel, confirmedCurrentSource, setPaused,
+  return Object.freeze({schedule, cancel, cancelObsolete, confirmedCurrentSource, setPaused,
     get pendingCount() {return pending.size;}});
 }

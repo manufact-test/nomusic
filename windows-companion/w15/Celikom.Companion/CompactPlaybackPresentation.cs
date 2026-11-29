@@ -20,7 +20,7 @@ public static class CompactPlaybackPresentation
         "PLAYING" => "Музыка продолжает играть.",
         "PAUSED" => "Пауза",
         "STOPPED" => "Воспроизведение остановлено.",
-        _ => "Проверяем состояние воспроизведения…"
+        _ => ""
     };
 
     public static string TrackTitle(string? title, string? previousTitle, bool retainPrevious) =>
@@ -29,7 +29,7 @@ public static class CompactPlaybackPresentation
 
     public static string PresenceStatusMessage(string? presenceStatus) => presenceStatus switch
     {
-        "checking" => "Проверяем статус версии песни…",
+        "checking" => "",
         "approved" => VersionAvailableMessage,
         "pending" => "Версия песни CELIKOM на проверке",
         "none" => "Версия песни CELIKOM ещё не загружена",
@@ -73,7 +73,7 @@ public static class CompactPlaybackPresentation
         string.Equals(currentTrackId, responseTrackId, StringComparison.Ordinal) &&
         currentEpoch == responseEpoch;
 
-    public const string TransientRendererGapMessage = "Проверяем состояние воспроизведения…";
+    public const string TransientRendererGapMessage = "";
 
     // Electron can destroy the selected Yandex WebContents while the same
     // native host is waiting for its replacement. That emits a fresh
@@ -166,7 +166,7 @@ public static class CompactPlaybackPresentation
         "PLAYING" => "Музыка продолжает играть.",
         "PAUSED" => "Музыка на паузе.",
         "STOPPED" => "Воспроизведение остановлено.",
-        _ => "Проверяем состояние воспроизведения…"
+        _ => ""
     };
 
     public static string TrackPlaceholder(bool bridgeEnabled, bool heartbeatFresh,
@@ -189,7 +189,7 @@ public static class CompactPlaybackPresentation
         {
             "PLAYING" => "Играет. Данные текущего трека недоступны.",
             "PAUSED" => "Пауза",
-            "STOPPED" => "Воспроизведение остановлено",
+            "STOPPED" => "",
             _ => ""
         };
     }

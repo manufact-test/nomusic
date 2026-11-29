@@ -1546,14 +1546,14 @@ try
     Test(CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("PLAYING") == "Музыка продолжает играть." &&
          CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("PAUSED") == "Музыка на паузе." &&
          CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("STOPPED") == "Воспроизведение остановлено." &&
-         CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("UNKNOWN") == "Проверяем состояние воспроизведения…",
+         CompactPlaybackPresentation.NetworkRecoveryPlaybackMessage("UNKNOWN") == "",
          "W160 recovery copy reflects only the last fresh playback state captured before bridge suspension");
     Test(CompactPlaybackPresentation.TrackPlaceholder(false, false, "PLAYING",
              true, false, true) == "Музыка продолжает играть." &&
          CompactPlaybackPresentation.TrackPlaceholder(false, false, "PAUSED",
              true, false, true) == "Музыка на паузе." &&
          CompactPlaybackPresentation.TrackPlaceholder(false, false, "UNKNOWN",
-             true, false, true) == "Проверяем состояние воспроизведения…",
+             true, false, true) == "",
          "W160 compact track line preserves last-known playing/paused state during server recovery");
     Test(CompactPlaybackPresentation.ConnectingMessage ==
              "Подождите, идёт подключение\nк Яндекс Музыке." &&
@@ -1562,7 +1562,7 @@ try
          CompactPlaybackPresentation.ActiveTrackStatusBottomSpacingPx == 2 &&
          CompactPlaybackPresentation.StaleHeartbeatMessage("PLAYING") == "Музыка продолжает играть." &&
          CompactPlaybackPresentation.StaleHeartbeatMessage("PAUSED") == "Пауза" &&
-         CompactPlaybackPresentation.StaleHeartbeatMessage("UNKNOWN") == "Проверяем состояние воспроизведения…" &&
+         CompactPlaybackPresentation.StaleHeartbeatMessage("UNKNOWN") == "" &&
          CompactPlaybackPresentation.TrackPlaceholder(false, false, "UNKNOWN",
              false, false, true) ==
              "Подмена выключена. Нажмите «Старт», чтобы подключиться к Яндекс Музыке" &&
@@ -1582,8 +1582,7 @@ try
          CompactPlaybackPresentation.TrackTitle("Новая песня", "Предыдущая песня", true) ==
              "Новая песня" &&
          CompactPlaybackPresentation.PresenceStatusMessage("") == "" &&
-         CompactPlaybackPresentation.PresenceStatusMessage("checking") ==
-             "Проверяем статус версии песни…" &&
+         CompactPlaybackPresentation.PresenceStatusMessage("checking") == "" &&
          CompactPlaybackPresentation.PresenceStatusMessage("approved") ==
              CompactPlaybackPresentation.VersionAvailableMessage,
          "W189 track transition shows neutral presence-check copy instead of stale action state");
@@ -1651,14 +1650,14 @@ try
     Test(CompactPlaybackPresentation.TrackPlaceholder(true, false, "PLAYING",
              false, false, true) == "Музыка продолжает играть." &&
          CompactPlaybackPresentation.TrackPlaceholder(true, false, "UNKNOWN",
-             false, false, true) == "Проверяем состояние воспроизведения…" &&
+             false, false, true) == "" &&
          CompactPlaybackPresentation.TrackPlaceholder(true, true, "UNKNOWN",
              false, false, true) == "",
          "W161 unknown track state no longer refers to an unspecified current player");
     Test(CompactPlaybackPresentation.TrackPlaceholder(true, true, "PAUSED",
              false, false, true) == "Пауза" &&
          CompactPlaybackPresentation.TrackPlaceholder(true, true, "STOPPED",
-             false, false, true) == "Воспроизведение остановлено" &&
+             false, false, true) == "" &&
          CompactPlaybackPresentation.TrackPlaceholder(true, true, "PLAYING",
              false, false, true).Contains("Играет"),
          "W151 compact UI preserves PLAYING/PAUSED/STOPPED when metadata is unavailable");
@@ -2506,6 +2505,9 @@ try
          "W164 short timeout is limited to the immediate route-recovery window and successful validation restores normal timing");
     // W94: multiple network-address events during VPN switch are NOT skipped.
     // The last event owns the only new revalidation after the quiet period.
+    Test(NetworkRouteBurstPolicy.ShouldCancelOldRequest(false) &&
+         !NetworkRouteBurstPolicy.ShouldCancelOldRequest(true),
+         "Repeated adapter notifications never cancel a fresh route validation");
     var firstRouteEpoch = NetworkRouteBurstPolicy.NextEpoch(0);
     var secondRouteEpoch = NetworkRouteBurstPolicy.NextEpoch(firstRouteEpoch);
     var lastRouteEpoch = NetworkRouteBurstPolicy.NextEpoch(secondRouteEpoch);

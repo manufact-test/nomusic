@@ -99,13 +99,13 @@ public sealed partial class MainWindow
                 response = await _api.GetEntitlementAsync(retryTimeout.Token);
                 DiagnosticLog.Record("ACTIVE_ENTITLEMENT_RETRY_OK");
             }
-            if (requestCancellation.IsCancellationRequested && _networkRouteRecheckPending)
+            if (requestCancellation.IsCancellationRequested && ReferenceEquals(_networkRouteCancelledRequest, requestCancellation))
                 return;
             if (!StillSameUser()) return;
             // A fresh authenticated response closes the fast-route window.
             // Ordinary 15-second entitlement polling must not keep using the
             // short VPN timeout after connectivity has already recovered.
-            _lastNetworkRecheckHint = DateTimeOffset.MinValue;
+            if (!_networkRouteRecheckPending) _lastNetworkRecheckHint = DateTimeOffset.MinValue;
             _compactAccessConfirmedInstallation = account.InstallationId;
             _compactAccessConfirmedEmail = account.Email;
             SetCompactAccessText(AccessLabel(response));
@@ -148,7 +148,7 @@ public sealed partial class MainWindow
             }
         }
         catch (OperationCanceledException) when (
-            requestCancellation.IsCancellationRequested && _networkRouteRecheckPending)
+            requestCancellation.IsCancellationRequested && ReferenceEquals(_networkRouteCancelledRequest, requestCancellation))
         {
             // Windows reported a new VPN route. A GET on the retired route
             // carries no new authority; scheduled fresh validation replaces it.
@@ -193,6 +193,8 @@ public sealed partial class MainWindow
         {
             if (ReferenceEquals(_compactAccessRequestCancellation, requestCancellation))
                 _compactAccessRequestCancellation = null;
+            if (ReferenceEquals(_networkRouteCancelledRequest, requestCancellation))
+                _networkRouteCancelledRequest = null;
             _compactAccessBusy = false;
             if (!_closing && !IsDisposed)
             {
@@ -340,6 +342,7 @@ public sealed partial class MainWindow
         try
         {
             var status = await task;
+            SyncCompactContributionAccount();
             if (CompactPlaybackPresentation.PresenceResponseMatchesCurrent(
                     _compactPresenceTrack, _compactPresenceEpoch, trackId, requestEpoch) &&
                 string.Equals(_bridge.GetPlaybackSnapshot().TrackId, trackId, StringComparison.Ordinal) &&
@@ -385,7 +388,8 @@ public sealed partial class MainWindow
         try
         {
             var status = await ReadCompactPresenceAsync(trackId, force);
-            if (status == "pending")
+            if (status == "pending" && CompactPlaybackPresentation.PresenceResponseMatchesCurrent(
+                    _compactPresenceTrack, _compactPresenceEpoch, trackId, requestEpoch))
                 _compactPresenceRevalidationRequestedTrack = "";
             else if (previousStatus == "pending" && status == "approved" &&
                      !string.Equals(_compactPresenceRevalidationRequestedTrack,
@@ -431,7 +435,11 @@ public sealed partial class MainWindow
 
         var trackId = playback.TrackId;
         if (!GrantValidator.IsTrackId(trackId)) return;
-        EnsureCompactPresenceTrack(trackId);
+        if (!string.Equals(_compactPresenceTrack, trackId, StringComparison.Ordinal))
+        {
+            RefreshPlaybackUi(); // reset the old forms before refreshing a new track
+            return;
+        }
         if (!CompactPlaybackPresentation.CurrentPresenceRefreshDue(
                 _compactPresenceStatus, _compactPresenceChecked, DateTimeOffset.UtcNow,
                 Visible && WindowState != FormWindowState.Minimized) ||
