@@ -1,0 +1,149 @@
+name: CELIKOM Windows 71 immutable-only OTA prerequisite (protected Floki)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/deploy/windows-71-immutable-backfill.trigger"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: celikom-windows-71-immutable-root-stage
+  cancel-in-progress: false
+
+jobs:
+  immutable-71:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    environment: floki-deploy
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Fetch ONLY the original signed 71 transfer (no release/promotion)
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 46293142580
+          github-token: ${{ github.token }}
+          name: CELIKOM-Windows-P256-transfer-0.24.71-e8920e85fc2868e82c74ab1bb855710fa5be4271
+          path: ${{ runner.temp }}/celikom-71-transfer
+
+      - name: Check pinned signed bytes, immutable backfill code and current public feed
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bundle="$RUNNER_TEMP/celikom-71-transfer/CELIKOM-Windows-P256-transfer.zip"
+          test -f "$bundle" && test ! -L "$bundle"
+          echo "d987892a93498c2a30554b60028642e0ea3f7154058afd04fa356830123dfc03  $bundle" | sha256sum --check --status
+          test "$(git hash-object .github/scripts/windows-stable-immutable-71-backfill.mjs)" = df0863e1a4acd06737cb4659aaa8028ff23a633b
+          bash -n .github/scripts/tests/windows-71-immutable-root-stage.test.sh
+          bash .github/scripts/tests/windows-71-immutable-root-stage.test.sh
+          python3 - "$bundle" <<'PY'
+          import hashlib,json,sys,zipfile,datetime
+          path=sys.argv[1]
+          expected="9fe40856d0ab6c2fc29edce10902d8d2b34152e039012f2b09be05eca65c8a7d"
+          with zipfile.ZipFile(path) as z:
+              names={"latest.json","latest.json.sig","manifest-public-key.der",
+                  "0.24.71/manifest.json","0.24.71/manifest.json.sig",
+                  "0.24.71/CELIKOM-Windows-0.24.71.exe"}
+              assert set(z.namelist())==names
+              data=json.loads(z.read("latest.json"))
+              assert data["version"]=="0.24.71" and data["sequence"]==18
+              assert data["sha256"]==expected
+              assert z.read("latest.json")==z.read("0.24.71/manifest.json")
+              assert z.read("latest.json.sig")==z.read("0.24.71/manifest.json.sig")
+              pin=z.read("manifest-public-key.der")
+              assert hashlib.sha256(pin).hexdigest()=="46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95"
+              expires=datetime.datetime.fromisoformat(data["expiresAt"].replace("Z","+00:00"))
+              assert expires>datetime.datetime.now(datetime.timezone.utc),"SIGNED_71_EXPIRED"
+              with z.open("0.24.71/CELIKOM-Windows-0.24.71.exe") as f:
+                  h=hashlib.sha256()
+                  for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
+              assert h.hexdigest()==expected
+          print("WINDOWS_SIGNED_71_ORIGINAL_BYTES_VERIFIED")
+          PY
+
+      - name: Protected root-only immutable 71 stage; NEVER touch latest or spool
+        shell: bash
+        env:
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          bundle="$RUNNER_TEMP/celikom-71-transfer/CELIKOM-Windows-P256-transfer.zip"
+          [[ -n "$FLOKI_DEPLOY_CONNECTION" ]] || { echo FLOKI_DEPLOY_SECRET_MISSING; exit 2; }
+          temp=$(mktemp -d)
+          trap 'rm -rf -- "$temp"' EXIT
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$temp/secret"
+          unset FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$temp/secret" > "$temp/known_hosts"
+          tail -n +2 "$temp/secret" > "$temp/key"
+          rm "$temp/secret"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$temp/known_hosts"
+          ssh-keygen -y -P '' -f "$temp/key" >/dev/null
+          {
+            cat <<'ROOT_HEAD'
+          #!/bin/bash
+          set -Eeuo pipefail
+          umask 077
+          [[ "$(id -u)" == 0 ]]
+          root=/srv/celikom-releases/windows/stable
+          pin=/root/celikom-secrets/windows-stable-public.der
+          importer=/usr/local/lib/celikom-windows-intake/windows-stable-private-import.py
+          tools=/root/celikom-release-tools
+          script="$tools/windows-stable-immutable-71-backfill.mjs"
+          [[ "$(readlink "$root/current")" == versions/0.24.70 ]]
+          [[ "$(sha256sum "$pin" | cut -d' ' -f1)" == 46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95 ]]
+          [[ -f "$importer" && ! -L "$importer" && "$(stat -c '%u' "$importer")" == 0 ]]
+          [[ -d "$tools" && ! -L "$tools" && "$(stat -c '%u' "$tools")" == 0 ]]
+          before="$(sha256sum "$root/versions/0.24.70/manifest.json" | cut -d' ' -f1)"
+          work="$(mktemp -d /root/.celikom-71-immutable.XXXXXXXX)"
+          trap 'rm -rf -- "$work"' EXIT
+          base64 -d > "$work/backfill.mjs" <<'CELIKOM_71_CODE'
+          ROOT_HEAD
+            base64 .github/scripts/windows-stable-immutable-71-backfill.mjs
+            cat <<'ROOT_MID'
+          CELIKOM_71_CODE
+          base64 -d > "$work/transfer.zip" <<'CELIKOM_71_TRANSFER'
+          ROOT_MID
+            base64 "$bundle"
+            cat <<'ROOT_TAIL'
+          CELIKOM_71_TRANSFER
+          [[ "$(git hash-object "$work/backfill.mjs")" == df0863e1a4acd06737cb4659aaa8028ff23a633b ]]
+          [[ "$(sha256sum "$work/transfer.zip" | cut -d' ' -f1)" == d987892a93498c2a30554b60028642e0ea3f7154058afd04fa356830123dfc03 ]]
+          if [[ -e "$script" || -L "$script" ]]; then
+            [[ -f "$script" && ! -L "$script" && "$(git hash-object "$script")" == df0863e1a4acd06737cb4659aaa8028ff23a633b ]]
+          else
+            install -o root -g root -m 0644 "$work/backfill.mjs" "$script"
+          fi
+          python3 "$importer" receive --dest-root /root/celikom-release-import \
+            --floor-root "$root" --pin "$pin" --version 0.24.71 --sequence 18 < "$work/transfer.zip"
+          node "$script"
+          [[ "$(readlink "$root/current")" == versions/0.24.70 ]]
+          [[ "$(sha256sum "$root/versions/0.24.70/manifest.json" | cut -d' ' -f1)" == "$before" ]]
+          python3 - <<'PY'
+          import json,urllib.request
+          origin="https://celikom.com/CELIKOM/Windows/Updates/stable/"
+          with urllib.request.urlopen(origin+"latest.json",timeout=30) as f:
+              doc=json.loads(f.read(16385))
+          assert doc["version"]=="0.24.70" and doc["sequence"]==17
+          for path in ["0.24.71/manifest.json","0.24.71/manifest.json.sig",
+                       "0.24.71/CELIKOM-Windows-0.24.71.exe"]:
+              req=urllib.request.Request(origin+path,method="HEAD")
+              with urllib.request.urlopen(req,timeout=30) as f:
+                  assert f.status==200,path
+          print("WINDOWS_71_IMMUTABLE_HTTP_READY_PUBLIC_STILL_70")
+          PY
+          ROOT_TAIL
+          } | ssh -T -i "$temp/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$temp/known_hosts" \
+              -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 \
+              -o ClearAllForwardings=yes celikom-deploy@95.133.160.111 maintenance
+          echo "WINDOWS_71_IMMUTABLE_STAGE_APPROVED_AND_VERIFIED"
