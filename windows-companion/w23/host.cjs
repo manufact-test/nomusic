@@ -160,6 +160,8 @@ note("HOST_LOADED");
 if (renderer) note("BUNDLE_PRESENT"); else note("BUNDLE_MISSING");
 const injected = new WeakMap();
 const busy = new WeakSet();
+const inFlightGrants = new WeakMap();
+const rendererGeneration = new WeakMap();
 const lastStateAt = new WeakMap();
 const lastStatus = new WeakMap();
 const lastNativeState = new WeakMap();
@@ -537,12 +539,23 @@ async function relayGrant(view, token, request) {
       !/^[1-9][0-9]{0,12}$/.test(request.requestId) ||
       typeof request.trackId !== "string" ||
       !/^[1-9][0-9]{0,23}$/.test(request.trackId)) return;
+  const generation = rendererGeneration.get(view) || 0;
+  const revision = tokenFileRevision;
+  const origin = nativeAudioOrigins.get(view);
+  const active = lastNativeState.get(view);
   note("RESOLVE_REQUEST", request.trackId);
   // The original request remains fast so Next is not blocked. Background
   // current-track recovery is the ONLY call allowed a longer local deadline.
   const response = await localRequest(token,
     "/v1/resolve?track_id=" + encodeURIComponent(request.trackId),
     "GET", null, request.recovery === true ? 2700 : 1000);
+  // Async resolver jobs may finish after a renderer or account has changed.
+  // Never deliver an old signed grant to a different document/session.
+  if (!validView(view) || !injected.get(view) ||
+      generation !== (rendererGeneration.get(view) || 0) ||
+      readToken() !== token || revision !== tokenFileRevision ||
+      origin !== nativeAudioOrigins.get(view) ||
+      active !== lastNativeState.get(view)) return;
   if (response != null) note("LOCAL_RESOLVE_REPLY", request.trackId);
   else note("RESOLVE_BRIDGE_FAILURE", request.trackId);
   const transient = response == null || response.retryable === true;
@@ -622,10 +635,22 @@ async function tick(view) {
       }
     }
     const bridgeJustEnabled = await relayState(view, token, now);
-    const queue = await execute(view,
-      ";(window.__celikomBridgeNativeDrain?.()||[])");
-    if (Array.isArray(queue)) {
-      await Promise.all(queue.slice(0, 6).map(item => relayGrant(view, token, item)));
+    // Keep metadata/heartbeat independent of a slow resolver; at most six
+    // local grant requests per view, with unused slots available on each pulse.
+    let grants = inFlightGrants.get(view);
+    if (!grants) { grants = new Set(); inFlightGrants.set(view, grants); }
+    const capacity = 6 - grants.size;
+    if (capacity > 0) {
+      const queue = await execute(view,
+        ";(window.__celikomBridgeNativeDrain?.(" + capacity + ")||[])");
+      if (Array.isArray(queue)) {
+        for (const item of queue.slice(0, capacity)) {
+          const job = relayGrant(view, token, item);
+          grants.add(job);
+          void job.catch(() => note("NATIVE_RELAY_TICK_EXCEPTION"))
+            .finally(() => grants.delete(job));
+        }
+      }
     }
     if (bridgeJustEnabled ||
         now - (lastStatus.get(view)?.at || 0) > PLAYBACK_STATE_SAMPLE_INTERVAL_MS) {
@@ -1490,8 +1515,13 @@ function scheduleTick(view) {
   void tick(view).catch(() => note("NATIVE_RELAY_TICK_EXCEPTION"));
 }
 app.on("web-contents-created", (_event, view) => {
-  view.on("dom-ready", () => { injected.delete(view); scheduleTick(view); });
-  view.on("did-finish-load", () => { injected.delete(view); scheduleTick(view); });
+  const documentChanged = () => {
+    rendererGeneration.set(view, (rendererGeneration.get(view) || 0) + 1);
+    injected.delete(view);
+    scheduleTick(view);
+  };
+  view.on("dom-ready", documentChanged);
+  view.on("did-finish-load", documentChanged);
   view.on("console-message", (event, _level, legacy) => {
     const msg = typeof event?.message === "string" ? event.message : legacy;
     if (msg === "[CELIKOM] Native file-info source connector attached") note("RESOURCE_ATTACHED");

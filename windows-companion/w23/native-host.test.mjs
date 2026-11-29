@@ -10,7 +10,7 @@ async function runHost(url, { queue = [], token = "b".repeat(64),
   debuggerDriver = null, stateOverride = null, tokenFileStats = null,
   grantOverride = null, grantSequence = [], currentTrack = null, clock = Date,
   rendererStatus = "ORIGINAL", mappedCurrentTrackId = "", cpuUsage = null,
-  secondaryTrack = null, primaryAudible = null } = {}) {
+  secondaryTrack = null, primaryAudible = null, resolveGate = null } = {}) {
   const diagnostics = [], evaluated = [], network = [];
   const tokenReads = { count: 0 };
   let drained = false, pump = () => {}, timerIntervalMs = 0;
@@ -26,10 +26,11 @@ async function runHost(url, { queue = [], token = "b".repeat(64),
     executeJavaScript: async script => {
       evaluated.push(script);
       if (script.includes("return !!window.__celikomBridgeNativeDrain")) return true;
-      if (script.includes("__celikomBridgeNativeDrain?.()")) {
+      if (script.includes("__celikomBridgeNativeDrain?.(")) {
         if (drained) return [];
         drained = true;
-        return queue.splice(0, 6);
+        const capacity = Number(script.match(/__celikomBridgeNativeDrain\?\.\(([1-6])\)/)?.[1] || 6);
+        return queue.splice(0, capacity);
       }
       if (script.includes("__celikomBridgeNativeStatus?.()")) return rendererStatus;
       if (script.includes("__celikomBridgeNativeMappedCurrentTrackId?.()"))
@@ -58,7 +59,7 @@ async function runHost(url, { queue = [], token = "b".repeat(64),
       const req = new EventEmitter();
       req.write = data => { captured.body = String(data); };
       req.end = () => {
-        queueMicrotask(() => {
+        const respond = () => {
           const resp = new EventEmitter();
           resp.statusCode = 200;
           resp.resume = () => {};
@@ -76,7 +77,10 @@ async function runHost(url, { queue = [], token = "b".repeat(64),
               stateOverride ?? {enabled:false,signedIn:false,apiOrigin:""});
           resp.emit("data", Buffer.from(JSON.stringify(value)));
           resp.emit("end");
-        });
+        };
+        if (resolveGate && options.path.startsWith("/v1/resolve"))
+          void resolveGate.then(respond);
+        else queueMicrotask(respond);
       };
       req.destroy = () => req.emit("error",new Error("closed"));
       return req;
@@ -95,7 +99,7 @@ async function runHost(url, { queue = [], token = "b".repeat(64),
         return secondaryTrack;
       if (script.includes("__celikomBridgeNativeStatus?.()"))
         return "NATIVE_CONNECTED";
-      if (script.includes("__celikomBridgeNativeDrain?.()")) return [];
+      if (script.includes("__celikomBridgeNativeDrain?.(")) return [];
       if (script.includes("__celikomBridgeNativeDrainDiagnostics?.()")) return [];
       return true;
     }
@@ -1814,4 +1818,31 @@ test("W157 same-origin VPN suspension retains exact signed decoder evidence acro
   assert.ok(resumed.includes('"preserveCurrentSource":true'),
     "same-origin re-enable preserves a decoder that is still playing the exact signed CELIKOM source");
   assert.ok(resumed.includes('"preserveCurrentTrackId":"123"'));
+});
+
+
+test("slow grant request cannot block current-track heartbeat or newer free relay slots", async () => {
+  let release;
+  const resolveGate = new Promise(resolve => { release = resolve; });
+  let now = Date.now();
+  class ControlledDate extends Date { static now(){return now;} }
+  const currentTrack={id:"123",title:"Old",artist:"Artist",durationMs:140000,playbackState:"PLAYING"};
+  const r=await runHost("musicapplication://desktop/",{
+    clock:ControlledDate,currentTrack,primaryAudible:true,resolveGate,
+    stateOverride:{enabled:true,signedIn:true,apiOrigin:"https://api.celikom.example"},
+    queue:[{requestId:"1",trackId:"123",recovery:true}]
+  });
+  const heartbeatTracks=()=>r.network.filter(x=>x.path==="/v1/heartbeat")
+    .map(x=>JSON.parse(x.body).trackId);
+  assert.ok(heartbeatTracks().includes("123"),"metadata must not await the pending resolver");
+  currentTrack.id="456";
+  currentTrack.title="New";
+  now+=600;
+  r.pushQueue([{requestId:"2",trackId:"456"}]);
+  r.pulse();
+  await new Promise(resolve=>setTimeout(resolve,45));
+  assert.ok(heartbeatTracks().includes("456"));
+  assert.ok(r.network.some(x=>x.path==="/v1/resolve?track_id=456"));
+  release();
+  await new Promise(resolve=>setTimeout(resolve,30));
 });

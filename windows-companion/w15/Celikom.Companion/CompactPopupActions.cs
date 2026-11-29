@@ -602,6 +602,7 @@ public sealed partial class MainWindow
                 await RefreshDiagnosticsAccessAsync();
                 _compactAccessChecked = DateTimeOffset.MinValue;
                 await RefreshCompactAccessAsync(force: true);
+                _ = RefreshCompactBenefitsAsync();
             }
             else if (mode == "register")
             {
@@ -635,6 +636,7 @@ public sealed partial class MainWindow
                 await RefreshDiagnosticsAccessAsync();
                 _compactAccessChecked = DateTimeOffset.MinValue;
                 await RefreshCompactAccessAsync(force: true);
+                _ = RefreshCompactBenefitsAsync();
             }
             else if (mode == "recovery")
             {

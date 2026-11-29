@@ -123,10 +123,11 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
     })
   });
 
-  window.__celikomBridgeNativeDrain = () => {
+  window.__celikomBridgeNativeDrain = (capacity = 6) => {
     if (stopped) return [];
     const items = [];
-    while (queued.length > 0 && items.length < 6) {
+    const limit = Number.isSafeInteger(capacity) ? Math.max(0, Math.min(6, capacity)) : 6;
+    while (queued.length > 0 && items.length < limit) {
       const candidate = queued.shift();
       if (pending.has(candidate.requestId)) {
         report("RESOLVE_DEQUEUED", candidate.trackId);
