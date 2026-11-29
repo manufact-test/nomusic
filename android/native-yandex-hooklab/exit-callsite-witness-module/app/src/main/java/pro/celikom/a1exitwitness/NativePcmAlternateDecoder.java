@@ -16,13 +16,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * BETA52, private owner-only: decode the authenticated signed ALTERNATE MP3
+ * BETA53, private owner-only: decode the authenticated signed ALTERNATE MP3
  * into a bounded PCM clip OFF the AudioTrack thread. Then the existing
  * publisher AudioTrack.write remains the sole output clock. No second player,
  * audio session, network request or decoder work on the output callback.
  *
  * Bounded PCM proof; crossfades are driven by ACTUALLY accepted AudioTrack bytes.
- * BETA52 uses the first authorized PCM16 write; no guessed sink/head pinning.
+ * BETA53 persists accepted PCM16 bytes after the write; no guessed sink/head pinning.
  */
 final class NativePcmAlternateDecoder {
     static final int MAX_ENCODED_BYTES=14_000_000;
@@ -133,11 +133,11 @@ final class NativePcmAlternateDecoder {
         warmUrl=null; warmDecoded=null;
         stage="REVOKED";
     }
-    // BETA52: make one controlled routing change relative to BETA51.
+    // BETA53 keeps the BETA52 routing unchanged; only accepted-byte restore changed.
     // The BETA48 positive acoustic test mutated the first authenticated PCM16
     // write, without requiring that a playback-head-selected sink be pinned.
     // Keep the BETA51 signed grant/generation, PCM decoder, mixer, fade and
-    // restore-after-write unchanged; only the additional sink gate is bypassed.
+    // original grant and route unchanged; accepted bytes now persist after write.
     // This is a bounded 4-second trial, NOT a full-track replacement.
     synchronized void sinkPlayed(Object sink,int rate,int channels,long head,long generation) {
         // Observations are intentionally not used as audio authorization.

@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V52_OWNER_PCM_DIRECT_BETA48_STYLE";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V53_OWNER_PCM_ACCEPTED_PERSIST";
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
     // BETA25 added first-open rejection evidence; all gates remain fail-closed.
@@ -90,7 +90,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_TRACKID_BETA52_NAV72_DIRECT_PCM_TRIAL_20261129";
+    private static final String BETA_BUILD = "A1_TRACKID_BETA53_NAV73_ACCEPTED_PCM_PERSIST_20261129";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -4619,7 +4619,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 });
             } catch(Throwable ignored) { }
         }
-        // BETA52: preserve the stronger signed grant and PCM format checks; bypass
+        // BETA53: preserve the stronger signed grant and PCM format checks; bypass
         // ONLY the later single-sink pinning in decoder for this bounded trial.
         try {
             Method write=android.media.AudioTrack.class.getDeclaredMethod(

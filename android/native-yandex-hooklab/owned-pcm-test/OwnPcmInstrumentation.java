@@ -126,8 +126,11 @@ public final class OwnPcmInstrumentation extends Instrumentation {
                 ByteBuffer restored=caller.duplicate();
                 restored.position(before);
                 byte[] restoredBytes=new byte[n];restored.get(restoredBytes);
-                require(Arrays.equals(restoredBytes,Arrays.copyOfRange(original,before,before+n)),
-                    "MIX_RESTORE");
+                require(Arrays.equals(Arrays.copyOfRange(restoredBytes,0,accepted),
+                        Arrays.copyOfRange(chunk,0,accepted)),"ACCEPTED_PCM_PERSISTS");
+                require(Arrays.equals(Arrays.copyOfRange(restoredBytes,accepted,n),
+                        Arrays.copyOfRange(original,before+accepted,before+n)),
+                    "UNACCEPTED_PCM_RESTORED");
                 if(accepted==0) {
                     require(++zeros<20,"AUDIO_STALLED");
                     continue;

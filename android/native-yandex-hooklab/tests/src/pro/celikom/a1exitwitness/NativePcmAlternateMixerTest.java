@@ -34,7 +34,9 @@ public final class NativePcmAlternateMixerTest {
         ok(m.prepare(sink,4000,outRate,channels,51),"RETRY_PREPARED");
         m.finish(1000);
         ok(m.acceptedBytes()==1000 && m.partialWrites()==1,"PARTIAL_ADVANCES_ONLY_ACCEPTED");
-        ok(sink.get(16)==0x55 && sink.get(2000)==0x55,"ORIGINAL_RESTORED_ON_PARTIAL");
+        ok(sink.getShort(16+100*channels*2)!=(short)0x5555,
+                "ACCEPTED_PCM_REMAINS_ALTERNATE");
+        ok(sink.get(2000)==0x55,"UNACCEPTED_SUFFIX_RESTORED");
         sink.position(1016);
         ok(m.prepare(sink,3000,outRate,channels,51),"REMAINDER_PREPARED");
         m.finish(3000);
@@ -69,7 +71,7 @@ public final class NativePcmAlternateMixerTest {
             output+=accepted;
         }
         ok(output==heard.length,"ALL_BYTES_DELIVERED");
-        ok(Arrays.equals(stream.array(),original(stream.capacity())),"CALLER_BYTES_RESTORED");
+        ok(Arrays.equals(stream.array(),heard),"CALLER_ACCEPTED_BYTES_REMAIN_ALTERNATE");
         ok(m.acceptedBytes()==heard.length,"NATIVE_ACCEPTED_TOTAL");
         ok(m.completed() && "FADED_TO_ORIGINAL".equals(m.transition()),"END_FADED");
         return heard;
@@ -181,6 +183,6 @@ public final class NativePcmAlternateMixerTest {
         testOneClip(2,48000,44100);
         testNonAlignedPartialAndZeroWrite();
         testWriteFailureAndFormat();
-        System.out.println("NATIVE_PCM_BETA51_ACTIVE_SINK_CLOCK_PASS");
+        System.out.println("NATIVE_PCM_BETA53_ACCEPTED_PCM_PERSIST_PASS");
     }
 }

@@ -117,7 +117,7 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V52_OWNER_PCM_DIRECT_BETA48_STYLE' in src
+          assert 'NAV_V53_OWNER_PCM_ACCEPTED_PERSIST' in src
           assert 'PrivateNativePlayerPeriodTarget' in src
           assert 'PrivateNativeCurrentMediaItemTarget' in src
           assert 'CURRENT_MEDIAITEM_SOURCE' in model
