@@ -4578,6 +4578,19 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch(Throwable ignored) {
             emit("AUDIO_DECODE_WITNESS","AUDIOTRACK_PLAY","NO_HOOK");
         }
+        // Seek/next/teardown invalidates only the AudioTrack pinned to the
+        // currently approved alternate; never alter another sink or call twice.
+        for(String methodName:new String[]{"flush","stop","release"}) {
+            try {
+                Method lifecycle=android.media.AudioTrack.class.getDeclaredMethod(methodName);
+                hook(lifecycle).setExceptionMode(
+                    XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
+                    try {OWNER_ALT_PCM.sinkInvalidated(chain.getThisObject());}
+                    catch(Throwable ignored) { }
+                    return chain.proceed();
+                });
+            } catch(Throwable ignored) { }
+        }
         // BETA50: owner-approved Ramil Au PCM16, mixed on the existing track;
         // native accepted bytes (NOT proposed bytes) advance the PCM cursor.
         // Restore the caller's original buffer even for short/zero writes.
