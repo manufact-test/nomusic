@@ -40,7 +40,8 @@ same or another account returns the existing global proposal without creating
 another pending row. Reviewed proposals remain closed. Rejected attempts reset
 to the initial public state and may be proposed again. Resubmission reopens an
 existing same-account row (refreshing the current attempt date/metadata) or
-creates a new-account row; review/audit history is retained. The per-song lock
+creates a new-account row; the latest-review summary is updated on each decision and full decision history
+remains in the append-only audit log. The per-song lock
 still prevents multiple open attempts. Requests for actual
 pending/approved audio retain existing HTTP 409 codes `track_pending` /
 `track_already_approved`. Per-song advisory locking serializes concurrent

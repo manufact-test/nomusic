@@ -563,6 +563,11 @@ try{
         $mod->trackRequest($adminId,$id,'reviewed','Reviewed current attempt');
         $state=(new Celikom\Application\TrackUploadStatusService($pdo))->state('yandex',$track);
         expect($state['state']==='reviewed' && !$state['can_suggest'],'Latest reviewed attempt takes priority over higher rejected IDs');
+        $q=$pdo->prepare("SELECT action,reason FROM audit_log WHERE entity_type='track_request' AND entity_id=? ORDER BY id");$q->execute([$id]);$history=$q->fetchAll(PDO::FETCH_ASSOC);
+        expect(count($history)===2 && $history[0]['action']==='track_request_rejected' && $history[0]['reason']==='No suitable version yet'
+            && $history[1]['action']==='track_request_reviewed','Every moderation decision stays in immutable audit history');
+        $q=$pdo->prepare('SELECT reason FROM track_request_reviews WHERE track_request_id=?');$q->execute([$id]);
+        expect($q->fetchColumn()==='Reviewed current attempt','Single-row review summary follows the latest decision');
     });
     run('Grouped proposals use unique accounts, popularity order and one atomic group decision',function()use($app,$sessionHeaders,$pdo,$mod,$adminId):void{
         $requests=new TrackRequestService($pdo);$popular='897'.random_int(100000,999999);$other='898'.random_int(100000,999999);
