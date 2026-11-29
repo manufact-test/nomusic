@@ -21,6 +21,17 @@ final class NativeSourceBatchTrace {
         S08_RENDERER
     }
     private enum State { MISSING, SEEN, SAME_SELECTION, AMBIGUOUS, ERROR }
+    // Read-only differential evidence, never admission or audio routing.
+    enum BuilderCause { NO_WRAPPER_SCOPE, NULL_DESCRIPTOR, NO_WRAPPER_LINK,
+        SOURCE_SCOPE_MISSING, EXACT_REOBSERVED, NEW_DESCRIPTOR,
+        CHILD_DESCRIPTOR_EXACT_BOUND, SOURCE_IDENTITY_CONFLICT }
+    private final int[] builderCounts=new int[BuilderCause.values().length];
+    private int currentReadNoSetter;
+    synchronized void builderCause(BuilderCause cause) {
+        if(cause!=null && builderCounts[cause.ordinal()]<64)builderCounts[cause.ordinal()]++;
+    }
+    synchronized void noCurrentSetter() { if(currentReadNoSetter<64)currentReadNoSetter++; }
+    private static String volume(int n) { return n==0?"NONE":n<=3?"FEW":"MANY"; }
     private static final int MAX_SELECTIONS=12;
     private static final int MAX_PRESETTER_EVENTS=32;
     private static final class PreSetterEvent {
@@ -38,6 +49,7 @@ final class NativeSourceBatchTrace {
         WeakReference<Object> track,album,source;
         final State[] stages=new State[Stage.values().length];
         boolean target,identified,successful,invalid;
+        String currentCreator="MISSING";
         Frame(long epoch) {
             this.epoch=epoch;
             for(int i=0;i<stages.length;i++)stages[i]=State.MISSING;
@@ -171,6 +183,42 @@ final class NativeSourceBatchTrace {
         }
         setEvidence(match,stage,originalPlayerSource);
     }
+    /** Separate from S08: exact current source and successful setter, no late Flow claim. */
+    synchronized void currentCreator(Object track,Object album,Object source,int albumReason) {
+        if(track==null || album==null || source==null)return;
+        Frame one=null;int n=0;
+        for(Frame f:frames) {
+            if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
+            one=f;n++;
+        }
+        if(n==0)return;
+        if(n>1) {
+            for(Frame f:frames)
+                if(!f.invalid && f.track!=null && f.track.get()==track)
+                    f.currentCreator="AMBIGUOUS_EPOCH";
+            return;
+        }
+        if(one.album==null || one.source==null
+                || one.album.get()!=album || one.source.get()!=source) {
+            one.currentCreator="DIFFERENT_SOURCE_OR_ALBUM";
+            return;
+        }
+        String reason;
+        switch(albumReason) {
+            case 16: case 20: reason="FLOW_SAME";break;
+            case 5: case 17: reason="ALBUM_UNSET";break;
+            case 7: reason="FLOW_MISSING";break;
+            case 18: reason="ALBUM_DIFFERENT";break;
+            case 19: reason="REFERENCE_LOST";break;
+            case 0: reason="CLASSIFIER_UNAVAILABLE";break;
+            default: reason="FLOW_UNRESOLVED";break;
+        }
+        String status="CURRENT_SETTER_"+reason;
+        if(one.currentCreator.equals("MISSING") || one.currentCreator.equals(status))
+            one.currentCreator=status;
+        else one.currentCreator="MIXED_READS";
+    }
+
     synchronized void observePeriod(long epoch,Object track,Object album,
             Object originalPlayerSource) {
         Frame f=frame(epoch);
@@ -201,6 +249,8 @@ final class NativeSourceBatchTrace {
                 out.add("event=A1_SOURCE_BATCH;origin=SESSION_"+session+"_"+stage.name()
                     +";error="+label(f,stage)+";thread=OTHER");
             }
+            out.add("event=A1_SOURCE_PROBE;origin=SESSION_"+session+"_CURRENT_CREATOR;error="
+                +(f.invalid?"ERROR":f.currentCreator)+";thread=OTHER");
         }
         // If publisher ID was never attested, still export the two newest
         // unidentified scoped selections. These are NEVER labeled "2010";
@@ -217,8 +267,18 @@ final class NativeSourceBatchTrace {
                         +unknown+"_"+stage.name()+";error="+label(f,stage)
                         +";thread=OTHER");
                 }
+                out.add("event=A1_SOURCE_PROBE;origin=UNVERIFIED_SESSION_"+unknown+
+                    "_CURRENT_CREATOR;error="+(f.invalid?"ERROR":f.currentCreator)
+                    +";thread=OTHER");
             }
         }
+        // Process-wide builder callback reasons must never become selected-track proof.
+        for(BuilderCause cause:BuilderCause.values()) {
+            out.add("event=A1_SOURCE_PROBE;origin=BUILDER_"+cause.name()
+                +";error="+volume(builderCounts[cause.ordinal()])+";thread=OTHER");
+        }
+        out.add("event=A1_SOURCE_PROBE;origin=CURRENT_READ_NO_EXACT_SETTER;error="
+            +volume(currentReadNoSetter)+";thread=OTHER");
         out.add("event=A1_SOURCE_BATCH;origin=SOURCE_FIRST;error=NOT_CONNECTED;thread=OTHER");
         out.add("event=A1_SOURCE_BATCH;origin=SEEK;error=NOT_VERIFIED;thread=OTHER");
         return out.toArray(new String[0]);
