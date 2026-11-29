@@ -753,6 +753,14 @@ final class NativeEarlySourceLifecycleBridge
 
     /** No owner-enable or exact decoder source exists in this module yet. */
     synchronized boolean replacementEnabled() {return lifecycle.isEnabled();}
+    // BETA48: only a real owner-enabled, already accepted signed grant may
+    // arm the short private acoustic-output experiment. This never approves
+    // additional tracks or changes the DataSource/MediaPeriod grant policy.
+    synchronized boolean ownerApprovedOutputProbeEligible() {
+        return lifecycle.isEnabled()
+            && (pendingApprovedAudio!=null || deferredIssuedAudio!=null
+                || exactAlternateDataSourceInstalled);
+    }
     synchronized NativeSourceGate.Choice chosenSource() {
         return exactAlternateDataSourceInstalled
             ?lifecycle.lastIssuedSource():NativeSourceGate.Choice.ORIGINAL;
