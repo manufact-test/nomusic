@@ -78,7 +78,7 @@ jobs:
           composer --working-dir=server dump-autoload --no-interaction
 
       - name: Validate W155 final owner EXE and ZIP package contract
-        run: node --test .github/scripts/tests/windows-stable-owner-package-contract.test.mjs
+        run: node --test .github/scripts/tests/windows-stable-owner-package-contract.test.mjs .github/scripts/tests/windows-customer-release-window.test.mjs
       - name: Validate protected Windows customer stable promotion
         run: python3 .github/scripts/tests/windows-stable-customer-promotion.test.py
       - name: Validate Floki Windows customer feed read-only audit
