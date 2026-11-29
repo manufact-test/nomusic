@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          [[ "$(git hash-object .github/scripts/windows-customer-immutable-71-backfill.py)" == e3d9fe3e05a2204204a1e0e94ad2cbb8fc89716f ]]
+          [[ "$(git hash-object .github/scripts/windows-customer-immutable-71-backfill.py)" == b6c1954e22b249038a61d0f1074d5da59d602333 ]]
           python3 -m py_compile .github/scripts/windows-customer-immutable-71-backfill.py
           python3 .github/scripts/tests/windows-customer-immutable-71-backfill.test.py
           echo WIN_71_PUBLIC_IMMUTABLE_REVIEWED
@@ -67,7 +67,7 @@ jobs:
             base64 -w0 .github/scripts/windows-customer-immutable-71-backfill.py
             cat <<'ROOT_TAIL'
           CELIKOM_71_CODE
-          [[ "$(git hash-object "$work/customer-71.py")" == e3d9fe3e05a2204204a1e0e94ad2cbb8fc89716f ]]
+          [[ "$(git hash-object "$work/customer-71.py")" == b6c1954e22b249038a61d0f1074d5da59d602333 ]]
           python3 "$work/customer-71.py"
           [[ "$(readlink /srv/celikom-releases/windows/stable/current)" == versions/0.24.70 ]]
           runuser -u www-data -- test -r /srv/celikom-releases/public/windows-customer-stable/versions/0.24.71/manifest.json
