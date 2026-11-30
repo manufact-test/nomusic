@@ -4,8 +4,8 @@
 
 - Repository: `manufact-test/nomusic`.
 - Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Current branch head (documentation-only): `e0d14f64a9b5af09d31e9b2167428637c5e1f20f`.
 - Exact Android code build source: `89832e9551c103b223fc59a0b4d473b577fe6cc3`.
+- Documentation-only commits after that source commit do not change Android code.
 - Main implementation commit: `8b03bbc5fb6f90fa13590b9f628d23e1f369e595`.
 - Corrected implementation commit (removes classifier side effect): `e040c9a05a84067eaee003488bb624b56bf64ec5`.
 - Final source/CI contract commit: `89832e9551c103b223fc59a0b4d473b577fe6cc3`.
