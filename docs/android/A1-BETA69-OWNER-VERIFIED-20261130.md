@@ -1,0 +1,19 @@
+# CELIKOM Android A1 BETA69 NAV89 — owner APK verified (30 Nov 2026)
+
+## Exact source, CI and owner delivery
+- **Exact Android APK source commit**: `d9593d7f50957eef28f4d14bfaa9ad5e51276e27`, only experimental branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+- **Full owner workflow** [#46445106845](https://github.com/manufact-test/nomusic/actions/runs/46445106845): completed **SUCCESS**, JVM `141940335195` success, native Android 13 ARM64/ARMv7 publisher-first 75s `141940599985` success. Independent [NAV17 #46445106782](https://github.com/manufact-test/nomusic/actions/runs/46445106782) success; independent [clone-only ARM13 #46445106842](https://github.com/manufact-test/nomusic/actions/runs/46445106842) success.
+- Original publisher 16/16 splits verified and installed; own-signed clone 16/16 splits verified and installed side by side, native MAIN 75s accepted. **CI did not test audio replacement.**
+- Existing permanent owner signature: `PERSISTENT_OWNER_SIGNER`, `owner_apk_signer_verified=true`, `owner_apk_install_mode=UPDATE_EXISTING`. Signing certificate SHA256 **exactly matches installed owner certificate**: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. No fresh install, no data clearing.
+- **Unpublished private owner-only draft**: release ID `463542051`, tag `celikom-a1-owner-46445106845-1`, `draft=true`, [private draft receipt](https://github.com/manufact-test/nomusic/releases/tag/untagged-f40287c36b3106180e7f). GitHub `target_commitish=main` is *distribution metadata*, NOT source code or production deployment.
+- **Exact owner APK** [CELIKOM-A1-2010-BETA69-DESCRIPTOR-FACTORY-OPEN-HONOR50-20261130.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-f40287c36b3106180e7f/CELIKOM-A1-2010-BETA69-DESCRIPTOR-FACTORY-OPEN-HONOR50-20261130.apk), 71,659,500 bytes; SHA256 `437fb7d558b2ff35cb67bf196136426fef99e6804868865b69f95e2a4f303cc0`. Digest identical in native CI output and GitHub release asset. Verified four draft assets: APK, README-RU.txt, BUILD-PROVENANCE.json and SHA256SUMS.txt.
+
+## Read-only scope
+BETA68 phone TXT `CELIKOM-A1-Diagnostics-1796050395222.txt` 180702 bytes SHA256 `b932b497eb0747a2425da3d5fe140c444917940e065ae0ea98fb525751e4e270` reviewed **privately**; raw TXT not uploaded or committed. It confirms both selected Source epochs positive READ MANY and highlights unproven strict Descriptor/Album/Renderer joins. See [H124–H139 matrix and observations](A1-BETA68-PHONE-RESULT-BETA69-DESCRIPTOR-JOIN-20261130.md).
+
+BETA69 adds only one wide *read-only* source-qualified packet through the existing original callbacks (no new hooks): exact original Descriptor identity at factory, selected child and first successful original Source Open; factory/child ordering; constructor/builder timing; exact builder after child; Album availability separately at factory and open; Source-instance equality. It never promotes S02/S08, does not alter alternate grant, codec, seek, original Yandex Player, PCM, production code, OS protections or original source bytes. **SOURCE_FIRST is not connected; alternate seek is not verified; original AAC is expected.**
+
+## Next owner phone test
+Install BETA69 **over BETA68** on Honor 50, without uninstalling or clearing app data. Enable CELIKOM, play «Как в 2010», seek forward/back, press Next then return once. Export **ONE private TXT**, send it in chat (do not upload to GitHub). Inspect per-session `SOURCE_FACTORY_CHILD_DESCRIPTOR`, `SOURCE_FACTORY_CHILD_ORDER`, `SOURCE_FACTORY_DESCRIPTOR_BUILDER`, `SOURCE_FIRST_OPEN_DESCRIPTOR_CHILD`, `SOURCE_FIRST_OPEN_DESCRIPTOR_FACTORY`, `SOURCE_FIRST_OPEN_INSTANCE`, Album at factory/open, late builder, original S01–S08, any regressions. Real acoustic substitution and valid alternate seek still require separate actual owner test after proof.
+
+All earlier private drafts, original publisher, main/stable/Windows/OTA/backend/archives unchanged.
