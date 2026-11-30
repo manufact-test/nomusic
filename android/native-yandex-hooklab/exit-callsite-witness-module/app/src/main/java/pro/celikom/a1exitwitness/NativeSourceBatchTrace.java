@@ -215,6 +215,13 @@ final class NativeSourceBatchTrace {
         final long epoch;
         WeakReference<Object> track,album,source;
         final State[] stages=new State[Stage.values().length];
+        // NAV86: parallel SOURCE-qualified witnesses; never read by gates.
+        final int[] sourceEvents=new int[Stage.values().length];
+        final int[] preSetterSourceEvents=new int[Stage.values().length];
+        int sourceQualifiedOpen,sourceQualifiedRead,periodEpochMatch;
+        int sourceQualifiedChildCount;
+        String sourceChildLinkAlbum="MISSING",sourceChildInputAlbum="MISSING";
+        String sourceChildBuilderLedger="MISSING",currentSourceAlbum="MISSING";
         boolean target,identified,successful,invalid;
         String currentCreator="MISSING";
         String descriptorJoin="MISSING",childItem="MISSING";
@@ -255,6 +262,43 @@ final class NativeSourceBatchTrace {
         }
     }
     private final ArrayList<Frame> frames=new ArrayList<>();
+    /** Exact Source identity is separate from reused Track. If a past
+     * reference is expired or another success shares Source, fail closed.
+     * This never decides which epoch is currently audible or active.
+     */
+    private Frame uniqueSourceEpoch(Object track,Object source) {
+        if(track==null || source==null)return null;
+        int matches=0;boolean weakGap=false;Frame candidate=null;
+        for(Frame f:frames) {
+            if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
+            Object ref=f.source==null?null:f.source.get();
+            if(ref==null)weakGap=true;
+            else if(ref==source) {matches++;candidate=f;}
+        }
+        return !weakGap && matches==1?candidate:null;
+    }
+    private static void bump(int[] counts,Stage stage) {
+        int i=stage.ordinal();if(counts[i]<64)counts[i]++;
+    }
+    private static String albumRelation(Object observed,Object expected) {
+        return observed==null?"UNAVAILABLE":expected==null?"SETTER_ALBUM_WEAK_LOST":
+            observed==expected?"SAME_REF":"DIFFERENT_REF";
+    }
+    /** Existing original callback; read-only summary, not S02 or S08. */
+    synchronized void sourceScopedChild(Object track,Object source,Object linkAlbum,
+            Object childAlbumOrToken,Object childWrapper,boolean builderLedgerExact) {
+        Frame f=uniqueSourceEpoch(track,source);
+        if(f==null)return;
+        if(f.sourceQualifiedChildCount<64)f.sourceQualifiedChildCount++;
+        Object album=f.album==null?null:f.album.get();
+        f.sourceChildLinkAlbum=merge(f.sourceChildLinkAlbum,albumRelation(linkAlbum,album));
+        String childRel=childAlbumOrToken==null?"INPUT_UNAVAILABLE":
+            childAlbumOrToken==childWrapper?"WRAPPER_TOKEN_ONLY":
+            albumRelation(childAlbumOrToken,album);
+        f.sourceChildInputAlbum=merge(f.sourceChildInputAlbum,childRel);
+        f.sourceChildBuilderLedger=merge(f.sourceChildBuilderLedger,
+            builderLedgerExact?"EXACT_DESCRIPTOR_SEEN_IN_BUILDER_LEDGER":"BUILDER_NOT_ATTESTED");
+    }
     private void noteBeforeSetter(Stage stage,Object track,Object source) {
         if(stage!=Stage.S02_DESCRIPTOR && stage!=Stage.S03_FACTORY
                 && stage!=Stage.S04_CHILD_SOURCE)return;
@@ -335,7 +379,22 @@ final class NativeSourceBatchTrace {
             if(observedTrack==null) {
                 preSetterEvents.remove(i);
             } else if(observedTrack==track) {
-                setEvidence(f,p.stage,p.source.get());
+                Object beforeSource=p.source.get();
+                // Historical same-source evidence is explicitly pre-setter,
+                // never a CURRENT epoch or a late S02 promotion.
+                if(beforeSource!=null && beforeSource==source) {
+                    boolean reused=false,expired=false;
+                    for(Frame prior:frames) {
+                        if(prior==f)break;
+                        if(prior.invalid || !prior.successful || prior.track==null
+                                || prior.track.get()!=track)continue;
+                        Object old=prior.source==null?null:prior.source.get();
+                        if(old==null)expired=true;
+                        else if(old==source)reused=true;
+                    }
+                    if(!reused && !expired)bump(f.preSetterSourceEvents,p.stage);
+                }
+                setEvidence(f,p.stage,beforeSource);
                 preSetterEvents.remove(i);
             }
         }
@@ -391,6 +450,10 @@ final class NativeSourceBatchTrace {
             noteBeforeSetter(stage,track,originalPlayerSource);
             return;
         }
+        // Parallel exact-source read-only counter. The strict stage below
+        // still rejects reused Track; no promotion is possible from this.
+        Frame bySource=uniqueSourceEpoch(track,originalPlayerSource);
+        if(bySource!=null)bump(bySource.sourceEvents,stage);
         if(matches!=1) {
             for(Frame f:frames)
                 if(!f.invalid && f.track!=null && f.track.get()==track)
@@ -408,6 +471,11 @@ final class NativeSourceBatchTrace {
             one=f;n++;
         }
         if(n==0)return;
+        // Exact source plus Album equality, separate from strict currentCreator.
+        Frame sourceScoped=uniqueSourceEpoch(track,source);
+        if(sourceScoped!=null)sourceScoped.currentSourceAlbum=merge(
+            sourceScoped.currentSourceAlbum,albumRelation(album,
+                sourceScoped.album==null?null:sourceScoped.album.get()));
         if(n>1) {
             for(Frame f:frames)
                 if(!f.invalid && f.track!=null && f.track.get()==track)
@@ -628,6 +696,9 @@ final class NativeSourceBatchTrace {
     }
     synchronized void originalOpen(Object track,Object source,Object dataSource,
             Long position,Long length,Long returnedLength) {
+        Frame bySource=uniqueSourceEpoch(track,source);
+        if(bySource!=null && dataSource!=null && bySource.sourceQualifiedOpen<64)
+            bySource.sourceQualifiedOpen++;
         Frame f=exactDetailFrame(track,source);
         if(f==null || dataSource==null || f.originalOpenCount>=32)return;
         if(f.originalOpenCount==0) {
@@ -660,6 +731,9 @@ final class NativeSourceBatchTrace {
     }
 
     synchronized void originalPositiveRead(Object track,Object source,Object dataSource) {
+        Frame bySource=uniqueSourceEpoch(track,source);
+        if(bySource!=null && dataSource!=null && bySource.sourceQualifiedRead<64)
+            bySource.sourceQualifiedRead++;
         Frame f=exactDetailFrame(track,source);
         if(f==null || dataSource==null || f.firstOriginalOpenNanos==Long.MIN_VALUE
                 || !"MISSING".equals(f.openToFirstRead))return;
@@ -742,6 +816,9 @@ final class NativeSourceBatchTrace {
         Frame f=frame(epoch);
         if(f==null || f.invalid || f.track==null || f.album==null
                 || f.track.get()!=track || f.album.get()!=album)return;
+        if(f.successful && f.source!=null && originalPlayerSource!=null
+                && f.source.get()==originalPlayerSource && f.periodEpochMatch<64)
+            f.periodEpochMatch++; // exact epoch + album at period callback only
         observe(Stage.S06_PERIOD_PREPARE,track,originalPlayerSource);
     }
     // Only describes reference reuse across independently verified 2010 setter
@@ -828,6 +905,26 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"PREVIOUS_ALBUM_LOST_AT_SETTER",prepareVolume(f.previousAlbumLost));
             epochLine(out,session,"EPOCH_PREPARE_COUNT",prepareVolume(f.prepareCount));
             epochLine(out,session,"EPOCH_WARM_AT_PREPARE",f.warmAtPrepare);
+            for(Stage stage:Stage.values()) {
+                if(stage==Stage.S01_FILEINFO || stage==Stage.S05_PLAYER_SETTER)continue;
+                epochLine(out,session,"SOURCE_EVENT_"+stage.name(),
+                    prepareVolume(f.sourceEvents[stage.ordinal()]));
+                if(stage==Stage.S02_DESCRIPTOR || stage==Stage.S03_FACTORY
+                        || stage==Stage.S04_CHILD_SOURCE)
+                    epochLine(out,session,"PRESETTER_SOURCE_EVENT_"+stage.name(),
+                        prepareVolume(f.preSetterSourceEvents[stage.ordinal()]));
+            }
+            epochLine(out,session,"SOURCE_EXO_OPEN_CALLBACKS",prepareVolume(f.sourceQualifiedOpen));
+            epochLine(out,session,"SOURCE_EXO_POSITIVE_READ_CALLBACKS",
+                prepareVolume(f.sourceQualifiedRead));
+            epochLine(out,session,"PERIOD_EXPLICIT_EPOCH_SOURCE_MATCH",
+                prepareVolume(f.periodEpochMatch));
+            epochLine(out,session,"SOURCE_CHILD_CALLBACKS",
+                prepareVolume(f.sourceQualifiedChildCount));
+            epochLine(out,session,"SOURCE_CHILD_LINK_ALBUM",f.sourceChildLinkAlbum);
+            epochLine(out,session,"SOURCE_CHILD_INPUT_ALBUM",f.sourceChildInputAlbum);
+            epochLine(out,session,"SOURCE_CHILD_BUILDER_LEDGER",f.sourceChildBuilderLedger);
+            epochLine(out,session,"CURRENT_CREATOR_SOURCE_ALBUM",f.currentSourceAlbum);
             exportDetail(out,"SESSION_"+session,f);
         }
         // If publisher ID was never attested, still export the two newest

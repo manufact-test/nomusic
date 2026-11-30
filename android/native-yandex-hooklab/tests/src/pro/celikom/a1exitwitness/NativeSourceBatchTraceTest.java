@@ -603,6 +603,87 @@ public final class NativeSourceBatchTraceTest {
         verify(export(y).contains("SETTER_SOURCE_JOIN_AT_CAPTURE;error=MULTIPLE_EXACT_SOURCE_EPOCHS"),
             "b65_reused_source_does_not_assign_epoch");
     }
+    private static void testB66UniqueSourceCapturesParallelEventsButNeverPromotesStages() {
+        NativeSourceBatchTrace x=new NativeSourceBatchTrace();
+        Object track=new Object(),oldSource=new Object(),newSource=new Object(),
+            oldAlbum=new Object(),newAlbum=new Object();
+        x.begin(1);x.pending(1,track,oldAlbum,oldSource);
+        x.identified(1,"132465315");x.completed(1,true);
+        x.begin(2);x.pending(2,track,newAlbum,newSource);
+        x.identified(2,"132465315");x.completed(2,true);
+        x.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,newSource);
+        x.observe(NativeSourceBatchTrace.Stage.S04_CHILD_SOURCE,track,newSource);
+        x.originalOpen(track,newSource,new Object(),0L,-1L,100L);
+        x.originalPositiveRead(track,newSource,new Object());
+        x.observePeriod(2,track,newAlbum,newSource);
+        x.currentCreator(track,newAlbum,newSource,20);
+        x.sourceScopedChild(track,newSource,newAlbum,newAlbum,new Object(),false);
+        String out=export(x);
+        verify(out.contains("SESSION_2_SOURCE_EVENT_S03_FACTORY;error=ONE"),
+            "b66_source_scoped_factory");
+        verify(out.contains("SESSION_2_SOURCE_EVENT_S04_CHILD_SOURCE;error=ONE"),
+            "b66_source_scoped_child");
+        verify(out.contains("SESSION_2_SOURCE_EVENT_S06_PERIOD_PREPARE;error=ONE"),
+            "b66_source_scoped_period");
+        verify(out.contains("SESSION_2_SOURCE_EXO_OPEN_CALLBACKS;error=ONE"),
+            "b66_source_scoped_open");
+        verify(out.contains("SESSION_2_SOURCE_EXO_POSITIVE_READ_CALLBACKS;error=ONE"),
+            "b66_source_scoped_read");
+        verify(out.contains("SESSION_2_PERIOD_EXPLICIT_EPOCH_SOURCE_MATCH;error=ONE"),
+            "b66_period_exact_epoch");
+        verify(out.contains("SESSION_2_CURRENT_CREATOR_SOURCE_ALBUM;error=SAME_REF"),
+            "b66_current_creator_source_and_album");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_LINK_ALBUM;error=SAME_REF"),
+            "b66_child_setter_album");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_INPUT_ALBUM;error=SAME_REF"),
+            "b66_child_album_value");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_BUILDER_LEDGER;error=BUILDER_NOT_ATTESTED"),
+            "b66_no_builder_grant");
+        verify(out.contains("SESSION_2_S03_FACTORY;error=AMBIGUOUS"),
+            "b66_strict_ambiguous_stays");
+        verify(out.contains("SESSION_2_S08_RENDERER;error=MISSING"),
+            "b66_renderer_not_proven");
+        verify(out.contains("SOURCE_FIRST;error=NOT_CONNECTED"),
+            "b66_no_source_admission");
+    }
+    private static void testB66SharedSourceFailsClosed() {
+        NativeSourceBatchTrace x=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object();
+        x.begin(1);x.pending(1,track,album,source);
+        x.identified(1,"132465315");x.completed(1,true);
+        x.begin(2);x.pending(2,track,album,source);
+        x.identified(2,"132465315");x.completed(2,true);
+        x.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,source);
+        x.sourceScopedChild(track,source,album,album,new Object(),true);
+        String out=export(x);
+        verify(out.contains("SESSION_1_SOURCE_EVENT_S03_FACTORY;error=NONE"),
+            "b66_reused_source_does_not_assign_first");
+        verify(out.contains("SESSION_2_SOURCE_EVENT_S03_FACTORY;error=NONE"),
+            "b66_reused_source_does_not_assign_second");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_CALLBACKS;error=NONE"),
+            "b66_child_cannot_choose_reused_source");
+        verify(out.contains("SESSION_1_S03_FACTORY;error=AMBIGUOUS"),
+            "b66_old_strict_guard");
+    }
+    private static void testB66UnattestedAlbumAndPresettedFactory() {
+        NativeSourceBatchTrace x=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object();
+        x.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,source);
+        x.begin(1);x.pending(1,track,album,source);
+        x.identified(1,"132465315");x.completed(1,true);
+        x.sourceScopedChild(track,source,null,new Object(),new Object(),true);
+        String out=export(x);
+        verify(out.contains("SESSION_1_PRESETTER_SOURCE_EVENT_S03_FACTORY;error=ONE"),
+            "b66_presetted_record_not_backfilled_stage");
+        verify(out.contains("SESSION_1_SOURCE_CHILD_LINK_ALBUM;error=UNAVAILABLE"),
+            "b66_link_album_missing");
+        verify(out.contains("SESSION_1_SOURCE_CHILD_INPUT_ALBUM;error=DIFFERENT_REF"),
+            "b66_child_album_not_assumed");
+        verify(out.contains("SESSION_1_SOURCE_CHILD_BUILDER_LEDGER;error=EXACT_DESCRIPTOR_SEEN_IN_BUILDER_LEDGER"),
+            "b66_builder_ledger_only");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
+            "b66_no_renderer_grant_from_presetter");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -629,6 +710,9 @@ public final class NativeSourceBatchTraceTest {
         testRepeatedTargetEpochsPreserveUnattributedScopedBirth();
         testDistinctSourceEpochsAreNotCollapsed();
         testB65SetterSnapshotAndOriginalChildEpoch();
-        System.out.println("BETA65_EPOCH_AT_CAPTURE_READ_ONLY_PASS");
+        testB66UniqueSourceCapturesParallelEventsButNeverPromotesStages();
+        testB66SharedSourceFailsClosed();
+        testB66UnattestedAlbumAndPresettedFactory();
+        System.out.println("BETA66_SOURCE_QUALIFIED_READ_ONLY_PASS");
     }
 }
