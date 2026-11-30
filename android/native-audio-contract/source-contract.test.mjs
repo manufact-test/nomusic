@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createAudioSourceContract, normalizeResolveGrant, validateGrant, validateHeadResponse,
+  createAudioSourceContract, createPrePrepareSourceContract, normalizeResolveGrant, validateGrant, validateHeadResponse,
   buildByteRangeHeaders, validateRangeResponse
 } from "./source-contract.mjs";
 
@@ -551,4 +551,211 @@ test("late cancellation and failed host application consume or revoke ticket", a
   gate.next(originalTrack("456"));
   assert.equal(gate.commit(pending, true), false);
   assert.equal(gate.isCurrent(pending), false);
+});
+
+function prePrepareHarness(overrides = {}, raw = originalTrack()) {
+  const contract = createPrePrepareSourceContract({
+    origin: ORIGIN, now: () => NOW,
+    resolve: async ({ trackId }) => grant(trackId),
+    probeHead: async () => head(), ...overrides
+  });
+  const epoch = contract.beginPlayback(raw);
+  contract.enable();
+  return { contract, epoch };
+}
+function deferred() {
+  let finish;
+  const promise = new Promise(resolve => { finish = resolve; });
+  return { promise, finish };
+}
+
+test("prepare-only: cold selection is synchronous, does not initiate resolver or HEAD", async () => {
+  let calls = 0;
+  const { contract, epoch } = prePrepareHarness({
+    resolve: () => { calls++; throw Error("not allowed in prepare"); },
+    probeHead: () => { calls++; throw Error("not allowed in prepare"); }
+  });
+  const warm = contract.prewarm(epoch);
+  const choice = contract.selectAtPrepare(epoch);
+  assert.deepEqual(choice, { action: "ORIGINAL", code: "NOT_READY_AT_PREPARE" });
+  assert.equal(calls, 0);
+  assert.equal(await warm, "STALE");
+  assert.equal(calls, 0);
+  assert.equal(await contract.prewarm(epoch), "SEALED");
+  assert.equal(contract.selectAtPrepare(epoch), null);
+  assert.equal(contract.commit(epoch, choice, true), true);
+  assert.equal(contract.commit(epoch, choice, true), false);
+  assert.equal(contract.snapshot().phase, "HOST_ACK_ORIGINAL");
+});
+
+test("prepare-only: pending resolve cannot delay or switch sealed original", async () => {
+  const started = deferred(), network = deferred();
+  let signal;
+  const { contract, epoch } = prePrepareHarness({
+    resolve: (_, s) => { signal = s; started.finish(); return network.promise; }
+  });
+  const warm = contract.prewarm(epoch);
+  await started.promise;
+  assert.equal(contract.snapshot().phase, "PENDING");
+  const choice = contract.selectAtPrepare(epoch);
+  assert.equal(choice.action, "ORIGINAL");
+  assert.equal(signal.aborted, false, "abort listeners do not run inside prepare");
+  await Promise.resolve();
+  assert.equal(signal.aborted, true);
+  network.finish(grant());
+  assert.equal(await warm, "STALE");
+  assert.equal(contract.selectAtPrepare(epoch), null);
+  assert.equal(contract.snapshot().phase, "SEALED_ORIGINAL");
+});
+
+test("prepare-only: pending HEAD that ignores abort never becomes a late replacement", async () => {
+  const started = deferred(), network = deferred();
+  const { contract, epoch } = prePrepareHarness({
+    probeHead: () => { started.finish(); return network.promise; }
+  });
+  const warm = contract.prewarm(epoch);
+  await started.promise;
+  const choice = contract.selectAtPrepare(epoch);
+  assert.equal(choice.action, "ORIGINAL");
+  network.finish(head());
+  assert.equal(await warm, "STALE");
+  assert.equal(contract.isCurrent(epoch, choice), true);
+  assert.equal(contract.selectAtPrepare(epoch), null);
+});
+
+test("prepare-only: ready source is selected once, retaining independent file metadata and no transport snapshot", async () => {
+  let resolves = 0, heads = 0;
+  const { contract, epoch } = prePrepareHarness({
+    resolve: async () => { resolves++; return grant("123", { durationMs: 179_500 }); },
+    probeHead: async () => { heads++; return head(); }
+  });
+  const warm = contract.prewarm(epoch);
+  assert.equal(contract.prewarm(epoch), warm);
+  assert.equal(await warm, "READY");
+  assert.equal(await contract.prewarm(epoch), "READY");
+  assert.equal(contract.snapshot().phase, "READY");
+  const choice = contract.selectAtPrepare(epoch);
+  assert.equal(choice.action, "REPLACEMENT");
+  assert.equal(choice.sourceDurationMs, 179_500);
+  assert.equal(choice.durationEvidence, "GRANT_ONLY");
+  assert.equal(choice.mimeType, "audio/mpeg");
+  assert.equal(choice.byteLength, 4_500_000);
+  assert.equal(choice.etag, '"abc-3"');
+  assert.equal("positionMs" in choice || "paused" in choice, false);
+  assert.equal(Object.isFrozen(choice), true);
+  assert.equal(resolves, 1);
+  assert.equal(heads, 1);
+  assert.equal(contract.commit(epoch, { ...choice }, true), false);
+  assert.equal(contract.commit({}, choice, true), false);
+  assert.equal(contract.commit(epoch, choice, true), true);
+  assert.equal(contract.commit(epoch, choice, true), false);
+  assert.equal(contract.snapshot().phase, "HOST_ACK_REPLACEMENT_NOT_AUDIO_PROOF");
+  assert.equal(await contract.prewarm(epoch), "SEALED");
+  assert.equal(contract.selectAtPrepare(epoch), null);
+});
+
+test("prepare-only: expiry between prewarm and prepare seals original", async () => {
+  let time = NOW;
+  const { contract, epoch } = prePrepareHarness({ now: () => time });
+  assert.equal(await contract.prewarm(epoch), "READY");
+  time = NOW + 590_000;
+  const choice = contract.selectAtPrepare(epoch);
+  assert.equal(choice.action, "ORIGINAL");
+  assert.equal(choice.code, "NO_VALIDATED_SOURCE_AT_PREPARE");
+});
+
+test("prepare-only: next epoch invalidates pending same-track work without cancelling new playback", async () => {
+  const oldStarted = deferred(), oldResolve = deferred();
+  let n = 0;
+  const { contract, epoch } = prePrepareHarness({
+    resolve: ({ trackId }) => {
+      if (++n === 1) { oldStarted.finish(); return oldResolve.promise; }
+      return Promise.resolve(grant(trackId));
+    }
+  });
+  const oldWarm = contract.prewarm(epoch);
+  await oldStarted.promise;
+  const original = contract.selectAtPrepare(epoch);
+  assert.equal(original.action, "ORIGINAL");
+  const next = contract.beginPlayback(originalTrack());
+  const warm = contract.prewarm(next);
+  oldResolve.finish(grant());
+  assert.equal(await oldWarm, "STALE");
+  assert.equal(await warm, "READY");
+  assert.equal(contract.endPlayback(epoch), false);
+  assert.equal(contract.commit(epoch, original, true), false);
+  assert.equal(contract.selectAtPrepare(next).action, "REPLACEMENT");
+});
+
+test("prepare-only: unavailable identity, entitlement, or invalid HEAD never offers replacement", async () => {
+  for (const [overrides, raw] of [
+    [{ resolve: () => { throw Error("missing edition must not resolve"); } }, originalTrack("123", { editionId: null })],
+    [{ resolve: async () => grant("123", { entitled: false }) }, originalTrack()],
+    [{ resolve: async () => grant("123", { albumId: "999" }) }, originalTrack()],
+    [{ probeHead: async () => head({ etag: 'W/"weak"' }) }, originalTrack()]
+  ]) {
+    const { contract, epoch } = prePrepareHarness(overrides, raw);
+    assert.equal(await contract.prewarm(epoch), "UNAVAILABLE");
+    assert.equal(contract.selectAtPrepare(epoch).action, "ORIGINAL");
+  }
+});
+
+test("prepare-only: disable/re-enable before prepare invalidates old warm ticket", async () => {
+  let count = 0;
+  const { contract, epoch } = prePrepareHarness({
+    resolve: async () => { count++; return grant(); }
+  });
+  assert.equal(await contract.prewarm(epoch), "READY");
+  contract.disable();
+  contract.enable();
+  assert.equal(contract.selectAtPrepare(epoch).action, "ORIGINAL");
+  assert.equal(count, 1);
+});
+
+test("prepare-only: disable after selection revokes unapplied source, never reopens same epoch", async () => {
+  const { contract, epoch } = prePrepareHarness();
+  assert.equal(await contract.prewarm(epoch), "READY");
+  const choice = contract.selectAtPrepare(epoch);
+  contract.disable();
+  contract.enable();
+  assert.equal(contract.isCurrent(epoch, choice), false);
+  assert.equal(contract.commit(epoch, choice, true), false);
+  assert.equal(await contract.prewarm(epoch), "SEALED");
+  assert.equal(contract.selectAtPrepare(epoch), null);
+});
+
+test("prepare-only: rejected host acknowledgement is not recorded as applied", async () => {
+  const { contract, epoch } = prePrepareHarness();
+  await contract.prewarm(epoch);
+  const choice = contract.selectAtPrepare(epoch);
+  assert.equal(contract.commit(epoch, choice, false), false);
+  assert.equal(contract.snapshot().phase, "HOST_REJECTED");
+  assert.equal(contract.commit(epoch, choice, true), false);
+  assert.equal(contract.selectAtPrepare(epoch), null);
+});
+
+test("prepare-only: end/dispose cancel work and invalidate outstanding source tickets", async () => {
+  const { contract, epoch } = prePrepareHarness();
+  await contract.prewarm(epoch);
+  const choice = contract.selectAtPrepare(epoch);
+  assert.equal(contract.endPlayback(epoch), true);
+  assert.equal(contract.commit(epoch, choice, true), false);
+  const next = contract.beginPlayback(originalTrack());
+  assert.equal(await contract.prewarm(next), "READY");
+  contract.dispose();
+  assert.equal(contract.beginPlayback(originalTrack()), null);
+  assert.equal(contract.selectAtPrepare(next), null);
+  assert.equal(await contract.prewarm(next), "STALE");
+  assert.equal(contract.snapshot().phase, "DISPOSED");
+});
+
+test("prepare-only: snapshot contains only finite phase and enabled status", async () => {
+  const { contract, epoch } = prePrepareHarness({
+    onEvent: () => { throw Error("no callbacks in prepare"); }
+  });
+  await contract.prewarm(epoch);
+  const choice = contract.selectAtPrepare(epoch);
+  assert.deepEqual(contract.snapshot(), { enabled: true, phase: "SEALED_REPLACEMENT" });
+  assert.equal(contract.commit(epoch, choice, true), true);
+  assert.deepEqual(contract.snapshot(), { enabled: true, phase: "HOST_ACK_REPLACEMENT_NOT_AUDIO_PROOF" });
 });

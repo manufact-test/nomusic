@@ -409,3 +409,153 @@ export function createAudioSourceContract({
     requestSource, isCurrent, commit, snapshot
   });
 }
+
+/**
+ * Optional non-blocking pre-prepare interface for an authorized host.
+ * No player, source mutation, or vendor-specific API. The host supplies one
+ * fresh playback epoch via beginPlayback and owns all transport and decoding.
+ * Prewarm can wait on network; selectAtPrepare NEVER waits on it and NEVER
+ * starts it. Once a choice is sealed, late work cannot change that playback.
+ */
+export function createPrePrepareSourceContract(options) {
+  // Do not invoke application diagnostics synchronously at the prepare boundary.
+  // The host can inspect the finite snapshot; signed URLs never appear there.
+  const gate = createAudioSourceContract({ ...options, onEvent: () => {} });
+  let active = null, disposed = false, enabled = false;
+  function frameFor(epoch) {
+    return !disposed && active?.epoch === epoch ? active : null;
+  }
+  function invalidateWarm(frame) {
+    if (!frame) return;
+    frame.revision++;
+    frame.ready = null;
+    frame.pending = null;
+  }
+  function beginPlayback(raw) {
+    if (disposed) return null;
+    // Invalidate before any resolver abort listener can complete.
+    invalidateWarm(active);
+    active = null;
+    gate.observeTrack(raw);
+    const epoch = Object.freeze({});
+    active = {
+      epoch, revision: 0, pending: null, ready: null,
+      choice: null, selectedTicket: null, committed: false, outcome: null
+    };
+    return epoch;
+  }
+  function enable() {
+    if (disposed || enabled) return;
+    enabled = true;
+    gate.enable();
+  }
+  function disable() {
+    if (disposed || !enabled) return;
+    enabled = false;
+    invalidateWarm(active);
+    // A selected but not yet applied replacement is now invalid. A sealed
+    // playback is never reopened; explicit host stop is a separate operation.
+    gate.disable();
+  }
+  function endPlayback(epoch) {
+    if (!frameFor(epoch)) return false;
+    invalidateWarm(active);
+    active = null;
+    gate.ended();
+    return true;
+  }
+  function dispose() {
+    if (disposed) return;
+    invalidateWarm(active);
+    active = null;
+    enabled = false;
+    disposed = true;
+    gate.dispose();
+  }
+  function usable(ticket) {
+    try {
+      return ticket?.action === "REPLACEMENT" && gate.isCurrent(ticket);
+    } catch { return false; }
+  }
+  function prewarm(epoch) {
+    const frame = frameFor(epoch);
+    if (!frame) return Promise.resolve("STALE");
+    if (frame.choice) return Promise.resolve("SEALED");
+    if (!enabled) return Promise.resolve("DISABLED");
+    if (usable(frame.ready)) return Promise.resolve("READY");
+    if (frame.pending) return frame.pending;
+    frame.ready = null;
+    const revision = frame.revision;
+    function stillPending() {
+      return active === frame && !disposed && enabled &&
+        frame.revision === revision && !frame.choice;
+    }
+    // Defer even invoking the resolver: calling prewarm immediately followed
+    // by selectAtPrepare must not call network code in the selection turn.
+    const task = Promise.resolve().then(async () => {
+      if (!stillPending()) return "STALE";
+      const ticket = await gate.requestSource();
+      if (!stillPending()) return "STALE";
+      if (!usable(ticket)) return "UNAVAILABLE";
+      frame.ready = ticket;
+      return "READY";
+    }).catch(() => stillPending() ? "UNAVAILABLE" : "STALE").finally(() => {
+      if (frame.pending === task) frame.pending = null;
+    });
+    frame.pending = task;
+    return task;
+  }
+  function selectAtPrepare(epoch) {
+    const frame = frameFor(epoch);
+    if (!frame || frame.choice) return null; // not another source application
+    const ticket = enabled && usable(frame.ready) ? frame.ready : null;
+    const fallbackCode = !enabled ? "DISABLED_ORIGINAL" :
+      frame.pending ? "NOT_READY_AT_PREPARE" : "NO_VALIDATED_SOURCE_AT_PREPARE";
+    invalidateWarm(frame);
+    frame.selectedTicket = ticket;
+    if (ticket) {
+      // Only source metadata. Never carry a prefetched clock or transport
+      // state into the host. It owns position, seek, play/pause and decoder.
+      const { generation, requestSeq, positionMs, paused, ...source } = ticket;
+      frame.choice = Object.freeze(source);
+    } else {
+      frame.choice = Object.freeze({ action: "ORIGINAL", code: fallbackCode });
+      // Do not invoke potentially synchronous external AbortSignal listeners
+      // inside the host's preparation call. Cancel out of band only if this
+      // is still the same sealed playback (never cancel a newer epoch).
+      Promise.resolve().then(() => {
+        if (!disposed && active === frame && frame.choice?.action === "ORIGINAL")
+          gate.preferOriginal();
+      }).catch(() => {});
+    }
+    return frame.choice;
+  }
+  function isCurrent(epoch, decision) {
+    const frame = frameFor(epoch);
+    return !!frame && !!decision && frame.choice === decision && !frame.committed &&
+      (decision.action === "ORIGINAL" || (enabled && usable(frame.selectedTicket)));
+  }
+  function commit(epoch, decision, applied) {
+    if (!isCurrent(epoch, decision)) return false;
+    const frame = active;
+    frame.committed = true;
+    // Records an authorized host's acknowledgement only, not sound proof.
+    const acknowledged = decision.action === "REPLACEMENT"
+      ? gate.commit(frame.selectedTicket, applied === true) : applied === true;
+    frame.outcome = acknowledged
+      ? (decision.action === "REPLACEMENT" ? "HOST_ACK_REPLACEMENT_NOT_AUDIO_PROOF" : "HOST_ACK_ORIGINAL")
+      : "HOST_REJECTED";
+    return acknowledged;
+  }
+  function snapshot() {
+    const frame = active;
+    const phase = disposed ? "DISPOSED" : !frame ? "NO_PLAYBACK" :
+      frame.choice ? (frame.committed ? frame.outcome : "SEALED_" + frame.choice.action) :
+      usable(frame.ready) ? "READY" : frame.pending ? "PENDING" : "UNPREPARED";
+    return Object.freeze({ enabled: enabled && !disposed, phase });
+  }
+  return Object.freeze({
+    beginPlayback, endPlayback, enable, disable, dispose,
+    prewarm, selectAtPrepare, isCurrent, commit, snapshot
+  });
+}
