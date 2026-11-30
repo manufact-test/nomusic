@@ -56,7 +56,7 @@ public static class DiagnosticLog
     public static bool IsIncidentCode(string code) =>
         Code.IsMatch(code) &&
         ((code is "NATIVE_ELECTRON_EVENT_LOOP_STALL" or "NATIVE_ELECTRON_MEMORY_HIGH" or
-             "NATIVE_ELECTRON_CPU_HIGH" or
+             "NATIVE_ELECTRON_CPU_HIGH" or "PLAYER_ENGINE_FAST_PAUSE" or
              "PLAYER_CDP_PROPERTIES_SEEN" or "PLAYER_CDP_URL_PROPERTY_SEEN" or
              "PLAYER_CURRENT_GAIN_VARIANT_URL_MISSING" or "PLAYER_CURRENT_NATIVE_VOLUME_DROP" or
              "PLAYER_CURRENT_SOURCE_LEFT_CELIKOM" or
@@ -75,6 +75,13 @@ public static class DiagnosticLog
          (code is "RESOLVE_LOCAL_SESSION_MISSING" or "RESOLVE_LOCAL_ORIGIN_INVALID" or
               "RESOLVE_SESSION_CHANGED" or "RESOLVE_GRANT_REJECTED") ||
           code.StartsWith("ACTIVE_ENTITLEMENT_", StringComparison.Ordinal) ||
+          code.StartsWith("APP_LAUNCH_", StringComparison.Ordinal) ||
+          code.StartsWith("APP_SECONDARY_", StringComparison.Ordinal) ||
+          code.StartsWith("START_BUTTON_", StringComparison.Ordinal) ||
+          code.StartsWith("AUTO_RESUME_", StringComparison.Ordinal) ||
+          code.StartsWith("WIN_AUTORUN_", StringComparison.Ordinal) ||
+          code.StartsWith("TRACK_VERSION_", StringComparison.Ordinal) ||
+          code == "RESOLVE_ACTIVE_NO_GRANT" ||
             code.StartsWith("LOGIN_", StringComparison.Ordinal) ||
          code.StartsWith("SUPERVISOR_", StringComparison.Ordinal) ||
          code.StartsWith("START_ENTITLEMENT_", StringComparison.Ordinal) ||
@@ -254,7 +261,7 @@ public static class DiagnosticLog
             "RENDERER_STATE_DELIVERED" or "RENDERER_BRIDGE_STATE_SEEN";
         static bool IsIncident(string code) =>
             (code is "NATIVE_ELECTRON_EVENT_LOOP_STALL" or "NATIVE_ELECTRON_MEMORY_HIGH" or
-                "NATIVE_ELECTRON_CPU_HIGH" or
+                "NATIVE_ELECTRON_CPU_HIGH" or "PLAYER_ENGINE_FAST_PAUSE" or
                 "PLAYER_CDP_PROPERTIES_SEEN" or "PLAYER_CDP_URL_PROPERTY_SEEN" or
                 "PLAYER_CURRENT_GAIN_VARIANT_URL_MISSING" or "PLAYER_CURRENT_NATIVE_VOLUME_DROP" or
                 "PLAYER_CURRENT_SOURCE_LEFT_CELIKOM" or
@@ -274,6 +281,13 @@ public static class DiagnosticLog
           (code is "RESOLVE_LOCAL_SESSION_MISSING" or "RESOLVE_LOCAL_ORIGIN_INVALID" or
               "RESOLVE_SESSION_CHANGED" or "RESOLVE_GRANT_REJECTED") ||
             code.StartsWith("ACTIVE_ENTITLEMENT_", StringComparison.Ordinal) ||
+          code.StartsWith("APP_LAUNCH_", StringComparison.Ordinal) ||
+          code.StartsWith("APP_SECONDARY_", StringComparison.Ordinal) ||
+          code.StartsWith("START_BUTTON_", StringComparison.Ordinal) ||
+          code.StartsWith("AUTO_RESUME_", StringComparison.Ordinal) ||
+          code.StartsWith("WIN_AUTORUN_", StringComparison.Ordinal) ||
+          code.StartsWith("TRACK_VERSION_", StringComparison.Ordinal) ||
+          code == "RESOLVE_ACTIVE_NO_GRANT" ||
             code.StartsWith("LOGIN_", StringComparison.Ordinal) ||
             code.Contains("ERROR", StringComparison.Ordinal) ||
             code.Contains("FAILED", StringComparison.Ordinal) ||
@@ -339,7 +353,7 @@ public static class DiagnosticLog
         var readDirectory = diagnosticDirectory ?? DirectoryPath;
         ArchiveNativeIncidents(readDirectory, DateTimeOffset.UtcNow);
         var text = new StringBuilder();
-        text.AppendLine("CELIKOM WINDOWS OWNER DIAGNOSTICS — W54");
+        text.AppendLine("CELIKOM WINDOWS OWNER DIAGNOSTICS — W55");
         text.AppendLine("GeneratedUTC=" + DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         text.AppendLine("AppVersion=" + (typeof(DiagnosticLog).Assembly.GetName().Version?.ToString() ?? "unknown"));
         text.AppendLine("NativeModuleVersion=" +
@@ -347,7 +361,7 @@ public static class DiagnosticLog
                 ? nativeModuleVersion : "unknown"));
         text.AppendLine("NativeModuleMatchesApp=" +
             (nativeMatchesApplication is null ? "unknown" : nativeMatchesApplication.Value ? "true" : "false"));
-        text.AppendLine("CodeBaseline=W54_GAIN_VARIANT_AND_W53_PERFORMANCE_EXPORT_SAFE");
+        text.AppendLine("CodeBaseline=W55_STARTUP_PROVENANCE_AND_CATALOG_STATUS_SAFE");
         text.AppendLine("YandexVersion=" + (yandexVersion is not null &&
             Regex.IsMatch(yandexVersion, @"^[0-9.]{1,24}$") ? yandexVersion : "unknown"));
         text.AppendLine("NativeIntegration=" + (Code.IsMatch(integration) ? integration : "UNKNOWN"));
@@ -379,6 +393,11 @@ public static class DiagnosticLog
         text.AppendLine("PLAYER_CDP_PROPERTIES_SEEN/PLAYER_CDP_URL_PROPERTY_SEEN show Media-domain field availability only, NOT current-track or replacement proof.");
         text.AppendLine("PLAYER_403_* distinguishes native HTTP denial classes, not confirmed PHP origin unless a fixed PHP error enum is present.");
         text.AppendLine("PNR: NOT_IMPLEMENTED_OR_NOT_IDENTIFIED.");
+        text.AppendLine("START_BUTTON_CLICK_EVENT means a WinForms button handler ran; it does not prove a physical human click.");
+        text.AppendLine("APP_LAUNCH_* and AUTO_RESUME_* distinguish Windows-login background restoration from manual GUI open.");
+        text.AppendLine("TRACK_VERSION_* is authenticated catalog availability only, NOT current decoder or audible replacement proof.");
+        text.AppendLine("TRACK_VERSION_NO_ACTIVE means no currently active or pending replacement; it does not prove no historical catalog record.");
+        text.AppendLine("A network/route event near PLAYER_ENGINE_PAUSED is temporal correlation, NOT pause-cause proof.");
         text.AppendLine("Events: UTC | allowlisted code | optional numeric track or CELIKOM resource_id. No raw request URLs or error messages.");
         text.AppendLine("--- EVENTS ---");
         // W48: past sessions masked the current failure. Export ONLY recent,
