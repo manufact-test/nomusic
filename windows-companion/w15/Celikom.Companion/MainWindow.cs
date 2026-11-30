@@ -209,7 +209,11 @@ public sealed partial class MainWindow : Form
         WindowsLaunchSettings.EnsureFirstLaunchDefault(Application.ExecutablePath);
         var menu = new ContextMenuStrip();
         menu.Items.Add("Открыть CELIKOM", null, (_, _) => ShowMain());
-        menu.Items.Add("Остановить подмену", null, (_, _) => StopPlaybackExplicitly());
+        menu.Items.Add("Остановить подмену", null, (_, _) =>
+        {
+            DiagnosticLog.Record("STOP_TRAY_MENU_EVENT");
+            StopPlaybackExplicitly();
+        });
         menu.Items.Add(new ToolStripSeparator());
         var launchWithWindows = new ToolStripMenuItem();
         void SyncAutorunMenu()
@@ -453,7 +457,11 @@ public sealed partial class MainWindow : Form
         _start.Margin = new Padding(0, 2, 5, 2);
         _stop.Margin = new Padding(5, 2, 0, 2);
         _start.Click += StartAction;
-        _stop.Click += (_, _) => StopPlaybackExplicitly();
+        _stop.Click += (_, _) =>
+        {
+            DiagnosticLog.Record("STOP_BUTTON_CLICK_EVENT");
+            StopPlaybackExplicitly();
+        };
         actions.Controls.Add(_start, 0, 0);
         actions.Controls.Add(_stop, 1, 0);
         Add(layout, actions, 54);
@@ -629,7 +637,7 @@ public sealed partial class MainWindow : Form
         _bridge.SetEnabled(false);
         WindowsLaunchSettings.RememberPlayback(_api.Settings, enabled: false);
         DiagnosticLog.Record("ACTIVE_ENTITLEMENT_MANUAL_STOP");
-        DiagnosticLog.Record("START_BUTTON_STOP_EVENT");
+        DiagnosticLog.Record("STOP_EXPLICIT_HANDLED");
     }
 
     private async void StartAction(object? sender, EventArgs e)
