@@ -76,3 +76,34 @@ if [[ "$ok" != 1 ]]; then
   exit 26
 fi
 echo CELIKOM_MUSIC_SOURCE_NETWORK_READONLY_OK
+
+# Read-only one-file download and strict CELIKOM MP3 inspection under the app user.
+test_dir=$(mktemp -d /srv/celikom/data/.music-source-test.XXXXXXXX)
+trap 'rm -rf -- "$test_dir"' EXIT
+chown www-data:www-data "$test_dir"
+chmod 700 "$test_dir"
+runuser -u www-data -- curl --silent --show-error --fail --location --retry 2 --retry-all-errors \
+  --connect-timeout 10 --max-time 90 --resolve raw.githubusercontent.com:443:185.199.108.133 \
+  --output "$test_dir/90199336.mp3" \
+  "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/27b99b93dc26bdd2907ebd9e1f927f53a6db2535/tracks/90199336"
+chown root:root "$test_dir/90199336.mp3"
+test "$(stat -c '%s' "$test_dir/90199336.mp3")" = 8399978
+python3 - "$test_dir/90199336.mp3" <<'PY'
+import hashlib,sys
+p=sys.argv[1]; n=8399978
+h=hashlib.sha1(b"blob "+str(n).encode()+b"\\0")
+with open(p,"rb") as f:
+    while b:=f.read(262144): h.update(b)
+assert h.hexdigest()=="d39af522b7f4c6c58e2f5b1638451b64bdd7743e", h.hexdigest()
+print("CELIKOM_MUSIC_SOURCE_GIT_BLOB_OK",h.hexdigest())
+PY
+runuser -u www-data -- php -r '
+require $argv[1] . "/bootstrap.php";
+$cfg=require $argv[1] . "/config/app.php";
+$f=$argv[2];
+$mime=(new finfo(FILEINFO_MIME_TYPE))->file($f);
+$d=(new Celikom\\Application\\Mp3Inspector())->durationMs($f);
+if($mime!=="audio/mpeg" || $d===null || abs($d-209929)>1500) { fwrite(STDERR,"STRICT_MP3_CHECK_FAILED mime=$mime duration=".var_export($d,true)."\\n"); exit(1); }
+echo "CELIKOM_MUSIC_STRICT_MP3_OK mime=$mime duration_ms=$d\\n";
+' "$APP" "$test_dir/90199336.mp3"
+echo CELIKOM_MUSIC_SOURCE_FILE_TEST_OK
