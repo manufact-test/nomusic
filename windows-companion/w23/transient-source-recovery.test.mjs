@@ -426,3 +426,20 @@ test("W201: a new recovery epoch permits one fresh source reload", async () => {
   assert.equal(await routeReload.request(id), true);
   assert.equal(reloadCalls, 2);
 });
+
+test("W201: completed route recovery history remains bounded", async () => {
+  let current = "1", reloads = 0;
+  const routeReload = createRouteSourceReloadCoordinator({
+    currentTrackId: () => current,
+    epoch: () => 24,
+    reload: async () => { reloads++; return true; }
+  });
+  for (let i = 1; i <= 70; i++) {
+    current = String(i);
+    assert.equal(await routeReload.request(current), true);
+  }
+  current = "1";
+  assert.equal(await routeReload.request("1"), true,
+    "an old entry is evicted and can be revalidated again");
+  assert.equal(reloads, 71);
+});

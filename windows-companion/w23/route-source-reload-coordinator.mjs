@@ -1,4 +1,5 @@
 const TRACK = /^[1-9][0-9]{0,23}$/;
+const MAX_COMPLETED_TRACKS = 64;
 
 function readEpoch(epoch) {
   try {
@@ -69,6 +70,10 @@ export function createRouteSourceReloadCoordinator({
       try { reloaded = await reload(id) === true; } catch {}
       if (!reloaded || syncEpoch() !== requestEpoch || !isCurrent(id))
         return false;
+      if (completed.size >= MAX_COMPLETED_TRACKS) {
+        const oldest = completed.values().next().value;
+        if (oldest !== undefined) completed.delete(oldest);
+      }
       completed.add(key);
       notifyRestored(id);
       return true;
