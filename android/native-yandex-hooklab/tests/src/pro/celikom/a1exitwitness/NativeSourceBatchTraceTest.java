@@ -495,6 +495,79 @@ public final class NativeSourceBatchTraceTest {
         verify(export(unrelated).contains("CTOR_BIRTH_SCOPE;error=MISSING"),
             "foreign source cannot set birth evidence");
     }
+    private static void testRepeatedTargetEpochsPreserveUnattributedScopedBirth() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object();
+        Object ctorWrapper=new Object(),childWrapper=new Object(),descriptor=new Object();
+        trace.descriptorConstructed(descriptor,ctorWrapper,11,
+            "NO_TRACK_SCOPE","OTHER_WRAPPER_SCOPE");
+        trace.begin(5);trace.pending(5,track,album,source);
+        trace.completed(5,true);trace.identified(5,"132465315");
+        trace.begin(6);trace.pending(6,track,album,source);
+        trace.completed(6,true);trace.identified(6,"132465315");
+        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,source);
+        trace.exactDescriptorChild(track,source,childWrapper,descriptor);
+        trace.scopedCtorChildBirth(track,source,childWrapper,descriptor,
+            "NO_TRACK_SCOPE_11","OTHER_CREATOR_SCOPE","NO_BIRTH_TRACK",
+            "NO_LATER_FLOW_WITNESS","PRE_FLOW_12","EXACT_CREATOR_SCOPE",
+            "SAME_SELECTED_REFERENCE","LATER_FLOW_OBSERVED",
+            "ONE_OR_BOTH_TRACKS_MISSING");
+        trace.scopedCtorChildBirth(track,source,childWrapper,descriptor,
+            "NO_TRACK_SCOPE_11","OTHER_CREATOR_SCOPE","NO_BIRTH_TRACK",
+            "NO_LATER_FLOW_WITNESS","PRE_FLOW_12","EXACT_CREATOR_SCOPE",
+            "SAME_SELECTED_REFERENCE","LATER_FLOW_OBSERVED",
+            "ONE_OR_BOTH_TRACKS_MISSING");
+        String before=export(trace);
+        verify(before.contains("TARGET_2010;error=MULTIPLE_SESSIONS"),
+            "multiple real setter epochs preserved");
+        verify(before.contains("TARGET_TRACK_REF_REUSE;error=ALL_SAME_REFERENCE"),
+            "the reused Track reference is measured");
+        verify(before.contains("TARGET_SOURCE_REF_REUSE;error=ALL_SAME_REFERENCE"),
+            "the reused source reference is measured");
+        verify(before.contains("SESSION_1_S03_FACTORY;error=AMBIGUOUS"),
+            "no same-current-epoch guess");
+        verify(before.contains("SESSION_1_DETAIL;error=AMBIGUOUS_EPOCH"),
+            "per epoch detail stays withheld");
+        verify(before.contains("UNATTRIBUTED_SCOPED_CHILD_COUNT;error=ONE"),
+            "exact tuple deduplicated without assignment to epoch");
+        verify(before.contains("UNATTRIBUTED_SCOPED_CHILD_1_CTOR_WRAPPER_REF;error=DIFFERENT_REF"),
+            "historical ctor reference different");
+        verify(before.contains("UNATTRIBUTED_SCOPED_CHILD_1_CTOR_BIRTH_TRACK;error=NO_BIRTH_TRACK"),
+            "we do not invent missing constructor Track");
+        verify(before.contains("UNATTRIBUTED_SCOPED_CHILD_1_CHILD_BIRTH_TRACK;error=SAME_SELECTED_REFERENCE"),
+            "child identity captured at callback only");
+        verify(before.contains("UNATTRIBUTED_SCOPED_CHILD_1_BUILDER_AFTER_CHILD;error=BUILDER_NOT_OBSERVED"),
+            "pre-builder snapshot does not claim S02");
+        trace.descriptorBuilderReturned(descriptor);
+        String after=export(trace);
+        verify(after.contains("UNATTRIBUTED_SCOPED_CHILD_1_BUILDER_AFTER_CHILD;error=BUILDER_AFTER_CHILD"),
+            "late builder classified without changing stage");
+        verify(after.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
+            "late builder may not retroactively grant S02");
+        verify(after.contains("SESSION_1_S08_RENDERER;error=MISSING"),
+            "no renderer claim");
+        NativeSourceBatchTrace unrelated=new NativeSourceBatchTrace();
+        unrelated.scopedCtorChildBirth(track,source,childWrapper,descriptor,
+            "X","X","X","X","X","X","X","X","X");
+        verify(export(unrelated).contains("UNATTRIBUTED_SCOPED_CHILD_COUNT;error=NONE"),
+            "no constructor ledger means no snapshot");
+    }
+    private static void testDistinctSourceEpochsAreNotCollapsed() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object();
+        Object a=new Object(),b=new Object();
+        trace.begin(1);trace.pending(1,track,album,a);
+        trace.completed(1,true);trace.identified(1,"132465315");
+        trace.begin(2);trace.pending(2,track,album,b);
+        trace.completed(2,true);trace.identified(2,"132465315");
+        String out=export(trace);
+        verify(out.contains("TARGET_TRACK_REF_REUSE;error=ALL_SAME_REFERENCE"),
+            "reused Track recognized");
+        verify(out.contains("TARGET_SOURCE_REF_REUSE;error=NOT_ALL_SAME_REFERENCE"),
+            "distinct source reference recognized");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
+            "no false renderer promotion");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -518,6 +591,8 @@ public final class NativeSourceBatchTraceTest {
         testMissingCreatorFlowReasonCategories();
         testFirstOpenToFirstPositiveReadCoarseAndStrict();
         testCtorChildBirthBundleKeepsUnprovenStagesMissing();
-        System.out.println("BETA63_CTOR_CHILD_BIRTH_BUNDLE_READ_ONLY_PASS");
+        testRepeatedTargetEpochsPreserveUnattributedScopedBirth();
+        testDistinctSourceEpochsAreNotCollapsed();
+        System.out.println("BETA64_EPOCH_REUSE_SCOPED_CHILD_READ_ONLY_PASS");
     }
 }

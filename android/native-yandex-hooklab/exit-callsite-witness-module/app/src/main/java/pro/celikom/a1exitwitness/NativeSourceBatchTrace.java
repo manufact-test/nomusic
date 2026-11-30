@@ -51,6 +51,26 @@ final class NativeSourceBatchTrace {
     private final ArrayList<DescriptorObservation> descriptors=new ArrayList<>();
     private boolean descriptorHistoryEvicted;
     private int constructorCount,builderCount;
+    // BETA64: independent scoped-child observations. Not tied to any song or
+    // playback epoch. Weak references are for deduplication only.
+    private static final int MAX_SCOPED_CHILD=16;
+    private static final class ScopedChild {
+        final WeakReference<Object> track,source,wrapper,descriptor;
+        final DescriptorObservation born;
+        final String[] categories;
+        ScopedChild(Object track,Object source,Object wrapper,Object descriptor,
+                DescriptorObservation born,String[] categories) {
+            this.track=new WeakReference<>(track);
+            this.source=new WeakReference<>(source);
+            this.wrapper=new WeakReference<>(wrapper);
+            this.descriptor=new WeakReference<>(descriptor);
+            this.born=born;
+            this.categories=categories;
+        }
+    }
+    private final ArrayList<ScopedChild> scopedChildren=new ArrayList<>();
+    private boolean scopedChildrenEvicted;
+    private int scopedChildrenSeen;
     private DescriptorObservation descriptorObservation(Object descriptor,boolean create) {
         if(descriptor==null)return null;
         DescriptorObservation match=null;
@@ -110,6 +130,47 @@ final class NativeSourceBatchTrace {
         if(cause!=null && builderCounts[cause.ordinal()]<64)builderCounts[cause.ordinal()]++;
     }
     synchronized void noCurrentSetter() { if(currentReadNoSetter<64)currentReadNoSetter++; }
+    /**
+     * Independent witness for an already checked original child/descriptor/
+     * selected Player source tuple. No publisher ID or epoch is inferred;
+     * no audio admission can read this ledger. A reused Track spanning
+     * multiple setter epochs must not suppress all constructor evidence.
+     */
+    synchronized void scopedCtorChildBirth(Object track,Object source,
+            Object childWrapper,Object descriptor,String ctorScope,
+            String ctorOwner,String ctorTrack,String ctorFlow,
+            String childScope,String childOwner,String childTrack,
+            String childFlow,String pair) {
+        if(track==null || source==null || childWrapper==null || descriptor==null)return;
+        DescriptorObservation d=descriptorObservation(descriptor,false);
+        if(d==null || !d.constructed || d.conflict || d.constructorWrapper==null
+                || d.constructorWrapper.get()==null)return;
+        for(int i=scopedChildren.size()-1;i>=0;i--) {
+            ScopedChild prior=scopedChildren.get(i);
+            if(prior.track.get()==null || prior.source.get()==null ||
+                    prior.wrapper.get()==null || prior.descriptor.get()==null) {
+                scopedChildren.remove(i);
+            } else if(prior.track.get()==track && prior.source.get()==source &&
+                    prior.wrapper.get()==childWrapper &&
+                    prior.descriptor.get()==descriptor)return;
+        }
+        // Capture at the independently proven child callback, not export time.
+        d.childSeen=true;
+        if(scopedChildren.size()>=MAX_SCOPED_CHILD) {
+            scopedChildren.remove(0);
+            scopedChildrenEvicted=true;
+        }
+        String wrapperState=d.constructorWrapper.get()==childWrapper
+            ?"SAME_REF":"DIFFERENT_REF";
+        String[] statuses=new String[]{
+            wrapperState,d.constructorTrackScope,d.constructorWrapperScope,
+            d.order,d.builderReturned?"BUILDER_ALREADY_SEEN":"BUILDER_NOT_YET_SEEN",
+            ctorScope,ctorOwner,ctorTrack,ctorFlow,
+            childScope,childOwner,childTrack,childFlow,pair
+        };
+        scopedChildren.add(new ScopedChild(track,source,childWrapper,descriptor,d,statuses));
+        if(scopedChildrenSeen<64)scopedChildrenSeen++;
+    }
     private static String volume(int n) { return n==0?"NONE":n<=3?"FEW":"MANY"; }
     private static String prepareVolume(int n) { return n==0?"NONE":n==1?"ONE":n<=3?"FEW":"MANY"; }
     private static final int MAX_SELECTIONS=12;
@@ -637,6 +698,34 @@ final class NativeSourceBatchTrace {
                 || f.track.get()!=track || f.album.get()!=album)return;
         observe(Stage.S06_PERIOD_PREPARE,track,originalPlayerSource);
     }
+    // Only describes reference reuse across independently verified 2010 setter
+    // epochs. It NEVER resolves S02/S08 or chooses a "current" epoch.
+    private String targetReferenceReuse(int kind) {
+        Object baseline=null;
+        int n=0;
+        for(Frame f:frames) {
+            if(!f.target || f.invalid || !f.successful)continue;
+            Object ref=kind==0?(f.track==null?null:f.track.get()):
+                kind==1?(f.source==null?null:f.source.get()):
+                (f.album==null?null:f.album.get());
+            if(ref==null)return "REFERENCE_UNAVAILABLE";
+            if(n>0 && baseline!=ref)return "NOT_ALL_SAME_REFERENCE";
+            baseline=ref;
+            n++;
+        }
+        return n<2?"UNDER_TWO_SUCCESSFUL_EPOCHS":"ALL_SAME_REFERENCE";
+    }
+    private static void scopedLine(ArrayList<String> out,int index,String name,String value) {
+        out.add("event=A1_SOURCE_PROBE;origin=UNATTRIBUTED_SCOPED_CHILD_"
+            +index+"_"+name+";error="+value+";thread=OTHER");
+    }
+    private static final String[] SCOPED_NAMES = {
+        "CTOR_WRAPPER_REF","CTOR_TRACK_SCOPE_AT_CONSTRUCT",
+        "CTOR_WRAPPER_SCOPE_AT_CONSTRUCT","CTOR_ORDER","BUILDER_AT_CHILD",
+        "CTOR_BIRTH_SCOPE","CTOR_BIRTH_CREATOR","CTOR_BIRTH_TRACK",
+        "CTOR_LATER_FLOW","CHILD_BIRTH_SCOPE","CHILD_BIRTH_CREATOR",
+        "CHILD_BIRTH_TRACK","CHILD_LATER_FLOW","BIRTH_TRACK_PAIR"
+    };
     private static String label(Frame f,Stage stage) {
         State state=f.stages[stage.ordinal()];
         if(f.invalid)return "ERROR";
@@ -649,6 +738,12 @@ final class NativeSourceBatchTrace {
         out.add("event=A1_SOURCE_BATCH;origin=TARGET_2010;error="
             +(count==0?"NO_EXACT_TARGET_ID":count==1?"ONE_SESSION":"MULTIPLE_SESSIONS")
             +";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=TARGET_TRACK_REF_REUSE;error="
+            +targetReferenceReuse(0)+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=TARGET_SOURCE_REF_REUSE;error="
+            +targetReferenceReuse(1)+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=TARGET_ALBUM_REF_REUSE;error="
+            +targetReferenceReuse(2)+";thread=OTHER");
         out.add("event=A1_SOURCE_BATCH;origin=CAPACITY;error="
             +(rejectedOverCapacity==0?"OK":"HISTORY_EVICTED")
             +";thread=OTHER");
@@ -684,6 +779,25 @@ final class NativeSourceBatchTrace {
                     +";thread=OTHER");
                 exportDetail(out,"UNVERIFIED_SESSION_"+unknown,f);
             }
+        }
+        // BETA64 independent summaries are intentionally NOT 2010 or current
+        // epoch claims. Preserve them even if a Track spans three epochs.
+        out.add("event=A1_SOURCE_PROBE;origin=UNATTRIBUTED_SCOPED_CHILD_COUNT;error="
+            +volume(scopedChildrenSeen)+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=UNATTRIBUTED_SCOPED_CHILD_CAPACITY;error="
+            +(scopedChildrenEvicted?"EVICTED":"OK")+";thread=OTHER");
+        int scopedIndex=0;
+        for(int i=Math.max(0,scopedChildren.size()-6);i<scopedChildren.size();i++) {
+            ScopedChild scoped=scopedChildren.get(i);
+            scopedIndex++;
+            for(int j=0;j<SCOPED_NAMES.length;j++)
+                scopedLine(out,scopedIndex,SCOPED_NAMES[j],scoped.categories[j]);
+            // Time-relative builder information remains observational, not S02.
+            scopedLine(out,scopedIndex,"BUILDER_AFTER_CHILD",
+                scoped.born.conflict?"CONFLICT":
+                !scoped.born.builderReturned?"BUILDER_NOT_OBSERVED":
+                scoped.born.builderAfterChild?"BUILDER_AFTER_CHILD":
+                "BUILDER_BEFORE_OR_AT_CHILD");
         }
         // Global counters are explicitly not per-selection identity.
         out.add("event=A1_SOURCE_PROBE;origin=DESCRIPTOR_CTOR_COUNT;error="+volume(constructorCount)+";thread=OTHER");

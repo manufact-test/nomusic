@@ -1914,12 +1914,23 @@ final class StageBAudioEvidence {
             // selected child. This cannot grant, bind or change playback.
             WrapperBirth ctorBirth=uniqueWrapperBirth(ctorWrapper);
             WrapperBirth childBirth=uniqueWrapperBirth(wrapper);
+            String ctorScope=birthScopeCategory(ctorBirth),
+                ctorOwner=birthCreatorCategory(ctorBirth),
+                ctorTrack=birthTrackCategory(ctorBirth,track),
+                ctorFlow=birthLaterFlowCategory(ctorBirth),
+                childScope=birthScopeCategory(childBirth),
+                childOwner=birthCreatorCategory(childBirth),
+                childTrack=birthTrackCategory(childBirth,track),
+                childFlow=birthLaterFlowCategory(childBirth),
+                pair=birthPairCategory(ctorBirth,childBirth);
+            // Capture the exact scoped original child independent of a reused
+            // Track spanning multiple setter epochs. No stage is promoted.
+            sourceBatchTrace.scopedCtorChildBirth(track,source,wrapper,descriptor,
+                ctorScope,ctorOwner,ctorTrack,ctorFlow,
+                childScope,childOwner,childTrack,childFlow,pair);
             sourceBatchTrace.exactCtorChildBirth(track,source,
-                birthScopeCategory(ctorBirth),birthCreatorCategory(ctorBirth),
-                birthTrackCategory(ctorBirth,track),birthLaterFlowCategory(ctorBirth),
-                birthScopeCategory(childBirth),birthCreatorCategory(childBirth),
-                birthTrackCategory(childBirth,track),birthLaterFlowCategory(childBirth),
-                birthPairCategory(ctorBirth,childBirth));
+                ctorScope,ctorOwner,ctorTrack,ctorFlow,
+                childScope,childOwner,childTrack,childFlow,pair);
             Object[] ctorCreator=exactCreatorTrackAlbumBeforeSourceSet(ctorWrapper);
             Object[] ctorFlow=exactOriginalTrackAlbumForWrapper(ctorWrapper);
             Object selectedLinkAlbum=link.albumInstance==null
