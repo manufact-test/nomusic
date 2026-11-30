@@ -125,6 +125,10 @@ public sealed partial class MainWindow : Form
         { Interval = 1000 };
     private readonly YandexProcessLifecycleTracker _yandexProcessLifecycle = new();
     private bool _lastPlaybackUiHeartbeatFresh;
+    // Passive UI/heartbeat transitions for pause provenance; never control playback.
+    private string _lastObservedPlaybackState = "";
+    private string _lastObservedPlaybackTrack = "";
+    private DateTimeOffset _lastObservedTrackChange;
     private readonly System.Windows.Forms.Timer _yandexVersionDebounce = new()
         { Interval = 1500 };
     private FileSystemWatcher? _yandexInstallWatcher;
@@ -1639,6 +1643,31 @@ public sealed partial class MainWindow : Form
         }
 
         var playback = _bridge.GetPlaybackSnapshot();
+        if (playback.HeartbeatFresh && !playback.PlayerUnavailable &&
+            GrantValidator.IsTrackId(playback.TrackId))
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (!string.Equals(_lastObservedPlaybackTrack, playback.TrackId, StringComparison.Ordinal))
+            {
+                _lastObservedPlaybackTrack = playback.TrackId;
+                _lastObservedTrackChange = now;
+            }
+            if (_lastObservedPlaybackState == "PLAYING" && playback.PlaybackState == "PAUSED")
+            {
+                var causeWindow = _networkRouteRecheckPending || _resumeAfterNetworkFailure ||
+                    playback.NativeNetworkRecoveryPending ? "PLAYER_PAUSE_ROUTE_WINDOW" :
+                    now - _lastObservedTrackChange <= TimeSpan.FromSeconds(4) ?
+                    "PLAYER_PAUSE_TRACK_WINDOW" : "PLAYER_PAUSE_CAUSE_UNKNOWN";
+                // Correlation only: a normal Yandex user Pause cannot be ruled out.
+                DiagnosticLog.Record(causeWindow, playback.TrackId);
+            }
+            _lastObservedPlaybackState = playback.PlaybackState;
+        }
+        else
+        {
+            _lastObservedPlaybackState = "";
+            _lastObservedPlaybackTrack = "";
+        }
         if (playback.PlayerUnavailable && _compactStarting)
         {
             ++_compactStartEpoch;
