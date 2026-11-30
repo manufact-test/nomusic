@@ -1141,6 +1141,56 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),"b70_wrong_descriptor_no_s02");
     }
 
+    private static void testB70S08RejectsWrongFactoryChronology() {
+        NativeSourceBatchTrace childBefore=new NativeSourceBatchTrace();
+        Object t1=new Object(),a1=new Object(),s1=new Object(),d1=new Object(),
+            c1=new Object(),w1=new Object(),o1=new Object(),n1=new Object(),ds1=new Object();
+        childBefore.begin(1);childBefore.pending(1,t1,a1,s1);
+        childBefore.identified(1,"132465315");childBefore.completed(1,true);
+        childBefore.descriptorConstructed(d1,c1,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",t1,a1);
+        childBefore.sourceScopedChild(t1,s1,a1,a1,w1,false,d1);
+        childBefore.sourceScopedFactoryEntry(t1,s1,d1,a1);
+        childBefore.sourceScopedFactory(t1,s1,d1,a1,o1);
+        childBefore.sourceScopedNestedFactoryBirth(t1,a1,s1,o1,n1,ds1,true);
+        childBefore.originalOpen(t1,a1,s1,ds1,0L,-1L,100L);
+        childBefore.sourceScopedFirstOpenDescriptor(t1,a1,s1,d1,o1,n1,"SAME_REF",ds1,true);
+        childBefore.observePeriod(1,t1,a1,s1);
+        childBefore.currentCreator(t1,a1,s1,20);
+        childBefore.originalPositiveRead(t1,a1,s1,ds1);
+        childBefore.observeRendererCurrent(t1,a1,s1);
+        String out=export(childBefore);
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),
+            "b70_s02_identity_proof_independent_of_factory_chronology");
+        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=FACTORY_ORDER_CHILD_ENTRY_RETURN"),
+            "b70_s08_rejects_child_before_factory_entry");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
+            "b70_s08_no_renderer_promotion_child_before_entry");
+
+        NativeSourceBatchTrace childAfter=new NativeSourceBatchTrace();
+        Object t2=new Object(),a2=new Object(),s2=new Object(),d2=new Object(),
+            c2=new Object(),w2=new Object(),o2=new Object(),n2=new Object(),ds2=new Object();
+        childAfter.begin(1);childAfter.pending(1,t2,a2,s2);
+        childAfter.identified(1,"132465315");childAfter.completed(1,true);
+        childAfter.descriptorConstructed(d2,c2,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",t2,a2);
+        childAfter.sourceScopedFactoryEntry(t2,s2,d2,a2);
+        childAfter.sourceScopedFactory(t2,s2,d2,a2,o2);
+        childAfter.sourceScopedChild(t2,s2,a2,a2,w2,false,d2);
+        childAfter.sourceScopedNestedFactoryBirth(t2,a2,s2,o2,n2,ds2,true);
+        childAfter.originalOpen(t2,a2,s2,ds2,0L,-1L,100L);
+        childAfter.sourceScopedFirstOpenDescriptor(t2,a2,s2,d2,o2,n2,"SAME_REF",ds2,true);
+        childAfter.observePeriod(1,t2,a2,s2);
+        childAfter.currentCreator(t2,a2,s2,20);
+        childAfter.originalPositiveRead(t2,a2,s2,ds2);
+        childAfter.observeRendererCurrent(t2,a2,s2);
+        out=export(childAfter);
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),
+            "b70_s02_identity_proof_independent_of_child_return_order");
+        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=FACTORY_ORDER_ENTRY_RETURN_CHILD"),
+            "b70_s08_rejects_child_after_factory_return");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
+            "b70_s08_no_renderer_promotion_child_after_return");
+    }
+
     private static void testB70S08NeedsNestedFactoryAndPositiveRead() {
         NativeSourceBatchTrace t=new NativeSourceBatchTrace();
         Object track=new Object(),album=new Object(),source=new Object(),descriptor=new Object(),
@@ -1206,6 +1256,7 @@ public final class NativeSourceBatchTraceTest {
         testB70FactoryEntryChildReturnOrder();
         testB70CompleteConstructorDescriptorOpenReadRendererChain();
         testB70WrongConstructorAlbumAndDescriptorFailClosed();
+        testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();
         System.out.println("BETA70_SOURCE_EPOCH_CREATOR_TUPLE_RENDERER_CHAIN_PASS");
     }

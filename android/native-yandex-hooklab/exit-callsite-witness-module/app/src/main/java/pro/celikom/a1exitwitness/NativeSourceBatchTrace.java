@@ -681,9 +681,10 @@ final class NativeSourceBatchTrace {
         if(!"SAME_REF".equals(f.sourceOpenFactoryRelation))return "OUTER_FACTORY_OPEN_MISMATCH";
         if(!"SAME_REF".equals(f.sourceOpenInstanceRelation))return "OPEN_INSTANCE_MISMATCH";
         String order=sourceFactoryInvocationOrder(f);
-        if("ENTRY_MISSING".equals(order) || "RETURN_MISSING".equals(order)
-                || "CHILD_MISSING".equals(order) || "AMBIGUOUS".equals(order)
-                || "INVALID_ENTRY_RETURN_ORDER".equals(order))return "FACTORY_ORDER_"+order;
+        // S08 is the complete original construction chain: the exact outer
+        // factory must be entered, create the selected child, then return.
+        // Any other chronology is diagnostic evidence only, never a renderer grant.
+        if(!"ENTRY_CHILD_RETURN".equals(order))return "FACTORY_ORDER_"+order;
         return "PASS";
     }
     private void noteBeforeSetter(Stage stage,Object track,Object source) {
