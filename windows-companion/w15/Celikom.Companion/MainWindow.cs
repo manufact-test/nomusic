@@ -125,6 +125,10 @@ public sealed partial class MainWindow : Form
         { Interval = 1000 };
     private readonly YandexProcessLifecycleTracker _yandexProcessLifecycle = new();
     private bool _lastPlaybackUiHeartbeatFresh;
+    // Passive UI/heartbeat transitions for pause provenance; never control playback.
+    private string _lastObservedPlaybackState = "";
+    private string _lastObservedPlaybackTrack = "";
+    private DateTimeOffset _lastObservedTrackChange;
     private readonly System.Windows.Forms.Timer _yandexVersionDebounce = new()
         { Interval = 1500 };
     private FileSystemWatcher? _yandexInstallWatcher;
@@ -205,7 +209,11 @@ public sealed partial class MainWindow : Form
         WindowsLaunchSettings.EnsureFirstLaunchDefault(Application.ExecutablePath);
         var menu = new ContextMenuStrip();
         menu.Items.Add("Открыть CELIKOM", null, (_, _) => ShowMain());
-        menu.Items.Add("Остановить подмену", null, (_, _) => StopPlaybackExplicitly());
+        menu.Items.Add("Остановить подмену", null, (_, _) =>
+        {
+            DiagnosticLog.Record("STOP_TRAY_MENU_EVENT");
+            StopPlaybackExplicitly();
+        });
         menu.Items.Add(new ToolStripSeparator());
         var launchWithWindows = new ToolStripMenuItem();
         void SyncAutorunMenu()
@@ -226,7 +234,11 @@ public sealed partial class MainWindow : Form
                 SyncAutorunMenu();
                 DiagnosticLog.Record(enable ? "WIN_AUTORUN_ENABLED_BY_OWNER" :
                     "WIN_AUTORUN_DISABLED_BY_OWNER");
-                if (enable && !_bridge.Enabled) _ = ResumeSavedPlaybackAsync();
+                if (enable && !_bridge.Enabled)
+                {
+                    DiagnosticLog.Record("AUTO_RESUME_OWNER_ENABLED");
+                    _ = ResumeSavedPlaybackAsync();
+                }
             }
             else
                 MessageBox.Show(this, "Не удалось изменить автозапуск Windows. Проверь разрешения учётной записи.",
@@ -253,7 +265,8 @@ public sealed partial class MainWindow : Form
                 _ = RefreshHostAsync();
             // Background reconnect only if the owner previously requested
             // playback, opted into autorun and has fresh server entitlement.
-            if (!_closing && !_integrationBusy && !_autoReconnectBusy &&
+            if (!_closing && PlaybackStartGate.CanBackgroundAutoResume(_backgroundStartup) &&
+                !_integrationBusy && !_autoReconnectBusy &&
                 !_bridge.Enabled && _api.IsLoggedIn &&
                 DateTimeOffset.UtcNow - _autoReconnectLastAttempt > TimeSpan.FromMinutes(2) &&
                 WindowsLaunchSettings.MayResume(_api.Settings, Application.ExecutablePath))
@@ -444,7 +457,11 @@ public sealed partial class MainWindow : Form
         _start.Margin = new Padding(0, 2, 5, 2);
         _stop.Margin = new Padding(5, 2, 0, 2);
         _start.Click += StartAction;
-        _stop.Click += (_, _) => StopPlaybackExplicitly();
+        _stop.Click += (_, _) =>
+        {
+            DiagnosticLog.Record("STOP_BUTTON_CLICK_EVENT");
+            StopPlaybackExplicitly();
+        };
         actions.Controls.Add(_start, 0, 0);
         actions.Controls.Add(_stop, 1, 0);
         Add(layout, actions, 54);
@@ -620,17 +637,24 @@ public sealed partial class MainWindow : Form
         _bridge.SetEnabled(false);
         WindowsLaunchSettings.RememberPlayback(_api.Settings, enabled: false);
         DiagnosticLog.Record("ACTIVE_ENTITLEMENT_MANUAL_STOP");
+        DiagnosticLog.Record("STOP_EXPLICIT_HANDLED");
     }
 
     private async void StartAction(object? sender, EventArgs e)
     {
+        // Records the UI Click handler, not a physical input-device proof.
+        DiagnosticLog.Record("START_BUTTON_CLICK_EVENT");
         var switchAvailable = _bridgeStarted && _api.IsLoggedIn &&
             _nativeInstallState == NativeInstallState.Active &&
             _installedModule.MatchesApplication;
         if (!PlaybackStartGate.CanAcceptStart(
             _bridgeStarted, _integrationBusy, _updatingApplication,
             _compactStarting, switchAvailable, _bridge.Enabled, _closing,
-            _resumeAfterNetworkFailure)) return;
+            _resumeAfterNetworkFailure))
+        {
+            DiagnosticLog.Record("START_BUTTON_REJECTED");
+            return;
+        }
         if (!_api.IsLoggedIn)
         {
             _compactAccountOpen = true;
@@ -652,6 +676,7 @@ public sealed partial class MainWindow : Form
             !IsDisposed && _api.IsLoggedIn &&
             _api.Settings.InstallationId == account.InstallationId &&
             _api.Settings.Email == account.Email;
+        DiagnosticLog.Record("START_BUTTON_CHECK_BEGIN");
         _compactStarting = true;
         _compactSeenTrackSinceStart = false;
         _compactNoTrackSince = DateTimeOffset.MinValue;
@@ -711,6 +736,7 @@ public sealed partial class MainWindow : Form
                 return;
             }
             _bridge.SetEnabled(true);
+            DiagnosticLog.Record("START_BUTTON_BRIDGE_ENABLED");
             WindowsLaunchSettings.RememberPlayback(account, enabled: true);
             _compactStarting = true;
             _compactStartupText = CompactPlaybackPresentation.ConnectingMessage;
@@ -802,6 +828,7 @@ public sealed partial class MainWindow : Form
             !_bridge.Enabled || IsDisposed) return;
         _compactStarting = false;
         _compactStartupText = CompactPlaybackPresentation.StartupTimeoutMessage;
+        DiagnosticLog.Record("START_BUTTON_NATIVE_TIMEOUT");
         // Only a missing native handshake merits a forced Yandex version
         // recheck. Normal original playback and per-track source errors do not.
         if (YandexFailureRecheckGate.IsMissingStartupHandshake(_bridge.LastStatus))
@@ -1624,6 +1651,31 @@ public sealed partial class MainWindow : Form
         }
 
         var playback = _bridge.GetPlaybackSnapshot();
+        if (playback.HeartbeatFresh && !playback.PlayerUnavailable &&
+            GrantValidator.IsTrackId(playback.TrackId))
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (!string.Equals(_lastObservedPlaybackTrack, playback.TrackId, StringComparison.Ordinal))
+            {
+                _lastObservedPlaybackTrack = playback.TrackId;
+                _lastObservedTrackChange = now;
+            }
+            if (_lastObservedPlaybackState == "PLAYING" && playback.PlaybackState == "PAUSED")
+            {
+                var causeWindow = _networkRouteRecheckPending || _resumeAfterNetworkFailure ||
+                    playback.NativeNetworkRecoveryPending ? "PLAYER_PAUSE_ROUTE_WINDOW" :
+                    now - _lastObservedTrackChange <= TimeSpan.FromSeconds(4) ?
+                    "PLAYER_PAUSE_TRACK_WINDOW" : "PLAYER_PAUSE_CAUSE_UNKNOWN";
+                // Correlation only: a normal Yandex user Pause cannot be ruled out.
+                DiagnosticLog.Record(causeWindow, playback.TrackId);
+            }
+            _lastObservedPlaybackState = playback.PlaybackState;
+        }
+        else
+        {
+            _lastObservedPlaybackState = "";
+            _lastObservedPlaybackTrack = "";
+        }
         if (playback.PlayerUnavailable && _compactStarting)
         {
             ++_compactStartEpoch;

@@ -25,6 +25,7 @@ internal static class Program
         using var mutex = new Mutex(true, MutexName, out var firstInstance);
         if (!firstInstance)
         {
+            DiagnosticLog.Record(background ? "APP_SECONDARY_BACKGROUND" : "APP_SECONDARY_MANUAL");
             // Opening the app manually while it runs in the tray brings up
             // the existing popup, rather than starting competing bridges.
             if (!background)
@@ -39,6 +40,8 @@ internal static class Program
             }
             return 0;
         }
+        DiagnosticLog.Record(completedUpdate ? "APP_LAUNCH_POST_UPDATE" :
+            background ? "APP_LAUNCH_BACKGROUND" : "APP_LAUNCH_MANUAL");
         // Only a genuinely new launch may install an already staged release.
         // Never install on a tray activation or on the installer's own relaunch.
         if (StableUpdateLaunchPolicy.ShouldTryPendingInstall(completedUpdate,

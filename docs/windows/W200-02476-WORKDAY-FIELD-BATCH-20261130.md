@@ -1,0 +1,20 @@
+# W200 — CELIKOM Windows 0.24.76 owner candidate: workday diagnostics batch (30 Nov 2026)
+
+## Baseline and release fence
+- Public, owner-PC OTA-tested version remains **0.24.75.0 / signed sequence 22** until separate protected owner approval.
+- Candidate **0.24.76.0 / sequence 23**, on a working branch first, should be merged to main only after CI passes. The main push to `.github/release/windows-owner-build.json` signs an **owner-only** EXE. It is not a public OTA release.
+- Never alter Yandex's original files, Android, extension, server/API, account DPAPI data, audio adapter, playback commands, or rollback policy for this batch.
+
+## Owner-reported and observed incidents
+1. **Manual GUI launch incorrectly self-enables after ~10–30 seconds**, without a button click, then waits for Yandex indefinitely. Owner needed Stop then Start. The `_entitlementPulse` called `ResumeSavedPlaybackAsync()` from foreground/manual launches whenever old Windows-login intent was saved. Fix: only background (`--background`) login session runs that timer path. Explicit user action enabling Run-at-Login still calls resume by design.
+2. **No traceable action origin.** Add durable allowlisted `APP_LAUNCH_*`, `APP_SECONDARY_*`, `START_BUTTON_*`, `AUTO_RESUME_*`, `WIN_AUTORUN_*` events. UI Click handler is **not** physical mouse provenance; it only proves a WinForms event was delivered.
+3. **Mixed original/replacement songs in «Моя волна» are not distinguishable in export.** On Nov 30 12:05–12:16 UTC diagnostic, multiple `RESOLVE_SERVER_NO_GRANT` + `SOURCE_ORIGINAL` were observed; this alone says the resolve endpoint provided no playback grant, not that no track was ever catalogued. The GUI already polls authenticated `tracks/version-status` for current tracks, including while hidden. Record bounded, ID-only `TRACK_VERSION_ACTIVE/PENDING/REQUESTED/REVIEWED/NO_ACTIVE/UNKNOWN` evidence from the strictly validated response. `NO_ACTIVE` only means no currently active/pending version. When the current verified source is ORIGINAL but catalog status is approved and playing, emit throttled `TRACK_VERSION_ACTIVE_ORIGINAL` as a discrepancy for investigation, **not an audio failure verdict**. Retain up to 7 days, independent of high-frequency heartbeat churn.
+4. **Quick pause starts and network route changes**, with some `PLAYER_ENGINE_FAST_PAUSE`, `PLAYER_NET_FAILED`, `ACTIVE_ENTITLEMENT_NETWORK_SUSPENDED`, `RESOLVE_BRIDGE_FAILURE`. Multiple route events recovered; no proven cause or owner-confirmed audible dropout for these captures. Preserve native `PLAYER_ENGINE_FAST_PAUSE` in incident archive; passively label observed heartbeat PLAYING→PAUSED transitions near network change, new track, or unknown cause. These are **temporal correlations**, not user input or causal proof. Do not invent Play/reload/timer changes; unresolved rare VPN+Next pause remains in #58.
+
+## QA before promotion
+- WinForms/C# tests for manual vs background auto-resume, catalog status classifications, safe event allowlist and durable incident retention.
+- Existing native host/renderer, OTA signature/installer and Windows build integration regressions must remain green.
+- Owner-PC scenarios after private 76 install: manual fresh launch remains OFF for >30 seconds until Start; genuine Windows-login background launch resumes only if last remembered Start; manually pressing Start still opens official Yandex if needed; Stop cancels auto intent.
+- In «Моя волна», listen to a mix of CELIKOM and original songs, export diagnostics shortly after. Correlate each numeric track ID with `TRACK_VERSION_*`, `SOURCE_*`, and actual owner hearing. Never treat network requests/mapping as audible proof.
+- Change VPN, Next, Pause and seek while listening. Correlate route window and pause events with owner-observed sound; fix audio only after reproducing a causal defect.
+- Verify signed owner-only 76/23 artifact: source commit, workflow run, signature, SHA256, EXE and expiry, on owner machine. Keep public 75/22 unchanged until explicit promotion/approval. Real OTA must subsequently be tested from the public 75 client at a safe point.

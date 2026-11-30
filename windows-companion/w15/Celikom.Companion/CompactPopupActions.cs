@@ -355,6 +355,14 @@ public sealed partial class MainWindow
                 string.Equals(_bridge.GetPlaybackSnapshot().TrackId, trackId, StringComparison.Ordinal) &&
                 _compactContributionMemory.IsCurrent(accountGeneration) && _api.IsLoggedIn && !_closing)
             {
+                // The authenticated catalog status belongs in diagnostics as
+                // well as the UI, including while the window is hidden in tray.
+                // This is availability evidence, NOT audible decoder proof.
+                TrackVersionDiagnostics.Record(trackId, status);
+                var currentSource = _bridge.GetPlaybackSnapshot();
+                if (status == "approved" && currentSource.Source == "ORIGINAL" &&
+                    currentSource.PlaybackState == "PLAYING")
+                    TrackVersionDiagnostics.RecordActiveOriginal(trackId);
                 var oldStatus = _compactPresenceStatus;
                 var checkedAt = DateTimeOffset.UtcNow;
                 _compactPresenceStatus = CompactPlaybackPresentation.RetainConfirmedPresence(
