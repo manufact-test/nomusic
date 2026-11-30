@@ -222,6 +222,10 @@ final class NativeSourceBatchTrace {
         int sourceQualifiedChildCount;
         String sourceChildLinkAlbum="MISSING",sourceChildInputAlbum="MISSING";
         String sourceChildBuilderLedger="MISSING",currentSourceAlbum="MISSING";
+        // NAV87: GC-cleared previous weak refs are NOT live Source duplicates.
+        // Counts are observations only, never admission or current playback.
+        int sourceJoinLivePriorProbes,sourceJoinExpiredPriorProbes,sourceCreatorCallbacks;
+        String sourceCreatorChildOrder="MISSING";
         boolean target,identified,successful,invalid;
         String currentCreator="MISSING";
         String descriptorJoin="MISSING",childItem="MISSING";
@@ -262,20 +266,29 @@ final class NativeSourceBatchTrace {
         }
     }
     private final ArrayList<Frame> frames=new ArrayList<>();
-    /** Exact Source identity is separate from reused Track. If a past
-     * reference is expired or another success shares Source, fail closed.
-     * This never decides which epoch is currently audible or active.
+    /** NAV87: read-only exact Source-reference comparison across successful
+     * setter epochs for the SAME original Track. An already-cleared weak ref
+     * cannot designate the live event Source (Java GC reachability), so it is
+     * NOT a live duplicate. Retain the GC gap separately, never promote the
+     * strict S01-S08 chain and NEVER infer which renderer is audible.
+     * Two LIVE matching Source refs remain ambiguous; zero matches is null.
      */
     private Frame uniqueSourceEpoch(Object track,Object source) {
         if(track==null || source==null)return null;
-        int matches=0;boolean weakGap=false;Frame candidate=null;
+        int matches=0;boolean clearedPrior=false;Frame candidate=null;
         for(Frame f:frames) {
             if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
             Object ref=f.source==null?null:f.source.get();
-            if(ref==null)weakGap=true;
+            if(ref==null)clearedPrior=true;
             else if(ref==source) {matches++;candidate=f;}
         }
-        return !weakGap && matches==1?candidate:null;
+        if(matches!=1)return null;
+        if(clearedPrior) {
+            if(candidate.sourceJoinExpiredPriorProbes<64)candidate.sourceJoinExpiredPriorProbes++;
+        } else if(candidate.sourceJoinLivePriorProbes<64) {
+            candidate.sourceJoinLivePriorProbes++;
+        }
+        return candidate;
     }
     private static void bump(int[] counts,Stage stage) {
         int i=stage.ordinal();if(counts[i]<64)counts[i]++;
@@ -290,6 +303,9 @@ final class NativeSourceBatchTrace {
         Frame f=uniqueSourceEpoch(track,source);
         if(f==null)return;
         if(f.sourceQualifiedChildCount<64)f.sourceQualifiedChildCount++;
+        // Was an exact source+album creator already observed before this child?
+        f.sourceCreatorChildOrder=merge(f.sourceCreatorChildOrder,
+            f.sourceCreatorCallbacks>0?"CREATOR_BEFORE_CHILD":"CHILD_BEFORE_CREATOR");
         Object album=f.album==null?null:f.album.get();
         f.sourceChildLinkAlbum=merge(f.sourceChildLinkAlbum,albumRelation(linkAlbum,album));
         String childRel=childAlbumOrToken==null?"INPUT_UNAVAILABLE":
@@ -392,7 +408,10 @@ final class NativeSourceBatchTrace {
                         if(old==null)expired=true;
                         else if(old==source)reused=true;
                     }
-                    if(!reused && !expired)bump(f.preSetterSourceEvents,p.stage);
+                    // A GC-cleared old weak Source cannot be == to the live
+                    // callback Source. Count it read-only, with a separate
+                    // prior-loss marker from the setter snapshot.
+                    if(!reused)bump(f.preSetterSourceEvents,p.stage);
                 }
                 setEvidence(f,p.stage,beforeSource);
                 preSetterEvents.remove(i);
@@ -473,9 +492,16 @@ final class NativeSourceBatchTrace {
         if(n==0)return;
         // Exact source plus Album equality, separate from strict currentCreator.
         Frame sourceScoped=uniqueSourceEpoch(track,source);
-        if(sourceScoped!=null)sourceScoped.currentSourceAlbum=merge(
-            sourceScoped.currentSourceAlbum,albumRelation(album,
-                sourceScoped.album==null?null:sourceScoped.album.get()));
+        if(sourceScoped!=null) {
+            if(sourceScoped.sourceCreatorCallbacks<64)sourceScoped.sourceCreatorCallbacks++;
+            sourceScoped.sourceCreatorChildOrder=merge(
+                sourceScoped.sourceCreatorChildOrder,
+                sourceScoped.sourceQualifiedChildCount>0
+                    ?"CHILD_BEFORE_CREATOR":"CREATOR_BEFORE_CHILD");
+            sourceScoped.currentSourceAlbum=merge(
+                sourceScoped.currentSourceAlbum,albumRelation(album,
+                    sourceScoped.album==null?null:sourceScoped.album.get()));
+        }
         if(n>1) {
             for(Frame f:frames)
                 if(!f.invalid && f.track!=null && f.track.get()==track)
@@ -925,6 +951,14 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_CHILD_INPUT_ALBUM",f.sourceChildInputAlbum);
             epochLine(out,session,"SOURCE_CHILD_BUILDER_LEDGER",f.sourceChildBuilderLedger);
             epochLine(out,session,"CURRENT_CREATOR_SOURCE_ALBUM",f.currentSourceAlbum);
+            epochLine(out,session,"SOURCE_JOIN_LIVE_PRIOR_PROBES",
+                prepareVolume(f.sourceJoinLivePriorProbes));
+            epochLine(out,session,"SOURCE_JOIN_EXPIRED_PRIOR_PROBES",
+                prepareVolume(f.sourceJoinExpiredPriorProbes));
+            epochLine(out,session,"CURRENT_CREATOR_SOURCE_CALLBACKS",
+                prepareVolume(f.sourceCreatorCallbacks));
+            epochLine(out,session,"SOURCE_CREATOR_CHILD_ORDER",
+                f.sourceCreatorChildOrder);
             exportDetail(out,"SESSION_"+session,f);
         }
         // If publisher ID was never attested, still export the two newest
