@@ -799,6 +799,66 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
             "b67_no_foreign_renderer_proof");
     }
+    private static void testB68SourceChildBirthAndFirstReadAfterOldEpochGC() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),oldAlbum=new Object(),oldSource=new Object(),
+            album=new Object(),source=new Object(),ds=new Object(),
+            descriptor=new Object(),ctorWrapper=new Object(),childWrapper=new Object();
+        trace.begin(1);trace.pending(1,track,oldAlbum,oldSource);
+        trace.identified(1,"132465315");trace.completed(1,true);
+        clearOldSourceWeakForTest(trace);
+        trace.begin(2);trace.pending(2,track,album,source);
+        trace.identified(2,"132465315");trace.completed(2,true);
+        trace.descriptorConstructed(descriptor,ctorWrapper,11,"NO_TRACK_SCOPE","NO_WRAPPER_SCOPE");
+        trace.sourceScopedChild(track,source,null,childWrapper,childWrapper,false,descriptor);
+        trace.currentCreator(track,album,source,20);
+        trace.descriptorBuilderReturned(descriptor); // later is not child birth proof
+        trace.originalOpen(track,source,ds,0L,-1L,100L);
+        StageBAudioEvidence evidence=new StageBAudioEvidence();
+        evidence.setSourceBatchTrace(trace);
+        evidence.rememberPendingFirstRead(ds,track,source);
+        evidence.onExoSourceInstanceRead(ds,24);
+        evidence.onExoSourceInstanceRead(ds,24); // no duplicate credit
+        String out=export(trace);
+        verify(out.contains("SESSION_2_SOURCE_CHILD_DESCRIPTOR_CTOR_AT_CHILD;error=CONSTRUCTED"),
+            "b68_exact_constructor_birth");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_DESCRIPTOR_BUILDER_AT_CHILD;error=NOT_YET_SEEN"),
+            "b68_late_builder_not_backfilled");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_DESCRIPTOR_CTOR_WRAPPER;error=DIFFERENT_REF"),
+            "b68_constructor_wrapper_not_child");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_LATE_CREATOR_ALBUM;error=SAME_REF"),
+            "b68_later_creator_album_not_birth_album");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_LINK_ALBUM;error=UNAVAILABLE"),
+            "b68_no_child_album_inference");
+        verify(out.contains("SESSION_2_SOURCE_EXO_POSITIVE_READ_CALLBACKS;error=ONE"),
+            "b68_one_original_positive_read_attested");
+        verify(out.contains("SESSION_2_SOURCE_JOIN_EXPIRED_PRIOR_PROBES;error=MANY"),
+            "b68_expired_prior_tracked_separately");
+        verify(out.contains("SESSION_2_S02_DESCRIPTOR;error=MISSING"),
+            "b68_no_s02_promotion");
+        verify(out.contains("SESSION_2_S08_RENDERER;error=MISSING"),
+            "b68_no_s08_promotion");
+    }
+    private static void testB68PendingReadInvalidationNeverCreditsOldOpen() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),ds=new Object();
+        trace.begin(1);trace.pending(1,track,album,source);
+        trace.identified(1,"132465315");trace.completed(1,true);
+        StageBAudioEvidence evidence=new StageBAudioEvidence();
+        evidence.setSourceBatchTrace(trace);
+        evidence.rememberPendingFirstRead(ds,track,source);
+        evidence.onExoSourceInstanceOpenFailure(ds);
+        evidence.onExoSourceInstanceRead(ds,20);
+        String out=export(trace);
+        verify(out.contains("SESSION_1_SOURCE_EXO_POSITIVE_READ_CALLBACKS;error=NONE"),
+            "b68_failed_open_must_not_credit_read");
+        evidence.rememberPendingFirstRead(ds,track,source);
+        evidence.onExoSourceInstanceClose(ds);
+        evidence.onExoSourceInstanceRead(ds,20);
+        out=export(trace);
+        verify(out.contains("SESSION_1_SOURCE_EXO_POSITIVE_READ_CALLBACKS;error=NONE"),
+            "b68_close_must_not_credit_read");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -831,6 +891,8 @@ public final class NativeSourceBatchTraceTest {
         testB67ExpiredPriorDoesNotMaskLiveSelectedSource();
         testB67ChildBeforeCreatorAndDuplicatedSourceRemainDistinct();
         testB67NoSourceNoMatchingEpochAndNoStaleReplay();
-        System.out.println("BETA67_WEAK_EXPIRED_SOURCE_RECOVERY_READ_ONLY_PASS");
+        testB68SourceChildBirthAndFirstReadAfterOldEpochGC();
+        testB68PendingReadInvalidationNeverCreditsOldOpen();
+        System.out.println("BETA68_SOURCE_READ_BIRTH_READ_ONLY_PASS");
     }
 }

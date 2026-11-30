@@ -222,6 +222,8 @@ final class NativeSourceBatchTrace {
         int sourceQualifiedChildCount;
         String sourceChildLinkAlbum="MISSING",sourceChildInputAlbum="MISSING";
         String sourceChildBuilderLedger="MISSING",currentSourceAlbum="MISSING";
+        String childDescriptorCtor="MISSING",childDescriptorBuilder="MISSING";
+        String childDescriptorWrapper="MISSING",childLateCreatorAlbum="MISSING";
         // NAV87: GC-cleared previous weak refs are NOT live Source duplicates.
         // Counts are observations only, never admission or current playback.
         int sourceJoinLivePriorProbes,sourceJoinExpiredPriorProbes,sourceCreatorCallbacks;
@@ -300,6 +302,11 @@ final class NativeSourceBatchTrace {
     /** Existing original callback; read-only summary, not S02 or S08. */
     synchronized void sourceScopedChild(Object track,Object source,Object linkAlbum,
             Object childAlbumOrToken,Object childWrapper,boolean builderLedgerExact) {
+        sourceScopedChild(track,source,linkAlbum,childAlbumOrToken,childWrapper,builderLedgerExact,null);
+    }
+    synchronized void sourceScopedChild(Object track,Object source,Object linkAlbum,
+            Object childAlbumOrToken,Object childWrapper,boolean builderLedgerExact,
+            Object descriptor) {
         Frame f=uniqueSourceEpoch(track,source);
         if(f==null)return;
         if(f.sourceQualifiedChildCount<64)f.sourceQualifiedChildCount++;
@@ -314,6 +321,21 @@ final class NativeSourceBatchTrace {
         f.sourceChildInputAlbum=merge(f.sourceChildInputAlbum,childRel);
         f.sourceChildBuilderLedger=merge(f.sourceChildBuilderLedger,
             builderLedgerExact?"EXACT_DESCRIPTOR_SEEN_IN_BUILDER_LEDGER":"BUILDER_NOT_ATTESTED");
+        // Source-qualified state AT original child callback, never a later promotion.
+        DescriptorObservation d=descriptorObservation(descriptor,false);
+        f.childDescriptorCtor=merge(f.childDescriptorCtor,
+            d==null?"NOT_OBSERVED":d.conflict?"CONFLICT":
+            d.constructed?"CONSTRUCTED":"CONSTRUCTOR_NOT_OBSERVED");
+        f.childDescriptorBuilder=merge(f.childDescriptorBuilder,
+            d==null?"NOT_OBSERVED":d.conflict?"CONFLICT":
+            d.builderReturned?"OBSERVED_BEFORE_CHILD":"NOT_YET_SEEN");
+        Object ctorWrapper=d==null || d.constructorWrapper==null
+            ?null:d.constructorWrapper.get();
+        f.childDescriptorWrapper=merge(f.childDescriptorWrapper,
+            d==null?"NOT_OBSERVED":d.conflict?"CONFLICT":
+            !d.constructed?"CONSTRUCTOR_NOT_OBSERVED":
+            ctorWrapper==null?"WEAK_LOST":ctorWrapper==childWrapper
+            ?"SAME_REF":"DIFFERENT_REF");
     }
     private void noteBeforeSetter(Stage stage,Object track,Object source) {
         if(stage!=Stage.S02_DESCRIPTOR && stage!=Stage.S03_FACTORY
@@ -501,6 +523,10 @@ final class NativeSourceBatchTrace {
             sourceScoped.currentSourceAlbum=merge(
                 sourceScoped.currentSourceAlbum,albumRelation(album,
                     sourceScoped.album==null?null:sourceScoped.album.get()));
+            if(sourceScoped.sourceQualifiedChildCount>0)
+                sourceScoped.childLateCreatorAlbum=merge(
+                    sourceScoped.childLateCreatorAlbum,albumRelation(album,
+                        sourceScoped.album==null?null:sourceScoped.album.get()));
         }
         if(n>1) {
             for(Frame f:frames)
@@ -950,6 +976,10 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_CHILD_LINK_ALBUM",f.sourceChildLinkAlbum);
             epochLine(out,session,"SOURCE_CHILD_INPUT_ALBUM",f.sourceChildInputAlbum);
             epochLine(out,session,"SOURCE_CHILD_BUILDER_LEDGER",f.sourceChildBuilderLedger);
+            epochLine(out,session,"SOURCE_CHILD_DESCRIPTOR_CTOR_AT_CHILD",f.childDescriptorCtor);
+            epochLine(out,session,"SOURCE_CHILD_DESCRIPTOR_BUILDER_AT_CHILD",f.childDescriptorBuilder);
+            epochLine(out,session,"SOURCE_CHILD_DESCRIPTOR_CTOR_WRAPPER",f.childDescriptorWrapper);
+            epochLine(out,session,"SOURCE_CHILD_LATE_CREATOR_ALBUM",f.childLateCreatorAlbum);
             epochLine(out,session,"CURRENT_CREATOR_SOURCE_ALBUM",f.currentSourceAlbum);
             epochLine(out,session,"SOURCE_JOIN_LIVE_PRIOR_PROBES",
                 prepareVolume(f.sourceJoinLivePriorProbes));

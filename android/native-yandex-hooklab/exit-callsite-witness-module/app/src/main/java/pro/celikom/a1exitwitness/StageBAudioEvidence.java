@@ -42,6 +42,25 @@ final class StageBAudioEvidence {
     // Neither source identity, URL nor track fields are ever serialized.
     private final ArrayList<WeakReference<Object>> nativeDescriptors = new ArrayList<>();
     private final ArrayList<WeakReference<Object>> exoSourceInstances = new ArrayList<>();
+    // NAV88: finite weak one-shot first positive read per successful vendor OPEN.
+    // Independent of the legacy process-wide 16-read sampling limit.
+    private static final int MAX_PENDING_FIRST_READS=16;
+    private static final class PendingFirstRead {
+        final WeakReference<Object> ds,track,playerSource;
+        PendingFirstRead(Object d,Object t,Object s) {
+            ds=new WeakReference<>(d);track=new WeakReference<>(t);
+            playerSource=new WeakReference<>(s);
+        }
+    }
+    private final ArrayList<PendingFirstRead> pendingFirstReads=new ArrayList<>();
+    private volatile boolean hasPendingFirstReads;
+    private final AtomicLong firstReadProofRegistered=new AtomicLong();
+    private final AtomicLong firstReadProofMatched=new AtomicLong();
+    private final AtomicLong firstReadProofExpired=new AtomicLong();
+    private final AtomicLong firstReadProofEvicted=new AtomicLong();
+    private final AtomicLong firstReadProofInvalidated=new AtomicLong();
+    private final AtomicLong firstReadProofIdentityLost=new AtomicLong();
+    private final AtomicLong firstReadProofConflict=new AtomicLong();
     // True distinct source *instances*, even after rebind/retry. This bounded
     // weak identity set is independent of track-link generations.
     private final ArrayList<WeakReference<Object>> distinctLinkedReadSources =
@@ -1907,7 +1926,7 @@ final class StageBAudioEvidence {
         // new hook, byte access or promotion to the active renderer.
         sourceBatchTrace.sourceScopedChild(track,source,
             link.albumInstance==null?null:link.albumInstance.get(),
-            albumOrToken,wrapper,actualBuilderRef);
+            albumOrToken,wrapper,actualBuilderRef,descriptor);
         sourceBatchTrace.exactChild(track,source,actualBuilderRef,itemRelation,scope,origin);
         sourceBatchTrace.exactDescriptorChild(track,source,wrapper,descriptor);
         // The signed constructor may have received a *different* TrackWrapper
@@ -3057,8 +3076,62 @@ final class StageBAudioEvidence {
         return false;
     }
 
+    // Internal package-private entry also serves exact JVM negative controls;
+    // production invokes it ONLY after unchanged vendor open() returns.
+    synchronized void rememberPendingFirstRead(Object ds,Object track,Object playerSource) {
+        if(sourceBatchTrace==null || ds==null || track==null || playerSource==null)return;
+        for(int i=pendingFirstReads.size()-1;i>=0;i--) {
+            PendingFirstRead p=pendingFirstReads.get(i);
+            Object prior=p.ds.get();
+            if(prior==null) {pendingFirstReads.remove(i);mark(firstReadProofExpired);}
+            else if(prior==ds) {
+                if(p.track.get()!=track || p.playerSource.get()!=playerSource) {
+                    pendingFirstReads.remove(i);mark(firstReadProofConflict);
+                    hasPendingFirstReads=!pendingFirstReads.isEmpty();
+                }
+                return;
+            }
+        }
+        if(pendingFirstReads.size()>=MAX_PENDING_FIRST_READS) {
+            pendingFirstReads.remove(0);mark(firstReadProofEvicted);
+        }
+        pendingFirstReads.add(new PendingFirstRead(ds,track,playerSource));
+        mark(firstReadProofRegistered);
+        hasPendingFirstReads=true;
+    }
+    private synchronized void discardPendingFirstRead(Object ds) {
+        if(ds==null || !hasPendingFirstReads)return;
+        for(int i=pendingFirstReads.size()-1;i>=0;i--) {
+            Object prior=pendingFirstReads.get(i).ds.get();
+            if(prior==null) {pendingFirstReads.remove(i);mark(firstReadProofExpired);}
+            else if(prior==ds) {pendingFirstReads.remove(i);mark(firstReadProofInvalidated);}
+        }
+        hasPendingFirstReads=!pendingFirstReads.isEmpty();
+    }
+    private synchronized void witnessFirstPositiveRead(Object ds) {
+        if(ds==null || !hasPendingFirstReads)return;
+        for(int i=pendingFirstReads.size()-1;i>=0;i--) {
+            PendingFirstRead p=pendingFirstReads.get(i);
+            Object prior=p.ds.get();
+            if(prior==null) {pendingFirstReads.remove(i);mark(firstReadProofExpired);continue;}
+            if(prior!=ds)continue;
+            pendingFirstReads.remove(i);
+            Object track=p.track.get(),source=p.playerSource.get();
+            if(track==null || source==null || sourceBatchTrace==null)
+                mark(firstReadProofIdentityLost);
+            else {
+                // SourceBatchTrace independently requires unique live Source epoch.
+                sourceBatchTrace.originalPositiveRead(track,source,ds);
+                mark(firstReadProofMatched);
+            }
+            break;
+        }
+        hasPendingFirstReads=!pendingFirstReads.isEmpty();
+    }
+
     void onExoSourceInstanceOpenAttempt(Object source) {
         synchronized(this) {
+            discardPendingFirstRead(source);
             markSourceTouched(source);
             NativeTrackSourceLink link=findBySource(source);
             if (link!=null) {
@@ -3075,6 +3148,7 @@ final class StageBAudioEvidence {
     void onExoSourceInstanceOpenFailure(Object source) {
         // A failed open is not a fresh source; do not rewind after failure.
         synchronized(this) {
+            discardPendingFirstRead(source);
             markSourceTouched(source);
             NativeTrackSourceLink link=findBySource(source);
             if (link!=null) {
@@ -3087,6 +3161,7 @@ final class StageBAudioEvidence {
     void onExoSourceInstanceClose(Object source) {
         // Fail closed before the unmodified vendor close(), even if it throws.
         synchronized(this) {
+            discardPendingFirstRead(source);
             markSourceTouched(source);
             NativeTrackSourceLink link=findBySource(source);
             if (link!=null) {
@@ -3117,8 +3192,11 @@ final class StageBAudioEvidence {
                 traceStage(NativeSourceBatchTrace.Stage.S07_DATASOURCE_OPEN,link);
                 if(sourceBatchTrace!=null && !link.playerSourceConflicted
                         && link.track!=null && link.playerSource!=null)
-                    sourceBatchTrace.originalOpen(link.track.get(),link.playerSource.get(),
-                        source,position,length,returnedLength);
+                    {
+                        sourceBatchTrace.originalOpen(link.track.get(),link.playerSource.get(),
+                            source,position,length,returnedLength);
+                        rememberPendingFirstRead(source,link.track.get(),link.playerSource.get());
+                    }
             }
         }
     }
@@ -3146,6 +3224,8 @@ final class StageBAudioEvidence {
 
     void onExoSourceInstanceRead(Object source,int count) {
         onExoSourceInstanceReadAttempt(source);
+        // No additional hot-path scan when the finite successful-open window is empty.
+        if(count>0 && hasPendingFirstReads)witnessFirstPositiveRead(source);
         // Privacy-safe, bounded first reads only. No buffers, offsets,
         // DataSpec, titles, URLs, content or vendor toString() are inspected.
         if (count > 0 && firstAtMost(exoSourceReadProbeBudget,16)
@@ -3164,10 +3244,9 @@ final class StageBAudioEvidence {
                 if (link.sourceOpened) {
                     if (firstAtMost(trackSourceReadProbeBudget,16)) {
                         mark(trackSourceReadLinks);
-                        if(sourceBatchTrace!=null && !link.playerSourceConflicted
-                                && link.track!=null && link.playerSource!=null)
-                            sourceBatchTrace.originalPositiveRead(
-                                link.track.get(),link.playerSource.get(),source);
+                        // Source-qualified first read now comes from the
+                        // independent successful-open one-shot witness above.
+                        // Keep this legacy process-wide link counter unchanged.
                         if (!link.sourceReadAfterOpen) {
                             link.sourceReadAfterOpen=true;
                             markDistinctLinkedReadSource(source);
@@ -3308,6 +3387,13 @@ final class StageBAudioEvidence {
             event("TRACK_FACTORY_SOURCE_LINK", trackFactorySourceLinks),
             event("TRACK_SOURCE_OPEN_LINK", trackSourceOpenLinks),
             event("TRACK_SOURCE_READ_LINK", trackSourceReadLinks),
+            event("FIRST_READ_PROOF_REGISTERED", firstReadProofRegistered),
+            event("FIRST_READ_PROOF_MATCHED", firstReadProofMatched),
+            event("FIRST_READ_PROOF_EXPIRED", firstReadProofExpired),
+            event("FIRST_READ_PROOF_EVICTED", firstReadProofEvicted),
+            event("FIRST_READ_PROOF_INVALIDATED", firstReadProofInvalidated),
+            event("FIRST_READ_PROOF_IDENTITY_LOST", firstReadProofIdentityLost),
+            event("FIRST_READ_PROOF_CONFLICT", firstReadProofConflict),
             event("NATIVE_TRACK_WRAPPER_CONSTRUCTED", nativeTrackWrapperConstructed),
             event("TCA_CREATOR_OWNER_ENTER", tcaCreatorOwnerEnter),
             event("TCA_CREATOR_OWNER_NULL", tcaCreatorOwnerNull),
