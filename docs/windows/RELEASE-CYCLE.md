@@ -1,9 +1,15 @@
 # CELIKOM Windows — signed release and OTA cycle (30 Nov 2026)
 
-**W200 owner-only candidate built (30 Nov 2026):** [PR #146](https://github.com/manufact-test/nomusic/pull/146) merged and its required PR checks passed. [Signed owner-only run 46419878708](https://github.com/manufact-test/nomusic/actions/runs/46419878708) SUCCESS for `0.24.76 / seq23`, exact EXE SHA256 `a6387511fe7a59d7f91dc30fbbe02fa70cff1c0e8b45ae55877af4119bcd42d7`, manifest expiration 2026-12-07 12:34 UTC, artifact expiration 2026-12-14 12:36 UTC. Owner EXE and P-256 manifest signature independently verified. **No production publication occurred: public 0.24.75 / seq22 stays LIVE.** Owner-PC field validation of 76 and owner approval remain required before promoting exact already-signed 76 bytes to Floki stable and testing real 75→76 OTA. Do not equate merge to main with public OTA. New workday diagnostics, changes and acceptance: [W200](W200-02476-WORKDAY-FIELD-BATCH-20261130.md).
+# CURRENT STATUS — public stable 0.24.76.0 / P-256 seq23 LIVE (30 Nov 2026)
+
+- [PR #146](https://github.com/manufact-test/nomusic/pull/146) merged; all required checks passed. Signed owner-only candidate [run 46419878708](https://github.com/manufact-test/nomusic/actions/runs/46419878708) succeeded for **0.24.76 / seq23**. Exact EXE SHA-256: `a6387511fe7a59d7f91dc30fbbe02fa70cff1c0e8b45ae55877af4119bcd42d7`; P-256 manifest and EXE independently verified.
+- Owner approved protected production promotion. [Stable release run 46422299600](https://github.com/manufact-test/nomusic/actions/runs/46422299600) completed successfully; Floki stage and public customer HTTPS verification passed.
+- Current `.github/release/windows-customer-stable.json` is **0.24.76 / sequence 23**, SHA-256 above, `owner_accepted=true`.
+- Owner diagnostic `Вставленный текст(20261130-193336).txt` confirms app version **0.24.76.0**, previous 0.24.75 / target 0.24.76, `StableRollbackPhase=Healthy`, attempts 0, `NativeIntegration=ACTIVE`, `SignedIn=true`. The owner is using the public 0.24.76 build.
+- The next planned candidate after W201 is expected to be **0.24.77.0 / sequence 24**. See [W201](W201-NEXT-SESSION-0.24.77-FIX-BATCH-20261130.md) for the exact three authorized changes. Do not equate a PR merge to `main` with public OTA: main triggers the owner-only signed build; public promotion has a separate protected approval and HTTPS verification.
 
 
-**CURRENT: public stable 0.24.75 / P-256 seq22 LIVE.** Signed owner artifact [46311009882](https://github.com/manufact-test/nomusic/actions/runs/46311009882) reused unchanged; [protected promotion 46312768005](https://github.com/manufact-test/nomusic/actions/runs/46312768005) SUCCESS, including public signed HTTPS/EXE verification. Public `.github/release/windows-customer-stable.json` now 75/22, SHA256 `a23fd5555e7d2a287e28b99fd973fd75ede2490d1064b0abac5dfe5e1c7b4f5a`.
+**HISTORICAL: public stable 0.24.75 / P-256 seq22** (superseded by current 0.24.76 / seq23 above). Signed owner artifact [46311009882](https://github.com/manufact-test/nomusic/actions/runs/46311009882) reused unchanged; [protected promotion 46312768005](https://github.com/manufact-test/nomusic/actions/runs/46312768005) SUCCESS, including public signed HTTPS/EXE verification. Public `.github/release/windows-customer-stable.json` now 75/22, SHA256 `a23fd5555e7d2a287e28b99fd973fd75ede2490d1064b0abac5dfe5e1c7b4f5a`.
 
 **74 immutable prerequisite also LIVE:** [protected 74 run 46312180002](https://github.com/manufact-test/nomusic/actions/runs/46312180002) SUCCESS including public HTTPS verification. The previous missing signed immutable 74 record is now available. Both GitHub protected human approvals are done. No further GitHub approval needed for 74→75.
 
@@ -13,10 +19,19 @@
 
 **VPN→Next rare pause:** left unchanged by explicit owner decision. No blind Play/timers/W23 audio changes; user intent cannot be proven from W54.
 
-## 0. Next workday: accumulate field defects, then batch one fix cycle
-- Current tested public baseline **0.24.75.0** must be preserved while owner sends multiple diagnostics and observations. Owner reports **one known new issue already**, details deferred to next chat. Log each separate incident with observed symptom/time, current-session diagnostics, evidence and duplicate relationship. Avoid confusing seven-day historical log entries with current issues.
-- **No individual hotfix, EXE, version bump, PR merge or publication while reports arrive.** When owner explicitly indicates testing is complete, group related defects by root cause; fix the proven high-value issues together and run targeted regression checks. Do not speculatively modify audio/VPN/timers; honor owner intent.
-- Only then build the next strictly increasing **signed owner-only candidate** (expected 0.24.76 / seq23), let owner test privately. Promote the exact approved artifact to public stable only with the normal protected GitHub approval and fresh public HTTPS verify. Never claim a fix before the owner validates it.
+## 0. Next coordinated fix batch — W201 (after public 0.24.76)
+
+The owner has finished collecting the current set of observations. The next chat is authorized to implement **exactly three Windows changes** in one coordinated batch:
+1. Restore the missing top border on the “Связь с поддержкой” panel.
+2. In the Windows-login auto-start state where CELIKOM is enabled but the native Yandex player is not connected, show plain white text: `Откройте Яндекс Музыку или нажмите Стоп → Старт для подключения.` Reuse the existing startup-awaiting-player state; do not alter or merge the separate existing “Выберите песню” state.
+3. Prevent the same current track from being reloaded twice by overlapping route recovery and deferred source recovery. W55 diagnostic proves two successful reload paths for track `69125202` at 19:32:56.222Z and 19:32:58.069Z, with `PLAYER_ENGINE_FAST_PAUSE` between them. The owner heard a jerk/apparent rewind; the log does not prove a direct backward SEEK. Inspect the two code paths, coalesce duplicate recovery and preserve current position/state.
+
+Full evidence, acceptance criteria, exclusions and exact owner handoff: [W201](W201-NEXT-SESSION-0.24.77-FIX-BATCH-20261130.md).
+
+- Explicitly leave the rare **VPN enable + Next in the same instant** case untouched: owner agreed not to risk speculative audio changes without a safe proven cause.
+- Create a feature branch from current `main`, add targeted tests, run required Windows CI, open one PR and give the owner the **Merge pull request** action. Do not merge on the owner's behalf.
+- Expected next candidate identity: **0.24.77.0 / seq24**, after verifying every version/sequence surface.
+- Main merge triggers the signed owner-only candidate build. Owner tests that exact artifact. Only after explicit owner acceptance, reuse the exact signed artifact for protected public stable promotion; owner separately clicks **Review deployments → Approve and deploy**. Then verify public 0.24.77/24 metadata, signature/hash over HTTPS, and real OTA **0.24.76 → 0.24.77**.
 
 ## 1. Owner-only test (normal development)
 - Collect owner feedback, fix in a working branch, add targeted regression tests, verify required CI. Do not mix unrelated Android/extension/server edits. Merge normal PR to main.
