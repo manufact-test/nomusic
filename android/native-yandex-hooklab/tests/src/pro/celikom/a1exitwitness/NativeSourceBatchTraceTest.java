@@ -47,10 +47,10 @@ public final class NativeSourceBatchTraceTest {
         Object track=new Object(),album=new Object(),source=new Object();
         trace.begin(11);
         trace.pending(11,track,album,source);
-        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,album,source);
-        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album,source);
         trace.completed(11,true);
         trace.identified(11,"132465315");
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,album,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album,source);
         trace.observe(NativeSourceBatchTrace.Stage.S04_CHILD_SOURCE,track,album,source);
         trace.observePeriod(11,track,album,source);
         trace.observe(NativeSourceBatchTrace.Stage.S07_DATASOURCE_OPEN,track,album,source);
