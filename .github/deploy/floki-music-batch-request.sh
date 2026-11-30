@@ -115,6 +115,8 @@ echo json_encode(['status'=>'PILOT_STATE_READ_ONLY','rows'=>count($rows),'status
  'columns'=>$select,'records'=>$rows,'possible_audit_tables'=>$tables,'writes'=>0],
  JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
 CELIKOM_STATUS_PHP
+chown www-data:www-data "$audit_dir/status.php"
+chmod 600 "$audit_dir/status.php"
 php -l "$audit_dir/status.php"
 runuser -u www-data -- php "$audit_dir/status.php" "$APP"
 echo CELIKOM_MUSIC_50_STATE_PROBE_OK
