@@ -859,6 +859,113 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("SESSION_1_SOURCE_EXO_POSITIVE_READ_CALLBACKS;error=NONE"),
             "b68_close_must_not_credit_read");
     }
+
+    private static void testB69FactoryBeforeChildThenExactOriginalOpen() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object track=new Object(),oldAlbum=new Object(),oldSource=new Object(),
+            source=new Object(),album=new Object(),descriptor=new Object(),
+            ctorWrapper=new Object(),childWrapper=new Object(),factory=new Object();
+        t.begin(1);t.pending(1,track,oldAlbum,oldSource);
+        t.identified(1,"132465315");t.completed(1,true);
+        clearOldSourceWeakForTest(t);
+        t.begin(2);t.pending(2,track,album,source);
+        t.identified(2,"132465315");t.completed(2,true);
+        t.descriptorConstructed(descriptor,ctorWrapper,11,"NO_TRACK_SCOPE","NO_WRAPPER_SCOPE");
+        t.sourceScopedFactory(track,source,descriptor,null);
+        t.sourceScopedChild(track,source,null,childWrapper,childWrapper,false,descriptor);
+        t.sourceScopedFirstOpenDescriptor(track,source,descriptor,factory,null,true);
+        t.currentCreator(track,album,source,20);
+        String out=export(t);
+        verify(out.contains("SESSION_2_SOURCE_FACTORY_CALLBACKS;error=ONE"),
+            "b69_source_factory_count");
+        verify(out.contains("SESSION_2_SOURCE_FACTORY_CHILD_ORDER;error=FACTORY_BEFORE_CHILD"),
+            "b69_factory_before_child");
+        verify(out.contains("SESSION_2_SOURCE_FACTORY_CHILD_DESCRIPTOR;error=SAME_REF"),
+            "b69_original_descriptor_identity_child_factory");
+        verify(out.contains("SESSION_2_SOURCE_FACTORY_DESCRIPTOR_CTOR;error=CONSTRUCTED"),
+            "b69_ctor_at_factory");
+        verify(out.contains("SESSION_2_SOURCE_FACTORY_DESCRIPTOR_BUILDER;error=NOT_YET_SEEN"),
+            "b69_no_auto_builder_credit");
+        verify(out.contains("SESSION_2_SOURCE_FACTORY_ALBUM_AT_CALLBACK;error=UNAVAILABLE"),
+            "b69_factory_album_does_not_infer_late_creator");
+        verify(out.contains("SESSION_2_SOURCE_FIRST_OPEN_DESCRIPTOR_CHILD;error=SAME_REF"),
+            "b69_first_open_exact_child_descriptor");
+        verify(out.contains("SESSION_2_SOURCE_FIRST_OPEN_DESCRIPTOR_FACTORY;error=SAME_REF"),
+            "b69_first_open_exact_factory_descriptor");
+        verify(out.contains("SESSION_2_SOURCE_FIRST_OPEN_FACTORY;error=PRESENT"),
+            "b69_factory_at_open");
+        verify(out.contains("SESSION_2_SOURCE_FIRST_OPEN_INSTANCE;error=SAME_REF"),
+            "b69_exact_datasource_at_open");
+        verify(out.contains("SESSION_2_SOURCE_FIRST_OPEN_ALBUM;error=UNAVAILABLE"),
+            "b69_album_unproven_at_open");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_LATE_CREATOR_ALBUM;error=SAME_REF"),
+            "b69_later_album_separate");
+        verify(out.contains("SESSION_2_S02_DESCRIPTOR;error=MISSING"),
+            "b69_constructor_is_not_strict_builder");
+        verify(out.contains("SESSION_2_S08_RENDERER;error=MISSING"),
+            "b69_no_renderer_grant");
+        verify(out.contains("SOURCE_FIRST;error=NOT_CONNECTED"),
+            "b69_source_first_still_off");
+    }
+    private static void testB69ChildBeforeFactoryAndLateBuilderNotPromoted() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object(),
+            descriptor=new Object(),ctorWrapper=new Object(),childWrapper=new Object(),
+            factory=new Object();
+        t.begin(1);t.pending(1,track,album,source);
+        t.identified(1,"132465315");t.completed(1,true);
+        t.descriptorConstructed(descriptor,ctorWrapper);
+        t.sourceScopedChild(track,source,null,childWrapper,childWrapper,false,descriptor);
+        t.sourceScopedFactory(track,source,descriptor,null);
+        t.descriptorBuilderReturned(descriptor);
+        t.sourceScopedFirstOpenDescriptor(track,source,descriptor,factory,null,true);
+        String out=export(t);
+        verify(out.contains("SESSION_1_SOURCE_FACTORY_CHILD_ORDER;error=CHILD_BEFORE_FACTORY"),
+            "b69_child_before_factory");
+        verify(out.contains("SESSION_1_SOURCE_FACTORY_CHILD_DESCRIPTOR;error=SAME_REF"),
+            "b69_later_factory_exact");
+        verify(out.contains("SESSION_1_SOURCE_CHILD_DESCRIPTOR_BUILDER_AT_CHILD;error=NOT_YET_SEEN"),
+            "b69_late_builder_not_retroactive");
+        verify(out.contains("SESSION_1_SOURCE_DESCRIPTOR_BUILDER_AFTER_CHILD;error=MATCHED_AFTER_CHILD"),
+            "b69_late_builder_exact_identity");
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
+            "b69_late_builder_still_no_strict_s02");
+    }
+    private static void testB69WrongDescriptorAndDuplicatedSourceFailClosed() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object(),
+            childDesc=new Object(),wrongDesc=new Object(),wrapper=new Object(),factory=new Object();
+        t.begin(1);t.pending(1,track,album,source);
+        t.identified(1,"132465315");t.completed(1,true);
+        t.sourceScopedFactory(track,source,wrongDesc,null);
+        t.sourceScopedChild(track,source,null,wrapper,wrapper,false,childDesc);
+        t.sourceScopedFirstOpenDescriptor(track,source,wrongDesc,factory,null,false);
+        String out=export(t);
+        verify(out.contains("SESSION_1_SOURCE_FACTORY_CHILD_DESCRIPTOR;error=DIFFERENT_REF"),
+            "b69_foreign_factory_descriptor_mismatch");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_DESCRIPTOR_CHILD;error=DIFFERENT_REF"),
+            "b69_open_desc_different_selected_child");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_DESCRIPTOR_FACTORY;error=SAME_REF"),
+            "b69_open_desc_matches_only_wrong_factory");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_INSTANCE;error=NOT_EXACT"),
+            "b69_wrong_source_instance_no_credit");
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
+            "b69_wrong_descriptor_no_stage");
+        t.begin(2);t.pending(2,track,album,source);
+        t.identified(2,"132465315");t.completed(2,true);
+        t.sourceScopedFactory(track,source,wrongDesc,null);
+        t.sourceScopedChild(track,source,null,wrapper,wrapper,false,wrongDesc);
+        t.sourceScopedFirstOpenDescriptor(track,source,wrongDesc,factory,album,true);
+        out=export(t);
+        verify(out.contains("SESSION_1_SOURCE_FACTORY_CALLBACKS;error=ONE"),
+            "b69_duplicated_source_cannot_add_old_factory");
+        verify(out.contains("SESSION_2_SOURCE_FACTORY_CALLBACKS;error=NONE"),
+            "b69_duplicated_source_cannot_claim_second_epoch");
+        verify(out.contains("SESSION_2_SOURCE_FIRST_OPEN_DESCRIPTOR_CHILD;error=MISSING"),
+            "b69_no_cross_epoch_open_proof");
+        verify(out.contains("SESSION_2_S08_RENDERER;error=MISSING"),
+            "b69_no_s08_grant");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -893,6 +1000,9 @@ public final class NativeSourceBatchTraceTest {
         testB67NoSourceNoMatchingEpochAndNoStaleReplay();
         testB68SourceChildBirthAndFirstReadAfterOldEpochGC();
         testB68PendingReadInvalidationNeverCreditsOldOpen();
-        System.out.println("BETA68_SOURCE_READ_BIRTH_READ_ONLY_PASS");
+        testB69FactoryBeforeChildThenExactOriginalOpen();
+        testB69ChildBeforeFactoryAndLateBuilderNotPromoted();
+        testB69WrongDescriptorAndDuplicatedSourceFailClosed();
+        System.out.println("BETA69_SOURCE_DESCRIPTOR_FACTORY_OPEN_READ_ONLY_PASS");
     }
 }

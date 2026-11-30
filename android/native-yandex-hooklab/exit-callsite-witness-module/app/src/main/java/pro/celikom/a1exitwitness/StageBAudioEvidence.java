@@ -2613,9 +2613,15 @@ final class StageBAudioEvidence {
             mark(trackDescriptorFactoryLinks);
             traceStage(NativeSourceBatchTrace.Stage.S03_FACTORY,link);
             if(sourceBatchTrace!=null && !link.playerSourceConflicted && link.track!=null
-                    && link.playerSource!=null)
-                sourceBatchTrace.exactDescriptorFactory(link.track.get(),
-                    link.playerSource.get(),descriptor,factoryResult);
+                    && link.playerSource!=null) {
+                Object track=link.track.get(),selectedSource=link.playerSource.get();
+                // NAV89: reference-only exact factory descriptor vs the same
+                // Source-qualified original child. No audio or S02 grant.
+                sourceBatchTrace.sourceScopedFactory(track,selectedSource,descriptor,
+                    link.albumInstance==null?null:link.albumInstance.get());
+                sourceBatchTrace.exactDescriptorFactory(track,
+                    selectedSource,descriptor,factoryResult);
+            }
         }
     }
 
@@ -3193,9 +3199,15 @@ final class StageBAudioEvidence {
                 if(sourceBatchTrace!=null && !link.playerSourceConflicted
                         && link.track!=null && link.playerSource!=null)
                     {
-                        sourceBatchTrace.originalOpen(link.track.get(),link.playerSource.get(),
+                        Object track=link.track.get(),selectedSource=link.playerSource.get();
+                        sourceBatchTrace.originalOpen(track,selectedSource,
                             source,position,length,returnedLength);
-                        rememberPendingFirstRead(source,link.track.get(),link.playerSource.get());
+                        sourceBatchTrace.sourceScopedFirstOpenDescriptor(track,selectedSource,
+                            link.descriptor==null?null:link.descriptor.get(),
+                            link.factoryResult==null?null:link.factoryResult.get(),
+                            link.albumInstance==null?null:link.albumInstance.get(),
+                            link.sourceInstance!=null && link.sourceInstance.get()==source);
+                        rememberPendingFirstRead(source,track,selectedSource);
                     }
             }
         }
