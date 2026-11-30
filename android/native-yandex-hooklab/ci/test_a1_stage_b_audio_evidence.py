@@ -1370,7 +1370,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA62_NAV82_2010_CTOR_CAUSE_OPEN_READ_READONLY_20261130", hook)
+        self.assertIn("A1_BETA63_NAV83_2010_CTOR_CHILD_BIRTH_BUNDLE_READONLY_20261130", hook)
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
