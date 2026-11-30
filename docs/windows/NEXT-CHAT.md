@@ -1,26 +1,40 @@
 # CELIKOM Windows — NEXT CHAT (30 Nov 2026)
 
-## 30 Nov 2026 — W200 owner-only 0.24.76 / seq23 BUILT, USER TEST PENDING
+## Current baseline — public stable 0.24.76.0
 
-- Owner explicitly finished collecting current diagnostics and approved coordinated fixes/main merge. [PR #146](https://github.com/manufact-test/nomusic/pull/146) merged as commit `e0ddc437e5e61453a9e07027c262020b01ffb64e`; 7/7 PR checks green including Windows integration and signed OTA reproductions.
-- Owner-only signed build [GitHub run 46419878708](https://github.com/manufact-test/nomusic/actions/runs/46419878708): SUCCESS, version **0.24.76.0**, signature sequence **23**, EXE `CELIKOM-Windows-0.24.76.exe`, SHA256 `a6387511fe7a59d7f91dc30fbbe02fa70cff1c0e8b45ae55877af4119bcd42d7`. Exact artifact [15378880849](https://github.com/manufact-test/nomusic/actions/runs/46419878708/artifacts/15378880849), expires 2026-12-14 12:36 UTC; signed manifest expires 2026-12-07 12:34 UTC. Independent extraction/EXE SHA256 and P-256 manifest signature verification passed.
-- **PUBLIC CUSTOMER FEED UNCHANGED AT 0.24.75.0 / seq22.** The owner-only main push does NOT publish to customers and does NOT yet trigger 75→76 OTA. No protected public promotion occurred. Owner must validate private candidate first, then specifically approve public promotion using the same signed exact artifact. Do not silently build/publish another 76.
-- Actual code: prevent manual-foreground GUI launching 15s background reconnect timer; preserve true Windows `--background` startup behavior. Add durable button vs tray provenance, auto resume events, per-track authenticated catalog statuses (`TRACK_VERSION_ACTIVE/NO_ACTIVE/PENDING/REQUESTED/REVIEWED/UNKNOWN`) and approved+native ORIGINAL discrepancy, preserve fast pauses and passive route/track pause correlation. No changes to Yandex playback, native audio adapter, server/Android/extension or rollback policy.
-- **Field fixes NOT YET owner confirmed.** Owner must install/test 76, compare real original vs replaced music in «Моя волна», manual Start self-activation, OS autorun, VPN route and Next; diagnostics cannot infer audible replacement from network/mapping. Follow [W200 plan](W200-02476-WORKDAY-FIELD-BATCH-20261130.md) and [RELEASE-CYCLE](RELEASE-CYCLE.md).
-- Prior public 75 real owner-PC 74→75 OTA and signed release retain their completed status below. Issue #58 remains unresolved without owner witness.
+- Scope: **CELIKOM Windows only**. Repository `manufact-test/nomusic`, branch `main`.
+- Public customer stable is **0.24.76.0 / P-256 sequence 23**. Customer record: `.github/release/windows-customer-stable.json`; EXE SHA-256: `a6387511fe7a59d7f91dc30fbbe02fa70cff1c0e8b45ae55877af4119bcd42d7`.
+- PR [#146](https://github.com/manufact-test/nomusic/pull/146) is merged. Owner candidate run [46419878708](https://github.com/manufact-test/nomusic/actions/runs/46419878708) succeeded. Owner-approved protected public release [46422299600](https://github.com/manufact-test/nomusic/actions/runs/46422299600) completed successfully; Floki stage and public HTTPS verification passed.
+- Owner is already testing 0.24.76. Latest diagnostic `Вставленный текст(20261130-193336).txt`: AppVersion 0.24.76.0, NativeIntegration ACTIVE, BridgeStarted, Enabled, SignedIn, Supervisor Healthy, rollback attempts 0.
+- Detailed exact task/evidence/release instructions: [W201](W201-NEXT-SESSION-0.24.77-FIX-BATCH-20261130.md). Release mechanics: [RELEASE-CYCLE](RELEASE-CYCLE.md). Historical 0.24.76 workday batch: [W200](W200-02476-WORKDAY-FIELD-BATCH-20261130.md).
 
+## Next work — exactly three fixes
 
-## CURRENT — do not re-fix completed OTA
-- Repo `manufact-test/nomusic`, `main`, public signed stable **0.24.75.0 / P-256 seq22**. [75 protected Floki publish run 46312768005](https://github.com/manufact-test/nomusic/actions/runs/46312768005) SUCCESS incl HTTPS/signature/hash; immutable 74 prerequisite [46312180002](https://github.com/manufact-test/nomusic/actions/runs/46312180002) SUCCESS.
-- **REAL OWNER-PC OTA 74→75 PASSED** (29 Nov 2026). Owner diagnostic `Вставленный текст(20261129-215924).txt`: background check, signed download staged, safe exit installation, restart on **0.24.75.0**, `StableRollbackPhase=Healthy`, `StableRollbackAttempts=0`, `SignedIn=true`, `SUPERVISOR_TARGET_HEALTHY`. Second owner diagnostic `Вставленный текст(20261129-220055).txt`: `NativeIntegration=ACTIVE`, `NativeModuleVersion=0.24.32`, `NativeModuleMatchesApp=true`, `Enabled=true`, `SignedIn=true`; **owner heard music working after OTA**. Previous `NativeIntegration=CHANGED` right at restart and transient supervisor failures resolved by healthy state. No manual 75 installation.
-- Private owner signed 75 build [46311009882](https://github.com/manufact-test/nomusic/actions/runs/46311009882), SHA256 `a23fd5555e7d2a287e28b99fd973fd75ede2490d1064b0abac5dfe5e1c7b4f5a`; merged [PR #145](https://github.com/manufact-test/nomusic/pull/145). Full production cycle, safeguards, trust/signing and details: [RELEASE-CYCLE.md](RELEASE-CYCLE.md). Historical 68→69 ManualRecovery journal must remain preserved; no automatic rollback.
- 
-## NEXT SESSION — ONE WORKDAY OF FIELD DIAGNOSTICS, BATCH FIX ONLY
-- Owner has **already noticed one new error**, to be described in the next chat. They will **send several diagnostic exports and observations throughout the next workday** with CELIKOM **0.24.75.0**. Treat each incoming report as a separate incident: record **time of symptom, actual owner observation, relevant diagnostic events, likely component, confidence, duplicate linkage**. Differentiate real reproducible defects from normal events and historical seven-day log entries. Don't guess audible playback from CDP/network logs alone.
-- **Do not implement fixes, change working audio, bump version, build EXE, merge, or publish based on the first diagnostic.** Accumulate all incidents, keep a short running issue ledger and preliminary hypotheses. Ask for extra diagnostic or a specific reproduction **only if essential**, rather than repeatedly retesting hypothetical variants.
-- When owner explicitly says **the day is finished / all logs sent / ready to fix**, correlate logs, deduplicate/root-cause failures, prioritize real defects, and prepare **one coordinated set of targeted changes** with regression checks. Build a new **signed owner-only candidate** (next version/sequence if incrementing from 75: 0.24.76 / seq23), privately deliver the standalone EXE for owner testing; **do not auto-publish**. After owner accepts candidate, request protected Floki production approval and verify real OTA.
-- Owner asked to preserve **working 75** while collecting. Keep diagnostics concise, distinguish findings vs conjecture, never announce a bug fixed without real confirmation.
+1. **UI:** restore the missing top border on the “Связь с поддержкой” panel. Match the existing border; do not redesign the panel.
+2. **Startup hint:** in the Windows-login auto-start state where CELIKOM is enabled but the native Yandex player has not connected, show this exact text in plain white with no green highlight, badge, background or border:
+   `Откройте Яндекс Музыку или нажмите Стоп → Старт для подключения.`
+   Reuse the existing startup-awaiting-player state (identified as `_autorunAwaitingNativePlayer`, verify it still exists). Keep the existing “Выберите песню” state separate and unchanged; it applies after Yandex is connected but no track is selected.
+3. **Duplicate source reload:** latest W55 diagnostic shows two successful reload paths for the same track `69125202` after route recovery:
+   - `19:32:55.293Z` current-source revalidation / replacement reload;
+   - `19:32:56.222Z` `NATIVE_REPLACEMENT_SOURCE_RELOAD_OK`;
+   - `19:32:57.139Z` deferred source recovery scheduled;
+   - `19:32:57.559Z` `PLAYER_ENGINE_FAST_PAUSE`;
+   - `19:32:58.069Z` `SOURCE_RECOVERY_RELOAD_OK`.
+   Inspect both code paths and coalesce them so a source already restored by route recovery is not reloaded again by deferred recovery. Reject stale retries after track change. Preserve position and player state. Do not send speculative Play/Pause/Seek commands. The log proves two reload successes, not an explicit backward SEEK; owner heard a jerk and apparent rewind.
 
-## Existing caution
-- Rare **VPN route change→Next→unexpected paused Yandex player** is a **known unresolved mini-bug**, not grounds for blanket Play/reload/timer changes; previous W54 couldn't identify manual Pause intent. Owner explicitly prefers no risky audio hacks. Details [issue #58](https://github.com/manufact-test/nomusic/issues/58). Include in ledger only if owner witnesses it again.
-- Scope **Windows only**. Never change Android, browser extension, API/server, Yandex original files, login/DPAPI recovery state; no force rollback or public release without owner approval. Main release channel currently **75**.
+## Work rules
+
+- Read [W201](W201-NEXT-SESSION-0.24.77-FIX-BATCH-20261130.md) and [RELEASE-CYCLE](RELEASE-CYCLE.md) first; inspect current `main` code/tests before editing.
+- Do not touch anything outside the three fixes. No broad playback refactor, no new player, no changes to Yandex original files, native audio adapter, account/DPAPI state, Supervisor rollback, or updater behavior.
+- **Explicitly out of scope:** rare race where the owner enables VPN and presses Next in the same instant. Owner agreed not to fix it without a safe, proven cause. No forced Play, generic timers or speculative recovery.
+- Create a fresh working branch from current `main`; implement all three as one small coordinated batch, add targeted tests, and run required Windows CI. Do not push code directly to `main`.
+- Expected next candidate identity is **0.24.77.0 / sequence 24**; verify all version surfaces before bumping.
+- Open one PR to `main` and give the owner the **Merge pull request** button. **Do not merge for the owner.**
+- After owner clicks merge, verify main and the signed owner-only candidate build. Owner tests that exact candidate.
+- For actual customer OTA, main merge is not enough: after explicit owner acceptance, reuse the exact signed artifact in the protected stable release and ask the owner to click **Review deployments → Approve and deploy**. Verify customer stable record, public HTTPS/signature/hash, then test real OTA **0.24.76 → 0.24.77** on the owner's PC.
+- Never claim complete until checks pass and owner confirms the actual install/playback. Do not automatically publish or roll back.
+
+## Previous completed baseline
+
+- 0.24.76 / seq23 fixes from PR #146: manual GUI launch no longer inherits Windows-login auto-resume timer; startup/button/tray provenance and per-track authenticated catalog status diagnostics were added. Preserve this working behavior.
+- Real owner OTA 74→75 and 75→76 release processes are documented in [RELEASE-CYCLE](RELEASE-CYCLE.md). Keep them as historical proofs; do not repeat or rebuild those versions.
