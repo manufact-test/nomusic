@@ -115,7 +115,7 @@ The BETA70 batch must not change playback, source selection, grant admission, co
 
 - Repository: `manufact-test/nomusic`.
 - Working branch only: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Branch HEAD at this handoff: `5b5717310537a5345030ba9cb7e1581edcfaec84` (documentation-only commit).
+- Branch HEAD at this handoff: `d5896c20067399c5eb9638b6c7e9ecc7716949eb` (documentation-only handoff commit; its parent was `5b5717310537a5345030ba9cb7e1581edcfaec84`).
 - Exact BETA69 Android source commit: `d9593d7f50957eef28f4d14bfaa9ad5e51276e27`.
 - BETA69 NAV89 owner APK is verified and remains the last built/tested APK: [owner APK](https://github.com/manufact-test/nomusic/releases/download/untagged-f40287c36b3106180e7f/CELIKOM-A1-2010-BETA69-DESCRIPTOR-FACTORY-OPEN-HONOR50-20261130.apk), 71,659,500 bytes, SHA256 `437fb7d558b2ff35cb67bf196136426fef99e6804868865b69f95e2a4f303cc0`. Owner signer matches installed certificate; UPDATE_EXISTING only; unpublished private owner draft. See `A1-BETA69-OWNER-VERIFIED-20261130.md`.
 - Do not touch `main`, `stable`, Windows, OTA, backend, production or archives. Preserve every prior APK/draft. Raw phone TXT remains private.
