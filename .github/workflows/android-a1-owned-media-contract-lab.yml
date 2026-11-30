@@ -1,0 +1,21 @@
+name: A1 isolated owned-media format and time-seek contract
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/ci/owned_media_contract_lab.py
+      - .github/workflows/android-a1-owned-media-contract-lab.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generated-media-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg fixture tools
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Validate generated fixtures, loopback Range, and independent decode positions
+        run: python3 android/native-yandex-hooklab/ci/owned_media_contract_lab.py
