@@ -2,7 +2,7 @@
 """Local synthetic-only tests. Signed-original regression runs in CI."""
 import unittest
 from a1_source_first_wide_lineage import access, role, class_fields, hypotheses, constructor_param_registers, field_consumer_edges, semantic_type_group
-from a1_source_first_wide_lineage import descriptor_method_kind, producer_method_shape, local_descriptor_flow, summarize_descriptor_flows
+from a1_source_first_wide_lineage import descriptor_method_kind, producer_method_shape, local_descriptor_flow, summarize_descriptor_flows, normal_cfg_descriptor_flow, merge_descriptor_states
 from a1_source_first_descriptor_proof import BUILDER, CHILD_FACTORY, FACTORY
 
 class WideLineageTests(unittest.TestCase):
@@ -141,6 +141,33 @@ class WideLineageTests(unittest.TestCase):
         preds={steps[i][0]:{steps[i-1][0]} for i in range(1,len(steps))}
         rows=local_descriptor_flow(steps,preds,{},refs.__getitem__,set(),{})
         self.assertEqual([e["origin"] for e in rows],["BUILDER_RESULT","OTHER_RETURN"])
+
+    def test_cfg_requires_same_static_origin_across_both_branches(self):
+        field=("Lowner;","a","LQAa;")
+        other=("Lowner;","b","LQAa;")
+        refs={2:CHILD_FACTORY}
+        by_pc={0:(0x54,[0x7254,8]),2:(0x38,[0x38,4]),
+               4:(0x12,[0x1112]),6:(0x00,[0]),8:(0x71,[0x4071,2,0x5423])}
+        successors={0:[2],2:[4,6],4:[8],6:[8],8:[]}
+        cfg={"entry":0,"by_pc":by_pc,"successors":successors}
+        rows=normal_cfg_descriptor_flow(cfg,{},refs.__getitem__,set(),{8:field,9:other})
+        self.assertEqual(rows[-1]["origin_field"],field)
+        self.assertEqual(rows[-1]["origin"],"FIELD")
+        # A distinct read site/field in one arm is not the same origin.
+        by_pc[6]=(0x54,[0x7254,9])
+        rows=normal_cfg_descriptor_flow(cfg,{},refs.__getitem__,set(),{8:field,9:other})
+        self.assertEqual(rows[-1]["origin"],"UNKNOWN")
+
+    def test_cfg_loop_clobber_and_distinct_parameters(self):
+        field=("Lowner;","a","LQAa;")
+        refs={2:CHILD_FACTORY}
+        cfg={"entry":0,"by_pc":{0:(0x54,[0x7254,8]),
+             2:(0x71,[0x4071,2,0x5423]),5:(0x12,[0x1212])},
+             "successors":{0:[2],2:[5],5:[2]}}
+        rows=normal_cfg_descriptor_flow(cfg,{},refs.__getitem__,set(),{8:field})
+        self.assertEqual(rows[-1]["origin"],"UNKNOWN")
+        self.assertEqual(merge_descriptor_states(({2:("PARAMETER",None,2)},None),
+            ({2:("PARAMETER",None,3)},None)),({},None))
 
     def test_empty_class_has_no_fields(self):
         class Empty:

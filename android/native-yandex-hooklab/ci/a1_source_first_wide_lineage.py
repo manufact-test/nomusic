@@ -575,115 +575,163 @@ def producer_method_shape(steps, method_refs, descriptor_type_ids,
     return dict(refs)
 
 
-def local_descriptor_flow(steps, predecessors, initial, method_lookup,
-                          type_ids, field_refs):
-    """Conservative descriptor reference flow within a normal basic block.
-
-    Different allocation/read/call sites carry different tokens. At a join,
-    non-adjacent branch, or unrecognized opcode, discard all local origins.
-    No exception, interprocedural, heap-object, or live-selection proof.
-    """
-    registers = dict(initial)
-    pending = None
-    previous = None
-    events = []
+def descriptor_transfer(state,pc,op,words,method_lookup,type_ids,field_refs):
+    """One normal-flow instruction; exact static origin token, not heap identity."""
+    registers=dict(state[0])
+    result=state[1]
+    pending=None
+    events=[]
     def record(boundary, token=None, field=None):
         events.append({"boundary": boundary,
                        "origin": token[0] if token is not None else "UNKNOWN",
                        "origin_field": token[1] if token is not None and token[0]=="FIELD" else None,
                        "field":field})
-    for pc, op, words in steps:
-        if previous is None and predecessors.get(pc):
+    if op in (0x07,0x08,0x09):
+        move=audit.move_object_registers(op,words)
+        if move is None:
             registers.clear()
+        else:
+            dst,src=move
+            token=registers.get(src)
+            registers.pop(dst,None)
+            if token is not None: registers[dst]=token
+    elif op==0x22:
+        dst=words[0]>>8
+        registers.pop(dst,None)
+        if words[1] in type_ids:
+            registers[dst]=("NEW",None,pc)
+    elif op in (0x54,0x62):
+        dst=(words[0]>>8)&15 if op==0x54 else words[0]>>8
+        registers.pop(dst,None)
+        if words[1] in field_refs:
+            field=field_refs[words[1]]
+            registers[dst]=("FIELD",field,pc)
+            record("FIELD_READ",registers[dst],field)
+    elif op in (0x5b,0x69):
+        if words[1] in field_refs:
+            src=(words[0]>>8)&15 if op==0x5b else words[0]>>8
+            record("FIELD_STORE",registers.get(src),field_refs[words[1]])
+    elif op in audit.INVOKES and 0x6e<=op<=0x78:
+        target=method_lookup(words[1])
+        kind=descriptor_method_kind(target)
+        if kind:
+            actual=audit.invoke_registers(op,words)
+            formal=audit.expand_invoke_register_types(
+                target[0],audit.parse_types(target[2]),op in (0x71,0x77))
+            if kind=="DESCRIPTOR_CTOR":
+                token=registers.get(actual[0]) if actual and len(actual)==len(formal) else None
+                record("CONSTRUCTOR_RECEIVER",token)
+                if token is not None and token[0]=="NEW":
+                    for reg in tuple(registers):
+                        if registers[reg]==token:
+                            registers[reg]=("CONSTRUCTED",None,token[2])
+            elif kind in ("EXACT_CHILD","EXACT_FACTORY","OTHER_DESCRIPTOR_PARAMETER"):
+                boundary={"EXACT_CHILD":"CHILD_ARGUMENT","EXACT_FACTORY":"FACTORY_ARGUMENT",
+                          "OTHER_DESCRIPTOR_PARAMETER":"OTHER_ARGUMENT"}[kind]
+                for pos,typ in enumerate(formal):
+                    if typ==QA:
+                        token=registers.get(actual[pos]) if len(actual)==len(formal) else None
+                        record(boundary,token)
+            if target[2].split(")",1)[-1]==QA:
+                pending=("BUILDER_RESULT" if kind=="EXACT_BUILDER" else "OTHER_RETURN",None,pc)
+    elif op==0x0c:
+        dst=words[0]>>8
+        registers.pop(dst,None)
+        if result is not None:
+            registers[dst]=result
+    elif op==0x11:
+        record("RETURN",registers.get(words[0]>>8))
+    elif (op in (0x00,0x0e,0x0f,0x10,0x1d,0x1e,0x1f,0x26,0x27)
+          or 0x28<=op<=0x2c or 0x32<=op<=0x3d or 0x4b<=op<=0x51
+          or 0x59<=op<=0x5f or 0x67<=op<=0x6d
+          or op in (0x24,0x25,0xfa,0xfb,0xfc,0xfd)):
+        pass
+    else:
+        # Correct destination width; clear both words only for wide
+        # results. Never retain a clobbered reference.
+        if (op in (0x01,0x04,0x12,0x20,0x21,0x23)
+                or 0x52<=op<=0x58 or 0x7b<=op<=0x8f
+                or 0xb0<=op<=0xcf or 0xd0<=op<=0xd7):
+            dst=(words[0]>>8)&15
+        elif (op in (0x02,0x05,0x0a,0x0b,0x0d,0xfe,0xff)
+                or 0x13<=op<=0x1c or 0x2d<=op<=0x31
+                or 0x44<=op<=0x4a or 0x60<=op<=0x66
+                or 0x90<=op<=0xaf or 0xd8<=op<=0xe2):
+            dst=words[0]>>8
+        elif op in (0x03,0x06):
+            dst=words[1]
+        else:
+            registers.clear()
+            return (registers,pending),events
+        registers.pop(dst,None)
+        if (op in (0x04,0x05,0x06,0x0b,0x16,0x17,0x18,0x19,
+                   0x45,0x53,0x61,0x7d,0x7e,0x80,0x81,0x83,0x86,0x88,0x89,0x8b)
+                or 0x9b<=op<=0xa5 or 0xab<=op<=0xaf
+                or 0xbb<=op<=0xc5 or 0xcb<=op<=0xcf):
+            registers.pop(dst+1,None)
+
+    return (registers,pending),events
+
+
+def local_descriptor_flow(steps, predecessors, initial, method_lookup,
+                          type_ids, field_refs):
+    """Conservative descriptor reference flow within a normal basic block."""
+    state=(dict(initial),None)
+    events=[]
+    previous=None
+    for pc,op,words in steps:
+        if previous is None and predecessors.get(pc):
+            state=({},None)
         if previous is not None and (
                 predecessors.get(pc,set())!={previous[0]} or
                 previous[0]+len(previous[2])!=pc):
-            registers.clear()
-            pending=None
+            state=({},None)
         previous=(pc,op,words)
-        result=pending
-        pending=None
-        if op in (0x07,0x08,0x09):
-            move=audit.move_object_registers(op,words)
-            if move is None:
-                registers.clear()
-            else:
-                dst,src=move
-                token=registers.get(src)
-                registers.pop(dst,None)
-                if token is not None: registers[dst]=token
-        elif op==0x22:
-            dst=words[0]>>8
-            registers.pop(dst,None)
-            if words[1] in type_ids:
-                registers[dst]=("NEW",None,pc)
-        elif op in (0x54,0x62):
-            dst=(words[0]>>8)&15 if op==0x54 else words[0]>>8
-            registers.pop(dst,None)
-            if words[1] in field_refs:
-                field=field_refs[words[1]]
-                registers[dst]=("FIELD",field,pc)
-                record("FIELD_READ",registers[dst],field)
-        elif op in (0x5b,0x69):
-            if words[1] in field_refs:
-                src=(words[0]>>8)&15 if op==0x5b else words[0]>>8
-                record("FIELD_STORE",registers.get(src),field_refs[words[1]])
-        elif op in audit.INVOKES and 0x6e<=op<=0x78:
-            target=method_lookup(words[1])
-            kind=descriptor_method_kind(target)
-            if kind:
-                actual=audit.invoke_registers(op,words)
-                formal=audit.expand_invoke_register_types(
-                    target[0],audit.parse_types(target[2]),op in (0x71,0x77))
-                if kind=="DESCRIPTOR_CTOR":
-                    token=registers.get(actual[0]) if actual and len(actual)==len(formal) else None
-                    record("CONSTRUCTOR_RECEIVER",token)
-                    if token is not None and token[0]=="NEW":
-                        for reg in tuple(registers):
-                            if registers[reg]==token:
-                                registers[reg]=("CONSTRUCTED",None,token[2])
-                elif kind in ("EXACT_CHILD","EXACT_FACTORY","OTHER_DESCRIPTOR_PARAMETER"):
-                    boundary={"EXACT_CHILD":"CHILD_ARGUMENT","EXACT_FACTORY":"FACTORY_ARGUMENT",
-                              "OTHER_DESCRIPTOR_PARAMETER":"OTHER_ARGUMENT"}[kind]
-                    for pos,typ in enumerate(formal):
-                        if typ==QA:
-                            token=registers.get(actual[pos]) if len(actual)==len(formal) else None
-                            record(boundary,token)
-                if target[2].split(")",1)[-1]==QA:
-                    pending=("BUILDER_RESULT" if kind=="EXACT_BUILDER" else "OTHER_RETURN",None,pc)
-        elif op==0x0c:
-            dst=words[0]>>8
-            registers.pop(dst,None)
-            if result is not None:
-                registers[dst]=result
-        elif op==0x11:
-            record("RETURN",registers.get(words[0]>>8))
-        elif (op in (0x00,0x0e,0x0f,0x10,0x1d,0x1e,0x1f,0x26,0x27)
-              or 0x28<=op<=0x2c or 0x32<=op<=0x3d or 0x4b<=op<=0x51
-              or 0x59<=op<=0x5f or 0x67<=op<=0x6d
-              or op in (0x24,0x25,0xfa,0xfb,0xfc,0xfd)):
-            pass
-        else:
-            # Correct destination width; conservatively also clear the next
-            # word for non-object writes. Never retain a clobbered reference.
-            if (op in (0x01,0x04,0x12,0x20,0x21,0x23)
-                    or 0x52<=op<=0x58 or 0x7b<=op<=0x8f
-                    or 0xb0<=op<=0xcf or 0xd0<=op<=0xd7):
-                dst=(words[0]>>8)&15
-            elif (op in (0x02,0x05,0x0a,0x0b,0x0d,0xfe,0xff)
-                    or 0x13<=op<=0x1c or 0x2d<=op<=0x31
-                    or 0x44<=op<=0x4a or 0x60<=op<=0x66
-                    or 0x90<=op<=0xaf or 0xd8<=op<=0xe2):
-                dst=words[0]>>8
-            elif op in (0x03,0x06):
-                dst=words[1]
-            else:
-                registers.clear()
-                continue
-            registers.pop(dst,None)
-            registers.pop(dst+1,None)
+        state,emitted=descriptor_transfer(state,pc,op,words,method_lookup,type_ids,field_refs)
+        events.extend(emitted)
     return events
 
+
+def merge_descriptor_states(left,right):
+    """Must-origin join. Never equate differing allocation/read/call sites."""
+    registers={k:v for k,v in left[0].items() if right[0].get(k)==v}
+    pending=left[1] if left[1]==right[1] else None
+    return registers,pending
+
+
+def normal_cfg_descriptor_flow(cfg,initial,method_lookup,type_ids,field_refs):
+    """Fixed point on normal CFG. Exception edges and heap aliases are NOT modeled.
+
+    All incoming normal paths must agree on an exact static origin site. An
+    allocation site repeated in a loop is not a unique runtime object.
+    """
+    entry=cfg["entry"]
+    incoming={entry:(dict(initial),None)}
+    work=[entry]
+    queued={entry}
+    processed=0
+    while work:
+        pc=work.pop()
+        queued.discard(pc)
+        processed+=1
+        if processed>100000:
+            raise ValueError("A1_DESCRIPTOR_CFG_BUDGET")
+        op,words=cfg["by_pc"][pc]
+        out,_=descriptor_transfer(incoming[pc],pc,op,words,method_lookup,type_ids,field_refs)
+        for target in cfg["successors"].get(pc,()):
+            prior=incoming.get(target)
+            new=out if prior is None else merge_descriptor_states(prior,out)
+            if prior!=new:
+                incoming[target]=new
+                if target not in queued:
+                    queued.add(target)
+                    work.append(target)
+    events=[]
+    for pc in sorted(incoming):
+        op,words=cfg["by_pc"][pc]
+        _,emitted=descriptor_transfer(incoming[pc],pc,op,words,method_lookup,type_ids,field_refs)
+        events.extend(emitted)
+    return events
 
 def method_descriptor_flow(dex,method,flags,code,type_ids,field_refs):
     cfg=audit.build_dex_control_flow(dex,code)
@@ -692,12 +740,15 @@ def method_descriptor_flow(dex,method,flags,code,type_ids,field_refs):
         for target in targets:
             predecessors[target].add(src)
     steps=[row for row in cfg["instructions"] if row[0] in cfg["reachable"]]
-    initial={reg:("PARAMETER",None,-1) for reg in
+    initial={reg:("PARAMETER",None,reg) for reg in
              audit.typed_parameter_registers(dex,method,flags,code,QA)}
     events=local_descriptor_flow(steps,predecessors,initial,dex.method,type_ids,field_refs)
     if method[2].split(")",1)[-1]!=QA:
         events=[e for e in events if e["boundary"]!="RETURN"]
-    return events
+    cfg_events=normal_cfg_descriptor_flow(cfg,initial,dex.method,type_ids,field_refs)
+    if method[2].split(")",1)[-1]!=QA:
+        cfg_events=[e for e in cfg_events if e["boundary"]!="RETURN"]
+    return events,cfg_events
 
 
 def summarize_descriptor_flows(rows):
@@ -734,6 +785,7 @@ def descriptor_producer_inventory(splits):
     method_total = instruction_total = dex_total = 0
     relevant_dex = 0
     flow_rows=[]
+    cfg_rows=[]
     flow_unknown=0
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
@@ -786,7 +838,9 @@ def descriptor_producer_inventory(splits):
                     if len(flow_rows)+flow_unknown>=MAX_INVENTORY_REFS:
                         raise ValueError("A1_PRODUCER_FLOW_LIMIT")
                     try:
-                        flow_rows.append((caller,method_descriptor_flow(dex,method,flags,code,type_ids,field_refs)))
+                        local,normal=method_descriptor_flow(dex,method,flags,code,type_ids,field_refs)
+                        flow_rows.append((caller,local))
+                        cfg_rows.append((caller,normal))
                     except (ValueError,audit.DexError,KeyError,IndexError,TypeError):
                         flow_unknown+=1
                     for key, n in refs.items():
@@ -813,6 +867,9 @@ def descriptor_producer_inventory(splits):
             "caller_role_counts":{k:dict(sorted(v.items())) for k,v in sorted(caller_roles.items())},
             "same_method_cooccurrence_counts":dict(sorted(shape_counts.items())),
             "local_reference_flow":{**summarize_descriptor_flows(flow_rows),"methods_unknown":flow_unknown},
+            "normal_cfg_reference_flow":{**summarize_descriptor_flows(cfg_rows),
+                 "normal_basic_block_only":False,"normal_cfg_must_origin":True,
+                 "exception_paths_modeled":False,"methods_unknown":flow_unknown},
             "all_counts_static_shape_only":True,
             "selected_builder_identity_proven":False,
             "alternate_source_contract_proven":False}
