@@ -6,6 +6,9 @@ namespace Celikom.Companion;
 /// </summary>
 public static class PlaybackStartGate
 {
+    // Auto-resume after Windows sign-in must never run from a manual foreground launch.
+    public static bool CanBackgroundAutoResume(bool startedInBackground) => startedInBackground;
+
     public static bool CanAcceptStart(
         bool bridgeStarted,
         bool integrationBusy,
