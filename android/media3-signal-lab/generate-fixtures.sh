@@ -12,3 +12,17 @@ done
 # BETA45 signed alternate is MPEG; test that real decoder can switch
 # from an original AAC-labelled URI to synthetic MP3 bytes.
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=1000:sample_rate=48000:duration=24" -ac 1 -c:a libmp3lame -b:a 128k "$out/1000.mp3"
+
+# Two independently encoded, owned tracks with alternating 4-second tones.
+# Different ordering allows source identity AND intra-source seek to be tested.
+# No source data from another application, and no reuse of AAC byte offsets.
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=4" \
+  -f lavfi -i "sine=frequency=1000:sample_rate=48000:duration=4" \
+  -filter_complex "[0:a][1:a][0:a][1:a]concat=n=4:v=0:a=1[a]" \
+  -map "[a]" -ac 1 -c:a aac -b:a 96k -movflags +faststart "$out/contract-a.m4a"
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "sine=frequency=1000:sample_rate=48000:duration=4" \
+  -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=4" \
+  -filter_complex "[0:a][1:a][0:a][1:a]concat=n=4:v=0:a=1[a]" \
+  -map "[a]" -ac 1 -c:a libmp3lame -q:a 3 "$out/contract-b.mp3"
