@@ -226,7 +226,11 @@ public sealed partial class MainWindow : Form
                 SyncAutorunMenu();
                 DiagnosticLog.Record(enable ? "WIN_AUTORUN_ENABLED_BY_OWNER" :
                     "WIN_AUTORUN_DISABLED_BY_OWNER");
-                if (enable && !_bridge.Enabled) _ = ResumeSavedPlaybackAsync();
+                if (enable && !_bridge.Enabled)
+                {
+                    DiagnosticLog.Record("AUTO_RESUME_OWNER_ENABLED");
+                    _ = ResumeSavedPlaybackAsync();
+                }
             }
             else
                 MessageBox.Show(this, "Не удалось изменить автозапуск Windows. Проверь разрешения учётной записи.",
@@ -253,7 +257,8 @@ public sealed partial class MainWindow : Form
                 _ = RefreshHostAsync();
             // Background reconnect only if the owner previously requested
             // playback, opted into autorun and has fresh server entitlement.
-            if (!_closing && !_integrationBusy && !_autoReconnectBusy &&
+            if (!_closing && PlaybackStartGate.CanBackgroundAutoResume(_backgroundStartup) &&
+                !_integrationBusy && !_autoReconnectBusy &&
                 !_bridge.Enabled && _api.IsLoggedIn &&
                 DateTimeOffset.UtcNow - _autoReconnectLastAttempt > TimeSpan.FromMinutes(2) &&
                 WindowsLaunchSettings.MayResume(_api.Settings, Application.ExecutablePath))
@@ -620,17 +625,24 @@ public sealed partial class MainWindow : Form
         _bridge.SetEnabled(false);
         WindowsLaunchSettings.RememberPlayback(_api.Settings, enabled: false);
         DiagnosticLog.Record("ACTIVE_ENTITLEMENT_MANUAL_STOP");
+        DiagnosticLog.Record("START_BUTTON_STOP_EVENT");
     }
 
     private async void StartAction(object? sender, EventArgs e)
     {
+        // Records the UI Click handler, not a physical input-device proof.
+        DiagnosticLog.Record("START_BUTTON_CLICK_EVENT");
         var switchAvailable = _bridgeStarted && _api.IsLoggedIn &&
             _nativeInstallState == NativeInstallState.Active &&
             _installedModule.MatchesApplication;
         if (!PlaybackStartGate.CanAcceptStart(
             _bridgeStarted, _integrationBusy, _updatingApplication,
             _compactStarting, switchAvailable, _bridge.Enabled, _closing,
-            _resumeAfterNetworkFailure)) return;
+            _resumeAfterNetworkFailure))
+        {
+            DiagnosticLog.Record("START_BUTTON_REJECTED");
+            return;
+        }
         if (!_api.IsLoggedIn)
         {
             _compactAccountOpen = true;
@@ -652,6 +664,7 @@ public sealed partial class MainWindow : Form
             !IsDisposed && _api.IsLoggedIn &&
             _api.Settings.InstallationId == account.InstallationId &&
             _api.Settings.Email == account.Email;
+        DiagnosticLog.Record("START_BUTTON_CHECK_BEGIN");
         _compactStarting = true;
         _compactSeenTrackSinceStart = false;
         _compactNoTrackSince = DateTimeOffset.MinValue;
@@ -711,6 +724,7 @@ public sealed partial class MainWindow : Form
                 return;
             }
             _bridge.SetEnabled(true);
+            DiagnosticLog.Record("START_BUTTON_BRIDGE_ENABLED");
             WindowsLaunchSettings.RememberPlayback(account, enabled: true);
             _compactStarting = true;
             _compactStartupText = CompactPlaybackPresentation.ConnectingMessage;
@@ -802,6 +816,7 @@ public sealed partial class MainWindow : Form
             !_bridge.Enabled || IsDisposed) return;
         _compactStarting = false;
         _compactStartupText = CompactPlaybackPresentation.StartupTimeoutMessage;
+        DiagnosticLog.Record("START_BUTTON_NATIVE_TIMEOUT");
         // Only a missing native handshake merits a forced Yandex version
         // recheck. Normal original playback and per-track source errors do not.
         if (YandexFailureRecheckGate.IsMissingStartupHandshake(_bridge.LastStatus))
