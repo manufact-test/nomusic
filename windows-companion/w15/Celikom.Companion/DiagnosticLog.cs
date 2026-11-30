@@ -78,6 +78,7 @@ public static class DiagnosticLog
           code.StartsWith("APP_LAUNCH_", StringComparison.Ordinal) ||
           code.StartsWith("APP_SECONDARY_", StringComparison.Ordinal) ||
           code.StartsWith("START_BUTTON_", StringComparison.Ordinal) ||
+          code.StartsWith("STOP_", StringComparison.Ordinal) ||
           code.StartsWith("AUTO_RESUME_", StringComparison.Ordinal) ||
           code.StartsWith("WIN_AUTORUN_", StringComparison.Ordinal) ||
           code.StartsWith("TRACK_VERSION_", StringComparison.Ordinal) ||
@@ -285,6 +286,7 @@ public static class DiagnosticLog
           code.StartsWith("APP_LAUNCH_", StringComparison.Ordinal) ||
           code.StartsWith("APP_SECONDARY_", StringComparison.Ordinal) ||
           code.StartsWith("START_BUTTON_", StringComparison.Ordinal) ||
+          code.StartsWith("STOP_", StringComparison.Ordinal) ||
           code.StartsWith("AUTO_RESUME_", StringComparison.Ordinal) ||
           code.StartsWith("WIN_AUTORUN_", StringComparison.Ordinal) ||
           code.StartsWith("TRACK_VERSION_", StringComparison.Ordinal) ||
