@@ -63,7 +63,14 @@ final class StageBAudioEvidence {
         Object track=birth.creatorTrack.get(),album=birth.albumAtBirth.get();
         if(track==null || album==null || birth.observedTrack.get()!=track
                 || !wasNativeTrackFlowItem(track))return null;
-        NativeTrackSourceLink link=findByWrapper(wrapper);
+        NativeTrackSourceLink link=null;
+        for(NativeTrackSourceLink candidate:nativeTrackSourceLinks) {
+            if(candidate.wrapper==null || candidate.wrapper.get()!=wrapper)continue;
+            if(link!=null)return null;
+            link=candidate;
+        }
+        // Do not call findByWrapper(): it may restore an evicted link and
+        // change the historical classifier result as a side effect.
         if(link==null || link.playerSourceConflicted || link.track==null
                 || link.track.get()!=track || link.playerSource==null)return null;
         Object source=link.playerSource.get();
