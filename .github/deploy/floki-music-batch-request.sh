@@ -77,6 +77,12 @@ if [[ "$ok" != 1 ]]; then
 fi
 echo CELIKOM_MUSIC_SOURCE_NETWORK_READONLY_OK
 
+# Private scratch area for read-only pilot and Yandex metadata probes.
+audit_dir=$(mktemp -d /srv/celikom/data/.celikom-music-audit.XXXXXXXX)
+trap 'rm -rf -- "$audit_dir"' EXIT
+chown www-data:www-data "$audit_dir"
+chmod 700 "$audit_dir"
+
 # Read-only status probe for the pilot records. No database writes.
 cat > "$audit_dir/status.php" <<'CELIKOM_STATUS_PHP'
 <?php
