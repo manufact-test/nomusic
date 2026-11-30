@@ -105,4 +105,4 @@ $d=(new Celikom\Application\Mp3Inspector())->durationMs($f);
 if($mime!=="audio/mpeg" || $d===null || abs($d-209929)>1500) { fwrite(STDERR,"STRICT_MP3_CHECK_FAILED mime=$mime duration=".var_export($d,true)."\\n"); exit(1); }
 echo "CELIKOM_MUSIC_STRICT_MP3_OK mime=$mime duration_ms=$d\\n";
 ' "$APP" "$test_dir/90199336.mp3"
-echo CELIKOM_MUSIC_SOURCE_FILE_TEST_OK
+echo CELIKOM_MUSIC_SOURCE_FILE_TEST_OK_V2
