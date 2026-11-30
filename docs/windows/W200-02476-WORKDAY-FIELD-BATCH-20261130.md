@@ -1,5 +1,12 @@
 # W200 — CELIKOM Windows 0.24.76 owner candidate: workday diagnostics batch (30 Nov 2026)
 
+> **Final outcome / superseding update (30 Nov 2026):** The owner approved the exact signed 0.24.76 / seq23 candidate. Protected public release [run 46422299600](https://github.com/manufact-test/nomusic/actions/runs/46422299600) succeeded, including Floki stage and public HTTPS verification. `.github/release/windows-customer-stable.json` is now **0.24.76 / seq23**, SHA-256 `a6387511fe7a59d7f91dc30fbbe02fa70cff1c0e8b45ae55877af4119bcd42d7`. The W55 owner diagnostic `Вставленный текст(20261130-193336).txt` confirms app 0.24.76.0, NativeIntegration ACTIVE, SignedIn, Supervisor Healthy and zero rollback attempts. The original 75/22 baseline and “not yet promoted” statements below are historical snapshots from before owner approval; they are superseded by this final outcome.
+
+> **Next work is W201, not more W200 work.** The next chat is authorized to implement exactly three changes: (1) restore the top border on “Связь с поддержкой”; (2) add the plain white startup hint `Откройте Яндекс Музыку или нажмите Стоп → Старт для подключения.` only while Windows-login auto-start is waiting for native Yandex player connection, without changing the existing “Выберите песню” state; (3) prevent duplicate reload of the same track when route recovery and deferred source recovery overlap. See [W201](W201-NEXT-SESSION-0.24.77-FIX-BATCH-20261130.md) for diagnostic event evidence, acceptance criteria, exclusions, tests, and PR/main/protected-OTA sequence.
+
+---
+
+
 ## Baseline and release fence
 - Public, owner-PC OTA-tested version remains **0.24.75.0 / signed sequence 22** until separate protected owner approval.
 - Candidate **0.24.76.0 / sequence 23**, on a working branch first, should be merged to main only after CI passes. The main push to `.github/release/windows-owner-build.json` signs an **owner-only** EXE. It is not a public OTA release.
