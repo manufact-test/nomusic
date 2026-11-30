@@ -277,6 +277,19 @@ final class NativeEarlySourceLifecycleBridge
         lifecycle.cancelPendingNativeSelection(lifecycleGeneration);
     }
 
+    // Legacy direct JVM callers have no wrapper argument. Preserve their
+    // lifecycle semantics without inventing a wrapper identity; production
+    // renderer callbacks use the five-argument overload below.
+    @Override public synchronized void pending(long generation,Object originalTrack,
+            Object originalAlbum,Object originalSource) {
+        if(generation!=latestSetterGeneration || originalTrack==null
+                || originalAlbum==null || originalSource==null)return;
+        trackRef=new WeakReference<>(originalTrack);
+        albumRef=new WeakReference<>(originalAlbum);
+        sourceRef=new WeakReference<>(originalSource);
+        sourceBatchTrace.pending(generation,originalTrack,originalAlbum,originalSource);
+    }
+
     @Override public synchronized void pending(long generation,Object originalWrapper,
             Object originalTrack,Object originalAlbum,Object originalSource) {
         if(generation!=latestSetterGeneration || originalWrapper==null
