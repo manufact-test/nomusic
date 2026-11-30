@@ -1866,6 +1866,23 @@ final class StageBAudioEvidence {
             ?NativeSourceBatchTrace.IdOrigin.UNKNOWN:birth.candidateOrigin;
         sourceBatchTrace.exactChild(track,source,actualBuilderRef,itemRelation,scope,origin);
         sourceBatchTrace.exactDescriptorChild(track,source,wrapper,descriptor);
+        // The signed constructor may have received a *different* TrackWrapper
+        // from the selected child. Resolve both historical creator and strict
+        // Flow/Track/Album links independently; never infer equivalence from ID.
+        Object ctorWrapper=sourceBatchTrace.constructorWrapperFor(descriptor);
+        if(ctorWrapper!=null) {
+            Object[] ctorCreator=exactCreatorTrackAlbumBeforeSourceSet(ctorWrapper);
+            Object[] ctorFlow=exactOriginalTrackAlbumForWrapper(ctorWrapper);
+            Object selectedLinkAlbum=link.albumInstance==null
+                    ?null:link.albumInstance.get();
+            int flowReason=classifyNativeTrackAlbumForWrapper(ctorWrapper);
+            sourceBatchTrace.exactCtorLineage(track,source,descriptor,
+                ctorCreator==null?null:ctorCreator[0],
+                ctorCreator==null?null:ctorCreator[1],
+                ctorFlow==null?null:ctorFlow[0],
+                ctorFlow==null?null:ctorFlow[1],
+                selectedLinkAlbum,flowReason);
+        }
     }
 
     private boolean bindOriginalDescriptor(Object wrapper,Object descriptor) {

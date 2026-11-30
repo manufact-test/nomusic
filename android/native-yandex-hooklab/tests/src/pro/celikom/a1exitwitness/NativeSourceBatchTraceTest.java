@@ -306,6 +306,81 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("DESCRIPTOR_BIRTH;error=UNSEEN_EVICTED"),"eviction is not proof of no constructor");
         verify(keep.size()==128,"strong test refs kept");
     }
+    private static void testCtorProvenanceAcrossSelectedSource() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),
+            selectedWrapper=new Object(),ctorWrapper=new Object(),descriptor=new Object();
+        trace.descriptorConstructed(descriptor,ctorWrapper);
+        verify(trace.constructorWrapperFor(descriptor)==ctorWrapper,"exact constructor wrapper available");
+        trace.begin(11);trace.pending(11,track,album,source);
+        trace.completed(11,true);trace.identified(11,"132465315");
+        trace.exactDescriptorChild(track,source,selectedWrapper,descriptor);
+        // Distinct wrapper references can still refer to the SAME original
+        // Track/Album objects, but not to a proven edition or active renderer.
+        trace.exactCtorLineage(track,source,descriptor,track,album,track,album,album,16);
+        String out=export(trace);
+        verify(out.contains("CTOR_WRAPPER;error=DIFFERENT_REF"),"distinct wrapper observed");
+        verify(out.contains("CTOR_CREATOR_TRACK;error=SAME_REF"),"creator track same");
+        verify(out.contains("CTOR_CREATOR_ALBUM;error=SAME_REF"),"creator album same");
+        verify(out.contains("CTOR_FLOW_TRACK;error=SAME_REF"),"flow track same");
+        verify(out.contains("CTOR_FLOW_ALBUM;error=SAME_REF"),"flow album same");
+        verify(out.contains("CTOR_FLOW_REASON;error=LATER_FLOW_MATCH"),"strict flow reason");
+        verify(out.contains("S08_RENDERER;error=MISSING"),"no renderer promotion");
+        trace.exactCtorLineage(track,source,descriptor,new Object(),
+                new Object(),new Object(),new Object(),album,-1);
+        out=export(trace);
+        verify(out.contains("CTOR_CREATOR_TRACK;error=MIXED"),"conflicting identity visible");
+        verify(out.contains("CTOR_FLOW_REASON;error=MIXED"),"flow contradiction visible");
+    }
+    private static void testCtorUnresolvedAndSourceMismatch() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),
+            ctorWrapper=new Object(),desc=new Object();
+        trace.descriptorConstructed(desc,ctorWrapper);
+        trace.begin(1);trace.pending(1,track,album,source);
+        trace.completed(1,true);trace.identified(1,"132465315");
+        trace.exactDescriptorChild(track,source,new Object(),desc);
+        trace.exactCtorLineage(track,new Object(),desc,track,album,track,album,album,20);
+        verify(export(trace).contains("CTOR_CREATOR_TRACK;error=MISSING"),"wrong source excluded");
+        trace.exactCtorLineage(track,source,desc,null,null,null,null,null,5);
+        String out=export(trace);
+        verify(out.contains("CTOR_CREATOR_TRACK;error=UNRESOLVED"),"not wrongly matched");
+        verify(out.contains("CTOR_CREATOR_ALBUM;error=UNRESOLVED"),"no creator album");
+        verify(out.contains("CTOR_FLOW_REASON;error=WRAPPER_ALBUM_UNSET"),"explicit reason");
+        trace.descriptorConstructed(desc,new Object());
+        verify(trace.constructorWrapperFor(desc)==null,"conflicted constructor never returned");
+    }
+    private static void testPrepareToFirstOpenCoarseMonotonicBuckets() {
+        java.util.concurrent.atomic.AtomicLong clock=new java.util.concurrent.atomic.AtomicLong(1L);
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace(clock::get);
+        Object track=new Object(),album=new Object(),source=new Object(),ds=new Object();
+        trace.begin(1);trace.pending(1,track,album,source);
+        trace.completed(1,true);trace.identified(1,"132465315");
+        trace.warmAtPrepare(1,track,album,source,
+            NativeSourceBatchTrace.WarmStatus.PENDING);
+        clock.set(700_000_001L);
+        trace.originalOpen(track,source,ds,0L,300L,300L);
+        String out=export(trace);
+        verify(out.contains("PREPARE_TO_FIRST_OPEN;error=UNDER_1S"),"coarse first open");
+        verify(out.contains("PREPARE_COUNT;error=ONE"),"count exact prepare");
+        trace.warmAtPrepare(1,track,album,source,
+            NativeSourceBatchTrace.WarmStatus.MPEG_READY);
+        verify(export(trace).contains("PREPARE_COUNT;error=FEW"),"multiple prepares visible");
+        verify(export(trace).contains("PREPARE_TO_FIRST_OPEN;error=UNDER_1S"),"first sample immutable");
+        NativeSourceBatchTrace slow=new NativeSourceBatchTrace(clock::get);
+        slow.begin(2);slow.pending(2,track,album,source);
+        slow.completed(2,true);slow.identified(2,"132465315");
+        clock.set(1_000_000_000L);
+        slow.warmAtPrepare(2,track,album,source,NativeSourceBatchTrace.WarmStatus.NONE);
+        clock.set(4_000_000_010L);
+        slow.originalOpen(track,source,ds,11L,300L,300L);
+        verify(export(slow).contains("PREPARE_TO_FIRST_OPEN;error=THREE_PLUS_SECONDS"),"slow open class");
+        NativeSourceBatchTrace unobserved=new NativeSourceBatchTrace(clock::get);
+        unobserved.begin(3);unobserved.pending(3,track,album,source);
+        unobserved.completed(3,true);unobserved.identified(3,"132465315");
+        unobserved.originalOpen(track,source,ds,0L,1L,1L);
+        verify(export(unobserved).contains("PREPARE_TO_FIRST_OPEN;error=PREPARE_NOT_OBSERVED"),"missing prepare not guessed");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -322,6 +397,9 @@ public final class NativeSourceBatchTraceTest {
         testIndependentConstructorLedger();
         testConstructorWrapperConflictAndBuilderOrder();
         testConstructorLedgerBoundedAndReferenceOnly();
-        System.out.println("BETA60_DESCRIPTOR_PROVENANCE_READ_ONLY_PASS");
+        testCtorProvenanceAcrossSelectedSource();
+        testCtorUnresolvedAndSourceMismatch();
+        testPrepareToFirstOpenCoarseMonotonicBuckets();
+        System.out.println("BETA61_CTOR_LINEAGE_AND_PREPARE_LATENCY_READ_ONLY_PASS");
     }
 }

@@ -2,6 +2,7 @@ package pro.celikom.a1exitwitness;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.function.LongSupplier;
 
 /**
  * BETA57 read-only, bounded eight-stage source-first diagnostic.
@@ -15,6 +16,12 @@ import java.util.ArrayList;
  */
 final class NativeSourceBatchTrace {
     static final String TARGET_PUBLISHER_TRACK_ID="132465315";
+    private final LongSupplier monotonicNanos;
+    NativeSourceBatchTrace() { this(System::nanoTime); }
+    NativeSourceBatchTrace(LongSupplier monotonicNanos) {
+        if(monotonicNanos==null)throw new IllegalArgumentException("MONOTONIC_CLOCK_REQUIRED");
+        this.monotonicNanos=monotonicNanos;
+    }
     enum Stage {
         S01_FILEINFO, S02_DESCRIPTOR, S03_FACTORY, S04_CHILD_SOURCE,
         S05_PLAYER_SETTER, S06_PERIOD_PREPARE, S07_DATASOURCE_OPEN,
@@ -73,6 +80,11 @@ final class NativeSourceBatchTrace {
         entry.order=entry.builderReturned?"BUILDER_BEFORE_CTOR":"CTOR_OBSERVED_FIRST";
         if(constructorCount<64)constructorCount++;
     }
+    synchronized Object constructorWrapperFor(Object descriptor) {
+        DescriptorObservation entry=descriptorObservation(descriptor,false);
+        return entry==null || !entry.constructed || entry.conflict
+                || entry.constructorWrapper==null?null:entry.constructorWrapper.get();
+    }
     synchronized void descriptorBuilderReturned(Object descriptor) {
         DescriptorObservation entry=descriptorObservation(descriptor,true);
         if(entry==null || entry.builderReturned)return;
@@ -115,6 +127,12 @@ final class NativeSourceBatchTrace {
         String descriptorBirth="MISSING",descriptorWrapper="MISSING";
         String descriptorOrder="MISSING",descriptorChildPhase="MISSING";
         String descriptorFactoryPhase="MISSING",descriptorFactoryRef="MISSING";
+        String ctorCreatorTrack="MISSING",ctorCreatorAlbum="MISSING";
+        String ctorFlowTrack="MISSING",ctorFlowAlbum="MISSING";
+        String ctorFlowReason="MISSING";
+        long firstPrepareNanos=Long.MIN_VALUE;
+        String prepareToOpen="MISSING";
+        int prepareCount;
         int descriptorChildCount,descriptorFactoryCount;
         boolean descriptorConflict;
         Frame(long epoch) {
@@ -380,6 +398,53 @@ final class NativeSourceBatchTrace {
                 "PREPARE_ALREADY_OBSERVED":"PREPARE_NOT_YET_OBSERVED");
     }
 
+    private static String referenceMatch(Object observed,Object expected) {
+        if(observed==null)return "UNRESOLVED";
+        if(expected==null)return "SELECTED_REFERENCE_UNAVAILABLE";
+        return observed==expected?"SAME_REF":"DIFFERENT_REF";
+    }
+    private static String flowReason(int status) {
+        switch(status) {
+            case 1:return "ORIGINAL_FLOW_MATCH";
+            case 16:return "LATER_FLOW_MATCH";
+            case 20:return "BIRTH_FLOW_MATCH";
+            case -1:return "ORIGINAL_ALBUM_CONFLICT";
+            case 2:return "WRAPPER_NOT_FOUND";
+            case 3:return "WRAPPER_AMBIGUOUS";
+            case 4:return "TRACK_REFERENCE_LOST";
+            case 5:return "WRAPPER_ALBUM_UNSET";
+            case 6:return "ALBUM_REFERENCE_LOST";
+            case 7:return "TRACK_NOT_IN_FLOW";
+            case 8:return "TRACK_ALBUM_UNRESOLVED";
+            default:return "UNRESOLVED";
+        }
+    }
+    /** The caller has already checked the exact selected child/source. Neither
+     * historical creator nor later Flow is promoted to edition/renderer proof. */
+    synchronized void exactCtorLineage(Object selectedTrack,Object source,Object descriptor,
+            Object creatorTrack,Object creatorAlbum,Object flowTrack,Object flowAlbum,
+            Object selectedLinkAlbum,int wrapperFlowReason) {
+        Frame f=exactDetailFrame(selectedTrack,source);
+        if(f==null || descriptor==null || f.selectedDescriptor==null
+                || f.selectedDescriptor.get()!=descriptor || f.descriptorConflict)return;
+        f.ctorCreatorTrack=merge(f.ctorCreatorTrack,
+                referenceMatch(creatorTrack,selectedTrack));
+        f.ctorCreatorAlbum=merge(f.ctorCreatorAlbum,
+                referenceMatch(creatorAlbum,selectedLinkAlbum));
+        f.ctorFlowTrack=merge(f.ctorFlowTrack,
+                referenceMatch(flowTrack,selectedTrack));
+        f.ctorFlowAlbum=merge(f.ctorFlowAlbum,
+                referenceMatch(flowAlbum,selectedLinkAlbum));
+        f.ctorFlowReason=merge(f.ctorFlowReason,flowReason(wrapperFlowReason));
+    }
+    private static String latencyClass(long nanos) {
+        if(nanos<0)return "INVALID_MONOTONIC";
+        if(nanos<250_000_000L)return "UNDER_250MS";
+        if(nanos<1_000_000_000L)return "UNDER_1S";
+        if(nanos<3_000_000_000L)return "UNDER_3S";
+        return "THREE_PLUS_SECONDS";
+    }
+
     synchronized void warmAtPrepare(long epoch,Object track,Object album,Object source,
             WarmStatus warm) {
         Frame f=frame(epoch);
@@ -387,6 +452,8 @@ final class NativeSourceBatchTrace {
                 || f.source==null || f.track.get()!=track || f.album.get()!=album
                 || f.source.get()!=source || warm==null)return;
         f.warmAtPrepare=merge(f.warmAtPrepare,warm.name());
+        if(f.prepareCount==0)f.firstPrepareNanos=monotonicNanos.getAsLong();
+        if(f.prepareCount<64)f.prepareCount++;
     }
 
     private static String positionClass(Long value) {
@@ -400,7 +467,12 @@ final class NativeSourceBatchTrace {
             Long position,Long length,Long returnedLength) {
         Frame f=exactDetailFrame(track,source);
         if(f==null || dataSource==null || f.originalOpenCount>=32)return;
-        if(f.originalOpenCount==0)f.firstPosition=positionClass(position);
+        if(f.originalOpenCount==0) {
+            f.firstPosition=positionClass(position);
+            long now=monotonicNanos.getAsLong();
+            f.prepareToOpen=f.firstPrepareNanos==Long.MIN_VALUE
+                ?"PREPARE_NOT_OBSERVED":latencyClass(now-f.firstPrepareNanos);
+        }
         else {
             Object prior=f.priorDataSource==null?null:f.priorDataSource.get();
             f.reopenInstance=merge(f.reopenInstance,prior==null?"WEAK_LOST":
@@ -435,6 +507,11 @@ final class NativeSourceBatchTrace {
         detailLine(out,prefix,"DESCRIPTOR_BIRTH",f.descriptorConflict?"CONFLICT":f.descriptorBirth);
         detailLine(out,prefix,"CTOR_WRAPPER",f.descriptorConflict?"CONFLICT":f.descriptorWrapper);
         detailLine(out,prefix,"CTOR_BUILDER_ORDER",f.descriptorConflict?"CONFLICT":f.descriptorOrder);
+        detailLine(out,prefix,"CTOR_CREATOR_TRACK",f.descriptorConflict?"CONFLICT":f.ctorCreatorTrack);
+        detailLine(out,prefix,"CTOR_CREATOR_ALBUM",f.descriptorConflict?"CONFLICT":f.ctorCreatorAlbum);
+        detailLine(out,prefix,"CTOR_FLOW_TRACK",f.descriptorConflict?"CONFLICT":f.ctorFlowTrack);
+        detailLine(out,prefix,"CTOR_FLOW_ALBUM",f.descriptorConflict?"CONFLICT":f.ctorFlowAlbum);
+        detailLine(out,prefix,"CTOR_FLOW_REASON",f.descriptorConflict?"CONFLICT":f.ctorFlowReason);
         detailLine(out,prefix,"DESCRIPTOR_CHILD_PHASE",f.descriptorChildPhase);
         detailLine(out,prefix,"DESCRIPTOR_FACTORY_PHASE",f.descriptorFactoryPhase);
         detailLine(out,prefix,"DESCRIPTOR_FACTORY_REF",f.descriptorConflict?"CONFLICT":f.descriptorFactoryRef);
@@ -444,6 +521,8 @@ final class NativeSourceBatchTrace {
         detailLine(out,prefix,"ALBUM_SCOPE",f.albumScope);
         detailLine(out,prefix,"ID_PROVENANCE",f.idOrigin);
         detailLine(out,prefix,"WARM_AT_PREPARE",f.warmAtPrepare);
+        detailLine(out,prefix,"PREPARE_COUNT",volume(f.prepareCount));
+        detailLine(out,prefix,"PREPARE_TO_FIRST_OPEN",f.prepareToOpen);
         detailLine(out,prefix,"ORIGINAL_OPEN_COUNT",f.originalOpenCount==0?"NONE":
             f.originalOpenCount==1?"ONE":f.originalOpenCount==32?"CAPPED":"REPEATED");
         detailLine(out,prefix,"ORIGINAL_FIRST_POSITION",f.firstPosition);
