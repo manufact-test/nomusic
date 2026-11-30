@@ -1,5 +1,15 @@
 # CELIKOM Android A1 — НЕИЗМЕННОЕ ПРАВИЛО АРХИТЕКТУРЫ (30.11.2026)
 
+## BETA71 NAV91 update — exact creator-birth bridge, read-only (30.11.2026)
+
+BETA71 addresses the BETA70 S02 gap where the original Descriptor constructor has no Track/Album references in its constructor context, while the exact selected tCa creator birth still retains the original Track+Album pair. The pair is usable only under a strict read-only join: same unconflicted wrapper birth, same live creator Track, same live creator Album, same wrapper's original Player Source, and exactly one successful Track+Album+Source setter epoch. A duplicate exact setter tuple, weak-lost competing Album, wrong Source, wrong Album, duplicate wrapper or conflicted birth fails closed.
+
+The source-qualified Child callback records this creator-birth proof explicitly. S02 may use it only when **both** constructor Track and Album references are absent; partial, lost, conflicting or mismatched constructor references are not replaced by the alternate proof. The same Descriptor reference is still required at Child, Factory Entry, Factory Return and first successful original Open. S08 still requires the complete S02 chain, exact current Track+Album+Source, original PeriodID/SLOT_B/Source, successful Open, positive original read and the already guarded renderer callback.
+
+This is evidence-only. It does not select an edition, admit a grant, replace a MediaSource, alter codec/Range/seek, or authorize audio substitution. No second player, PCM/AudioTrack, manual switching or mid-track replacement. Current source-first remains NOT_CONNECTED and alternate seek remains NOT_VERIFIED. See `A1-BETA71-NAV91-SOURCE-FIRST-TRACK-ALBUM-BIRTH-BRIDGE-20261130.md`. Full owner workflow #46509404056 has passed its JVM contract; native ARM13 remains in progress at current source head `89832e9551c103b223fc59a0b4d473b577fe6cc3`. BETA71 is not owner-APK-ready until native gate, signer, APK SHA and unpublished draft receipt are verified.
+
+---
+
 **СТАТУС: РЕШЕНИЕ ВЛАДЕЛЬЦА. ЧИТАТЬ ПЕРЕД ЛЮБЫМ КОДОМ, АУДИОТЕСТОМ ИЛИ ПЛАНОМ. Нельзя переопределять предположениями следующего чата.**
 
 ## ОБЯЗАТЕЛЬНЫЙ МЕТОД ИССЛЕДОВАНИЯ: ШИРОКИЙ ПАКЕТ, НЕ ПОШТУЧНЫЕ ПРОБЫ (уточнение владельца 30.11.2026)
