@@ -167,4 +167,39 @@ chown -R www-data:www-data "$audit_dir"
 chmod 600 "$audit_dir/expected.json" "$audit_dir/verify.php"
 php -l "$audit_dir/verify.php"
 runuser -u www-data -- php "$audit_dir/verify.php" "$APP" "$audit_dir/expected.json"
+# Read-only public Yandex metadata API probe. No credentials, cookies, or user data.
+yandex_json="$audit_dir/yandex-tracks.json"
+runuser -u www-data -- curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+  -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36' \
+  -H 'Accept: application/json' \
+  -H 'Origin: https://music.yandex.ru' \
+  -H 'Referer: https://music.yandex.ru/' \
+  -H 'X-Requested-With: XMLHttpRequest' \
+  -H 'x-yandex-music-client: YandexMusicWebNext/1.0.0' \
+  -F 'trackIds=93453293' -F 'trackIds=114603712' -F 'trackIds=42498648' \
+  'https://api.music.yandex.net/tracks' -o "$yandex_json"
+python3 - "$yandex_json" <<'PY'
+import json,sys
+data=json.load(open(sys.argv[1],encoding="utf-8"))
+rows=data.get("result")
+if isinstance(rows,dict):
+    rows=rows.get("tracks") or rows.get("items") or []
+if not isinstance(rows,list):
+    raise SystemExit("CELIKOM_YANDEX_METADATA_UNEXPECTED_RESPONSE")
+by_id={str(x.get("id")):x for x in rows if isinstance(x,dict) and x.get("id") is not None}
+expected=["93453293","114603712","42498648"]
+if any(x not in by_id for x in expected):
+    raise SystemExit("CELIKOM_YANDEX_METADATA_TRACK_MISSING")
+out=[]
+for track_id in expected:
+    t=by_id[track_id]
+    duration=t.get("durationMs")
+    title=t.get("title")
+    artists=t.get("artists") or []
+    if not isinstance(duration,int) or duration<1000 or not isinstance(title,str) or not artists:
+        raise SystemExit("CELIKOM_YANDEX_METADATA_FIELDS_MISSING")
+    out.append({"id":track_id,"title":title,"duration_ms":duration,
+                "artists":[a.get("name") for a in artists if isinstance(a,dict) and a.get("name")]})
+print("CELIKOM_YANDEX_METADATA_API_OK",json.dumps(out,ensure_ascii=False,separators=(",",":")))
+PY
 echo CELIKOM_MUSIC_50_VERIFIED_READONLY
