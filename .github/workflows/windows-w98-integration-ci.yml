@@ -218,9 +218,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'W98_W23_BUILD_FAILED' }
           $nativeHostText=Get-Content dist/host.cjs -Raw
           $rendererText=Get-Content dist/renderer.js -Raw
-          $rendererSource=Get-Content renderer-entry.mjs -Raw
+          $rendererSource=Get-Content renderer-entry-w188.mjs -Raw
           $recoverySource=Get-Content transient-source-recovery.mjs -Raw
+          $routeReloadSource=Get-Content route-source-reload-coordinator.mjs -Raw
+          $deferredRecoverySource=Get-Content deferred-track-recovery.mjs -Raw
           $mainWindowText=Get-Content ..\w15\Celikom.Companion\MainWindow.cs -Raw
+          $autorunText=Get-Content ..\w15\Celikom.Companion\MainWindow.Autostart.cs -Raw
+          $compactPopupText=Get-Content ..\w15\Celikom.Companion\CompactPopup.cs -Raw
+          $compactPresentationText=Get-Content ..\w15\Celikom.Companion\CompactPlaybackPresentation.cs -Raw
           $startGateText=Get-Content ..\w15\Celikom.Companion\PlaybackStartGate.cs -Raw
           $supervisorLauncherText=Get-Content ..\w15\Celikom.Companion\StableUpdateSupervisorLauncher.cs -Raw
           $supervisorProgramText=Get-Content ..\w15\Celikom.UpdateSupervisor\Program.cs -Raw
@@ -266,8 +271,21 @@ jobs:
             $nativeHostText.Contains('NATIVE_ELECTRON_CPU_HIGH'),
             $nativeHostText.Contains('}, 300);'),
             $nativeHostText.Contains('CELIKOM_NATIVE_VERSION = "0.24.32"'),
+            $nativeHostText.Contains('SOURCE_RECOVERY_ALREADY_RESTORED'),
             $rendererText.Contains('__celikomBridgeNativeRecoverSourceLeft'),
+            $rendererText.Contains('SOURCE_RECOVERY_ALREADY_RESTORED'),
             $rendererSource.Contains('SOURCE_LEFT_CURRENT_RECOVERY_SCHEDULED'),
+            $rendererSource.Contains('createRouteSourceReloadCoordinator'),
+            $rendererSource.Contains('routeSourceReload.request(currentTrackId)'),
+            $rendererSource.Contains('routeSourceReload.wasRestored(id)'),
+            $rendererSource.Contains('routeRecoveryEpoch++'),
+            $routeReloadSource.Contains('function request(id)'),
+            $deferredRecoverySource.Contains('candidates.delete(id)'),
+            $compactPopupText.Contains('AutorunAwaitingPlayerMessage'),
+            $compactPopupText.Contains('SupportPanelHeaderTopInsetPx'),
+            $compactPresentationText.Contains('ShouldShowAutorunAwaitingPlayerHint'),
+            $mainWindowText.Contains('_autorunAwaitingNativePlayer'),
+            $autorunText.Contains('_autorunAwaitingNativePlayer = true'),
             $recoverySource.Contains('confirmationDelayMs = 150'),
             $recoverySource.Contains('job.phase = "confirm"'),
             $recoverySource.Contains('job.phase === "reload"'),

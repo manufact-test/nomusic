@@ -3,6 +3,7 @@ import { createCurrentSourceRefresh } from "../w60/current-source-refresh.mjs";
 import { createLiveMediaProviderHook } from "./live-media-provider-hook.mjs";
 import { createTransientSourceRecovery } from "./transient-source-recovery.mjs";
 import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
+import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordinator.mjs";
 
 // Runs inside Yandex's already running renderer. The Electron main process
 // handles the localhost connection; this view never fetches localhost itself.
@@ -30,6 +31,7 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
   // without a post-attach getFileInfo call. Never inspect prefetched tracks.
   let currentCatchup = null;
   let networkRecoveryPending = false;
+  let routeRecoveryEpoch = 0;
   // Read-only witness for the owner's VPN→Next unexpectedly-paused report.
   // No automatic Play: a real manual pause is indistinguishable without
   // an authenticated vendor Next-intent event.
@@ -164,6 +166,23 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
   let lastExpiredAttemptTrack = null, lastExpiredAttemptAt = 0;
   let lastUnfetchedAttemptTrack = null, lastUnfetchedAttemptAt = 0;
   let lastSourceLeftAttemptTrack = null, lastSourceLeftAttemptAt = 0;
+  const routeSourceReload = createRouteSourceReloadCoordinator({
+    currentTrackId: () => playerSourceRefresh.currentTrackId(),
+    epoch: () => routeRecoveryEpoch,
+    reload: id => playerSourceRefresh.request(id),
+    onRestored: id => {
+      deferredRecovery?.cancel(id);
+      sourceRecovery?.cancelTrack(id);
+      if (deferredSourceTrack === id || deferredSourceFailedTrack === id) {
+        deferredSourceTrack = null;
+        deferredSourceFailedTrack = null;
+      }
+      if (expiredSourceTrack === id || expiredSourceFailedTrack === id) {
+        expiredSourceTrack = null;
+        expiredSourceFailedTrack = null;
+      }
+    }
+  });
   // Only an approved, CURRENT song may request one bounded source refresh
   // when main-process CDP saw mapping but no GET to CELIKOM's media URL.
   // This is NOT used as proof that the new audio actually became audible.
@@ -186,19 +205,22 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
   };
   sourceRecovery = createTransientSourceRecovery({
     prime: async id => {
+      if (routeSourceReload.wasRestored(id)) return "already-restored";
       const granted = await adapter.prime(id);
+      if (routeSourceReload.wasRestored(id)) return "already-restored";
       // A definitive no-version response is not a failed recovery. Only
       // terminate deferred recovery (not a previously mapped expired source).
       return granted ? true : deferredSourceTrack === id &&
         adapter.hasConfirmedOriginal(id) ? "original" : false;
     },
-    reload: id => playerSourceRefresh.request(id),
+    reload: id => routeSourceReload.request(id),
     currentTrackId: () => playerSourceRefresh.currentTrackId(),
     active: () => !stopped && attached && adapter.enabled && playerSourceRefresh.attached,
     onEvent: (code, id) => {
       report(code, id);
       if (code === "SOURCE_RECOVERY_RELOAD_OK" ||
-          code === "SOURCE_RECOVERY_DECODER_ALREADY_PLAYING") {
+          code === "SOURCE_RECOVERY_DECODER_ALREADY_PLAYING" ||
+          code === "SOURCE_RECOVERY_ALREADY_RESTORED") {
         if (expiredSourceTrack === id) {
           expiredSourceTrack = null;
           expiredSourceFailedTrack = null;
@@ -246,6 +268,7 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
     const now = Date.now();
     if (lastSourceLeftAttemptTrack === trackId &&
         now - lastSourceLeftAttemptAt < 15000) return false;
+    routeSourceReload.invalidate(trackId);
     if (!sourceRecovery.schedule(trackId)) return false;
     lastSourceLeftAttemptTrack = trackId;
     lastSourceLeftAttemptAt = now;
@@ -384,6 +407,7 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
     const now = Date.now();
     if (lastExpiredAttemptTrack === trackId &&
         now - lastExpiredAttemptAt < 60000) return false;
+    routeSourceReload.invalidate(trackId);
     if (!sourceRecovery.schedule(trackId)) return false;
     lastExpiredAttemptTrack = trackId;
     lastExpiredAttemptAt = now;
@@ -511,6 +535,8 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
       adapter.disable();
     }
     const nextActive = adapter.enabled;
+    const transitionChanged = previousActive !== nextActive || originChanged;
+    if (transitionChanged || recoveryStateChanged) routeRecoveryEpoch++;
     const currentTrackRevalidationEpoch =
       Number.isSafeInteger(next?.currentTrackRevalidationEpoch) &&
       next.currentTrackRevalidationEpoch > 0
@@ -561,7 +587,6 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
       !networkRecoveryPending && nextActive && currentTrackId &&
       !adapter.hasMappedTrack(currentTrackId)
         ? deferredRecovery.check() : false;
-    const transitionChanged = previousActive !== nextActive || originChanged;
     const transitionGeneration = transitionChanged
       ? ++stateTransitionGeneration : stateTransitionGeneration;
     if (transitionChanged) {
@@ -654,9 +679,13 @@ import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
               return;
             }
             report("NATIVE_REPLACEMENT_SOURCE_RELOAD", currentTrackId);
-            void playerSourceRefresh.request(currentTrackId).then(ok => {
+            void routeSourceReload.request(currentTrackId).then(result => {
               if (transitionGeneration !== stateTransitionGeneration) return;
-              report(ok ? "NATIVE_REPLACEMENT_SOURCE_RELOAD_OK" :
+              if (result === "coalesced" || result === "already-restored") {
+                report("NATIVE_ROUTE_CURRENT_SOURCE_REVALIDATED_KEPT", currentTrackId);
+                return;
+              }
+              report(result ? "NATIVE_REPLACEMENT_SOURCE_RELOAD_OK" :
                 "NATIVE_REPLACEMENT_SOURCE_RELOAD_DEFERRED", currentTrackId);
             });
           } else if (currentWasMapped && routeJustRecovered &&

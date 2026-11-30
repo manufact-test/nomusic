@@ -1586,6 +1586,11 @@ try
          !CompactPlaybackPresentation.ShouldShowIdleTrackPrompt(
              true, true, true, false, false, "UNKNOWN", TimeSpan.FromSeconds(3)),
          "W168 idle guidance appears only for first connected idle session, never during Next");
+    Test(CompactPlaybackPresentation.SupportPanelHeaderTopInsetPx == 3 &&
+         CompactPlaybackPresentation.SupportPanelHeaderHeightPx == 31 &&
+         CompactPlaybackPresentation.SupportPanelHeaderTopInsetPx +
+             CompactPlaybackPresentation.SupportPanelHeaderHeightPx == 34,
+         "W201 support accordion heading leaves the full top frame stroke visible");
     Test(CompactPlaybackPresentation.StatusIsGreen(
              CompactPlaybackPresentation.VersionAvailableMessage,
              true, true, false, true, false) &&
@@ -1681,6 +1686,19 @@ try
           CompactPlaybackPresentation.AutorunNativeConnected(true, true, false,
               "NATIVE_SOURCE_VERIFIED"),
           "W158 autorun waits for a real live native host after boot, delayed Yandex open and module repair");
+    Test(CompactPlaybackPresentation.AutorunAwaitingPlayerMessage ==
+             "Откройте Яндекс Музыку или нажмите Стоп → Старт для подключения." &&
+         CompactPlaybackPresentation.IdleTrackPrompt ==
+             "Откройте Яндекс Музыку и выберите песню." &&
+         CompactPlaybackPresentation.ShouldShowAutorunAwaitingPlayerHint(
+             true, true, false, false, "UNAVAILABLE") &&
+         !CompactPlaybackPresentation.ShouldShowAutorunAwaitingPlayerHint(
+             true, true, true, false, "NATIVE_CONNECTED") &&
+         !CompactPlaybackPresentation.ShouldShowAutorunAwaitingPlayerHint(
+             false, true, false, false, "UNAVAILABLE") &&
+         !CompactPlaybackPresentation.ShouldShowAutorunAwaitingPlayerHint(
+             true, false, false, false, "UNAVAILABLE"),
+         "W201 autorun hint is plain separate guidance only while Windows autorun awaits Yandex");
     var metadataClock = DateTimeOffset.UtcNow;
     Test(BridgeServer.IsHeartbeatFresh(metadataClock.AddSeconds(-5), metadataClock) &&
          !BridgeServer.IsHeartbeatFresh(metadataClock.AddSeconds(-20), metadataClock) &&

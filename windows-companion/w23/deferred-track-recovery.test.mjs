@@ -77,3 +77,20 @@ test("W152 a transient current-track candidate waits while the VPN route is unse
  assert.equal(handoff.candidateCount,0);
  assert.deepEqual(calls,[KISHLAK]);
 });
+
+test("W201: route completion removes only the matching deferred candidate",()=>{
+ let current=KISHLAK;
+ const calls=[];
+ const handoff=createDeferredTrackRecovery({
+   currentTrackId:()=>current,active:()=>true,
+   schedule:id=>{calls.push(id);return true;}
+ });
+ handoff.record(KISHLAK);
+ handoff.record(OTHER);
+ handoff.cancel(KISHLAK);
+ assert.equal(handoff.candidateCount,1);
+ assert.equal(handoff.check(),false,"a restored candidate cannot be promoted");
+ current=OTHER;
+ assert.equal(handoff.check(),true,"another candidate remains eligible");
+ assert.deepEqual(calls,[OTHER]);
+});

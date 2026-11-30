@@ -16,6 +16,8 @@ if(!content.includes("__celikomBridgeNativeDrain")||
    !content.includes("get-file-info")||
    !content.includes("NATIVE_CURRENT_TRACK_APPROVAL_REVALIDATE")||
    !content.includes("NATIVE_ROUTE_RECOVERY_TRACK_DEFERRED")||
+   !content.includes("SOURCE_RECOVERY_ALREADY_RESTORED")||
+   !content.includes("already-restored")||
    content.length<3500)
   throw Error("W23_INVALID_RENDERER_BUNDLE");
 console.log("W23_RENDERER_BUNDLE_PASS",content.length);
