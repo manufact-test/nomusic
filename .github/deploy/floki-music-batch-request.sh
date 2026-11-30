@@ -54,3 +54,33 @@ echo "CELIKOM_MUSIC_PREFLIGHT ", json_encode([
 ' "$APP"
 
 echo CELIKOM_MUSIC_READ_ONLY_PREFLIGHT_OK
+
+# Read-only outbound-source reachability test for the owner-requested 50-song pilot.
+python3 - <<'PY'
+import hashlib, json
+from urllib.request import Request, urlopen
+base = "https://raw.githubusercontent.com/fcensor-data/FkCensorData/4d6de8b9906773210bbbc84eb12701a3750698ca/"
+for name in ("README.md", "list_v2.json"):
+    req = Request(base + name, headers={"User-Agent": "CELIKOM-private-music-import/1.0"})
+    with urlopen(req, timeout=25) as response:
+        data = response.read(8 * 1024 * 1024 + 1)
+        if len(data) > 8 * 1024 * 1024:
+            raise RuntimeError("source_metadata_too_large")
+        print("SOURCE_METADATA_OK", name, len(data), hashlib.sha256(data).hexdigest())
+j = json.loads(urlopen(Request(base + "list_v2.json", headers={"User-Agent":"CELIKOM-private-music-import/1.0"}), timeout=25).read())
+storages = j["sources"][0]["tracksStorages"]
+chosen = None
+for storage in storages.values():
+    for item in storage["trackIds"]:
+        if isinstance(item, dict) and isinstance(item.get("durationMs"), int):
+            chosen = (storage["urlTemplate"].replace("%%", str(item["id"])), item["id"])
+            break
+    if chosen:
+        break
+if not chosen:
+    raise RuntimeError("no_duration_pinned_source_sample")
+req = Request("https://" + chosen[0], headers={"User-Agent":"CELIKOM-private-music-import/1.0"}, method="HEAD")
+with urlopen(req, timeout=25) as response:
+    print("SOURCE_AUDIO_HEAD_OK", chosen[1], response.status, response.headers.get("Content-Length"), response.headers.get("Content-Type"))
+PY
+echo CELIKOM_MUSIC_SOURCE_NETWORK_READONLY_OK
