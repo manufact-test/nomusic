@@ -11,7 +11,7 @@
 
 ## BETA62 NAV82: bundled hypotheses in one read-only product build
 
-Source `37501e23ba1b9cfd803461ceeddc00ce4a99a977`; full owner [CI #46396003625](https://github.com/manufact-test/nomusic/actions/runs/46396003625) and separate JVM [#46396003745](https://github.com/manufact-test/nomusic/actions/runs/46396003745) **pending at doc creation**.
+Source `37501e23ba1b9cfd803461ceeddc00ce4a99a977`; full owner [CI #46396003625](https://github.com/manufact-test/nomusic/actions/runs/46396003625) **SUCCESS** (JVM job 141770044641; native/private draft job 141770229696); separate JVM [#46396003745](https://github.com/manufact-test/nomusic/actions/runs/46396003745) **SUCCESS**. BETA62 [private owner release](https://github.com/manufact-test/nomusic/releases/tag/untagged-d603283318cc1237cc6f), APK SHA256 `6abd2ca0f03cf11527e0e195018ddfa0f207d3ca1234f8eda73a92f0bb22a540`, 71,651,308 bytes, pinned owner signing certificate verified.
 
 | Question | BETA62 finite diagnostic | Critical interpretation |
 |---|---|---|
