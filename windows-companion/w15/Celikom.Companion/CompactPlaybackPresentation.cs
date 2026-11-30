@@ -5,12 +5,17 @@ public static class CompactPlaybackPresentation
     public const string VersionAvailableMessage = "Версия CELIKOM доступна";
     public const string ActiveVersionMessage = "Играет версия CELIKOM";
     public const string IdleTrackPrompt = "Откройте Яндекс Музыку и выберите песню.";
+    public const string AutorunAwaitingPlayerMessage =
+        "Откройте Яндекс Музыку или нажмите Стоп → Старт для подключения.";
     public const string ServiceEnabledMessage = "Сервис включён";
     // Idle/disabled copy keeps its original breathing room. A real track status
     // stays compact, with only a 2 px gap before the Account card.
     public const int TrackStatusBottomSpacingPx = 18;
     public const int ActiveTrackStatusHeightPx = 28;
     public const int ActiveTrackStatusBottomSpacingPx = 2;
+    // Keep the accordion heading inside the parent frame stroke.
+    public const int SupportPanelHeaderTopInsetPx = 3;
+    public const int SupportPanelHeaderHeightPx = 31;
     public static readonly TimeSpan PresenceCacheLifetime = TimeSpan.FromSeconds(15);
 
     public const string ConnectingMessage = "Подождите, идёт подключение\nк Яндекс Музыке.";
@@ -98,6 +103,11 @@ public static class CompactPlaybackPresentation
         bridgeEnabled && heartbeatFresh && !playerUnavailable &&
         nativeStatus is "NATIVE_CONNECTED" or "NATIVE_MAPPING_ACCEPTED" or
             "NATIVE_SOURCE_VERIFIED" or "NATIVE_ORIGINAL_SOURCE_VERIFIED";
+
+    public static bool ShouldShowAutorunAwaitingPlayerHint(bool awaitingNativePlayer,
+        bool bridgeEnabled, bool heartbeatFresh, bool playerUnavailable, string? nativeStatus) =>
+        awaitingNativePlayer && bridgeEnabled &&
+        !AutorunNativeConnected(bridgeEnabled, heartbeatFresh, playerUnavailable, nativeStatus);
 
     public static bool StartupComplete(bool bridgeEnabled, bool heartbeatFresh,
         bool playerUnavailable = false, string? nativeStatus = null) =>

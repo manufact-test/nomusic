@@ -151,6 +151,8 @@ public sealed partial class MainWindow
     private int _compactStartEpoch;
 
     private static readonly Color Quiet = ColorTranslator.FromHtml("#788991");
+    private static readonly Font CompactStartupFont = new("Segoe UI", 10F, FontStyle.Bold);
+    private static readonly Font CompactAutorunHintFont = new("Segoe UI", 9F, FontStyle.Regular);
 
     private static Label Tiny(string value = "", int font = 11, Color? color = null)
         => new() { Text = value, BackColor = Paper, ForeColor = color ?? Secondary,
@@ -302,7 +304,8 @@ public sealed partial class MainWindow
         _compactVersionStatus.Font = new Font("Segoe UI", 8.5F);
         _compactVersionStatus.ForeColor = Secondary;
         _compactVersionStatus.Text = "Версия песни CELIKOM";
-        _compactStartup.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        _compactStartup.Font = CompactStartupFont;
+        _compactStartup.BackColor = Color.Transparent;
         _compactStartup.ForeColor = Accent;
         _compactStartup.Text = "";
         SetupMainButton(_compactAccountTrigger, "Аккаунт · войти", (_, _) =>
@@ -662,11 +665,20 @@ public sealed partial class MainWindow
             _compactStartupText = "";
             if (IsHandleCreated) BeginInvoke(new Action(LayoutCompact));
         }
-        // The only large-text message in the compact UI is actual startup.
-        // Checking accounts, host preflight and warnings are internal states.
-        _compactStartup.Text = _compactStarting
-            ? CompactPlaybackPresentation.ConnectingMessage : "";
-        _compactStartup.ForeColor = Accent;
+        // Autorun guidance has its own existing state and never replaces the
+        // connected-Yandex idle-track prompt rendered in the track row below.
+        var showAutorunHint = !_compactStarting &&
+            CompactPlaybackPresentation.ShouldShowAutorunAwaitingPlayerHint(
+                _autorunAwaitingNativePlayer, playback.Enabled, heartbeatFresh,
+                playback.PlayerUnavailable, nativeStatus);
+        var startupText = _compactStarting
+            ? CompactPlaybackPresentation.ConnectingMessage
+            : showAutorunHint ? CompactPlaybackPresentation.AutorunAwaitingPlayerMessage : "";
+        if (_compactStartup.Text != startupText) _compactStartup.Text = startupText;
+        var startupFont = showAutorunHint ? CompactAutorunHintFont : CompactStartupFont;
+        if (!ReferenceEquals(_compactStartup.Font, startupFont)) _compactStartup.Font = startupFont;
+        var startupColor = showAutorunHint ? Color.White : Accent;
+        if (_compactStartup.ForeColor != startupColor) _compactStartup.ForeColor = startupColor;
 
         var id = playback.TrackId;
         var valid = GrantValidator.IsTrackId(id);
@@ -990,7 +1002,10 @@ public sealed partial class MainWindow
             if (_compactAccountOpen)
                 Place(_compactAccountBody, _compactAccountFrame, 12, 44,
                     width - 24, CompactAccountHeight());
-            Place(_compactSupportTrigger, _compactSupportFrame, 10, 1, width - 20, 33);
+            // Keep the heading clear of the upper frame stroke; preserve its bottom edge.
+            Place(_compactSupportTrigger, _compactSupportFrame, 10,
+                CompactPlaybackPresentation.SupportPanelHeaderTopInsetPx, width - 20,
+                CompactPlaybackPresentation.SupportPanelHeaderHeightPx);
             _compactSupportBody.Visible = _compactSupportOpen;
             if (_compactSupportOpen)
                 Place(_compactSupportBody, _compactSupportFrame, 12, 42,
