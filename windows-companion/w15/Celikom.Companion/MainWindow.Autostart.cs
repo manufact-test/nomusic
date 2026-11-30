@@ -19,6 +19,7 @@ public sealed partial class MainWindow
             !WindowsLaunchSettings.MayResume(_api.Settings, Application.ExecutablePath))
             return;
 
+        DiagnosticLog.Record("AUTO_RESUME_ATTEMPT");
         _autoReconnectBusy = true;
         _autoReconnectLastAttempt = DateTimeOffset.UtcNow;
         var generation = _compactStartEpoch;
@@ -115,6 +116,7 @@ public sealed partial class MainWindow
             // that permission with an actual native/player connection.
             _autorunAwaitingNativePlayer = true;
             _bridge.SetEnabled(true);
+            DiagnosticLog.Record("AUTO_RESUME_BRIDGE_ENABLED");
             DiagnosticLog.Record(IsYandexRunning() ?
                 "WIN_AUTORUN_WAITING_FOR_NATIVE_PLAYER" :
                 "WIN_AUTORUN_WAITING_FOR_YANDEX");
