@@ -323,9 +323,9 @@ def constructor_field_contract(splits):
 # arguments; preserve unknowns instead of guessing semantics from names/types.
 CONSUMER_SCOPE = SCOPE | {"LiLb;", "LPAa;"}
 CONSUMER_TRACE_LIMIT = 128
-FIELD_ORIGINS = {"FIELD_VALUE_FROM_THIS_FIELD",
-                 "FIELD_VALUE_FROM_TRACKED_RECEIVER_FIELD",
-                 "FIELD_VALUE_FROM_STATIC_FIELD"}
+def field_origins(label):
+    return {label+"_FROM_THIS_FIELD",label+"_FROM_TRACKED_RECEIVER_FIELD",
+            label+"_FROM_STATIC_FIELD"}
 
 def semantic_type_group(typ, aliases):
     if typ in aliases:
@@ -350,21 +350,22 @@ def semantic_type_group(typ, aliases):
         return "PUBLISHER_PLAYER_OBJECT"
     return "OTHER_OBJECT"
 
-def field_consumer_edges(trace, aliases):
+def field_consumer_edges(trace, aliases, field_label="FIELD_VALUE"):
     """Only direct exact field-derived reference arguments, not type similarity."""
     edges = []
+    origins=field_origins(field_label)
     returns = stores = possible = 0
     for event in trace.get("events", ()):
         kind = event.get("kind")
-        if kind == "RETURN_TYPED_IDENTITY" and event.get("identity_type") == "FIELD_VALUE":
-            if FIELD_ORIGINS.intersection(event.get("origins", ())):
+        if kind == "RETURN_TYPED_IDENTITY" and event.get("identity_type") == field_label:
+            if origins.intersection(event.get("origins", ())):
                 returns += 1
-        if kind == "FIELD_STORE_TYPED_IDENTITY" and event.get("identity_type") == "FIELD_VALUE":
-            if FIELD_ORIGINS.intersection(event.get("origins", ())):
+        if kind == "FIELD_STORE_TYPED_IDENTITY" and event.get("identity_type") == field_label:
+            if origins.intersection(event.get("origins", ())):
                 stores += 1
         for arg in event.get("possible_identity_arguments", ()):
-            if (arg.get("identity_type") == "FIELD_VALUE"
-                    and FIELD_ORIGINS.intersection(arg.get("possible_origins", ()))):
+            if (arg.get("identity_type") == field_label
+                    and origins.intersection(arg.get("possible_origins", ()))):
                 possible += 1
         if kind != "CALL_WITH_TYPED_IDENTITY" or not event.get("identity_is_common_to_all_incoming_paths"):
             continue
@@ -374,7 +375,7 @@ def field_consumer_edges(trace, aliases):
             continue
         ret = target[2].split(")", 1)[-1]
         for arg in event.get("identity_arguments", ()):
-            if arg.get("identity_type") != "FIELD_VALUE" or not FIELD_ORIGINS.intersection(arg.get("origins", ())):
+            if arg.get("identity_type") != field_label or not origins.intersection(arg.get("origins", ())):
                 continue
             edge = {"owner_type": semantic_type_group(target[0], aliases),
                     "argument_type": semantic_type_group(arg.get("declared_argument_type", ""), aliases),
@@ -436,7 +437,10 @@ def source_field_consumer_contract(splits):
     aliases = {t:"FIELD_TYPE_%02d" % (i+1) for i,t in enumerate(object_types)}
     aliases.update({QA:"NATIVE_DESCRIPTOR", OF6:"NATIVE_MEDIA_ITEM",
                     "LiLb;":"ORIGINAL_PARENT_SOURCE", "LPAa;":"SOURCE_PROVIDER"})
-    default_types = {audit.MODEL, audit.ALBUM_MODEL, audit.WRAPPER}
+    default_labels = {audit.MODEL:"TRACK",audit.ALBUM_MODEL:"ALBUM",
+                      audit.WRAPPER:"TRACK_WRAPPER"}
+    default_types=set(default_labels)
+    aliases.update(default_labels)
     slots = {}
     for owner in (QA, OF6):
         for i, key in enumerate(sorted(declared[owner], key=lambda x:(x[1],x[2])), 1):
@@ -453,12 +457,14 @@ def source_field_consumer_contract(splits):
             row = slots[key]
             row["scoped_reader_methods"] += 1
             if (attempted>=CONSUMER_TRACE_LIMIT or not key[1].startswith("L")
-                    or key[1] in default_types or key[1] in (QA,OF6)):
+                    or key[1] in (QA,OF6)):
                 row["cfg_unknown"] += 1
                 continue
             attempted += 1
-            types = {QA:"DESCRIPTOR_RECEIVER", OF6:"MEDIA_ITEM_RECEIVER",
-                     key[1]:"FIELD_VALUE"}
+            types = {QA:"DESCRIPTOR_RECEIVER", OF6:"MEDIA_ITEM_RECEIVER"}
+            label=default_labels.get(key[1],"FIELD_VALUE")
+            if key[1] not in default_types:
+                types[key[1]]=label
             if method[0] not in types and method[0] not in default_types:
                 types[method[0]]="METHOD_RECEIVER"
             try:
@@ -466,7 +472,7 @@ def source_field_consumer_contract(splits):
                     dex, method, flags, code,
                     exact_track_field_refs={(key[0],key[2],key[1])},
                     extra_identity_types=types)
-                summary = field_consumer_edges(trace,aliases)
+                summary = field_consumer_edges(trace,aliases,label)
                 row["cfg_completed"] += 1
             except (ValueError,audit.DexError,KeyError,IndexError,TypeError):
                 row["cfg_unknown"] += 1
