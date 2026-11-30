@@ -1995,10 +1995,10 @@ final class StageBAudioEvidence {
             ?NativeSourceBatchTrace.IdOrigin.UNKNOWN:birth.candidateOrigin;
         // NAV86: independent exact Source / Album observer. No gate, routing,
         // new hook, byte access or promotion to the active renderer.
-        WrapperBirth childBirth=exactFlowCreatorBirthForLiveSource(wrapper);
-        boolean exactChildTrackAlbumBirth=childBirth!=null
-            && childBirth.creatorTrack.get()==track
-            && childBirth.albumAtBirth.get()==selectedAlbum;
+        WrapperBirth sourceBoundChildBirth=exactFlowCreatorBirthForLiveSource(wrapper);
+        boolean exactChildTrackAlbumBirth=sourceBoundChildBirth!=null
+            && sourceBoundChildBirth.creatorTrack.get()==track
+            && sourceBoundChildBirth.albumAtBirth.get()==selectedAlbum;
         sourceBatchTrace.sourceScopedChild(track,source,selectedAlbum,
             albumOrToken,wrapper,actualBuilderRef,descriptor,exactChildTrackAlbumBirth);
         sourceBatchTrace.exactChild(track,selectedAlbum,source,descriptor,
