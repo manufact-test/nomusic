@@ -327,6 +327,7 @@ final class NativeRendererStreamEvidence {
     private int scopedLateFlowAlbumSame,scopedLateFlowAlbumMissing;
     private int scopedLateFlowAlbumDifferent,scopedLateFlowReferenceLost;
     private int scopedCreatorBirthFlowAlbumSame;
+    private int scopedCreatorBirthFlowAlbumTrackReused;
     synchronized void setScopedAlbumEvidence(ScOpedAlbumEvidence evidence) {
         scopedAlbumEvidence=evidence;
     }
@@ -1750,6 +1751,22 @@ final class NativeRendererStreamEvidence {
                             }
                         } catch(Throwable ignored) { }
                     }
+                } else if(result==21) {
+                    scopedAlbumMatch=inc(scopedAlbumMatch);
+                    scopedCreatorBirthFlowAlbumTrackReused=
+                        inc(scopedCreatorBirthFlowAlbumTrackReused);
+                    exactLateFlowSource=source;
+                    if(exactOriginalTrackAlbumEvidence!=null) {
+                        try {
+                            Object[] same=exactOriginalTrackAlbumEvidence.exact(
+                                uniquelyScopedWrapper);
+                            if(same!=null && same.length==2
+                                    && same[0]!=null && same[1]!=null) {
+                                exactLateFlowTrack=same[0];
+                                exactLateFlowAlbum=same[1];
+                            }
+                        } catch(Throwable ignored) { }
+                    }
                 } else {
                     scopedAlbumNoLink=inc(scopedAlbumNoLink);
                     switch(result) {
@@ -2785,6 +2802,7 @@ final class NativeRendererStreamEvidence {
             line("LIVE_PERIOD_SCOPED_TCA_BIRTH_FLOW_NO_ALBUM",scopedBirthFlowNoAlbum),
             line("LIVE_PERIOD_SCOPED_TCA_BIRTH_FLOW_ALBUM_LINK_MISSING",scopedBirthFlowAlbumButLinkMissing),
             line("LIVE_PERIOD_SCOPED_TCA_BIRTH_FLOW_ALBUM_SAME",scopedCreatorBirthFlowAlbumSame),
+            line("LIVE_PERIOD_SCOPED_TCA_BIRTH_FLOW_ALBUM_TRACK_REUSED",scopedCreatorBirthFlowAlbumTrackReused),
             line("LIVE_PERIOD_SCOPED_TCA_BIRTH_DUPLICATE_AMBIGUOUS",scopedBirthAmbiguous),
             line("LIVE_PERIOD_SCOPED_TCA_LATE_FLOW_ALBUM_SAME",scopedLateFlowAlbumSame),
             line("LIVE_PERIOD_SCOPED_TCA_LATE_FLOW_ALBUM_MISSING",scopedLateFlowAlbumMissing),

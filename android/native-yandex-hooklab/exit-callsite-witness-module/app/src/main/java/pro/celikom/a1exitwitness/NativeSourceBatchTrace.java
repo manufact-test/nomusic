@@ -280,6 +280,7 @@ final class NativeSourceBatchTrace {
         int sourceNestedBirthCount,sourceNestedOpenCount;
         String sourceNestedBirthRelation="MISSING",sourceNestedOpenRelation="MISSING";
         String sourceS02ConstructorLineage="MISSING",sourceS08CurrentChain="MISSING";
+        String sourceChildTrackAlbumBirth="MISSING",sourceS02TrackAlbumProof="MISSING";
         String sourceCreatorTupleJoin="MISSING";
         int rendererCurrentCallbacks,sourceJoinExpiredAlbumProbes;
         // NAV87: GC-cleared previous weak refs are NOT live Source duplicates.
@@ -384,6 +385,21 @@ final class NativeSourceBatchTrace {
         }
         return candidate;
     }
+    /** Side-effect-free exact successful setter tuple check for read-only creator-birth attribution. */
+    synchronized boolean hasUniqueSuccessfulTuple(Object track,Object album,Object source) {
+        if(track==null || album==null || source==null)return false;
+        int tupleMatches=0;
+        boolean liveSourceAlbumLost=false;
+        for(Frame f:frames) {
+            if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
+            Object liveSource=f.source==null?null:f.source.get();
+            if(liveSource==null || liveSource!=source)continue;
+            Object liveAlbum=f.album==null?null:f.album.get();
+            if(liveAlbum==null)liveSourceAlbumLost=true;
+            else if(liveAlbum==album)tupleMatches++;
+        }
+        return !liveSourceAlbumLost && tupleMatches==1;
+    }
     private Frame sourceEpoch(Object track,Object album,Object source) {
         return album==null?uniqueSourceEpoch(track,source):uniqueTupleEpoch(track,album,source);
     }
@@ -397,11 +413,18 @@ final class NativeSourceBatchTrace {
     /** Existing original callback; read-only summary, not S02 or S08. */
     synchronized void sourceScopedChild(Object track,Object source,Object linkAlbum,
             Object childAlbumOrToken,Object childWrapper,boolean builderLedgerExact) {
-        sourceScopedChild(track,source,linkAlbum,childAlbumOrToken,childWrapper,builderLedgerExact,null);
+        sourceScopedChild(track,source,linkAlbum,childAlbumOrToken,childWrapper,
+            builderLedgerExact,null,false);
     }
     synchronized void sourceScopedChild(Object track,Object source,Object linkAlbum,
             Object childAlbumOrToken,Object childWrapper,boolean builderLedgerExact,
             Object descriptor) {
+        sourceScopedChild(track,source,linkAlbum,childAlbumOrToken,childWrapper,
+            builderLedgerExact,descriptor,false);
+    }
+    synchronized void sourceScopedChild(Object track,Object source,Object linkAlbum,
+            Object childAlbumOrToken,Object childWrapper,boolean builderLedgerExact,
+            Object descriptor,boolean exactChildTrackAlbumBirth) {
         Frame f=sourceEpoch(track,linkAlbum,source);
         if(f==null)return;
         if(f.sourceQualifiedChildCount==0)f.sourceChildSequence=nextEventSequence();
@@ -437,6 +460,8 @@ final class NativeSourceBatchTrace {
         f.sourceChildInputAlbum=merge(f.sourceChildInputAlbum,childRel);
         f.sourceChildBuilderLedger=merge(f.sourceChildBuilderLedger,
             builderLedgerExact?"EXACT_DESCRIPTOR_SEEN_IN_BUILDER_LEDGER":"BUILDER_NOT_ATTESTED");
+        f.sourceChildTrackAlbumBirth=merge(f.sourceChildTrackAlbumBirth,
+            exactChildTrackAlbumBirth?"EXACT_FLOW_CREATOR_BIRTH":"UNATTESTED");
         // Source-qualified state AT original child callback, never a later promotion.
         DescriptorObservation d=descriptorObservation(descriptor,false);
         f.childDescriptorCtor=merge(f.childDescriptorCtor,
@@ -655,9 +680,18 @@ final class NativeSourceBatchTrace {
         if(d.conflict)return "CONSTRUCTOR_CONFLICT";
         Object ctorTrack=d.constructorTrack==null?null:d.constructorTrack.get();
         Object ctorAlbum=d.constructorAlbum==null?null:d.constructorAlbum.get();
-        if(ctorTrack==null || ctorAlbum==null)return "CONSTRUCTOR_TRACK_ALBUM_UNAVAILABLE";
-        if(ctorTrack!=track)return "CONSTRUCTOR_TRACK_DIFFERENT_REF";
-        if(ctorAlbum!=album)return "CONSTRUCTOR_ALBUM_DIFFERENT_REF";
+        f.sourceS02TrackAlbumProof="MISSING";
+        if(d.constructorTrack==null && d.constructorAlbum==null) {
+            if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth))
+                return "CONSTRUCTOR_TRACK_ALBUM_UNAVAILABLE";
+            f.sourceS02TrackAlbumProof="EXACT_CHILD_FLOW_BIRTH";
+        } else {
+            if(ctorTrack==null || ctorAlbum==null)
+                return "CONSTRUCTOR_TRACK_ALBUM_WEAK_LOST";
+            if(ctorTrack!=track)return "CONSTRUCTOR_TRACK_DIFFERENT_REF";
+            if(ctorAlbum!=album)return "CONSTRUCTOR_ALBUM_DIFFERENT_REF";
+            f.sourceS02TrackAlbumProof="CONSTRUCTOR_TRACK_ALBUM";
+        }
         if(!"SAME_REF".equals(f.sourceChildLinkAlbum))return "CHILD_ALBUM_"+f.sourceChildLinkAlbum;
         if(!"SAME_REF".equals(f.sourceFactoryAlbum))return "FACTORY_ALBUM_"+f.sourceFactoryAlbum;
         if(!"SAME_REF".equals(f.sourceOpenAlbum))return "OPEN_ALBUM_"+f.sourceOpenAlbum;
@@ -878,6 +912,7 @@ final class NativeSourceBatchTrace {
         String reason;
         switch(albumReason) {
             case 16: case 20: reason="FLOW_SAME";break;
+            case 21: reason="FLOW_TRACK_REUSED_ALBUM";break;
             case 5: case 17: reason="ALBUM_UNSET";break;
             case 7: reason="FLOW_MISSING";break;
             case 18: reason="ALBUM_DIFFERENT";break;
@@ -1375,6 +1410,7 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_CHILD_CALLBACKS",
                 prepareVolume(f.sourceQualifiedChildCount));
             epochLine(out,session,"SOURCE_CHILD_LINK_ALBUM",f.sourceChildLinkAlbum);
+            epochLine(out,session,"SOURCE_CHILD_TRACK_ALBUM_BIRTH",f.sourceChildTrackAlbumBirth);
             epochLine(out,session,"SOURCE_CHILD_INPUT_ALBUM",f.sourceChildInputAlbum);
             epochLine(out,session,"SOURCE_CHILD_BUILDER_LEDGER",f.sourceChildBuilderLedger);
             epochLine(out,session,"SOURCE_CHILD_DESCRIPTOR_CTOR_AT_CHILD",f.childDescriptorCtor);
@@ -1406,6 +1442,7 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_NESTED_FACTORY_OPEN_COUNT",prepareVolume(f.sourceNestedOpenCount));
             epochLine(out,session,"SOURCE_NESTED_FACTORY_OPEN",f.sourceNestedOpenRelation);
             epochLine(out,session,"S02_CONSTRUCTOR_TRACK_ALBUM_LINEAGE",f.sourceS02ConstructorLineage);
+            epochLine(out,session,"S02_TRACK_ALBUM_PROOF",f.sourceS02TrackAlbumProof);
             epochLine(out,session,"S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN",f.sourceS08CurrentChain);
             epochLine(out,session,"S08_GUARDED_RENDERER_CALLBACKS",prepareVolume(f.rendererCurrentCallbacks));
             epochLine(out,session,"CURRENT_CREATOR_EXACT_TUPLE",f.sourceCreatorTupleJoin);

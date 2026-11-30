@@ -3738,6 +3738,74 @@ public final class NativeRendererStreamEvidenceTest {
             "NO_CREATOR_NO_NATIVE_AUDIO_ADMISSION");
     }
 
+    private static void testNav71ExactCreatorBirthDisambiguatesReusedTrackAlbumBySourceEpoch() {
+        StageBAudioEvidence stage=new StageBAudioEvidence();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        stage.setSourceBatchTrace(trace);
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav41Setup(e);
+        nav43SetupLiveSource(e);
+        e.setScopedAlbumEvidence(stage::classifyNativeTrackAlbumForWrapper);
+        e.setExactOriginalTrackAlbumEvidence(stage::exactOriginalTrackAlbumForWrapper);
+
+        Object track=new Object(),album=new Object(),siblingAlbum=new Object(),wrapper=new Object();
+        stage.onNativeTrackAlbumConstructed(track,album);
+        stage.onNativeTrackFlowEmission(track);
+        stage.enterNativeTcaCreatorOwner(new Object());
+        try {
+            stage.enterNativeTcaCreatorTrackScope(track,1);
+            try {stage.onNativeTrackWrapperCreated(wrapper,"132465315");}
+            finally {stage.exitNativeTcaCreatorTrackScope();}
+        } finally {stage.exitNativeTcaCreatorOwner();}
+
+        FakeSource source=new FakeSource();
+        trace.begin(1);trace.pending(1,track,album,source);
+        trace.identified(1,"132465315");trace.completed(1,true);
+        Object descriptor=new Object();
+        stage.enterNativePlayerSourceSelection(wrapper,source);
+        try {stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);}
+        finally {stage.exitNativePlayerSourceSelection();}
+
+        stage.onNativeTrackAlbumConstructed(track,siblingAlbum);
+        check(stage.classifyNativeTrackAlbumForWrapper(wrapper)==21,
+            "NAV71_TRACK_REUSE_ALBUM_IS_SOURCE_BOUND_NOT_GUESSED");
+        Object[] pair=stage.exactOriginalTrackAlbumForWrapper(wrapper);
+        check(pair!=null && pair[0]==track && pair[1]==album,
+            "NAV71_EXACT_WRAPPER_BIRTH_PAIR_RECOVERED");
+
+        final int[] creatorProbe={0},activeProbe={0};
+        e.setCurrentCreatorReadProbe((t,a,s,reason)->{
+            check(t==track && a==album && s==source && reason==21,
+                "NAV71_CURRENT_CREATOR_SAME_EXACT_TUPLE");
+            creatorProbe[0]++;
+        });
+        e.setActiveOriginalTrackObserver((t,a,s)->{
+            check(t==track && a==album && s==source,
+                "NAV71_ACTIVE_TRACK_OBSERVER_SAME_EXACT_TUPLE");
+            activeProbe[0]++;
+        });
+        nav43LinkOriginalSource(e,wrapper,source);
+        Object uid=new Object(),stream=new Object(),renderer=new Object();
+        Nav41Id originalId=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(originalId,stream);
+        holder.nested=new FakeNested(new FakePeriod(source));
+        Nav41Engine engine=new Nav41Engine(holder,new Nav41Id(uid,-1,5));
+        nav41Attach(e,engine,holder,renderer,stream);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,null);
+        check(creatorProbe[0]==1 && activeProbe[0]==1,
+            "NAV71_REUSED_TRACK_BIRTH_REACHES_SAME_GUARDED_RENDERER_READ");
+        check(contains(e.exportLines(),
+            "origin=LIVE_PERIOD_SCOPED_TCA_BIRTH_FLOW_ALBUM_TRACK_REUSED;error=ONE"),
+            "NAV71_REUSED_ALBUM_REASON_IS_EXPLICIT");
+
+        trace.begin(2);trace.pending(2,track,album,source);
+        trace.identified(2,"132465315");trace.completed(2,true);
+        check(stage.classifyNativeTrackAlbumForWrapper(wrapper)!=21,
+            "NAV71_DUPLICATE_EXACT_SOURCE_EPOCH_REJECTED");
+        check(stage.exactOriginalTrackAlbumForWrapper(wrapper)==null,
+            "NAV71_DUPLICATE_EXACT_SOURCE_EPOCH_NO_PAIR");
+    }
+
     public static void main(String[] args) throws java.io.IOException {
         testAttachmentAndRealReadAlias();
         testDetachesAndReattachmentAcrossNext();
@@ -3810,6 +3878,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav38CreatorTrackLaterFlowExactIdentity();
         testNav40ExactLaterFlowUnderLiveOriginalSource();
         testNav48TcaCreatorFlowBirthSurvivesWrapperLinkEvictionOnLivePeriod();
+        testNav71ExactCreatorBirthDisambiguatesReusedTrackAlbumBySourceEpoch();
         testNav36ConstructorWitnessCannotCrossWrongSource();
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();

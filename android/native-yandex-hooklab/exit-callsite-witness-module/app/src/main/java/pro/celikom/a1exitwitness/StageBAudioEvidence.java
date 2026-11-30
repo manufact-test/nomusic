@@ -47,6 +47,32 @@ final class StageBAudioEvidence {
         if(creatorAlbum!=null && flowAlbum!=null && creatorAlbum!=flowAlbum)return null;
         return linkedAlbum!=null?linkedAlbum:creatorAlbum!=null?creatorAlbum:flowAlbum;
     }
+    /**
+     * A Track can be reused by the publisher while its Album association is
+     * invalidated. Keep the creator's exact birth pair, but reuse it only when
+     * this same wrapper is bound to the exact original Player Source and the
+     * read-only setter ledger proves one successful Track+Album+Source tuple.
+     */
+    private WrapperBirth exactFlowCreatorBirthForLiveSource(Object wrapper) {
+        WrapperBirth birth=uniqueWrapperBirth(wrapper);
+        if(birth==null || birth.conflicted || !birth.creatorOwnerAtBirth
+                || (birth.scopeAtBirth!=12 && birth.scopeAtBirth!=14)
+                || birth.scopeAtBirth==12 && !birth.laterFlowEmitted
+                || birth.creatorTrack==null || birth.albumAtBirth==null
+                || birth.observedTrack==null)return null;
+        Object track=birth.creatorTrack.get(),album=birth.albumAtBirth.get();
+        if(track==null || album==null || birth.observedTrack.get()!=track
+                || !wasNativeTrackFlowItem(track))return null;
+        NativeTrackSourceLink link=findByWrapper(wrapper);
+        if(link==null || link.playerSourceConflicted || link.track==null
+                || link.track.get()!=track || link.playerSource==null)return null;
+        Object source=link.playerSource.get();
+        if(source==null || sourceBatchTrace==null
+                || !sourceBatchTrace.hasUniqueSuccessfulTuple(track,album,source))return null;
+        Object linkedAlbum=link.albumInstance==null?null:link.albumInstance.get();
+        if(linkedAlbum!=null && linkedAlbum!=album)return null;
+        return birth;
+    }
     private void traceStage(NativeSourceBatchTrace.Stage stage,NativeTrackSourceLink link) {
         if(sourceBatchTrace==null || link==null || link.track==null)return;
         if(link.playerSourceConflicted)return;
@@ -1033,6 +1059,15 @@ final class StageBAudioEvidence {
             if(found!=null)return 3;
             found=candidate;
         }
+        WrapperBirth sourceBoundBirth=exactFlowCreatorBirthForLiveSource(wrapper);
+        if(sourceBoundBirth!=null) {
+            Object birthTrack=sourceBoundBirth.creatorTrack.get();
+            Object birthAlbum=sourceBoundBirth.albumAtBirth.get();
+            Object linkedAlbum=found==null || found.albumInstance==null
+                ?null:found.albumInstance.get();
+            if(linkedAlbum!=null && linkedAlbum!=birthAlbum)return -1;
+            if(linkedAlbum==null || findTrackAlbum(birthTrack)!=birthAlbum)return 21;
+        }
         if(found==null || found.creatorOnlyAtBirth)
             return classifyMissingWrapperBirth(wrapper);
         Object track=found.track==null?null:found.track.get();
@@ -1058,9 +1093,15 @@ final class StageBAudioEvidence {
      */
     synchronized Object[] exactOriginalTrackAlbumForWrapper(Object wrapper) {
         int status=classifyNativeTrackAlbumForWrapper(wrapper);
-        if(status!=1 && status!=16 && status!=20)return null;
+        if(status!=1 && status!=16 && status!=20 && status!=21)return null;
         Object track=null,album=null;
-        if(status==1) {
+        if(status==21) {
+            WrapperBirth matched=exactFlowCreatorBirthForLiveSource(wrapper);
+            if(matched==null || matched.creatorTrack==null || matched.albumAtBirth==null)
+                return null;
+            track=matched.creatorTrack.get();
+            album=matched.albumAtBirth.get();
+        } else if(status==1) {
             NativeTrackSourceLink matched=null;
             for(NativeTrackSourceLink link:nativeTrackSourceLinks) {
                 if(link.wrapper==null || link.wrapper.get()!=wrapper)continue;
@@ -1086,7 +1127,7 @@ final class StageBAudioEvidence {
             album=matched.albumAtBirth.get();
         }
         if(track==null || album==null || !wasNativeTrackFlowItem(track)
-                || findTrackAlbum(track)!=album)return null;
+                || status!=21 && findTrackAlbum(track)!=album)return null;
         // Recheck within the same monitor: no stale positive classification
         // can be turned into a handle after an object identity conflict.
         if(classifyNativeTrackAlbumForWrapper(wrapper)!=status)return null;
@@ -1300,6 +1341,14 @@ final class StageBAudioEvidence {
         }
         if(found==null)return 10;
         if(found.conflicted)return 15;
+        WrapperBirth sourceBoundBirth=exactFlowCreatorBirthForLiveSource(wrapper);
+        if(sourceBoundBirth!=null) {
+            Object track=sourceBoundBirth.creatorTrack.get();
+            Object album=sourceBoundBirth.albumAtBirth.get();
+            if(track!=null && album!=null)
+                return findTrackAlbum(track)==album
+                    ?(sourceBoundBirth.scopeAtBirth==12?16:20):21;
+        }
         if(found.scopeAtBirth==14) {
             // Non-tCa wrappers retain the historical missing-link result;
             // only exact creator births carry the Track+Album proof for 20.
@@ -1946,8 +1995,12 @@ final class StageBAudioEvidence {
             ?NativeSourceBatchTrace.IdOrigin.UNKNOWN:birth.candidateOrigin;
         // NAV86: independent exact Source / Album observer. No gate, routing,
         // new hook, byte access or promotion to the active renderer.
+        WrapperBirth childBirth=exactFlowCreatorBirthForLiveSource(wrapper);
+        boolean exactChildTrackAlbumBirth=childBirth!=null
+            && childBirth.creatorTrack.get()==track
+            && childBirth.albumAtBirth.get()==selectedAlbum;
         sourceBatchTrace.sourceScopedChild(track,source,selectedAlbum,
-            albumOrToken,wrapper,actualBuilderRef,descriptor);
+            albumOrToken,wrapper,actualBuilderRef,descriptor,exactChildTrackAlbumBirth);
         sourceBatchTrace.exactChild(track,selectedAlbum,source,descriptor,
             actualBuilderRef,itemRelation,scope,origin);
         sourceBatchTrace.exactDescriptorChild(track,selectedAlbum,source,wrapper,descriptor);
