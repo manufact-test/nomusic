@@ -1903,6 +1903,11 @@ final class StageBAudioEvidence {
         WrapperBirth birth=uniqueOriginalCreatorBirth(wrapper);
         NativeSourceBatchTrace.IdOrigin origin=birth==null || birth.conflicted
             ?NativeSourceBatchTrace.IdOrigin.UNKNOWN:birth.candidateOrigin;
+        // NAV86: independent exact Source / Album observer. No gate, routing,
+        // new hook, byte access or promotion to the active renderer.
+        sourceBatchTrace.sourceScopedChild(track,source,
+            link.albumInstance==null?null:link.albumInstance.get(),
+            albumOrToken,wrapper,actualBuilderRef);
         sourceBatchTrace.exactChild(track,source,actualBuilderRef,itemRelation,scope,origin);
         sourceBatchTrace.exactDescriptorChild(track,source,wrapper,descriptor);
         // The signed constructor may have received a *different* TrackWrapper
