@@ -27,6 +27,59 @@ final class NativeSourceBatchTrace {
         CHILD_DESCRIPTOR_EXACT_BOUND, SOURCE_IDENTITY_CONFLICT }
     private final int[] builderCounts=new int[BuilderCause.values().length];
     private int currentReadNoSetter;
+    // Independent construction ledger: strictly diagnostic, weak refs only.
+    private static final int MAX_DESCRIPTOR_OBSERVATIONS=128;
+    private static final class DescriptorObservation {
+        final WeakReference<Object> descriptor;
+        WeakReference<Object> constructorWrapper;
+        boolean constructed,builderReturned,conflict;
+        String order="MISSING";
+        DescriptorObservation(Object descriptor) {
+            this.descriptor=new WeakReference<>(descriptor);
+        }
+    }
+    private final ArrayList<DescriptorObservation> descriptors=new ArrayList<>();
+    private boolean descriptorHistoryEvicted;
+    private int constructorCount,builderCount;
+    private DescriptorObservation descriptorObservation(Object descriptor,boolean create) {
+        if(descriptor==null)return null;
+        DescriptorObservation match=null;
+        for(int i=descriptors.size()-1;i>=0;i--) {
+            DescriptorObservation entry=descriptors.get(i);
+            Object observed=entry.descriptor.get();
+            if(observed==null)descriptors.remove(i);
+            else if(observed==descriptor)match=entry;
+        }
+        if(match!=null || !create)return match;
+        if(descriptors.size()>=MAX_DESCRIPTOR_OBSERVATIONS) {
+            descriptors.remove(0);
+            descriptorHistoryEvicted=true;
+        }
+        match=new DescriptorObservation(descriptor);
+        descriptors.add(match);
+        return match;
+    }
+    synchronized void descriptorConstructed(Object descriptor,Object wrapper) {
+        DescriptorObservation entry=descriptorObservation(descriptor,true);
+        if(entry==null)return;
+        if(entry.constructed) {
+            // A second observation cannot silently replace the first wrapper.
+            if(entry.constructorWrapper==null || entry.constructorWrapper.get()!=wrapper)
+                entry.conflict=true;
+            return;
+        }
+        entry.constructed=true;
+        entry.constructorWrapper=new WeakReference<>(wrapper);
+        entry.order=entry.builderReturned?"BUILDER_BEFORE_CTOR":"CTOR_OBSERVED_FIRST";
+        if(constructorCount<64)constructorCount++;
+    }
+    synchronized void descriptorBuilderReturned(Object descriptor) {
+        DescriptorObservation entry=descriptorObservation(descriptor,true);
+        if(entry==null || entry.builderReturned)return;
+        entry.builderReturned=true;
+        if(!entry.constructed)entry.order="BUILDER_OBSERVED_FIRST";
+        if(builderCount<64)builderCount++;
+    }
     synchronized void builderCause(BuilderCause cause) {
         if(cause!=null && builderCounts[cause.ordinal()]<64)builderCounts[cause.ordinal()]++;
     }
@@ -58,6 +111,12 @@ final class NativeSourceBatchTrace {
         Long priorPosition;
         WeakReference<Object> priorDataSource;
         boolean detailAmbiguous;
+        WeakReference<Object> selectedDescriptor,selectedFactory;
+        String descriptorBirth="MISSING",descriptorWrapper="MISSING";
+        String descriptorOrder="MISSING",descriptorChildPhase="MISSING";
+        String descriptorFactoryPhase="MISSING",descriptorFactoryRef="MISSING";
+        int descriptorChildCount,descriptorFactoryCount;
+        boolean descriptorConflict;
         Frame(long epoch) {
             this.epoch=epoch;
             for(int i=0;i<stages.length;i++)stages[i]=State.MISSING;
@@ -269,6 +328,58 @@ final class NativeSourceBatchTrace {
         f.idOrigin=merge(f.idOrigin,identity.name());
     }
 
+    /** Separate from S02 and issuer/album proof; never used for admission. */
+    synchronized void exactDescriptorChild(Object track,Object source,Object wrapper,Object descriptor) {
+        Frame f=exactDetailFrame(track,source);
+        if(f==null || wrapper==null || descriptor==null)return;
+        if(f.selectedDescriptor!=null && f.selectedDescriptor.get()!=descriptor) {
+            f.descriptorConflict=true;
+            return;
+        }
+        if(f.descriptorConflict)return;
+        if(f.selectedDescriptor==null)f.selectedDescriptor=new WeakReference<>(descriptor);
+        if(f.descriptorChildCount<64)f.descriptorChildCount++;
+        DescriptorObservation entry=descriptorObservation(descriptor,false);
+        String birth=entry==null?(descriptorHistoryEvicted?"UNSEEN_EVICTED":"UNSEEN"):
+            entry.conflict?"CONFLICT":
+            entry.constructed?(entry.builderReturned?"CTOR_AND_BUILDER":"CTOR_ONLY"):
+            entry.builderReturned?"BUILDER_ONLY":"UNSEEN";
+        String wrapperState="UNSEEN";
+        if(entry!=null && entry.constructed) {
+            Object observed=entry.constructorWrapper==null?null:entry.constructorWrapper.get();
+            wrapperState=entry.conflict?"CONFLICT":observed==null?"REFERENCE_LOST":
+                observed==wrapper?"SAME_REF":"DIFFERENT_REF";
+        }
+        f.descriptorBirth=merge(f.descriptorBirth,birth);
+        f.descriptorWrapper=merge(f.descriptorWrapper,wrapperState);
+        f.descriptorOrder=merge(f.descriptorOrder,entry==null?"UNSEEN":entry.order);
+        f.descriptorChildPhase=merge(f.descriptorChildPhase,
+            f.stages[Stage.S06_PERIOD_PREPARE.ordinal()]==State.SAME_SELECTION?
+                "PREPARE_ALREADY_OBSERVED":"PREPARE_NOT_YET_OBSERVED");
+    }
+    synchronized void exactDescriptorFactory(Object track,Object source,Object descriptor,Object factory) {
+        Frame f=exactDetailFrame(track,source);
+        if(f==null || descriptor==null || factory==null || f.descriptorConflict)return;
+        if(f.selectedDescriptor==null)return; // child must be independently linked first
+        if(f.selectedDescriptor.get()!=descriptor) {
+            f.descriptorConflict=true;
+            return;
+        }
+        if(f.descriptorFactoryCount<64)f.descriptorFactoryCount++;
+        if(f.selectedFactory==null) {
+            f.selectedFactory=new WeakReference<>(factory);
+            f.descriptorFactoryRef="FIRST";
+        } else {
+            Object prior=f.selectedFactory.get();
+            String next=prior==null?"REFERENCE_LOST":prior==factory?"SAME_REF":"DIFFERENT_REF";
+            if("FIRST".equals(f.descriptorFactoryRef))f.descriptorFactoryRef=next;
+            else f.descriptorFactoryRef=merge(f.descriptorFactoryRef,next);
+        }
+        f.descriptorFactoryPhase=merge(f.descriptorFactoryPhase,
+            f.stages[Stage.S06_PERIOD_PREPARE.ordinal()]==State.SAME_SELECTION?
+                "PREPARE_ALREADY_OBSERVED":"PREPARE_NOT_YET_OBSERVED");
+    }
+
     synchronized void warmAtPrepare(long epoch,Object track,Object album,Object source,
             WarmStatus warm) {
         Frame f=frame(epoch);
@@ -320,6 +431,15 @@ final class NativeSourceBatchTrace {
             return;
         }
         detailLine(out,prefix,"BUILDER_CHILD",f.descriptorJoin);
+        // Keep the new reference ledger separate from strict S02/S08.
+        detailLine(out,prefix,"DESCRIPTOR_BIRTH",f.descriptorConflict?"CONFLICT":f.descriptorBirth);
+        detailLine(out,prefix,"CTOR_WRAPPER",f.descriptorConflict?"CONFLICT":f.descriptorWrapper);
+        detailLine(out,prefix,"CTOR_BUILDER_ORDER",f.descriptorConflict?"CONFLICT":f.descriptorOrder);
+        detailLine(out,prefix,"DESCRIPTOR_CHILD_PHASE",f.descriptorChildPhase);
+        detailLine(out,prefix,"DESCRIPTOR_FACTORY_PHASE",f.descriptorFactoryPhase);
+        detailLine(out,prefix,"DESCRIPTOR_FACTORY_REF",f.descriptorConflict?"CONFLICT":f.descriptorFactoryRef);
+        detailLine(out,prefix,"DESCRIPTOR_CHILD_COUNT",volume(f.descriptorChildCount));
+        detailLine(out,prefix,"DESCRIPTOR_FACTORY_COUNT",volume(f.descriptorFactoryCount));
         detailLine(out,prefix,"CHILD_MEDIAITEM",f.childItem);
         detailLine(out,prefix,"ALBUM_SCOPE",f.albumScope);
         detailLine(out,prefix,"ID_PROVENANCE",f.idOrigin);
@@ -389,6 +509,11 @@ final class NativeSourceBatchTrace {
                 exportDetail(out,"UNVERIFIED_SESSION_"+unknown,f);
             }
         }
+        // Global counters are explicitly not per-selection identity.
+        out.add("event=A1_SOURCE_PROBE;origin=DESCRIPTOR_CTOR_COUNT;error="+volume(constructorCount)+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=DESCRIPTOR_BUILDER_COUNT;error="+volume(builderCount)+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=DESCRIPTOR_HISTORY;error="+
+            (descriptorHistoryEvicted?"EVICTED":"OK")+";thread=OTHER");
         // Process-wide builder callback reasons must never become selected-track proof.
         for(BuilderCause cause:BuilderCause.values()) {
             out.add("event=A1_SOURCE_PROBE;origin=BUILDER_"+cause.name()

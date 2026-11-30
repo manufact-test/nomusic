@@ -1865,6 +1865,7 @@ final class StageBAudioEvidence {
         NativeSourceBatchTrace.IdOrigin origin=birth==null || birth.conflicted
             ?NativeSourceBatchTrace.IdOrigin.UNKNOWN:birth.candidateOrigin;
         sourceBatchTrace.exactChild(track,source,actualBuilderRef,itemRelation,scope,origin);
+        sourceBatchTrace.exactDescriptorChild(track,source,wrapper,descriptor);
     }
 
     private boolean bindOriginalDescriptor(Object wrapper,Object descriptor) {
@@ -2447,8 +2448,14 @@ final class StageBAudioEvidence {
         return false;
     }
 
+    synchronized void onExoDescriptorConstructed(Object descriptor,Object wrapper) {
+        if(sourceBatchTrace!=null)
+            sourceBatchTrace.descriptorConstructed(descriptor,wrapper);
+    }
+
     synchronized void onExoDescriptorBuilt(Object source) {
         if (source == null) return;
+        if(sourceBatchTrace!=null)sourceBatchTrace.descriptorBuilderReturned(source);
         // Identity comparisons never invoke vendor equals, hashCode or toString.
         for (int i=nativeDescriptors.size()-1; i>=0; i--) {
             Object prior=nativeDescriptors.get(i).get();
@@ -2495,6 +2502,10 @@ final class StageBAudioEvidence {
                 mark(trackFactoryAlbumLinks);
             mark(trackDescriptorFactoryLinks);
             traceStage(NativeSourceBatchTrace.Stage.S03_FACTORY,link);
+            if(sourceBatchTrace!=null && !link.playerSourceConflicted && link.track!=null
+                    && link.playerSource!=null)
+                sourceBatchTrace.exactDescriptorFactory(link.track.get(),
+                    link.playerSource.get(),descriptor,factoryResult);
         }
     }
 

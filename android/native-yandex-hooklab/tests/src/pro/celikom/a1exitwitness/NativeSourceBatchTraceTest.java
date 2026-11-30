@@ -228,6 +228,84 @@ public final class NativeSourceBatchTraceTest {
         verify(export(trace).contains("SESSION_1_DETAIL;error=AMBIGUOUS_EPOCH"),
             "old_source_cannot_transfer_to_replay");
     }
+    private static void testIndependentConstructorLedger() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),
+            wrapper=new Object(),descriptor=new Object(),factory=new Object();
+        trace.descriptorConstructed(descriptor,wrapper);
+        trace.descriptorConstructed(descriptor,wrapper);
+        trace.descriptorBuilderReturned(new Object()); // unrelated builder
+        trace.begin(30);trace.pending(30,track,album,source);
+        trace.completed(30,true);trace.identified(30,"132465315");
+        trace.exactDescriptorChild(track,new Object(),wrapper,descriptor);
+        verify(export(trace).contains("DESCRIPTOR_BIRTH;error=MISSING"),"wrong source not joined");
+        trace.exactDescriptorFactory(track,source,descriptor,factory);
+        verify(export(trace).contains("DESCRIPTOR_FACTORY_COUNT;error=NONE"),"factory cannot preempt exact child");
+        trace.exactDescriptorChild(track,source,wrapper,descriptor);
+        String out=export(trace);
+        verify(out.contains("DESCRIPTOR_BIRTH;error=CTOR_ONLY"),"constructor is independent of old builder");
+        verify(out.contains("CTOR_WRAPPER;error=SAME_REF"),"same ctor wrapper");
+        verify(out.contains("CTOR_BUILDER_ORDER;error=CTOR_OBSERVED_FIRST"),"ctor first");
+        verify(out.contains("DESCRIPTOR_CHILD_PHASE;error=PREPARE_NOT_YET_OBSERVED"),"before observed prepare");
+        verify(out.contains("S02_DESCRIPTOR;error=MISSING"),"ctor does not imply builder");
+        verify(out.contains("S08_RENDERER;error=MISSING"),"ctor does not imply renderer");
+        trace.observePeriod(30,track,album,source);
+        trace.exactDescriptorFactory(track,source,descriptor,factory);
+        trace.exactDescriptorFactory(track,source,descriptor,factory);
+        out=export(trace);
+        verify(out.contains("DESCRIPTOR_FACTORY_PHASE;error=PREPARE_ALREADY_OBSERVED"),"phase classified");
+        verify(out.contains("DESCRIPTOR_FACTORY_REF;error=SAME_REF"),"factory repeated exact ref");
+        trace.exactDescriptorFactory(track,source,descriptor,new Object());
+        verify(export(trace).contains("DESCRIPTOR_FACTORY_REF;error=MIXED"),"multiple products classified");
+        trace.exactDescriptorChild(track,source,wrapper,new Object());
+        verify(export(trace).contains("DESCRIPTOR_BIRTH;error=CONFLICT"),"different descriptor rejected");
+    }
+    private static void testConstructorWrapperConflictAndBuilderOrder() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),
+            wrapper=new Object(),descriptor=new Object();
+        Object wrongWrapper=new Object();
+        trace.descriptorBuilderReturned(descriptor);
+        trace.descriptorConstructed(descriptor,wrongWrapper);
+        trace.begin(1);trace.pending(1,track,album,source);
+        trace.completed(1,true);trace.identified(1,"132465315");
+        trace.exactDescriptorChild(track,source,wrapper,descriptor);
+        String out=export(trace);
+        verify(out.contains("DESCRIPTOR_BIRTH;error=CTOR_AND_BUILDER"),"both witnesses");
+        verify(out.contains("CTOR_WRAPPER;error=DIFFERENT_REF"),"wrong wrapper cannot be promoted");
+        verify(out.contains("CTOR_BUILDER_ORDER;error=BUILDER_BEFORE_CTOR"),"unexpected observed order");
+        verify(wrongWrapper!=wrapper,"fixture wrapper kept live");
+        trace.descriptorConstructed(descriptor,wrapper);
+        trace.exactDescriptorChild(track,source,wrapper,descriptor);
+        verify(export(trace).contains("CTOR_WRAPPER;error=MIXED"),"contradiction visible");
+        trace.begin(2);trace.pending(2,track,album,new Object());
+        trace.completed(2,true);trace.identified(2,"132465315");
+        trace.exactDescriptorChild(track,source,wrapper,descriptor);
+        verify(export(trace).contains("SESSION_1_DETAIL;error=AMBIGUOUS_EPOCH"),"replay cannot inherit ledger");
+    }
+    private static void testConstructorLedgerBoundedAndReferenceOnly() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        class NoEquals {
+            @Override public boolean equals(Object other) { throw new AssertionError("equals"); }
+            @Override public int hashCode() { throw new AssertionError("hashCode"); }
+            @Override public String toString() { throw new AssertionError("toString"); }
+        }
+        Object wrapper=new NoEquals(),first=new NoEquals();
+        java.util.ArrayList<Object> keep=new java.util.ArrayList<>();
+        trace.descriptorConstructed(first,wrapper);
+        for(int i=0;i<128;i++) {
+            Object value=new NoEquals();keep.add(value);
+            trace.descriptorConstructed(value,wrapper);
+        }
+        Object track=new Object(),album=new Object(),source=new Object();
+        trace.begin(9);trace.pending(9,track,album,source);
+        trace.completed(9,true);trace.identified(9,"132465315");
+        trace.exactDescriptorChild(track,source,wrapper,first);
+        String out=export(trace);
+        verify(out.contains("DESCRIPTOR_HISTORY;error=EVICTED"),"capacity explicit");
+        verify(out.contains("DESCRIPTOR_BIRTH;error=UNSEEN_EVICTED"),"eviction is not proof of no constructor");
+        verify(keep.size()==128,"strong test refs kept");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -241,6 +319,9 @@ public final class NativeSourceBatchTraceTest {
         testCurrentCreatorAmbiguityAndMismatch();
         testSourceContractJoinsOnlyExactBuilderAndSelectedChild();
         testRangeObservationsAndWarmTimingAreOriginalOnly();
-        System.out.println("BETA59_SOURCE_CONTRACT_READ_ONLY_PASS");
+        testIndependentConstructorLedger();
+        testConstructorWrapperConflictAndBuilderOrder();
+        testConstructorLedgerBoundedAndReferenceOnly();
+        System.out.println("BETA60_DESCRIPTOR_PROVENANCE_READ_ONLY_PASS");
     }
 }

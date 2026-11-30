@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V59_2010_SOURCE_CONTRACT_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V60_2010_DESCRIPTOR_PROVENANCE_READONLY";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -92,7 +92,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA59_NAV79_2010_SOURCE_CONTRACT_READONLY_20261130";
+    private static final String BETA_BUILD = "A1_BETA60_NAV80_2010_DESCRIPTOR_PROVENANCE_READONLY_20261130";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -215,6 +215,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean exactDirectDownloadGetterWitnessReady;
     private boolean exactExoFactoryWitnessReady;
     private boolean exactExoDescriptorWitnessReady;
+    private boolean exactExoDescriptorConstructorWitnessReady;
     private boolean exactExoSourceInstanceHookReady;
     // Hook methods are selected from the exact descriptor-returned factory instance.
     private static final java.util.Set<Method> exactExoFactoryProductMethods =
@@ -4825,6 +4826,36 @@ public final class ExitCallsiteWitness extends XposedModule {
                 emit("AUDIO_ORIGINAL_MEDIAITEM_HOOK","CHILD_DESCRIPTOR","REGISTERED");
             } catch(Throwable ignored) {
                 emit("AUDIO_ORIGINAL_MEDIAITEM_HOOK","CHILD_DESCRIPTOR","NO_HOOK");
+            }
+        }
+        // The signed 2025 source census found six allocation callsites
+        // sharing this one constructor. Observe its successful completion,
+        // not stack traces, field contents, source arguments or audio.
+        if (SOURCE_FIRST_BATCH_READ_ONLY && !exactExoDescriptorConstructorWitnessReady) {
+            try {
+                Class<?> descriptorType=Class.forName("QAa",false,loader);
+                java.lang.reflect.Constructor<?>[] constructors=descriptorType.getDeclaredConstructors();
+                if(constructors.length!=1)
+                    throw new NoSuchMethodException("SIGNED_DESCRIPTOR_CTOR_COUNT");
+                java.lang.reflect.Constructor<?> constructor=constructors[0];
+                Class<?>[] params=constructor.getParameterTypes();
+                if(params.length!=6 || params[0]!=Class.forName("tCa",false,loader)
+                        || params[2]!=Class.forName("f6a",false,loader))
+                    throw new NoSuchMethodException("SIGNED_DESCRIPTOR_CTOR_SHAPE");
+                constructor.setAccessible(true);
+                hook(constructor).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object result=chain.proceed(); // original constructor once, unchanged
+                        try {
+                            STAGE_B_AUDIO.onExoDescriptorConstructed(
+                                chain.getThisObject(),chain.getArg(0));
+                        } catch(Throwable ignored) { }
+                        return result;
+                    });
+                exactExoDescriptorConstructorWitnessReady=true;
+                emit("AUDIO_EXO_DESCRIPTOR_HOOK","EXO_DESCRIPTOR_CTOR","REGISTERED");
+            } catch(Throwable ignored) {
+                emit("AUDIO_EXO_DESCRIPTOR_HOOK","EXO_DESCRIPTOR_CTOR","NO_HOOK");
             }
         }
         if (!exactExoDescriptorWitnessReady) {
