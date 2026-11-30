@@ -355,6 +355,7 @@ final class StageBAudioEvidence {
         final WeakReference<Object> creatorTrack;
         final WeakReference<Object> albumAtBirth;
         final int scopeAtBirth;
+        final boolean creatorOwnerAtBirth;
         final String originalConstructorKey;
         final long bornElapsedMs;
         boolean laterFlowEmitted;
@@ -365,9 +366,10 @@ final class StageBAudioEvidence {
             else if(candidateOrigin!=origin)candidateOrigin=NativeSourceBatchTrace.IdOrigin.MIXED;
         }
         WrapperBirth(Object wrapper,int scopeAtBirth,Object observedTrack,Object track,
-                Object album,String constructorKey,long bornElapsedMs) {
+                Object album,String constructorKey,boolean creatorOwnerAtBirth,long bornElapsedMs) {
             this.wrapper=new WeakReference<>(wrapper);
             this.scopeAtBirth=scopeAtBirth;
+            this.creatorOwnerAtBirth=creatorOwnerAtBirth;
             this.observedTrack=observedTrack==null?null:new WeakReference<>(observedTrack);
             this.creatorTrack=track==null?null:new WeakReference<>(track);
             this.albumAtBirth=album==null?null:new WeakReference<>(album);
@@ -1210,6 +1212,43 @@ final class StageBAudioEvidence {
         return found;
     }
 
+    // BETA63: ten finite, reference-only ctor/selected-child birth discriminators.
+    // These are NEVER used for issuer identity, album/edition or source admission.
+    private static String birthScopeCategory(WrapperBirth birth) {
+        if(birth==null)return "UNOBSERVED_OR_AMBIGUOUS";
+        if(birth.conflicted)return "CONFLICT";
+        switch(birth.scopeAtBirth) {
+            case 11:return "NO_TRACK_SCOPE_11";
+            case 12:return "PRE_FLOW_12";
+            case 13:return "FLOW_NO_ALBUM_13";
+            case 14:return "FLOW_WITH_ALBUM_14";
+            default:return "OTHER_BIRTH_SCOPE";
+        }
+    }
+    private static String birthCreatorCategory(WrapperBirth birth) {
+        return birth==null?"UNOBSERVED_OR_AMBIGUOUS":birth.conflicted?"CONFLICT":
+            birth.creatorOwnerAtBirth?"EXACT_CREATOR_SCOPE":"OTHER_CREATOR_SCOPE";
+    }
+    private static String birthTrackCategory(WrapperBirth birth,Object selectedTrack) {
+        if(birth==null)return "UNOBSERVED_OR_AMBIGUOUS";
+        if(birth.conflicted)return "CONFLICT";
+        Object observed=birth.observedTrack==null?null:birth.observedTrack.get();
+        return observed==null?"NO_BIRTH_TRACK":observed==selectedTrack
+            ?"SAME_SELECTED_REFERENCE":"DIFFERENT_REFERENCE";
+    }
+    private static String birthLaterFlowCategory(WrapperBirth birth) {
+        return birth==null?"UNOBSERVED_OR_AMBIGUOUS":birth.conflicted?"CONFLICT":
+            birth.laterFlowEmitted?"LATER_FLOW_OBSERVED":"NO_LATER_FLOW_WITNESS";
+    }
+    private static String birthPairCategory(WrapperBirth ctor,WrapperBirth child) {
+        if(ctor==null || child==null)return "UNOBSERVED_OR_AMBIGUOUS";
+        if(ctor.conflicted || child.conflicted)return "CONFLICT";
+        Object a=ctor.observedTrack==null?null:ctor.observedTrack.get();
+        Object b=child.observedTrack==null?null:child.observedTrack.get();
+        return a==null || b==null?"ONE_OR_BOTH_TRACKS_MISSING":
+            a==b?"SAME_BIRTH_TRACK_REFERENCE":"DIFFERENT_BIRTH_TRACK_REFERENCE";
+    }
+
     private int classifyMissingWrapperBirth(Object wrapper) {
         if(wrapper==null)return 10;
         WrapperBirth found=null;
@@ -1339,7 +1378,7 @@ final class StageBAudioEvidence {
             if(prior==null && !wrapperSeen) {
                 if(wrapperBirths.size()>=64)wrapperBirths.remove(0);
                 wrapperBirths.add(new WrapperBirth(wrapper,atBirth,track,birthTrack,
-                    birthAlbum,birthKey,issuerClock.getAsLong()));
+                    birthAlbum,birthKey,fromExactTcaCreator,issuerClock.getAsLong()));
             } else if(prior==null) {
                 wrapperBirthIdentityConflict=true;
             } else {
@@ -1349,8 +1388,9 @@ final class StageBAudioEvidence {
                 Object priorAlbum=prior.albumAtBirth==null?null:prior.albumAtBirth.get();
                 boolean sameKey=prior.originalConstructorKey==null
                     ?birthKey==null:prior.originalConstructorKey.equals(birthKey);
-                if(prior.scopeAtBirth!=atBirth || priorObservedTrack!=track
-                        || priorTrack!=birthTrack || priorAlbum!=birthAlbum || !sameKey) {
+                if(prior.scopeAtBirth!=atBirth || prior.creatorOwnerAtBirth!=fromExactTcaCreator
+                        || priorObservedTrack!=track || priorTrack!=birthTrack
+                        || priorAlbum!=birthAlbum || !sameKey) {
                     prior.conflicted=true;
                     wrapperBirthIdentityConflict=true;
                 }
@@ -1871,6 +1911,16 @@ final class StageBAudioEvidence {
         // Flow/Track/Album links independently; never infer equivalence from ID.
         Object ctorWrapper=sourceBatchTrace.constructorWrapperFor(descriptor);
         if(ctorWrapper!=null) {
+            // Trace only existing weak births for the already validated exact
+            // selected child. This cannot grant, bind or change playback.
+            WrapperBirth ctorBirth=uniqueWrapperBirth(ctorWrapper);
+            WrapperBirth childBirth=uniqueWrapperBirth(wrapper);
+            sourceBatchTrace.exactCtorChildBirth(track,source,
+                birthScopeCategory(ctorBirth),birthCreatorCategory(ctorBirth),
+                birthTrackCategory(ctorBirth,track),birthLaterFlowCategory(ctorBirth),
+                birthScopeCategory(childBirth),birthCreatorCategory(childBirth),
+                birthTrackCategory(childBirth,track),birthLaterFlowCategory(childBirth),
+                birthPairCategory(ctorBirth,childBirth));
             Object[] ctorCreator=exactCreatorTrackAlbumBeforeSourceSet(ctorWrapper);
             Object[] ctorFlow=exactOriginalTrackAlbumForWrapper(ctorWrapper);
             Object selectedLinkAlbum=link.albumInstance==null
@@ -2468,9 +2518,15 @@ final class StageBAudioEvidence {
     synchronized void onExoDescriptorConstructed(Object descriptor,Object wrapper) {
         // Record the exact constructor-wrapper's lifecycle state at birth.
         // No vendor values, IDs or fields are read, and no source is changed.
-        if(sourceBatchTrace!=null)
-            sourceBatchTrace.descriptorConstructed(
-                descriptor,wrapper,classifyNativeTrackAlbumForWrapper(wrapper));
+        if(sourceBatchTrace!=null) {
+            Object scopedTrack=currentScope(activeTrackScopes);
+            Object scopedWrapper=currentScope(activeWrapperScopes);
+            sourceBatchTrace.descriptorConstructed(descriptor,wrapper,
+                classifyNativeTrackAlbumForWrapper(wrapper),
+                scopedTrack==null?"NO_TRACK_SCOPE":"HAS_TRACK_SCOPE",
+                scopedWrapper==null?"NO_WRAPPER_SCOPE":
+                    scopedWrapper==wrapper?"SAME_WRAPPER_SCOPE":"OTHER_WRAPPER_SCOPE");
+        }
     }
 
     synchronized void onExoDescriptorBuilt(Object source) {

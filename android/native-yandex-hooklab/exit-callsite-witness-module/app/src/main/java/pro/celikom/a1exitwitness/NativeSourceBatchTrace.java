@@ -41,6 +41,8 @@ final class NativeSourceBatchTrace {
         WeakReference<Object> constructorWrapper;
         boolean constructed,builderReturned,conflict,childSeen,builderAfterChild;
         int wrapperStatusAtBirth=Integer.MIN_VALUE;
+        String constructorTrackScope="UNOBSERVED";
+        String constructorWrapperScope="UNOBSERVED";
         String order="MISSING";
         DescriptorObservation(Object descriptor) {
             this.descriptor=new WeakReference<>(descriptor);
@@ -71,6 +73,10 @@ final class NativeSourceBatchTrace {
         descriptorConstructed(descriptor,wrapper,Integer.MIN_VALUE);
     }
     synchronized void descriptorConstructed(Object descriptor,Object wrapper,int wrapperStatus) {
+        descriptorConstructed(descriptor,wrapper,wrapperStatus,"UNOBSERVED","UNOBSERVED");
+    }
+    synchronized void descriptorConstructed(Object descriptor,Object wrapper,int wrapperStatus,
+            String trackScope,String wrapperScope) {
         DescriptorObservation entry=descriptorObservation(descriptor,true);
         if(entry==null)return;
         if(entry.constructed) {
@@ -81,6 +87,8 @@ final class NativeSourceBatchTrace {
         }
         entry.constructed=true;
         entry.wrapperStatusAtBirth=wrapperStatus;
+        entry.constructorTrackScope=trackScope==null?"UNOBSERVED":trackScope;
+        entry.constructorWrapperScope=wrapperScope==null?"UNOBSERVED":wrapperScope;
         entry.constructorWrapper=new WeakReference<>(wrapper);
         entry.order=entry.builderReturned?"BUILDER_BEFORE_CTOR":"CTOR_OBSERVED_FIRST";
         if(constructorCount<64)constructorCount++;
@@ -135,6 +143,12 @@ final class NativeSourceBatchTrace {
         String descriptorOrder="MISSING",descriptorChildPhase="MISSING";
         String descriptorFactoryPhase="MISSING",descriptorFactoryRef="MISSING";
         String ctorCreatorTrack="MISSING",ctorCreatorAlbum="MISSING";
+        String ctorDescriptorTrackContext="MISSING",ctorDescriptorWrapperContext="MISSING";
+        String ctorBirthScope="MISSING",ctorBirthCreator="MISSING";
+        String ctorBirthTrack="MISSING",ctorBirthLaterFlow="MISSING";
+        String childBirthScope="MISSING",childBirthCreator="MISSING";
+        String childBirthTrack="MISSING",childBirthLaterFlow="MISSING";
+        String ctorChildBirthPair="MISSING";
         String ctorFlowTrack="MISSING",ctorFlowAlbum="MISSING";
         String ctorFlowReason="MISSING";
         String ctorFlowReasonAtBirth="MISSING";
@@ -369,9 +383,12 @@ final class NativeSourceBatchTrace {
         if(f.descriptorChildCount<64)f.descriptorChildCount++;
         DescriptorObservation entry=descriptorObservation(descriptor,false);
         if(entry!=null)entry.childSeen=true;
-        if(entry!=null && entry.constructed && entry.wrapperStatusAtBirth!=Integer.MIN_VALUE)
+        if(entry!=null && entry.constructed && entry.wrapperStatusAtBirth!=Integer.MIN_VALUE) {
             f.ctorFlowReasonAtBirth=merge(f.ctorFlowReasonAtBirth,
                 flowReason(entry.wrapperStatusAtBirth));
+            f.ctorDescriptorTrackContext=merge(f.ctorDescriptorTrackContext,entry.constructorTrackScope);
+            f.ctorDescriptorWrapperContext=merge(f.ctorDescriptorWrapperContext,entry.constructorWrapperScope);
+        }
         String birth=entry==null?(descriptorHistoryEvicted?"UNSEEN_EVICTED":"UNSEEN"):
             entry.conflict?"CONFLICT":
             entry.constructed?(entry.builderReturned?"CTOR_AND_BUILDER":"CTOR_ONLY"):
@@ -412,6 +429,22 @@ final class NativeSourceBatchTrace {
                 "PREPARE_ALREADY_OBSERVED":"PREPARE_NOT_YET_OBSERVED");
     }
 
+    /** Separate read-only constructor-vs-selected-child birth evidence: no S02/S08 grant. */
+    synchronized void exactCtorChildBirth(Object selectedTrack,Object source,
+            String ctorScope,String ctorOwner,String ctorTrack,String ctorFlow,
+            String childScope,String childOwner,String childTrack,String childFlow,String pair) {
+        Frame f=exactDetailFrame(selectedTrack,source);
+        if(f==null || f.selectedDescriptor==null || f.descriptorConflict)return;
+        f.ctorBirthScope=merge(f.ctorBirthScope,ctorScope);
+        f.ctorBirthCreator=merge(f.ctorBirthCreator,ctorOwner);
+        f.ctorBirthTrack=merge(f.ctorBirthTrack,ctorTrack);
+        f.ctorBirthLaterFlow=merge(f.ctorBirthLaterFlow,ctorFlow);
+        f.childBirthScope=merge(f.childBirthScope,childScope);
+        f.childBirthCreator=merge(f.childBirthCreator,childOwner);
+        f.childBirthTrack=merge(f.childBirthTrack,childTrack);
+        f.childBirthLaterFlow=merge(f.childBirthLaterFlow,childFlow);
+        f.ctorChildBirthPair=merge(f.ctorChildBirthPair,pair);
+    }
     private static String referenceMatch(Object observed,Object expected) {
         if(observed==null)return "UNRESOLVED";
         if(expected==null)return "SELECTED_REFERENCE_UNAVAILABLE";
@@ -564,6 +597,17 @@ final class NativeSourceBatchTrace {
         detailLine(out,prefix,"CTOR_FLOW_ALBUM",f.descriptorConflict?"CONFLICT":f.ctorFlowAlbum);
         detailLine(out,prefix,"CTOR_FLOW_REASON",f.descriptorConflict?"CONFLICT":f.ctorFlowReason);
         detailLine(out,prefix,"CTOR_FLOW_AT_BIRTH",f.descriptorConflict?"CONFLICT":f.ctorFlowReasonAtBirth);
+        detailLine(out,prefix,"CTOR_DESCRIPTOR_TRACK_SCOPE",f.ctorDescriptorTrackContext);
+        detailLine(out,prefix,"CTOR_DESCRIPTOR_WRAPPER_SCOPE",f.ctorDescriptorWrapperContext);
+        detailLine(out,prefix,"CTOR_BIRTH_SCOPE",f.ctorBirthScope);
+        detailLine(out,prefix,"CTOR_BIRTH_CREATOR",f.ctorBirthCreator);
+        detailLine(out,prefix,"CTOR_BIRTH_TRACK",f.ctorBirthTrack);
+        detailLine(out,prefix,"CTOR_BIRTH_LATER_FLOW",f.ctorBirthLaterFlow);
+        detailLine(out,prefix,"CHILD_BIRTH_SCOPE",f.childBirthScope);
+        detailLine(out,prefix,"CHILD_BIRTH_CREATOR",f.childBirthCreator);
+        detailLine(out,prefix,"CHILD_BIRTH_TRACK",f.childBirthTrack);
+        detailLine(out,prefix,"CHILD_BIRTH_LATER_FLOW",f.childBirthLaterFlow);
+        detailLine(out,prefix,"CTOR_CHILD_BIRTH_TRACK_PAIR",f.ctorChildBirthPair);
         detailLine(out,prefix,"DESCRIPTOR_CHILD_PHASE",f.descriptorChildPhase);
         detailLine(out,prefix,"DESCRIPTOR_FACTORY_PHASE",f.descriptorFactoryPhase);
         detailLine(out,prefix,"DESCRIPTOR_FACTORY_REF",f.descriptorConflict?"CONFLICT":f.descriptorFactoryRef);

@@ -454,6 +454,47 @@ public final class NativeSourceBatchTraceTest {
         missing.originalPositiveRead(track,source,ds);
         verify(export(missing).contains("FIRST_OPEN_TO_FIRST_READ;error=MISSING"),"do not bind after reopen");
     }
+    private static void testCtorChildBirthBundleKeepsUnprovenStagesMissing() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object();
+        Object ctorWrapper=new Object(),childWrapper=new Object(),descriptor=new Object();
+        trace.descriptorConstructed(descriptor,ctorWrapper,11,
+            "NO_TRACK_SCOPE","OTHER_WRAPPER_SCOPE");
+        trace.begin(5);trace.pending(5,track,album,source);
+        trace.completed(5,true);trace.identified(5,"132465315");
+        trace.exactDescriptorChild(track,source,childWrapper,descriptor);
+        trace.exactCtorChildBirth(track,source,
+            "NO_TRACK_SCOPE_11","OTHER_CREATOR_SCOPE","NO_BIRTH_TRACK",
+            "NO_LATER_FLOW_WITNESS","PRE_FLOW_12","EXACT_CREATOR_SCOPE",
+            "SAME_SELECTED_REFERENCE","LATER_FLOW_OBSERVED","ONE_OR_BOTH_TRACKS_MISSING");
+        String out=export(trace);
+        verify(out.contains("CTOR_DESCRIPTOR_TRACK_SCOPE;error=NO_TRACK_SCOPE"),
+            "constructor scope captured, not borrowed");
+        verify(out.contains("CTOR_DESCRIPTOR_WRAPPER_SCOPE;error=OTHER_WRAPPER_SCOPE"),
+            "constructor active wrapper differs");
+        verify(out.contains("CTOR_BIRTH_SCOPE;error=NO_TRACK_SCOPE_11"),
+            "constructor wrapper birth without track");
+        verify(out.contains("CTOR_BIRTH_CREATOR;error=OTHER_CREATOR_SCOPE"),
+            "constructor wrapper not trusted creator");
+        verify(out.contains("CTOR_BIRTH_TRACK;error=NO_BIRTH_TRACK"),
+            "do not invent constructor Track");
+        verify(out.contains("CHILD_BIRTH_SCOPE;error=PRE_FLOW_12"),
+            "selected child has independent birth");
+        verify(out.contains("CHILD_BIRTH_CREATOR;error=EXACT_CREATOR_SCOPE"),
+            "selected child birth creator separate");
+        verify(out.contains("CHILD_BIRTH_TRACK;error=SAME_SELECTED_REFERENCE"),
+            "selected child birth exact reference");
+        verify(out.contains("CTOR_CHILD_BIRTH_TRACK_PAIR;error=ONE_OR_BOTH_TRACKS_MISSING"),
+            "no false same track proof");
+        verify(out.contains("S02_DESCRIPTOR;error=MISSING"),"not a builder join");
+        verify(out.contains("S08_RENDERER;error=MISSING"),"not renderer evidence");
+        NativeSourceBatchTrace unrelated=new NativeSourceBatchTrace();
+        unrelated.begin(6);unrelated.pending(6,track,album,new Object());
+        unrelated.completed(6,true);unrelated.identified(6,"132465315");
+        unrelated.exactCtorChildBirth(track,source,"X","Y","Z","X","Y","Z","X","Y","Z");
+        verify(export(unrelated).contains("CTOR_BIRTH_SCOPE;error=MISSING"),
+            "foreign source cannot set birth evidence");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -476,6 +517,7 @@ public final class NativeSourceBatchTraceTest {
         testLateBuilderDoesNotRetroactivelyPromoteS02();
         testMissingCreatorFlowReasonCategories();
         testFirstOpenToFirstPositiveReadCoarseAndStrict();
-        System.out.println("BETA62_CTOR_CAUSE_AND_OPEN_READ_LATENCY_READ_ONLY_PASS");
+        testCtorChildBirthBundleKeepsUnprovenStagesMissing();
+        System.out.println("BETA63_CTOR_CHILD_BIRTH_BUNDLE_READ_ONLY_PASS");
     }
 }
