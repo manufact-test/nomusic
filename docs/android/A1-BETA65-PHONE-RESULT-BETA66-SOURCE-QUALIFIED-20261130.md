@@ -39,3 +39,6 @@ BETA66 preserves S01–S08 fail-closed logic unchanged and adds **parallel read-
 
 ## Owner release
 Full JVM + native ARM13 + persistent owner signer + UPDATE_EXISTING, private unpublished owner-only draft asset SHA256 must pass before any phone APK is declared ready. Keep BETA56–65, prior draft releases, Windows/main/stable/OTA/backend/archives unchanged. Do not copy raw TXT to GitHub.
+
+## Verified BETA66 (post-CI)
+See [BETA66 owner delivery receipt](A1-BETA66-OWNER-VERIFIED-20261130.md): source commit `f402a2e4cf1a9940db8e79b7f89347ce411b8625`; CI `46423152603` **SUCCESS**, JVM and native ARM13 success, persistent installed-owner certificate verified. Private draft ID `463385824`, owner APK SHA256 `1ea8ad490cc53549a2c126195f32b8ee42b4089981713372fb449faa4db0c590`. This is a ready read-only *diagnostic* APK; real phone source-first/seek still NO-GO.
