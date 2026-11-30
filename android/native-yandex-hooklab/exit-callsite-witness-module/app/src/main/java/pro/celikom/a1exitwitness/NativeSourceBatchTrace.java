@@ -97,6 +97,7 @@ final class NativeSourceBatchTrace {
     }
     synchronized void noCurrentSetter() { if(currentReadNoSetter<64)currentReadNoSetter++; }
     private static String volume(int n) { return n==0?"NONE":n<=3?"FEW":"MANY"; }
+    private static String prepareVolume(int n) { return n==0?"NONE":n==1?"ONE":n<=3?"FEW":"MANY"; }
     private static final int MAX_SELECTIONS=12;
     private static final int MAX_PRESETTER_EVENTS=32;
     private static final class PreSetterEvent {
@@ -521,7 +522,7 @@ final class NativeSourceBatchTrace {
         detailLine(out,prefix,"ALBUM_SCOPE",f.albumScope);
         detailLine(out,prefix,"ID_PROVENANCE",f.idOrigin);
         detailLine(out,prefix,"WARM_AT_PREPARE",f.warmAtPrepare);
-        detailLine(out,prefix,"PREPARE_COUNT",volume(f.prepareCount));
+        detailLine(out,prefix,"PREPARE_COUNT",prepareVolume(f.prepareCount));
         detailLine(out,prefix,"PREPARE_TO_FIRST_OPEN",f.prepareToOpen);
         detailLine(out,prefix,"ORIGINAL_OPEN_COUNT",f.originalOpenCount==0?"NONE":
             f.originalOpenCount==1?"ONE":f.originalOpenCount==32?"CAPPED":"REPEATED");
