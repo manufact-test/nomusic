@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V70_SOURCE_EPOCH_CREATOR_TUPLE_RENDERER_CHAIN_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V71_TRACK_REUSE_ALBUM_BIRTH_BRIDGE_READONLY";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -92,7 +92,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA70_NAV90_SOURCE_EPOCH_CREATOR_TUPLE_RENDERER_CHAIN_20261130";
+    private static final String BETA_BUILD = "A1_BETA71_NAV91_TRACK_REUSE_ALBUM_BIRTH_BRIDGE_20261130";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
