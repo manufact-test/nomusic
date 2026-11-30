@@ -61,8 +61,12 @@ ok=0
 for ip in 185.199.108.133 185.199.109.133 185.199.110.133 185.199.111.133; do
   if curl --silent --show-error --fail --head --connect-timeout 5 --max-time 12 \
     --resolve "raw.githubusercontent.com:443:$ip" \
-    "https://raw.githubusercontent.com/fcensor-data/FkCensorData/4d6de8b9906773210bbbc84eb12701a3750698ca/README.md" >/dev/null; then
+    "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/27b99b93dc26bdd2907ebd9e1f927f53a6db2535/tracks/90199336" >/dev/null; then
     echo "CELIKOM_MUSIC_RAW_GITHUB_DIRECT_IP_OK=$ip"
+    runuser -u www-data -- curl --silent --show-error --fail --head --connect-timeout 5 --max-time 12 \
+      --resolve "raw.githubusercontent.com:443:$ip" \
+      "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/27b99b93dc26bdd2907ebd9e1f927f53a6db2535/tracks/90199336" | grep -Ei "^(HTTP/|Content-Length:|Content-Type:)" || true
+    echo CELIKOM_MUSIC_AUDIO_SOURCE_HEAD_OK
     ok=1
     break
   fi
