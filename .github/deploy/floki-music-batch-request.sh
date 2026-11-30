@@ -86,12 +86,11 @@ runuser -u www-data -- curl --silent --show-error --fail --location --retry 2 --
   --connect-timeout 10 --max-time 90 --resolve raw.githubusercontent.com:443:185.199.108.133 \
   --output "$test_dir/90199336.mp3" \
   "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/27b99b93dc26bdd2907ebd9e1f927f53a6db2535/tracks/90199336"
-chown root:root "$test_dir/90199336.mp3"
 test "$(stat -c '%s' "$test_dir/90199336.mp3")" = 8399978
 python3 - "$test_dir/90199336.mp3" <<'PY'
 import hashlib,sys
 p=sys.argv[1]; n=8399978
-h=hashlib.sha1(b"blob "+str(n).encode()+b"\\0")
+h=hashlib.sha1(b"blob "+str(n).encode()+b"\0")
 with open(p,"rb") as f:
     while b:=f.read(262144): h.update(b)
 assert h.hexdigest()=="d39af522b7f4c6c58e2f5b1638451b64bdd7743e", h.hexdigest()
