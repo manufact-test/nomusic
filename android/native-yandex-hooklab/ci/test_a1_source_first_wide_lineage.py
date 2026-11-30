@@ -2,6 +2,7 @@
 """Local synthetic-only tests. Signed-original regression runs in CI."""
 import unittest
 from a1_source_first_wide_lineage import access, role, class_fields, hypotheses, constructor_param_registers, field_consumer_edges, semantic_type_group
+from a1_source_first_wide_lineage import descriptor_method_kind, producer_method_shape
 from a1_source_first_descriptor_proof import BUILDER, CHILD_FACTORY, FACTORY
 
 class WideLineageTests(unittest.TestCase):
@@ -74,6 +75,32 @@ class WideLineageTests(unittest.TestCase):
         self.assertEqual(semantic_type_group("Landroid/media/MediaFormat;",{}),
                          "PLATFORM_MEDIA_FORMAT")
         self.assertNotIn("Lsource;",str(result))
+
+    def test_producer_shape_keeps_other_returns_separate(self):
+        self.assertEqual(descriptor_method_kind(BUILDER), "EXACT_BUILDER")
+        self.assertEqual(descriptor_method_kind(FACTORY), "EXACT_FACTORY")
+        self.assertEqual(descriptor_method_kind(CHILD_FACTORY), "EXACT_CHILD")
+        self.assertEqual(descriptor_method_kind(("LQAa;", "<init>", "()V")), "DESCRIPTOR_CTOR")
+        self.assertEqual(descriptor_method_kind(("Lother;", "a", "()LQAa;")), "OTHER_DESCRIPTOR_RETURN")
+        self.assertEqual(descriptor_method_kind(("Lother;", "a", "(LQAa;)V")), "OTHER_DESCRIPTOR_PARAMETER")
+        self.assertIsNone(descriptor_method_kind(("Lother;", "a", "()[LQAa;")))
+
+    def test_adjacent_result_return_requires_same_register(self):
+        refs = {1:"EXACT_BUILDER", 2:"OTHER_DESCRIPTOR_RETURN", 3:"EXACT_CHILD"}
+        steps = [(0,0x71,[0x71,1,0]), (3,0x0c,[0x030c]), (4,0x11,[0x0311]),
+                 (5,0x74,[0x74,2,0]), (8,0x0c,[0x040c]), (9,0x11,[0x0511]),
+                 (10,0x71,[0x71,2,0]), (13,0x0c,[0x040c]), (14,0x00,[0]),
+                 (15,0x11,[0x0411]), (16,0x71,[0x71,3,0]),
+                 (19,0x54,[0x54,8]), (21,0x5b,[0x5b,8]),
+                 (23,0x22,[0x22,9]), (25,0x54,[0x54,10])]
+        out=producer_method_shape(steps,refs,{9},{8})
+        self.assertEqual(out["EXACT_BUILDER_ADJACENT_RETURN"],1)
+        self.assertEqual(out["OTHER_DESCRIPTOR_RETURN"],2)
+        self.assertNotIn("OTHER_DESCRIPTOR_RETURN_ADJACENT_RETURN",out)
+        self.assertEqual(out["DESCRIPTOR_FIELD_READ"],1)
+        self.assertEqual(out["DESCRIPTOR_FIELD_WRITE"],1)
+        self.assertEqual(out["DESCRIPTOR_NEW_INSTANCE"],1)
+        self.assertEqual(out["EXACT_CHILD"],1)
 
     def test_empty_class_has_no_fields(self):
         class Empty:

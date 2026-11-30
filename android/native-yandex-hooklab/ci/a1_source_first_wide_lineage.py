@@ -522,6 +522,141 @@ def source_field_consumer_contract(splits):
             "field_values_or_media_read":False}
 
 
+
+# BETA59 CHILD_REF_ONLY: inventory exact typed constructor and producer
+# references across signed splits, rather than assuming the one builder is
+# the only possible creator. All output is aggregate structural evidence.
+MAX_INVENTORY_METHODS = 1000000
+MAX_INVENTORY_INSTRUCTIONS = 30000000
+MAX_INVENTORY_REFS = 512
+
+def descriptor_method_kind(method):
+    if method == proof.BUILDER:
+        return "EXACT_BUILDER"
+    if method == proof.FACTORY:
+        return "EXACT_FACTORY"
+    if method == proof.CHILD_FACTORY:
+        return "EXACT_CHILD"
+    if method[:2] == (QA, "<init>"):
+        return "DESCRIPTOR_CTOR"
+    if method[2].split(")", 1)[-1] == QA:
+        return "OTHER_DESCRIPTOR_RETURN"
+    if QA in audit.parse_types(method[2]):
+        return "OTHER_DESCRIPTOR_PARAMETER"
+    return None
+
+def producer_method_shape(steps, method_refs, descriptor_type_ids,
+                          descriptor_field_ids):
+    """Count only declared operand references; no dynamic identity inference."""
+    refs = defaultdict(int)
+    previous_call = None
+    pending_result = None
+    for _pc, op, words in steps:
+        if pending_result is not None and op == 0x11:
+            kind, register = pending_result
+            if register == words[0] >> 8:
+                refs[kind + "_ADJACENT_RETURN"] += 1
+        pending_result = None
+        if previous_call is not None and op == 0x0c:
+            pending_result = (previous_call, words[0] >> 8)
+        previous_call = None
+        if op in audit.INVOKES and 0x6e <= op <= 0x78:
+            kind = method_refs.get(words[1])
+            if kind:
+                refs[kind] += 1
+                if kind in ("EXACT_BUILDER", "OTHER_DESCRIPTOR_RETURN"):
+                    previous_call = kind
+        elif op == 0x22 and words[1] in descriptor_type_ids:
+            refs["DESCRIPTOR_NEW_INSTANCE"] += 1
+        elif op in (0x54, 0x62) and words[1] in descriptor_field_ids:
+            refs["DESCRIPTOR_FIELD_READ"] += 1
+        elif op in (0x5b, 0x69) and words[1] in descriptor_field_ids:
+            refs["DESCRIPTOR_FIELD_WRITE"] += 1
+    return dict(refs)
+
+def descriptor_producer_inventory(splits):
+    definitions = defaultdict(int)
+    references = defaultdict(int)
+    caller_counts = defaultdict(int)
+    caller_roles = defaultdict(lambda: defaultdict(int))
+    shape_counts = defaultdict(int)
+    method_total = instruction_total = dex_total = 0
+    relevant_dex = 0
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                dex_total += 1
+                if entry.file_size > audit.DEX_MAX:
+                    raise ValueError("A1_PRODUCER_DEX_BUDGET")
+                dex = audit.Dex(archive.read(entry.filename))
+                method_refs = {}
+                for index in range(dex.method_count):
+                    method = dex.method(index)
+                    # Cheap exact signature test before parsing unrelated methods.
+                    if method[0] != QA and QA not in method[2]:
+                        continue
+                    kind = descriptor_method_kind(method)
+                    if kind:
+                        method_refs[index] = kind
+                count, off = dex.table(64, 4)
+                type_ids = {i for i in range(count) if dex.descriptor(i) == QA}
+                count, off = dex.table(80, 8)
+                field_ids = {i for i in range(count)
+                             if audit.field_id(dex, i)[2] == QA}
+                if not method_refs and not type_ids and not field_ids:
+                    continue
+                relevant_dex += 1
+                if len(method_refs) > MAX_INVENTORY_REFS or len(field_ids) > MAX_INVENTORY_REFS:
+                    raise ValueError("A1_PRODUCER_REFERENCE_LIMIT")
+                for method, flags, code in audit.method_definitions_with_flags(dex):
+                    method_total += 1
+                    if method_total > MAX_INVENTORY_METHODS:
+                        raise ValueError("A1_PRODUCER_METHOD_LIMIT")
+                    kind = descriptor_method_kind(method) if (
+                        method[0] == QA or QA in method[2]) else None
+                    if kind:
+                        definitions[kind] += 1
+                    def counted():
+                        nonlocal instruction_total
+                        for row in audit.instructions(dex, code):
+                            instruction_total += 1
+                            if instruction_total > MAX_INVENTORY_INSTRUCTIONS:
+                                raise ValueError("A1_PRODUCER_INSTRUCTION_LIMIT")
+                            yield row
+                    refs = producer_method_shape(counted(),method_refs,type_ids,field_ids)
+                    if not refs:
+                        continue
+                    caller = kind or "OTHER"
+                    for key, n in refs.items():
+                        references[key] += n
+                        caller_counts[key] += 1
+                        caller_roles[key][caller] += 1
+                    # Co-occurrence in the same method is NOT same-object flow.
+                    for name, keys in (
+                        ("CTOR_AND_NEW", ("DESCRIPTOR_CTOR","DESCRIPTOR_NEW_INSTANCE")),
+                        ("BUILDER_AND_CHILD", ("EXACT_BUILDER","EXACT_CHILD")),
+                        ("BUILDER_AND_FACTORY", ("EXACT_BUILDER","EXACT_FACTORY")),
+                        ("RETURNER_AND_CHILD", ("OTHER_DESCRIPTOR_RETURN","EXACT_CHILD")),
+                        ("FIELD_READ_AND_CHILD", ("DESCRIPTOR_FIELD_READ","EXACT_CHILD")),
+                        ("FIELD_WRITE_AND_BUILDER", ("DESCRIPTOR_FIELD_WRITE","EXACT_BUILDER"))):
+                        if all(refs.get(key,0)>0 for key in keys):
+                            shape_counts[name] += 1
+    if dex_total != 6 or not definitions.get("DESCRIPTOR_CTOR"):
+        raise ValueError("A1_PRODUCER_SCOPE_INCOMPLETE")
+    return {"dex_count":dex_total,"reference_bearing_dex_count":relevant_dex,
+            "methods_scanned":method_total,"instructions_scanned":instruction_total,
+            "typed_method_definitions":dict(sorted(definitions.items())),
+            "instruction_reference_counts":dict(sorted(references.items())),
+            "distinct_caller_counts":dict(sorted(caller_counts.items())),
+            "caller_role_counts":{k:dict(sorted(v.items())) for k,v in sorted(caller_roles.items())},
+            "same_method_cooccurrence_counts":dict(sorted(shape_counts.items())),
+            "all_counts_static_shape_only":True,
+            "selected_builder_identity_proven":False,
+            "alternate_source_contract_proven":False}
+
+
 def run(xapk):
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_REPOSITORY") != "manufact-test/nomusic":
         raise RuntimeError("PINNED_READ_ONLY_CI_ONLY")
@@ -535,6 +670,7 @@ def run(xapk):
         scope = scan_scope(splits)
         constructor_contract = constructor_field_contract(splits)
         consumer_contract = source_field_consumer_contract(splits)
+        producer_inventory = descriptor_producer_inventory(splits)
         dataspec = uc2.scan(splits)  # original UC2 only, never alternate seek
     report = hypotheses(scope["declared_qaa_fields"], scope["builder_qaa_field_writes"],
                         scope["exact_factory_qaa_read_fields"],
@@ -546,6 +682,7 @@ def run(xapk):
             "source": "PINNED_YANDEX_2025_10_4",
             **scope, "constructor_and_mediaitem_field_contract": constructor_contract,
             "field_consumer_and_argument_contract": consumer_contract,
+            "descriptor_producer_inventory": producer_inventory,
             "hypotheses": report,
             "original_dataspec_position_pinned": dataspec["byte_offset_field_semantically_attested"],
             "alternate_codec_duration_range_seek_proven": False,
