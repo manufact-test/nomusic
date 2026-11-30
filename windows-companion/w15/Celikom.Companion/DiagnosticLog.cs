@@ -81,6 +81,7 @@ public static class DiagnosticLog
           code.StartsWith("AUTO_RESUME_", StringComparison.Ordinal) ||
           code.StartsWith("WIN_AUTORUN_", StringComparison.Ordinal) ||
           code.StartsWith("TRACK_VERSION_", StringComparison.Ordinal) ||
+          code.StartsWith("PLAYER_PAUSE_", StringComparison.Ordinal) ||
           code == "RESOLVE_ACTIVE_NO_GRANT" ||
             code.StartsWith("LOGIN_", StringComparison.Ordinal) ||
          code.StartsWith("SUPERVISOR_", StringComparison.Ordinal) ||
@@ -287,6 +288,7 @@ public static class DiagnosticLog
           code.StartsWith("AUTO_RESUME_", StringComparison.Ordinal) ||
           code.StartsWith("WIN_AUTORUN_", StringComparison.Ordinal) ||
           code.StartsWith("TRACK_VERSION_", StringComparison.Ordinal) ||
+          code.StartsWith("PLAYER_PAUSE_", StringComparison.Ordinal) ||
           code == "RESOLVE_ACTIVE_NO_GRANT" ||
             code.StartsWith("LOGIN_", StringComparison.Ordinal) ||
             code.Contains("ERROR", StringComparison.Ordinal) ||
