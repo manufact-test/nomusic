@@ -1388,9 +1388,8 @@ final class StageBAudioEvidence {
                 Object priorAlbum=prior.albumAtBirth==null?null:prior.albumAtBirth.get();
                 boolean sameKey=prior.originalConstructorKey==null
                     ?birthKey==null:prior.originalConstructorKey.equals(birthKey);
-                if(prior.scopeAtBirth!=atBirth || prior.creatorOwnerAtBirth!=fromExactTcaCreator
-                        || priorObservedTrack!=track || priorTrack!=birthTrack
-                        || priorAlbum!=birthAlbum || !sameKey) {
+                if(prior.scopeAtBirth!=atBirth || priorObservedTrack!=track
+                        || priorTrack!=birthTrack || priorAlbum!=birthAlbum || !sameKey) {
                     prior.conflicted=true;
                     wrapperBirthIdentityConflict=true;
                 }
