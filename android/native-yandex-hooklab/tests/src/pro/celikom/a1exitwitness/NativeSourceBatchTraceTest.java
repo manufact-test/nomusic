@@ -675,8 +675,8 @@ public final class NativeSourceBatchTraceTest {
         x.identified(1,"132465315");x.completed(1,true);
         x.sourceScopedChild(track,source,null,new Object(),new Object(),true);
         String out=export(x);
-        verify(out.contains("SESSION_1_PRESETTER_SOURCE_EVENT_S03_FACTORY;error=ONE"),
-            "b66_presetted_record_not_backfilled_stage");
+        verify(out.contains("SESSION_1_PRESETTER_SOURCE_EVENT_S03_FACTORY;error=NONE"),
+            "b66_albumless_presetter_not_backfilled_into_album_epoch");
         verify(out.contains("SESSION_1_SOURCE_CHILD_LINK_ALBUM;error=UNAVAILABLE"),
             "b66_link_album_missing");
         verify(out.contains("SESSION_1_SOURCE_CHILD_INPUT_ALBUM;error=DIFFERENT_REF"),
@@ -718,6 +718,21 @@ public final class NativeSourceBatchTraceTest {
             throw new IllegalStateException("test-only Album weak expiry",e);
         }
     }
+    private static void testB70PreSetterRequiresExactAlbumTuple() {
+        NativeSourceBatchTrace exact=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object();
+        exact.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album,source);
+        exact.begin(1);exact.pending(1,track,album,source);
+        exact.identified(1,"132465315");exact.completed(1,true);
+        String out=export(exact);
+        verify(out.contains("SESSION_1_PRESETTER_SOURCE_EVENT_S03_FACTORY;error=ONE"),
+            "b70_exact_track_album_source_presetter_retained");
+        verify(out.contains("SESSION_1_S03_FACTORY;error=SAME_SELECTION"),
+            "b70_exact_presetter_stage_source_qualified");
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
+            "b70_presetter_factory_does_not_invent_descriptor");
+    }
+
     private static void testB67ExpiredPriorDoesNotMaskLiveSelectedSource() {
         NativeSourceBatchTrace x=new NativeSourceBatchTrace();
         Object track=new Object(),oldSource=new Object(),newSource=new Object(),
@@ -1176,6 +1191,7 @@ public final class NativeSourceBatchTraceTest {
         testB66UniqueSourceCapturesParallelEventsButNeverPromotesStages();
         testB66SharedSourceFailsClosed();
         testB66UnattestedAlbumAndPresettedFactory();
+        testB70PreSetterRequiresExactAlbumTuple();
         testB67ExpiredPriorDoesNotMaskLiveSelectedSource();
         testB67ChildBeforeCreatorAndDuplicatedSourceRemainDistinct();
         testB67NoSourceNoMatchingEpochAndNoStaleReplay();
