@@ -783,7 +783,7 @@ final class NativeSourceBatchTrace {
         // BETA64 independent summaries are intentionally NOT 2010 or current
         // epoch claims. Preserve them even if a Track spans three epochs.
         out.add("event=A1_SOURCE_PROBE;origin=UNATTRIBUTED_SCOPED_CHILD_COUNT;error="
-            +volume(scopedChildrenSeen)+";thread=OTHER");
+            +prepareVolume(scopedChildrenSeen)+";thread=OTHER");
         out.add("event=A1_SOURCE_PROBE;origin=UNATTRIBUTED_SCOPED_CHILD_CAPACITY;error="
             +(scopedChildrenEvicted?"EVICTED":"OK")+";thread=OTHER");
         int scopedIndex=0;
