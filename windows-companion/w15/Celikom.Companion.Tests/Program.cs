@@ -3302,6 +3302,8 @@ try
           DiagnosticLog.IsIncidentCode("APP_SECONDARY_MANUAL") &&
           DiagnosticLog.IsIncidentCode("START_BUTTON_CLICK_EVENT") &&
           DiagnosticLog.IsIncidentCode("START_BUTTON_BRIDGE_ENABLED") &&
+          DiagnosticLog.IsIncidentCode("STOP_BUTTON_CLICK_EVENT") &&
+          DiagnosticLog.IsIncidentCode("STOP_TRAY_MENU_EVENT") &&
           DiagnosticLog.IsIncidentCode("AUTO_RESUME_BRIDGE_ENABLED") &&
           DiagnosticLog.IsIncidentCode("TRACK_VERSION_ACTIVE") &&
           DiagnosticLog.IsIncidentCode("TRACK_VERSION_NO_ACTIVE") &&
