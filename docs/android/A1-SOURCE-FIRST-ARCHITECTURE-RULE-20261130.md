@@ -61,3 +61,10 @@ CELIKOM должен выбрать разрешённую альтернати�
 ## Когда считать готовым
 
 В том же штатном Yandex UI альтернативная песня играет с нулевой секунды без 3с оригинала и без двойного старта; позиция и звук корректны при seek вперёд/назад, Pause/Resume/Next, на холодном и повторном запуске. Только реальная проверка владельцем на Honor 50 закрывает задачу. Если alternate не готов — весь текущий запуск оригинальный, без внезапного переключения.
+
+
+## BETA69 NAV89 Honor 50 result → BETA70 NAV90 checkpoint (30.11.2026)
+
+Latest private BETA69 TXT and sanitized evidence are recorded in [A1-BETA69-PHONE-RESULT-BETA70-SOURCE-EPOCH-RENDERER-20261130.md](A1-BETA69-PHONE-RESULT-BETA70-SOURCE-EPOCH-RENDERER-20261130.md). Two successful setter epochs reuse the same Track but had different Source and Album references at setter time. The earlier Source/Album weak refs were lost by export; the later refs remained live. Each epoch has source-qualified Factory/Child/Prepare/Open/positive-read evidence and exact Descriptor continuity across Child→Factory→first successful Open. Existing factory callback is after the child callback; entry-before-proceed has not yet been observed. Child/Factory/Open Album links remain unavailable. S02 is SAME_SELECTION only for session 1 and MISSING for session 2. S08 is MISSING for both. Source-first remains NOT_CONNECTED and seek NOT_VERIFIED.
+
+**BETA70 NAV90 is a proposed diagnostic-only package, not an accepted implementation.** It may improve exact Track+Source epoch attribution, exact Track+Album+Source creator/renderer joins, constructor Descriptor lineage, factory entry/return chronology and nested factory Source binding. All positive claims require exact-reference and negative JVM tests. Duplicate live matches, missing Album, wrong Descriptor or incomplete chain must fail closed. No source mutation, playback change, grant admission, PCM/AudioTrack, second player or seek change is permitted. No BETA70 code commit, CI run or APK exists at this checkpoint. The next chat must reconstruct the package from the checked-in BETA69 source and follow the owner JVM/NAV17/native ARM13/signer/private-draft gates in NEXT-CHAT.md.
