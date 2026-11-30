@@ -32,3 +32,6 @@ Implementation: only `NativeSourceBatchTrace` and its JVM test for new counters,
 
 ## Gate
 No installable BETA65 claim until full JVM + native ARM13 + persistent owner certificate match + private unpublished draft assets/digests checked. Old owner APKs and drafts stay intact. All changes restricted to experiment branch; main target for private draft metadata only.
+
+## Verified BETA65 delivery (post-CI)
+See [BETA65 owner receipt](A1-BETA65-OWNER-VERIFIED-20261130.md): exact Android source `ccbfd024f07ac59c27ca65d7b0e34bf39240abfd`, CI `46419231774` SUCCESS, persistent owner cert verified, private draft ID `463357909`, APK SHA256 `11f1dbea975a2044afc431fa1ae1e4d0886946fc52b167a2a7681c45562e53e4`. This is a ready read-only *diagnostic* APK; phone source-first/seek still NO-GO.
