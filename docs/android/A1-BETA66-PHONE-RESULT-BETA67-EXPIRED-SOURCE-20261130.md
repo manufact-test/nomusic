@@ -43,3 +43,6 @@ Only finite counters, no Source identityHashCode/address, no URLs, no file bytes
 
 ## Owner delivery criteria
 JVM + exact signed-original ARM13 native CI, persistent installed-owner signer matching SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, UPDATE_EXISTING, private unpublished owner-only draft, exact APK SHA256 and assets verification before calling it ready. No raw TXT GitHub upload. Keep BETA56–66 previous drafts; main/stable/Windows/OTA/production/backend/archives unchanged.
+
+## Verified BETA67 post-CI
+See [BETA67 verified owner delivery](A1-BETA67-OWNER-VERIFIED-20261130.md). Source commit `600eb0d182df7a1226a0111088152f0314b77f4d`, full owner CI `46431725219` **SUCCESS**, JVM and original publisher-first native ARM13 success. Persistent installed-owner certificate verified for UPDATE_EXISTING. Draft release ID `463446896`, four assets, APK SHA256 `4a2f99b846387ce82f286fd4a20edc0a4413a987e23fb30cf812ab4a37352e17`. Phone acoustic/source-first/seek still NO-GO pending BETA67 owner TXT.
