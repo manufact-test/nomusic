@@ -1026,7 +1026,7 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("SESSION_1_SOURCE_EVENT_S03_FACTORY;error=NONE"),"b70_lost_album_competitor_blocks_event");
         verify(out.contains("SESSION_1_SOURCE_CHILD_CALLBACKS;error=NONE"),"b70_lost_album_competitor_blocks_child");
         verify(out.contains("SESSION_1_CURRENT_CREATOR;error=MISSING"),"b70_lost_album_competitor_blocks_creator");
-        verify(out.contains("SESSION_1_SOURCE_JOIN_EXPIRED_ALBUM_PROBES;error=ONE"),"b70_album_gc_reported_on_expired_competitor");
+        verify(out.contains("SESSION_2_SOURCE_JOIN_EXPIRED_ALBUM_PROBES;error=FEW"),"b70_repeated_exact_tuple_probes_report_lost_album_competitor");
         verify(out.contains("CREATOR_TUPLE_UNRESOLVED;error=FEW"),"b70_unresolved_creator_counted");
     }
 
