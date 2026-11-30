@@ -319,6 +319,203 @@ def constructor_field_contract(splits):
     }
 
 
+# BETA58 follow-up: trace actual descriptor fields into original consumer
+# arguments; preserve unknowns instead of guessing semantics from names/types.
+CONSUMER_SCOPE = SCOPE | {"LiLb;", "LPAa;"}
+CONSUMER_TRACE_LIMIT = 128
+FIELD_ORIGINS = {"FIELD_VALUE_FROM_THIS_FIELD",
+                 "FIELD_VALUE_FROM_TRACKED_RECEIVER_FIELD",
+                 "FIELD_VALUE_FROM_STATIC_FIELD"}
+
+def semantic_type_group(typ, aliases):
+    if typ in aliases:
+        return aliases[typ]
+    if typ in ("I", "J", "Z", "B", "S", "C", "F", "D", "V"):
+        return {"J": "LONG", "I": "INT", "Z": "BOOL", "V": "VOID"}.get(typ, "PRIMITIVE")
+    if typ == "Landroid/net/Uri;":
+        return "URI"
+    if typ == "Landroid/media/MediaFormat;":
+        return "PLATFORM_MEDIA_FORMAT"
+    if typ == "Landroid/media/MediaCodec;":
+        return "PLATFORM_MEDIA_CODEC"
+    if typ == "Ljava/lang/String;":
+        return "STRING"
+    if typ == "LUC2;":
+        return "ORIGINAL_DATASPEC"
+    if typ.startswith("["):
+        return "ARRAY"
+    if typ.startswith("Ljava/util/"):
+        return "JAVA_COLLECTION_OR_UTIL"
+    if typ.startswith("Lcom/yandex/music/shared/player/"):
+        return "PUBLISHER_PLAYER_OBJECT"
+    return "OTHER_OBJECT"
+
+def field_consumer_edges(trace, aliases):
+    """Only direct exact field-derived reference arguments, not type similarity."""
+    edges = []
+    returns = stores = possible = 0
+    for event in trace.get("events", ()):
+        kind = event.get("kind")
+        if kind == "RETURN_TYPED_IDENTITY" and event.get("identity_type") == "FIELD_VALUE":
+            if FIELD_ORIGINS.intersection(event.get("origins", ())):
+                returns += 1
+        if kind == "FIELD_STORE_TYPED_IDENTITY" and event.get("identity_type") == "FIELD_VALUE":
+            if FIELD_ORIGINS.intersection(event.get("origins", ())):
+                stores += 1
+        for arg in event.get("possible_identity_arguments", ()):
+            if (arg.get("identity_type") == "FIELD_VALUE"
+                    and FIELD_ORIGINS.intersection(arg.get("possible_origins", ()))):
+                possible += 1
+        if kind != "CALL_WITH_TYPED_IDENTITY" or not event.get("identity_is_common_to_all_incoming_paths"):
+            continue
+        callee = event.get("callee", {})
+        target = (callee.get("owner"), callee.get("method"), callee.get("signature"))
+        if not all(isinstance(x, str) for x in target):
+            continue
+        ret = target[2].split(")", 1)[-1]
+        for arg in event.get("identity_arguments", ()):
+            if arg.get("identity_type") != "FIELD_VALUE" or not FIELD_ORIGINS.intersection(arg.get("origins", ())):
+                continue
+            edge = {"owner_type": semantic_type_group(target[0], aliases),
+                    "argument_type": semantic_type_group(arg.get("declared_argument_type", ""), aliases),
+                    "return_type": semantic_type_group(ret, aliases),
+                    "argument_position": arg.get("argument_position"),
+                    "constructor": target[1] == "<init>",
+                    "known_boundary": event.get("role") or "OTHER_METHOD",
+                    "exact_factory_call": target == proof.FACTORY,
+                    "exact_child_call": target == proof.CHILD_FACTORY}
+            if edge not in edges:
+                edges.append(edge)
+    return {"all_path_field_call_edges": edges[:24], "edge_list_truncated": len(edges)>24,
+            "all_path_field_returns": returns, "all_path_field_stores": stores,
+            "possible_path_field_arguments": possible}
+
+def source_field_consumer_contract(splits):
+    declared = {QA: [], OF6: []}
+    methods = []
+    seen = 0
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                seen += 1
+                if entry.file_size > audit.DEX_MAX:
+                    raise ValueError("A1_CONSUMER_DEX_BUDGET")
+                dex = audit.Dex(archive.read(entry.filename))
+                for ci in range(dex.class_count):
+                    owner = dex.descriptor(dex.u32(dex.class_offset + ci * 32))
+                    if owner in declared:
+                        if declared[owner]:
+                            raise ValueError("A1_CONSUMER_DUPLICATE_OWNER")
+                        declared[owner] = class_fields(dex, ci)
+                for method, flags, code in audit.method_definitions_with_flags(dex):
+                    if method[0] not in CONSUMER_SCOPE or not code:
+                        continue
+                    steps = list(audit.instructions(dex, code))
+                    if len(steps)>MAX_METHOD_INSTRUCTIONS:
+                        continue
+                    refs = set()
+                    for pc, op, words in steps:
+                        if op not in (0x54, 0x62):
+                            continue
+                        owner, typ, name = proof.field_info(dex, words[1])
+                        if owner in declared:
+                            refs.add((owner,typ,name))
+                    if refs or method in EXACT.values():
+                        methods.append((dex,method,flags,code,refs))
+                    if len(methods)>MAX_SCOPE_METHODS:
+                        raise ValueError("A1_CONSUMER_METHOD_BUDGET")
+    if seen!=6 or len(declared[QA])!=6 or len(declared[OF6])!=14:
+        raise ValueError("A1_CONSUMER_SIGNED_LAYOUT_DRIFT")
+    # Opaque type aliases maintain exact type equality across the 20 fields,
+    # including duplicate types. No publisher field or method names exported.
+    object_types = sorted({f[1] for fields in declared.values() for f in fields
+                           if f[1].startswith("L") and f[1] not in
+                           (QA, OF6, "Ljava/lang/String;", "Landroid/net/Uri;", "LUC2;")})
+    aliases = {t:"FIELD_TYPE_%02d" % (i+1) for i,t in enumerate(object_types)}
+    aliases.update({QA:"NATIVE_DESCRIPTOR", OF6:"NATIVE_MEDIA_ITEM",
+                    "LiLb;":"ORIGINAL_PARENT_SOURCE", "LPAa;":"SOURCE_PROVIDER"})
+    default_types = {audit.MODEL, audit.ALBUM_MODEL, audit.WRAPPER}
+    slots = {}
+    for owner in (QA, OF6):
+        for i, key in enumerate(sorted(declared[owner], key=lambda x:(x[1],x[2])), 1):
+            slots[key] = {"slot": ("QAa_" if owner==QA else "Of6_")+f"{i:02d}",
+                          "type_group": proof.type_group(key[1]),
+                          "type_alias": semantic_type_group(key[1],aliases),
+                          "scoped_reader_methods":0, "cfg_completed":0, "cfg_unknown":0,
+                          "consumers":[]}
+    attempted = 0
+    for dex, method, flags, code, refs in methods:
+        for key in sorted(refs):
+            if key not in slots:
+                continue
+            row = slots[key]
+            row["scoped_reader_methods"] += 1
+            if (attempted>=CONSUMER_TRACE_LIMIT or not key[1].startswith("L")
+                    or key[1] in default_types or key[1] in (QA,OF6)):
+                row["cfg_unknown"] += 1
+                continue
+            attempted += 1
+            types = {QA:"DESCRIPTOR_RECEIVER", OF6:"MEDIA_ITEM_RECEIVER",
+                     key[1]:"FIELD_VALUE"}
+            if method[0] not in types and method[0] not in default_types:
+                types[method[0]]="METHOD_RECEIVER"
+            try:
+                trace = audit.trace_track_identity_method_cfg(
+                    dex, method, flags, code,
+                    exact_track_field_refs={(key[0],key[2],key[1])},
+                    extra_identity_types=types)
+                summary = field_consumer_edges(trace,aliases)
+                row["cfg_completed"] += 1
+            except (ValueError,audit.DexError,KeyError,IndexError,TypeError):
+                row["cfg_unknown"] += 1
+                continue
+            if (summary["all_path_field_call_edges"] or summary["all_path_field_returns"]
+                    or summary["all_path_field_stores"] or summary["possible_path_field_arguments"]):
+                row["consumers"].append({"method_role":role(method), **summary})
+    # Trace the three actual producer/consumer boundaries with the original
+    # declared arguments (only type identities, not actual values).
+    exact_handoffs = []
+    for dex,method,flags,code,refs in methods:
+        if method not in EXACT.values():
+            continue
+        params = audit.parse_types(method[2])
+        tracked = {t:"ARG_TYPE_%02d" % (i+1) for i,t in enumerate(params)
+                   if t.startswith("L") and t not in default_types}
+        tracked[QA]="DESCRIPTOR"
+        tracked[OF6]="MEDIA_ITEM"
+        try:
+            trace = audit.trace_track_identity_method_cfg(
+                dex,method,flags,code,extra_identity_types=tracked)
+        except (ValueError,audit.DexError,KeyError,IndexError,TypeError):
+            exact_handoffs.append({"method_role":role(method),"status":"UNKNOWN"})
+            continue
+        for e in trace.get("events",()):
+            if e.get("kind")!="CALL_WITH_TYPED_IDENTITY" or not e.get("identity_is_common_to_all_incoming_paths"):
+                continue
+            callee=e.get("callee",{})
+            target=(callee.get("owner"),callee.get("method"),callee.get("signature"))
+            if not (target==proof.FACTORY or target==proof.CHILD_FACTORY
+                    or target[:2]==(QA,"<init>") or target[:2]==(OF6,"<init>")):
+                continue
+            exact_handoffs.append({"method_role":role(method),
+                "target_role":"EXO_FACTORY" if target==proof.FACTORY else
+                    "CHILD_FACTORY" if target==proof.CHILD_FACTORY else
+                    "QAA_CONSTRUCTOR" if target[0]==QA else "OF6_CONSTRUCTOR",
+                "status":"DIRECT_ARGUMENT_ORIGIN_SHAPE",
+                "arguments":[{"position":a.get("argument_position"),
+                    "type":semantic_type_group(a.get("declared_argument_type",""),aliases),
+                    "origin_categories":a.get("origins",[])}
+                    for a in e.get("identity_arguments",())]})
+    return {"mode":"DIRECT_FIELD_AND_ARGUMENT_LINEAGE_ONLY",
+            "all_twenty_slots":list(slots.values()),
+            "exact_handoffs":exact_handoffs,
+            "cfg_traces_attempted":attempted,
+            "semantic_codec_duration_seek_proven":False,
+            "field_values_or_media_read":False}
+
+
 def run(xapk):
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_REPOSITORY") != "manufact-test/nomusic":
         raise RuntimeError("PINNED_READ_ONLY_CI_ONLY")
@@ -331,6 +528,7 @@ def run(xapk):
             raise ValueError("A1_EXPECTED_SIXTEEN_SPLITS")
         scope = scan_scope(splits)
         constructor_contract = constructor_field_contract(splits)
+        consumer_contract = source_field_consumer_contract(splits)
         dataspec = uc2.scan(splits)  # original UC2 only, never alternate seek
     report = hypotheses(scope["declared_qaa_fields"], scope["builder_qaa_field_writes"],
                         scope["exact_factory_qaa_read_fields"],
@@ -341,6 +539,7 @@ def run(xapk):
     return {"mode": "SIGNED_SOURCE_FIRST_WIDE_BATCH_READ_ONLY",
             "source": "PINNED_YANDEX_2025_10_4",
             **scope, "constructor_and_mediaitem_field_contract": constructor_contract,
+            "field_consumer_and_argument_contract": consumer_contract,
             "hypotheses": report,
             "original_dataspec_position_pinned": dataspec["byte_offset_field_semantically_attested"],
             "alternate_codec_duration_range_seek_proven": False,

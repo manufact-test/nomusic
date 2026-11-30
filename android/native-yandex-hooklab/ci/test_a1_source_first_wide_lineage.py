@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local synthetic-only tests. Signed-original regression runs in CI."""
 import unittest
-from a1_source_first_wide_lineage import access, role, class_fields, hypotheses, constructor_param_registers
+from a1_source_first_wide_lineage import access, role, class_fields, hypotheses, constructor_param_registers, field_consumer_edges, semantic_type_group
 from a1_source_first_descriptor_proof import BUILDER, CHILD_FACTORY, FACTORY
 
 class WideLineageTests(unittest.TestCase):
@@ -46,6 +46,34 @@ class WideLineageTests(unittest.TestCase):
                 return {100: 3, 102: 5}[offset]
         with self.assertRaisesRegex(ValueError, "A1_CTOR_REGISTER_SHAPE"):
             constructor_param_registers(Stub(), ("LQAa;", "<init>", "(J)V"), 0, 100)
+
+    def test_direct_field_origin_not_parameter_only_or_possible(self):
+        def arg(origin, possible=False):
+            return {"identity_type":"FIELD_VALUE","argument_position":1,
+                    "declared_argument_type":"Lsource;",
+                    "possible_origins" if possible else "origins":[origin]}
+        callee={"owner":"Lsource;", "method":"get", "signature":"()J"}
+        trace={"events":[
+            {"kind":"CALL_WITH_TYPED_IDENTITY","callee":callee,
+             "identity_is_common_to_all_incoming_paths":True,
+             "identity_arguments":[arg("FIELD_VALUE_FROM_TRACKED_RECEIVER_FIELD")]},
+            {"kind":"CALL_WITH_TYPED_IDENTITY","callee":callee,
+             "identity_is_common_to_all_incoming_paths":True,
+             "identity_arguments":[arg("FIELD_VALUE_PARAMETER")]},
+            {"kind":"CALL_WITH_POSSIBLE_IDENTITY","callee":callee,
+             "identity_is_common_to_all_incoming_paths":False,
+             "possible_identity_arguments":[arg("FIELD_VALUE_FROM_THIS_FIELD",True)]},
+            {"kind":"RETURN_TYPED_IDENTITY","identity_type":"FIELD_VALUE",
+             "origins":["FIELD_VALUE_FROM_THIS_FIELD"]},
+        ]}
+        result=field_consumer_edges(trace,{"Lsource;":"FIELD_TYPE_01"})
+        self.assertEqual(len(result["all_path_field_call_edges"]),1)
+        self.assertEqual(result["all_path_field_call_edges"][0]["return_type"],"LONG")
+        self.assertEqual(result["possible_path_field_arguments"],1)
+        self.assertEqual(result["all_path_field_returns"],1)
+        self.assertEqual(semantic_type_group("Landroid/media/MediaFormat;",{}),
+                         "PLATFORM_MEDIA_FORMAT")
+        self.assertNotIn("Lsource;",str(result))
 
     def test_empty_class_has_no_fields(self):
         class Empty:
