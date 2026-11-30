@@ -359,6 +359,10 @@ public sealed partial class MainWindow
                 // well as the UI, including while the window is hidden in tray.
                 // This is availability evidence, NOT audible decoder proof.
                 TrackVersionDiagnostics.Record(trackId, status);
+                var currentSource = _bridge.GetPlaybackSnapshot();
+                if (status == "approved" && currentSource.Source == "ORIGINAL" &&
+                    currentSource.PlaybackState == "PLAYING")
+                    TrackVersionDiagnostics.RecordActiveOriginal(trackId);
                 var oldStatus = _compactPresenceStatus;
                 var checkedAt = DateTimeOffset.UtcNow;
                 _compactPresenceStatus = CompactPlaybackPresentation.RetainConfirmedPresence(
