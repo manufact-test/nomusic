@@ -64,7 +64,7 @@ on:
 # Owner export requires existing JVM, publisher-first ARM13, and persistent owner signer.
 # NAV62 initial push passed JVM and ARM13; explicit owner export requested separately.
 # 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-beta-audio].
-# 2026-12-01: BETA72 NAV92 owner-only diagnostic APK export requested after successful JVM + native ARM13 gates.
+# 2026-12-01: BETA72 NAV92 private owner-only APK draft export explicitly requested after successful JVM + native ARM13 gates.
 permissions:
   contents: read
 jobs:
