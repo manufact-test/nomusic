@@ -292,7 +292,7 @@ public final class StageBAudioEvidenceTest {
         e.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
         check(String.join("\\n",contract.exportLines()).contains("S02_DESCRIPTOR;error=MISSING"));
         check(e.onOriginalMediaItemDescriptor(mediaItem,wrapper,descriptor,nativeMediaSource));
-        check(String.join("\\n",contract.exportLines()).contains("S02_DESCRIPTOR;error=SAME_SELECTION"));
+        check(String.join("\\n",contract.exportLines()).contains("S02_DESCRIPTOR;error=MISSING"));
         check(String.join("\\n",contract.exportLines()).contains("BUILDER_CHILD;error=BUILDER_CHILD_SAME_REF"));
         check(String.join("\\n",contract.exportLines()).contains("CHILD_MEDIAITEM;error=SAME_PARENT_ITEM"));
         e.onExoFactoryCreated(descriptor,factory);
@@ -1296,7 +1296,10 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         normalized = " ".join(code.split())
         self.assertIn("STAGE_B_AUDIO.onExoNestedSourceInstanceCreated( result,chain.getThisObject(), NativeExoFactoryProductWitness ::uniquelyReferencesNestedFactory, NativeExoFactoryProductWitness ::referencesNestedFactory);", normalized)
         scope_pos = normalized.index("STAGE_B_AUDIO.beginExactNestedFactorySourceScope()")
+        factory_entry_pos = normalized.index("STAGE_B_AUDIO.onExoFactoryEntering(chain.getArg(1))", scope_pos)
         proceed_pos = normalized.index("result=chain.proceed();", scope_pos)
+        self.assertLess(scope_pos, factory_entry_pos)
+        self.assertLess(factory_entry_pos, proceed_pos)
         factory_link_pos = normalized.index("STAGE_B_AUDIO.onExoFactoryCreated( chain.getArg(1),result)", proceed_pos)
         self.assertIn("NativeExoFactoryProductWitness ::referencesNestedFactory", normalized)
         bind_pos = normalized.index("STAGE_B_AUDIO.finishExactNestedFactorySourceScope(", factory_link_pos)
@@ -1370,17 +1373,30 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA69_NAV89_2010_DESCRIPTOR_FACTORY_OPEN_READONLY_20261130", hook)
+        self.assertIn("A1_BETA70_NAV90_SOURCE_EPOCH_CREATOR_TUPLE_RENDERER_CHAIN_20261130", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
+        self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
+        self.assertIn("sourceBatchTrace.sourceScopedNestedFactoryBirth(", evidence)
+        self.assertIn("exactNestedFactoryForOpenedSource(", evidence)
+        self.assertIn("exactAlbumForLink(link)", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFirstOpenDescriptor(", evidence)
+        early = (SRC / "NativeEarlySourceLifecycleBridge.java").read_text(encoding="utf-8")
+        self.assertIn("sourceBatchTrace.observeRendererCurrent(", early)
+        self.assertIn("sourceBatchTrace.currentCreator(", early)
+        self.assertIn("eligibleRendererRead && currentPeriodMatched", renderer)
+        self.assertIn("exactLateSource.source==activePeriodRead.readonlyCurrentSource", renderer)
         trace = SOURCE_BATCH.read_text(encoding="utf-8")
+        self.assertIn("uniqueTupleEpoch(Object track,Object album,Object source)", trace)
+        self.assertIn("sourceFactoryInvocationOrder(Frame f)", trace)
+        self.assertIn("constructorLineageStatus(Frame f", trace)
+        self.assertIn("sourceS08ChainStatus(Frame f", trace)
         self.assertIn("SOURCE_FIRST_OPEN_DESCRIPTOR_CHILD", trace)
         self.assertIn("SOURCE_FACTORY_CHILD_DESCRIPTOR", trace)
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V69_2010_DESCRIPTOR_FACTORY_OPEN_READONLY"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V70_SOURCE_EPOCH_CREATOR_TUPLE_RENDERER_CHAIN_READONLY"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)

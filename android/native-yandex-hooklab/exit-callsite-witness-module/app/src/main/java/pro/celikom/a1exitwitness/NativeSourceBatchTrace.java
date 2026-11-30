@@ -43,6 +43,7 @@ final class NativeSourceBatchTrace {
         int wrapperStatusAtBirth=Integer.MIN_VALUE;
         String constructorTrackScope="UNOBSERVED";
         String constructorWrapperScope="UNOBSERVED";
+        WeakReference<Object> constructorTrack,constructorAlbum;
         String order="MISSING";
         DescriptorObservation(Object descriptor) {
             this.descriptor=new WeakReference<>(descriptor);
@@ -98,12 +99,24 @@ final class NativeSourceBatchTrace {
     }
     synchronized void descriptorConstructed(Object descriptor,Object wrapper,int wrapperStatus,
             String trackScope,String wrapperScope) {
+        descriptorConstructed(descriptor,wrapper,wrapperStatus,trackScope,wrapperScope,null,null);
+    }
+    synchronized void descriptorConstructed(Object descriptor,Object wrapper,int wrapperStatus,
+            String trackScope,String wrapperScope,Object constructorTrack,Object constructorAlbum) {
         DescriptorObservation entry=descriptorObservation(descriptor,true);
         if(entry==null)return;
         if(entry.constructed) {
-            // A second observation cannot silently replace the first wrapper.
             if(entry.constructorWrapper==null || entry.constructorWrapper.get()!=wrapper)
                 entry.conflict=true;
+            if(constructorTrack!=null || constructorAlbum!=null) {
+                Object oldTrack=entry.constructorTrack==null?null:entry.constructorTrack.get();
+                Object oldAlbum=entry.constructorAlbum==null?null:entry.constructorAlbum.get();
+                // Never rebind a constructor's weak creator pair after GC:
+                // the later callback cannot prove the expired Java identities.
+                if(oldTrack==null || oldAlbum==null
+                        || oldTrack!=constructorTrack || oldAlbum!=constructorAlbum)
+                    entry.conflict=true;
+            }
             return;
         }
         entry.constructed=true;
@@ -111,6 +124,10 @@ final class NativeSourceBatchTrace {
         entry.constructorTrackScope=trackScope==null?"UNOBSERVED":trackScope;
         entry.constructorWrapperScope=wrapperScope==null?"UNOBSERVED":wrapperScope;
         entry.constructorWrapper=new WeakReference<>(wrapper);
+        if(constructorTrack!=null && constructorAlbum!=null) {
+            entry.constructorTrack=new WeakReference<>(constructorTrack);
+            entry.constructorAlbum=new WeakReference<>(constructorAlbum);
+        }
         entry.order=entry.builderReturned?"BUILDER_BEFORE_CTOR":"CTOR_OBSERVED_FIRST";
         if(constructorCount<64)constructorCount++;
     }
@@ -222,10 +239,11 @@ final class NativeSourceBatchTrace {
     private static final int MAX_PRESETTER_EVENTS=32;
     private static final class PreSetterEvent {
         final Stage stage;
-        final WeakReference<Object> track,source;
-        PreSetterEvent(Stage stage,Object track,Object source) {
+        final WeakReference<Object> track,album,source;
+        PreSetterEvent(Stage stage,Object track,Object album,Object source) {
             this.stage=stage;
             this.track=new WeakReference<>(track);
+            this.album=album==null?null:new WeakReference<>(album);
             this.source=new WeakReference<>(source);
         }
     }
@@ -246,14 +264,24 @@ final class NativeSourceBatchTrace {
         // NAV89: exact Descriptor->Factory->Child->successful Open ledger, Source scoped.
         // Weak object refs only. No audio, grant, S02 or S08 promotion.
         WeakReference<Object> sourceChildDescriptor,sourceFactoryDescriptor;
-        int sourceFactoryCallbacks;
+        WeakReference<Object> sourceFactoryEntryDescriptor,sourceFactoryResult,sourceOpenDescriptor;
+        int sourceFactoryEntryCallbacks,sourceFactoryCallbacks;
+        long sourceFactoryEntrySequence,sourceChildSequence,sourceFactoryReturnSequence;
         boolean sourceFirstOpenDescriptorObserved;
         String sourceFactoryChildOrder="MISSING",sourceFactoryChildDescriptor="MISSING";
+        String sourceFactoryEntryChildDescriptor="MISSING",sourceFactoryInvocationOrder="MISSING";
         String sourceFactoryCtor="MISSING",sourceFactoryBuilder="MISSING";
         String sourceFactoryAlbum="MISSING",sourceDescriptorBuilderLater="MISSING";
         String sourceOpenChildDescriptor="MISSING",sourceOpenFactoryDescriptor="MISSING";
         String sourceOpenFactoryPresence="MISSING",sourceOpenAlbum="MISSING";
-        String sourceOpenInstanceRelation="MISSING";
+        String sourceOpenFactoryRelation="MISSING",sourceOpenInstanceRelation="MISSING";
+        WeakReference<Object> sourceNestedBirthSource,sourceNestedBirthOuterFactory,
+            sourceNestedBirthFactory,sourceNestedOpenFactory;
+        int sourceNestedBirthCount,sourceNestedOpenCount;
+        String sourceNestedBirthRelation="MISSING",sourceNestedOpenRelation="MISSING";
+        String sourceS02ConstructorLineage="MISSING",sourceS08CurrentChain="MISSING";
+        String sourceCreatorTupleJoin="MISSING";
+        int rendererCurrentCallbacks,sourceJoinExpiredAlbumProbes;
         // NAV87: GC-cleared previous weak refs are NOT live Source duplicates.
         // Counts are observations only, never admission or current playback.
         int sourceJoinLivePriorProbes,sourceJoinExpiredPriorProbes,sourceCreatorCallbacks;
@@ -298,6 +326,12 @@ final class NativeSourceBatchTrace {
         }
     }
     private final ArrayList<Frame> frames=new ArrayList<>();
+    private long eventSequence;
+    private int creatorTupleUnresolved,rendererTupleUnresolved;
+    private long nextEventSequence() {
+        if(eventSequence<Long.MAX_VALUE)return ++eventSequence;
+        return Long.MAX_VALUE;
+    }
     /** NAV87: read-only exact Source-reference comparison across successful
      * setter epochs for the SAME original Track. An already-cleared weak ref
      * cannot designate the live event Source (Java GC reachability), so it is
@@ -322,6 +356,37 @@ final class NativeSourceBatchTrace {
         }
         return candidate;
     }
+    /** Exact Track + Album + Source epoch. GC-cleared Sources are expired
+     * priors, not live duplicates. A live same-Source candidate with a lost
+     * Album blocks attribution; different known Albums do not steal the tuple. */
+    private Frame uniqueTupleEpoch(Object track,Object album,Object source) {
+        if(track==null || album==null || source==null)return null;
+        int tupleMatches=0,liveSourceMatches=0;
+        boolean clearedPriorSource=false,liveSourceAlbumLost=false;
+        Frame candidate=null;
+        for(Frame f:frames) {
+            if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
+            Object liveSource=f.source==null?null:f.source.get();
+            if(liveSource==null) {clearedPriorSource=true;continue;}
+            if(liveSource!=source)continue;
+            liveSourceMatches++;
+            Object liveAlbum=f.album==null?null:f.album.get();
+            if(liveAlbum==null) {
+                liveSourceAlbumLost=true;
+                if(f.sourceJoinExpiredAlbumProbes<64)f.sourceJoinExpiredAlbumProbes++;
+            } else if(liveAlbum==album) {tupleMatches++;candidate=f;}
+        }
+        if(liveSourceAlbumLost || tupleMatches!=1)return null;
+        if(clearedPriorSource) {
+            if(candidate.sourceJoinExpiredPriorProbes<64)candidate.sourceJoinExpiredPriorProbes++;
+        } else if(liveSourceMatches>1 && candidate.sourceJoinLivePriorProbes<64) {
+            candidate.sourceJoinLivePriorProbes++;
+        }
+        return candidate;
+    }
+    private Frame sourceEpoch(Object track,Object album,Object source) {
+        return album==null?uniqueSourceEpoch(track,source):uniqueTupleEpoch(track,album,source);
+    }
     private static void bump(int[] counts,Stage stage) {
         int i=stage.ordinal();if(counts[i]<64)counts[i]++;
     }
@@ -337,8 +402,9 @@ final class NativeSourceBatchTrace {
     synchronized void sourceScopedChild(Object track,Object source,Object linkAlbum,
             Object childAlbumOrToken,Object childWrapper,boolean builderLedgerExact,
             Object descriptor) {
-        Frame f=uniqueSourceEpoch(track,source);
+        Frame f=sourceEpoch(track,linkAlbum,source);
         if(f==null)return;
+        if(f.sourceQualifiedChildCount==0)f.sourceChildSequence=nextEventSequence();
         if(f.sourceQualifiedChildCount<64)f.sourceQualifiedChildCount++;
         if(descriptor!=null) {
             if(f.sourceChildDescriptor==null)
@@ -387,11 +453,34 @@ final class NativeSourceBatchTrace {
             ctorWrapper==null?"WEAK_LOST":ctorWrapper==childWrapper
             ?"SAME_REF":"DIFFERENT_REF");
     }
-    /** Existing original signed c.for result, exact original descriptor identity. */
+    /** c.for entry, immediately before the unchanged vendor call. */
+    synchronized void sourceScopedFactoryEntry(Object track,Object source,Object descriptor,
+            Object linkAlbum) {
+        Frame f=sourceEpoch(track,linkAlbum,source);
+        if(f==null || descriptor==null)return;
+        if(f.sourceFactoryEntryCallbacks==0) {
+            f.sourceFactoryEntrySequence=nextEventSequence();
+            f.sourceFactoryEntryDescriptor=new WeakReference<>(descriptor);
+        } else {
+            Object prior=f.sourceFactoryEntryDescriptor==null?null:f.sourceFactoryEntryDescriptor.get();
+            f.sourceFactoryEntryChildDescriptor=merge(f.sourceFactoryEntryChildDescriptor,
+                prior==null?"ENTRY_DESCRIPTOR_WEAK_LOST":prior==descriptor?"SAME_REF":"DIFFERENT_REF");
+        }
+        if(f.sourceFactoryEntryCallbacks<64)f.sourceFactoryEntryCallbacks++;
+    }
+    /** c.for return, exact descriptor and outer factory identity. */
     synchronized void sourceScopedFactory(Object track,Object source,Object descriptor,
             Object linkAlbum) {
-        Frame f=uniqueSourceEpoch(track,source);
+        sourceScopedFactory(track,source,descriptor,linkAlbum,null);
+    }
+    synchronized void sourceScopedFactory(Object track,Object source,Object descriptor,
+            Object linkAlbum,Object factoryResult) {
+        Frame f=sourceEpoch(track,linkAlbum,source);
         if(f==null || descriptor==null)return;
+        if(f.sourceFactoryCallbacks==0) {
+            f.sourceFactoryReturnSequence=nextEventSequence();
+            f.sourceFactoryDescriptor=new WeakReference<>(descriptor);
+        }
         if(f.sourceFactoryCallbacks<64)f.sourceFactoryCallbacks++;
         f.sourceFactoryChildOrder=merge(f.sourceFactoryChildOrder,
             f.sourceQualifiedChildCount>0?"CHILD_BEFORE_FACTORY":"FACTORY_BEFORE_CHILD");
@@ -406,6 +495,18 @@ final class NativeSourceBatchTrace {
                 f.sourceFactoryChildDescriptor=merge(
                     f.sourceFactoryChildDescriptor,"FACTORY_DESCRIPTOR_CONFLICT");
         }
+        if(factoryResult!=null) {
+            if(f.sourceFactoryResult==null)f.sourceFactoryResult=new WeakReference<>(factoryResult);
+            else {
+                Object old=f.sourceFactoryResult.get();
+                f.sourceFactoryChildDescriptor=merge(f.sourceFactoryChildDescriptor,
+                    old==null?"FACTORY_RESULT_WEAK_LOST":old==factoryResult?"FACTORY_RESULT_SAME_REF":"FACTORY_RESULT_DIFFERENT_REF");
+            }
+        }
+        Object entryDescriptor=f.sourceFactoryEntryDescriptor==null?null:f.sourceFactoryEntryDescriptor.get();
+        f.sourceFactoryEntryChildDescriptor=merge(f.sourceFactoryEntryChildDescriptor,
+            entryDescriptor==null?"ENTRY_DESCRIPTOR_UNAVAILABLE":
+            entryDescriptor==descriptor?"SAME_REF":"DIFFERENT_REF");
         if(f.sourceChildDescriptor!=null) {
             Object child=f.sourceChildDescriptor.get();
             f.sourceFactoryChildDescriptor=merge(f.sourceFactoryChildDescriptor,
@@ -425,13 +526,28 @@ final class NativeSourceBatchTrace {
     /** First successful original open only; pure reference snapshots, no DataSpec. */
     synchronized void sourceScopedFirstOpenDescriptor(Object track,Object source,
             Object descriptor,Object factory,Object linkAlbum,boolean exactInstance) {
-        Frame f=uniqueSourceEpoch(track,source);
+        sourceScopedFirstOpenDescriptor(track,linkAlbum,source,descriptor,factory,null,"NOT_OBSERVED",exactInstance);
+    }
+    synchronized void sourceScopedFirstOpenDescriptor(Object track,Object album,Object source,
+            Object descriptor,Object factory,Object nestedFactory,String nestedFactoryRelation,
+            boolean exactInstance) {
+        sourceScopedFirstOpenDescriptor(track,album,source,descriptor,factory,nestedFactory,
+            nestedFactoryRelation,null,exactInstance);
+    }
+    synchronized void sourceScopedFirstOpenDescriptor(Object track,Object album,Object source,
+            Object descriptor,Object factory,Object nestedFactory,String nestedFactoryRelation,
+            Object dataSource,boolean exactInstance) {
+        Frame f=sourceEpoch(track,album,source);
         if(f==null || f.sourceFirstOpenDescriptorObserved)return;
         f.sourceFirstOpenDescriptorObserved=true;
         f.sourceOpenInstanceRelation=exactInstance?"SAME_REF":"NOT_EXACT";
         f.sourceOpenFactoryPresence=factory==null?"MISSING":"PRESENT";
-        f.sourceOpenAlbum=albumRelation(linkAlbum,
-            f.album==null?null:f.album.get());
+        f.sourceOpenAlbum=albumRelation(album,f.album==null?null:f.album.get());
+        f.sourceOpenFactoryRelation=factory==null?"MISSING":
+            f.sourceFactoryResult==null?"FACTORY_RETURN_NOT_OBSERVED":
+            f.sourceFactoryResult.get()==null?"FACTORY_RESULT_WEAK_LOST":
+            f.sourceFactoryResult.get()==factory?"SAME_REF":"DIFFERENT_REF";
+        f.sourceOpenDescriptor=descriptor==null?null:new WeakReference<>(descriptor);
         Object child=f.sourceChildDescriptor==null
             ?null:f.sourceChildDescriptor.get();
         Object factoryDesc=f.sourceFactoryDescriptor==null
@@ -444,21 +560,150 @@ final class NativeSourceBatchTrace {
             f.sourceFactoryDescriptor==null?"FACTORY_NOT_OBSERVED":
             factoryDesc==null?"FACTORY_WEAK_LOST":
             factoryDesc==descriptor?"SAME_REF":"DIFFERENT_REF";
+        sourceScopedNestedFactoryOpen(track,album,source,factory,nestedFactory,dataSource,nestedFactoryRelation);
+        f.sourceS02ConstructorLineage=constructorLineageStatus(f,track,album,source,descriptor);
+        if("PASS".equals(f.sourceS02ConstructorLineage))setEvidence(f,Stage.S02_DESCRIPTOR,source);
+    }
+    synchronized void sourceScopedNestedFactoryBirth(Object track,Object album,Object source,
+            Object outerFactory,Object nestedFactory,Object dataSource,boolean exactBirth) {
+        Frame f=sourceEpoch(track,album,source);
+        if(f==null)return;
+        if(f.sourceNestedBirthCount==0) {
+            f.sourceNestedBirthSource=dataSource==null?null:new WeakReference<>(dataSource);
+            f.sourceNestedBirthOuterFactory=outerFactory==null?null:new WeakReference<>(outerFactory);
+            f.sourceNestedBirthFactory=nestedFactory==null?null:new WeakReference<>(nestedFactory);
+            f.sourceNestedBirthRelation=exactBirth?"EXACT_BIRTH":"NOT_EXACT";
+        } else {
+            Object oldSource=f.sourceNestedBirthSource==null?null:f.sourceNestedBirthSource.get();
+            Object oldOuter=f.sourceNestedBirthOuterFactory==null?null:f.sourceNestedBirthOuterFactory.get();
+            Object oldNested=f.sourceNestedBirthFactory==null?null:f.sourceNestedBirthFactory.get();
+            f.sourceNestedBirthRelation=merge(f.sourceNestedBirthRelation,
+                oldSource==null || oldOuter==null || oldNested==null?"WEAK_LOST":
+                oldSource==dataSource && oldOuter==outerFactory && oldNested==nestedFactory && exactBirth
+                    ?"EXACT_BIRTH":"CONFLICT");
+        }
+        if(f.sourceNestedBirthCount<64)f.sourceNestedBirthCount++;
+    }
+    synchronized void sourceScopedNestedFactoryOpen(Object track,Object album,Object source,
+            Object outerFactory,Object nestedFactory,Object dataSource,String relation) {
+        Frame f=sourceEpoch(track,album,source);
+        if(f==null)return;
+        if(f.sourceNestedOpenCount==0) {
+            f.sourceNestedOpenFactory=nestedFactory==null?null:new WeakReference<>(nestedFactory);
+            Object birthSource=f.sourceNestedBirthSource==null?null:f.sourceNestedBirthSource.get();
+            Object birthOuter=f.sourceNestedBirthOuterFactory==null?null:f.sourceNestedBirthOuterFactory.get();
+            Object birthNested=f.sourceNestedBirthFactory==null?null:f.sourceNestedBirthFactory.get();
+            if(birthSource==null || birthOuter==null || birthNested==null)
+                f.sourceNestedOpenRelation="BIRTH_WEAK_LOST_OR_MISSING";
+            else if(birthSource!=dataSource || birthOuter!=outerFactory)
+                f.sourceNestedOpenRelation="SOURCE_OR_OUTER_FACTORY_DIFFERENT";
+            else if(nestedFactory==null)
+                f.sourceNestedOpenRelation="OPEN_NESTED_FACTORY_UNAVAILABLE";
+            else f.sourceNestedOpenRelation=birthNested==nestedFactory && "SAME_REF".equals(relation)
+                ?"SAME_REF":"DIFFERENT_REF";
+        } else {
+            Object old=f.sourceNestedOpenFactory==null?null:f.sourceNestedOpenFactory.get();
+            f.sourceNestedOpenRelation=merge(f.sourceNestedOpenRelation,
+                old==null?"OPEN_FACTORY_WEAK_LOST":old==nestedFactory?"SAME_REF":"DIFFERENT_REF");
+        }
+        if(f.sourceNestedOpenCount<64)f.sourceNestedOpenCount++;
+    }
+    private String descriptorConstructorTrackRelation(Frame f) {
+        if(f.selectedDescriptor==null)return "DESCRIPTOR_UNAVAILABLE";
+        DescriptorObservation d=descriptorObservation(f.selectedDescriptor.get(),false);
+        if(d==null || !d.constructed)return "CONSTRUCTOR_NOT_OBSERVED";
+        Object track=d.constructorTrack==null?null:d.constructorTrack.get();
+        return referenceMatch(track,f.track==null?null:f.track.get());
+    }
+    private String descriptorConstructorAlbumRelation(Frame f) {
+        if(f.selectedDescriptor==null)return "DESCRIPTOR_UNAVAILABLE";
+        DescriptorObservation d=descriptorObservation(f.selectedDescriptor.get(),false);
+        if(d==null || !d.constructed)return "CONSTRUCTOR_NOT_OBSERVED";
+        Object album=d.constructorAlbum==null?null:d.constructorAlbum.get();
+        return referenceMatch(album,f.album==null?null:f.album.get());
+    }
+    private String sourceFactoryInvocationOrder(Frame f) {
+        if(f.sourceFactoryEntryCallbacks>1 || f.sourceFactoryCallbacks>1 || f.sourceQualifiedChildCount>1)return "AMBIGUOUS";
+        if(f.sourceFactoryEntryCallbacks==0)return "ENTRY_MISSING";
+        if(f.sourceFactoryCallbacks==0)return "RETURN_MISSING";
+        if(f.sourceQualifiedChildCount==0)return "CHILD_MISSING";
+        if(f.sourceFactoryEntrySequence<=0 || f.sourceFactoryReturnSequence<=0
+                || f.sourceFactoryEntrySequence>=f.sourceFactoryReturnSequence)return "INVALID_ENTRY_RETURN_ORDER";
+        if(f.sourceChildSequence<=0)return "CHILD_ORDER_UNAVAILABLE";
+        if(f.sourceChildSequence<f.sourceFactoryEntrySequence)return "CHILD_ENTRY_RETURN";
+        if(f.sourceChildSequence<f.sourceFactoryReturnSequence)return "ENTRY_CHILD_RETURN";
+        return "ENTRY_RETURN_CHILD";
+    }
+    private String constructorLineageStatus(Frame f,Object track,Object album,Object source,Object descriptor) {
+        if(f.sourceQualifiedChildCount==0)return "CHILD_MISSING";
+        if(f.sourceQualifiedChildCount>1)return "CHILD_AMBIGUOUS";
+        if(f.sourceFactoryEntryCallbacks==0)return "FACTORY_ENTRY_MISSING";
+        if(f.sourceFactoryEntryCallbacks>1)return "FACTORY_ENTRY_AMBIGUOUS";
+        if(f.sourceFactoryCallbacks==0)return "FACTORY_RETURN_MISSING";
+        if(f.sourceFactoryCallbacks>1)return "FACTORY_RETURN_AMBIGUOUS";
+        if(!f.sourceFirstOpenDescriptorObserved)return "FIRST_OPEN_MISSING";
+        String order=sourceFactoryInvocationOrder(f);
+        if("INVALID_ENTRY_RETURN_ORDER".equals(order) || "AMBIGUOUS".equals(order))return "FACTORY_ORDER_"+order;
+        Object child=f.sourceChildDescriptor==null?null:f.sourceChildDescriptor.get();
+        Object entry=f.sourceFactoryEntryDescriptor==null?null:f.sourceFactoryEntryDescriptor.get();
+        Object returned=f.sourceFactoryDescriptor==null?null:f.sourceFactoryDescriptor.get();
+        Object opened=f.sourceOpenDescriptor==null?null:f.sourceOpenDescriptor.get();
+        if(child==null || entry==null || returned==null || opened==null)return "DESCRIPTOR_WEAK_LOST";
+        if(child!=descriptor || entry!=descriptor || returned!=descriptor || opened!=descriptor)return "DESCRIPTOR_DIFFERENT_REF";
+        DescriptorObservation d=descriptorObservation(descriptor,false);
+        if(d==null || !d.constructed)return "CONSTRUCTOR_NOT_OBSERVED";
+        if(d.conflict)return "CONSTRUCTOR_CONFLICT";
+        Object ctorTrack=d.constructorTrack==null?null:d.constructorTrack.get();
+        Object ctorAlbum=d.constructorAlbum==null?null:d.constructorAlbum.get();
+        if(ctorTrack==null || ctorAlbum==null)return "CONSTRUCTOR_TRACK_ALBUM_UNAVAILABLE";
+        if(ctorTrack!=track)return "CONSTRUCTOR_TRACK_DIFFERENT_REF";
+        if(ctorAlbum!=album)return "CONSTRUCTOR_ALBUM_DIFFERENT_REF";
+        if(!"SAME_REF".equals(f.sourceChildLinkAlbum))return "CHILD_ALBUM_"+f.sourceChildLinkAlbum;
+        if(!"SAME_REF".equals(f.sourceFactoryAlbum))return "FACTORY_ALBUM_"+f.sourceFactoryAlbum;
+        if(!"SAME_REF".equals(f.sourceOpenAlbum))return "OPEN_ALBUM_"+f.sourceOpenAlbum;
+        if(!"SAME_REF".equals(f.sourceOpenFactoryRelation))return "OUTER_FACTORY_DIFFERENT_REF";
+        if(!"SAME_REF".equals(f.sourceOpenInstanceRelation))return "OPEN_DATASOURCE_DIFFERENT_REF";
+        return "PASS";
+    }
+    private String sourceS08ChainStatus(Frame f,Object track,Object album,Object source) {
+        if(!"PASS".equals(f.sourceS02ConstructorLineage))return "S02_"+f.sourceS02ConstructorLineage;
+        if(!"SAME_REF".equals(f.sourceChildLinkAlbum))return "CHILD_ALBUM_"+f.sourceChildLinkAlbum;
+        if(!"SAME_REF".equals(f.sourceFactoryAlbum))return "FACTORY_ALBUM_"+f.sourceFactoryAlbum;
+        if(!"SAME_REF".equals(f.sourceOpenAlbum))return "OPEN_ALBUM_"+f.sourceOpenAlbum;
+        if(!"SAME_TRACK_ALBUM_SOURCE".equals(f.sourceCreatorTupleJoin))return "CREATOR_TUPLE_"+f.sourceCreatorTupleJoin;
+        if(!"SAME_REF".equals(f.currentSourceAlbum))return "CREATOR_ALBUM_"+f.currentSourceAlbum;
+        if(f.periodEpochMatch==0)return "PERIOD_EPOCH_MISSING";
+        if(f.sourceQualifiedOpen==0 || !f.sourceFirstOpenDescriptorObserved)return "ORIGINAL_OPEN_MISSING";
+        if(f.originalOpenCount!=1)return "FIRST_OPEN_NOT_UNIQUE";
+        if(f.sourceQualifiedRead==0 || "MISSING".equals(f.openToFirstRead))return "FIRST_OPEN_POSITIVE_READ_MISSING";
+        if(f.sourceNestedBirthCount!=1 || !"EXACT_BIRTH".equals(f.sourceNestedBirthRelation))return "NESTED_FACTORY_BIRTH_"+f.sourceNestedBirthRelation;
+        if(f.sourceNestedOpenCount!=1 || !"SAME_REF".equals(f.sourceNestedOpenRelation))return "NESTED_FACTORY_OPEN_"+f.sourceNestedOpenRelation;
+        if(!"SAME_REF".equals(f.sourceOpenFactoryRelation))return "OUTER_FACTORY_OPEN_MISMATCH";
+        if(!"SAME_REF".equals(f.sourceOpenInstanceRelation))return "OPEN_INSTANCE_MISMATCH";
+        String order=sourceFactoryInvocationOrder(f);
+        if("ENTRY_MISSING".equals(order) || "RETURN_MISSING".equals(order)
+                || "CHILD_MISSING".equals(order) || "AMBIGUOUS".equals(order)
+                || "INVALID_ENTRY_RETURN_ORDER".equals(order))return "FACTORY_ORDER_"+order;
+        return "PASS";
     }
     private void noteBeforeSetter(Stage stage,Object track,Object source) {
+        noteBeforeSetter(stage,track,null,source);
+    }
+    private void noteBeforeSetter(Stage stage,Object track,Object album,Object source) {
         if(stage!=Stage.S02_DESCRIPTOR && stage!=Stage.S03_FACTORY
                 && stage!=Stage.S04_CHILD_SOURCE)return;
         for(int i=preSetterEvents.size()-1;i>=0;i--) {
             PreSetterEvent p=preSetterEvents.get(i);
             if(p.track.get()==null)preSetterEvents.remove(i);
-            else if(p.stage==stage && p.track.get()==track && p.source.get()==source)
+            else if(p.stage==stage && p.track.get()==track && p.source.get()==source
+                    && (p.album==null?album==null:p.album.get()==album))
                 return;
         }
         if(preSetterEvents.size()>=MAX_PRESETTER_EVENTS) {
             preSetterEvents.remove(0);
             rejectedOverCapacity++;
         }
-        preSetterEvents.add(new PreSetterEvent(stage,track,source));
+        preSetterEvents.add(new PreSetterEvent(stage,track,album,source));
     }
     private static void setEvidence(Frame f,Stage stage,Object source) {
         State prev=f.stages[stage.ordinal()];
@@ -528,22 +773,19 @@ final class NativeSourceBatchTrace {
                 Object beforeSource=p.source.get();
                 // Historical same-source evidence is explicitly pre-setter,
                 // never a CURRENT epoch or a late S02 promotion.
-                if(beforeSource!=null && beforeSource==source) {
+                Object beforeAlbum=p.album==null?null:p.album.get();
+                if(beforeSource!=null && beforeSource==source && beforeAlbum!=null && beforeAlbum==album) {
                     boolean reused=false,expired=false;
                     for(Frame prior:frames) {
                         if(prior==f)break;
-                        if(prior.invalid || !prior.successful || prior.track==null
-                                || prior.track.get()!=track)continue;
+                        if(prior.invalid || !prior.successful || prior.track==null || prior.track.get()!=track)continue;
                         Object old=prior.source==null?null:prior.source.get();
                         if(old==null)expired=true;
-                        else if(old==source)reused=true;
+                        else if(old==source && prior.album!=null && prior.album.get()==album)reused=true;
                     }
-                    // A GC-cleared old weak Source cannot be == to the live
-                    // callback Source. Count it read-only, with a separate
-                    // prior-loss marker from the setter snapshot.
-                    if(!reused)bump(f.preSetterSourceEvents,p.stage);
+                    if(!reused && !expired)bump(f.preSetterSourceEvents,p.stage);
+                    if(p.stage!=Stage.S02_DESCRIPTOR && p.stage!=Stage.S08_RENDERER)setEvidence(f,p.stage,beforeSource);
                 }
-                setEvidence(f,p.stage,beforeSource);
                 preSetterEvents.remove(i);
             }
         }
@@ -609,44 +851,29 @@ final class NativeSourceBatchTrace {
                     f.stages[stage.ordinal()]=State.AMBIGUOUS;
             return;
         }
-        setEvidence(match,stage,originalPlayerSource);
+        if(stage!=Stage.S02_DESCRIPTOR && stage!=Stage.S08_RENDERER)setEvidence(match,stage,originalPlayerSource);
+    }
+    synchronized void observe(Stage stage,Object track,Object album,Object originalPlayerSource) {
+        if(stage==null || stage==Stage.S01_FILEINFO || stage==Stage.S05_PLAYER_SETTER || track==null)return;
+        Frame match=sourceEpoch(track,album,originalPlayerSource);
+        if(match==null) {noteBeforeSetter(stage,track,album,originalPlayerSource);return;}
+        bump(match.sourceEvents,stage);
+        if(stage!=Stage.S02_DESCRIPTOR && stage!=Stage.S08_RENDERER)setEvidence(match,stage,originalPlayerSource);
     }
     /** Separate from S08: exact current source and successful setter, no late Flow claim. */
     synchronized void currentCreator(Object track,Object album,Object source,int albumReason) {
         if(track==null || album==null || source==null)return;
-        Frame one=null;int n=0;
-        for(Frame f:frames) {
-            if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
-            one=f;n++;
-        }
-        if(n==0)return;
-        // Exact source plus Album equality, separate from strict currentCreator.
-        Frame sourceScoped=uniqueSourceEpoch(track,source);
-        if(sourceScoped!=null) {
-            if(sourceScoped.sourceCreatorCallbacks<64)sourceScoped.sourceCreatorCallbacks++;
-            sourceScoped.sourceCreatorChildOrder=merge(
-                sourceScoped.sourceCreatorChildOrder,
-                sourceScoped.sourceQualifiedChildCount>0
-                    ?"CHILD_BEFORE_CREATOR":"CREATOR_BEFORE_CHILD");
-            sourceScoped.currentSourceAlbum=merge(
-                sourceScoped.currentSourceAlbum,albumRelation(album,
-                    sourceScoped.album==null?null:sourceScoped.album.get()));
-            if(sourceScoped.sourceQualifiedChildCount>0)
-                sourceScoped.childLateCreatorAlbum=merge(
-                    sourceScoped.childLateCreatorAlbum,albumRelation(album,
-                        sourceScoped.album==null?null:sourceScoped.album.get()));
-        }
-        if(n>1) {
-            for(Frame f:frames)
-                if(!f.invalid && f.track!=null && f.track.get()==track)
-                    f.currentCreator="AMBIGUOUS_EPOCH";
-            return;
-        }
-        if(one.album==null || one.source==null
-                || one.album.get()!=album || one.source.get()!=source) {
-            one.currentCreator="DIFFERENT_SOURCE_OR_ALBUM";
-            return;
-        }
+        Frame one=uniqueTupleEpoch(track,album,source);
+        if(one==null) {if(creatorTupleUnresolved<64)creatorTupleUnresolved++;return;}
+        if(one.sourceCreatorCallbacks<64)one.sourceCreatorCallbacks++;
+        one.sourceCreatorTupleJoin=merge(one.sourceCreatorTupleJoin,"SAME_TRACK_ALBUM_SOURCE");
+        one.sourceCreatorChildOrder=merge(one.sourceCreatorChildOrder,
+            one.sourceQualifiedChildCount>0?"CHILD_BEFORE_CREATOR":"CREATOR_BEFORE_CHILD");
+        one.currentSourceAlbum=merge(one.currentSourceAlbum,
+            albumRelation(album,one.album==null?null:one.album.get()));
+        if(one.sourceQualifiedChildCount>0)
+            one.childLateCreatorAlbum=merge(one.childLateCreatorAlbum,
+                albumRelation(album,one.album==null?null:one.album.get()));
         String reason;
         switch(albumReason) {
             case 16: case 20: reason="FLOW_SAME";break;
@@ -662,6 +889,14 @@ final class NativeSourceBatchTrace {
             one.currentCreator=status;
         else one.currentCreator="MIXED_READS";
     }
+    synchronized void observeRendererCurrent(Object track,Object album,Object source) {
+        if(track==null || album==null || source==null)return;
+        Frame f=uniqueTupleEpoch(track,album,source);
+        if(f==null) {if(rendererTupleUnresolved<64)rendererTupleUnresolved++;return;}
+        if(f.rendererCurrentCallbacks<64)f.rendererCurrentCallbacks++;
+        f.sourceS08CurrentChain=sourceS08ChainStatus(f,track,album,source);
+        if("PASS".equals(f.sourceS08CurrentChain))setEvidence(f,Stage.S08_RENDERER,source);
+    }
 
     /** BETA59: proof for the exact existing source; no new audio route. */
     private Frame exactDetailFrame(Object track,Object source) {
@@ -672,12 +907,23 @@ final class NativeSourceBatchTrace {
             one=f;n++;
         }
         if(n>1) {
-            for(Frame f:frames)
-                if(!f.invalid && f.track!=null && f.track.get()==track)
-                    f.detailAmbiguous=true;
+            for(Frame f:frames)if(!f.invalid && f.track!=null && f.track.get()==track)f.detailAmbiguous=true;
             return null;
         }
         if(one==null || one.source==null || one.source.get()!=source)return null;
+        return one.detailAmbiguous?null:one;
+    }
+    private Frame exactDetailFrame(Object track,Object album,Object source) {
+        Frame one=uniqueTupleEpoch(track,album,source);
+        if(one==null) {
+            for(Frame f:frames) {
+                if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
+                if(f.source==null || f.source.get()!=source)continue;
+                Object liveAlbum=f.album==null?null:f.album.get();
+                if(liveAlbum==null || liveAlbum==album)f.detailAmbiguous=true;
+            }
+            return null;
+        }
         return one.detailAmbiguous?null:one;
     }
     private static String merge(String prior,String next) {
@@ -690,15 +936,22 @@ final class NativeSourceBatchTrace {
     enum WarmStatus { NONE, PENDING, OTHER_TRACK, STALE, MPEG_READY, MP4_READY, UNAVAILABLE }
     synchronized void exactChild(Object track,Object source,boolean exactBuilderRef,
             ItemRelation item,AlbumScope album,IdOrigin identity) {
-        Frame f=exactDetailFrame(track,source);
+        exactChild(track,null,source,null,exactBuilderRef,item,album,identity);
+    }
+    synchronized void exactChild(Object track,Object selectedAlbum,Object source,Object descriptor,
+            boolean exactBuilderRef,ItemRelation item,AlbumScope album,IdOrigin identity) {
+        Frame f=selectedAlbum==null?exactDetailFrame(track,source):exactDetailFrame(track,selectedAlbum,source);
         if(f==null)return;
-        // Exact builder result == child input == unique selected descriptor.
-        // A child-only observation NEVER becomes S02 builder proof.
-        if(exactBuilderRef) {
-            f.descriptorJoin=merge(f.descriptorJoin,"BUILDER_CHILD_SAME_REF");
-            setEvidence(f,Stage.S02_DESCRIPTOR,source);
-        } else if(!"BUILDER_CHILD_SAME_REF".equals(f.descriptorJoin)) {
-            f.descriptorJoin=merge(f.descriptorJoin,"CHILD_REF_ONLY");
+        if(exactBuilderRef)f.descriptorJoin=merge(f.descriptorJoin,"BUILDER_CHILD_SAME_REF");
+        else if(!"BUILDER_CHILD_SAME_REF".equals(f.descriptorJoin))f.descriptorJoin=merge(f.descriptorJoin,"CHILD_REF_ONLY");
+        if(descriptor!=null) {
+            if(f.sourceChildDescriptor==null)f.sourceChildDescriptor=new WeakReference<>(descriptor);
+            else {
+                Object prior=f.sourceChildDescriptor.get();
+                if(prior==null || prior!=descriptor)
+                    f.sourceFactoryChildDescriptor=merge(f.sourceFactoryChildDescriptor,
+                        prior==null?"CHILD_DESCRIPTOR_WEAK_LOST":"CHILD_DESCRIPTOR_CONFLICT");
+            }
         }
         f.childItem=merge(f.childItem,item.name());
         f.albumScope=merge(f.albumScope,album.name());
@@ -707,7 +960,10 @@ final class NativeSourceBatchTrace {
 
     /** Separate from S02 and issuer/album proof; never used for admission. */
     synchronized void exactDescriptorChild(Object track,Object source,Object wrapper,Object descriptor) {
-        Frame f=exactDetailFrame(track,source);
+        exactDescriptorChild(track,null,source,wrapper,descriptor);
+    }
+    synchronized void exactDescriptorChild(Object track,Object album,Object source,Object wrapper,Object descriptor) {
+        Frame f=album==null?exactDetailFrame(track,source):exactDetailFrame(track,album,source);
         if(f==null || wrapper==null || descriptor==null)return;
         if(f.selectedDescriptor!=null && f.selectedDescriptor.get()!=descriptor) {
             f.descriptorConflict=true;
@@ -742,7 +998,10 @@ final class NativeSourceBatchTrace {
                 "PREPARE_ALREADY_OBSERVED":"PREPARE_NOT_YET_OBSERVED");
     }
     synchronized void exactDescriptorFactory(Object track,Object source,Object descriptor,Object factory) {
-        Frame f=exactDetailFrame(track,source);
+        exactDescriptorFactory(track,null,source,descriptor,factory);
+    }
+    synchronized void exactDescriptorFactory(Object track,Object album,Object source,Object descriptor,Object factory) {
+        Frame f=album==null?exactDetailFrame(track,source):exactDetailFrame(track,album,source);
         if(f==null || descriptor==null || factory==null || f.descriptorConflict)return;
         if(f.selectedDescriptor==null)return; // child must be independently linked first
         if(f.selectedDescriptor.get()!=descriptor) {
@@ -768,7 +1027,13 @@ final class NativeSourceBatchTrace {
     synchronized void exactCtorChildBirth(Object selectedTrack,Object source,
             String ctorScope,String ctorOwner,String ctorTrack,String ctorFlow,
             String childScope,String childOwner,String childTrack,String childFlow,String pair) {
-        Frame f=exactDetailFrame(selectedTrack,source);
+        exactCtorChildBirth(selectedTrack,null,source,ctorScope,ctorOwner,ctorTrack,ctorFlow,
+            childScope,childOwner,childTrack,childFlow,pair);
+    }
+    synchronized void exactCtorChildBirth(Object selectedTrack,Object album,Object source,
+            String ctorScope,String ctorOwner,String ctorTrack,String ctorFlow,
+            String childScope,String childOwner,String childTrack,String childFlow,String pair) {
+        Frame f=album==null?exactDetailFrame(selectedTrack,source):exactDetailFrame(selectedTrack,album,source);
         if(f==null || f.selectedDescriptor==null || f.descriptorConflict)return;
         f.ctorBirthScope=merge(f.ctorBirthScope,ctorScope);
         f.ctorBirthCreator=merge(f.ctorBirthCreator,ctorOwner);
@@ -815,7 +1080,13 @@ final class NativeSourceBatchTrace {
     synchronized void exactCtorLineage(Object selectedTrack,Object source,Object descriptor,
             Object creatorTrack,Object creatorAlbum,Object flowTrack,Object flowAlbum,
             Object selectedLinkAlbum,int wrapperFlowReason) {
-        Frame f=exactDetailFrame(selectedTrack,source);
+        exactCtorLineage(selectedTrack,null,source,descriptor,creatorTrack,creatorAlbum,
+            flowTrack,flowAlbum,selectedLinkAlbum,wrapperFlowReason);
+    }
+    synchronized void exactCtorLineage(Object selectedTrack,Object album,Object source,Object descriptor,
+            Object creatorTrack,Object creatorAlbum,Object flowTrack,Object flowAlbum,
+            Object selectedLinkAlbum,int wrapperFlowReason) {
+        Frame f=album==null?exactDetailFrame(selectedTrack,source):exactDetailFrame(selectedTrack,album,source);
         if(f==null || descriptor==null || f.selectedDescriptor==null
                 || f.selectedDescriptor.get()!=descriptor || f.descriptorConflict)return;
         f.ctorCreatorTrack=merge(f.ctorCreatorTrack,
@@ -856,10 +1127,14 @@ final class NativeSourceBatchTrace {
     }
     synchronized void originalOpen(Object track,Object source,Object dataSource,
             Long position,Long length,Long returnedLength) {
-        Frame bySource=uniqueSourceEpoch(track,source);
+        originalOpen(track,null,source,dataSource,position,length,returnedLength);
+    }
+    synchronized void originalOpen(Object track,Object album,Object source,Object dataSource,
+            Long position,Long length,Long returnedLength) {
+        Frame bySource=sourceEpoch(track,album,source);
         if(bySource!=null && dataSource!=null && bySource.sourceQualifiedOpen<64)
             bySource.sourceQualifiedOpen++;
-        Frame f=exactDetailFrame(track,source);
+        Frame f=album==null?exactDetailFrame(track,source):exactDetailFrame(track,album,source);
         if(f==null || dataSource==null || f.originalOpenCount>=32)return;
         if(f.originalOpenCount==0) {
             f.firstPosition=positionClass(position);
@@ -891,10 +1166,13 @@ final class NativeSourceBatchTrace {
     }
 
     synchronized void originalPositiveRead(Object track,Object source,Object dataSource) {
-        Frame bySource=uniqueSourceEpoch(track,source);
+        originalPositiveRead(track,null,source,dataSource);
+    }
+    synchronized void originalPositiveRead(Object track,Object album,Object source,Object dataSource) {
+        Frame bySource=sourceEpoch(track,album,source);
         if(bySource!=null && dataSource!=null && bySource.sourceQualifiedRead<64)
             bySource.sourceQualifiedRead++;
-        Frame f=exactDetailFrame(track,source);
+        Frame f=album==null?exactDetailFrame(track,source):exactDetailFrame(track,album,source);
         if(f==null || dataSource==null || f.firstOriginalOpenNanos==Long.MIN_VALUE
                 || !"MISSING".equals(f.openToFirstRead))return;
         // Only positive result on the VERY FIRST successful open instance,
@@ -926,6 +1204,16 @@ final class NativeSourceBatchTrace {
             current.builderReturned?"BUILDER_ONLY":"UNSEEN";
         detailLine(out,prefix,"DESCRIPTOR_BIRTH_AT_EXPORT",
             f.descriptorConflict?"CONFLICT":finalBirth);
+        Object constructorTrack=current==null || current.constructorTrack==null
+            ?null:current.constructorTrack.get();
+        Object constructorAlbum=current==null || current.constructorAlbum==null
+            ?null:current.constructorAlbum.get();
+        detailLine(out,prefix,"DESCRIPTOR_CTOR_TRACK_REF",
+            f.descriptorConflict?"CONFLICT":referenceMatch(constructorTrack,
+                f.track==null?null:f.track.get()));
+        detailLine(out,prefix,"DESCRIPTOR_CTOR_ALBUM_REF",
+            f.descriptorConflict?"CONFLICT":referenceMatch(constructorAlbum,
+                f.album==null?null:f.album.get()));
         detailLine(out,prefix,"BUILDER_RELATIVE_TO_CHILD",f.descriptorConflict?"CONFLICT":
             current==null?"UNOBSERVED":
             !current.builderReturned?"BUILDER_NOT_OBSERVED":
@@ -979,7 +1267,7 @@ final class NativeSourceBatchTrace {
         if(f.successful && f.source!=null && originalPlayerSource!=null
                 && f.source.get()==originalPlayerSource && f.periodEpochMatch<64)
             f.periodEpochMatch++; // exact epoch + album at period callback only
-        observe(Stage.S06_PERIOD_PREPARE,track,originalPlayerSource);
+        observe(Stage.S06_PERIOD_PREPARE,track,album,originalPlayerSource);
     }
     // Only describes reference reuse across independently verified 2010 setter
     // epochs. It NEVER resolves S02/S08 or chooses a "current" epoch.
@@ -1040,6 +1328,10 @@ final class NativeSourceBatchTrace {
             +targetReferenceReuse(1)+";thread=OTHER");
         out.add("event=A1_SOURCE_PROBE;origin=TARGET_ALBUM_REF_REUSE;error="
             +targetReferenceReuse(2)+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=CREATOR_TUPLE_UNRESOLVED;error="
+            +volume(creatorTupleUnresolved)+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=RENDERER_TUPLE_UNRESOLVED;error="
+            +volume(rendererTupleUnresolved)+";thread=OTHER");
         out.add("event=A1_SOURCE_BATCH;origin=CAPACITY;error="
             +(rejectedOverCapacity==0?"OK":"HISTORY_EVICTED")
             +";thread=OTHER");
@@ -1088,18 +1380,35 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_CHILD_DESCRIPTOR_BUILDER_AT_CHILD",f.childDescriptorBuilder);
             epochLine(out,session,"SOURCE_CHILD_DESCRIPTOR_CTOR_WRAPPER",f.childDescriptorWrapper);
             epochLine(out,session,"SOURCE_CHILD_LATE_CREATOR_ALBUM",f.childLateCreatorAlbum);
+            epochLine(out,session,"SOURCE_FACTORY_ENTRY_CALLBACKS",prepareVolume(f.sourceFactoryEntryCallbacks));
+            epochLine(out,session,"SOURCE_FACTORY_ENTRY_CHILD_DESCRIPTOR",f.sourceFactoryEntryChildDescriptor);
+            epochLine(out,session,"SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER",sourceFactoryInvocationOrder(f));
             epochLine(out,session,"SOURCE_FACTORY_CALLBACKS",prepareVolume(f.sourceFactoryCallbacks));
             epochLine(out,session,"SOURCE_FACTORY_CHILD_ORDER",f.sourceFactoryChildOrder);
             epochLine(out,session,"SOURCE_FACTORY_CHILD_DESCRIPTOR",f.sourceFactoryChildDescriptor);
             epochLine(out,session,"SOURCE_FACTORY_DESCRIPTOR_CTOR",f.sourceFactoryCtor);
+            epochLine(out,session,"SOURCE_DESCRIPTOR_CTOR_TRACK",f.descriptorConflict?"CONFLICT":
+                descriptorConstructorTrackRelation(f));
+            epochLine(out,session,"SOURCE_DESCRIPTOR_CTOR_ALBUM",f.descriptorConflict?"CONFLICT":
+                descriptorConstructorAlbumRelation(f));
             epochLine(out,session,"SOURCE_FACTORY_DESCRIPTOR_BUILDER",f.sourceFactoryBuilder);
             epochLine(out,session,"SOURCE_FACTORY_ALBUM_AT_CALLBACK",f.sourceFactoryAlbum);
             epochLine(out,session,"SOURCE_DESCRIPTOR_BUILDER_AFTER_CHILD",f.sourceDescriptorBuilderLater);
             epochLine(out,session,"SOURCE_FIRST_OPEN_DESCRIPTOR_CHILD",f.sourceOpenChildDescriptor);
             epochLine(out,session,"SOURCE_FIRST_OPEN_DESCRIPTOR_FACTORY",f.sourceOpenFactoryDescriptor);
             epochLine(out,session,"SOURCE_FIRST_OPEN_FACTORY",f.sourceOpenFactoryPresence);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_FACTORY_RELATION",f.sourceOpenFactoryRelation);
             epochLine(out,session,"SOURCE_FIRST_OPEN_ALBUM",f.sourceOpenAlbum);
             epochLine(out,session,"SOURCE_FIRST_OPEN_INSTANCE",f.sourceOpenInstanceRelation);
+            epochLine(out,session,"SOURCE_NESTED_FACTORY_BIRTH_COUNT",prepareVolume(f.sourceNestedBirthCount));
+            epochLine(out,session,"SOURCE_NESTED_FACTORY_BIRTH",f.sourceNestedBirthRelation);
+            epochLine(out,session,"SOURCE_NESTED_FACTORY_OPEN_COUNT",prepareVolume(f.sourceNestedOpenCount));
+            epochLine(out,session,"SOURCE_NESTED_FACTORY_OPEN",f.sourceNestedOpenRelation);
+            epochLine(out,session,"S02_CONSTRUCTOR_TRACK_ALBUM_LINEAGE",f.sourceS02ConstructorLineage);
+            epochLine(out,session,"S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN",f.sourceS08CurrentChain);
+            epochLine(out,session,"S08_GUARDED_RENDERER_CALLBACKS",prepareVolume(f.rendererCurrentCallbacks));
+            epochLine(out,session,"CURRENT_CREATOR_EXACT_TUPLE",f.sourceCreatorTupleJoin);
+            epochLine(out,session,"SOURCE_JOIN_EXPIRED_ALBUM_PROBES",prepareVolume(f.sourceJoinExpiredAlbumProbes));
             epochLine(out,session,"CURRENT_CREATOR_SOURCE_ALBUM",f.currentSourceAlbum);
             epochLine(out,session,"SOURCE_JOIN_LIVE_PRIOR_PROBES",
                 prepareVolume(f.sourceJoinLivePriorProbes));

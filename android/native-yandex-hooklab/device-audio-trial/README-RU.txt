@@ -1,11 +1,20 @@
-CELIKOM A1 — BETA67 NAV87 · Honor 50 · 30.11.2026
+CELIKOM A1 — BETA70 NAV90 · Honor 50 · 30.11.2026
 
-Только диагностика ОРИГИНАЛЬНОГО плеера Яндекс Музыки; подмена CELIKOM не подключена, второго плеера нет. Звук оригинальный.
+Это приватная READ-ONLY диагностическая сборка оригинального Яндекс Музыки. Оригинальные ExoPlayer, MediaSource и DataSource остаются единственным трактом воспроизведения. Подмена CELIKOM выключена. Нет отдельного плеера, PCM, AudioTrack, ручного переключения звука или подмены посреди песни.
 
-BETA66 доказала: одна целевая epoch имеет Source-qualified factory, original child, period prepare, original Exo OPEN и positive READ. Но перед второй setter epoch слабые ссылки на первую Source и Album стали WEAK_LOST, поэтому наш read-only фильтр ошибочно перестал считать события второго Source. У original child вход Album — WRAPPER_TOKEN_ONLY, link.album недоступен. У current creator в первой epoch Source и Album совпали по точным ссылкам; это не подтверждает Album самого child.
+BETA70 добавляет точную атрибуцию событий по Track + Source с учётом GC и, когда доступен, строгий Track + Album + Source tuple. Отдельно проверяются Creator, Descriptor constructor с его исходными Track/Album, идентичность Descriptor на Child / Factory Entry / Factory Return / первом успешном Open, реальный порядок Factory Entry → Child → Return, связь вложенного Factory с тем же DataSource, первый положительный Read и текущий guarded renderer callback.
 
-BETA67 учитывает источник по ЖИВОЙ точной ссылке Source и не считает уже GC-собранную старую weak reference живым совпадением. Два ЖИВЫХ одинаковых Source остаются неоднозначными. Новые поля SOURCE_JOIN_EXPIRED_PRIOR_PROBES, SOURCE_JOIN_LIVE_PRIOR_PROBES и SOURCE_CREATOR_CHILD_ORDER покажут происхождение и порядок; Stage S01–S08 не меняются, S02/S08 не продвигаются, SOURCE_FIRST NOT_CONNECTED, alternate seek NOT_VERIFIED.
+S02 продвигается только при доказанной идентичности Descriptor и constructor Track/Album lineage. S08 продвигается только в существующем renderer read callback при точном текущем Track + Album + Source, актуальном PeriodID и SLOT_B, полной цепочке Child/Factory/Open/Read и совпадении вложенного Factory/DataSource. Потерянные weak refs, повторные tuple, конкурирующий Source с утраченным Album, разные Descriptor и неполные цепочки остаются MISSING/AMBIGUOUS — без подстановок и догадок.
 
-Установить только ПОВЕРХ BETA66 без потери данных. Запустить CELIKOM, прослушать начало «Как в 2010», перемотать вперёд и назад, Next и вернуться. Экспортировать один приватный TXT. Ожидается исходная песня, seek альтернативы не тестируется.
+Установить только UPDATE_EXISTING поверх BETA69 NAV89. Не удалять приложение, не очищать данные и не выполнять fresh install.
 
-Сохранить BETA56–66, черновики не публиковать. Не менять main/stable/Windows/OTA/backend/архивы.
+Проверка на Honor 50:
+1. Открыть CELIKOM и запустить оригинальную Яндекс Музыку.
+2. Включить контрольный трек «Как в 2010» и дать ему нормально воспроизводиться.
+3. Проверить перемотку вперёд и назад, переключить Next и вернуться к контрольному треку.
+4. Продолжить обычное использование. Не нужно специально создавать ошибки или менять VPN одновременно с переключением песни.
+5. Экспортировать один приватный TXT из CELIKOM и передать его для разбора.
+
+Ожидается только оригинальное воспроизведение. SOURCE_FIRST остаётся NOT_CONNECTED, alternate seek — NOT_VERIFIED; это диагностическая сборка, не готовая подмена.
+
+Не публиковать APK и черновики. Не менять main/stable/Windows/OTA/backend/production/архивы. Сырые TXT в GitHub не загружать.

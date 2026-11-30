@@ -787,12 +787,14 @@ final class NativeEarlySourceLifecycleBridge
      */
     @Override public synchronized void observe(
             Object originalTrack,Object originalAlbum,Object activeOriginalSource) {
+        if(originalTrack==null || originalAlbum==null || activeOriginalSource==null)return;
+        // The caller is the existing guarded live PeriodID + SLOT_B renderer
+        // read. Resolve the exact Track+Album+Source setter tuple, not "latest".
+        sourceBatchTrace.observeRendererCurrent(
+            originalTrack,originalAlbum,activeOriginalSource);
         if(isSuccessfulOriginalSource(latestSetterGeneration,
-                originalTrack,originalAlbum,activeOriginalSource)) {
+                originalTrack,originalAlbum,activeOriginalSource))
             confirmedCurrentOriginalGeneration=latestSetterGeneration;
-            sourceBatchTrace.observe(NativeSourceBatchTrace.Stage.S08_RENDERER,
-                originalTrack,activeOriginalSource);
-        }
     }
 
     /**
@@ -802,12 +804,12 @@ final class NativeEarlySourceLifecycleBridge
     synchronized void observeRendererCurrentCreatorProbe(
             Object originalTrack,Object originalAlbum,Object originalSource,
             int scopedAlbumReason) {
-        if(originalTrack==null || originalAlbum==null || originalSource==null
-                || !isSuccessfulOriginalSource(latestSetterGeneration,
-                    originalTrack,originalAlbum,originalSource)) {
+        if(originalTrack==null || originalAlbum==null || originalSource==null) {
             sourceBatchTrace.noCurrentSetter();
             return;
         }
+        // The SourceBatchTrace tuple resolver rejects sibling Album epochs,
+        // repeated exact tuples and a live same-Source candidate with lost Album.
         sourceBatchTrace.currentCreator(
             originalTrack,originalAlbum,originalSource,scopedAlbumReason);
     }

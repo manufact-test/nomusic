@@ -110,6 +110,16 @@ jobs:
           assert 'musicMetricaExceptions.incrementAndGet() <= 8' in src
           assert 'event=DIAGNOSTIC_BUILD;origin=' in src
           model=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java').read_text()
+          trace=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java').read_text()
+          early=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeEarlySourceLifecycleBridge.java').read_text()
+          assert 'uniqueTupleEpoch(Object track,Object album,Object source)' in trace
+          assert 'sourceFactoryInvocationOrder(Frame f)' in trace
+          assert 'constructorLineageStatus(Frame f' in trace
+          assert 'sourceS08ChainStatus(Frame f' in trace
+          assert 'sourceBatchTrace.observeRendererCurrent(' in early
+          assert 'sourceBatchTrace.sourceScopedFactoryEntry(' in Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
+          assert 'eligibleRendererRead && currentPeriodMatched' in model
+          assert 'exactLateSource.source==activePeriodRead.readonlyCurrentSource' in model
           assert 'STREAM_ALIASED_READ_RETURN_MINUS4' in model
           assert 'QUEUE_SCOPED_READ_RETURN_MINUS4' in model
           assert 'UNSCOPED_READ_RETURN_MINUS4' in model
@@ -122,7 +132,8 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V69_2010_DESCRIPTOR_FACTORY_OPEN_READONLY' in src
+          assert 'NAV_V70_SOURCE_EPOCH_CREATOR_TUPLE_RENDERER_CHAIN_READONLY' in src
+          assert 'STAGE_B_AUDIO.onExoFactoryEntering(chain.getArg(1))' in src
           assert 'SOURCE_FIRST_BATCH_READ_ONLY = true' in src
           assert 'sourceBatchTrace().exportLines()' in src
           assert 'PrivateNativePlayerPeriodTarget' in src

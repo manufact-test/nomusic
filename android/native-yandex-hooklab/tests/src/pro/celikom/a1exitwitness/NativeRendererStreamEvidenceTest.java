@@ -2867,7 +2867,7 @@ public final class NativeRendererStreamEvidenceTest {
         holder.nested=new FakeNested(new FakePeriod(source));
         Nav41Engine engine=new Nav41Engine(holder,new Nav41Id(uid,-1,5));
         nav41Attach(e,engine,holder,renderer,stream);
-        e.onRendererTypeStateRead(renderer,stream,1,2,-4,null);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.FALSE);
         check(bridge.wasCurrentOriginalSource(early.generation,track,album,source),
             "EXACT_EARLY_GENERATION_REACHES_STRICT_LIVE_ORIGINAL_PERIOD");
         check(!bridge.wasCurrentOriginalSource(early.generation,track,album,new FakeSource()),

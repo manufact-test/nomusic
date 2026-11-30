@@ -12,33 +12,33 @@ public final class NativeSourceBatchTraceTest {
     private static void testPreSetterFactoryIsKeptWithoutGuessing() {
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
         Object track=new Object(),source=new Object(),album=new Object();
-        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,null);
-        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,album,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album,source);
         trace.begin(5);
         trace.pending(5,track,album,source);
         trace.identified(5,"132465315");
         trace.completed(5,true);
         String out=export(trace);
-        verify(out.contains("S02_DESCRIPTOR;error=SEEN"),"pre_setter_descriptor_seen");
+        verify(out.contains("S02_DESCRIPTOR;error=MISSING"),"pre_setter_cannot_prove_constructor_lineage");
         verify(out.contains("S03_FACTORY;error=SAME_SELECTION"),"pre_setter_exact_factory");
         // Even a same-Track wrong Player source never proves same selection.
         NativeSourceBatchTrace bad=new NativeSourceBatchTrace();
-        bad.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,new Object());
+        bad.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album,new Object());
         bad.begin(6);bad.pending(6,track,album,source);
         bad.identified(6,"132465315");bad.completed(6,true);
-        verify(export(bad).contains("S03_FACTORY;error=AMBIGUOUS"),
+        verify(export(bad).contains("S03_FACTORY;error=MISSING"),
             "pre_setter_wrong_source_rejected");
     }
     private static void testNoPublisherIdStillReportsUnverifiedChain() {
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
         Object track=new Object(),source=new Object(),album=new Object();
-        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,album,source);
         trace.begin(44);trace.pending(44,track,album,source);
         trace.completed(44,true);
         String out=export(trace);
         verify(out.contains("TARGET_2010;error=NO_EXACT_TARGET_ID"),
             "missing_issuer_id_is_not_claimed");
-        verify(out.contains("UNVERIFIED_SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),
+        verify(out.contains("UNVERIFIED_SESSION_1_S02_DESCRIPTOR;error=MISSING"),
             "no_id_still_reports_exact_source");
         verify(!out.contains(";origin=SESSION_1_S01_FILEINFO;"),"unverified_not_named_target");
     }
@@ -47,24 +47,24 @@ public final class NativeSourceBatchTraceTest {
         Object track=new Object(),album=new Object(),source=new Object();
         trace.begin(11);
         trace.pending(11,track,album,source);
-        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,null);
-        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S02_DESCRIPTOR,track,album,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album,source);
         trace.completed(11,true);
         trace.identified(11,"132465315");
-        trace.observe(NativeSourceBatchTrace.Stage.S04_CHILD_SOURCE,track,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S04_CHILD_SOURCE,track,album,source);
         trace.observePeriod(11,track,album,source);
-        trace.observe(NativeSourceBatchTrace.Stage.S07_DATASOURCE_OPEN,track,source);
-        trace.observe(NativeSourceBatchTrace.Stage.S08_RENDERER,track,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S07_DATASOURCE_OPEN,track,album,source);
+        trace.observe(NativeSourceBatchTrace.Stage.S08_RENDERER,track,album,source);
         String out=export(trace);
         verify(out.contains("TARGET_2010;error=ONE_SESSION"),"target_present");
         verify(out.contains("S01_FILEINFO;error=SAME_SELECTION"),"signed_id");
-        verify(out.contains("S02_DESCRIPTOR;error=SEEN"),"descriptor_same_track_not_promoted");
+        verify(out.contains("S02_DESCRIPTOR;error=MISSING"),"descriptor_requires_full_constructor_chain");
         verify(out.contains("S03_FACTORY;error=SAME_SELECTION"),"factory_exact");
         verify(out.contains("S04_CHILD_SOURCE;error=SAME_SELECTION"),"child_exact");
         verify(out.contains("S05_PLAYER_SETTER;error=SAME_SELECTION"),"successful_setter");
         verify(out.contains("S06_PERIOD_PREPARE;error=SAME_SELECTION"),"prepare_exact");
         verify(out.contains("S07_DATASOURCE_OPEN;error=SAME_SELECTION"),"open_exact");
-        verify(out.contains("S08_RENDERER;error=SAME_SELECTION"),"renderer_exact");
+        verify(out.contains("S08_RENDERER;error=MISSING"),"renderer_requires_current_complete_chain");
         verify(out.contains("SOURCE_FIRST;error=NOT_CONNECTED"),"no_fake_audio_claim");
         verify(out.contains("SEEK;error=NOT_VERIFIED"),"no_fake_seek_claim");
     }
@@ -153,8 +153,10 @@ public final class NativeSourceBatchTraceTest {
         trace.begin(7);trace.pending(7,track,album,source);
         trace.completed(7,true);trace.identified(7,"132465315");
         trace.currentCreator(track,new Object(),source,20);
-        verify(export(trace).contains("CURRENT_CREATOR;error=DIFFERENT_SOURCE_OR_ALBUM"),
-            "foreign_album_is_not_current_creator");
+        verify(export(trace).contains("CURRENT_CREATOR;error=MISSING"),
+            "foreign_album_is_not_attributed_to_any_epoch");
+        verify(export(trace).contains("CREATOR_TUPLE_UNRESOLVED;error=FEW"),
+            "foreign_album_tuple_unresolved_is_counted");
         NativeSourceBatchTrace replay=new NativeSourceBatchTrace();
         replay.begin(1);replay.pending(1,track,album,source);replay.completed(1,true);
         replay.identified(1,"132465315");
@@ -162,10 +164,10 @@ public final class NativeSourceBatchTraceTest {
         replay.completed(2,true);replay.identified(2,"132465315");
         replay.currentCreator(track,album,source,16);
         String out=export(replay);
-        verify(out.contains("SESSION_1_CURRENT_CREATOR;error=AMBIGUOUS_EPOCH"),
-            "two_epoch_first_ambiguous");
-        verify(out.contains("SESSION_2_CURRENT_CREATOR;error=AMBIGUOUS_EPOCH"),
-            "two_epoch_second_ambiguous");
+        verify(out.contains("SESSION_1_CURRENT_CREATOR;error=CURRENT_SETTER_FLOW_SAME"),
+            "exact_tuple_selects_first_album_source_epoch");
+        verify(out.contains("SESSION_2_CURRENT_CREATOR;error=MISSING"),
+            "sibling_source_epoch_is_not_backfilled");
         verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
             "two_epoch_does_not_promote_strict_renderer");
     }
@@ -194,7 +196,7 @@ public final class NativeSourceBatchTraceTest {
             NativeSourceBatchTrace.AlbumScope.WRAPPER_TOKEN_ONLY,
             NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY);
         out=export(trace);
-        verify(out.contains("S02_DESCRIPTOR;error=SAME_SELECTION"),"exact_builder_child");
+        verify(out.contains("S02_DESCRIPTOR;error=MISSING"),"builder_child_alone_not_s02_proof");
         verify(out.contains("S08_RENDERER;error=MISSING"),"not_renderer_proof");
         verify(out.contains("CHILD_MEDIAITEM;error=DERIVED_CHILD_ITEM"),"derived_item_not_same");
     }
@@ -703,6 +705,19 @@ public final class NativeSourceBatchTraceTest {
             throw new IllegalStateException("test-only weak expiry",e);
         }
     }
+    private static void clearAlbumWeakForTest(NativeSourceBatchTrace trace,int index) {
+        try {
+            java.lang.reflect.Field frames=NativeSourceBatchTrace.class.getDeclaredField("frames");
+            frames.setAccessible(true);
+            java.util.ArrayList<?> values=(java.util.ArrayList<?>)frames.get(trace);
+            Object frame=values.get(index);
+            java.lang.reflect.Field album=frame.getClass().getDeclaredField("album");
+            album.setAccessible(true);
+            ((java.lang.ref.WeakReference<?>)album.get(frame)).clear();
+        } catch(ReflectiveOperationException e) {
+            throw new IllegalStateException("test-only Album weak expiry",e);
+        }
+    }
     private static void testB67ExpiredPriorDoesNotMaskLiveSelectedSource() {
         NativeSourceBatchTrace x=new NativeSourceBatchTrace();
         Object track=new Object(),oldSource=new Object(),newSource=new Object(),
@@ -966,6 +981,172 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("SESSION_2_S08_RENDERER;error=MISSING"),
             "b69_no_s08_grant");
     }
+    private static void testB70ExactTrackSourceAlbumSelectsOnlyMatchingEpoch() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album1=new Object(),album2=new Object();
+        t.begin(1);t.pending(1,track,album1,source);t.identified(1,"132465315");t.completed(1,true);
+        t.begin(2);t.pending(2,track,album2,source);t.identified(2,"132465315");t.completed(2,true);
+        t.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album2,source);
+        t.sourceScopedChild(track,source,album2,album2,new Object(),false,new Object());
+        t.currentCreator(track,album2,source,20);
+        String out=export(t);
+        verify(out.contains("SESSION_1_SOURCE_EVENT_S03_FACTORY;error=NONE"),"b70_sibling_album_no_factory_event");
+        verify(out.contains("SESSION_2_SOURCE_EVENT_S03_FACTORY;error=ONE"),"b70_exact_album_factory_event");
+        verify(out.contains("SESSION_1_SOURCE_CHILD_CALLBACKS;error=NONE"),"b70_sibling_album_no_child");
+        verify(out.contains("SESSION_2_SOURCE_CHILD_CALLBACKS;error=ONE"),"b70_exact_album_child");
+        verify(out.contains("SESSION_1_CURRENT_CREATOR;error=MISSING"),"b70_no_creator_backfill_to_sibling");
+        verify(out.contains("SESSION_2_CURRENT_CREATOR;error=CURRENT_SETTER_FLOW_SAME"),"b70_creator_exact_tuple");
+    }
+
+    private static void testB70LostCompetingAlbumFailsClosed() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album1=new Object(),album2=new Object();
+        t.begin(1);t.pending(1,track,album1,source);t.identified(1,"132465315");t.completed(1,true);
+        t.begin(2);t.pending(2,track,album2,source);t.identified(2,"132465315");t.completed(2,true);
+        clearAlbumWeakForTest(t,1);
+        t.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album1,source);
+        t.sourceScopedChild(track,source,album1,album1,new Object(),false,new Object());
+        t.currentCreator(track,album1,source,20);
+        String out=export(t);
+        verify(out.contains("SESSION_1_SOURCE_EVENT_S03_FACTORY;error=NONE"),"b70_lost_album_competitor_blocks_event");
+        verify(out.contains("SESSION_1_SOURCE_CHILD_CALLBACKS;error=NONE"),"b70_lost_album_competitor_blocks_child");
+        verify(out.contains("SESSION_1_CURRENT_CREATOR;error=MISSING"),"b70_lost_album_competitor_blocks_creator");
+        verify(out.contains("SESSION_2_SOURCE_JOIN_EXPIRED_ALBUM_PROBES;error=ONE"),"b70_album_gc_reported");
+        verify(out.contains("CREATOR_TUPLE_UNRESOLVED;error=FEW"),"b70_unresolved_creator_counted");
+    }
+
+    private static void testB70RepeatedExactTupleRemainsAmbiguous() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object track=new Object(),source=new Object(),album=new Object();
+        t.begin(1);t.pending(1,track,album,source);t.identified(1,"132465315");t.completed(1,true);
+        t.begin(2);t.pending(2,track,album,source);t.identified(2,"132465315");t.completed(2,true);
+        t.observe(NativeSourceBatchTrace.Stage.S03_FACTORY,track,album,source);
+        t.currentCreator(track,album,source,20);
+        t.sourceScopedChild(track,source,album,album,new Object(),false,new Object());
+        String out=export(t);
+        verify(out.contains("SESSION_1_SOURCE_EVENT_S03_FACTORY;error=NONE"),"b70_repeated_tuple_not_first");
+        verify(out.contains("SESSION_2_SOURCE_EVENT_S03_FACTORY;error=NONE"),"b70_repeated_tuple_not_latest");
+        verify(out.contains("SESSION_1_CURRENT_CREATOR;error=MISSING"),"b70_repeated_tuple_no_creator_first");
+        verify(out.contains("SESSION_2_CURRENT_CREATOR;error=MISSING"),"b70_repeated_tuple_no_creator_second");
+        verify(out.contains("CREATOR_TUPLE_UNRESOLVED;error=FEW"),"b70_repeated_tuple_unresolved");
+    }
+
+    private static void testB70FactoryEntryChildReturnOrder() {
+        NativeSourceBatchTrace inside=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),descriptor=new Object(),outer=new Object();
+        inside.begin(1);inside.pending(1,track,album,source);inside.identified(1,"132465315");inside.completed(1,true);
+        inside.sourceScopedFactoryEntry(track,source,descriptor,album);
+        inside.sourceScopedChild(track,source,album,album,new Object(),false,descriptor);
+        inside.sourceScopedFactory(track,source,descriptor,album,outer);
+        String out=export(inside);
+        verify(out.contains("SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=ENTRY_CHILD_RETURN"),"b70_factory_entry_child_return");
+        verify(out.contains("SOURCE_FACTORY_ENTRY_CHILD_DESCRIPTOR;error=SAME_REF"),"b70_factory_entry_descriptor_identity");
+
+        NativeSourceBatchTrace before=new NativeSourceBatchTrace();
+        before.begin(1);before.pending(1,track,album,source);before.identified(1,"132465315");before.completed(1,true);
+        before.sourceScopedChild(track,source,album,album,new Object(),false,descriptor);
+        before.sourceScopedFactoryEntry(track,source,descriptor,album);
+        before.sourceScopedFactory(track,source,descriptor,album,outer);
+        verify(export(before).contains("SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=CHILD_ENTRY_RETURN"),"b70_child_before_factory_entry");
+
+        NativeSourceBatchTrace after=new NativeSourceBatchTrace();
+        after.begin(1);after.pending(1,track,album,source);after.identified(1,"132465315");after.completed(1,true);
+        after.sourceScopedFactoryEntry(track,source,descriptor,album);
+        after.sourceScopedFactory(track,source,descriptor,album,outer);
+        after.sourceScopedChild(track,source,album,album,new Object(),false,descriptor);
+        verify(export(after).contains("SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=ENTRY_RETURN_CHILD"),"b70_child_after_factory_return");
+
+        NativeSourceBatchTrace duplicate=new NativeSourceBatchTrace();
+        duplicate.begin(1);duplicate.pending(1,track,album,source);duplicate.identified(1,"132465315");duplicate.completed(1,true);
+        duplicate.sourceScopedFactoryEntry(track,source,descriptor,album);
+        duplicate.sourceScopedFactoryEntry(track,source,descriptor,album);
+        duplicate.sourceScopedChild(track,source,album,album,new Object(),false,descriptor);
+        duplicate.sourceScopedFactory(track,source,descriptor,album,outer);
+        verify(export(duplicate).contains("SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=AMBIGUOUS"),"b70_duplicate_factory_entry_fails_closed");
+    }
+
+    private static void testB70CompleteConstructorDescriptorOpenReadRendererChain() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),descriptor=new Object(),
+            ctorWrapper=new Object(),childWrapper=new Object(),outerFactory=new Object(),
+            nestedFactory=new Object(),dataSource=new Object();
+        t.begin(1);t.pending(1,track,album,source);t.identified(1,"132465315");t.completed(1,true);
+        t.descriptorConstructed(descriptor,ctorWrapper,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        t.sourceScopedFactoryEntry(track,source,descriptor,album);
+        t.sourceScopedChild(track,source,album,album,childWrapper,false,descriptor);
+        t.sourceScopedFactory(track,source,descriptor,album,outerFactory);
+        t.sourceScopedNestedFactoryBirth(track,album,source,outerFactory,nestedFactory,dataSource,true);
+        t.originalOpen(track,album,source,dataSource,0L,-1L,100L);
+        t.sourceScopedFirstOpenDescriptor(track,album,source,descriptor,outerFactory,nestedFactory,"SAME_REF",dataSource,true);
+        t.observePeriod(1,track,album,source);
+        t.currentCreator(track,album,source,20);
+        t.originalPositiveRead(track,album,source,dataSource);
+        t.observeRendererCurrent(track,album,source);
+        String out=export(t);
+        verify(out.contains("SESSION_1_SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=ENTRY_CHILD_RETURN"),"b70_complete_factory_order");
+        verify(out.contains("SESSION_1_S02_CONSTRUCTOR_TRACK_ALBUM_LINEAGE;error=PASS"),"b70_s02_constructor_and_tuple_proof");
+        verify(out.contains("SESSION_1_SOURCE_NESTED_FACTORY_BIRTH;error=EXACT_BIRTH"),"b70_nested_factory_data_source_birth");
+        verify(out.contains("SESSION_1_SOURCE_NESTED_FACTORY_OPEN;error=SAME_REF"),"b70_nested_factory_same_at_open");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_FACTORY_RELATION;error=SAME_REF"),"b70_outer_factory_same_at_open");
+        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=PASS"),"b70_s08_full_live_renderer_chain");
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),"b70_s02_promoted_only_after_constructor_chain");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=SAME_SELECTION"),"b70_s08_promoted_only_after_current_guarded_renderer_chain");
+    }
+
+    private static void testB70WrongConstructorAlbumAndDescriptorFailClosed() {
+        NativeSourceBatchTrace wrongAlbum=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),otherAlbum=new Object(),source=new Object(),
+            descriptor=new Object(),ctor=new Object(),child=new Object(),outer=new Object(),
+            nested=new Object(),ds=new Object();
+        wrongAlbum.begin(1);wrongAlbum.pending(1,track,album,source);
+        wrongAlbum.identified(1,"132465315");wrongAlbum.completed(1,true);
+        wrongAlbum.descriptorConstructed(descriptor,ctor,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,otherAlbum);
+        wrongAlbum.sourceScopedFactoryEntry(track,source,descriptor,album);
+        wrongAlbum.sourceScopedChild(track,source,album,album,child,false,descriptor);
+        wrongAlbum.sourceScopedFactory(track,source,descriptor,album,outer);
+        wrongAlbum.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,ds,true);
+        wrongAlbum.originalOpen(track,album,source,ds,0L,-1L,100L);
+        wrongAlbum.sourceScopedFirstOpenDescriptor(track,album,source,descriptor,outer,nested,"SAME_REF",ds,true);
+        String out=export(wrongAlbum);
+        verify(out.contains("SESSION_1_S02_CONSTRUCTOR_TRACK_ALBUM_LINEAGE;error=CONSTRUCTOR_ALBUM_DIFFERENT_REF"),"b70_wrong_constructor_album_rejected");
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),"b70_wrong_constructor_album_no_s02");
+
+        NativeSourceBatchTrace wrongDescriptor=new NativeSourceBatchTrace();
+        Object d2=new Object(),wrong=new Object(),ctor2=new Object(),child2=new Object(),outer2=new Object();
+        wrongDescriptor.begin(1);wrongDescriptor.pending(1,track,album,source);
+        wrongDescriptor.identified(1,"132465315");wrongDescriptor.completed(1,true);
+        wrongDescriptor.descriptorConstructed(d2,ctor2,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        wrongDescriptor.sourceScopedFactoryEntry(track,source,wrong,album);
+        wrongDescriptor.sourceScopedChild(track,source,album,album,child2,false,d2);
+        wrongDescriptor.sourceScopedFactory(track,source,wrong,album,outer2);
+        wrongDescriptor.originalOpen(track,album,source,ds,0L,-1L,100L);
+        wrongDescriptor.sourceScopedFirstOpenDescriptor(track,album,source,wrong,outer2,null,"NOT_EXACT",ds,true);
+        out=export(wrongDescriptor);
+        verify(out.contains("SESSION_1_S02_CONSTRUCTOR_TRACK_ALBUM_LINEAGE;error=DESCRIPTOR_DIFFERENT_REF"),"b70_wrong_descriptor_rejected");
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),"b70_wrong_descriptor_no_s02");
+    }
+
+    private static void testB70S08NeedsNestedFactoryAndPositiveRead() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),descriptor=new Object(),
+            ctor=new Object(),child=new Object(),outer=new Object(),nested=new Object(),ds=new Object();
+        t.begin(1);t.pending(1,track,album,source);t.identified(1,"132465315");t.completed(1,true);
+        t.descriptorConstructed(descriptor,ctor,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        t.sourceScopedFactoryEntry(track,source,descriptor,album);
+        t.sourceScopedChild(track,source,album,album,child,false,descriptor);
+        t.sourceScopedFactory(track,source,descriptor,album,outer);
+        t.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,ds,true);
+        t.originalOpen(track,album,source,ds,0L,-1L,100L);
+        t.sourceScopedFirstOpenDescriptor(track,album,source,descriptor,outer,nested,"SAME_REF",ds,true);
+        t.observePeriod(1,track,album,source);
+        t.currentCreator(track,album,source,20);
+        t.observeRendererCurrent(track,album,source);
+        String out=export(t);
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),"b70_s02_can_be_proven_without_nested_open_read");
+        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=FIRST_OPEN_POSITIVE_READ_MISSING"),"b70_s08_requires_positive_read");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),"b70_no_s08_without_positive_read");
+    }
+
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -1003,6 +1184,13 @@ public final class NativeSourceBatchTraceTest {
         testB69FactoryBeforeChildThenExactOriginalOpen();
         testB69ChildBeforeFactoryAndLateBuilderNotPromoted();
         testB69WrongDescriptorAndDuplicatedSourceFailClosed();
-        System.out.println("BETA69_SOURCE_DESCRIPTOR_FACTORY_OPEN_READ_ONLY_PASS");
+        testB70ExactTrackSourceAlbumSelectsOnlyMatchingEpoch();
+        testB70LostCompetingAlbumFailsClosed();
+        testB70RepeatedExactTupleRemainsAmbiguous();
+        testB70FactoryEntryChildReturnOrder();
+        testB70CompleteConstructorDescriptorOpenReadRendererChain();
+        testB70WrongConstructorAlbumAndDescriptorFailClosed();
+        testB70S08NeedsNestedFactoryAndPositiveRead();
+        System.out.println("BETA70_SOURCE_EPOCH_CREATOR_TUPLE_RENDERER_CHAIN_PASS");
     }
 }

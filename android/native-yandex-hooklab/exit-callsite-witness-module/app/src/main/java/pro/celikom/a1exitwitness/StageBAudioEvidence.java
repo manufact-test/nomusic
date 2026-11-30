@@ -26,12 +26,33 @@ final class StageBAudioEvidence {
     synchronized void setSourceBatchTrace(NativeSourceBatchTrace trace) {
         sourceBatchTrace=trace;
     }
+    private Object exactAlbumForLink(NativeTrackSourceLink link) {
+        if(link==null || link.track==null || link.wrapper==null)return null;
+        Object track=link.track.get(),wrapper=link.wrapper.get();
+        if(track==null || wrapper==null)return null;
+        Object linkedAlbum=link.albumInstance==null?null:link.albumInstance.get();
+        Object creatorAlbum=null,flowAlbum=null;
+        Object[] creator=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
+        if(creator!=null) {
+            if(creator.length!=2 || creator[0]!=track || creator[1]==null)return null;
+            creatorAlbum=creator[1];
+        }
+        Object[] flow=exactOriginalTrackAlbumForWrapper(wrapper);
+        if(flow!=null) {
+            if(flow.length!=2 || flow[0]!=track || flow[1]==null)return null;
+            flowAlbum=flow[1];
+        }
+        if(linkedAlbum!=null && creatorAlbum!=null && linkedAlbum!=creatorAlbum)return null;
+        if(linkedAlbum!=null && flowAlbum!=null && linkedAlbum!=flowAlbum)return null;
+        if(creatorAlbum!=null && flowAlbum!=null && creatorAlbum!=flowAlbum)return null;
+        return linkedAlbum!=null?linkedAlbum:creatorAlbum!=null?creatorAlbum:flowAlbum;
+    }
     private void traceStage(NativeSourceBatchTrace.Stage stage,NativeTrackSourceLink link) {
         if(sourceBatchTrace==null || link==null || link.track==null)return;
         if(link.playerSourceConflicted)return;
         Object track=link.track.get();
         Object playerSource=link.playerSource==null?null:link.playerSource.get();
-        sourceBatchTrace.observe(stage,track,playerSource);
+        sourceBatchTrace.observe(stage,track,exactAlbumForLink(link),playerSource);
     }
     StageBAudioEvidence() { this(() -> System.nanoTime()/1_000_000L); }
     StageBAudioEvidence(java.util.function.LongSupplier clock) {
@@ -46,9 +67,10 @@ final class StageBAudioEvidence {
     // Independent of the legacy process-wide 16-read sampling limit.
     private static final int MAX_PENDING_FIRST_READS=16;
     private static final class PendingFirstRead {
-        final WeakReference<Object> ds,track,playerSource;
-        PendingFirstRead(Object d,Object t,Object s) {
+        final WeakReference<Object> ds,track,album,playerSource;
+        PendingFirstRead(Object d,Object t,Object a,Object s) {
             ds=new WeakReference<>(d);track=new WeakReference<>(t);
+            album=a==null?null:new WeakReference<>(a);
             playerSource=new WeakReference<>(s);
         }
     }
@@ -1913,10 +1935,10 @@ final class StageBAudioEvidence {
             ?NativeSourceBatchTrace.ItemRelation.UNRESOLVED:parentItem==item
             ?NativeSourceBatchTrace.ItemRelation.SAME_PARENT_ITEM
             :NativeSourceBatchTrace.ItemRelation.DERIVED_CHILD_ITEM;
+        Object selectedAlbum=exactAlbumForLink(link);
         NativeSourceBatchTrace.AlbumScope scope=albumOrToken==wrapper
             ?NativeSourceBatchTrace.AlbumScope.WRAPPER_TOKEN_ONLY
-            :albumOrToken!=null && link.albumInstance!=null
-                && link.albumInstance.get()==albumOrToken
+            :albumOrToken!=null && selectedAlbum==albumOrToken
             ?NativeSourceBatchTrace.AlbumScope.ORIGINAL_ALBUM_REF
             :NativeSourceBatchTrace.AlbumScope.UNRESOLVED;
         WrapperBirth birth=uniqueOriginalCreatorBirth(wrapper);
@@ -1924,11 +1946,11 @@ final class StageBAudioEvidence {
             ?NativeSourceBatchTrace.IdOrigin.UNKNOWN:birth.candidateOrigin;
         // NAV86: independent exact Source / Album observer. No gate, routing,
         // new hook, byte access or promotion to the active renderer.
-        sourceBatchTrace.sourceScopedChild(track,source,
-            link.albumInstance==null?null:link.albumInstance.get(),
+        sourceBatchTrace.sourceScopedChild(track,source,selectedAlbum,
             albumOrToken,wrapper,actualBuilderRef,descriptor);
-        sourceBatchTrace.exactChild(track,source,actualBuilderRef,itemRelation,scope,origin);
-        sourceBatchTrace.exactDescriptorChild(track,source,wrapper,descriptor);
+        sourceBatchTrace.exactChild(track,selectedAlbum,source,descriptor,
+            actualBuilderRef,itemRelation,scope,origin);
+        sourceBatchTrace.exactDescriptorChild(track,selectedAlbum,source,wrapper,descriptor);
         // The signed constructor may have received a *different* TrackWrapper
         // from the selected child. Resolve both historical creator and strict
         // Flow/Track/Album links independently; never infer equivalence from ID.
@@ -1952,15 +1974,14 @@ final class StageBAudioEvidence {
             sourceBatchTrace.scopedCtorChildBirth(track,source,wrapper,descriptor,
                 ctorScope,ctorOwner,ctorTrack,ctorFlowStatus,
                 childScope,childOwner,childTrack,childFlow,pair);
-            sourceBatchTrace.exactCtorChildBirth(track,source,
+            sourceBatchTrace.exactCtorChildBirth(track,selectedAlbum,source,
                 ctorScope,ctorOwner,ctorTrack,ctorFlowStatus,
                 childScope,childOwner,childTrack,childFlow,pair);
             Object[] ctorCreator=exactCreatorTrackAlbumBeforeSourceSet(ctorWrapper);
             Object[] ctorFlow=exactOriginalTrackAlbumForWrapper(ctorWrapper);
-            Object selectedLinkAlbum=link.albumInstance==null
-                    ?null:link.albumInstance.get();
+            Object selectedLinkAlbum=selectedAlbum;
             int flowReason=classifyNativeTrackAlbumForWrapper(ctorWrapper);
-            sourceBatchTrace.exactCtorLineage(track,source,descriptor,
+            sourceBatchTrace.exactCtorLineage(track,selectedAlbum,source,descriptor,
                 ctorCreator==null?null:ctorCreator[0],
                 ctorCreator==null?null:ctorCreator[1],
                 ctorFlow==null?null:ctorFlow[0],
@@ -2550,16 +2571,18 @@ final class StageBAudioEvidence {
     }
 
     synchronized void onExoDescriptorConstructed(Object descriptor,Object wrapper) {
-        // Record the exact constructor-wrapper's lifecycle state at birth.
-        // No vendor values, IDs or fields are read, and no source is changed.
+        // Capture the immutable creator-owned Track + Album pair at the exact
+        // descriptor constructor callback. Weak refs only; never infer later.
         if(sourceBatchTrace!=null) {
             Object scopedTrack=currentScope(activeTrackScopes);
             Object scopedWrapper=currentScope(activeWrapperScopes);
+            Object[] creator=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
             sourceBatchTrace.descriptorConstructed(descriptor,wrapper,
                 classifyNativeTrackAlbumForWrapper(wrapper),
                 scopedTrack==null?"NO_TRACK_SCOPE":"HAS_TRACK_SCOPE",
                 scopedWrapper==null?"NO_WRAPPER_SCOPE":
-                    scopedWrapper==wrapper?"SAME_WRAPPER_SCOPE":"OTHER_WRAPPER_SCOPE");
+                    scopedWrapper==wrapper?"SAME_WRAPPER_SCOPE":"OTHER_WRAPPER_SCOPE",
+                creator==null?null:creator[0],creator==null?null:creator[1]);
         }
     }
 
@@ -2575,6 +2598,15 @@ final class StageBAudioEvidence {
         if (nativeDescriptors.size()>=16) nativeDescriptors.remove(0);
         nativeDescriptors.add(new WeakReference<>(source));
         mark(exoDescriptorResults);
+    }
+
+    synchronized void onExoFactoryEntering(Object descriptor) {
+        if(sourceBatchTrace==null || descriptor==null)return;
+        NativeTrackSourceLink link=findByDescriptor(descriptor);
+        if(link==null || link.playerSourceConflicted || link.track==null || link.playerSource==null)return;
+        Object track=link.track.get(),playerSource=link.playerSource.get();
+        if(track==null || playerSource==null)return;
+        sourceBatchTrace.sourceScopedFactoryEntry(track,playerSource,descriptor,exactAlbumForLink(link));
     }
 
     synchronized void onExoFactoryCreated(Object descriptor) {
@@ -2617,10 +2649,9 @@ final class StageBAudioEvidence {
                 Object track=link.track.get(),selectedSource=link.playerSource.get();
                 // NAV89: reference-only exact factory descriptor vs the same
                 // Source-qualified original child. No audio or S02 grant.
-                sourceBatchTrace.sourceScopedFactory(track,selectedSource,descriptor,
-                    link.albumInstance==null?null:link.albumInstance.get());
-                sourceBatchTrace.exactDescriptorFactory(track,
-                    selectedSource,descriptor,factoryResult);
+                Object album=exactAlbumForLink(link);
+                sourceBatchTrace.sourceScopedFactory(track,selectedSource,descriptor,album,factoryResult);
+                sourceBatchTrace.exactDescriptorFactory(track,album,selectedSource,descriptor,factoryResult);
             }
         }
     }
@@ -2698,6 +2729,14 @@ final class StageBAudioEvidence {
             if (link.albumInstance!=null && link.albumInstance.get()!=null)
                 mark(trackSourceAlbumLinks);
             mark(trackFactorySourceLinks);
+            if(sourceBatchTrace!=null && !link.playerSourceConflicted
+                    && link.track!=null && link.playerSource!=null) {
+                Object track=link.track.get(),playerSource=link.playerSource.get();
+                Object album=exactAlbumForLink(link);
+                sourceBatchTrace.sourceScopedNestedFactoryBirth(track,album,playerSource,
+                    factoryObject,nestedFactory,source,
+                    hasExactFactorySourceBirth(source,factoryObject,nestedFactory));
+            }
         }
     }
 
@@ -2712,6 +2751,26 @@ final class StageBAudioEvidence {
                     && birth.link==link && !birth.conflicted)return true;
         }
         return false;
+    }
+    private Object[] exactNestedFactoryForOpenedSource(Object source,Object factoryObject,
+            NativeTrackSourceLink link) {
+        if(source==null || factoryObject==null || link==null)return new Object[]{null,"UNAVAILABLE"};
+        if(exactFactoryBirthsSaturated)return new Object[]{null,"BIRTH_REGISTRY_SATURATED"};
+        Object nested=null;int matches=0;boolean conflict=false,weakLost=false;
+        for(ExactFactorySourceBirth birth:exactFactorySourceBirths) {
+            Object bornSource=birth.source.get();
+            if(bornSource==null || bornSource!=source)continue;
+            Object bornFactory=birth.factory.get();
+            Object bornNested=birth.nestedFactory==null?null:birth.nestedFactory.get();
+            if(birth.conflicted || bornFactory!=factoryObject || birth.link!=link)conflict=true;
+            if(bornNested==null)weakLost=true;
+            else {matches++;if(nested!=null && nested!=bornNested)conflict=true;nested=bornNested;}
+        }
+        if(conflict)return new Object[]{null,"CONFLICT"};
+        if(weakLost)return new Object[]{null,"WEAK_LOST"};
+        if(matches!=1 || !hasExactFactorySourceBirth(source,factoryObject,nested))
+            return new Object[]{null,"NOT_EXACT"};
+        return new Object[]{nested,"SAME_REF"};
     }
 
 
@@ -3085,13 +3144,18 @@ final class StageBAudioEvidence {
     // Internal package-private entry also serves exact JVM negative controls;
     // production invokes it ONLY after unchanged vendor open() returns.
     synchronized void rememberPendingFirstRead(Object ds,Object track,Object playerSource) {
+        rememberPendingFirstRead(ds,track,null,playerSource);
+    }
+    synchronized void rememberPendingFirstRead(Object ds,Object track,Object album,Object playerSource) {
         if(sourceBatchTrace==null || ds==null || track==null || playerSource==null)return;
         for(int i=pendingFirstReads.size()-1;i>=0;i--) {
             PendingFirstRead p=pendingFirstReads.get(i);
             Object prior=p.ds.get();
             if(prior==null) {pendingFirstReads.remove(i);mark(firstReadProofExpired);}
             else if(prior==ds) {
-                if(p.track.get()!=track || p.playerSource.get()!=playerSource) {
+                Object priorAlbum=p.album==null?null:p.album.get();
+                if(p.track.get()!=track || p.playerSource.get()!=playerSource
+                        || priorAlbum!=album) {
                     pendingFirstReads.remove(i);mark(firstReadProofConflict);
                     hasPendingFirstReads=!pendingFirstReads.isEmpty();
                 }
@@ -3101,7 +3165,7 @@ final class StageBAudioEvidence {
         if(pendingFirstReads.size()>=MAX_PENDING_FIRST_READS) {
             pendingFirstReads.remove(0);mark(firstReadProofEvicted);
         }
-        pendingFirstReads.add(new PendingFirstRead(ds,track,playerSource));
+        pendingFirstReads.add(new PendingFirstRead(ds,track,album,playerSource));
         mark(firstReadProofRegistered);
         hasPendingFirstReads=true;
     }
@@ -3122,12 +3186,13 @@ final class StageBAudioEvidence {
             if(prior==null) {pendingFirstReads.remove(i);mark(firstReadProofExpired);continue;}
             if(prior!=ds)continue;
             pendingFirstReads.remove(i);
-            Object track=p.track.get(),source=p.playerSource.get();
+            Object track=p.track.get(),album=p.album==null?null:p.album.get(),source=p.playerSource.get();
             if(track==null || source==null || sourceBatchTrace==null)
                 mark(firstReadProofIdentityLost);
             else {
-                // SourceBatchTrace independently requires unique live Source epoch.
-                sourceBatchTrace.originalPositiveRead(track,source,ds);
+                // Exact Album is optional for Track+Source attribution but required
+                // for the stronger creator tuple and S08 current-renderer proof.
+                sourceBatchTrace.originalPositiveRead(track,album,source,ds);
                 mark(firstReadProofMatched);
             }
             break;
@@ -3200,14 +3265,16 @@ final class StageBAudioEvidence {
                         && link.track!=null && link.playerSource!=null)
                     {
                         Object track=link.track.get(),selectedSource=link.playerSource.get();
-                        sourceBatchTrace.originalOpen(track,selectedSource,
+                        Object album=exactAlbumForLink(link);
+                        Object descriptor=link.descriptor==null?null:link.descriptor.get();
+                        Object outerFactory=link.factoryResult==null?null:link.factoryResult.get();
+                        Object[] nested=exactNestedFactoryForOpenedSource(source,outerFactory,link);
+                        sourceBatchTrace.originalOpen(track,album,selectedSource,
                             source,position,length,returnedLength);
-                        sourceBatchTrace.sourceScopedFirstOpenDescriptor(track,selectedSource,
-                            link.descriptor==null?null:link.descriptor.get(),
-                            link.factoryResult==null?null:link.factoryResult.get(),
-                            link.albumInstance==null?null:link.albumInstance.get(),
+                        sourceBatchTrace.sourceScopedFirstOpenDescriptor(track,album,selectedSource,
+                            descriptor,outerFactory,nested[0],(String)nested[1],source,
                             link.sourceInstance!=null && link.sourceInstance.get()==source);
-                        rememberPendingFirstRead(source,track,selectedSource);
+                        rememberPendingFirstRead(source,track,album,selectedSource);
                     }
             }
         }

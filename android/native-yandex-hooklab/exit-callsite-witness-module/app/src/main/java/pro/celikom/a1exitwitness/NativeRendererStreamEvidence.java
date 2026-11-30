@@ -2476,27 +2476,36 @@ final class NativeRendererStreamEvidence {
                     observeSelectedMediaItemSameRead(
                         live.engine.get(),live.holder.get(),
                         activePeriodRead.readonlyCurrentSource);
-                // BETA58: independent SAME-CALL source/PeriodID+SLOT_B
-                // original setter evidence when EOS cannot be inspected.
-                // Keep late Flow+Album S08 gate untouched and unpromoted.
-                if(currentCreatorReadProbe!=null && originalResult==-4
-                        && endOfStream==null && currentPeriodMatched
+                // BETA70: both creator and S08 observers consume the exact
+                // current Track+Album+Source tuple from THIS guarded renderer
+                // read. No latest-setter fallback and no additional read/hook.
+                if(eligibleRendererRead && currentPeriodMatched
                         && selectedWh6SameAtRead && activePeriodRead!=null
                         && activePeriodRead.readonlyCurrentSource!=null
+                        && exactLateSource!=null && exactLateSource.track!=null
+                        && exactLateSource.album!=null
+                        && exactLateSource.source==activePeriodRead.readonlyCurrentSource
                         && livePeriodSourceMatched>beforeSourceSame
                         && originalPeriodIdStillCurrent(
                             live.engine.get(),live.holder.get())
                         && liveQueueSlotMatches(
-                            live.engine.get(),live.holder.get())==1) {
-                    Object current=activePeriodRead.readonlyCurrentSource;
-                    Object[] setter=exactSelectedOriginalSetterForSource(current);
-                    try {
-                        if(setter!=null && setter.length==4 && setter[3]==current)
+                            live.engine.get(),live.holder.get())==1
+                        && holderStillHasOriginalSource(
+                            live.holder.get(),exactLateSource.source)) {
+                    if(currentCreatorReadProbe!=null) {
+                        try {
                             currentCreatorReadProbe.observe(
-                                setter[1],setter[2],current,
-                                activePeriodRead.scopedAlbumReason);
-                        else currentCreatorReadProbe.observe(null,null,current,0);
-                    } catch(Throwable ignored) { }
+                                exactLateSource.track,exactLateSource.album,
+                                exactLateSource.source,activePeriodRead.scopedAlbumReason);
+                        } catch(Throwable ignored) { }
+                    }
+                    if(activeOriginalTrackObserver!=null) {
+                        try {
+                            activeOriginalTrackObserver.observe(
+                                exactLateSource.track,exactLateSource.album,
+                                exactLateSource.source);
+                        } catch(Throwable ignored) { }
+                    }
                 }
                 // NAV47 full same-callback identity: renderer's exact stream
                 // is the adapter retained by this holder's active MediaPeriod,
@@ -2522,22 +2531,8 @@ final class NativeRendererStreamEvidence {
                         // playback / Next changes during this callback.
                         if(liveQueueSlotMatches(live.engine.get(),live.holder.get())==1) {
                             jointUnknownEosPeriodFlowSame=inc(jointUnknownEosPeriodFlowSame);
-                            // NAV43 Track/Album observation remains strictly
-                            // separate from read-only NAV67 MediaItem sampling.
-                            if(exactLateSource!=null
-                                    && exactLateSource.track!=null
-                                    && exactLateSource.album!=null
-                                    && activeOriginalTrackObserver!=null
-                                    && originalPeriodIdStillCurrent(
-                                        live.engine.get(),live.holder.get())
-                                    && holderStillHasOriginalSource(
-                                        live.holder.get(),exactLateSource.source)) {
-                                try {
-                                    activeOriginalTrackObserver.observe(
-                                        exactLateSource.track,exactLateSource.album,
-                                        exactLateSource.source);
-                                } catch(Throwable ignored) { }
-                            }
+                            // BETA70 exact Track+Album+Source observation was
+                            // already emitted from this same guarded read above.
                         } else jointUnknownEosPeriodSlotChanged=inc(jointUnknownEosPeriodSlotChanged);
                     } else jointUnknownEosPeriodNoFlow=inc(jointUnknownEosPeriodNoFlow);
                 }
