@@ -359,6 +359,11 @@ final class StageBAudioEvidence {
         final long bornElapsedMs;
         boolean laterFlowEmitted;
         boolean conflicted;
+        NativeSourceBatchTrace.IdOrigin candidateOrigin=NativeSourceBatchTrace.IdOrigin.UNKNOWN;
+        void noteCandidateOrigin(NativeSourceBatchTrace.IdOrigin origin) {
+            if(candidateOrigin==NativeSourceBatchTrace.IdOrigin.UNKNOWN)candidateOrigin=origin;
+            else if(candidateOrigin!=origin)candidateOrigin=NativeSourceBatchTrace.IdOrigin.MIXED;
+        }
         WrapperBirth(Object wrapper,int scopeAtBirth,Object observedTrack,Object track,
                 Object album,String constructorKey,long bornElapsedMs) {
             this.wrapper=new WeakReference<>(wrapper);
@@ -378,6 +383,7 @@ final class StageBAudioEvidence {
         WeakReference<Object> track,album;
         String id;
         boolean conflict;
+        NativeSourceBatchTrace.IdOrigin origin=NativeSourceBatchTrace.IdOrigin.ISSUER_SCOPED;
     }
     private final ArrayList<PublisherTrackIdLink> publisherTrackIds=new ArrayList<>();
     // Issuer annotation-proven IDs waiting for an exact signed original
@@ -457,6 +463,7 @@ final class StageBAudioEvidence {
         final WeakReference<Object> track;
         final String signedId;
         boolean conflict;
+        NativeSourceBatchTrace.IdOrigin origin=NativeSourceBatchTrace.IdOrigin.ISSUER_SCOPED;
         BetaTrackIdLink(Object track,String id) {
             this.track=new WeakReference<>(track);
             signedId=id;
@@ -532,6 +539,8 @@ final class StageBAudioEvidence {
                 if(betaTrackIds.size()>=32)betaTrackIds.remove(0);
                 betaTrackIds.add(new BetaTrackIdLink(track,id));
             } else if(!id.equals(known.signedId)) known.conflict=true;
+            else if(!known.conflict && known.origin!=NativeSourceBatchTrace.IdOrigin.ISSUER_SCOPED)
+                known.origin=NativeSourceBatchTrace.IdOrigin.MIXED;
             AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
             if(prefetch!=null)prefetch.warm(id);
         }
@@ -628,6 +637,8 @@ final class StageBAudioEvidence {
             if(!hadIssuer && hasObservedPublisherTicket(birth.originalConstructorKey))
                 return null; // stale ticket, never weaken its window
             match=new BetaTrackIdLink(track,birth.originalConstructorKey);
+            match.origin=hadIssuer?NativeSourceBatchTrace.IdOrigin.ISSUER_ASYNC:
+                NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY;
             if(betaTrackIds.size()>=32)betaTrackIds.remove(0);
             betaTrackIds.add(match);
             NativeTrackIdBetaPolicy.mark(hadIssuer
@@ -682,11 +693,25 @@ final class StageBAudioEvidence {
                     birth=item;
                 }
             }
+            if(birth!=null && !birth.conflicted) {
+                for(BetaTrackIdLink candidate:betaTrackIds)
+                    if(candidate.track.get()==track && !candidate.conflict
+                            && candidate.signedId.equals(birth.originalConstructorKey))
+                        birth.noteCandidateOrigin(candidate.origin);
+            }
             return birth==null?null:birth.originalConstructorKey;
         }
         String strict=exactPublisherTrackIdForCreator(
             wrapper,track,albumOrBetaToken);
-        if(strict!=null)return strict;
+        if(strict!=null) {
+            WrapperBirth birth=uniqueOriginalCreatorBirth(wrapper);
+            if(birth!=null && !birth.conflicted)
+                for(PublisherTrackIdLink candidate:publisherTrackIds)
+                    if(candidate.track.get()==track && candidate.album.get()==albumOrBetaToken
+                            && !candidate.conflict && strict.equals(candidate.id))
+                        birth.noteCandidateOrigin(candidate.origin);
+            return strict;
+        }
         // The album-present route has the issuer's REAL original Album Java
         // identity, so bind within that stronger original creator chain.
         Object[] exact=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
@@ -708,6 +733,8 @@ final class StageBAudioEvidence {
             // No guessed latest ID, UI title, network rewriting or second player.
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.ORIGINAL_CREATOR_KEY_CONFIRMED);
+            if(!birth.conflicted)birth.noteCandidateOrigin(
+                NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY);
             return birth.originalConstructorKey;
         }
         if(publisherTrackIds.size()>=32)publisherTrackIds.remove(0);
@@ -715,13 +742,16 @@ final class StageBAudioEvidence {
         linked.track=new WeakReference<>(track);
         linked.album=new WeakReference<>(albumOrBetaToken);
         linked.id=birth.originalConstructorKey;
+        linked.origin=NativeSourceBatchTrace.IdOrigin.ISSUER_ASYNC;
         publisherTrackIds.add(linked);
         NativeTrackIdBetaPolicy.mark(
             NativeTrackIdBetaPolicy.Step.ISSUER_ASYNC_CREATOR_BOUND);
         NativeTrackIdBetaPolicy.mark(
             NativeTrackIdBetaPolicy.Step.ISSUER_TRACKID);
-        return exactPublisherTrackIdForCreator(
+        String verified=exactPublisherTrackIdForCreator(
             wrapper,track,albumOrBetaToken);
+        if(verified!=null && !birth.conflicted)birth.noteCandidateOrigin(linked.origin);
+        return verified;
     }
     private final ThreadLocal<ArrayList<WeakReference<Object>>> activeTrackScopes = new ThreadLocal<>();
     private final ThreadLocal<ArrayList<WeakReference<Object>>> activeWrapperScopes = new ThreadLocal<>();
@@ -1718,6 +1748,7 @@ final class StageBAudioEvidence {
                 || descriptor==null || playerSource==null || creator[3]!=playerSource)
             return false;
         if(!bindOriginalDescriptor(wrapper,descriptor,playerSource))return false;
+        noteExactChildContract(item,wrapper,descriptor,playerSource,creator[2]);
         mark(childCoroutineDescriptorLinks);
         return true;
     }
@@ -1761,6 +1792,7 @@ final class StageBAudioEvidence {
         if(creator==null || creator.length!=2 || creator[0]!=track ||
                 creator[1]!=albumOrBeta)return false;
         if(!bindOriginalDescriptor(wrapper,descriptor,source))return false;
+        noteExactChildContract(item,wrapper,descriptor,source,albumOrBeta);
         mark(childCoroutineDescriptorLinks);
         return true;
     }
@@ -1795,7 +1827,44 @@ final class StageBAudioEvidence {
         if(creator==null || creator.length<4 || creator[0]!=wrapper
                 || descriptor==null || playerSource==null || creator[3]!=playerSource)
             return false;
-        return bindOriginalDescriptor(wrapper,descriptor,playerSource);
+        if(!bindOriginalDescriptor(wrapper,descriptor,playerSource))return false;
+        noteExactChildContract(item,wrapper,descriptor,playerSource,creator[2]);
+        return true;
+    }
+
+    /** BETA59: bridge thread-local builder gap only by exact same descriptor ref. */
+    private void noteExactChildContract(Object item,Object wrapper,Object descriptor,
+            Object source,Object albumOrToken) {
+        if(sourceBatchTrace==null || item==null || descriptor==null || source==null)return;
+        NativeTrackSourceLink link=findByWrapper(wrapper);
+        if(link==null || link.playerSourceConflicted || link.playerSource==null
+                || link.playerSource.get()!=source || findByDescriptor(descriptor)!=link
+                || link.track==null)return;
+        Object track=link.track.get();
+        if(track==null)return;
+        boolean actualBuilderRef=false;
+        for(WeakReference<Object> observed:nativeDescriptors)
+            if(observed.get()==descriptor) {actualBuilderRef=true;break;}
+        Object parentItem=null;
+        int anchors=0;
+        for(OriginalMediaSourceItemLink anchor:originalMediaSourceItems)
+            if(!anchor.conflicted && anchor.source.get()==source && anchor.wrapper.get()==wrapper) {
+                anchors++;parentItem=anchor.item.get();
+            }
+        NativeSourceBatchTrace.ItemRelation itemRelation=anchors!=1 || parentItem==null
+            ?NativeSourceBatchTrace.ItemRelation.UNRESOLVED:parentItem==item
+            ?NativeSourceBatchTrace.ItemRelation.SAME_PARENT_ITEM
+            :NativeSourceBatchTrace.ItemRelation.DERIVED_CHILD_ITEM;
+        NativeSourceBatchTrace.AlbumScope scope=albumOrToken==wrapper
+            ?NativeSourceBatchTrace.AlbumScope.WRAPPER_TOKEN_ONLY
+            :albumOrToken!=null && link.albumInstance!=null
+                && link.albumInstance.get()==albumOrToken
+            ?NativeSourceBatchTrace.AlbumScope.ORIGINAL_ALBUM_REF
+            :NativeSourceBatchTrace.AlbumScope.UNRESOLVED;
+        WrapperBirth birth=uniqueOriginalCreatorBirth(wrapper);
+        NativeSourceBatchTrace.IdOrigin origin=birth==null || birth.conflicted
+            ?NativeSourceBatchTrace.IdOrigin.UNKNOWN:birth.candidateOrigin;
+        sourceBatchTrace.exactChild(track,source,actualBuilderRef,itemRelation,scope,origin);
     }
 
     private boolean bindOriginalDescriptor(Object wrapper,Object descriptor) {
@@ -2927,6 +2996,10 @@ final class StageBAudioEvidence {
     }
 
     void onExoSourceInstanceOpen(Object source) {
+        onExoSourceInstanceOpen(source,null,null,null);
+    }
+
+    void onExoSourceInstanceOpen(Object source,Long position,Long length,Long returnedLength) {
         if (sameExoSource(source)) mark(exoSourceInstancesOpened);
         synchronized(this) {
             markSourceTouched(source);
@@ -2940,6 +3013,10 @@ final class StageBAudioEvidence {
                     mark(trackSourceAlbumOpenLinks);
                 mark(trackSourceOpenLinks);
                 traceStage(NativeSourceBatchTrace.Stage.S07_DATASOURCE_OPEN,link);
+                if(sourceBatchTrace!=null && !link.playerSourceConflicted
+                        && link.track!=null && link.playerSource!=null)
+                    sourceBatchTrace.originalOpen(link.track.get(),link.playerSource.get(),
+                        source,position,length,returnedLength);
             }
         }
     }

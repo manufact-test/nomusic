@@ -169,6 +169,65 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
             "two_epoch_does_not_promote_strict_renderer");
     }
+    private static void testSourceContractJoinsOnlyExactBuilderAndSelectedChild() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),token=new Object(),source=new Object();
+        trace.begin(5);trace.pending(5,track,token,source);
+        trace.identified(5,"132465315");trace.completed(5,true);
+        trace.exactChild(track,new Object(),true,
+            NativeSourceBatchTrace.ItemRelation.SAME_PARENT_ITEM,
+            NativeSourceBatchTrace.AlbumScope.ORIGINAL_ALBUM_REF,
+            NativeSourceBatchTrace.IdOrigin.ISSUER_SCOPED);
+        verify(export(trace).contains("S02_DESCRIPTOR;error=MISSING"),
+            "foreign_source_never_promoted");
+        trace.exactChild(track,source,false,
+            NativeSourceBatchTrace.ItemRelation.DERIVED_CHILD_ITEM,
+            NativeSourceBatchTrace.AlbumScope.WRAPPER_TOKEN_ONLY,
+            NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY);
+        String out=export(trace);
+        verify(out.contains("S02_DESCRIPTOR;error=MISSING"),"child_only_not_builder");
+        verify(out.contains("BUILDER_CHILD;error=CHILD_REF_ONLY"),"child_ref_report");
+        verify(out.contains("ALBUM_SCOPE;error=WRAPPER_TOKEN_ONLY"),"token_not_album");
+        verify(out.contains("ID_PROVENANCE;error=ORIGINAL_CREATOR_KEY"),"key_not_issuer");
+        trace.exactChild(track,source,true,
+            NativeSourceBatchTrace.ItemRelation.DERIVED_CHILD_ITEM,
+            NativeSourceBatchTrace.AlbumScope.WRAPPER_TOKEN_ONLY,
+            NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY);
+        out=export(trace);
+        verify(out.contains("S02_DESCRIPTOR;error=SAME_SELECTION"),"exact_builder_child");
+        verify(out.contains("S08_RENDERER;error=MISSING"),"not_renderer_proof");
+        verify(out.contains("CHILD_MEDIAITEM;error=DERIVED_CHILD_ITEM"),"derived_item_not_same");
+    }
+    private static void testRangeObservationsAndWarmTimingAreOriginalOnly() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),ds=new Object();
+        trace.begin(9);trace.pending(9,track,album,source);
+        trace.completed(9,true);trace.identified(9,"132465315");
+        trace.warmAtPrepare(9,track,new Object(),source,
+            NativeSourceBatchTrace.WarmStatus.MPEG_READY);
+        verify(export(trace).contains("WARM_AT_PREPARE;error=MISSING"),
+            "wrong_album_does_not_record_warm");
+        trace.warmAtPrepare(9,track,album,source,
+            NativeSourceBatchTrace.WarmStatus.PENDING);
+        trace.originalOpen(track,new Object(),ds,1234567L,3456789L,3456789L);
+        verify(export(trace).contains("ORIGINAL_OPEN_COUNT;error=NONE"),
+            "foreign_source_open_rejected");
+        trace.originalOpen(track,source,ds,0L,-1L,3456789L);
+        trace.originalOpen(track,source,ds,1234567L,2222222L,2222222L);
+        String out=export(trace);
+        verify(out.contains("WARM_AT_PREPARE;error=PENDING"),"warm_snapshot_exact");
+        verify(out.contains("ORIGINAL_FIRST_POSITION;error=ZERO"),"first_position");
+        verify(out.contains("ORIGINAL_OPEN_COUNT;error=REPEATED"),"reopen_count");
+        verify(out.contains("ORIGINAL_REOPEN_MOVEMENT;error=FORWARD"),"position_change");
+        verify(out.contains("ORIGINAL_REOPEN_INSTANCE;error=SAME_INSTANCE"),"same_instance");
+        verify(!out.contains("1234567") && !out.contains("3456789"),"no_raw_offsets_lengths");
+        verify(out.contains("SEEK;error=NOT_VERIFIED"),"reopen_not_seek_proof");
+        trace.begin(10);trace.pending(10,track,album,new Object());
+        trace.identified(10,"132465315");trace.completed(10,true);
+        trace.originalOpen(track,source,ds,0L,-1L,1L);
+        verify(export(trace).contains("SESSION_1_DETAIL;error=AMBIGUOUS_EPOCH"),
+            "old_source_cannot_transfer_to_replay");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -180,6 +239,8 @@ public final class NativeSourceBatchTraceTest {
         testNoStagePromotedByForeignTrack();
         testCurrentCreatorDoesNotPromoteRenderer();
         testCurrentCreatorAmbiguityAndMismatch();
-        System.out.println("BETA58_2010_S02_S08_DIFFERENTIAL_SOURCE_PROBES_PASS");
+        testSourceContractJoinsOnlyExactBuilderAndSelectedChild();
+        testRangeObservationsAndWarmTimingAreOriginalOnly();
+        System.out.println("BETA59_SOURCE_CONTRACT_READ_ONLY_PASS");
     }
 }

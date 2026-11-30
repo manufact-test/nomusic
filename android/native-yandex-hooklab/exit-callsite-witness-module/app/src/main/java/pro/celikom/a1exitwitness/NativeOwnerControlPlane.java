@@ -102,6 +102,29 @@ final class NativeOwnerControlPlane {
         if(context==null || bridge==null)throw new IllegalArgumentException("OWNER_REQUIRED");
         this.session=new NativeOwnerSession(context);
         this.bridge=bridge;
+        bridge.setWarmGrantProbe(this::readOnlyWarmGrantAtPrepare);
+    }
+    /** One immutable warm-grant observation; never triggers a request or admits audio. */
+    private NativeSourceBatchTrace.WarmStatus readOnlyWarmGrantAtPrepare(String id) {
+        if(!enabled || !NativeTrackIdBetaPolicy.allows(id))
+            return NativeSourceBatchTrace.WarmStatus.UNAVAILABLE;
+        long owner=epoch.get();
+        WarmGrant warm=warmGrant;
+        if(warm==null || !id.equals(warm.track)) {
+            if(id.equals(warmingId))return NativeSourceBatchTrace.WarmStatus.PENDING;
+            return warm==null?NativeSourceBatchTrace.WarmStatus.NONE:
+                NativeSourceBatchTrace.WarmStatus.OTHER_TRACK;
+        }
+        long now=System.currentTimeMillis();
+        if(warm.owner!=owner || now<warm.atMs || now-warm.atMs>=30000
+                || NativeTrackIdBetaPolicy.signedTrialGrant(id,warm.grant,ORIGIN,now)==null
+                || owner!=epoch.get() || !enabled)
+            return NativeSourceBatchTrace.WarmStatus.STALE;
+        if("audio/mpeg".equals(warm.grant.mimeType))
+            return NativeSourceBatchTrace.WarmStatus.MPEG_READY;
+        if("audio/mp4".equals(warm.grant.mimeType))
+            return NativeSourceBatchTrace.WarmStatus.MP4_READY;
+        return NativeSourceBatchTrace.WarmStatus.UNAVAILABLE;
     }
     boolean hasSession() {
         return !session.read().optString("refresh_token").isEmpty();

@@ -279,7 +279,20 @@ public final class StageBAudioEvidenceTest {
         check(e.exactOriginalMediaItemCreator(null)==null);
         check(!e.onOriginalMediaItemDescriptor(mediaItem,new Object(),descriptor));
         check(!e.onOriginalMediaItemDescriptor(new Object(),wrapper,descriptor));
+        NativeSourceBatchTrace contract=new NativeSourceBatchTrace();
+        e.setSourceBatchTrace(contract);
+        contract.begin(77);
+        contract.pending(77,track,album,nativeMediaSource);
+        contract.identified(77,"132465315");
+        contract.completed(77,true);
+        // Builder returns on a different worker, with no thread-local wrapper.
+        e.onExoDescriptorBuilt(descriptor);
+        e.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        check(String.join("\\n",contract.exportLines()).contains("S02_DESCRIPTOR;error=MISSING"));
         check(e.onOriginalMediaItemDescriptor(mediaItem,wrapper,descriptor,nativeMediaSource));
+        check(String.join("\\n",contract.exportLines()).contains("S02_DESCRIPTOR;error=SAME_SELECTION"));
+        check(String.join("\\n",contract.exportLines()).contains("BUILDER_CHILD;error=BUILDER_CHILD_SAME_REF"));
+        check(String.join("\\n",contract.exportLines()).contains("CHILD_MEDIAITEM;error=SAME_PARENT_ITEM"));
         e.onExoFactoryCreated(descriptor,factory);
         e.onExoSourceInstanceCreated(dataSource,factory);
         Object[] fresh=e.exactFreshCreatorOrBetaForDataSource(dataSource);
@@ -1281,7 +1294,9 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertLess(scope_pos, proceed_pos)
         self.assertLess(proceed_pos, factory_link_pos)
         self.assertLess(factory_link_pos, bind_pos)
-        self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceOpen(chain.getThisObject())", code)
+        self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceOpen( chain.getThisObject(),pos,len,actual)", " ".join(code.split()))
+        self.assertIn("sourceBatchTrace.exactChild(", EVIDENCE.read_text(encoding="utf-8"))
+        self.assertIn("originalUc2LengthField", code)
         self.assertIn("STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(", code)
         self.assertIn("STAGE_B_AUDIO.onExoFirstOpenHookEnter()", code)
         self.assertIn("STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult( armed,chain.getThisObject(),setter[1],creator[0], creator[1],creator[2]);", " ".join(code.split()))
@@ -1337,11 +1352,11 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA58_NAV78_2010_SOURCE_FIRST_PROBES_READONLY_20261130", hook)
+        self.assertIn("A1_BETA59_NAV79_2010_SOURCE_CONTRACT_READONLY_20261130", hook)
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V58_2010_CURRENT_SOURCE_PROBES_READONLY"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V59_2010_SOURCE_CONTRACT_READONLY"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)

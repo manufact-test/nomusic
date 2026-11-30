@@ -50,6 +50,14 @@ final class NativeSourceBatchTrace {
         final State[] stages=new State[Stage.values().length];
         boolean target,identified,successful,invalid;
         String currentCreator="MISSING";
+        String descriptorJoin="MISSING",childItem="MISSING";
+        String albumScope="UNKNOWN",idOrigin="UNKNOWN",warmAtPrepare="MISSING";
+        String firstPosition="MISSING",requestLength="MISSING",openLength="MISSING";
+        String lengthRelation="MISSING",reopenMovement="MISSING",reopenInstance="MISSING";
+        int originalOpenCount;
+        Long priorPosition;
+        WeakReference<Object> priorDataSource;
+        boolean detailAmbiguous;
         Frame(long epoch) {
             this.epoch=epoch;
             for(int i=0;i<stages.length;i++)stages[i]=State.MISSING;
@@ -219,6 +227,113 @@ final class NativeSourceBatchTrace {
         else one.currentCreator="MIXED_READS";
     }
 
+    /** BETA59: proof for the exact existing source; no new audio route. */
+    private Frame exactDetailFrame(Object track,Object source) {
+        if(track==null || source==null)return null;
+        Frame one=null;int n=0;
+        for(Frame f:frames) {
+            if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
+            one=f;n++;
+        }
+        if(n>1) {
+            for(Frame f:frames)
+                if(!f.invalid && f.track!=null && f.track.get()==track)
+                    f.detailAmbiguous=true;
+            return null;
+        }
+        if(one==null || one.source==null || one.source.get()!=source)return null;
+        return one.detailAmbiguous?null:one;
+    }
+    private static String merge(String prior,String next) {
+        return "MISSING".equals(prior) || "UNKNOWN".equals(prior) || prior.equals(next)
+            ?next:"MIXED";
+    }
+    enum IdOrigin { UNKNOWN, ISSUER_SCOPED, ISSUER_ASYNC, ORIGINAL_CREATOR_KEY, MIXED }
+    enum AlbumScope { ORIGINAL_ALBUM_REF, WRAPPER_TOKEN_ONLY, UNRESOLVED }
+    enum ItemRelation { SAME_PARENT_ITEM, DERIVED_CHILD_ITEM, UNRESOLVED }
+    enum WarmStatus { NONE, PENDING, OTHER_TRACK, STALE, MPEG_READY, MP4_READY, UNAVAILABLE }
+    synchronized void exactChild(Object track,Object source,boolean exactBuilderRef,
+            ItemRelation item,AlbumScope album,IdOrigin identity) {
+        Frame f=exactDetailFrame(track,source);
+        if(f==null)return;
+        // Exact builder result == child input == unique selected descriptor.
+        // A child-only observation NEVER becomes S02 builder proof.
+        if(exactBuilderRef) {
+            f.descriptorJoin=merge(f.descriptorJoin,"BUILDER_CHILD_SAME_REF");
+            setEvidence(f,Stage.S02_DESCRIPTOR,source);
+        } else if(!"BUILDER_CHILD_SAME_REF".equals(f.descriptorJoin)) {
+            f.descriptorJoin=merge(f.descriptorJoin,"CHILD_REF_ONLY");
+        }
+        f.childItem=merge(f.childItem,item.name());
+        f.albumScope=merge(f.albumScope,album.name());
+        f.idOrigin=merge(f.idOrigin,identity.name());
+    }
+
+    synchronized void warmAtPrepare(long epoch,Object track,Object album,Object source,
+            WarmStatus warm) {
+        Frame f=frame(epoch);
+        if(f==null || f.invalid || !f.successful || f.track==null || f.album==null
+                || f.source==null || f.track.get()!=track || f.album.get()!=album
+                || f.source.get()!=source || warm==null)return;
+        f.warmAtPrepare=merge(f.warmAtPrepare,warm.name());
+    }
+
+    private static String positionClass(Long value) {
+        return value==null?"UNAVAILABLE":value<0?"INVALID":value==0?"ZERO":"NONZERO";
+    }
+    private static String lengthClass(Long value) {
+        return value==null?"UNAVAILABLE":value < -1?"INVALID":value==-1?"UNKNOWN_LENGTH":
+            value==0?"ZERO":"POSITIVE";
+    }
+    synchronized void originalOpen(Object track,Object source,Object dataSource,
+            Long position,Long length,Long returnedLength) {
+        Frame f=exactDetailFrame(track,source);
+        if(f==null || dataSource==null || f.originalOpenCount>=32)return;
+        if(f.originalOpenCount==0)f.firstPosition=positionClass(position);
+        else {
+            Object prior=f.priorDataSource==null?null:f.priorDataSource.get();
+            f.reopenInstance=merge(f.reopenInstance,prior==null?"WEAK_LOST":
+                prior==dataSource?"SAME_INSTANCE":"DIFFERENT_INSTANCE");
+            String movement=position==null || f.priorPosition==null
+                    || position<0 || f.priorPosition<0?"UNAVAILABLE":
+                position.equals(f.priorPosition)?"SAME_POSITION":
+                position>f.priorPosition?"FORWARD":"BACKWARD";
+            f.reopenMovement=merge(f.reopenMovement,movement);
+        }
+        f.originalOpenCount++;
+        f.priorPosition=position;
+        f.priorDataSource=new WeakReference<>(dataSource);
+        f.requestLength=merge(f.requestLength,lengthClass(length));
+        f.openLength=merge(f.openLength,lengthClass(returnedLength));
+        String relation=length==null || returnedLength==null || length<0
+                || returnedLength<0?"UNAVAILABLE":length.equals(returnedLength)?"SAME":
+            returnedLength<length?"SHORTER":"LONGER";
+        f.lengthRelation=merge(f.lengthRelation,relation);
+    }
+
+    private static void detailLine(ArrayList<String> out,String prefix,String key,String value) {
+        out.add("event=A1_SOURCE_CONTRACT;origin="+prefix+"_"+key+";error="+value+";thread=OTHER");
+    }
+    private static void exportDetail(ArrayList<String> out,String prefix,Frame f) {
+        if(f.invalid || f.detailAmbiguous) {
+            detailLine(out,prefix,"DETAIL",f.invalid?"ERROR":"AMBIGUOUS_EPOCH");
+            return;
+        }
+        detailLine(out,prefix,"BUILDER_CHILD",f.descriptorJoin);
+        detailLine(out,prefix,"CHILD_MEDIAITEM",f.childItem);
+        detailLine(out,prefix,"ALBUM_SCOPE",f.albumScope);
+        detailLine(out,prefix,"ID_PROVENANCE",f.idOrigin);
+        detailLine(out,prefix,"WARM_AT_PREPARE",f.warmAtPrepare);
+        detailLine(out,prefix,"ORIGINAL_OPEN_COUNT",f.originalOpenCount==0?"NONE":
+            f.originalOpenCount==1?"ONE":f.originalOpenCount==32?"CAPPED":"REPEATED");
+        detailLine(out,prefix,"ORIGINAL_FIRST_POSITION",f.firstPosition);
+        detailLine(out,prefix,"ORIGINAL_REQUEST_LENGTH",f.requestLength);
+        detailLine(out,prefix,"ORIGINAL_OPEN_LENGTH",f.openLength);
+        detailLine(out,prefix,"ORIGINAL_LENGTH_RELATION",f.lengthRelation);
+        detailLine(out,prefix,"ORIGINAL_REOPEN_MOVEMENT",f.reopenMovement);
+        detailLine(out,prefix,"ORIGINAL_REOPEN_INSTANCE",f.reopenInstance);
+    }
+
     synchronized void observePeriod(long epoch,Object track,Object album,
             Object originalPlayerSource) {
         Frame f=frame(epoch);
@@ -251,6 +366,7 @@ final class NativeSourceBatchTrace {
             }
             out.add("event=A1_SOURCE_PROBE;origin=SESSION_"+session+"_CURRENT_CREATOR;error="
                 +(f.invalid?"ERROR":f.currentCreator)+";thread=OTHER");
+            exportDetail(out,"SESSION_"+session,f);
         }
         // If publisher ID was never attested, still export the two newest
         // unidentified scoped selections. These are NEVER labeled "2010";
@@ -270,6 +386,7 @@ final class NativeSourceBatchTrace {
                 out.add("event=A1_SOURCE_PROBE;origin=UNVERIFIED_SESSION_"+unknown+
                     "_CURRENT_CREATOR;error="+(f.invalid?"ERROR":f.currentCreator)
                     +";thread=OTHER");
+                exportDetail(out,"UNVERIFIED_SESSION_"+unknown,f);
             }
         }
         // Process-wide builder callback reasons must never become selected-track proof.

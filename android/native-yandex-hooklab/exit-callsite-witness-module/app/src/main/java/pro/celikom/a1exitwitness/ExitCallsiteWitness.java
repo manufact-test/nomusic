@@ -78,7 +78,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V58_2010_CURRENT_SOURCE_PROBES_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V59_2010_SOURCE_CONTRACT_READONLY";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -92,7 +92,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA58_NAV78_2010_SOURCE_FIRST_PROBES_READONLY_20261130";
+    private static final String BETA_BUILD = "A1_BETA59_NAV79_2010_SOURCE_CONTRACT_READONLY_20261130";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -228,6 +228,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // SECOND post-header long, private field "else" (strict 2025 gate).
     // If the pinned structural contract drifts, use publisher original.
     private volatile Field originalUc2PositionField;
+    private volatile Field originalUc2LengthField;
     private static final NativeExoAlternateByteRoute NATIVE_ALT_EXO_BYTES=
         new NativeExoAlternateByteRoute();
     private boolean exactExoDataReadWitnessReady;
@@ -4969,10 +4970,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                             && !java.lang.reflect.Modifier.isStatic(position.getModifiers())
                             && !java.lang.reflect.Modifier.isStatic(length.getModifiers())) {
                         position.setAccessible(true);
+                        length.setAccessible(true);
                         originalUc2PositionField=position;
+                        originalUc2LengthField=length;
                     }
                 } catch(Throwable ignored) {
                     originalUc2PositionField=null; // original path unchanged
+                    originalUc2LengthField=null;
                 }
                 if (!exactExoDataOpenWitnessReady) {
                     Method open = source.getDeclaredMethod("if",dataSpec);
@@ -5044,7 +5048,24 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     :chain.proceed(); // publisher original only when no alt
                                 try {
                                     STAGE_B_AUDIO.onExoOpen();
-                                    STAGE_B_AUDIO.onExoSourceInstanceOpen(chain.getThisObject());
+                                    // Snapshot only the statically pinned ORIGINAL UC2 position/length
+                                    // after unchanged native open. Raw offsets never leave memory.
+                                    Long pos=null,len=null,actual=null;
+                                    if(SOURCE_FIRST_BATCH_READ_ONLY && alternateLength==null) {
+                                        try {
+                                            Field p=originalUc2PositionField,l=originalUc2LengthField;
+                                            Object spec=chain.getArg(0);
+                                            if(p!=null && l!=null && spec!=null
+                                                    && p.getDeclaringClass().isInstance(spec)
+                                                    && l.getDeclaringClass()==p.getDeclaringClass()) {
+                                                pos=Long.valueOf(p.getLong(spec));
+                                                len=Long.valueOf(l.getLong(spec));
+                                            }
+                                            if(result instanceof Long)actual=(Long)result;
+                                        } catch(Throwable ignored) {pos=null;len=null;}
+                                    }
+                                    STAGE_B_AUDIO.onExoSourceInstanceOpen(
+                                        chain.getThisObject(),pos,len,actual);
                                 }
                                 catch (Throwable ignored) { }
                                 return result;

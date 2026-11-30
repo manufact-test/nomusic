@@ -35,6 +35,12 @@ final class NativeEarlySourceLifecycleBridge
     // BETA57: read-only, one-2010-track source chain; never controls admission.
     private final NativeSourceBatchTrace sourceBatchTrace=new NativeSourceBatchTrace();
     private boolean sourceBatchReadOnly;
+    // Volatile owner-grant snapshot only. No network, waiting, admission or codec change.
+    interface WarmGrantProbe {
+        NativeSourceBatchTrace.WarmStatus atPrepare(String originalCandidateId);
+    }
+    private WarmGrantProbe warmGrantProbe;
+    synchronized void setWarmGrantProbe(WarmGrantProbe probe) { warmGrantProbe=probe; }
     // Explicit owner diagnostic mode; not enabled by legacy JVM audio tests.
     synchronized void enableSourceBatchReadOnly() {
         sourceBatchReadOnly=true;
@@ -737,6 +743,14 @@ final class NativeEarlySourceLifecycleBridge
             new WeakReference<>(originalDataSourceCandidate);
         originalPeriodPrePrepareGeneration=generation;
         sourceBatchTrace.observePeriod(generation,track,album,source);
+        if(sourceBatchReadOnly) {
+            NativeSourceBatchTrace.WarmStatus ready=NativeSourceBatchTrace.WarmStatus.UNAVAILABLE;
+            try {
+                if(warmGrantProbe!=null && originalPublisherTrackIdCandidate!=null)
+                    ready=warmGrantProbe.atPrepare(originalPublisherTrackIdCandidate);
+            } catch(Throwable ignored) { }
+            sourceBatchTrace.warmAtPrepare(generation,track,album,source,ready);
+        }
         // Only an already authenticated, exact issuer triple can commit
         // the alternate BEFORE this actual publisher MediaPeriod prepare.
         // Without a fresh exact original Exo DataSource instance, original
