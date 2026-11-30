@@ -1929,6 +1929,11 @@ final class StageBAudioEvidence {
                 creator[1]!=albumOrBeta)return false;
         if(!bindOriginalDescriptor(wrapper,descriptor,source))return false;
         noteExactChildContract(item,wrapper,descriptor,source,albumOrBeta);
+        // Only this callback has independently matched the selected Child's
+        // exact owner + configuration + MediaItem + source + wrapper tuple.
+        if(sourceBatchTrace!=null)
+            sourceBatchTrace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,
+                exactAlbumForLink(link),albumOrBeta);
         mark(childCoroutineDescriptorLinks);
         return true;
     }

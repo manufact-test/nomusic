@@ -1,12 +1,12 @@
-CELIKOM A1 — BETA70 NAV90 · Honor 50 · 30.11.2026
+CELIKOM A1 — BETA72 NAV92 · Honor 50 · 01.12.2026
 
 Это приватная READ-ONLY диагностическая сборка оригинального Яндекс Музыки. Оригинальные ExoPlayer, MediaSource и DataSource остаются единственным трактом воспроизведения. Подмена CELIKOM выключена. Нет отдельного плеера, PCM, AudioTrack, ручного переключения звука или подмены посреди песни.
 
-BETA70 добавляет точную атрибуцию событий по Track + Source с учётом GC и, когда доступен, строгий Track + Album + Source tuple. Отдельно проверяются Creator, Descriptor constructor с его исходными Track/Album, идентичность Descriptor на Child / Factory Entry / Factory Return / первом успешном Open, реальный порядок Factory Entry → Child → Return, связь вложенного Factory с тем же DataSource, первый положительный Read и текущий guarded renderer callback.
+BETA72 добавляет отдельную проверку гипотезы: можно ли получить настоящий Album из единственного успешного оригинального Player Setter tuple для того же Track + Source + Wrapper и выбранного Child Descriptor. Проверка использует только точные Java-ссылки. Wrapper-токен не считается Album; повторяющиеся Track + Source epochs, потерянные weak refs, другой Wrapper/Descriptor и конфликтующий Child Album отвергаются. Результат экспортируется отдельным диагностическим полем и сам по себе НЕ продвигает S02 или S08.
 
-S02 продвигается только при доказанной идентичности Descriptor и constructor Track/Album lineage. S08 продвигается только в существующем renderer read callback при точном текущем Track + Album + Source, актуальном PeriodID и SLOT_B, полной цепочке Child/Factory/Open/Read и совпадении вложенного Factory/DataSource. Потерянные weak refs, повторные tuple, конкурирующий Source с утраченным Album, разные Descriptor и неполные цепочки остаются MISSING/AMBIGUOUS — без подстановок и догадок.
+Предыдущая строгая цепочка Descriptor Child / Factory Entry / Factory Return / первого успешного Open сохраняется. S02 и S08 остаются fail-closed. Никаких изменений маршрута звука, выдачи grant, prepare/decode или управления штатным плеером нет.
 
-Установить только UPDATE_EXISTING поверх BETA69 NAV89. Не удалять приложение, не очищать данные и не выполнять fresh install.
+Установить только UPDATE_EXISTING поверх последней подтверждённой owner-сборки BETA70. Не удалять приложение, не очищать данные и не выполнять fresh install.
 
 Проверка на Honor 50:
 1. Открыть CELIKOM и запустить оригинальную Яндекс Музыку.

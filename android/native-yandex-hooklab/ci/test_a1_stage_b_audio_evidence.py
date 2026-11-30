@@ -1373,7 +1373,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA71_NAV91_TRACK_REUSE_ALBUM_BIRTH_BRIDGE_20261130", hook)
+        self.assertIn("A1_BETA72_NAV92_EXACT_SUCCESSFUL_SETTER_ALBUM_BRIDGE_20261201", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
@@ -1392,6 +1392,10 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("constructorLineageStatus(Frame f", trace)
         self.assertIn("sourceS08ChainStatus(Frame f", trace)
         self.assertIn("hasUniqueSuccessfulTuple(Object track,Object album,Object source)", trace)
+        self.assertIn("sourceSetterAlbumBridge(Object track,Object source", trace)
+        self.assertIn("SETTER_ALBUM_WRAPPER_TOKEN_ONLY", trace)
+        self.assertIn("SOURCE_CHILD_SETTER_ALBUM_BRIDGE", trace)
+        self.assertIn("sourceBatchTrace.sourceSetterAlbumBridge(", evidence)
         self.assertIn("EXACT_CHILD_FLOW_BIRTH", trace)
         self.assertIn("SOURCE_CHILD_TRACK_ALBUM_BIRTH", trace)
         self.assertIn("exactFlowCreatorBirthForLiveSource(Object wrapper)", evidence)
@@ -1401,7 +1405,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V71_TRACK_REUSE_ALBUM_BIRTH_BRIDGE_READONLY"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V72_EXACT_SUCCESSFUL_SETTER_ALBUM_BRIDGE_READONLY"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)

@@ -277,14 +277,15 @@ final class NativeEarlySourceLifecycleBridge
         lifecycle.cancelPendingNativeSelection(lifecycleGeneration);
     }
 
-    @Override public synchronized void pending(long generation,
+    @Override public synchronized void pending(long generation,Object originalWrapper,
             Object originalTrack,Object originalAlbum,Object originalSource) {
-        if(generation!=latestSetterGeneration || originalTrack==null
-                || originalAlbum==null || originalSource==null)return;
+        if(generation!=latestSetterGeneration || originalWrapper==null
+                || originalTrack==null || originalAlbum==null || originalSource==null)return;
         trackRef=new WeakReference<>(originalTrack);
         albumRef=new WeakReference<>(originalAlbum);
         sourceRef=new WeakReference<>(originalSource);
-        sourceBatchTrace.pending(generation,originalTrack,originalAlbum,originalSource);
+        sourceBatchTrace.pending(generation,originalWrapper,originalTrack,
+            originalAlbum,originalSource);
     }
 
     @Override public synchronized void originalPublisherTrackIdCandidate(

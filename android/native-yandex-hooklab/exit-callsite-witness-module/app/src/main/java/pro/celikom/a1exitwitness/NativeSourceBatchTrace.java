@@ -250,7 +250,7 @@ final class NativeSourceBatchTrace {
     private final ArrayList<PreSetterEvent> preSetterEvents=new ArrayList<>();
     private static final class Frame {
         final long epoch;
-        WeakReference<Object> track,album,source;
+        WeakReference<Object> track,album,source,setterWrapper;
         final State[] stages=new State[Stage.values().length];
         // NAV86: parallel SOURCE-qualified witnesses; never read by gates.
         final int[] sourceEvents=new int[Stage.values().length];
@@ -258,6 +258,7 @@ final class NativeSourceBatchTrace {
         int sourceQualifiedOpen,sourceQualifiedRead,periodEpochMatch;
         int sourceQualifiedChildCount;
         String sourceChildLinkAlbum="MISSING",sourceChildInputAlbum="MISSING";
+        String sourceChildSetterAlbumBridge="MISSING";
         String sourceChildBuilderLedger="MISSING",currentSourceAlbum="MISSING";
         String childDescriptorCtor="MISSING",childDescriptorBuilder="MISSING";
         String childDescriptorWrapper="MISSING",childLateCreatorAlbum="MISSING";
@@ -478,6 +479,70 @@ final class NativeSourceBatchTrace {
             ctorWrapper==null?"WEAK_LOST":ctorWrapper==childWrapper
             ?"SAME_REF":"DIFFERENT_REF");
     }
+
+    /**
+     * Read-only BETA72 hypothesis check. The successful original setter's
+     * real Album must belong to the same exact Track + Source + Wrapper and
+     * selected Child Descriptor. A wrapper token is never treated as Album.
+     * This observation does not alter S02/S08 or playback/admission state.
+     */
+    synchronized String sourceSetterAlbumBridge(Object track,Object source,
+            Object childWrapper,Object descriptor,Object childLinkAlbum,
+            Object childAlbumOrToken) {
+        int matches=0;
+        Frame candidate=null;
+        for(Frame f:frames) {
+            if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)
+                continue;
+            Object liveSource=f.source==null?null:f.source.get();
+            if(liveSource==null || liveSource!=source)continue;
+            matches++;
+            candidate=f;
+        }
+        String result;
+        if(matches==0)result="NO_EXACT_SUCCESSFUL_SOURCE_EPOCH";
+        else if(matches>1)result="AMBIGUOUS_TRACK_SOURCE_EPOCH";
+        else {
+            Object setterWrapper=candidate.setterWrapper==null
+                ?null:candidate.setterWrapper.get();
+            Object setterAlbum=candidate.album==null?null:candidate.album.get();
+            Object childDescriptor=candidate.sourceChildDescriptor==null
+                ?null:candidate.sourceChildDescriptor.get();
+            DescriptorObservation descriptorBirth=descriptorObservation(descriptor,false);
+            if(setterWrapper==null)result="SETTER_WRAPPER_WEAK_LOST";
+            else if(setterWrapper!=childWrapper)result="SETTER_WRAPPER_DIFFERENT";
+            else if(setterAlbum==null)result="SETTER_ALBUM_WEAK_LOST";
+            else if(setterAlbum==setterWrapper)result="SETTER_ALBUM_WRAPPER_TOKEN_ONLY";
+            else if(candidate.sourceQualifiedChildCount!=1)
+                result="CHILD_CALLBACKS_NOT_UNIQUE";
+            else if(childDescriptor==null)result="CHILD_DESCRIPTOR_WEAK_LOST";
+            else if(childDescriptor!=descriptor)result="CHILD_DESCRIPTOR_DIFFERENT";
+            else if(candidate.descriptorConflict
+                    || (descriptorBirth!=null && descriptorBirth.conflict))
+                result="DESCRIPTOR_CONFLICT";
+            else if(childLinkAlbum!=null && childLinkAlbum!=setterAlbum)
+                result="CHILD_LINK_ALBUM_DIFFERENT";
+            else if(childAlbumOrToken!=null && childAlbumOrToken!=childWrapper
+                    && childAlbumOrToken!=setterAlbum)
+                result="CHILD_INPUT_ALBUM_DIFFERENT";
+            else result="EXACT_SUCCESSFUL_SETTER_ALBUM";
+        }
+        if(matches>1) {
+            for(Frame f:frames) {
+                if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)
+                    continue;
+                Object liveSource=f.source==null?null:f.source.get();
+                if(liveSource==source)
+                    f.sourceChildSetterAlbumBridge=merge(
+                        f.sourceChildSetterAlbumBridge,result);
+            }
+        } else if(candidate!=null) {
+            candidate.sourceChildSetterAlbumBridge=merge(
+                candidate.sourceChildSetterAlbumBridge,result);
+        }
+        return result;
+    }
+
     /** c.for entry, immediately before the unchanged vendor call. */
     synchronized void sourceScopedFactoryEntry(Object track,Object source,Object descriptor,
             Object linkAlbum) {
@@ -769,6 +834,9 @@ final class NativeSourceBatchTrace {
         frames.add(new Frame(epoch));
     }
     synchronized void pending(long epoch,Object track,Object album,Object source) {
+        pending(epoch,null,track,album,source);
+    }
+    synchronized void pending(long epoch,Object wrapper,Object track,Object album,Object source) {
         Frame f=frame(epoch);
         if(f==null || f.invalid || track==null || album==null || source==null)return;
         if(f.track!=null && (f.track.get()!=track || f.album.get()!=album
@@ -776,9 +844,17 @@ final class NativeSourceBatchTrace {
             f.invalid=true;
             return;
         }
+        if(f.setterWrapper!=null && wrapper!=null) {
+            Object priorWrapper=f.setterWrapper.get();
+            if(priorWrapper==null || priorWrapper!=wrapper) {
+                f.invalid=true;
+                return;
+            }
+        }
         f.track=new WeakReference<>(track);
         f.album=new WeakReference<>(album);
         f.source=new WeakReference<>(source);
+        if(wrapper!=null)f.setterWrapper=new WeakReference<>(wrapper);
         if(!f.setterSnapshotCaptured) {
             f.setterSnapshotCaptured=true;
             for(Frame prior:frames) {
@@ -1410,6 +1486,8 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_CHILD_CALLBACKS",
                 prepareVolume(f.sourceQualifiedChildCount));
             epochLine(out,session,"SOURCE_CHILD_LINK_ALBUM",f.sourceChildLinkAlbum);
+            epochLine(out,session,"SOURCE_CHILD_SETTER_ALBUM_BRIDGE",
+                f.sourceChildSetterAlbumBridge);
             epochLine(out,session,"SOURCE_CHILD_TRACK_ALBUM_BIRTH",f.sourceChildTrackAlbumBirth);
             epochLine(out,session,"SOURCE_CHILD_INPUT_ALBUM",f.sourceChildInputAlbum);
             epochLine(out,session,"SOURCE_CHILD_BUILDER_LEDGER",f.sourceChildBuilderLedger);

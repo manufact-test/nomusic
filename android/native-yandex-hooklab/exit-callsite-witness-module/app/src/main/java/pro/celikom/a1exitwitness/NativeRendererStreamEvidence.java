@@ -386,7 +386,14 @@ final class NativeRendererStreamEvidence {
         // missing original album) has no finish callback. It must still
         // cancel the unresolved native selection reserved by invalidated().
         default void rejected(long generation) { }
-        void pending(long generation,Object track,Object album,Object source);
+        // Production observers receive the exact setter wrapper as well as
+        // Track/Album/Source. Keep the four-argument overload for existing
+        // read-only JVM observers.
+        default void pending(long generation,Object wrapper,Object track,
+                Object album,Object source) {
+            pending(generation,track,album,source);
+        }
+        default void pending(long generation,Object track,Object album,Object source) { }
         // Exact source-bound original Retrofit ID candidate if and ONLY if
         // publisher Track+Album+tCa numeric key all agree. Still no edition.
         default void originalPublisherTrackIdCandidate(long generation,String trackId) { }
@@ -511,7 +518,7 @@ final class NativeRendererStreamEvidence {
         // A failed original setter must revoke it in finishEarlyOriginalSourceSet.
         if(earlyOriginalSourceObserver!=null) {
             try {earlyOriginalSourceObserver.pending(
-                generation,frame.track,frame.album,frame.source);
+                generation,frame.wrapper,frame.track,frame.album,frame.source);
                 earlyOriginalSourceObserver.originalPublisherTrackIdCandidate(
                     generation,frame.originalPublisherTrackIdCandidate);
                 earlyOriginalSourceObserver.publisherTrackIdCandidatePending(
