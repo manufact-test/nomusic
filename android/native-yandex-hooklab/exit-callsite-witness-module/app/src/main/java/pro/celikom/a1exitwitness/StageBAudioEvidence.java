@@ -1917,7 +1917,7 @@ final class StageBAudioEvidence {
             String ctorScope=birthScopeCategory(ctorBirth),
                 ctorOwner=birthCreatorCategory(ctorBirth),
                 ctorTrack=birthTrackCategory(ctorBirth,track),
-                ctorFlow=birthLaterFlowCategory(ctorBirth),
+                ctorFlowStatus=birthLaterFlowCategory(ctorBirth),
                 childScope=birthScopeCategory(childBirth),
                 childOwner=birthCreatorCategory(childBirth),
                 childTrack=birthTrackCategory(childBirth,track),
@@ -1926,10 +1926,10 @@ final class StageBAudioEvidence {
             // Capture the exact scoped original child independent of a reused
             // Track spanning multiple setter epochs. No stage is promoted.
             sourceBatchTrace.scopedCtorChildBirth(track,source,wrapper,descriptor,
-                ctorScope,ctorOwner,ctorTrack,ctorFlow,
+                ctorScope,ctorOwner,ctorTrack,ctorFlowStatus,
                 childScope,childOwner,childTrack,childFlow,pair);
             sourceBatchTrace.exactCtorChildBirth(track,source,
-                ctorScope,ctorOwner,ctorTrack,ctorFlow,
+                ctorScope,ctorOwner,ctorTrack,ctorFlowStatus,
                 childScope,childOwner,childTrack,childFlow,pair);
             Object[] ctorCreator=exactCreatorTrackAlbumBeforeSourceSet(ctorWrapper);
             Object[] ctorFlow=exactOriginalTrackAlbumForWrapper(ctorWrapper);
