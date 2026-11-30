@@ -381,6 +381,79 @@ public final class NativeSourceBatchTraceTest {
         unobserved.originalOpen(track,source,ds,0L,1L,1L);
         verify(export(unobserved).contains("PREPARE_TO_FIRST_OPEN;error=PREPARE_NOT_OBSERVED"),"missing prepare not guessed");
     }
+
+    private static void testLateBuilderDoesNotRetroactivelyPromoteS02() {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        Object track=new Object(),album=new Object(),source=new Object(),
+            wrapper=new Object(),descriptor=new Object();
+        trace.descriptorConstructed(descriptor,wrapper,12);
+        trace.begin(1);trace.pending(1,track,album,source);
+        trace.completed(1,true);trace.identified(1,"132465315");
+        trace.exactDescriptorChild(track,source,wrapper,descriptor);
+        trace.exactCtorLineage(track,source,descriptor,null,null,
+                null,null,album,12);
+        String out=export(trace);
+        verify(out.contains("DESCRIPTOR_BIRTH;error=CTOR_ONLY"),"ctor at child");
+        verify(out.contains("DESCRIPTOR_BIRTH_AT_EXPORT;error=CTOR_ONLY"),"ctor at export");
+        verify(out.contains("BUILDER_RELATIVE_TO_CHILD;error=BUILDER_NOT_OBSERVED"),"builder still unknown");
+        verify(out.contains("CTOR_FLOW_REASON;error=CREATOR_NOT_YET_IN_FLOW"),"late Flow reason");
+        verify(out.contains("CTOR_FLOW_AT_BIRTH;error=CREATOR_NOT_YET_IN_FLOW"),"constructor birth state");
+        verify(out.contains("S02_DESCRIPTOR;error=MISSING"),"no false same builder");
+        trace.descriptorBuilderReturned(descriptor);
+        out=export(trace);
+        verify(out.contains("DESCRIPTOR_BIRTH;error=CTOR_ONLY"),"original child snapshot preserved");
+        verify(out.contains("DESCRIPTOR_BIRTH_AT_EXPORT;error=CTOR_AND_BUILDER"),"late builder identity observed");
+        verify(out.contains("BUILDER_RELATIVE_TO_CHILD;error=BUILDER_AFTER_CHILD"),"late builder ordering");
+        verify(out.contains("S02_DESCRIPTOR;error=MISSING"),"still no retrospective S02 promotion");
+    }
+    private static void testMissingCreatorFlowReasonCategories() {
+        final int[] statuses={10,12,14,15,17,18,19};
+        final String[] names={"CREATOR_BIRTH_NOT_OBSERVED","CREATOR_NOT_YET_IN_FLOW",
+            "FLOW_BIRTH_CREATOR_MISSING","CREATOR_BIRTH_AMBIGUOUS",
+            "CREATOR_ALBUM_MISSING","CREATOR_ALBUM_DIFFERENT","CREATOR_TRACK_NOT_IN_FLOW"};
+        for(int i=0;i<statuses.length;i++) {
+            NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+            Object track=new Object(),album=new Object(),source=new Object(),
+                wrapper=new Object(),descriptor=new Object();
+            trace.descriptorConstructed(descriptor,wrapper,statuses[i]);
+            trace.begin(i+1);trace.pending(i+1,track,album,source);
+            trace.completed(i+1,true);trace.identified(i+1,"132465315");
+            trace.exactDescriptorChild(track,source,wrapper,descriptor);
+            trace.exactCtorLineage(track,source,descriptor,null,null,null,null,album,statuses[i]);
+            String out=export(trace);
+            verify(out.contains("CTOR_FLOW_REASON;error="+names[i]),"flow reason exact "+statuses[i]);
+            verify(out.contains("CTOR_FLOW_AT_BIRTH;error="+names[i]),"birth reason exact "+statuses[i]);
+            verify(out.contains("CTOR_CREATOR_TRACK;error=UNRESOLVED"),"not guessed creator");
+            verify(out.contains("S08_RENDERER;error=MISSING"),"not promoted renderer");
+        }
+    }
+    private static void testFirstOpenToFirstPositiveReadCoarseAndStrict() {
+        java.util.concurrent.atomic.AtomicLong clock=new java.util.concurrent.atomic.AtomicLong(1L);
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace(clock::get);
+        Object track=new Object(),album=new Object(),source=new Object(),ds=new Object();
+        trace.begin(1);trace.pending(1,track,album,source);
+        trace.completed(1,true);trace.identified(1,"132465315");
+        trace.warmAtPrepare(1,track,album,source,NativeSourceBatchTrace.WarmStatus.PENDING);
+        clock.set(200_000_001L);
+        trace.originalOpen(track,source,ds,0L,300L,300L);
+        clock.set(800_000_001L);
+        trace.originalPositiveRead(track,new Object(),ds);
+        trace.originalPositiveRead(track,source,new Object());
+        verify(export(trace).contains("FIRST_OPEN_TO_FIRST_READ;error=MISSING"),"foreign reads ignored");
+        trace.originalPositiveRead(track,source,ds);
+        verify(export(trace).contains("FIRST_OPEN_TO_FIRST_READ;error=UNDER_1S"),"same first open only");
+        clock.set(4_000_000_001L);
+        trace.originalOpen(track,source,ds,0L,300L,300L);
+        trace.originalPositiveRead(track,source,ds);
+        verify(export(trace).contains("FIRST_OPEN_TO_FIRST_READ;error=UNDER_1S"),"first read immutable");
+        NativeSourceBatchTrace missing=new NativeSourceBatchTrace(clock::get);
+        missing.begin(9);missing.pending(9,track,album,source);
+        missing.completed(9,true);missing.identified(9,"132465315");
+        missing.originalOpen(track,source,ds,0L,300L,300L);
+        missing.originalOpen(track,source,ds,0L,300L,300L);
+        missing.originalPositiveRead(track,source,ds);
+        verify(export(missing).contains("FIRST_OPEN_TO_FIRST_READ;error=MISSING"),"do not bind after reopen");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -400,6 +473,9 @@ public final class NativeSourceBatchTraceTest {
         testCtorProvenanceAcrossSelectedSource();
         testCtorUnresolvedAndSourceMismatch();
         testPrepareToFirstOpenCoarseMonotonicBuckets();
-        System.out.println("BETA61_CTOR_LINEAGE_AND_PREPARE_LATENCY_READ_ONLY_PASS");
+        testLateBuilderDoesNotRetroactivelyPromoteS02();
+        testMissingCreatorFlowReasonCategories();
+        testFirstOpenToFirstPositiveReadCoarseAndStrict();
+        System.out.println("BETA62_CTOR_CAUSE_AND_OPEN_READ_LATENCY_READ_ONLY_PASS");
     }
 }

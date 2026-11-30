@@ -39,7 +39,8 @@ final class NativeSourceBatchTrace {
     private static final class DescriptorObservation {
         final WeakReference<Object> descriptor;
         WeakReference<Object> constructorWrapper;
-        boolean constructed,builderReturned,conflict;
+        boolean constructed,builderReturned,conflict,childSeen,builderAfterChild;
+        int wrapperStatusAtBirth=Integer.MIN_VALUE;
         String order="MISSING";
         DescriptorObservation(Object descriptor) {
             this.descriptor=new WeakReference<>(descriptor);
@@ -67,6 +68,9 @@ final class NativeSourceBatchTrace {
         return match;
     }
     synchronized void descriptorConstructed(Object descriptor,Object wrapper) {
+        descriptorConstructed(descriptor,wrapper,Integer.MIN_VALUE);
+    }
+    synchronized void descriptorConstructed(Object descriptor,Object wrapper,int wrapperStatus) {
         DescriptorObservation entry=descriptorObservation(descriptor,true);
         if(entry==null)return;
         if(entry.constructed) {
@@ -76,6 +80,7 @@ final class NativeSourceBatchTrace {
             return;
         }
         entry.constructed=true;
+        entry.wrapperStatusAtBirth=wrapperStatus;
         entry.constructorWrapper=new WeakReference<>(wrapper);
         entry.order=entry.builderReturned?"BUILDER_BEFORE_CTOR":"CTOR_OBSERVED_FIRST";
         if(constructorCount<64)constructorCount++;
@@ -89,6 +94,7 @@ final class NativeSourceBatchTrace {
         DescriptorObservation entry=descriptorObservation(descriptor,true);
         if(entry==null || entry.builderReturned)return;
         entry.builderReturned=true;
+        if(entry.childSeen)entry.builderAfterChild=true;
         if(!entry.constructed)entry.order="BUILDER_OBSERVED_FIRST";
         if(builderCount<64)builderCount++;
     }
@@ -131,8 +137,11 @@ final class NativeSourceBatchTrace {
         String ctorCreatorTrack="MISSING",ctorCreatorAlbum="MISSING";
         String ctorFlowTrack="MISSING",ctorFlowAlbum="MISSING";
         String ctorFlowReason="MISSING";
+        String ctorFlowReasonAtBirth="MISSING";
         long firstPrepareNanos=Long.MIN_VALUE;
-        String prepareToOpen="MISSING";
+        String prepareToOpen="MISSING",openToFirstRead="MISSING";
+        long firstOriginalOpenNanos=Long.MIN_VALUE;
+        WeakReference<Object> firstOriginalOpenInstance;
         int prepareCount;
         int descriptorChildCount,descriptorFactoryCount;
         boolean descriptorConflict;
@@ -359,6 +368,10 @@ final class NativeSourceBatchTrace {
         if(f.selectedDescriptor==null)f.selectedDescriptor=new WeakReference<>(descriptor);
         if(f.descriptorChildCount<64)f.descriptorChildCount++;
         DescriptorObservation entry=descriptorObservation(descriptor,false);
+        if(entry!=null)entry.childSeen=true;
+        if(entry!=null && entry.constructed && entry.wrapperStatusAtBirth!=Integer.MIN_VALUE)
+            f.ctorFlowReasonAtBirth=merge(f.ctorFlowReasonAtBirth,
+                flowReason(entry.wrapperStatusAtBirth));
         String birth=entry==null?(descriptorHistoryEvicted?"UNSEEN_EVICTED":"UNSEEN"):
             entry.conflict?"CONFLICT":
             entry.constructed?(entry.builderReturned?"CTOR_AND_BUILDER":"CTOR_ONLY"):
@@ -417,7 +430,16 @@ final class NativeSourceBatchTrace {
             case 6:return "ALBUM_REFERENCE_LOST";
             case 7:return "TRACK_NOT_IN_FLOW";
             case 8:return "TRACK_ALBUM_UNRESOLVED";
-            default:return "UNRESOLVED";
+            case 10:return "CREATOR_BIRTH_NOT_OBSERVED";
+            case 11:return "OTHER_BIRTH_SCOPE_11";
+            case 12:return "CREATOR_NOT_YET_IN_FLOW";
+            case 13:return "OTHER_BIRTH_SCOPE_13";
+            case 14:return "FLOW_BIRTH_CREATOR_MISSING";
+            case 15:return "CREATOR_BIRTH_AMBIGUOUS";
+            case 17:return "CREATOR_ALBUM_MISSING";
+            case 18:return "CREATOR_ALBUM_DIFFERENT";
+            case 19:return "CREATOR_TRACK_NOT_IN_FLOW";
+            default:return "UNRECOGNIZED_STATUS";
         }
     }
     /** The caller has already checked the exact selected child/source. Neither
@@ -471,6 +493,8 @@ final class NativeSourceBatchTrace {
         if(f.originalOpenCount==0) {
             f.firstPosition=positionClass(position);
             long now=monotonicNanos.getAsLong();
+            f.firstOriginalOpenNanos=now;
+            f.firstOriginalOpenInstance=new WeakReference<>(dataSource);
             f.prepareToOpen=f.firstPrepareNanos==Long.MIN_VALUE
                 ?"PREPARE_NOT_OBSERVED":latencyClass(now-f.firstPrepareNanos);
         }
@@ -495,10 +519,20 @@ final class NativeSourceBatchTrace {
         f.lengthRelation=merge(f.lengthRelation,relation);
     }
 
+    synchronized void originalPositiveRead(Object track,Object source,Object dataSource) {
+        Frame f=exactDetailFrame(track,source);
+        if(f==null || dataSource==null || f.firstOriginalOpenNanos==Long.MIN_VALUE
+                || !"MISSING".equals(f.openToFirstRead))return;
+        // Only positive result on the VERY FIRST successful open instance,
+        // before any later reopen. No other source or prefetched sibling.
+        if(f.originalOpenCount!=1 || f.firstOriginalOpenInstance==null
+                || f.firstOriginalOpenInstance.get()!=dataSource)return;
+        f.openToFirstRead=latencyClass(monotonicNanos.getAsLong()-f.firstOriginalOpenNanos);
+    }
     private static void detailLine(ArrayList<String> out,String prefix,String key,String value) {
         out.add("event=A1_SOURCE_CONTRACT;origin="+prefix+"_"+key+";error="+value+";thread=OTHER");
     }
-    private static void exportDetail(ArrayList<String> out,String prefix,Frame f) {
+    private void exportDetail(ArrayList<String> out,String prefix,Frame f) {
         if(f.invalid || f.detailAmbiguous) {
             detailLine(out,prefix,"DETAIL",f.invalid?"ERROR":"AMBIGUOUS_EPOCH");
             return;
@@ -506,6 +540,22 @@ final class NativeSourceBatchTrace {
         detailLine(out,prefix,"BUILDER_CHILD",f.descriptorJoin);
         // Keep the new reference ledger separate from strict S02/S08.
         detailLine(out,prefix,"DESCRIPTOR_BIRTH",f.descriptorConflict?"CONFLICT":f.descriptorBirth);
+        // The builder may return AFTER the selected child was observed.
+        // Show final same-object evidence separately, never promote S02.
+        DescriptorObservation current=f.selectedDescriptor==null?null:
+            descriptorObservation(f.selectedDescriptor.get(),false);
+        String finalBirth=current==null
+            ?(f.selectedDescriptor==null?"MISSING":
+                descriptorHistoryEvicted?"UNSEEN_EVICTED":"WEAK_OR_UNOBSERVED"):
+            current.conflict?"CONFLICT":
+            current.constructed?(current.builderReturned?"CTOR_AND_BUILDER":"CTOR_ONLY"):
+            current.builderReturned?"BUILDER_ONLY":"UNSEEN";
+        detailLine(out,prefix,"DESCRIPTOR_BIRTH_AT_EXPORT",
+            f.descriptorConflict?"CONFLICT":finalBirth);
+        detailLine(out,prefix,"BUILDER_RELATIVE_TO_CHILD",f.descriptorConflict?"CONFLICT":
+            current==null?"UNOBSERVED":
+            !current.builderReturned?"BUILDER_NOT_OBSERVED":
+            current.builderAfterChild?"BUILDER_AFTER_CHILD":"BUILDER_BEFORE_OR_AT_CHILD");
         detailLine(out,prefix,"CTOR_WRAPPER",f.descriptorConflict?"CONFLICT":f.descriptorWrapper);
         detailLine(out,prefix,"CTOR_BUILDER_ORDER",f.descriptorConflict?"CONFLICT":f.descriptorOrder);
         detailLine(out,prefix,"CTOR_CREATOR_TRACK",f.descriptorConflict?"CONFLICT":f.ctorCreatorTrack);
@@ -513,6 +563,7 @@ final class NativeSourceBatchTrace {
         detailLine(out,prefix,"CTOR_FLOW_TRACK",f.descriptorConflict?"CONFLICT":f.ctorFlowTrack);
         detailLine(out,prefix,"CTOR_FLOW_ALBUM",f.descriptorConflict?"CONFLICT":f.ctorFlowAlbum);
         detailLine(out,prefix,"CTOR_FLOW_REASON",f.descriptorConflict?"CONFLICT":f.ctorFlowReason);
+        detailLine(out,prefix,"CTOR_FLOW_AT_BIRTH",f.descriptorConflict?"CONFLICT":f.ctorFlowReasonAtBirth);
         detailLine(out,prefix,"DESCRIPTOR_CHILD_PHASE",f.descriptorChildPhase);
         detailLine(out,prefix,"DESCRIPTOR_FACTORY_PHASE",f.descriptorFactoryPhase);
         detailLine(out,prefix,"DESCRIPTOR_FACTORY_REF",f.descriptorConflict?"CONFLICT":f.descriptorFactoryRef);
@@ -524,6 +575,7 @@ final class NativeSourceBatchTrace {
         detailLine(out,prefix,"WARM_AT_PREPARE",f.warmAtPrepare);
         detailLine(out,prefix,"PREPARE_COUNT",prepareVolume(f.prepareCount));
         detailLine(out,prefix,"PREPARE_TO_FIRST_OPEN",f.prepareToOpen);
+        detailLine(out,prefix,"FIRST_OPEN_TO_FIRST_READ",f.openToFirstRead);
         detailLine(out,prefix,"ORIGINAL_OPEN_COUNT",f.originalOpenCount==0?"NONE":
             f.originalOpenCount==1?"ONE":f.originalOpenCount==32?"CAPPED":"REPEATED");
         detailLine(out,prefix,"ORIGINAL_FIRST_POSITION",f.firstPosition);

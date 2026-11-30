@@ -2466,8 +2466,11 @@ final class StageBAudioEvidence {
     }
 
     synchronized void onExoDescriptorConstructed(Object descriptor,Object wrapper) {
+        // Record the exact constructor-wrapper's lifecycle state at birth.
+        // No vendor values, IDs or fields are read, and no source is changed.
         if(sourceBatchTrace!=null)
-            sourceBatchTrace.descriptorConstructed(descriptor,wrapper);
+            sourceBatchTrace.descriptorConstructed(
+                descriptor,wrapper,classifyNativeTrackAlbumForWrapper(wrapper));
     }
 
     synchronized void onExoDescriptorBuilt(Object source) {
@@ -3090,6 +3093,10 @@ final class StageBAudioEvidence {
                 if (link.sourceOpened) {
                     if (firstAtMost(trackSourceReadProbeBudget,16)) {
                         mark(trackSourceReadLinks);
+                        if(sourceBatchTrace!=null && !link.playerSourceConflicted
+                                && link.track!=null && link.playerSource!=null)
+                            sourceBatchTrace.originalPositiveRead(
+                                link.track.get(),link.playerSource.get(),source);
                         if (!link.sourceReadAfterOpen) {
                             link.sourceReadAfterOpen=true;
                             markDistinctLinkedReadSource(source);
