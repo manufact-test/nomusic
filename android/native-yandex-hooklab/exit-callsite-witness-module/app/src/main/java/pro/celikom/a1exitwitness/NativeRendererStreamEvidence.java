@@ -2480,7 +2480,7 @@ final class NativeRendererStreamEvidence {
                 // current Track+Album+Source tuple from THIS guarded renderer
                 // read. No latest-setter fallback and no additional read/hook.
                 if(eligibleRendererRead && currentPeriodMatched
-                        && selectedWh6SameAtRead && activePeriodRead!=null
+                        && activePeriodRead!=null
                         && activePeriodRead.readonlyCurrentSource!=null
                         && exactLateSource!=null && exactLateSource.track!=null
                         && exactLateSource.album!=null
