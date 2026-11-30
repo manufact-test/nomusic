@@ -2074,6 +2074,20 @@ try
         }
     }
 
+    // W55: reopening the GUI manually must NEVER inherit the Windows-login
+    // background auto-resume timer, even when saved playback intent exists.
+    Test(!PlaybackStartGate.CanBackgroundAutoResume(false) &&
+          PlaybackStartGate.CanBackgroundAutoResume(true),
+        "W55 manual launch cannot auto-enable; genuine Windows background startup can");
+
+    Test(TrackVersionDiagnostics.Classify("approved") == "TRACK_VERSION_ACTIVE" &&
+          TrackVersionDiagnostics.Classify("pending") == "TRACK_VERSION_PENDING" &&
+          TrackVersionDiagnostics.Classify("none") == "TRACK_VERSION_NO_ACTIVE" &&
+          TrackVersionDiagnostics.Classify("requested") == "TRACK_VERSION_REQUESTED" &&
+          TrackVersionDiagnostics.Classify("reviewed") == "TRACK_VERSION_REVIEWED" &&
+          TrackVersionDiagnostics.Classify("error") == "TRACK_VERSION_UNKNOWN",
+        "W55 per-track API statuses remain distinct; transport errors never mean absent");
+
     // W87: Windows login persistence is only a remembered user preference.
     // It can never replace server entitlement or grant access by itself.
     const string loginInstallation = "94e77e24-9abc-4c68-b3c0-a3e7aa1bb516";
@@ -3283,6 +3297,17 @@ try
          DiagnosticLog.IsSafeEntry(safeTimestamp + "|LOGIN_HTTP_401") &&
          !DiagnosticLog.IsSafeEntry(safeTimestamp + "|LOGIN_TARGET_FLOKI|email=private"),
         "W188 login diagnostics allow only safe event codes and reject identity fields");
+    Test(DiagnosticLog.IsIncidentCode("APP_LAUNCH_MANUAL") &&
+          DiagnosticLog.IsIncidentCode("APP_LAUNCH_BACKGROUND") &&
+          DiagnosticLog.IsIncidentCode("APP_SECONDARY_MANUAL") &&
+          DiagnosticLog.IsIncidentCode("START_BUTTON_CLICK_EVENT") &&
+          DiagnosticLog.IsIncidentCode("START_BUTTON_BRIDGE_ENABLED") &&
+          DiagnosticLog.IsIncidentCode("AUTO_RESUME_BRIDGE_ENABLED") &&
+          DiagnosticLog.IsIncidentCode("TRACK_VERSION_ACTIVE") &&
+          DiagnosticLog.IsIncidentCode("TRACK_VERSION_NO_ACTIVE") &&
+          DiagnosticLog.IsIncidentCode("TRACK_VERSION_UNKNOWN") &&
+          DiagnosticLog.IsIncidentCode("PLAYER_ENGINE_FAST_PAUSE"),
+        "W55 provenance and track catalog results are retained independently of native heartbeat noise");
     Test(DiagnosticLog.IsIncidentCode("NATIVE_ELECTRON_EVENT_LOOP_STALL") &&
          DiagnosticLog.IsIncidentCode("NATIVE_ELECTRON_MEMORY_HIGH") &&
          DiagnosticLog.IsIncidentCode("NATIVE_ELECTRON_CPU_HIGH") &&
@@ -3347,7 +3372,7 @@ try
         "successful MP3 probe never implies audio replacement");
     Test(snapshot.Contains("PLAYER_CDP_PROPERTIES_SEEN/PLAYER_CDP_URL_PROPERTY_SEEN show Media-domain field availability only"),
         "W130 export explicitly says CDP field visibility is not current-source proof");
-    Test(snapshot.Contains("CodeBaseline=W54_GAIN_VARIANT_AND_W53_PERFORMANCE_EXPORT_SAFE"), "W54 truthful diagnostics baseline");
+    Test(snapshot.Contains("CodeBaseline=W55_STARTUP_PROVENANCE_AND_CATALOG_STATUS_SAFE"), "W54 truthful diagnostics baseline");
     Test(snapshot.Contains("PLAYER_URL_QUERY_CHANGED|resource_id=739209"),
         "W53 native URL mismatch reaches actual exported TXT");
     Test(snapshot.Contains("PLAYER_403_PHP_INVALID_AUDIO_TOKEN|resource_id=739209"),
