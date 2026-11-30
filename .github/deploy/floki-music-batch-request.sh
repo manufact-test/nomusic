@@ -95,7 +95,7 @@ $cfg=require $app.'/config/app.php';
 if(($cfg['environment']??'')!=='production'||($cfg['storage_driver']??'')!=='local'
  ||realpath((string)$cfg['storage_path'])!=='/srv/celikom/data/candidate-20261124/audio')
  throw new RuntimeException('unexpected_live_configuration');
-$pdo=\\Celikom\\Database\\Connection::open($cfg);
+$pdo=\Celikom\Database\Connection::open($cfg);
 $cols=$pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='track_replacements'")->fetchAll(PDO::FETCH_COLUMN);
 $want=['id','status','is_active','approved_at','approved_by_admin_id','disabled_at','uploaded_by_user_id','created_at','updated_at'];
 $select=array_values(array_intersect($want,$cols));
