@@ -121,6 +121,21 @@ test("valid exact track/album/edition grant + HEAD selects only a source ticket"
   assert.equal(gate.snapshot().state, "SOURCE_SELECTED_NOT_AUDIBLE_VERIFIED");
 });
 
+test("ticket retains the alternate duration rather than copying the original timeline", async () => {
+  const { gate } = await prepared({
+    resolve: async () => grant("123", { durationMs: 179_500 })
+  });
+  const chosen = await gate.requestSource();
+  assert.equal(chosen.action, "REPLACEMENT");
+  assert.equal(chosen.sourceDurationMs, 179_500);
+  assert.equal(chosen.durationEvidence, "GRANT_ONLY");
+  assert.equal(chosen.mimeType, "audio/mpeg");
+  assert.equal(chosen.byteLength, 4_500_000);
+  assert.equal(chosen.etag, '"abc-3"');
+  assert.equal(Object.isFrozen(chosen), true);
+  assert.equal(gate.snapshot().state, "READY_NOT_APPLIED");
+});
+
 test("exact track ID mandatory, no title/fuzzy matching or stale snapshot", async () => {
   const { gate } = await prepared();
   assert.equal(gate.observeTrack({ title: "Song", durationMs: 180_000 }), false);

@@ -360,6 +360,10 @@ export function createAudioSourceContract({
       return choice("REPLACEMENT", "VALIDATED_SOURCE", g, seq, {
         url: result.accepted.url, expiresAt: result.accepted.expiresAt,
         mimeType: result.accepted.mimeType, replacementVersion: result.accepted.version,
+        // Keep the accepted file's duration distinct from the host timeline.
+        // This is the server-attested value, NOT a measured extractor duration.
+        sourceDurationMs: result.accepted.durationMs,
+        durationEvidence: "GRANT_ONLY",
         byteLength: result.verified.size, etag: result.verified.etag,
         trackId: captured.trackId, albumId: captured.albumId,
         editionId: captured.editionId, positionMs: track.positionMs,
