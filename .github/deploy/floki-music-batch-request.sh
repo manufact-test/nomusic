@@ -1,4 +1,5 @@
 #!/bin/bash
+# Read-only preflight request revision 2; result is posted as CELIKOM/music-batch status.
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
