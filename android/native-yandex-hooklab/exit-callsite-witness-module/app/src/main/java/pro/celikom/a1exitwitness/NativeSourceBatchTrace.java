@@ -57,15 +57,16 @@ final class NativeSourceBatchTrace {
     private static final class ScopedChild {
         final WeakReference<Object> track,source,wrapper,descriptor;
         final DescriptorObservation born;
-        final String[] categories;
+        final String[] categories,epochAtCapture;
         ScopedChild(Object track,Object source,Object wrapper,Object descriptor,
-                DescriptorObservation born,String[] categories) {
+                DescriptorObservation born,String[] categories,String[] epochAtCapture) {
             this.track=new WeakReference<>(track);
             this.source=new WeakReference<>(source);
             this.wrapper=new WeakReference<>(wrapper);
             this.descriptor=new WeakReference<>(descriptor);
             this.born=born;
             this.categories=categories;
+            this.epochAtCapture=epochAtCapture;
         }
     }
     private final ArrayList<ScopedChild> scopedChildren=new ArrayList<>();
@@ -168,8 +169,33 @@ final class NativeSourceBatchTrace {
             ctorScope,ctorOwner,ctorTrack,ctorFlow,
             childScope,childOwner,childTrack,childFlow,pair
         };
-        scopedChildren.add(new ScopedChild(track,source,childWrapper,descriptor,d,statuses));
+        // BETA65: read-only snapshot at this original callback; not epoch attribution.
+        scopedChildren.add(new ScopedChild(track,source,childWrapper,descriptor,d,
+            statuses,captureSetterMatches(track,source)));
         if(scopedChildrenSeen<64)scopedChildrenSeen++;
+    }
+    private String[] captureSetterMatches(Object track,Object source) {
+        int sameTrack=0,sameSource=0,otherSource=0,lostSource=0,matchedTarget=0,albumLive=0;
+        for(Frame f:frames) {
+            if(f.invalid || !f.successful || f.track==null || f.track.get()!=track)continue;
+            sameTrack++;
+            Object live=f.source==null?null:f.source.get();
+            if(live==null)lostSource++;
+            else if(live==source) {
+                sameSource++;
+                if(f.identified && f.target)matchedTarget++;
+                if(f.album!=null && f.album.get()!=null)albumLive++;
+            } else otherSource++;
+        }
+        String relation=sameSource>1?"MULTIPLE_EXACT_SOURCE_EPOCHS":
+            sameSource==1?(lostSource>0?"EXACT_SOURCE_WITH_EXPIRED_PRIORS":
+                "ONE_EXACT_SOURCE_EPOCH"):
+            sameTrack==0?"NO_SETTER_EPOCH_FOR_TRACK":
+            lostSource>0?"SOURCE_UNRESOLVED_AFTER_EXPIRY":"NO_EXACT_SOURCE_EPOCH";
+        return new String[]{prepareVolume(sameTrack),prepareVolume(sameSource),
+            prepareVolume(otherSource),prepareVolume(lostSource),
+            prepareVolume(matchedTarget),prepareVolume(albumLive),relation,
+            "NOT_ATTESTED"};
     }
     private static String volume(int n) { return n==0?"NONE":n<=3?"FEW":"MANY"; }
     private static String prepareVolume(int n) { return n==0?"NONE":n==1?"ONE":n<=3?"FEW":"MANY"; }
@@ -218,6 +244,9 @@ final class NativeSourceBatchTrace {
         long firstOriginalOpenNanos=Long.MIN_VALUE;
         WeakReference<Object> firstOriginalOpenInstance;
         int prepareCount;
+        int previousSameTrack,previousSourceSame,previousSourceOther,previousSourceLost;
+        int previousAlbumSame,previousAlbumOther,previousAlbumLost;
+        boolean setterSnapshotCaptured;
         int descriptorChildCount,descriptorFactoryCount;
         boolean descriptorConflict;
         Frame(long epoch) {
@@ -280,6 +309,23 @@ final class NativeSourceBatchTrace {
         f.track=new WeakReference<>(track);
         f.album=new WeakReference<>(album);
         f.source=new WeakReference<>(source);
+        if(!f.setterSnapshotCaptured) {
+            f.setterSnapshotCaptured=true;
+            for(Frame prior:frames) {
+                if(prior==f)break;
+                if(prior.invalid || !prior.successful || prior.track==null
+                    || prior.track.get()!=track)continue;
+                f.previousSameTrack++;
+                Object oldSource=prior.source==null?null:prior.source.get();
+                if(oldSource==null)f.previousSourceLost++;
+                else if(oldSource==source)f.previousSourceSame++;
+                else f.previousSourceOther++;
+                Object oldAlbum=prior.album==null?null:prior.album.get();
+                if(oldAlbum==null)f.previousAlbumLost++;
+                else if(oldAlbum==album)f.previousAlbumSame++;
+                else f.previousAlbumOther++;
+            }
+        }
         // Builder and Exo factory may run before original Player source
         // setter. Retain only bounded weak same-Track observations and
         // resolve their exact source identity now; NEVER pick "last seen".
@@ -715,6 +761,13 @@ final class NativeSourceBatchTrace {
         }
         return n<2?"UNDER_TWO_SUCCESSFUL_EPOCHS":"ALL_SAME_REFERENCE";
     }
+    private static String availability(WeakReference<Object> ref) {
+        return ref==null?"NOT_STORED":ref.get()==null?"WEAK_LOST":"LIVE";
+    }
+    private static void epochLine(ArrayList<String> out,int session,String name,String value) {
+        out.add("event=A1_SOURCE_PROBE;origin=SESSION_"+session+"_"+name
+            +";error="+value+";thread=OTHER");
+    }
     private static void scopedLine(ArrayList<String> out,int index,String name,String value) {
         out.add("event=A1_SOURCE_PROBE;origin=UNATTRIBUTED_SCOPED_CHILD_"
             +index+"_"+name+";error="+value+";thread=OTHER");
@@ -725,6 +778,12 @@ final class NativeSourceBatchTrace {
         "CTOR_BIRTH_SCOPE","CTOR_BIRTH_CREATOR","CTOR_BIRTH_TRACK",
         "CTOR_LATER_FLOW","CHILD_BIRTH_SCOPE","CHILD_BIRTH_CREATOR",
         "CHILD_BIRTH_TRACK","CHILD_LATER_FLOW","BIRTH_TRACK_PAIR"
+    };
+    private static final String[] SCOPED_EPOCH_NAMES={
+        "SETTER_TRACK_EPOCHS_AT_CAPTURE","SETTER_EXACT_SOURCE_EPOCHS_AT_CAPTURE",
+        "SETTER_OTHER_SOURCE_EPOCHS_AT_CAPTURE","SETTER_EXPIRED_SOURCE_EPOCHS_AT_CAPTURE",
+        "SETTER_TARGET_SOURCE_EPOCHS_AT_CAPTURE","SETTER_ALBUM_REF_LIVE_AT_CAPTURE",
+        "SETTER_SOURCE_JOIN_AT_CAPTURE","SETTER_ALBUM_RELATION_AT_CAPTURE"
     };
     private static String label(Frame f,Stage stage) {
         State state=f.stages[stage.ordinal()];
@@ -757,6 +816,18 @@ final class NativeSourceBatchTrace {
             }
             out.add("event=A1_SOURCE_PROBE;origin=SESSION_"+session+"_CURRENT_CREATOR;error="
                 +(f.invalid?"ERROR":f.currentCreator)+";thread=OTHER");
+            epochLine(out,session,"TRACK_REF_AT_EXPORT",availability(f.track));
+            epochLine(out,session,"SOURCE_REF_AT_EXPORT",availability(f.source));
+            epochLine(out,session,"ALBUM_REF_AT_EXPORT",availability(f.album));
+            epochLine(out,session,"PREVIOUS_SAME_TRACK_AT_SETTER",prepareVolume(f.previousSameTrack));
+            epochLine(out,session,"PREVIOUS_SOURCE_SAME_AT_SETTER",prepareVolume(f.previousSourceSame));
+            epochLine(out,session,"PREVIOUS_SOURCE_OTHER_AT_SETTER",prepareVolume(f.previousSourceOther));
+            epochLine(out,session,"PREVIOUS_SOURCE_LOST_AT_SETTER",prepareVolume(f.previousSourceLost));
+            epochLine(out,session,"PREVIOUS_ALBUM_SAME_AT_SETTER",prepareVolume(f.previousAlbumSame));
+            epochLine(out,session,"PREVIOUS_ALBUM_OTHER_AT_SETTER",prepareVolume(f.previousAlbumOther));
+            epochLine(out,session,"PREVIOUS_ALBUM_LOST_AT_SETTER",prepareVolume(f.previousAlbumLost));
+            epochLine(out,session,"EPOCH_PREPARE_COUNT",prepareVolume(f.prepareCount));
+            epochLine(out,session,"EPOCH_WARM_AT_PREPARE",f.warmAtPrepare);
             exportDetail(out,"SESSION_"+session,f);
         }
         // If publisher ID was never attested, still export the two newest
@@ -792,6 +863,9 @@ final class NativeSourceBatchTrace {
             scopedIndex++;
             for(int j=0;j<SCOPED_NAMES.length;j++)
                 scopedLine(out,scopedIndex,SCOPED_NAMES[j],scoped.categories[j]);
+            for(int j=0;j<SCOPED_EPOCH_NAMES.length;j++)
+                scopedLine(out,scopedIndex,SCOPED_EPOCH_NAMES[j],
+                    scoped.epochAtCapture[j]);
             // Time-relative builder information remains observational, not S02.
             scopedLine(out,scopedIndex,"BUILDER_AFTER_CHILD",
                 scoped.born.conflict?"CONFLICT":

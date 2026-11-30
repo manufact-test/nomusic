@@ -568,6 +568,41 @@ public final class NativeSourceBatchTraceTest {
         verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
             "no false renderer promotion");
     }
+    private static void testB65SetterSnapshotAndOriginalChildEpoch() {
+        NativeSourceBatchTrace x=new NativeSourceBatchTrace();
+        Object track=new Object(),sourceA=new Object(),sourceB=new Object();
+        Object albumA=new Object(),albumB=new Object();
+        x.begin(1);x.pending(1,track,albumA,sourceA);
+        x.identified(1,"132465315");x.completed(1,true);
+        x.begin(2);x.pending(2,track,albumB,sourceB);
+        x.identified(2,"132465315");x.completed(2,true);
+        String out=export(x);
+        verify(out.contains("SESSION_2_PREVIOUS_SOURCE_OTHER_AT_SETTER;error=ONE"),
+            "b65_source_distinct_at_callback");
+        verify(out.contains("SESSION_2_PREVIOUS_ALBUM_OTHER_AT_SETTER;error=ONE"),
+            "b65_album_distinct_at_callback");
+        Object d=new Object(),cw=new Object(),w=new Object();
+        x.descriptorConstructed(d,cw);
+        x.scopedCtorChildBirth(track,sourceB,w,d,"X","X","X","X","X","X","X","X","X");
+        out=export(x);
+        verify(out.contains("SETTER_SOURCE_JOIN_AT_CAPTURE;error=ONE_EXACT_SOURCE_EPOCH"),
+            "b65_exact_original_source_at_capture");
+        verify(out.contains("SETTER_ALBUM_RELATION_AT_CAPTURE;error=NOT_ATTESTED"),
+            "b65_no_album_inference");
+        verify(out.contains("SESSION_2_S02_DESCRIPTOR;error=MISSING"),
+            "b65_no_builder_promotion");
+        verify(out.contains("SESSION_2_S08_RENDERER;error=MISSING"),
+            "b65_no_renderer_promotion");
+        NativeSourceBatchTrace y=new NativeSourceBatchTrace();
+        y.begin(1);y.pending(1,track,albumA,sourceA);
+        y.identified(1,"132465315");y.completed(1,true);
+        y.begin(2);y.pending(2,track,albumA,sourceA);
+        y.identified(2,"132465315");y.completed(2,true);
+        y.descriptorConstructed(d,cw);
+        y.scopedCtorChildBirth(track,sourceA,w,d,"X","X","X","X","X","X","X","X","X");
+        verify(export(y).contains("SETTER_SOURCE_JOIN_AT_CAPTURE;error=MULTIPLE_EXACT_SOURCE_EPOCHS"),
+            "b65_reused_source_does_not_assign_epoch");
+    }
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -593,6 +628,7 @@ public final class NativeSourceBatchTraceTest {
         testCtorChildBirthBundleKeepsUnprovenStagesMissing();
         testRepeatedTargetEpochsPreserveUnattributedScopedBirth();
         testDistinctSourceEpochsAreNotCollapsed();
-        System.out.println("BETA64_EPOCH_REUSE_SCOPED_CHILD_READ_ONLY_PASS");
+        testB65SetterSnapshotAndOriginalChildEpoch();
+        System.out.println("BETA65_EPOCH_AT_CAPTURE_READ_ONLY_PASS");
     }
 }
