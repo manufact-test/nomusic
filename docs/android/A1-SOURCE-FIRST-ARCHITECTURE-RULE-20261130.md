@@ -67,4 +67,22 @@ CELIKOM должен выбрать разрешённую альтернати�
 
 Latest private BETA69 TXT and sanitized evidence are recorded in [A1-BETA69-PHONE-RESULT-BETA70-SOURCE-EPOCH-RENDERER-20261130.md](A1-BETA69-PHONE-RESULT-BETA70-SOURCE-EPOCH-RENDERER-20261130.md). Two successful setter epochs reuse the same Track but had different Source and Album references at setter time. The earlier Source/Album weak refs were lost by export; the later refs remained live. Each epoch has source-qualified Factory/Child/Prepare/Open/positive-read evidence and exact Descriptor continuity across Child→Factory→first successful Open. Existing factory callback is after the child callback; entry-before-proceed has not yet been observed. Child/Factory/Open Album links remain unavailable. S02 is SAME_SELECTION only for session 1 and MISSING for session 2. S08 is MISSING for both. Source-first remains NOT_CONNECTED and seek NOT_VERIFIED.
 
-**BETA70 NAV90 is a proposed diagnostic-only package, not an accepted implementation.** It may improve exact Track+Source epoch attribution, exact Track+Album+Source creator/renderer joins, constructor Descriptor lineage, factory entry/return chronology and nested factory Source binding. All positive claims require exact-reference and negative JVM tests. Duplicate live matches, missing Album, wrong Descriptor or incomplete chain must fail closed. No source mutation, playback change, grant admission, PCM/AudioTrack, second player or seek change is permitted. No BETA70 code commit, CI run or APK exists at this checkpoint. The next chat must reconstruct the package from the checked-in BETA69 source and follow the owner JVM/NAV17/native ARM13/signer/private-draft gates in NEXT-CHAT.md.
+## BETA70 NAV90 — CURRENT IMPLEMENTATION STATUS (30.11.2026)
+
+**BETA70 NAV90 is implemented and owner-APK verified as a READ-ONLY diagnostic package. It is not a source-first audio replacement.** Exact source commit: `2609d17637dc962eb01b5b049dfdc2d6f284e77d`.
+
+Implemented in the experimental branch:
+- Track+Source epoch attribution with GC-aware fail-closed behavior; exact Track+Album+Source Creator tuple.
+- Descriptor constructor Track/Album lineage and exact Descriptor identity across Child, Factory Entry, Factory Return and first successful Open.
+- Factory Entry → Child → Return chronology, with nonmatching orders rejected for S08.
+- Nested Factory/DataSource birth joined to the exact first Open and positive original Read.
+- S08 only from the existing guarded renderer read when the exact current Track+Album+Source, current PeriodID, SLOT_B, original Source, positive Read and complete construction chain all match.
+- Negative regressions for different Album, expired competing Album, repeated tuple, wrong constructor Album, wrong Descriptor, missing positive Read and wrong Factory chronology.
+
+Verification:
+- Full owner workflow [#46496351405](https://github.com/manufact-test/nomusic/actions/runs/46496351405) SUCCESS: JVM and Android 13 ARM64/ARMv7 publisher-first 75s.
+- Independent NAV17/renderer JVM [#46496351599](https://github.com/manufact-test/nomusic/actions/runs/46496351599) SUCCESS.
+- Supplemental clone-only ARM13 [#46496351698](https://github.com/manufact-test/nomusic/actions/runs/46496351698) SUCCESS; supplemental only.
+- Persistent owner signer matches the installed certificate; UPDATE_EXISTING only; private owner-only draft and SHA256 verified. Receipt: [A1-BETA70-OWNER-VERIFIED-20261130.md](A1-BETA70-OWNER-VERIFIED-20261130.md).
+
+**Hard boundary remains unchanged:** `SOURCE_FIRST=NOT_CONNECTED`, alternate seek `NOT_VERIFIED`, no audio substitution proof. Stage A remains NO_GO and current Track/Album edition is not attested by native launch CI. No second player, PCM/AudioTrack output, manual switching, mid-track replacement or vendor audio mutation. The Honor 50 owner test is still required; install over BETA69 without clearing data and return one private diagnostic TXT.

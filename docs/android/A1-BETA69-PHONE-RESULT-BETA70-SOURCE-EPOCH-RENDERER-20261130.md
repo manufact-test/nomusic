@@ -120,6 +120,22 @@ The BETA70 batch must not change playback, source selection, grant admission, co
 - BETA69 NAV89 owner APK is verified and remains the last built/tested APK: [owner APK](https://github.com/manufact-test/nomusic/releases/download/untagged-f40287c36b3106180e7f/CELIKOM-A1-2010-BETA69-DESCRIPTOR-FACTORY-OPEN-HONOR50-20261130.apk), 71,659,500 bytes, SHA256 `437fb7d558b2ff35cb67bf196136426fef99e6804868865b69f95e2a4f303cc0`. Owner signer matches installed certificate; UPDATE_EXISTING only; unpublished private owner draft. See `A1-BETA69-OWNER-VERIFIED-20261130.md`.
 - Do not touch `main`, `stable`, Windows, OTA, backend, production or archives. Preserve every prior APK/draft. Raw phone TXT remains private.
 
+## BETA70 NAV90 implementation and verification result
+
+BETA70 NAV90 is now implemented in the experimental branch as a READ-ONLY diagnostic package. Exact source commit: `2609d17637dc962eb01b5b049dfdc2d6f284e77d`.
+
+The packet adds GC-aware Track+Source epoch attribution, exact Track+Album+Source Creator joins, constructor Descriptor Track/Album lineage, exact Descriptor continuity across Child / Factory Entry / Factory Return / first successful Open, nested Factory/DataSource birth-to-Open identity, and S08 proof from the existing guarded renderer read. S08 requires the exact Factory Entry → Child → Return order, current Track+Album+Source, PeriodID, SLOT_B, original Source and positive Read. Negative JVM cases cover different Album, lost competing Album, repeated tuples, wrong constructor Album, wrong Descriptor, incomplete Read and wrong chronology. No audio path was changed.
+
+Gates all passed:
+- Full owner workflow [#46496351405](https://github.com/manufact-test/nomusic/actions/runs/46496351405): JVM and native Android 13 ARM64/ARMv7 publisher-first 75s SUCCESS.
+- Independent NAV17 / renderer JVM [#46496351599](https://github.com/manufact-test/nomusic/actions/runs/46496351599): SUCCESS.
+- Supplemental clone-only ARM13 [#46496351698](https://github.com/manufact-test/nomusic/actions/runs/46496351698): SUCCESS (not product acceptance).
+- Persistent owner signer matches installed certificate; UPDATE_EXISTING only; private owner-only draft assets and SHA verified.
+
+Verified APK: `CELIKOM-A1-2010-BETA70-NAV90-HONOR50-20261130.apk`, 71,663,596 bytes, SHA256 `009a3b50307ed6855cbf5c642440b4084fd18cff7fd0ede5bcff009d269a2b2b`. Private draft release ID `463857797`, tag `celikom-a1-owner-46496351405-1`, draft-only: [BETA70 APK](https://github.com/manufact-test/nomusic/releases/download/untagged-67d2832579b683a06fce/CELIKOM-A1-2010-BETA70-NAV90-HONOR50-20261130.apk). Full receipt: [A1-BETA70-OWNER-VERIFIED-20261130.md](A1-BETA70-OWNER-VERIFIED-20261130.md).
+
 ## Next action
 
-Reconstruct and audit the BETA70 read-only implementation from the checked-in BETA69 source; add the complete JVM matrix; run the existing relevant JVM and static CI checks; then run the established independent NAV17 and native Android 13 ARM64/ARMv7 publisher-first 75s owner workflow. Only after all gates pass, persistent owner signer/update-in-place and private draft assets/SHA are verified may an owner APK be offered. Do not call a candidate “ready” before that. The next Honor 50 test must install over BETA69 without clearing data and export one private TXT.
+Owner installs the verified BETA70 APK **over BETA69** using UPDATE_EXISTING, without uninstalling CELIKOM or clearing data. Then use the original Yandex Music normally: play «Как в 2010», check forward/back seek, Next and return to the reference track, and export one private diagnostics TXT. Attach the TXT here for analysis; do not upload raw TXT to GitHub.
+
+This APK is diagnostic only. `SOURCE_FIRST=NOT_CONNECTED`, alternate seek `NOT_VERIFIED`, Stage A remains NO_GO, and current Track/Album edition is not yet attested by the native launch test. No second player, PCM/AudioTrack playback, manual switching, mid-track replacement or audio substitution. Preserve all prior APKs/drafts and do not touch main/stable/Windows/OTA/backend/production/archives.
