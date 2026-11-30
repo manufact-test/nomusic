@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createTransientSourceRecovery } from "./transient-source-recovery.mjs";
+import { createDeferredTrackRecovery } from "./deferred-track-recovery.mjs";
+import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordinator.mjs";
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -259,4 +261,168 @@ test("next track cancels paused obsolete jobs before route recovery resumes", as
   await pause(80);
   assert.deepEqual(primes,["456"]);
   assert.equal(recovery.pendingCount,0);
+});
+
+test("W201: route revalidation coalesces with a deferred reload already in flight", async () => {
+  const id = "69125202";
+  let current = id, recoveryEpoch = 24, reloadCalls = 0, releaseReload;
+  let enteredReload;
+  const entered = new Promise(resolve => { enteredReload = resolve; });
+  const heldReload = new Promise(resolve => { releaseReload = resolve; });
+  let sourceRecovery = null, deferredRecovery = null;
+  const routeReload = createRouteSourceReloadCoordinator({
+    currentTrackId: () => current,
+    epoch: () => recoveryEpoch,
+    reload: async trackId => {
+      reloadCalls++;
+      assert.equal(trackId, id);
+      enteredReload();
+      return heldReload;
+    },
+    onRestored: trackId => {
+      deferredRecovery?.cancel(trackId);
+      sourceRecovery?.cancelTrack(trackId);
+    }
+  });
+  const events = [];
+  sourceRecovery = createTransientSourceRecovery({
+    active: () => true,
+    currentTrackId: () => current,
+    prime: async () => true,
+    reload: trackId => routeReload.request(trackId),
+    delays: [1],
+    confirmationDelayMs: 0,
+    onEvent: (code, trackId) => events.push([code, trackId])
+  });
+  deferredRecovery = createDeferredTrackRecovery({
+    currentTrackId: () => current,
+    active: () => true,
+    schedule: trackId => sourceRecovery.schedule(trackId)
+  });
+  assert.equal(deferredRecovery.record(id), true);
+  assert.equal(deferredRecovery.check(), true);
+  await entered;
+  const routeRequest = routeReload.request(id);
+  releaseReload(true);
+  assert.equal(await routeRequest, "coalesced");
+  await pause(25);
+  assert.equal(reloadCalls, 1, "both recovery paths issue one QUALITY_CHANGE");
+  assert.equal(sourceRecovery.pendingCount, 0);
+  assert.equal(deferredRecovery.candidateCount, 0);
+  assert.ok(events.some(([code, trackId]) =>
+    code === "SOURCE_RECOVERY_RELOAD_OK" && trackId === id));
+});
+
+test("W201: an already-restored current source suppresses a later deferred retry", async () => {
+  const id = "69125202";
+  let current = id, reloadCalls = 0;
+  let sourceRecovery = null, deferredRecovery = null;
+  const events = [];
+  const routeReload = createRouteSourceReloadCoordinator({
+    currentTrackId: () => current,
+    epoch: () => 24,
+    reload: async () => { reloadCalls++; return true; },
+    onRestored: trackId => {
+      deferredRecovery?.cancel(trackId);
+      sourceRecovery?.cancelTrack(trackId);
+    }
+  });
+  sourceRecovery = createTransientSourceRecovery({
+    active: () => true,
+    currentTrackId: () => current,
+    prime: async trackId =>
+      routeReload.wasRestored(trackId) ? "already-restored" : true,
+    reload: trackId => routeReload.request(trackId),
+    delays: [1],
+    confirmationDelayMs: 0,
+    onEvent: code => events.push(code)
+  });
+  deferredRecovery = createDeferredTrackRecovery({
+    currentTrackId: () => current,
+    active: () => true,
+    schedule: trackId => sourceRecovery.schedule(trackId)
+  });
+  deferredRecovery.record(id);
+  assert.equal(await routeReload.request(id), true);
+  assert.equal(deferredRecovery.candidateCount, 0);
+  assert.equal(deferredRecovery.check(), false);
+  assert.equal(sourceRecovery.schedule(id), true);
+  await pause(25);
+  assert.equal(reloadCalls, 1, "a completed route reload cannot be repeated");
+  assert.equal(sourceRecovery.pendingCount, 0);
+  assert.ok(events.includes("SOURCE_RECOVERY_ALREADY_RESTORED"));
+});
+
+test("W201: route completion cancels a deferred retry still in its confirmation window", async () => {
+  const id = "69125202";
+  let reloadCalls = 0, primeCalls = 0;
+  let sourceRecovery = null;
+  const events = [];
+  const routeReload = createRouteSourceReloadCoordinator({
+    currentTrackId: () => id,
+    epoch: () => 24,
+    reload: async () => { reloadCalls++; return true; },
+    onRestored: trackId => sourceRecovery?.cancelTrack(trackId)
+  });
+  sourceRecovery = createTransientSourceRecovery({
+    active: () => true,
+    currentTrackId: () => id,
+    prime: async () => { primeCalls++; return true; },
+    reload: trackId => routeReload.request(trackId),
+    delays: [1],
+    confirmationDelayMs: 90,
+    onEvent: code => events.push(code)
+  });
+  assert.equal(sourceRecovery.schedule(id), true);
+  await pause(20);
+  assert.equal(primeCalls, 1);
+  assert.equal(await routeReload.request(id), true);
+  await pause(105);
+  assert.equal(reloadCalls, 1, "route completion cancels the later retry timer");
+  assert.equal(sourceRecovery.pendingCount, 0);
+  assert.ok(events.includes("SOURCE_RECOVERY_ALREADY_RESTORED"));
+});
+
+test("W201: a track switch while a deferred retry is resolving prevents stale reload", async () => {
+  const id = "69125202", other = "106040459";
+  let current = id, finishPrime, enterPrime, reloadCalls = 0;
+  const entered = new Promise(resolve => { enterPrime = resolve; });
+  const routeReload = createRouteSourceReloadCoordinator({
+    currentTrackId: () => current,
+    epoch: () => 24,
+    reload: async () => { reloadCalls++; return true; }
+  });
+  const recovery = createTransientSourceRecovery({
+    active: () => true,
+    currentTrackId: () => current,
+    prime: () => {
+      enterPrime();
+      return new Promise(resolve => { finishPrime = resolve; });
+    },
+    reload: trackId => routeReload.request(trackId),
+    delays: [1],
+    confirmationDelayMs: 0
+  });
+  assert.equal(recovery.schedule(id), true);
+  await entered;
+  current = other;
+  finishPrime(true);
+  await pause(25);
+  assert.equal(reloadCalls, 0, "a retry cannot reload a track that is no longer current");
+  assert.equal(recovery.pendingCount, 0);
+});
+
+test("W201: a new recovery epoch permits one fresh source reload", async () => {
+  const id = "69125202";
+  let recoveryEpoch = 24, reloadCalls = 0;
+  const routeReload = createRouteSourceReloadCoordinator({
+    currentTrackId: () => id,
+    epoch: () => recoveryEpoch,
+    reload: async () => { reloadCalls++; return true; }
+  });
+  assert.equal(await routeReload.request(id), true);
+  assert.equal(await routeReload.request(id), "already-restored");
+  recoveryEpoch++;
+  assert.equal(await routeReload.request(id), true);
+  assert.equal(reloadCalls, 2);
 });

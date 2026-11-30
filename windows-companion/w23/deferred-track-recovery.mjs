@@ -50,7 +50,10 @@ export function createDeferredTrackRecovery({
     emit('SOURCE_DEFERRED_PROMOTED', id);
     return true;
   }
-  function cancel() { candidates.clear(); }
+  function cancel(id) {
+    if (id === undefined) { candidates.clear(); return; }
+    if (typeof id === "string" && VALID_ID.test(id)) candidates.delete(id);
+  }
   return Object.freeze({record,check,cancel,
     get candidateCount() { return candidates.size; }
   });

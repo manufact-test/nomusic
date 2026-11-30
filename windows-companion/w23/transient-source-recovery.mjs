@@ -55,6 +55,11 @@ export function createTransientSourceRecovery({
         job.phase = "paused";
         return;
       }
+      if (result === "already-restored") {
+        finish(id, job);
+        emit("SOURCE_RECOVERY_ALREADY_RESTORED", id);
+        return;
+      }
       if (result === "original") {
         finish(id, job);
         emit("SOURCE_RECOVERY_ORIGINAL", id);
@@ -79,10 +84,15 @@ export function createTransientSourceRecovery({
             return;
           }
           job.phase = "reload";
-          let reloaded = false;
-          try { reloaded = await reload(id) === true; } catch {}
+          let reloadResult = false;
+          try { reloadResult = await reload(id); } catch {}
           if (!current(id, job)) { finish(id, job); return; }
-          if (reloaded) {
+          if (reloadResult === "already-restored") {
+            emit("SOURCE_RECOVERY_ALREADY_RESTORED", id);
+            finish(id, job);
+            return;
+          }
+          if (reloadResult === true || reloadResult === "coalesced") {
             emit("SOURCE_RECOVERY_RELOAD_OK", id);
             finish(id, job);
             return;
@@ -114,6 +124,17 @@ export function createTransientSourceRecovery({
     job.timer = null;
     finish(id,job);
     emit("SOURCE_RECOVERY_DECODER_ALREADY_PLAYING",id);
+    return true;
+  }
+  // A route revalidation can satisfy a retry before its own reload phase.
+  // Never cancel a reload already in flight; both paths share one reload gate.
+  function cancelTrack(id) {
+    const job = pending.get(id);
+    if (!job || job.phase === "reload") return false;
+    if (job.timer !== null) clearTimer(job.timer);
+    job.timer = null;
+    finish(id, job);
+    emit("SOURCE_RECOVERY_ALREADY_RESTORED", id);
     return true;
   }
   function setPaused(value) {
@@ -150,6 +171,6 @@ export function createTransientSourceRecovery({
     for (const job of pending.values()) if (job.timer !== null) clearTimer(job.timer);
     pending.clear();
   }
-  return Object.freeze({schedule, cancel, cancelObsolete, confirmedCurrentSource, setPaused,
+  return Object.freeze({schedule, cancel, cancelObsolete, confirmedCurrentSource, cancelTrack, setPaused,
     get pendingCount() {return pending.size;}});
 }
