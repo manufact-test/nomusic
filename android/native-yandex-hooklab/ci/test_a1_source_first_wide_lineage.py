@@ -2,7 +2,7 @@
 """Local synthetic-only tests. Signed-original regression runs in CI."""
 import unittest
 from a1_source_first_wide_lineage import access, role, class_fields, hypotheses, constructor_param_registers, field_consumer_edges, semantic_type_group
-from a1_source_first_wide_lineage import descriptor_method_kind, producer_method_shape
+from a1_source_first_wide_lineage import descriptor_method_kind, producer_method_shape, local_descriptor_flow, summarize_descriptor_flows
 from a1_source_first_descriptor_proof import BUILDER, CHILD_FACTORY, FACTORY
 
 class WideLineageTests(unittest.TestCase):
@@ -101,6 +101,46 @@ class WideLineageTests(unittest.TestCase):
         self.assertEqual(out["DESCRIPTOR_FIELD_WRITE"],1)
         self.assertEqual(out["DESCRIPTOR_NEW_INSTANCE"],1)
         self.assertEqual(out["EXACT_CHILD"],1)
+
+    def test_local_reference_constructor_store_and_field_child(self):
+        field=("Lowner;","a","LQAa;")
+        ctor=("LQAa;","<init>","()V")
+        refs={1:ctor,2:CHILD_FACTORY}
+        # new-instance v0; invoke-direct {v0}; move-object v1,v0;
+        # iput-object v1,v7; iget-object v2,v7; invoke-static {v3,v2,v4,v5};
+        # return-object v2
+        steps=[(0,0x22,[0x22,9]),(2,0x70,[0x1070,1,0]),
+               (5,0x07,[0x0107]),(6,0x5b,[0x715b,8]),
+               (8,0x54,[0x7254,8]),(10,0x71,[0x4071,2,0x5423]),
+               (13,0x11,[0x0211])]
+        preds={steps[i][0]:{steps[i-1][0]} for i in range(1,len(steps))}
+        rows=local_descriptor_flow(steps,preds,{},refs.__getitem__,{9},{8:field})
+        self.assertEqual([(e["boundary"],e["origin"]) for e in rows],
+            [("CONSTRUCTOR_RECEIVER","NEW"),("FIELD_STORE","CONSTRUCTED"),
+             ("FIELD_READ","FIELD"),("CHILD_ARGUMENT","FIELD"),("RETURN","FIELD")])
+        self.assertEqual(rows[1]["field"],rows[3]["origin_field"])
+        result=summarize_descriptor_flows([("OTHER",rows)])
+        self.assertEqual(result["constructed_reference_destinations"]["OTHER_FIELD_STORE"],1)
+        self.assertEqual(result["exact_storage_field_edges"]["DESCRIPTOR_STORAGE_01"]["ORIGIN_CHILD_ARGUMENT_FIELD"],1)
+        self.assertFalse(result["heap_identity_or_selected_session_proven"])
+
+    def test_local_reference_join_and_register_clobber_never_promote(self):
+        field=("Lowner;","a","LQAa;")
+        refs={2:CHILD_FACTORY}
+        base=[(0,0x54,[0x7254,8]),(2,0x71,[0x4071,2,0x5423])]
+        joined=local_descriptor_flow(base,{2:{0,99}}, {},refs.__getitem__,set(),{8:field})
+        self.assertEqual(joined[-1]["origin"],"UNKNOWN")
+        clobber=[base[0],(2,0x12,[0x9212]),(3,0x71,[0x4071,2,0x5423])]
+        cleared=local_descriptor_flow(clobber,{2:{0},3:{2}}, {},refs.__getitem__,set(),{8:field})
+        self.assertEqual(cleared[-1]["origin"],"UNKNOWN")
+
+    def test_builder_result_does_not_alias_other_return(self):
+        refs={1:BUILDER,2:("Lother;","get","()LQAa;")}
+        steps=[(0,0x71,[0x0071,1,0]),(3,0x0c,[0x000c]),(4,0x11,[0x0011]),
+               (5,0x71,[0x0071,2,0]),(8,0x0c,[0x010c]),(9,0x11,[0x0111])]
+        preds={steps[i][0]:{steps[i-1][0]} for i in range(1,len(steps))}
+        rows=local_descriptor_flow(steps,preds,{},refs.__getitem__,set(),{})
+        self.assertEqual([e["origin"] for e in rows],["BUILDER_RESULT","OTHER_RETURN"])
 
     def test_empty_class_has_no_fields(self):
         class Empty:

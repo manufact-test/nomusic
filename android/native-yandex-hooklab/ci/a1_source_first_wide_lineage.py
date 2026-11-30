@@ -574,6 +574,157 @@ def producer_method_shape(steps, method_refs, descriptor_type_ids,
             refs["DESCRIPTOR_FIELD_WRITE"] += 1
     return dict(refs)
 
+
+def local_descriptor_flow(steps, predecessors, initial, method_lookup,
+                          type_ids, field_refs):
+    """Conservative descriptor reference flow within a normal basic block.
+
+    Different allocation/read/call sites carry different tokens. At a join,
+    non-adjacent branch, or unrecognized opcode, discard all local origins.
+    No exception, interprocedural, heap-object, or live-selection proof.
+    """
+    registers = dict(initial)
+    pending = None
+    previous = None
+    events = []
+    def record(boundary, token=None, field=None):
+        events.append({"boundary": boundary,
+                       "origin": token[0] if token is not None else "UNKNOWN",
+                       "origin_field": token[1] if token is not None and token[0]=="FIELD" else None,
+                       "field":field})
+    for pc, op, words in steps:
+        if previous is None and predecessors.get(pc):
+            registers.clear()
+        if previous is not None and (
+                predecessors.get(pc,set())!={previous[0]} or
+                previous[0]+len(previous[2])!=pc):
+            registers.clear()
+            pending=None
+        previous=(pc,op,words)
+        result=pending
+        pending=None
+        if op in (0x07,0x08,0x09):
+            move=audit.move_object_registers(op,words)
+            if move is None:
+                registers.clear()
+            else:
+                dst,src=move
+                token=registers.get(src)
+                registers.pop(dst,None)
+                if token is not None: registers[dst]=token
+        elif op==0x22:
+            dst=words[0]>>8
+            registers.pop(dst,None)
+            if words[1] in type_ids:
+                registers[dst]=("NEW",None,pc)
+        elif op in (0x54,0x62):
+            dst=(words[0]>>8)&15 if op==0x54 else words[0]>>8
+            registers.pop(dst,None)
+            if words[1] in field_refs:
+                field=field_refs[words[1]]
+                registers[dst]=("FIELD",field,pc)
+                record("FIELD_READ",registers[dst],field)
+        elif op in (0x5b,0x69):
+            if words[1] in field_refs:
+                src=(words[0]>>8)&15 if op==0x5b else words[0]>>8
+                record("FIELD_STORE",registers.get(src),field_refs[words[1]])
+        elif op in audit.INVOKES and 0x6e<=op<=0x78:
+            target=method_lookup(words[1])
+            kind=descriptor_method_kind(target)
+            if kind:
+                actual=audit.invoke_registers(op,words)
+                formal=audit.expand_invoke_register_types(
+                    target[0],audit.parse_types(target[2]),op in (0x71,0x77))
+                if kind=="DESCRIPTOR_CTOR":
+                    token=registers.get(actual[0]) if actual and len(actual)==len(formal) else None
+                    record("CONSTRUCTOR_RECEIVER",token)
+                    if token is not None and token[0]=="NEW":
+                        for reg in tuple(registers):
+                            if registers[reg]==token:
+                                registers[reg]=("CONSTRUCTED",None,token[2])
+                elif kind in ("EXACT_CHILD","EXACT_FACTORY","OTHER_DESCRIPTOR_PARAMETER"):
+                    boundary={"EXACT_CHILD":"CHILD_ARGUMENT","EXACT_FACTORY":"FACTORY_ARGUMENT",
+                              "OTHER_DESCRIPTOR_PARAMETER":"OTHER_ARGUMENT"}[kind]
+                    for pos,typ in enumerate(formal):
+                        if typ==QA:
+                            token=registers.get(actual[pos]) if len(actual)==len(formal) else None
+                            record(boundary,token)
+                if target[2].split(")",1)[-1]==QA:
+                    pending=("BUILDER_RESULT" if kind=="EXACT_BUILDER" else "OTHER_RETURN",None,pc)
+        elif op==0x0c:
+            dst=words[0]>>8
+            registers.pop(dst,None)
+            if result is not None:
+                registers[dst]=result
+        elif op==0x11:
+            record("RETURN",registers.get(words[0]>>8))
+        elif (op in (0x00,0x0e,0x0f,0x10,0x1d,0x1e,0x1f,0x26,0x27)
+              or 0x28<=op<=0x2c or 0x32<=op<=0x3d or 0x4b<=op<=0x51
+              or 0x59<=op<=0x5f or 0x67<=op<=0x6d
+              or op in (0x24,0x25,0xfa,0xfb,0xfc,0xfd)):
+            pass
+        else:
+            # Correct destination width; conservatively also clear the next
+            # word for non-object writes. Never retain a clobbered reference.
+            if (op in (0x01,0x04,0x12,0x20,0x21,0x23)
+                    or 0x52<=op<=0x58 or 0x7b<=op<=0x8f
+                    or 0xb0<=op<=0xcf or 0xd0<=op<=0xd7):
+                dst=(words[0]>>8)&15
+            elif (op in (0x02,0x05,0x0a,0x0b,0x0d,0xfe,0xff)
+                    or 0x13<=op<=0x1c or 0x2d<=op<=0x31
+                    or 0x44<=op<=0x4a or 0x60<=op<=0x66
+                    or 0x90<=op<=0xaf or 0xd8<=op<=0xe2):
+                dst=words[0]>>8
+            elif op in (0x03,0x06):
+                dst=words[1]
+            else:
+                registers.clear()
+                continue
+            registers.pop(dst,None)
+            registers.pop(dst+1,None)
+    return events
+
+
+def method_descriptor_flow(dex,method,flags,code,type_ids,field_refs):
+    cfg=audit.build_dex_control_flow(dex,code)
+    predecessors=defaultdict(set)
+    for src,targets in cfg["successors"].items():
+        for target in targets:
+            predecessors[target].add(src)
+    steps=[row for row in cfg["instructions"] if row[0] in cfg["reachable"]]
+    initial={reg:("PARAMETER",None,-1) for reg in
+             audit.typed_parameter_registers(dex,method,flags,code,QA)}
+    events=local_descriptor_flow(steps,predecessors,initial,dex.method,type_ids,field_refs)
+    if method[2].split(")",1)[-1]!=QA:
+        events=[e for e in events if e["boundary"]!="RETURN"]
+    return events
+
+
+def summarize_descriptor_flows(rows):
+    # Field tuples stay internal. Stable opaque slots only.
+    fields=sorted({f for _kind,events in rows for e in events
+                   for f in (e["field"],e["origin_field"]) if f is not None})
+    slots={field:"DESCRIPTOR_STORAGE_%02d"%(i+1) for i,field in enumerate(fields)}
+    counts=defaultdict(lambda:defaultdict(int))
+    per_field=defaultdict(lambda:defaultdict(int))
+    constructed_to=defaultdict(int)
+    for kind,events in rows:
+        for e in events:
+            boundary,origin=e["boundary"],e["origin"]
+            counts[boundary][origin]+=1
+            if origin=="CONSTRUCTED" and boundary!="CONSTRUCTOR_RECEIVER":
+                constructed_to[kind+"_"+boundary]+=1
+            for field,role in ((e["field"],"TARGET"),(e["origin_field"],"ORIGIN")):
+                if field is not None:
+                    per_field[slots[field]][role+"_"+boundary+"_"+origin]+=1
+    return {"normal_basic_block_only":True,
+            "methods_with_flow":len(rows),
+            "boundary_origin_counts":{k:dict(sorted(v.items())) for k,v in sorted(counts.items())},
+            "constructed_reference_destinations":dict(sorted(constructed_to.items())),
+            "exact_storage_field_edges":{k:dict(sorted(v.items())) for k,v in sorted(per_field.items())},
+            "heap_identity_or_selected_session_proven":False}
+
+
 def descriptor_producer_inventory(splits):
     definitions = defaultdict(int)
     references = defaultdict(int)
@@ -582,6 +733,8 @@ def descriptor_producer_inventory(splits):
     shape_counts = defaultdict(int)
     method_total = instruction_total = dex_total = 0
     relevant_dex = 0
+    flow_rows=[]
+    flow_unknown=0
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
@@ -603,8 +756,9 @@ def descriptor_producer_inventory(splits):
                 count, off = dex.table(64, 4)
                 type_ids = {i for i in range(count) if dex.descriptor(i) == QA}
                 count, off = dex.table(80, 8)
-                field_ids = {i for i in range(count)
-                             if audit.field_id(dex, i)[2] == QA}
+                field_refs = {i: audit.field_id(dex, i) for i in range(count)
+                              if audit.field_id(dex, i)[2] == QA}
+                field_ids = set(field_refs)
                 if not method_refs and not type_ids and not field_ids:
                     continue
                 relevant_dex += 1
@@ -629,6 +783,12 @@ def descriptor_producer_inventory(splits):
                     if not refs:
                         continue
                     caller = kind or "OTHER"
+                    if len(flow_rows)+flow_unknown>=MAX_INVENTORY_REFS:
+                        raise ValueError("A1_PRODUCER_FLOW_LIMIT")
+                    try:
+                        flow_rows.append((caller,method_descriptor_flow(dex,method,flags,code,type_ids,field_refs)))
+                    except (ValueError,audit.DexError,KeyError,IndexError,TypeError):
+                        flow_unknown+=1
                     for key, n in refs.items():
                         references[key] += n
                         caller_counts[key] += 1
@@ -652,6 +812,7 @@ def descriptor_producer_inventory(splits):
             "distinct_caller_counts":dict(sorted(caller_counts.items())),
             "caller_role_counts":{k:dict(sorted(v.items())) for k,v in sorted(caller_roles.items())},
             "same_method_cooccurrence_counts":dict(sorted(shape_counts.items())),
+            "local_reference_flow":{**summarize_descriptor_flows(flow_rows),"methods_unknown":flow_unknown},
             "all_counts_static_shape_only":True,
             "selected_builder_identity_proven":False,
             "alternate_source_contract_proven":False}
