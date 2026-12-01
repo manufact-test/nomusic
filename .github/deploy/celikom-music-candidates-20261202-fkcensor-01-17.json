@@ -7,8 +7,8 @@
   "readme_path": "README.md",
   "metadata_path": "list_v2.json",
   "target_pending": 200,
-  "candidate_count": 992,
-  "pre_excluded_count": 37,
+  "candidate_count": 988,
+  "pre_excluded_count": 41,
   "source_repo_commits": {
     "FkCensorData_01": "296283d56185757ba3b901343a38232457a271ad",
     "FkCensorData_02": "024cf74bea857f2c26a8abc7de2d1945e5cd4c3b",
@@ -5398,17 +5398,6 @@
       "yandex_url": "https://music.yandex.ru/track/39049413"
     },
     {
-      "id": "81874005",
-      "title": "Ничего или всё",
-      "artist": "Yanix",
-      "repo": "FkCensorData_15",
-      "duration_ms": 228368,
-      "blob": "b76542cd2ef09a9dac301424740a59e34e8d42b7",
-      "size": 29758615,
-      "repo_commit": "22855d6c449cc9056edc9a8ab500b0aeb7aed2ec",
-      "yandex_url": "https://music.yandex.ru/track/81874005"
-    },
-    {
       "id": "30213003",
       "title": "Ноу-хау",
       "artist": "Yanix",
@@ -5431,17 +5420,6 @@
       "yandex_url": "https://music.yandex.ru/track/36360205"
     },
     {
-      "id": "23090233",
-      "title": "Салют",
-      "artist": "Yanix",
-      "repo": "FkCensorData_15",
-      "duration_ms": 206671,
-      "blob": "9ab27a8cbb5d0b18734491abc5adf0fd273b4d03",
-      "size": 26897758,
-      "repo_commit": "22855d6c449cc9056edc9a8ab500b0aeb7aed2ec",
-      "yandex_url": "https://music.yandex.ru/track/23090233"
-    },
-    {
       "id": "23090240",
       "title": "Тот самый тип",
       "artist": "Yanix",
@@ -5462,17 +5440,6 @@
       "size": 8989291,
       "repo_commit": "22855d6c449cc9056edc9a8ab500b0aeb7aed2ec",
       "yandex_url": "https://music.yandex.ru/track/30213000"
-    },
-    {
-      "id": "23090238",
-      "title": "Шанс",
-      "artist": "Yanix",
-      "repo": "FkCensorData_15",
-      "duration_ms": 232836,
-      "blob": "ff3355cc27aef8c1a71846bf93a4912333750d76",
-      "size": 29354103,
-      "repo_commit": "22855d6c449cc9056edc9a8ab500b0aeb7aed2ec",
-      "yandex_url": "https://music.yandex.ru/track/23090238"
     },
     {
       "id": "36360194",
@@ -5550,17 +5517,6 @@
       "size": 6636666,
       "repo_commit": "457ede063be8d72143adf3dc1233d7f7e1326603",
       "yandex_url": "https://music.yandex.ru/track/39049417"
-    },
-    {
-      "id": "81874006",
-      "title": "Мёртвые президенты",
-      "artist": "Yanix, ЛСП",
-      "repo": "FkCensorData_15",
-      "duration_ms": 243685,
-      "blob": "c9a1e304ddb802851dff68020d5d5ba319ad41da",
-      "size": 31241621,
-      "repo_commit": "22855d6c449cc9056edc9a8ab500b0aeb7aed2ec",
-      "yandex_url": "https://music.yandex.ru/track/81874006"
     },
     {
       "id": "112890065",
@@ -11362,6 +11318,42 @@
       "other_id": null,
       "repo": "FkCensorData_09",
       "yandex_url": "https://music.yandex.ru/track/85327086"
+    },
+    {
+      "id": "81874005",
+      "artist": "Yanix",
+      "title": "Ничего или всё",
+      "reason": "file_too_large_or_invalid_size",
+      "other_id": null,
+      "repo": "FkCensorData_15",
+      "yandex_url": "https://music.yandex.ru/track/81874005"
+    },
+    {
+      "id": "23090233",
+      "artist": "Yanix",
+      "title": "Салют",
+      "reason": "file_too_large_or_invalid_size",
+      "other_id": null,
+      "repo": "FkCensorData_15",
+      "yandex_url": "https://music.yandex.ru/track/23090233"
+    },
+    {
+      "id": "23090238",
+      "artist": "Yanix",
+      "title": "Шанс",
+      "reason": "file_too_large_or_invalid_size",
+      "other_id": null,
+      "repo": "FkCensorData_15",
+      "yandex_url": "https://music.yandex.ru/track/23090238"
+    },
+    {
+      "id": "81874006",
+      "artist": "Yanix, ЛСП",
+      "title": "Мёртвые президенты",
+      "reason": "file_too_large_or_invalid_size",
+      "other_id": null,
+      "repo": "FkCensorData_15",
+      "yandex_url": "https://music.yandex.ru/track/81874006"
     }
   ]
 }
