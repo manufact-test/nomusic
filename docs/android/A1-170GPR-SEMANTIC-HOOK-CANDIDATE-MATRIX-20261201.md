@@ -166,3 +166,22 @@ The earlier download-free checkpoint had only the Lo4y.c focused may-flow profil
 - The report confirms only the `Lo4y.c` → `Lcq7.i0` wrapper-field may-flow into `Lnro.<init>` argument word 2. It also exposes `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` as alternate Factory-shaped paths; their argument-register identity and relation to the `Lnro` constructor remain unproven.
 
 **Historical limitation at that checkpoint:** its retained report did not include exact direct `Lnro.<init>` invoke-register coordinates. The owner-approved follow-up in CI #46741896923 supersedes that gap; the follow-up workflow is now disabled and no further download is authorized without separate approval. Keep the two-level Proxy dormant.
+
+
+## Bounded follow-up — 02.12.2026 (retained artifact only)
+
+The follow-up used only sanitized artifact `#15538811922` (ZIP SHA-256 `2f842890158b35ff4a6ab8a187f0d5952770d8f263a6a2594ff8c5b5627efd89`); no publisher APK/XAPK/DEX was downloaded again.
+
+- **`Lo4y.a`:** `Lcq7.D` returns `Lkq7;`. Its result has a bounded method-local CFG may-flow to `Lnro.<init>` Factory argument word 2 / `v5` (invoke ordinals 12, 20, 101). The retained report does not include `Lkq7` hierarchy/interfaces, so `Lkq7 ↔ Le48` remains UNKNOWN. A separate `Lxq7.<init>(Lwzi;,Lkq7;)` consumer reads a `Ldl8;` field from `Lkq7` and calls `Ldl8.a()`; `Ldl8` implements `Le48` and returns `Lm48;`. This is not proof that `Lkq7` itself implements `Le48` or that it connects to `Lga4.d/Lha4`.
+- **`Lo4y.c`:** `Lcq7.i0` creates a `Lga4` instance, stores `Le48` fields on it and passes it into a wrapper constructor. `Lo4y.c` later reads a wrapper field, casts it to `Lga4`, and has a branch-crossing may-flow into `Lnro.<init>` Factory slot `v2`. The wrapper constructor's parameter-to-field identity is not retained; a separate branch casts another field to `Le48`.
+- **Local DataSource chain:** `Lga4.b/c → Lga4.d → Le48.a() → Lha4.<init>` is confirmed locally. The returned `Lm48;` reaches `Lha4` constructor argument word 3. This is not yet joined by object identity to the `Lga4` projected in `Lo4y.c` and passed to `Lnro`.
+- **Track identity:** `Lwzi;` parameters in `Lo4y.a/c` are not traced to the exact `Lnro` first argument or to the selected Track/MediaItem/Descriptor/selection epoch. No active `Lnro` caller or pre-decoder boundary is proven.
+
+| Candidate | Current verdict |
+|---|---|
+| `Lo4y.a` | Strong local producer-return may-flow; `Lkq7 ↔ Le48`, selected item and runtime call UNKNOWN |
+| `Lo4y.c` | Stronger `Lga4` structural candidate with local `Lha4` path; wrapper identity and runtime call UNKNOWN |
+| `Lo4y.b` | `Le48` reaches `Luiq.<init>` at `v7`; no flow to `Lnro` slot `v5` |
+| `Lal8.c`, `Lmro.c` | Factory-slot coordinates only; origins UNKNOWN |
+
+Do not merge `Lo4y.a` and `Lo4y.c`: they are distinct routes. No hook selected, no Proxy activation, no APK, no BETA74/runtime change. Full trace and exact register evidence are in [the architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), section 18.
