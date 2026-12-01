@@ -173,7 +173,8 @@ def scan_signed(apks):
 LG_LB_BUILD = ("LgLb;", "for", "()V")
 LL_LB_ADAPT = ("LlLb;", "if", "(LdA9;LQAa;LOf6;LgA9;)LIr8;")
 AS2_CONSTRUCTOR = ("Las2;", "<init>", "(LOf6;LOr2$a;)V")
-EXACT_DIRECT_TARGETS = frozenset({LG_LB_BUILD, LL_LB_ADAPT, AS2_CONSTRUCTOR})
+LIr8_CONSTRUCTOR = ("LIr8;", "<init>", "(LOf6;LCC2$a;LlC2;LPF3;LNP5;ILSr4;)V")
+EXACT_DIRECT_TARGETS = frozenset({LG_LB_BUILD, LL_LB_ADAPT, AS2_CONSTRUCTOR, LIr8_CONSTRUCTOR})
 
 
 def _exact_call_events(events, target):
@@ -223,7 +224,7 @@ def source_adapter_entry_child_return_order(events):
     Las2 instance must be returned through the adapter's Ir8 result.
     """
     factory_calls = _exact_call_events(events, EXO_FACTORY)
-    child_constructors = _exact_call_events(events, AS2_CONSTRUCTOR)
+    child_constructors = _exact_call_events(events, LIr8_CONSTRUCTOR)
     if len(factory_calls) != 1 or len(child_constructors) != 1:
         return {
             "status": "EXACT_CALLSITE_COUNT_UNPROVEN",
@@ -279,7 +280,7 @@ def source_adapter_entry_child_return_order(events):
     if not (
         isinstance(child_producer, dict)
         and child_producer.get("kind") == "NEW_INSTANCE"
-        and child_producer.get("type") == "Las2;"
+        and child_producer.get("type") == "LIr8;"
         and isinstance(child_producer.get("ordinal"), int)
         and child_producer.get("ordinal") < child_ordinal
     ):
@@ -292,9 +293,7 @@ def source_adapter_entry_child_return_order(events):
     matching_returns = [
         event for event in events
         if event.get("kind") == "RETURN_TYPED_IDENTITY"
-        and event.get("identity_type") in {
-            "EXTRA_OBJECT:LIr8;", "EXTRA_OBJECT:Las2;"
-        }
+        and event.get("identity_type") == "EXTRA_OBJECT:LIr8;"
         and event.get("producer") == child_producer
         and isinstance(event.get("ordinal"), int)
         and event.get("ordinal") > child_ordinal
@@ -309,6 +308,7 @@ def source_adapter_entry_child_return_order(events):
     return {
         "status": "ENTRY_CHILD_RETURN",
         "outer_adapter_method": "LlLb.if",
+        "child_source_class": "LIr8;",
         "outer_adapter_entry_before_body": True,
         "inner_factory_call_ordinal": factory_ordinal,
         "child_constructor_call_ordinal": child_ordinal,

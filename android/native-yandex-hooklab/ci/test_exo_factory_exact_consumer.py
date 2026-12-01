@@ -40,7 +40,7 @@ class ExoFactoryExactConsumerTests(unittest.TestCase):
             "signature": EXO_FACTORY[2], "ordinal": factory_ordinal,
         }
         child_producer = {
-            "kind": "NEW_INSTANCE", "type": "Las2;",
+            "kind": "NEW_INSTANCE", "type": "LIr8;",
             "ordinal": child_new_ordinal,
         }
         return [
@@ -60,17 +60,17 @@ class ExoFactoryExactConsumerTests(unittest.TestCase):
             {
                 "ordinal": child_ctor_ordinal,
                 "kind": "CALL_ARGUMENT_PROVENANCE",
-                "callee": {"owner": AS2_CONSTRUCTOR[0], "method": AS2_CONSTRUCTOR[1],
-                           "signature": AS2_CONSTRUCTOR[2]},
+                "callee": {"owner": LIr8_CONSTRUCTOR[0], "method": LIr8_CONSTRUCTOR[1],
+                           "signature": LIr8_CONSTRUCTOR[2]},
                 "reference_arguments": [
-                    {"argument_position": 0, "declared_argument_type": "Las2;",
+                    {"argument_position": 0, "declared_argument_type": "LIr8;",
                      "producer": child_producer},
                     {"argument_position": 1, "declared_argument_type": "LOf6;",
                      "identity_origins": [{
                          "identity_type": "EXTRA_OBJECT:LOf6;",
                          "origins": ["CALLER_TYPED_PARAMETER"],
                      }]},
-                    {"argument_position": 2, "declared_argument_type": "LOr2$a;",
+                    {"argument_position": 2, "declared_argument_type": "LCC2$a;",
                      "producer": factory_producer},
                 ],
             },
@@ -126,7 +126,7 @@ class ExoFactoryExactConsumerTests(unittest.TestCase):
         from exo_factory_exact_consumer import source_adapter_entry_child_return_order
         events = self._valid_adapter_events()
         events[2]["producer"] = {
-            "kind": "NEW_INSTANCE", "type": "Las2;", "ordinal": 19,
+            "kind": "NEW_INSTANCE", "type": "LIr8;", "ordinal": 19,
         }
         result = source_adapter_entry_child_return_order(events)
         self.assertEqual(result["status"], "EXACT_CHILD_NOT_RETURNED_BY_ADAPTER")
