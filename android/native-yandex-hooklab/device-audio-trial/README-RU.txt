@@ -17,3 +17,5 @@ BETA73 исправляет вызов проверки Album из оригин�
 Ожидается только оригинальное воспроизведение. SOURCE_FIRST остаётся NOT_CONNECTED, alternate seek — NOT_VERIFIED; это диагностическая сборка, не готовая подмена.
 
 Не публиковать APK и черновики. Не менять main/stable/Windows/OTA/backend/production/архивы. Сырые TXT в GitHub не загружать.
+
+Запрос приватной выдачи BETA73: только после успешных JVM + native ARM13 gate допускается owner-only draft release. Черновик не публиковать; публичный релиз не создавать.
