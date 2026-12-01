@@ -857,7 +857,7 @@ try {
             'yandex_verification' => $yandex,
             'audio' => $audio,
             'source_attempts' => $audioCheck['attempts'],
-            'all_sources' => $candidate['sources'],
+            'all_sources' => $audioCheck['sources'] ?? ($candidate['sources'] ?? []),
             'metadata_sources' => $candidate['metadata_sources'] ?? [],
         ];
     }
