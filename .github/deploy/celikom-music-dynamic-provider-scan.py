@@ -84,7 +84,7 @@ def safe_name(s: str) -> str:
     return s.strip("._-")[:80] or "track"
 
 def read_input():
-    path = ROOT / "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-20261201.json"
+    path = Path(os.environ.get("CELIKOM_MUSIC_INPUT", "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-20261201.json"))
     return json.loads(path.read_text(encoding="utf-8"))["queries"]
 
 def row_for(candidate, provider, result=None, status="no_match", error=""):
