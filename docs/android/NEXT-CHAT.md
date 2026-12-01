@@ -1,3 +1,17 @@
+# CURRENT STATUS — BETA74 NAV94 PRIVATE OWNER APK EXPORT (01.12.2026)
+
+- BETA73 Honor 50 diagnostic confirmed one session for “Как в 2010”. S01 and S03–S07 were present; S02 Descriptor and S08 Renderer remained missing. The Child/Setter Album bridge was missing. The Child input carried only a wrapper token; the Setter Album reference was live and joined to one exact successful source epoch, but its relation had not been attested.
+- Root cause: the Source anchor retains the original parent MediaItem, while the Child callback can receive a distinct derived MediaItem. BETA73 incorrectly required those two different objects to be reference-equal. Its JVM fixtures used the same object for both and missed the real derived-child case.
+- BETA74 fix: pin the exact Child MediaItem, Wrapper and Descriptor in the active original coroutine capture using weak references; compare that exact tuple between direct/fallback descriptor binding and the Album bridge. The Source parent item remains a live, unique source anchor, with exact owner/configuration identity. A different Child MediaItem is explicitly rejected. Bridge failures now emit specific read-only reason codes.
+- Source change commit: `6dca9c84c72770d5dda45ddac0d3e46f77fed973`; direct/fallback derived-child tests: `0aad99ec47c746638f0d8d8dbdbd2b3f80032133`; static guard test: `d220e98163fbeff2ce8fabd79797efde8d4f1e25`.
+- Full pre-export CI run [#46613527809](https://github.com/manufact-test/nomusic/actions/runs/46613527809) completed SUCCESS: JVM PASS and native Android 13 ARM13 PASS. Native verdict: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; publisher stable 75s, clone 25/25 stable, no fatal Metrica suppression. Owner phone untouched; no audio/account test.
+- BETA74 NAV94 package name: `CELIKOM-A1-2010-BETA74-NAV94-HONOR50-20261201.apk`. The private owner-only draft export is requested by the current commit after full JVM + ARM13 gates. Wait for the export run and verify the new draft, signer, APK SHA256 and size before handing over the APK.
+- Preserve BETA72 draft release `464042823` and BETA73 draft release `464465520`; do not publish either. No source merge to main.
+- Next Honor 50 action after the private APK is verified: UPDATE_EXISTING over BETA73 only; do not uninstall or clear data. Play “Как в 2010” for about 20 seconds, expect original Yandex playback, export one private diagnostic TXT, then verify `SESSION_1_SOURCE_CHILD_SETTER_ALBUM_BRIDGE` and `AUDIO_ORIGINAL_CHILD_SETTER_ALBUM_BRIDGE`.
+- S02/S08 remain fail-closed. `SOURCE_FIRST=NOT_CONNECTED`; seek not verified. No separate player, PCM/AudioTrack, audio routing, grant, prepare/decode, main, Windows, OTA, backend or production changes.
+
+---
+
 # CURRENT STATUS — BETA73 NAV93 OWNER APK READY (01.12.2026)
 
 - Export workflow [#46604712886](https://github.com/manufact-test/nomusic/actions/runs/46604712886) completed SUCCESS (JVM and native Android 13 ARM13).

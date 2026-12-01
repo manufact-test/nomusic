@@ -134,3 +134,12 @@ Verification:
 - Persistent owner signer matches the installed certificate; UPDATE_EXISTING only; private owner-only draft and SHA256 verified. Receipt: [A1-BETA70-OWNER-VERIFIED-20261130.md](A1-BETA70-OWNER-VERIFIED-20261130.md).
 
 **Hard boundary remains unchanged:** `SOURCE_FIRST=NOT_CONNECTED`, alternate seek `NOT_VERIFIED`, no audio substitution proof. Stage A remains NO_GO and current Track/Album edition is not attested by native launch CI. No second player, PCM/AudioTrack output, manual switching, mid-track replacement or vendor audio mutation. The Honor 50 owner test is still required; install over BETA69 without clearing data and return one private diagnostic TXT.
+
+
+## BETA74 NAV94 — derived Child MediaItem identity (01.12.2026)
+
+The BETA73 Honor 50 diagnostic showed `CHILD_MEDIAITEM=DERIVED_CHILD_ITEM`, while the original Source anchor retained the parent MediaItem. The old Album bridge incorrectly compared the anchor's parent item with the derived Child callback item and returned before joining the successful Setter Album tuple.
+
+BETA74 pins the exact Child callback MediaItem, Wrapper and Descriptor in the active original coroutine capture using weak references. Direct Child Descriptor binding and the fallback selected-Setter path both record that exact identity tuple; the subsequent Album bridge must match the same object references in the same active Source coroutine. The unique Source anchor still must be live and must match the exact owner/configuration. A second/different Child item, conflicting scope, lost weak reference, wrong Wrapper/Track/Source/Descriptor, or ambiguous anchor fails closed. The real Album still comes only from the exact successful Player Setter tuple and one successful target Track+Source epoch.
+
+This is READ-ONLY evidence only. It does not connect SOURCE_FIRST, alter playback, route audio, issue grants, prepare/decode, or promote S02/S08. No separate player, PCM or AudioTrack output path is permitted. Full JVM + native ARM13 CI passed in [run #46613527809](https://github.com/manufact-test/nomusic/actions/runs/46613527809), with verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. The owner APK export remains a private draft only.

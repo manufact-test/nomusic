@@ -1,12 +1,14 @@
-CELIKOM A1 — BETA73 NAV93 · Honor 50 · 01.12.2026
+CELIKOM A1 — BETA74 NAV94 · Honor 50 · 01.12.2026
 
 Это приватная READ-ONLY диагностическая сборка оригинального Яндекс Музыки. Оригинальные ExoPlayer, MediaSource и DataSource остаются единственным трактом воспроизведения. Подмена CELIKOM выключена. Нет отдельного плеера, PCM, AudioTrack, ручного переключения звука или подмены посреди песни.
 
-BETA73 исправляет вызов проверки Album из оригинального успешного Player Setter. Теперь проверка выполняется и после прямой привязки Child Descriptor, и после резервной привязки через выбранный setter. Отдельно передаются Child creator token (Album либо wrapper-токен) и настоящий Album из точного setter tuple. Проверка сверяет тот же Track, Source, Wrapper, MediaItem, owner/configuration и Descriptor; сверяет обе ссылки на setter Wrapper/Album и принимает только один успешный target Track+Source epoch. Дубликаты, потерянные weak refs, другая ссылка, нецелевой Track и конфликтующий Child Album отвергаются. Это только read-only наблюдение: оно НЕ продвигает S02/S08 и НЕ включает подмену.
+BETA74 исправляет ошибочную проверку идентичности MediaItem в Child/Setter Album bridge. Source anchor хранит исходный родительский MediaItem, а Child callback может получать производный MediaItem. Теперь точный Child MediaItem, Wrapper и Descriptor фиксируются раздельно в активной coroutine-сессии и сверяются по ссылке между привязкой Child Descriptor и Album bridge. Несовпадающий Child MediaItem, конфликтующая coroutine, потерянные weak refs, другой Source/Track/Wrapper/Descriptor, неоднозначный anchor или Setter tuple отклоняются. Owner/configuration остаются строго идентичными Source anchor.
+
+Настоящий Album берётся только из точного успешного Player Setter tuple. Проверка допускает ровно один успешный target Track+Source epoch и не подменяет Child creator token настоящим Album. Это только read-only наблюдение: оно НЕ продвигает S02/S08 и НЕ включает подмену.
 
 Предыдущая строгая цепочка Descriptor Child / Factory Entry / Factory Return / первого успешного Open сохраняется. S02 и S08 остаются fail-closed. Никаких изменений маршрута звука, выдачи grant, prepare/decode или управления штатным плеером нет.
 
-Установить только UPDATE_EXISTING поверх BETA72. Не удалять приложение, не очищать данные и не выполнять fresh install.
+Установить только UPDATE_EXISTING поверх BETA73. Не удалять приложение, не очищать данные и не выполнять fresh install.
 
 Проверка на Honor 50:
 1. Открыть CELIKOM и запустить оригинальную Яндекс Музыку.
@@ -18,4 +20,4 @@ BETA73 исправляет вызов проверки Album из оригин�
 
 Не публиковать APK и черновики. Не менять main/stable/Windows/OTA/backend/production/архивы. Сырые TXT в GitHub не загружать.
 
-Запрос приватной выдачи BETA73: только после успешных JVM + native ARM13 gate допускается owner-only draft release. Черновик не публиковать; публичный релиз не создавать.
+Запрос приватной выдачи BETA74: только после успешных JVM + native ARM13 gate допускается owner-only draft release. Черновик не публиковать; публичный релиз не создавать.
