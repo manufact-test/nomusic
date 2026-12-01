@@ -127,6 +127,237 @@ jobs:
                   ]),
               },
           }
+          bridge = report.get("media3_item_handoff_bridge", {})
+          current_getter = bridge.get("player_current_media_item_getter", {})
+          li_lb = bridge.get("li_lb_handoff_callers", {})
+          current_item = report.get("media3_current_item_candidate", {})
+          player_item = report.get("media3_player_item_identity_contracts", {})
+          source_timeline = report.get("media3_item_source_timeline_contracts", {})
+          bridge_rows = bridge.get("method_traces", [])
+          current_getter_rows = [
+              row for row in bridge_rows
+              if row.get("method", {}).get("owner") == "LrD0;"
+              and row.get("method", {}).get("name") == "E"
+          ]
+          current_getter_complete = bool(current_getter_rows) and all(
+              not row.get("trace", {}).get("trace_failed", False)
+              for row in current_getter_rows
+          )
+          wrapper_uri_rows = [
+              row for row in bridge_rows
+              if row.get("method", {}).get("owner") == "LcA9;"
+              and row.get("method", {}).get("name") == "extends"
+          ]
+          wrapper_uri_complete = bool(wrapper_uri_rows) and all(
+              not row.get("trace", {}).get("trace_failed", False)
+              for row in wrapper_uri_rows
+          )
+          li_lb_complete = li_lb.get("complete_for_absence_claim") is True
+          current_item_bounded = current_item.get("bounded") is True
+          current_item_classification = current_item.get("classification")
+          positive_item_classifications = {
+              "EXACT_MEDIA3_MEDIA_ITEM_DESCRIPTOR",
+              "MEDIA3_MEDIA_ITEM_SUBTYPE",
+              "MEDIA3_MEDIA_ITEM_BY_SOURCE_FACTORY_CONTRACT",
+              "WRAPPER_WITH_SAME_MEDIA_ITEM_FIELD_AND_ACCESSOR",
+          }
+          current_item_is_media3_compatible = current_item_classification in positive_item_classifications
+          factory_acceptor_count = len(
+              current_item.get("source_factory_contracts_accepting_exact_descriptor", [])
+          )
+          route_complete = all((
+              lqj8.get("complete_for_bounded_interface_route_claim") is True,
+              lvj8.get("complete_for_bounded_continuation_claim") is True,
+              lxj8.get("complete_for_bounded_method_claim") is True,
+              lft2.get("complete_for_bounded_continuation_claim") is True,
+          ))
+          wrapper_to_descriptor_or_player = any((
+              lqj8.get("same_wrapper_to_native_source_descriptor_proven") is True,
+              lqj8.get("same_wrapper_to_player_api_proven") is True,
+              lvj8.get("same_wrapper_to_native_source_descriptor_proven") is True,
+              lvj8.get("same_wrapper_to_player_api_proven") is True,
+              lxj8.get("same_wrapper_to_native_source_descriptor_proven") is True,
+              lxj8.get("same_wrapper_to_player_api_proven") is True,
+              lft2.get("same_wrapper_to_native_source_descriptor_proven") is True,
+              lft2.get("same_wrapper_to_player_api_proven") is True,
+          ))
+          def pass_fail_unknown(complete, positive):
+              return "PASS" if positive else ("FAIL" if complete else "UNKNOWN")
+          media3_handoff_summary = {
+              "current_item_getter_trace_complete": current_getter_complete,
+              "current_item_getter_same_window_field_reference_returned": current_getter.get("same_window_field_reference_returned", False),
+              "current_item_getter_window_field_from_timeline_window_method": current_getter.get("window_field_produced_by_timeline_window_method", False),
+              "current_timeline_receiver_identity_proven": current_getter.get("current_timeline_receiver_identity_proven", False),
+              "current_item_to_timeline_window_receiver_identity_proven": bridge.get("current_item_to_timeline_window_receiver_identity_proven", False),
+              "wrapper_to_media_item_uri_receiver_identity_proven": bridge.get("track_wrapper_to_media_item_uri_receiver_identity_proven", False),
+              "wrapper_uri_trace_complete": wrapper_uri_complete,
+              "li_lb_direct_constructor_callsite_count": li_lb.get("direct_constructor_callsite_count", 0),
+              "li_lb_direct_getter_callsite_count": li_lb.get("direct_getter_callsite_count", 0),
+              "li_lb_constructor_media_item_parameter_stored_on_this": li_lb.get("li_lb_constructor_media_item_parameter_stored_on_this", False),
+              "li_lb_getter_returns_same_media_item_field": li_lb.get("li_lb_getter_returns_same_media_item_field", False),
+              "li_lb_same_media_item_to_player_mutator_proven": li_lb.get("same_media_item_to_player_mutator_proven", False),
+              "li_lb_caller_traces_complete": li_lb.get("caller_traces_complete", False),
+              "playlist_update_caller_count": len(bridge.get("exact_playlist_update_callers", [])),
+              "playlist_player_mutator_call_count": len(bridge.get("player_playlist_update_bridge", {}).get("calls_to_player_mutator", [])),
+              "player_media_item_mutator_forwarding_method_count": len(bridge.get("player_media_item_mutator_forwarding_methods", [])),
+              "li_lb_assignable_to_media_source": bridge.get("li_lb_assignable_to_media_source", False),
+              "timeline_source_getter_candidate_count": len(bridge.get("timeline_source_getter_candidates", [])),
+              "timeline_window_item_setter_candidate_count": len(bridge.get("timeline_window_item_setter_candidates", [])),
+          }
+          media3_current_item_summary = {
+              "bounded": current_item_bounded,
+              "classification": current_item_classification,
+              "media3_media_item_subtype_proven": current_item.get("media3_media_item_subtype_proven", False),
+              "media_item_typed_field_count": current_item.get("media_item_typed_field_count", 0),
+              "same_media_item_constructor_field_to_accessor_proven": current_item.get("same_media_item_constructor_field_to_accessor_proven", False),
+              "source_factory_contract_count": factory_acceptor_count,
+              "runtime_player_instance_proven": current_item.get("runtime_player_instance_proven", False),
+              "active_selected_item_proven": current_item.get("active_selected_item_proven", False),
+          }
+          player_item_summary = {
+              "bounded": player_item.get("bounded", False),
+              "candidate_item_type_count": len(player_item.get("candidate_item_types", [])),
+              "selected_item_type_candidate_present": bool(player_item.get("selected_item_type_candidate")),
+              "item_constructor_or_builder_callsite_count": player_item.get("item_constructor_or_builder_callsite_count", 0),
+              "player_setter_or_getter_callsite_count": player_item.get("player_setter_or_getter_callsite_count", 0),
+              "item_holder_or_internal_handoff_callsite_count": player_item.get("item_holder_or_internal_handoff_callsite_count", 0),
+              "runtime_player_instance_proven": player_item.get("runtime_player_instance_proven", False),
+              "active_selected_item_proven": player_item.get("active_selected_item_proven", False),
+          }
+          source_timeline_summary = {
+              "bounded": source_timeline.get("bounded", False),
+              "source_factory_contract_count": source_timeline.get("source_factory_contract_count", 0),
+              "source_media_item_accessor_count": source_timeline.get("source_media_item_accessor_count", 0),
+              "media_item_exact_class_defined": source_timeline.get("media_item_exact_class_defined", False),
+              "timeline_exact_class_defined": source_timeline.get("timeline_exact_class_defined", False),
+          }
+          matrix = [
+              {
+                  "id": "H166", "group": "B",
+                  "point": "Player current-item getter returns the same MediaItem field held by Timeline.Window",
+                  "status": pass_fail_unknown(
+                      current_getter_complete,
+                      current_getter.get("same_window_field_reference_returned") is True
+                      and current_getter.get("window_field_produced_by_timeline_window_method") is True
+                      and current_getter.get("current_timeline_receiver_identity_proven") is True,
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "bounded Player getter and Timeline.Window field identity trace",
+                  "next": "Join this static getter path to the exact selected setter item",
+              },
+              {
+                  "id": "H167", "group": "B/C",
+                  "point": "TrackWrapper reaches the MediaItem URI field through the exact receiver",
+                  "status": pass_fail_unknown(
+                      wrapper_uri_complete,
+                      bridge.get("track_wrapper_to_media_item_uri_receiver_identity_proven") is True,
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "exact wrapper/descriptor URI receiver trace",
+                  "next": "Trace the same item beyond URI construction into MediaSource creation",
+              },
+              {
+                  "id": "H168", "group": "B/C",
+                  "point": "LiLb MediaSource holder stores and returns the same MediaItem reference",
+                  "status": pass_fail_unknown(
+                      li_lb_complete,
+                      li_lb.get("li_lb_constructor_media_item_parameter_stored_on_this") is True
+                      and li_lb.get("li_lb_getter_returns_same_media_item_field") is True,
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "exact holder constructor/getter and caller census",
+                  "next": "Use the holder only if the exact selected-item join also passes",
+              },
+              {
+                  "id": "H169", "group": "B",
+                  "point": "The same holder MediaItem is forwarded to a Player mutator",
+                  "status": pass_fail_unknown(
+                      li_lb.get("caller_traces_complete") is True,
+                      li_lb.get("same_media_item_to_player_mutator_proven") is True,
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "same-object holder-to-Player mutator callsite trace",
+                  "next": "Connect the mutator item to the exact current selected item",
+              },
+              {
+                  "id": "H170", "group": "B/C",
+                  "point": "Current Player item candidate is Media3 MediaItem or a same-field wrapper",
+                  "status": pass_fail_unknown(
+                      current_item_bounded,
+                      current_item_is_media3_compatible,
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "exact Player getter return type, constructor/accessor and Media3 assignability",
+                  "next": "Follow the accepted type into the exact MediaSource.Factory call",
+              },
+              {
+                  "id": "H171", "group": "C",
+                  "point": "MediaSource.Factory exposes a contract accepting the exact current-item type",
+                  "status": pass_fail_unknown(
+                      current_item_bounded,
+                      factory_acceptor_count > 0,
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "signed MediaSource.Factory method-reference census",
+                  "next": "Trace an actual callsite with the same current-item object",
+              },
+              {
+                  "id": "H172", "group": "C",
+                  "point": "Exact TrackWrapper reaches native Source Descriptor or Player API through service/coroutine routes",
+                  "status": pass_fail_unknown(
+                      route_complete,
+                      wrapper_to_descriptor_or_player,
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "bounded Lqj8/Lvj8/Lxj8/LfT2 route traces",
+                  "next": "Follow the first proven downstream object edge; do not assume the wrapper is the selected MediaItem",
+              },
+              {
+                  "id": "H173", "group": "C/E",
+                  "point": "The same native selected MediaItem reaches the decoder boundary",
+                  "status": "UNKNOWN",
+                  "evidence_class": "RUNTIME_IDENTITY_NOT_PROVEN",
+                  "evidence": "audit explicitly reports same_native_item_to_decoder_proven=false",
+                  "next": "Trace exact MediaSource.Factory→MediaSource→createPeriod→DataSpec→decoder identity",
+              },
+              {
+                  "id": "H174", "group": "E",
+                  "point": "Active selected item is distinguished from prefetch/queued items",
+                  "status": "UNKNOWN",
+                  "evidence_class": "RUNTIME_SELECTION_NOT_PROVEN",
+                  "evidence": "active_selected_item_proven=false",
+                  "next": "Join Player current Timeline/Window/Period UID to the active source epoch",
+              },
+              {
+                  "id": "H175", "group": "D",
+                  "point": "DataSpec URI/position/length and alternate byte-range/seek translation are exact",
+                  "status": "UNKNOWN",
+                  "evidence_class": "NOT_COVERED_BY_THIS_STATIC_ROUTE_AUDIT",
+                  "evidence": "no DataSpec/alternate byte mapping proof in this run",
+                  "next": "Audit DataSpec open, duration, byte ranges and seek mapping together",
+              },
+              {
+                  "id": "H176", "group": "E",
+                  "point": "Current MediaPeriod/Renderer belongs to the active selected item, not prefetch",
+                  "status": "UNKNOWN",
+                  "evidence_class": "NOT_COVERED_BY_THIS_STATIC_ROUTE_AUDIT",
+                  "evidence": "no complete active Period→Renderer identity chain",
+                  "next": "Trace exact MediaPeriodId/Period UID→Renderer with source epoch",
+              },
+              {
+                  "id": "H177", "group": "F",
+                  "point": "Next/Previous/repeat/seek/cancel preserve the correct item generation",
+                  "status": "UNKNOWN",
+                  "evidence_class": "NOT_COVERED_BY_THIS_STATIC_ROUTE_AUDIT",
+                  "evidence": "transition generation and stale-source proof absent",
+                  "next": "Batch all transition paths against one selected-item identity contract",
+              },
+          ]
+          summary["media3_handoff"] = media3_handoff_summary
+          summary["media3_current_item_candidate"] = media3_current_item_summary
+          summary["player_item_identity"] = player_item_summary
+          summary["source_timeline_contracts"] = source_timeline_summary
+          summary["hypothesis_matrix"] = matrix
           rendered = json.dumps(summary, sort_keys=True, ensure_ascii=False, indent=2)
           print(rendered)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
