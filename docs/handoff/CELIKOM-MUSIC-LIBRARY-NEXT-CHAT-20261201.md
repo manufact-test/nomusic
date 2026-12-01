@@ -6,7 +6,7 @@
 
 ## Актуальная контрольная точка — 2 декабря 2026
 
-**Следующий активный источник: №7 YouTube.** Источники №1–6 закрыты для текущих границ. Не повторять FkCensorData/Hitmos.fm/HitMoz/SoundCloud и завершённые 101/230 scans без нового snapshot или действительно нового маршрута доступа.
+**Следующий активный источник: №8 Yandex public API route.** Источники №1–7 закрыты для текущих границ. Не повторять FkCensorData/Hitmos.fm/HitMoz/SoundCloud/YouTube и завершённые 101/230 scans без нового snapshot или действительно нового разрешённого маршрута доступа.
 
 ### SoundCloud #6 — CLOSED для текущего named backlog
 
@@ -23,6 +23,18 @@
 - Создан отдельный каталог из 15 MP3-кандидатов. Они остаются `MANUAL_RECOVERY_AUDIO_CANDIDATE`, а не AUDIO_READY: SoundCloud IDs не являются Yandex IDs; для части записей target mapping неоднозначен.
 - `AUDIO_READY = 115 files / 106 Yandex IDs`; `IMPORTABLE = 0`.
 
+### YouTube #7 — BLOCKED / CLOSED для текущего named backlog
+
+Пройден весь текущий YouTube backlog: **22 MANUAL_RECOVERY строк / 17 уникальных artist-title запросов**.
+
+- 34 YouTube-only search calls (два порядка слов × 10 результатов); 320 новых результатов / 193 unique Video IDs.
+- 40 candidate videos: 21 exact, 5 strong, 14 possible. Дополнительно YouTube-indexed search нашёл q091 CUPSIZE внутри compilation wSBuQCpeQBg на отметке 32:23.
+- Все 40 стандартных yt-dlp audio extraction attempts заблокированы YouTube sign-in/bot challenge; один ролик потребовал age confirmation. 0 audio URLs, 0 валидированных MP3, 43 failure rows.
+- Прямой YouTube page fetch для compilation candidate был throttled; standalone MP3 не получен.
+- Metadata/duration comparison: 0 metadata matches с 115 AUDIO_READY rows; 49 pairings с 15 SoundCloud candidates по 24 YouTube Video IDs. 19 pairings имеют разницу длительности до 5 секунд; 30 — совпадающие artist/title при другой длительности. Это только review flags: SHA-256 сравнить нельзя, ничего не удалять.
+- MANUAL_RECOVERY обновлён для всех 22 named rows; 94 unnamed rows и 230 synthetic rows не затрагивались.
+- AUDIO_READY остаётся 115 файлов / 106 Yandex IDs; IMPORTABLE = 0.
+
 ### Документы и evidence SoundCloud
 
 - Отчёт: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md`.
@@ -37,9 +49,9 @@ Actions evidence:
 - Direct API fallback run [46745349099](https://github.com/manufact-test/nomusic/actions/runs/46745349099), artifact `15538534933`.
 - Оба workflow завершились успешно; artifact ZIP SHA-256 и состав файлов сохранены в receipt. Retention artifacts — 14 дней.
 
-### Следующая задача — только YouTube (#7)
+### Следующая задача — только Yandex public API (#8)
 
-Выполнить YouTube-only проход по тем же 22 именованным MANUAL_RECOVERY строкам (17 запросов). Использовать уже существующие результаты YouTube 101/230 как evidence, но **не повторять полные 101/230 scans**. Сохранять все новые страницы, IDs, варианты, audio URLs, доступные аудио и причины отказов. Не запускать другие провайдеры параллельно.
+YouTube #7 закрыт как BLOCKED для текущих 22 named rows. Прежний Yandex маршрут уже проверен: 229/229 synthetic search requests получили HTTP 451; 18/18 album tracklist requests и 18/18 candidate Track ID metadata requests также получили HTTP 451. **Не повторять те же запросы.** Искать только действительно новый, авторизованный маршрут доступа. Если такого маршрута нет, сохранить BLOCKED и перейти дальше по единой очереди.
 
 94 MANUAL_RECOVERY строк без artist/title — отдельная задача восстановления метаданных; не отправлять их в слепой поиск. Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger изменений. Не менять `IMPORTABLE = 0`.
 
@@ -443,3 +455,19 @@ Actions evidence (all technical jobs completed successfully; audio requests them
 ## Update 2026-12-02 — SoundCloud evidence and handoff status
 
 Source #6 is closed for the 22-row named scope. The 15 validated files are preserved in the candidate catalogue and Actions artifacts; their exact SHA-256, durations, byte sizes and source URLs are recorded in the CSV and receipt. No new file was promoted to AUDIO_READY because target Yandex IDs are not verified and four Strikalo tracks require duplicate comparison against synthetic audio. Manual Recovery rows retain all candidate IDs and failure notes. The next chat must start at source #7 YouTube only, after checking the actual main HEAD and the queue/inventory/report/receipt. Do not repeat SoundCloud or the completed 101/230 scans.
+
+
+## Update 2026-12-02 — YouTube #7 closed; next source #8
+
+YouTube-only pass is complete for the 22 named MANUAL_RECOVERY rows (17 unique queries). The 101/230 scans were not repeated.
+
+- New pass: 34 search calls, 320 results, 193 unique Video IDs, 40 yt-dlp candidates (21 exact, 5 strong, 14 possible).
+- q091 received one extra YouTube-indexed compilation candidate at 32:23 (wSBuQCpeQBg); no direct audio access.
+- All 40 candidate extraction attempts were blocked by YouTube sign-in/bot verification (one age gate). 0 audio URLs, 0 MP3, 43 failures.
+- Metadata duplicate review: 0 AUDIO_READY metadata matches; 49 SoundCloud pairings across 24 YouTube Video IDs (19 within 5 seconds, 30 with different durations). No SHA comparison possible; retain all, delete nothing.
+- All 22 named MANUAL_RECOVERY rows updated. The 94 unnamed rows and 230 synthetic rows remain outside scope.
+- Artifact run 46751284388, artifact 15541664891, 833,667 bytes, SHA-256 7beb76c38cc54ef7ec1b582737785386f5b2e956d990a751bac7355845c0e208, expires 2026-12-15 21:42:49 UTC.
+- Report: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md.
+- Receipt: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json.
+- The next active queue item is #8 Yandex public API. The previously tested HTTP 451 routes must not be repeated; use only a materially new authorized access route.
+

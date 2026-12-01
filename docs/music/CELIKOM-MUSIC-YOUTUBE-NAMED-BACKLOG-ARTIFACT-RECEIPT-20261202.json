@@ -1,0 +1,113 @@
+{
+  "schema": "celikom-music-source-artifact-receipt/v1",
+  "source": "YouTube",
+  "source_queue_item": 7,
+  "status": "BLOCKED_CLOSED_FOR_CURRENT_22_NAMED_ROWS",
+  "scope": {
+    "manual_recovery_rows": 22,
+    "unique_artist_title_queries": 17,
+    "unnamed_rows_excluded": 94,
+    "synthetic_230_rows_excluded": 230
+  },
+  "workflow_run_id": 46751284388,
+  "workflow_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46751284388",
+  "artifact_id": 15541664891,
+  "artifact_name": "celikom-youtube-named-backlog-46751284388",
+  "artifact_size_bytes": 833667,
+  "artifact_sha256": "7beb76c38cc54ef7ec1b582737785386f5b2e956d990a751bac7355845c0e208",
+  "artifact_sha256_verified_after_download": true,
+  "artifact_created_at": "2026-12-01T21:42:49Z",
+  "artifact_expires_at": "2026-12-15T21:42:49Z",
+  "retention_days": 14,
+  "files": [
+    {
+      "path": "all_source_matches.csv",
+      "bytes": 124342,
+      "sha256": "286336d53f47bfccaafed724abdbdaa5ca7097c9da067a6ceab82d3e2960a6df"
+    },
+    {
+      "path": "candidate_videos.csv",
+      "bytes": 44295,
+      "sha256": "0b11c5f21e437b28d4316ab4a51e5719ca9adc706d69b70821bbb6bfa90aaac3"
+    },
+    {
+      "path": "downloadable_audio.csv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "duplicate-review.csv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "failures.csv",
+      "bytes": 22718,
+      "sha256": "1f1c2bd5c74cafe20b7e78d217844478662ea812e0b7e33c117df6924f483d56"
+    },
+    {
+      "path": "prior_youtube_evidence.csv",
+      "bytes": 2856,
+      "sha256": "7be7f62c30cc5f9e697dd17028d90596b44cc66e7f8ff7d14794336c9ed7b969"
+    },
+    {
+      "path": "query-summary.csv",
+      "bytes": 12151,
+      "sha256": "da859252d76c1fe889ab77c93ff4e11f9adf0a77026030272028ed6a4afd58e6"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2657,
+      "sha256": "8c9d5bfcdc8bfe37178ee5434d7985156526d1dd6728da958c991e03ca77e3ba"
+    },
+    {
+      "path": "updated-manual-recovery.csv",
+      "bytes": 621347,
+      "sha256": "764efeab2a2bff139e1a680a8bc82fdc0549c1bed9c775920806f112de61e655"
+    },
+    {
+      "path": "video_audio_formats.csv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "scan_summary": {
+    "search_calls": 34,
+    "search_result_rows": 320,
+    "unique_video_ids": 193,
+    "candidate_videos": 41,
+    "candidate_classes": {
+      "exact": 21,
+      "strong": 5,
+      "possible": 14,
+      "possible_segment": 1
+    },
+    "audio_urls_saved": 0,
+    "validated_mp3_files": 0,
+    "failure_rows": 43
+  },
+  "duplicate_review": {
+    "audio_ready_metadata_matches": 0,
+    "soundcloud_metadata_match_pairings": 49,
+    "unique_youtube_video_ids_with_soundcloud_metadata_match": 24,
+    "possible_metadata_duration_matches_within_5s": 19,
+    "same_metadata_different_duration_review": 30,
+    "sha256_comparison_possible": false,
+    "review_file": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-DUPLICATE-REVIEW-20261202.csv"
+  },
+  "repository_files": {
+    "report": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md",
+    "summary": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-SUMMARY-20261202.json",
+    "manifest": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-MANIFEST-20261202.json",
+    "all_results": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-ALL-RESULTS-20261202.csv",
+    "candidates": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-CANDIDATES-20261202.csv",
+    "failures": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-FAILURES-20261202.csv",
+    "query_summary": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-QUERY-SUMMARY-20261202.csv",
+    "duplicate_review": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-DUPLICATE-REVIEW-20261202.csv",
+    "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+  },
+  "importable": 0,
+  "production_db_changed": false,
+  "imports_or_approvals_performed": false,
+  "requests_tombstones_exceptions_ledger_changed": false
+}

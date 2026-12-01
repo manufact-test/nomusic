@@ -77,5 +77,16 @@
     "prior_download_failure": "YouTube required browser authentication / PO Token for previous yt-dlp extraction attempts."
   },
   "note": "YouTube-only pass closed BLOCKED for current scope: public search metadata found, but YouTube bot verification prevented all audio extraction. One indexed compilation candidate for q091 is retained with a 32:23 timestamp.",
-  "youtube_domain_search_additional_candidates": 1
+  "youtube_domain_search_additional_candidates": 1,
+  "metadata_duplicate_review": {
+    "comparison_against_audio_ready_rows": 115,
+    "comparison_against_soundcloud_validated_candidates": 15,
+    "audio_ready_metadata_matches": 0,
+    "soundcloud_metadata_match_rows": 49,
+    "youtube_candidate_video_ids_with_metadata_match": 24,
+    "possible_metadata_and_duration_matches_within_5s": 19,
+    "same_metadata_different_duration_review": 30,
+    "sha256_comparison_possible": false,
+    "note": "No YouTube MP3s were accessible, so SHA-256 duplicate comparison could not be performed. All matches are metadata/duration review only; nothing is deleted or promoted."
+  }
 }

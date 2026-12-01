@@ -1,6 +1,6 @@
 # CELIKOM — единая очередь обхода музыкальных источников
 
-Дата фиксации: 1 декабря 2026  
+Дата фиксации: 2 декабря 2026  
 Репозиторий: `manufact-test/nomusic`  
 Ветка: `main`  
 Исходный HEAD перед обновлением этой контрольной точки: `35415325e451f402a1bc482e0ac06cdac888e817`
@@ -37,6 +37,7 @@
 - Эти 226 файлов и метаданные сохранены в репозитории как raw CSV/JSON, candidate CSV и artifact receipt. Сами MP3 (около 1.507 GB) не закоммичены в Git; они находятся в восьми GitHub Actions artifacts run `46703879342`, retention 14 дней. Ссылки, размеры, SHA-256 и artifact paths сохранены.
 - Yandex public API: 229/229 запросов получили HTTP 451. Реальные Yandex Track ID через этот маршрут не восстановлены.
 - HitMoz: текущие зеркала дали HTTP 403. Сохранены поисковые/аудиоссылки и ошибки.
+- YouTube #7: 22 named rows / 17 queries полностью пройдены; 320 новых результатов, 193 unique Video IDs, 41 candidate video. YouTube sign-in/bot challenge заблокировал все 40 audio extraction attempts; 0 audio URLs / MP3. 49 metadata pairings с SoundCloud candidates сохранены в duplicate review; 19 имеют duration delta до 5 секунд. MANUAL_RECOVERY обновлён для всех 22 named rows; 94 unnamed rows и 230 synthetic rows не затрагивались.
 - `IMPORTABLE = 0`. Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger изменений не делать.
 
 - FkCensorData README Yandex mapping pass: 63 album references / 18 unique albums; all 18 albums blocked by HTTP 451 / region gate; 18 candidate Track IDs remain unverified. Source #1 closed as BLOCKED; MANUAL_RECOVERY updated for 71 mapped source IDs.
@@ -60,8 +61,8 @@
 | 4 | Hitmos.fm — rus.hitmos.fm, direct files dwc1.hitmos.fm | **CLOSED — 22 NAMED MANUAL_RECOVERY ROWS ПРОЙДЕНЫ** | 22 named rows / 17 queries. Reused 5 validated MP3s from corrected 101-pass (covering 10 rows with ambiguous target mappings). Remaining 12 queries searched Hitmos-only in two passes: 101 search phrases, 101 raw HTML pages, 1,700 deduplicated result rows, 0 search errors. 5 new exact MP3s validated; 1 review-only MP3; 6 unresolved queries have failure rows. | Do not repeat this Hitmos backlog. Six failures and one review-only candidate are preserved in MANUAL_RECOVERY. 94 rows without artist/title remain outside this search and require metadata recovery. Reopen Hitmos only for a new source snapshot or new evidence. |
 | 5 | HitMoz — API bakha.me/hitmoz/search, parser Shukurov777/hitmoz-parser, mirrors | **BLOCKED — CLOSED FOR CURRENT 22-ROW SCOPE** | 22 named rows / 17 queries. Base pass: 495 results, 58 exact metadata candidates (62 possible); 7 base queries returned 404. Variant pass: 22 queries / 346 results / 1 additional exact candidate (q032, HitMoz ID 65721670). Total: 59 unique exact metadata IDs. | 58 direct MP3 GETs + 9 distinct /get/cuts/ preview GETs returned HTTP 403; 0 validated HitMoz MP3s. All candidate IDs, URLs, raw results and failures are saved. Do not repeat the same API/session/preview routes. Reopen only with a materially new access route. **Next active source: #6 SoundCloud.** |
 | 6 | SoundCloud | **CLOSED — 22 NAMED ROWS ПРОЙДЕНЫ** | 22 named MANUAL_RECOVERY rows / 17 queries. 635 search results; 19 exact/strong + 4 possible candidates. Direct API fallback: 22 previously found IDs, 8 DRM blocks. 15 new MP3 files validated (3 search + 12 direct API); raw results, failures, IDs, URLs, manifest and audio candidates saved. | Не повторять этот SoundCloud pass. 15 MP3 находятся в отдельном candidate catalogue, не AUDIO_READY: Yandex target mapping остаётся неразрешённым для части записей; четыре Strikalo files требуют duplicate comparison с synthetic archive. 94 unnamed rows остаются отдельной metadata-recovery задачей. |
-| 7 | `YouTube` | **PARTIAL — NEXT ACTIVE SOURCE** | 101-pass: 385 результатов в первоначальном поиске, валидных скачиваний нет. Synthetic-pass: 110 результатов, валидных MP3 нет. SoundCloud #6 теперь CLOSED для 22 named rows. | Выполнить отдельный YouTube-only проход по всем 22 именованным MANUAL_RECOVERY строкам. Не повторять завершённые 101/230 scans. Сохранить видео/страницы/IDs/альтернативы/аудиоссылки и каждую причину отказа. Не запускать другие провайдеры параллельно. |
-| 8 | Yandex public API route `api.music.yandex.ru` / `api.music.yandex.net` | **BLOCKED — CONFIRMED FOR CURRENT REGION/ROUTE** | 229 synthetic search requests previously returned HTTP 451. New album route: 18/18 `GET /albums/{id}/with-tracks` HTTP 451; 18/18 `/tracks` batch metadata requests HTTP 451. Both web page hosts returned HTTP 200 with region-blocked page and `preloadedAlbum=$undefined`. | Do not repeat these requests. Reopen only with a materially new access path (e.g. authenticated session through an accessible region); keep all 63 album mappings and 18 candidate IDs in MANUAL_RECOVERY. |
+| 7 | `YouTube` | **BLOCKED — CLOSED FOR CURRENT 22-ROW SCOPE** | 22 named rows / 17 queries; 34 YouTube-only searches; 320 results / 193 unique Video IDs; 40 yt-dlp candidates (21 exact, 5 strong, 14 possible) plus one YouTube-indexed compilation segment for q091. | 40 audio extraction attempts blocked by YouTube sign-in/bot challenge (one age gate); 0 audio URLs, 0 validated MP3. 43 failure rows saved. 49 metadata pairings with SoundCloud candidates retained for review; 19 within 5 seconds. Manual Recovery updated for 22 rows. Do not repeat without a materially new authorized route. **Next active source: #8 Yandex public API.** |
+| 8 | Yandex public API route `api.music.yandex.ru` / `api.music.yandex.net` | **NEXT QUEUE ITEM — BLOCKED FOR CURRENT ROUTES** | 229 synthetic search requests returned HTTP 451; 18/18 album tracklist requests and 18/18 candidate Track ID metadata requests returned HTTP 451. Public pages returned region-blocked content. | Do not repeat the same API/page requests. Explore only a materially new, authorized access route. If no new route is available, retain BLOCKED status and preserve all 63 album mappings and 18 candidate IDs in MANUAL_RECOVERY. |
 | 9 | Canonical archive `fcensor-data/FkCensorData`, root snapshot `1c5608202d490da1db90520e174d8d89d6117bde`; 17 child segments | **CLOSED — AUDIO INVENTORY / PREFLIGHT** | Полный inventory: 2 457 audio files; 2 456 storage IDs. 17 child segments и их commits перечислены ниже. 63 выбранных трека предыдущего preflight импортированы как replacements 2149–2211 и подтверждены approved. | Не повторять полный инвентарь. Synthetic 230 mapping остаётся открытым отдельной задачей №1; файл без storage metadata `108484223` остаётся отдельной ручной записью. |
 | 10 | Основные внешние FckCensorData mirrors/repos (см. раздел 4) | **CLOSED — SNAPSHOT ПРОЙДЕН** | Внешние деревья, README/list metadata и noncanonical IDs собраны; шесть новых ID пришли из S4YN3X. | Не сканировать повторно те же pinned commits. Только изменившийся commit или новая конкретная запись может открыть источник заново. |
 | 11 | Дополнительные форки FckCensorData (см. раздел 5) | **CLOSED — HEAD RECHECK ПРОЙДЕН** | 14 forks/mirrors исследованы; семь дополнительных HEAD rechecks не дали новых ID сверх существующего POTENTIAL. | Не повторять тот же snapshot. |
@@ -150,7 +151,7 @@
 
 Источники №1–6 закрыты для текущих границ. Hitmos.fm и HitMoz не повторять. SoundCloud #6 также CLOSED для 22 именованных MANUAL_RECOVERY строк: 635 результатов, 15 новых валидированных MP3, direct API fallback, candidate catalogue, обновлённый MANUAL_RECOVERY и artifact receipt сохранены.
 
-**Следующий пункт очереди — №7 YouTube.** Выполнить отдельный YouTube-only проход по тем же 22 именованным строкам. Не повторять завершённые 101/230 scans. Не запускать другие источники параллельно. 94 строки без artist/title остаются отдельной задачей восстановления метаданных.
+**Следующий пункт очереди — №8 Yandex public API.** YouTube #7 полностью закрыт как BLOCKED для текущих 22 named rows после нового YouTube-indexed search route. Не повторять те же yt-dlp запросы или полные 101/230 scans без нового разрешённого маршрута. Для Yandex API не повторять прежние HTTP 451 запросы; рассматривать только действительно новый авторизованный маршрут. 94 строки без artist/title остаются отдельной задачей восстановления метаданных.
 
 
 ## 10. Update 2026-12-02 — SoundCloud named backlog CLOSED
@@ -163,4 +164,18 @@ Source #6 SoundCloud закрыт для текущего набора из 22 �
 
 Report: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md`. Candidate catalogue: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-VALIDATED-AUDIO-CANDIDATES-20261202.csv`. Artifact receipt: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json`. Actions runs: `46742039732` (search) and `46745349099` (direct API fallback).
 
-**Next active source: #7 YouTube.** Do not rerun SoundCloud, Hitmos.fm, HitMoz or completed 101/230 scans. Keep `IMPORTABLE = 0`; no production writes/imports/approvals/ledger changes.
+**Next active source: #8 Yandex public API.** YouTube #7 is BLOCKED/CLOSED for the current 22 named rows. Do not rerun the same YouTube extraction route, SoundCloud, Hitmos.fm, HitMoz or completed 101/230 scans. For Yandex, do not repeat the known HTTP 451 route; only a materially new authorized route may be tested. Keep `IMPORTABLE = 0`; no production writes/imports/approvals/ledger changes.
+
+
+## Update 2026-12-02 — YouTube #7 named backlog closed as BLOCKED
+
+- Scope: 22 named MANUAL_RECOVERY rows / 17 unique queries; 94 unnamed rows and 230 synthetic rows excluded.
+- New YouTube-only pass: 34 search calls, 320 result rows, 193 unique Video IDs, 40 yt-dlp candidates (21 exact, 5 strong, 14 possible).
+- Additional YouTube-indexed search found q091 CUPSIZE in a compilation at 32:23 (wSBuQCpeQBg); page/audio access remained blocked.
+- 40 candidate audio extraction attempts were blocked by sign-in/bot verification (one age gate); 0 direct audio URLs, 0 validated MP3. 43 failures are saved.
+- Metadata duplicate review: 0 AUDIO_READY metadata matches; 49 SoundCloud candidate pairings across 24 YouTube Video IDs, including 19 pairings within 5 seconds. No SHA comparison was possible and nothing was deleted.
+- MANUAL_RECOVERY updated for all 22 named rows. AUDIO_READY remains 115 files / 106 Yandex IDs; IMPORTABLE remains 0.
+- Actions run 46751284388, artifact 15541664891, SHA-256 7beb76c38cc54ef7ec1b582737785386f5b2e956d990a751bac7355845c0e208, 833,667 bytes, retention until 2026-12-15 21:42:49 UTC.
+- Report: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md; receipt: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json.
+- **Next queue item: #8 Yandex public API.** The previous HTTP 451 routes are closed; do not repeat without a materially new authorized access path.
+

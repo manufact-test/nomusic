@@ -487,11 +487,87 @@
     "youtube": {
       "search_url": "https://www.youtube.com/results?search_query={artist+title}",
       "first_test_results": 35,
-      "status": "dynamic re-upload search fallback; retain all results for manual review",
+      "status": "BLOCKED — CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE; all candidate audio extraction attempts were blocked by YouTube sign-in/bot verification.",
       "full_scan_results": 385,
       "synthetic_230_search_results": 110,
       "synthetic_230_valid_downloads": 0,
-      "remaining_named_manual_recovery_rows": 22
+      "remaining_named_manual_recovery_rows": 0,
+      "named_backlog_recovery_20261202": {
+        "status": "BLOCKED_CLOSED_FOR_CURRENT_22_NAMED_ROWS",
+        "named_manual_recovery_rows": 22,
+        "unique_artist_title_queries": 17,
+        "search_calls": 34,
+        "search_variants": [
+          "artist_title",
+          "title_artist"
+        ],
+        "search_limit_per_variant": 10,
+        "fresh_search_result_rows": 320,
+        "unique_fresh_video_ids": 193,
+        "candidate_video_count": 41,
+        "candidate_classes": {
+          "exact": 21,
+          "strong": 5,
+          "possible": 14,
+          "possible_segment": 1
+        },
+        "yt_dlp_candidate_audio_attempts": 40,
+        "yt_dlp_candidate_audio_failures": 40,
+        "youtube_sign_in_or_bot_challenge_failures": 39,
+        "youtube_age_gate_failures": 1,
+        "no_search_result_variants": 2,
+        "audio_format_rows": 0,
+        "audio_urls_saved": 0,
+        "validated_mp3_files": 0,
+        "failure_rows": 43,
+        "metadata_duplicate_review": {
+          "audio_ready_rows_compared": 115,
+          "audio_ready_metadata_matches": 0,
+          "soundcloud_candidate_rows_compared": 15,
+          "soundcloud_metadata_match_pairings": 49,
+          "unique_youtube_video_ids_with_soundcloud_metadata_match": 24,
+          "possible_metadata_duration_pairings_within_5s": 19,
+          "same_metadata_different_duration_pairings": 30,
+          "sha256_comparison_possible": false
+        },
+        "q091_youtube_indexed_compilation_candidate": {
+          "video_id": "wSBuQCpeQBg",
+          "page_url": "https://www.youtube.com/watch?v=wSBuQCpeQBg&t=1943s",
+          "segment_start_seconds": 1943,
+          "downloaded": false
+        },
+        "prior_101_pass": {
+          "run_id": 46694760770,
+          "search_results": 385,
+          "checked_in_exact_evidence_rows": 8,
+          "current_scope_evidence_rows": 5
+        },
+        "prior_synthetic_230_pass": {
+          "run_id": 46703879342,
+          "search_results": 110,
+          "exact_candidates": 5,
+          "overlap_with_current_named_rows": 0,
+          "validated_youtube_audio": 0
+        },
+        "run_id": 46751284388,
+        "artifact_id": 15541664891,
+        "artifact_name": "celikom-youtube-named-backlog-46751284388",
+        "artifact_sha256": "7beb76c38cc54ef7ec1b582737785386f5b2e956d990a751bac7355845c0e208",
+        "artifact_size_bytes": 833667,
+        "artifact_expires_at": "2026-12-15T21:42:49Z",
+        "report": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md",
+        "receipt": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json",
+        "candidate_csv": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-CANDIDATES-20261202.csv",
+        "failure_csv": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-FAILURES-20261202.csv",
+        "duplicate_review_csv": "docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-DUPLICATE-REVIEW-20261202.csv",
+        "manual_recovery_rows_updated": 22,
+        "unnamed_rows_searched": 0,
+        "synthetic_230_rows_searched": 0,
+        "audio_ready_changed": false,
+        "production_db_changed": false,
+        "imports_or_approvals_performed": false,
+        "importable": 0
+      }
     }
   },
   "latest_canonical_metadata_update": {
@@ -677,28 +753,26 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 7,
-    "active_source": "YouTube — следующий активный источник; SoundCloud #6 закрыт для текущего набора из 22 именованных MANUAL_RECOVERY строк.",
+    "active_source_number": 8,
+    "active_source": "Yandex public API route #8 — previous HTTP 451 routes are closed; only a materially new authorized access route may be tested.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
-    "last_closed_source_number": 6,
-    "last_closed_source_status": "CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
-    "last_closed_source_summary": "SoundCloud: 22 named rows / 17 queries; 635 search results (19 exact/strong, 4 possible); 490 HTTP 403, 3 DRM, 139 nonmatches. Direct API fallback: 22 existing IDs, 8 DRM blocks, 12 additional valid MP3s. Total 15 new MP3s independently validated; all results/failures/URLs/artifacts saved; 22 MANUAL_RECOVERY rows and a 15-row validated-audio candidate catalogue updated. AUDIO_READY unchanged; target Yandex mapping/duplicate review remains pending.",
-    "last_recovery_run_id": 46725459465,
-    "last_recovery_artifact_id": 15530061540,
-    "last_recovery_manual_rows_updated": 71,
+    "last_closed_source_number": 7,
+    "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
+    "last_closed_source_summary": "YouTube: 22 named rows / 17 queries; 34 search calls, 320 results / 193 unique Video IDs; 41 candidate videos (21 exact, 5 strong, 14 possible, 1 compilation segment). 40 audio extraction attempts blocked by sign-in/bot challenge or age gate; 0 audio URLs / MP3; 43 failures saved. 49 metadata pairings with SoundCloud candidates retained for review; 19 within 5 seconds. MANUAL_RECOVERY updated; AUDIO_READY unchanged; no production writes.",
+    "last_recovery_run_id": 46751284388,
+    "last_recovery_artifact_id": 15541664891,
+    "last_recovery_manual_rows_updated": 22,
     "last_closed_source_run_ids": [
-      46742039732,
-      46745349099
+      46751284388
     ],
     "last_closed_source_artifact_ids": [
-      15538408016,
-      15538534933
+      15541664891
     ],
     "last_closed_source_manual_recovery_rows": 22,
     "last_closed_source_query_count": 17,
-    "last_closed_source_exact_metadata_candidates": 19,
-    "last_closed_source_validated_mp3_files": 15,
-    "next_source_number": 7,
+    "last_closed_source_exact_metadata_candidates": 21,
+    "last_closed_source_validated_mp3_files": 0,
+    "next_source_number": 8,
     "previous_last_closed_source": {
       "last_closed_source_number": 5,
       "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW SCOPE",
@@ -722,7 +796,8 @@
       "last_closed_source_exact_metadata_candidates": 59,
       "last_closed_source_validated_mp3_files": 0
     },
-    "last_closed_source_possible_metadata_candidates": 4
+    "last_closed_source_possible_metadata_candidates": 20
   },
-  "updated_on": "2026-12-02"
+  "updated_on": "2026-12-02",
+  "manual_recovery_youtube_named_backlog_status": "22 named rows updated; 94 unnamed rows excluded; 230 synthetic rows excluded; 0 YouTube MP3 validated."
 }
