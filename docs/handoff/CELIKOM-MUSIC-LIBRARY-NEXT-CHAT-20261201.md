@@ -238,3 +238,36 @@ Yandex public API вернул HTTP 451 на всех 229 запросах — �
 
 Metadata и 8 audio artifacts (226 MP3, retention 14 дней) доступны в run: https://github.com/manufact-test/nomusic/actions/runs/46703879342. В metadata artifact есть `all_source_matches.csv`, `exact_source_matches.csv`, `downloadable_audio.csv`, `yandex-search-status.csv`, summary и repack manifest. Следующий чат должен сохранить эти raw CSV/JSON в репозитории и обогатить MANUAL_RECOVERY до истечения artifacts.
 
+
+
+## Synthetic 230 artifact recovery — completed (1 December 2026)
+
+Metadata artifact 15519127770 and all eight audio artifacts from run 46703879342 were downloaded. Every extracted MP3 independently matched the repack manifest byte size and SHA-256: 226/226 verified, 0 missing, 0 mismatches, 1,507,152,652 bytes total.
+
+Raw files are preserved in docs/music:
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-ALL-SOURCE-MATCHES-20261201.csv
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-DOWNLOADABLE-AUDIO-20261201.csv
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-EXACT-SOURCE-MATCHES-20261201.csv
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-REPACK-MANIFEST-20261201.json
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-SUMMARY-20261201.json
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-ENRICHED-INPUT-20261201.json
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-ID-CANDIDATES-20261201.csv
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-SEARCH-STATUS-20261201.csv
+- CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-SEARCH-SUMMARY-20261201.json
+
+Additional records:
+- CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv — 226 audio candidates with expanded synthetic source IDs, query IDs, provider IDs, artist/title, page/direct URLs, duration, bitrate, bytes, SHA-256, source links and artifact paths.
+- CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json — artifact IDs and verification receipt.
+- CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv — all 230 synthetic rows enriched with audio candidate counts, provider IDs, links, durations, bitrates, byte sizes, SHA-256 and artifact file paths.
+
+Merge result: 212 synthetic source rows have one or more validated external MP3 candidates; 18 rows have no downloaded MP3 in this pass (17 query groups, because one query groups two source IDs). All 230 remain in MANUAL_RECOVERY. AUDIO_READY remains 115 files / 106 real Yandex Track IDs. IMPORTABLE remains 0. No production DB, approvals, requests, tombstones or exceptions ledger changes.
+
+MP3 binaries are not committed to git (about 1.5 GB); direct provider URLs and cryptographic verification metadata are preserved. Original Actions artifacts have 14-day retention.
+
+### Next work — do not repeat completed scans
+
+1. Recover real Yandex Track IDs for the 230 synthetic records. Start with the 63 FkCensorData album-ID candidates in CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv; fetch each album tracklist and match exact artist/title. Album IDs are not track IDs.
+2. Resolve the one direct track-ID candidate and review the 16 title-only README matches separately.
+3. Continue other public catalogue and mirror discovery; do not repeat the 229 Yandex API calls or completed Hitmos/SoundCloud/YouTube scan without a new route or source.
+4. Then continue the 22 other named MANUAL_RECOVERY rows and recover artist/title for the 94 rows still missing metadata.
+5. Keep all records in MANUAL_RECOVERY until a real Yandex Track ID is independently verified. Do not promote synthetic IDs to AUDIO_READY and do not touch production DB, approvals or exceptions ledger.

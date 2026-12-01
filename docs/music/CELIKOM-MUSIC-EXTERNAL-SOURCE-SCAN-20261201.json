@@ -7942,7 +7942,9 @@
     "hitmos_full_scan_valid_files": 93,
     "synthetic_scan_valid_files": 226,
     "fully_validated_importable": 0,
-    "notes": "The 101-query scan is complete. The 229-query synthetic scan also completed successfully and yielded 226 validated MP3 candidates, but Yandex API returned HTTP 451 for all queries. Keep these files in MANUAL_RECOVERY until real Yandex Track IDs are recovered. Artifacts retained for 14 days."
+    "notes": "The 101-query scan is complete. The 229-query synthetic scan also completed successfully and yielded 226 validated MP3 candidates, but Yandex API returned HTTP 451 for all queries. Keep these files in MANUAL_RECOVERY until real Yandex Track IDs are recovered. Artifacts retained for 14 days.",
+    "synthetic_audio_raw_results_persisted": true,
+    "manual_recovery_audio_merge_status": "completed"
   },
   "full_scan_run": {
     "old_matcher_run": "https://github.com/manufact-test/nomusic/actions/runs/46691597587",
@@ -8070,6 +8072,21 @@
       15520435561,
       15520020981
     ],
-    "next_action": "Persist raw metadata artifacts to docs/music and merge 226 validated MP3 candidates into 230 synthetic MANUAL_RECOVERY records; no AUDIO_READY promotion until real Yandex Track IDs are recovered."
+    "next_action": "Persist raw metadata artifacts to docs/music and merge 226 validated MP3 candidates into 230 synthetic MANUAL_RECOVERY records; no AUDIO_READY promotion until real Yandex Track IDs are recovered.",
+    "raw_results_persisted_in_repository": true,
+    "manual_recovery_audio_merge_status": "completed",
+    "audio_artifact_downloaded_ids": [
+      15518942867,
+      15519846033,
+      15518658268,
+      15520195760,
+      15518848165,
+      15518538432,
+      15520435561,
+      15520020981
+    ],
+    "metadata_artifact_downloaded_id": 15519127770,
+    "audio_candidates_csv": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv",
+    "artifact_receipt": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json"
   }
 }

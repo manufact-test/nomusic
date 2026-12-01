@@ -45,3 +45,16 @@ Run: https://github.com/manufact-test/nomusic/actions/runs/46703879342
 - FkCensorData README cross-reference остаётся полезным: 81 candidate row по 70 запросам; 64 exact title+artist, 1 artist-token overlap, 16 title-only. Среди 64 exact совпадений 63 ссылки на альбомы и одна прямая ссылка на трек. Album ID не является Track ID.
 - Следующий способ восстановления Yandex ID: разобрать tracklists 63 найденных альбомов, проверить direct track candidate и продолжить поиск в других публичных каталогах/README. Не считать внутренний Hitmos ID Yandex ID.
 - Production DB, imports, approvals и exceptions ledger не затрагивались.
+
+
+## Artifact recovery and MANUAL_RECOVERY enrichment — completed
+
+- Downloaded metadata artifact 15519127770 and all eight audio artifacts from run 46703879342.
+- Preserved all nine raw metadata files under docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-*.
+- Independently checked every extracted MP3 against the repack manifest: **226/226 files passed size and SHA-256**, total 1,507,152,652 bytes; no missing files or mismatches.
+- Preserved 6,686 raw source-match rows, 241 exact-match rows, 226 downloadable-audio rows and all 229 HTTP 451 Yandex responses.
+- Enriched all **230 synthetic MANUAL_RECOVERY rows**: 212 rows have one or more validated external audio candidates; 18 rows have no downloaded MP3 in this pass.
+- Added CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv with provider IDs, titles, direct/page URLs, duration, bitrate, bytes, SHA-256 and artifact paths.
+- No synthetic record was moved to AUDIO_READY; AUDIO_READY remains 115 files / 106 real Yandex IDs. IMPORTABLE remains 0.
+- MP3 binaries are not committed to git because the batch is approximately 1.5 GB; direct provider URLs and verification metadata are preserved. Original Actions artifacts retain their 14-day expiry.
+- No production DB, approvals, requests, tombstones or exceptions ledger were changed.

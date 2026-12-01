@@ -46,7 +46,18 @@
     {
       "path": "docs/music/CELIKOM-MUSIC-CANONICAL-PREFLIGHT-20261201.json",
       "description": "Full prepared/rejected data, source repo commit pins, and 2,456 storage-manifest IDs."
-    }
+    },
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-ALL-SOURCE-MATCHES-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-DOWNLOADABLE-AUDIO-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-EXACT-SOURCE-MATCHES-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-REPACK-MANIFEST-20261201.json",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-SUMMARY-20261201.json",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-ENRICHED-INPUT-20261201.json",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-ID-CANDIDATES-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-SEARCH-STATUS-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-SEARCH-SUMMARY-20261201.json",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -68,8 +79,6 @@
     "manual_recovery_source_records": 346,
     "fully_validated_importable_count": 0,
     "checks_still_required": [
-      "download and preserve all metadata and eight audio artifacts from run 46703879342 before the 14-day artifact retention expires",
-      "merge the 226 validated MP3 candidates and all provider metadata/URLs into the 230 synthetic MANUAL_RECOVERY records; keep every alternative",
       "recover real Yandex Track IDs for the 230 synthetic records; Yandex public API returned HTTP 451 for all 229 queries, so use README references, album tracklists and other public sources",
       "resolve the 63 FkCensorData album ID candidates into individual track IDs; do not treat album IDs as track IDs",
       "continue audio/metadata search for the 22 other named MANUAL_RECOVERY rows and recover artist/title for 94 rows currently missing metadata",
@@ -125,7 +134,13 @@
     "potential_audio_backed_candidates": 82,
     "metadata_enriched_candidates": 40,
     "synthetic_queries_with_downloads": 212,
-    "synthetic_valid_mp3_candidates": 226
+    "synthetic_valid_mp3_candidates": 226,
+    "synthetic_audio_candidate_files": 226,
+    "synthetic_queries_without_download": 17,
+    "synthetic_audio_manifest_verified_files": 226,
+    "synthetic_audio_raw_results_persisted": true,
+    "manual_recovery_audio_merge_status": "completed",
+    "manual_recovery_rows": 346
   },
   "external_source_discovery": {
     "fork_repositories_examined": 14,
