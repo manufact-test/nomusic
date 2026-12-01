@@ -26,7 +26,7 @@ Tests cover direct and fallback paths with distinct parent and Child MediaItem o
 - Static guard test: `d220e98163fbeff2ce8fabd79797efde8d4f1e25`
 - Full pre-export CI: [#46613527809](https://github.com/manufact-test/nomusic/actions/runs/46613527809) — JVM PASS, native Android 13 ARM13 PASS, verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. Publisher stable 75s, clone 25/25 stable, no fatal Metrica suppression. Owner phone untouched.
 
-BETA74 private owner APK name: `CELIKOM-A1-2010-BETA74-NAV94-HONOR50-20261201.apk`. The current commit requests the private owner-only draft export. Do not hand over an APK until the export workflow finishes SUCCESS and the draft release, persistent signer, asset digest, SHA256 and size are verified.
+The private owner-only BETA74 draft is ready: [release 464547390](https://github.com/manufact-test/nomusic/releases/tag/untagged-f2992942a72da569422b). APK [CELIKOM-A1-2010-BETA74-NAV94-HONOR50-20261201.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-f2992942a72da569422b/CELIKOM-A1-2010-BETA74-NAV94-HONOR50-20261201.apk), 71,667,692 bytes, SHA256 `e4ba176e4aa5efcfd28a8d24be7a918b816beb273a1e749448fac5238caefa7f`. Persistent signer `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` matches the installed Honor 50 certificate. Install mode is UPDATE_EXISTING only; fresh install is not authorized. Export workflow [#46616813744](https://github.com/manufact-test/nomusic/actions/runs/46616813744) completed SUCCESS.
 
 Preserve BETA72 draft `464042823` and BETA73 draft `464465520`. Do not publish. No source merge to main.
 
