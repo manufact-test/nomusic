@@ -713,10 +713,19 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         method_summary(method, row) for method, row in defined.items()
         if method[0] in invocation_handler_owners
     ][:160]
+    native_bridge_owners = {
+        "Lc/pr;", "Lc/rr;", "Lc/w9;", "Lc/mr;", "Lc/am;", "Lc/cg;",
+        "Lc/nr;", "Lc/qr;", "Lc/ly;", "Lc/aq;", "Lc/sr;", "Lc/kr;",
+        "Lc/tm;", "Lc/q8;", "Lc/yn;", "Lc/pt;", "Lc/nt;", "Lc/zn;",
+    }
+    native_bridge_class_profiles = [
+        {"class": owner, **profiles[owner]}
+        for owner in sorted(native_bridge_owners) if owner in profiles
+    ]
     native_bridge_method_summaries = [
         method_summary(method, row) for method, row in defined.items()
-        if method[0] in {"Lc/pr;", "Lc/rr;", "Lc/w9;", "Lc/mr;", "Lc/am;", "Lc/cg;"}
-    ][:240]
+        if method[0] in native_bridge_owners
+    ][:360]
     core_loader_method_summaries = [
         method_summary(method, row) for method, row in defined.items()
         if method[0] in {"Lc/jo;", "Lc/ir;", "Lc/iz;", "Lc/b2;", "Lc/vs;"}
@@ -787,9 +796,13 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         ("Lc/cg;", "invoke"),
         ("Lc/jo;", "b"),
         ("Lc/iz;", "l"),
+        ("Lc/zn;", "materializeRuntimeAudio"),
+        ("Lc/zn;", "executeRuntimeRequest"),
+        ("Lc/zn;", "registerHook"),
     }
+    native_trace_owners = {"Lc/nr;", "Lc/qr;", "Lc/ly;", "Lc/tm;"}
     for method, row in defined.items():
-        if (method[0], method[1]) not in native_trace_targets:
+        if (method[0], method[1]) not in native_trace_targets and method[0] not in native_trace_owners:
             continue
         events = []
         for pc, op, words in instructions(dex, row["code_off"]):
@@ -905,6 +918,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "focus_method_summaries": focus_method_summaries,
         "hooker_method_summaries": hooker_method_summaries,
         "invocation_handler_method_summaries": invocation_handler_method_summaries,
+        "native_bridge_class_profiles": native_bridge_class_profiles,
         "native_bridge_method_summaries": native_bridge_method_summaries,
         "native_bridge_instruction_traces": native_bridge_instruction_traces,
         "core_loader_method_summaries": core_loader_method_summaries,
