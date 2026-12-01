@@ -160,3 +160,23 @@ SoundCloud имеет динамический поиск и progressive MP3 str
 Скрипт ранее ошибочно сравнивал artist вместе с title; исправление в commit `56c4aba3cb249f7defc8c1bbb0c2ccfa126bc7fb`. Общий AUDIO_READY теперь содержит 27 файлов для 24 Yandex ID; MANUAL_RECOVERY — 423 записи; POTENTIAL — 82 кандидата; CANDIDATES — 40 с метаданными. IMPORTABLE остаётся 0 до финальной read-only проверки CELIKOM.
 
 Полный поиск по 101 кандидату: run `46691597587` (старый matcher, на момент передачи in progress) и run `46694760770` (исправленный matcher, queued). Исправленный точечный поиск 9 новых ID завершён: run `46693266122`. Все действия read-only; production DB не менялась.
+
+
+## Полный динамический поиск по 101 кандидату — 1 декабря 2026
+
+Завершён read-only проход по 101 именованной позиции:
+- Hitmos.fm: 2 450 результатов поиска.
+- Из сырых результатов независимо выявлено 86 точных совпадений по исполнителю и названию для 80 Yandex target ID.
+- SoundCloud: 358 результатов.
+- YouTube: 385 результатов.
+- Первый запуск со старым matcher скачал 21 Hitmos MP3 и 3 SoundCloud MP3; все 24 прошли MP3 decoder, duration/size/SHA-256 сохранены.
+- Artifact первого прохода: https://github.com/manufact-test/nomusic/actions/runs/46691597587 — содержит `all_source_matches.csv` (2 456 строк), `downloadable_audio.csv` и 24 MP3.
+
+Старый matcher недоскачал большинство точных Hitmos совпадений из-за ошибки сравнения artist+title. Исправление matcher уже в main. Повторный полный run с исправленным matcher: https://github.com/manufact-test/nomusic/actions/runs/46694760770 (на момент обновления handoff — `in_progress`). Он должен скачать и проверить все точные совпадения, включая несколько вариантов на один Yandex ID.
+
+Не добавлять 86 сырых совпадений в IMPORTABLE автоматически. После завершения corrected run разделить результаты на:
+1. реальные Yandex ID совпадают с source ID — audio-ready, затем final CELIKOM duplicate/status check;
+2. synthetic source ID `990...` с `play_id` mapping — audio найдено, но target mapping требует отдельной проверки;
+3. неоднозначные/несколько target ID — оставить в MANUAL_RECOVERY с прямыми MP3 URL и всеми данными.
+
+Вся работа read-only; production DB и exceptions ledger не менялись.
