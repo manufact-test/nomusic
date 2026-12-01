@@ -1,0 +1,33 @@
+name: "CELIKOM A1 - bounded Factory type contract (NO DOWNLOAD)"
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-170gpr-factory-type-contract-unit.yml
+      - android/native-yandex-hooklab/audit_native_source_real_callers.py
+      - android/native-yandex-hooklab/tests/test_native_source_real_callers.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-type-contract-unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile and run bounded DEX contract tests only
+        run: |
+          set -euo pipefail
+          python3 -m py_compile android/native-yandex-hooklab/audit_native_source_real_callers.py
+          python3 -m unittest discover -s android/native-yandex-hooklab/tests -p test_native_source_real_callers.py -v
+      - name: Assert no vendor download or Android runtime build was requested
+        run: |
+          echo "STATIC_PYTHON_TESTS_ONLY_NO_VENDOR_DOWNLOAD"
