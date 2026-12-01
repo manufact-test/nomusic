@@ -53,7 +53,7 @@ class ChromasyncModuleAuditTests(unittest.TestCase):
     def test_url_is_reduced_to_hostname(self):
         self.assertEqual(
             audit.safe_string("https://updates.example.test/private/path?token=abc"),
-            "<redacted-secret-like-string>",
+            "https://updates.example.test/[path-redacted]",
         )
 
     def test_secret_like_strings_are_redacted(self):
