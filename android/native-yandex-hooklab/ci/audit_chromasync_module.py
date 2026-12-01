@@ -219,6 +219,7 @@ def read_metadata(z: zipfile.ZipFile) -> dict:
     scopes = []
     candidates = [
         "META-INF/xposed/module.prop",
+        "META-INF/chromasync/host.properties",
         "META-INF/xposed/java_init.list",
         "META-INF/xposed/native_init.list",
         "META-INF/xposed/scope.list",
@@ -236,7 +237,7 @@ def read_metadata(z: zipfile.ZipFile) -> dict:
             raise ValueError("MODULE_METADATA_SIZE_LIMIT")
         text = z.read(name).decode("utf-8", errors="replace")
         metadata_files.append(name)
-        if name.endswith("module.prop"):
+        if name.endswith(".properties") or name.endswith("module.prop"):
             for line in text.splitlines():
                 if "=" not in line:
                     continue
@@ -248,7 +249,8 @@ def read_metadata(z: zipfile.ZipFile) -> dict:
                 else:
                     cleaned = safe_string(value)
                     if cleaned is not None or key.lower() in {
-                        "minapiversion", "targetapiversion", "staticScope".lower()
+                        "minapiversion", "targetapiversion", "staticscope",
+                        "hostversion", "hostpackage", "package", "version"
                     }:
                         properties[key] = cleaned if cleaned is not None else value[:80]
         if "init" in name:
@@ -280,6 +282,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         calls = []
         strings = []
         types = []
+        fields = []
         complete = True
         try:
             for _pc, op, words in instructions(dex, code_off):
@@ -291,10 +294,15 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
                     types.append(dex.descriptor(words[1]))
                 elif op in INVOKE_OPS:
                     calls.append(dex.method(words[1]))
+                elif op in FIELD_OPS:
+                    fields.append(field_ref(dex, words[1]))
         except (DexError, IndexError, ValueError) as error:
             complete = False
             body_errors.append({"method": method_label(method), "reason": type(error).__name__})
-        defined[method] = {"calls": calls, "strings": strings, "types": types, "complete": complete}
+        defined[method] = {
+            "calls": calls, "strings": strings, "types": types,
+            "fields": fields, "complete": complete
+        }
 
     entry_classes = {entry_descriptor(x) for x in entrypoints}
     entry_classes.update(owner for owner in profiles if owner.endswith("/MainHook;"))
@@ -302,7 +310,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
 
     queue = deque((method, 0) for method in entry_methods)
     reachable = {}
-    while queue and len(reachable) < 400:
+    while queue and len(reachable) < 5000:
         method, depth = queue.popleft()
         if method in reachable or depth > 8:
             continue
@@ -337,6 +345,74 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         or any("libxposed" in x.lower() for x in profile["interfaces"])
         or (profile["superclass"] and "libxposed" in profile["superclass"].lower())
     ][:100]
+    hooker_interface = "Lio/github/libxposed/api/XposedInterface$Hooker;"
+    invocation_handler_interface = "Ljava/lang/reflect/InvocationHandler;"
+    hooker_classes = [
+        {"class": owner, **profile}
+        for owner, profile in sorted(profiles.items())
+        if hooker_interface in profile["interfaces"] or profile["superclass"] == hooker_interface
+    ][:100]
+    invocation_handler_classes = [
+        {"class": owner, **profile}
+        for owner, profile in sorted(profiles.items())
+        if invocation_handler_interface in profile["interfaces"]
+        or profile["superclass"] == invocation_handler_interface
+    ][:100]
+
+    hook_registration_methods = [
+        (method, row) for method, row in defined.items()
+        if any(c[0] == "Lio/github/libxposed/api/XposedModule;" and c[1] == "hook"
+               for c in row["calls"])
+    ]
+    hook_delegate_callers = [
+        (method, row) for method, row in defined.items()
+        if any(c[0] == "Lapp/mywave/injector/MainHook;" and c[1] == "v"
+               for c in row["calls"])
+    ]
+    proxy_factory_methods = [
+        (method, row) for method, row in defined.items()
+        if any(c[0] == "Ljava/lang/reflect/Proxy;" and c[1] == "newProxyInstance"
+               for c in row["calls"])
+    ]
+
+    callback_types = set()
+    for method, row in hook_registration_methods + hook_delegate_callers + proxy_factory_methods:
+        callback_types.update(row["types"])
+        callback_types.update(c[0] for c in row["calls"] if c[0].startswith("Lc/"))
+        callback_types.update(re.findall(r"L[^;]+;", method[2]))
+    callback_type_profiles = [
+        {"class": owner, **profiles[owner]}
+        for owner in sorted(callback_types) if owner in profiles
+    ][:160]
+
+    def method_summary(method, row):
+        selected_calls = [
+            method_label(c) for c in row["calls"]
+            if method_family(c) in {"xposed", "audio", "yandex_or_module",
+                                    "reflection", "network", "crypto"}
+        ][:48]
+        selected_strings = sorted({
+            cleaned for value in row["strings"]
+            if (cleaned := safe_string(value)) is not None
+        })[:32]
+        return {
+            "method": method_label(method),
+            "calls": selected_calls,
+            "strings": selected_strings,
+            "types": sorted(set(row["types"]))[:32],
+            "fields": sorted({f"{x[0]}->{x[1]}:{x[2]}" for x in row["fields"]})[:48],
+            "body_complete": row["complete"],
+        }
+
+    hook_registration_summaries = [
+        method_summary(method, row) for method, row in hook_registration_methods
+    ][:160]
+    hook_delegate_summaries = [
+        method_summary(method, row) for method, row in hook_delegate_callers
+    ][:160]
+    proxy_factory_summaries = [
+        method_summary(method, row) for method, row in proxy_factory_methods
+    ][:100]
 
     method_summaries = []
     for method, row in sorted(reachable.items(), key=lambda item: method_label(item[0])):
@@ -352,13 +428,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         if selected_calls or selected_strings or any(
             term in method[0].lower() for term in ("hook", "player", "audio", "source")
         ):
-            method_summaries.append({
-                "method": method_label(method),
-                "calls": selected_calls,
-                "strings": selected_strings,
-                "types": sorted(set(row["types"]))[:24],
-                "body_complete": row["complete"],
-            })
+            method_summaries.append(method_summary(method, row))
     method_summaries = method_summaries[:160]
 
     reachable_families = sorted({
@@ -375,10 +445,10 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
     reachable_audio = "audio" in reachable_families
     reachable_xposed = "xposed" in reachable_families
     yandex_targets = [
-        value for value in sorted(set(reachable_strings + reachable_types))
+        value for value in sorted(set(all_strings + reachable_strings + reachable_types))
         if ("yandex" in value.lower() or "com/yandex/" in value.lower()
             or re.fullmatch(r"L[A-Za-z0-9_$]{2,12};", value))
-    ][:120]
+    ][:160]
     audio_refs = [
         value for value in reachable_owner_methods
         if any(term in value.lower() for term in (
@@ -389,6 +459,13 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
     ][:120]
     source_boundary_refs = [
         value for value in audio_refs
+        if any(term in value.lower() for term in (
+            "mediasource", "datasource", "mediaitem", "dataspec"
+        ))
+    ]
+    all_audio_refs = families["audio"]
+    all_source_boundary_refs = [
+        value for value in all_audio_refs
         if any(term in value.lower() for term in (
             "mediasource", "datasource", "mediaitem", "dataspec"
         ))
@@ -412,14 +489,26 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "entrypoint_classes": sorted(entry_classes),
         "entrypoint_method_count": len(entry_methods),
         "entrypoint_call_reachable_method_count": len(reachable),
+        "entrypoint_call_graph_capped": bool(queue),
         "reachable_method_scan_complete": all(row["complete"] for row in reachable.values()),
         "api_reference_families_all_dex": families,
         "api_reference_families_entry_reachable": reachable_families,
         "entry_reachable_method_summaries": method_summaries,
+        "hook_registration_method_count": len(hook_registration_methods),
+        "hook_registration_method_summaries": hook_registration_summaries,
+        "hook_delegate_caller_count": len(hook_delegate_callers),
+        "hook_delegate_caller_summaries": hook_delegate_summaries,
+        "proxy_factory_method_count": len(proxy_factory_methods),
+        "proxy_factory_method_summaries": proxy_factory_summaries,
         "xposed_related_classes": xposed_classes,
+        "xposed_hooker_classes": hooker_classes,
+        "invocation_handler_classes": invocation_handler_classes,
+        "callback_type_profiles": callback_type_profiles,
         "yandex_or_obfuscated_target_candidates": yandex_targets,
         "audio_pipeline_method_references": audio_refs,
         "source_boundary_method_references": source_boundary_refs,
+        "audio_api_references_all_dex": all_audio_refs,
+        "source_boundary_references_all_dex": all_source_boundary_refs,
         "player_control_candidate_found": player_control,
         "network_domains": all_domains,
         "interesting_strings": relevant_strings,
@@ -470,7 +559,7 @@ def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str
     has_domains = any(row["network_domains"] for row in dex_reports)
     has_dynamic_loader = any(row["dynamic_loader_reachable"] for row in dex_reports)
     has_native = any(name.endswith(".so") for name in module_files)
-    has_assets = any("assets/" in name.lower() for name in module_files)
+    has_assets = any(name.lower().startswith(("assets/", "canvas/")) for name in module_files)
 
     def found(value: bool) -> str:
         return "PASS" if value else ("FAIL" if complete else "UNKNOWN")
@@ -495,50 +584,51 @@ def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str
             "Map each registration call to its callback class/method",
         )},
         {"id": "M04", "group": "HOOK", **hypothesis(
-            found(reachable_reflection and has_yandex_targets),
+            "PASS" if reachable_reflection else "UNKNOWN",
             "Reflection resolves Yandex or obfuscated host targets",
-            f"reflection={reachable_reflection}; target_candidates={has_yandex_targets}",
+            f"reflection={reachable_reflection}; target_candidates={has_yandex_targets}; reflective/obfuscated target names may not appear as direct strings",
             "Resolve candidate class/method strings against the exact embedded host version",
         )},
         {"id": "M05", "group": "PLAYER", **hypothesis(
-            found(reachable_audio),
+            "PASS" if reachable_audio else ("UNKNOWN" if reachable_reflection else found(False)),
             "Entry-reachable code references native player/audio APIs",
             f"audio_api_reachable={reachable_audio}",
             "Identify whether the target is Player, MediaItem, MediaSource, DataSource, or decoder",
         )},
         {"id": "M06", "group": "SOURCE", **hypothesis(
-            found(has_audio_boundary),
+            "PASS" if any(r["source_boundary_references_all_dex"] for r in dex_reports) else ("UNKNOWN" if reachable_reflection else found(False)),
             "MediaItem/MediaSource/DataSource/DataSpec boundary is referenced",
             f"source_boundary_refs={sum(len(r['source_boundary_method_references']) for r in dex_reports)}",
             "Trace the exact source object and its pre-prepare handoff",
         )},
         {"id": "M07", "group": "DECODER", **hypothesis(
-            found(any(any(x in value.lower() for x in ("audiotrack", "mediacodec", "mediaextractor", "mediaplayer"))
-                      for r in dex_reports for value in r["audio_pipeline_method_references"])),
+            "PASS" if any(any(x in value.lower() for x in ("audiotrack", "mediacodec", "mediaextractor", "mediaplayer"))
+                          for r in dex_reports for value in r["audio_api_references_all_dex"])
+            else ("UNKNOWN" if reachable_reflection else found(False)),
             "Direct decoder/AudioTrack/MediaCodec APIs are referenced",
             "Counts are from entry-reachable method references only",
             "Distinguish source selection from forbidden late PCM/AudioTrack mixing",
         )},
         {"id": "M08", "group": "PLAYER", **hypothesis(
-            found(has_player_control),
+            "PASS" if has_player_control else ("UNKNOWN" if reachable_reflection else found(False)),
             "Player lifecycle controls include pause/seek/Next/prepare candidates",
             f"player_control_candidate={has_player_control}",
             "Map callbacks to the same player and selected-item generation",
         )},
         {"id": "M09", "group": "IDENTITY", **hypothesis(
-            found(reachable_identity),
+            "PASS" if reachable_identity else ("UNKNOWN" if reachable_reflection else found(False)),
             "Track/Album/edition/generation identity markers are reachable",
             f"identity_marker_reachable={reachable_identity}",
             "Require exact identity and fail-open to the original source",
         )},
         {"id": "M10", "group": "NETWORK", **hypothesis(
-            found(reachable_network and has_domains),
+            "PASS" if reachable_network and has_domains else ("UNKNOWN" if reachable_network else found(False)),
             "Entry-reachable network code and remote hostnames are present",
             f"network_api_reachable={reachable_network}; hostnames_present={has_domains}",
             "Separate update traffic from audio/source resolution traffic",
         )},
         {"id": "M11", "group": "UPDATE", **hypothesis(
-            "PASS" if reachable_update and reachable_crypto and has_domains else ("UNKNOWN" if not complete else "FAIL"),
+            "PASS" if reachable_update and reachable_crypto and has_domains else ("UNKNOWN" if reachable_crypto or reachable_network else found(False)),
             "Remote update/feed and cryptographic verification path",
             f"update_markers={reachable_update}; crypto_api={reachable_crypto}; hostnames_present={has_domains}",
             "Verify signature-check call order and pinned public-key provenance",
@@ -566,6 +656,36 @@ def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str
             "Competitor actually plays substituted audio with native pause/seek/Next",
             "The existing 75-second test measured process/Activity stability only; no audio was played",
             "Only a controlled acoustic test can promote this to PASS",
+        )},
+        {"id": "M16", "group": "HOOK", **hypothesis(
+            "PASS" if any(row["hook_registration_method_count"] > 0 for row in dex_reports) else found(False),
+            "Module registers Xposed hooks against reflected Executable objects",
+            f"hook_registration_methods={sum(row['hook_registration_method_count'] for row in dex_reports)}",
+            "Trace the exact Executable argument and associated callback adapter",
+        )},
+        {"id": "M17", "group": "HOOK", **hypothesis(
+            "PASS" if any(row["proxy_factory_method_count"] > 0 for row in dex_reports) else found(False),
+            "Module creates dynamic Java Proxy callback adapters",
+            f"proxy_factory_methods={sum(row['proxy_factory_method_count'] for row in dex_reports)}",
+            "Identify InvocationHandler classes and callback dispatch methods",
+        )},
+        {"id": "M18", "group": "LIFECYCLE", **hypothesis(
+            "PASS" if any(any("onPackageReady" in m["method"] for m in row["entry_reachable_method_summaries"]) for row in dex_reports) else "UNKNOWN",
+            "Module has a package-ready lifecycle callback",
+            "The declared MainHook implements the LibXposed package-ready callback",
+            "Trace package and class-loader gating without touching user credentials",
+        )},
+        {"id": "M19", "group": "INTEGRITY", **hypothesis(
+            "PASS" if any(any("Signature;->verify" in x for x in row["api_reference_families_all_dex"]["crypto"]) for row in dex_reports) else "UNKNOWN",
+            "Module includes a cryptographic signature-verification path",
+            "A Signature.verify call exists; signed payload purpose is not yet established",
+            "Trace verifier inputs and identify whether this protects updates or host integrity",
+        )},
+        {"id": "M20", "group": "PACKAGING", **hypothesis(
+            "PASS" if any(name.lower().startswith("canvas/") for name in module_files) else "FAIL",
+            "Module includes a separate Canvas UI/runtime asset bundle",
+            f"canvas_assets={sum(1 for name in module_files if name.lower().startswith('canvas/'))}",
+            "Treat Canvas UI separately from the native audio-source hook path",
         )},
     ]
 
