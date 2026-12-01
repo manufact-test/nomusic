@@ -5,7 +5,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## 1. Точка сохранения
 
-- Source/audit code commit: `5396a168a9bf13898accaaf169b2d3ba49ca6a0e`. This handoff update is documentation-only.
+- Source/audit code commit: `e38d614cdb683104e15e9299a1ed5a49f0d200c2` (five-caller focus + fail-closed classifier). Test correction commit: `49f2a7b2d1441cdcac0a0dcbfd94115284c50cc3`. This document update is documentation-only.
 - BETA74 owner/runtime baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - Текущая работа — read-only анализ подписанного Yandex #170gpr и отдельный dormant JVM Proxy scaffold.
 - Никакой новый APK не выпускался, CELIKOM audio runtime не подключался, ChromaSync не устанавливался и не запускался, владелец телефон не тестировал.
@@ -249,4 +249,4 @@ The prior signed six-DEX census (run #42819113120) found five direct callers of 
 
 The no-download analyzer update now includes all five caller methods in its focus set, computes wrapper-field projections and input-register windows for all five, records whether each method body was actually profiled, requires the signed direct-caller census to match the profiled method set, and never selects a callsite from may-flow alone.
 
-The unit tests cover the incomplete real fixture, a complete synthetic five-caller profile, and a census-count mismatch. **No #170gpr binary was downloaded again.** The old run retained no APK/DEX artifact, so the four missing method bodies remain unavailable without an explicit new signed-binary analysis. Keep BETA74 and the dormant Proxy unchanged.
+The unit tests cover the incomplete real fixture, a complete synthetic five-caller profile, and a census-count mismatch. Download-free CI [#46732542844](https://github.com/manufact-test/nomusic/actions/runs/46732542844) passed: 16 caller-candidate tests + 8 Factory/DataSource tests. **No #170gpr binary was downloaded again.** The old run retained no APK/DEX artifact, so the four missing method bodies remain unavailable without an explicit new signed-binary analysis. Do not start that re-fetch without owner approval. Keep BETA74 and the dormant Proxy unchanged.

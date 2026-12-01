@@ -2,7 +2,7 @@
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Latest source/audit code commit: `5396a168a9bf13898accaaf169b2d3ba49ca6a0e`. This handoff update changes documentation only; always check the live branch HEAD before work.
+- Latest source/audit code commit: `e38d614cdb683104e15e9299a1ed5a49f0d200c2` (five-caller focus + fail-closed classifier). Latest test correction: `49f2a7b2d1441cdcac0a0dcbfd94115284c50cc3`. Documentation-only follow-up is separate; always check the live branch HEAD before work.
 - CELIKOM Android baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. No Android runtime, BETA74, main, stable, Windows, OTA or backend changes.
 - Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), then [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md) and [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
 
@@ -35,12 +35,12 @@ The new classifier keeps these evidence levels separate. The primary candidate i
 - Added `classify_semantic_hook_candidates` to `android/native-yandex-hooklab/audit_native_source_real_callers.py`.
 - Added a sanitized #170gpr metadata fixture; it contains no APK/DEX bytes.
 - Added negative tests for missing Factory parameter, wrong constructor sink, branch-crossing may-flow and false host-registration claims.
-- Added [test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356): **SUCCESS**, 13 source-caller tests total (5 new candidate tests) + 8 Factory/DataSource register-flow tests. The workflow explicitly did not download publisher APKs, export DEX or touch the owner phone.
+- Added [test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356): **SUCCESS**, 13 source-caller tests total (5 new candidate tests) + 8 Factory/DataSource register-flow tests. After adding all five direct constructor callers, [CI #46732542844](https://github.com/manufact-test/nomusic/actions/runs/46732542844) also passed: 16 caller-candidate tests + 8 Factory/DataSource tests. Both workflows explicitly did not download publisher APKs, export DEX or touch the owner phone.
 - Do not trigger `.github/workflows/android-a1-chromasync-module-static-audit.yml` for this continuation: it downloads #120 and #170gpr binaries again. The new test workflow is safe and download-free.
 
 ## Next work
 
-1. The signed caller census is complete (five direct callers), but four method bodies are missing from the retained report: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`. The analyzer now targets all five and fails closed until their profiles exist.
+1. The signed caller census is complete (five direct callers), but four method bodies are missing from the retained report: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`. The analyzer now targets all five and fails closed until their profiles exist. The no-download CI #46732542844 passes 16 caller-candidate tests and 8 Factory/DataSource tests.
 2. Find all signed #170 methods that accept `Le48` and all source constructors that consume it. Do not assume obfuscated names are Media3 classes.
 3. Prove the same selected Track/MediaItem/queue identity through Factory → DataSource → source construction, then identify the actual pre-prepare boundary.
 4. Do not wire Proxy or create a new APK until the continuous chain is proven. Keep BETA74 and all earlier positive results unchanged.
