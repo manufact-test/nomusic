@@ -775,6 +775,52 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
             "truncated": len(events) >= 300,
         })
 
+    native_bridge_instruction_traces = []
+    native_trace_targets = {
+        ("Lc/pr;", "<init>"),
+        ("Lc/rr;", "b"),
+        ("Lc/rr;", "a"),
+        ("Lc/rr;", "c"),
+        ("Lc/mr;", "b"),
+        ("Lc/w9;", "b"),
+        ("Lc/am;", "invoke"),
+        ("Lc/cg;", "invoke"),
+        ("Lc/jo;", "b"),
+        ("Lc/iz;", "l"),
+    }
+    for method, row in defined.items():
+        if (method[0], method[1]) not in native_trace_targets:
+            continue
+        events = []
+        for pc, op, words in instructions(dex, row["code_off"]):
+            event = {"pc": pc, "opcode": f"0x{op:02x}", "words": words}
+            if 0x16 <= op <= 0x19:
+                value = const_literal(op, words)
+                event["long_literal"] = value
+                if value in decoded_by_id:
+                    event["decoded_string"] = safe_deobfuscated_string(decoded_by_id[value])
+            elif op in (0x12, 0x13, 0x14, 0x15):
+                event["literal"] = const_literal(op, words)
+            elif op == 0x1a:
+                event["string"] = safe_deobfuscated_string(dex.string(words[1]))
+            elif op == 0x1b:
+                event["string"] = safe_deobfuscated_string(dex.string(words[1] | (words[2] << 16)))
+            elif op in INVOKE_OPS:
+                event["invoke"] = method_label(dex.method(words[1]))
+            elif op in FIELD_OPS:
+                ref = field_ref(dex, words[1])
+                event["field"] = f"{ref[0]}->{ref[1]}:{ref[2]}"
+            elif op in TYPE_OPS:
+                event["type"] = dex.descriptor(words[1])
+            events.append(event)
+            if len(events) >= 600:
+                break
+        native_bridge_instruction_traces.append({
+            "method": method_label(method),
+            "instructions": events,
+            "truncated": len(events) >= 600,
+        })
+
     reachable_families = sorted({
         family for callee in reachable_calls
         if (family := method_family(callee)) is not None
@@ -860,6 +906,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "hooker_method_summaries": hooker_method_summaries,
         "invocation_handler_method_summaries": invocation_handler_method_summaries,
         "native_bridge_method_summaries": native_bridge_method_summaries,
+        "native_bridge_instruction_traces": native_bridge_instruction_traces,
         "core_loader_method_summaries": core_loader_method_summaries,
         "deobfuscator_method_summaries": deobfuscator_methods,
         "loader_method_summaries": loader_method_summaries,
