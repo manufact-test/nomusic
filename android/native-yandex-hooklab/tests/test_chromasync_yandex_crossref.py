@@ -150,6 +150,25 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
             "FAIL_SEMANTIC_DIFFERENCE",
         )
 
+    def test_apk_dex_loader_reads_sorted_dex_entries_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            apk = Path(temp) / "host.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("classes2.dex", b"dex-two")
+                archive.writestr("resources.arsc", b"resource")
+                archive.writestr("classes.dex", b"dex-one")
+            rows = crossref.read_apk_dex_blobs(apk)
+        self.assertEqual([name for name, _ in rows], ["host.apk:classes.dex", "host.apk:classes2.dex"])
+        self.assertEqual([blob for _, blob in rows], [b"dex-one", b"dex-two"])
+
+    def test_apk_dex_loader_rejects_archive_without_dex(self):
+        with tempfile.TemporaryDirectory() as temp:
+            apk = Path(temp) / "empty.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("resources.arsc", b"resource")
+            with self.assertRaisesRegex(ValueError, "PUBLISHER_APK_NO_DEX"):
+                crossref.read_apk_dex_blobs(apk)
+
     def test_full_datasource_factory_contract_requires_inherited_read_and_uri(self):
         signatures = set(crossref.DATA_SOURCE_CONTRACT)
         profiles = [
