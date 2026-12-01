@@ -234,6 +234,93 @@ def safe_string(value: str) -> str | None:
     return value
 
 
+def safe_deobfuscated_string(value: str) -> str | None:
+    value = value.strip()
+    if not value or len(value) > 220:
+        return None
+    lowered = value.lower()
+    if any(term in lowered for term in SECRET_TERMS):
+        return "<redacted-secret-like-string>"
+    if value.startswith(("http://", "https://")):
+        host = urlparse(value).hostname
+        return f"https://{host}/[path-redacted]" if host else "<redacted-url>"
+    if re.fullmatch(r"[A-Za-z0-9+/=_-]{48,}", value):
+        return "<redacted-opaque-encoded-value>"
+    if sum(1 for char in value if char.isprintable()) / len(value) < 0.95:
+        return None
+    return value
+
+
+def signed_short(value: int) -> int:
+    value &= 0xffff
+    return value - 0x10000 if value & 0x8000 else value
+
+
+def lsparanoid_seed(value: int) -> int:
+    mask = (1 << 64) - 1
+    x = value & mask
+    z = ((x ^ (x >> 33)) * 0x62a9d9ed799705f5) & mask
+    return (((z ^ (z >> 28)) * 0xcb24d0a5c88c35b3) & mask) >> 32
+
+
+def lsparanoid_rotl(value: int, shift: int) -> int:
+    x = signed_short(value) & 0xffffffff
+    rotated = ((x << shift) | (x >> (32 - shift))) & 0xffffffff
+    return signed_short(rotated)
+
+
+def lsparanoid_next(state: int) -> int:
+    mask = (1 << 64) - 1
+    s0 = signed_short(state)
+    s1 = signed_short(state >> 16)
+    nxt = signed_short(s0 + s1)
+    nxt = lsparanoid_rotl(nxt, 9)
+    nxt = signed_short(nxt + s0)
+    s1 = signed_short(s1 ^ s0)
+    s0 = lsparanoid_rotl(s0, 13)
+    s0 = signed_short(s0 ^ s1)
+    s0 = signed_short(s0 ^ (s1 << 5))
+    s1 = lsparanoid_rotl(s1, 10)
+    result = nxt & mask
+    result = ((result << 16) | (s1 & mask)) & mask
+    result = ((result << 16) | (s0 & mask)) & mask
+    return result
+
+
+def lsparanoid_get_char(index: int, chunks: list[str], state: int) -> int:
+    if index < 0 or index >= len(chunks) * 0x1fff:
+        raise ValueError("LS_PARANOID_INDEX_OOB")
+    next_state = lsparanoid_next(state)
+    chunk = chunks[index // 0x1fff]
+    return (next_state ^ (ord(chunk[index % 0x1fff]) << 32)) & ((1 << 64) - 1)
+
+
+def lsparanoid_decode(string_id: int, chunks: list[str]) -> str | None:
+    mask = (1 << 64) - 1
+    state = lsparanoid_seed(string_id & 0xffffffff)
+    state = lsparanoid_next(state)
+    low = (state >> 32) & 0xffff
+    state = lsparanoid_next(state)
+    high = (state >> 16) & 0xffff0000
+    index = (((string_id & mask) >> 32) ^ low ^ high) & 0xffffffff
+    if index & 0x80000000:
+        index -= 0x100000000
+    if index < 0 or index >= len(chunks) * 0x1fff:
+        return None
+    state = lsparanoid_get_char(index, chunks, state)
+    length = (state >> 32) & 0xffff
+    if length > 4096 or index + length >= len(chunks) * 0x1fff:
+        return None
+    chars = []
+    for i in range(length):
+        state = lsparanoid_get_char(index + i + 1, chunks, state)
+        chars.append(chr((state >> 32) & 0xffff))
+    decoded = "".join(chars)
+    if any(not (char.isprintable() or char in "\r\n\t") for char in decoded):
+        return None
+    return decoded
+
+
 def domains_from_strings(strings: list[str]) -> list[str]:
     hosts = set()
     for value in strings:
