@@ -1,0 +1,33 @@
+{
+  "source": "Hitmos.fm",
+  "previous_101_run": 46694760770,
+  "previous_101_artifact": 15514322382,
+  "pass1": {
+    "run_id": 46730649572,
+    "artifact_id": 15532927867,
+    "artifact_url": "https://github.com/manufact-test/nomusic/actions/runs/46730649572/artifacts/15532927867",
+    "files": 64,
+    "bytes": 51257255,
+    "sha256": "aacf8009808634172059ff2164220df027c8e527344b9c1eba0e149d27c6fb8d",
+    "terms": 52,
+    "raw_pages": 52,
+    "deduplicated_rows": 971,
+    "validated_mp3s": 5,
+    "retention_days": 14
+  },
+  "pass2": {
+    "run_id": 46731399172,
+    "artifact_id": 15531723662,
+    "artifact_url": "https://github.com/manufact-test/nomusic/actions/runs/46731399172/artifacts/15531723662",
+    "files": 57,
+    "bytes": 20994829,
+    "sha256": "3bfb6395f99a3d90fb86d17532fc4be2a5f802b8fdc0942864c997e7ef63f314",
+    "terms": 49,
+    "raw_pages": 49,
+    "deduplicated_rows": 729,
+    "validated_mp3s": 1,
+    "retention_days": 14
+  },
+  "total_raw_pages": 101,
+  "note": "Raw HTML and MP3 binaries remain in Actions artifacts; metadata and SHA-256 are committed."
+}

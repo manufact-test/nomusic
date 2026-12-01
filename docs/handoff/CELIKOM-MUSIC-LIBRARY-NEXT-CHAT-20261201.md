@@ -351,3 +351,28 @@ Source #1 `fcensor-data/FkCensorData` README mapping was processed and closed as
 - Production DB and ledgers were untouched. Previously completed 101/230 scans were not repeated. Hitmos.fm, HitMoz, SoundCloud and YouTube were not started.
 
 The next queue item is #4 Hitmos.fm; no work on it has started in this pass.
+
+
+## Update 2026-12-01 — Hitmos.fm named MANUAL_RECOVERY backlog
+
+Source #4 Hitmos.fm is now CLOSED for the 22 named MANUAL_RECOVERY rows (17 unique queries). The completed 101-position scan was not repeated; five previously validated Hitmos MP3s were reused for ten source rows, with two possible target Yandex IDs per track still requiring manual mapping.
+
+The remaining 12 unresolved queries were searched in two Hitmos-only passes:
+- Pass 1: 12 queries, 52 search phrases, 52 raw HTML pages, 971 deduplicated result rows, five exact MP3s validated.
+- Pass 2: seven queries, 49 phrases, 49 raw HTML pages, 729 deduplicated result rows, one review-only MP3.
+- Combined: 101 phrases, 101 raw pages, 1,700 deduplicated result rows, zero search errors.
+- Five new exact matches: q006 (Hitmos 12274329), q008 (11876503), q032 (10197064), q091 (16968405), q100 (14134791).
+- Review-only: source 144713884 expects 9mice — imya2; Hitmos 12274348 is 9mice — Imya. Valid MP3, but not an exact title match; do not promote without manual review.
+- Six unresolved queries: q026, q028, q080, q092, q097, q098. Their failure reasons and per-query counts are in CELIKOM-MUSIC-HITMOS-FKCENSOR-FAILURES-20261201.csv.
+- The other 94 MANUAL_RECOVERY rows have no artist/title and were not sent as blind searches.
+
+All 22 named rows were updated in MANUAL_RECOVERY with Hitmos status, IDs, URLs, durations, sizes, SHA-256, artifact paths, and explicit review/failure notes. Combined search results, candidate/download CSVs, report, summary and artifact receipts are committed in docs/music/.
+
+Artifacts:
+- Pass 1 run 46730649572, artifact 15532927867 (64 files, 51,257,255 bytes, SHA-256 aacf8009808634172059ff2164220df027c8e527344b9c1eba0e149d27c6fb8d, 14-day retention).
+- Pass 2 run 46731399172, artifact 15531723662 (57 files, 20,994,829 bytes, SHA-256 3bfb6395f99a3d90fb86d17532fc4be2a5f802b8fdc0942864c997e7ef63f314, 14-day retention).
+- Prior corrected 101-pass audio run 46694760770, artifact 15514322382.
+
+No HitMoz, SoundCloud, YouTube or Yandex API requests were made in these passes. Production DB, AUDIO_READY, IMPORTABLE, approvals and ledgers were not changed.
+
+The next queue item is #5 HitMoz. Use a new access route for the prior HTTP 403; do not repeat the same mirrors. SoundCloud and YouTube remain untouched until HitMoz is closed.

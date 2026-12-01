@@ -1,0 +1,109 @@
+{
+  "source": "Hitmos.fm",
+  "source_status": "CLOSED",
+  "named_manual_recovery_rows": 22,
+  "unique_queries": 17,
+  "previous_validated_mp3s_reused": 5,
+  "previous_source_rows_covered": 10,
+  "new_queries_searched": 12,
+  "search_terms": 101,
+  "raw_html_pages": 101,
+  "deduplicated_result_rows": 1700,
+  "search_errors": 0,
+  "new_exact_mp3s": 5,
+  "review_only_mp3s": 1,
+  "unresolved_queries": 6,
+  "unnamed_rows_without_artist_title_not_searched": 94,
+  "total_available_audio_files": 11,
+  "production_db_touched": false,
+  "imports_or_approvals": false,
+  "other_providers_started": false,
+  "next_queue_item": 5,
+  "next_source": "HitMoz",
+  "query_stats": [
+    {
+      "query_id": "q005",
+      "artist": "9mice",
+      "title": "imya2",
+      "search_terms": 11,
+      "deduplicated_rows": 183
+    },
+    {
+      "query_id": "q006",
+      "artist": "Kai Angel, 9mice",
+      "title": "щ",
+      "search_terms": 5,
+      "deduplicated_rows": 140
+    },
+    {
+      "query_id": "q008",
+      "artist": "zavet",
+      "title": "1",
+      "search_terms": 4,
+      "deduplicated_rows": 122
+    },
+    {
+      "query_id": "q026",
+      "artist": "Серега Пират",
+      "title": "TEAM SPIRIT",
+      "search_terms": 11,
+      "deduplicated_rows": 147
+    },
+    {
+      "query_id": "q028",
+      "artist": "Иван Дорн",
+      "title": "Стыцамэн (SkyOffice Remix)",
+      "search_terms": 11,
+      "deduplicated_rows": 168
+    },
+    {
+      "query_id": "q032",
+      "artist": "Иван Дорн",
+      "title": "Синими, Жёлтыми, Красными (Apolo Monkeys Version)",
+      "search_terms": 5,
+      "deduplicated_rows": 82
+    },
+    {
+      "query_id": "q080",
+      "artist": "Валентин Стрыкало",
+      "title": "3",
+      "search_terms": 10,
+      "deduplicated_rows": 133
+    },
+    {
+      "query_id": "q091",
+      "artist": "CUPSIZE",
+      "title": "ты уебалась головой",
+      "search_terms": 4,
+      "deduplicated_rows": 102
+    },
+    {
+      "query_id": "q092",
+      "artist": "DJ NARODNII",
+      "title": "Ты моя...",
+      "search_terms": 13,
+      "deduplicated_rows": 264
+    },
+    {
+      "query_id": "q097",
+      "artist": "GUF",
+      "title": "Три нити",
+      "search_terms": 10,
+      "deduplicated_rows": 196
+    },
+    {
+      "query_id": "q098",
+      "artist": "кис-кис",
+      "title": "Подруга",
+      "search_terms": 13,
+      "deduplicated_rows": 124
+    },
+    {
+      "query_id": "q100",
+      "artist": "WOKAWÓNA",
+      "title": "Он гениален",
+      "search_terms": 4,
+      "deduplicated_rows": 39
+    }
+  ]
+}

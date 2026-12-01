@@ -75,7 +75,14 @@
     "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-TRACKLISTS-20261201.json",
     "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-SUMMARY-20261201.json",
     "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md",
-    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-RAW-ARTIFACT-RECEIPT-20261201.json"
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-RAW-ARTIFACT-RECEIPT-20261201.json",
+    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-ALL-RESULTS-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-CANDIDATES-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-DOWNLOADS-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-FAILURES-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-SUMMARY-20261201.json",
+    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md",
+    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RAW-ARTIFACT-RECEIPTS-20261201.json"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -90,7 +97,8 @@
     "Corrected 101-position dynamic scan completed: 93 MP3 files validated (82 Hitmos.fm, 11 SoundCloud); 82 single-target queries moved to AUDIO_READY, five ambiguous mappings retained in MANUAL_RECOVERY, 14 queries had no valid MP3. All raw matches are archived; no production writes.",
     "Updated 1 Dec 2026: synthetic 230 artifacts were recovered; all 9 raw metadata files are preserved, 226/226 MP3s independently matched size and SHA-256, and all 230 MANUAL_RECOVERY rows were enriched (212 with audio candidates, 18 without downloaded audio).",
     "Updated 1 Dec 2026: use CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md as the only ordered source queue. Work one source at a time and do not switch until its raw results, downloads, failures, central catalogue merge and report are complete.",
-    "2026-12-01: FkCensorData README album-tracklist pass closed as BLOCKED after new Yandex API/page route; see CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md."
+    "2026-12-01: FkCensorData README album-tracklist pass closed as BLOCKED after new Yandex API/page route; see CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md.",
+    "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes."
   ],
   "catalogue_state": {
     "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
@@ -300,7 +308,29 @@
       "full_scan_exact_target_id_candidates": 81,
       "remaining_named_manual_recovery_rows": 22,
       "synthetic_230_search_results": 6656,
-      "synthetic_230_valid_downloads": 219
+      "synthetic_230_valid_downloads": 219,
+      "fkcensor_manual_recovery_20261201": {
+        "status": "CLOSED",
+        "named_manual_recovery_rows": 22,
+        "unique_queries": 17,
+        "previous_validated_mp3_files_reused": 5,
+        "previous_source_rows_covered": 10,
+        "new_search_queries": 12,
+        "search_terms": 101,
+        "raw_html_pages": 101,
+        "deduplicated_result_rows": 1700,
+        "search_errors": 0,
+        "new_exact_validated_mp3_files": 5,
+        "review_only_validated_mp3_files": 1,
+        "unresolved_queries": 6,
+        "unnamed_rows_without_metadata_not_searched": 94,
+        "pass1_run_id": 46730649572,
+        "pass1_artifact_id": 15532927867,
+        "pass2_run_id": 46731399172,
+        "pass2_artifact_id": 15531723662,
+        "production_db_touched": false,
+        "other_providers_started": false
+      }
     },
     "soundcloud": {
       "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
@@ -505,14 +535,23 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 4,
-    "active_source": "Hitmos.fm — следующий OPEN/PARTIAL источник после закрытия FkCensorData README mapping как BLOCKED",
+    "active_source_number": 5,
+    "active_source": "HitMoz — следующий пункт очереди; ещё не запускался",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
-    "last_closed_source_number": 1,
-    "last_closed_source_status": "BLOCKED",
-    "last_closed_source_summary": "63 album references / 18 unique Yandex Album IDs; all album API routes HTTP 451; album pages region-restricted; 18 candidate Track IDs unverified; failure CSV and raw artifact saved.",
+    "last_closed_source_number": 4,
+    "last_closed_source_status": "CLOSED",
+    "last_closed_source_summary": "Hitmos.fm closed for 22 named MANUAL_RECOVERY rows / 17 queries. Reused 5 previous validated MP3s covering 10 rows with ambiguous target mappings; searched remaining 12 queries with 101 phrases / 101 raw pages / 1,700 deduplicated results; 5 new exact MP3s, 1 review-only MP3, 6 unresolved; 0 search errors.",
     "last_recovery_run_id": 46725459465,
     "last_recovery_artifact_id": 15530061540,
-    "last_recovery_manual_rows_updated": 71
+    "last_recovery_manual_rows_updated": 71,
+    "last_closed_source_run_ids": [
+      46730649572,
+      46731399172
+    ],
+    "last_closed_source_artifact_ids": [
+      15532927867,
+      15531723662
+    ],
+    "last_closed_source_manual_recovery_rows": 22
   }
 }
