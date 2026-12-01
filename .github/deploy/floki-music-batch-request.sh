@@ -103,7 +103,8 @@ python3 - "$stage/candidates.json" <<'PY'
 import json,sys
 p=sys.argv[1];m=json.load(open(p,encoding="utf-8"));m["target_pending"]=100
 json.dump(m,open(p,"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
-PYif [[ -f "$LEDGER_DIR/remaining.json" ]]; then
+PY
+if [[ -f "$LEDGER_DIR/remaining.json" ]]; then
   cp "$LEDGER_DIR/remaining.json" "$stage/candidates.json"
 else
   if [[ -f "$LEDGER_DIR/initialized.flag" ]]; then echo CELIKOM_MUSIC_LEDGER_INCOMPLETE_REFUSED; exit 65; fi
@@ -130,29 +131,39 @@ if(($manifest['source_commit']??'')!=='4d6de8b9906773210bbbc84eb12701a3750698ca'
  ||($manifest['target_pending']??null)!==100||!is_array($manifest['candidates']??null)
  ||count($manifest['candidates'])<1||count($manifest['candidates'])>500)
  throw new RuntimeException('invalid_pinned_candidate_manifest');
-$pdo=\Celikom\Database\Connection::open($cfg);
+$pdo=\\Celikom\\Database\\Connection::open($cfg);
 $pdo->exec('START TRANSACTION READ ONLY');
-$track=$pdo->prepare("SELECT id FROM tracks WHERE service='yandex' AND service_track_id=? LIMIT 1");
-$repl=$pdo->prepare("SELECT r.id FROM track_replacements r JOIN tracks t ON t.id=r.track_id WHERE t.service='yandex' AND t.service_track_id=? LIMIT 1");
-$req=$pdo->prepare("SELECT id FROM track_requests WHERE service='yandex' AND service_track_id=? LIMIT 1");
-$tomb=$pdo->prepare("SELECT replacement_id FROM bulk_moderation_tombstones WHERE service='yandex' AND service_track_id=? LIMIT 1");
-$same=$pdo->prepare("SELECT service_track_id FROM tracks WHERE service='yandex' AND LOWER(TRIM(artist))=LOWER(TRIM(?)) AND LOWER(TRIM(title))=LOWER(TRIM(?)) LIMIT 1");
-$eligible=[];$rejected=[];$seenIds=[];$seenNames=[];
+$candidateIds=[];$seenIds=[];
 foreach($manifest['candidates'] as $c){
  $id=(string)($c['id']??'');
  if(!preg_match('/^[1-9][0-9]{0,19}$/D',$id)||isset($seenIds[$id]))throw new RuntimeException('invalid_or_duplicate_candidate_id');
- $seenIds[$id]=true;$artist=(string)($c['artist']??'');$title=(string)($c['title']??'');
+ $seenIds[$id]=true;$candidateIds[]=$id;
+}
+$placeholders=implode(',',array_fill(0,count($candidateIds),'?'));
+$existingIds=[];$catalogueNames=[];
+$q=$pdo->query("SELECT service_track_id,artist,title FROM tracks WHERE service='yandex'");
+while($row=$q->fetch(PDO::FETCH_ASSOC)){
+ $sid=(string)$row['service_track_id'];$existingIds[$sid]=true;
+ $name=mb_strtolower(trim((string)$row['artist']).'|'.trim((string)$row['title']),'UTF-8');
+ if(!isset($catalogueNames[$name]))$catalogueNames[$name]=$sid;
+}
+$requestIds=[];
+$q=$pdo->prepare("SELECT service_track_id FROM track_requests WHERE service='yandex' AND service_track_id IN ($placeholders)");
+$q->execute($candidateIds);
+while($row=$q->fetch(PDO::FETCH_ASSOC))$requestIds[(string)$row['service_track_id']]=true;
+$tombstoneIds=[];
+$q=$pdo->prepare("SELECT service_track_id FROM bulk_moderation_tombstones WHERE service='yandex' AND service_track_id IN ($placeholders)");
+$q->execute($candidateIds);
+while($row=$q->fetch(PDO::FETCH_ASSOC))$tombstoneIds[(string)$row['service_track_id']]=true;
+$eligible=[];$rejected=[];$seenNames=[];
+foreach($manifest['candidates'] as $c){
+ $id=(string)$c['id'];$artist=(string)($c['artist']??'');$title=(string)($c['title']??'');
  $name=mb_strtolower(trim($artist).'|'.trim($title),'UTF-8');
- $track->execute([$id]);$a=$track->fetchColumn();
- $repl->execute([$id]);$b=$repl->fetchColumn();
- $req->execute([$id]);$d=$req->fetchColumn();
- $tomb->execute([$id]);$e=$tomb->fetchColumn();
- $same->execute([$artist,$title]);$f=$same->fetchColumn();
  $why='';$other=null;
- if($a!==false||$b!==false)$why='track_exists';
- elseif($d!==false)$why='request_exists';
- elseif($e!==false)$why='previously_removed';
- elseif($f!==false){$why='matching_artist_title_in_catalogue';$other=(string)$f;}
+ if(isset($existingIds[$id]))$why='track_exists';
+ elseif(isset($requestIds[$id]))$why='request_exists';
+ elseif(isset($tombstoneIds[$id]))$why='previously_removed';
+ elseif(isset($catalogueNames[$name])){$why='matching_artist_title_in_catalogue';$other=(string)$catalogueNames[$name];}
  elseif(isset($seenNames[$name])){$why='duplicate_artist_title_in_source_batch';$other=$seenNames[$name];}
  if($why!=='')$rejected[]=['id'=>$id,'artist'=>$artist,'title'=>$title,'reason'=>$why,'other_id'=>$other,'repo'=>(string)($c['repo']??'')];
  else{$eligible[]=$c;$seenNames[$name]=$id;}
@@ -235,7 +246,7 @@ try{
  $entries=$manifest['selected']??null;
  if(!is_array($entries)||count($entries)<1||count($entries)>100||($manifest['target_pending']??null)!==100
   ||($manifest['source_commit']??'')!=='4d6de8b9906773210bbbc84eb12701a3750698ca')
-  throw new RuntimeException('invalid_exact_50_manifest');
+  throw new RuntimeException('invalid_exact_100_manifest');
  $pdo=\Celikom\Database\Connection::open($cfg);
  $lockId='celikom_music_pending_batch_v1';$lockQ=$pdo->prepare('SELECT GET_LOCK(?,15)');$lockQ->execute([$lockId]);
  if((int)$lockQ->fetchColumn()!==1)throw new RuntimeException('another_music_import_in_progress');$locked=true;
@@ -386,7 +397,7 @@ chmod 600 "$stage/candidates.json" "$stage/seed-candidates.json" "$stage/prepare
 python3 - "$stage/candidates.json" <<'PY'
 import json,sys
 m=json.load(open(sys.argv[1],encoding="utf-8"))
-if m.get("source_commit")!="4d6de8b9906773210bbbc84eb12701a3750698ca" or m.get("target_pending")!=200 or not isinstance(m.get("candidates"),list):
+if m.get("source_commit")!="4d6de8b9906773210bbbc84eb12701a3750698ca" or m.get("target_pending")!=100 or not isinstance(m.get("candidates"),list):
     raise SystemExit("CELIKOM_MUSIC_CANDIDATE_STATE_INVALID")
 print("CELIKOM_MUSIC_CANDIDATE_POOL",len(m["candidates"]))
 PY
@@ -397,7 +408,7 @@ runuser -u www-data -- php "$stage/prepare.php" "$APP" "$stage" | tee "$stage/pr
 python3 - "$stage/prepare-output.json" <<'PY'
 import json,sys
 j=json.load(open(sys.argv[1],encoding="utf-8"))
-if j.get("status") not in ("PREPARED","NO_VALID_FILES") or not (0<=j.get("selected_count",-1)<=200) or j.get("writes")!=0:
+if j.get("status") not in ("PREPARED","NO_VALID_FILES") or not (0<=j.get("selected_count",-1)<=100) or j.get("writes")!=0:
     raise SystemExit("CELIKOM_MUSIC_PREPARE_REFUSED")
 print("CELIKOM_MUSIC_PREPARE_OK",j["selected_count"],"selected",j["rejected_count"],"rejected")
 PY
@@ -435,7 +446,7 @@ fi
 python3 - "$stage/selected.json" "$stage/prepare-output.json" <<'PY'
 import json,sys
 s=json.load(open(sys.argv[1],encoding="utf-8"));p=json.load(open(sys.argv[2],encoding="utf-8"))
-if len(s.get("selected",[]))!=p.get("selected_count") or not 1<=len(s["selected"])<=200:
+if len(s.get("selected",[]))!=p.get("selected_count") or not 1<=len(s["selected"])<=100:
     raise SystemExit("CELIKOM_MUSIC_SELECTED_MANIFEST_MISMATCH")
 print("CELIKOM_MUSIC_SELECTED_MANIFEST_OK",len(s["selected"]))
 PY
