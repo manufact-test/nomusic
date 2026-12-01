@@ -47,6 +47,7 @@ TARGET_OWNERS = {
     "Lf6a;", "LEDa;", "LCC2;", "LtK2;", "LlC2;", "LPF3;", "LNP5;",
     "LIr8;", "LSr4;", "LOxa;", "LAA4$d;", "LUAa;", "LTAa;",
     "Lcom/yandex/music/shared/player/download2/exo/c;",
+    "LvC2;", "LOr2$a;", "Lmu3;",
 }
 METHOD_NAMES = {
     "if", "for", "goto", "else", "while", "final",
@@ -59,7 +60,10 @@ DATA_SOURCE_CONTRACT = {
     "LCC2;->for()Ljava/util/Map;",
     "LCC2;->if(LUC2;)J",
 }
-INTERFACE_OWNERS = {"LCC2;", "LCC2$a;", "LUC2;"}
+INTERFACE_OWNERS = {"LCC2;", "LCC2$a;", "LUC2;", "LvC2;", "LOr2$a;"}
+
+MAX_TRACE_METHODS = 24
+MAX_TRACE_EVENTS_PER_METHOD = 96
 
 
 def sha256(data: bytes) -> str:
@@ -114,6 +118,249 @@ def class_profile(dex: Dex, class_index: int) -> dict:
     }
 
 
+def method_definitions_all_with_flags(dex: Dex):
+    """Yield every declared method, including abstract interface methods."""
+    seen = 0
+    for class_index in range(dex.class_count):
+        base = dex.class_offset + class_index * 32
+        owner = dex.descriptor(dex.u32(base))
+        data_off = dex.u32(base + 24)
+        if not data_off:
+            continue
+        static_fields, pos = yandex.uleb(dex, data_off)
+        instance_fields, pos = yandex.uleb(dex, pos)
+        direct_methods, pos = yandex.uleb(dex, pos)
+        virtual_methods, pos = yandex.uleb(dex, pos)
+        if max(static_fields, instance_fields, direct_methods, virtual_methods) > 100000:
+            raise ValueError("CLASS_DATA_LIMIT")
+        for count in (static_fields, instance_fields):
+            previous = 0
+            for _ in range(count):
+                delta, pos = yandex.uleb(dex, pos)
+                previous += delta
+                _, pos = yandex.uleb(dex, pos)
+        for count in (direct_methods, virtual_methods):
+            previous = 0
+            for _ in range(count):
+                delta, pos = yandex.uleb(dex, pos)
+                previous += delta
+                flags, pos = yandex.uleb(dex, pos)
+                code_off, pos = yandex.uleb(dex, pos)
+                if previous >= dex.method_count:
+                    raise yandex.DexError("METHOD_INDEX_OOB")
+                method = dex.method(previous)
+                if method[0] != owner:
+                    raise yandex.DexError("METHOD_OWNER_MISMATCH")
+                seen += 1
+                if seen > 1000000:
+                    raise ValueError("METHOD_DEFINITION_LIMIT")
+                yield method, flags, code_off
+
+
+def signed_value(value: int, bits: int) -> int:
+    value &= (1 << bits) - 1
+    sign = 1 << (bits - 1)
+    return value - (1 << bits) if value & sign else value
+
+
+def branch_offset(op: int, words: tuple[int, ...]) -> int | None:
+    if op == 0x28:
+        return signed_value(words[0] >> 8, 8)
+    if op == 0x29:
+        return signed_value(words[1], 16)
+    if op in (0x2a, 0x2b, 0x2c):
+        return signed_value(words[1] | (words[2] << 16), 32)
+    if 0x32 <= op <= 0x37:
+        return signed_value(words[2], 16)
+    if 0x38 <= op <= 0x3d:
+        return signed_value(words[1], 16)
+    return None
+
+
+def numeric_constant(op: int, words: tuple[int, ...]) -> int | None:
+    if op == 0x12:
+        return signed_value((words[0] >> 12) & 0x0f, 4)
+    if op in (0x13, 0x16):
+        return signed_value(words[1], 16)
+    if op in (0x14, 0x17):
+        return signed_value(words[1] | (words[2] << 16), 32)
+    if op == 0x15:
+        return signed_value(words[1], 16) << 16
+    if op == 0x18:
+        value = sum(words[i] << (16 * (i - 1)) for i in range(1, 5))
+        return signed_value(value, 64)
+    if op == 0x19:
+        return signed_value(words[1], 16) << 48
+    return None
+
+
+def semantic_method_trace(dex: Dex, code_off: int) -> dict:
+    dex.bounds(code_off, 16)
+    instruction_count = dex.u32(code_off + 12)
+    if instruction_count > 3_000_000:
+        raise ValueError("TRACE_METHOD_INSTRUCTION_LIMIT")
+    code_shape = {
+        "registers_size": dex.u16(code_off),
+        "ins_size": dex.u16(code_off + 2),
+        "outs_size": dex.u16(code_off + 4),
+        "tries_size": dex.u16(code_off + 6),
+        "instruction_count": instruction_count,
+    }
+    events = []
+    truncated = False
+    for pc, op, words in yandex.instructions(dex, code_off):
+        event = None
+        if 0x6e <= op <= 0x72 or 0x74 <= op <= 0x78 or op in (0xfa, 0xfb):
+            owner, name, proto = dex.method(words[1])
+            registers = yandex.invoke_registers(op, words)
+            event = {
+                "kind": "invoke",
+                "target": f"{owner}->{name}{proto}",
+                "argument_word_count": len(registers),
+            }
+        elif op in (0xfc, 0xfd):
+            registers = yandex.invoke_registers(op, words)
+            event = {"kind": "invoke_custom", "argument_word_count": len(registers)}
+        elif 0x52 <= op <= 0x6d:
+            owner, name, typ = yandex.field_id(dex, words[1])
+            if op <= 0x58:
+                kind = "instance_get"
+            elif op <= 0x5f:
+                kind = "instance_put"
+            elif op <= 0x66:
+                kind = "static_get"
+            else:
+                kind = "static_put"
+            event = {"kind": kind, "field": f"{owner}->{name}:{typ}"}
+        elif op in (0x1c, 0x1f, 0x20, 0x22, 0x23, 0x24, 0x25):
+            kind = {
+                0x1c: "const_class",
+                0x1f: "check_cast",
+                0x20: "instance_of",
+                0x22: "new_instance",
+                0x23: "new_array",
+                0x24: "filled_new_array",
+                0x25: "filled_new_array_range",
+            }[op]
+            event = {"kind": kind, "type": dex.descriptor(words[1])}
+        elif op in (0x28, 0x29, 0x2a, 0x2b, 0x2c) or 0x32 <= op <= 0x3d:
+            event = {"kind": "branch", "opcode": f"0x{op:02x}", "offset": branch_offset(op, words)}
+        elif op in (0x0e, 0x0f, 0x10, 0x11, 0x27):
+            event = {"kind": "return_or_throw", "opcode": f"0x{op:02x}"}
+        elif 0x12 <= op <= 0x19:
+            value = numeric_constant(op, words)
+            event = {"kind": "numeric_constant", "opcode": f"0x{op:02x}", "value": value}
+        elif op in (0x1a, 0x1b):
+            # Deliberately do not emit string contents, URLs, tokens or secrets.
+            event = {"kind": "string_constant"}
+        if event is not None:
+            event["pc"] = pc
+            if len(events) < MAX_TRACE_EVENTS_PER_METHOD:
+                events.append(event)
+            else:
+                truncated = True
+                break
+    return {"code_shape": code_shape, "events": events, "trace_truncated": truncated}
+
+
+def compare_semantic_traces(left: dict, right: dict) -> dict:
+    def normalized(trace, kinds=None):
+        rows = []
+        for event in trace.get("events", []):
+            if kinds is not None and event.get("kind") not in kinds:
+                continue
+            rows.append({key: value for key, value in event.items() if key != "pc"})
+        return rows
+
+    if left.get("trace_truncated") or right.get("trace_truncated"):
+        full_equal = calls_equal = control_equal = type_equal = None
+    else:
+        full_equal = normalized(left) == normalized(right)
+        calls_equal = normalized(left, {
+            "invoke", "invoke_custom", "instance_get", "instance_put", "static_get", "static_put"
+        }) == normalized(right, {
+            "invoke", "invoke_custom", "instance_get", "instance_put", "static_get", "static_put"
+        })
+        control_equal = normalized(left, {
+            "branch", "return_or_throw", "numeric_constant", "string_constant"
+        }) == normalized(right, {
+            "branch", "return_or_throw", "numeric_constant", "string_constant"
+        })
+        type_equal = normalized(left, {
+            "const_class", "check_cast", "instance_of", "new_instance",
+            "new_array", "filled_new_array", "filled_new_array_range"
+        }) == normalized(right, {
+            "const_class", "check_cast", "instance_of", "new_instance",
+            "new_array", "filled_new_array", "filled_new_array_range"
+        })
+    return {
+        "semantic_event_sequence_identical": full_equal,
+        "call_and_field_sequence_identical": calls_equal,
+        "control_flow_and_constant_sequence_identical": control_equal,
+        "type_reference_sequence_identical": type_equal,
+    }
+
+
+def collect_method_traces(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> dict:
+    found = {}
+    for dex_name, dex_bytes in dex_blobs:
+        dex = Dex(dex_bytes)
+        for method, flags, code_off in method_definitions_all_with_flags(dex):
+            if not code_off:
+                continue
+            signature = f"{method[0]}->{method[1]}{method[2]}"
+            if signature not in wanted:
+                continue
+            if signature in found:
+                raise ValueError("DUPLICATE_TARGET_METHOD_TRACE")
+            found[signature] = {
+                "dex": dex_name.rsplit(":", 1)[-1],
+                "access_flags": flags,
+                "trace": semantic_method_trace(dex, code_off),
+            }
+    return found
+
+
+def trace_changed_candidate_methods(
+    embedded_blobs: list[tuple[str, bytes]],
+    publisher_blobs: list[tuple[str, bytes]],
+    changed_samples: list[dict],
+) -> dict:
+    if len(changed_samples) > MAX_TRACE_METHODS:
+        raise ValueError("CHANGED_METHOD_TRACE_LIMIT")
+    signatures = {row["method"] for row in changed_samples}
+    embedded = collect_method_traces(embedded_blobs, signatures)
+    publisher = collect_method_traces(publisher_blobs, signatures)
+    rows = []
+    missing = []
+    for sample in changed_samples:
+        signature = sample["method"]
+        left = embedded.get(signature)
+        right = publisher.get(signature)
+        if left is None or right is None:
+            missing.append(signature)
+            rows.append({"method": signature, "status": "UNKNOWN_METHOD_TRACE_MISSING"})
+            continue
+        left_trace, right_trace = left["trace"], right["trace"]
+        rows.append({
+            "method": signature,
+            "status": "TRACED",
+            "embedded_dex": left["dex"],
+            "publisher_dex": right["dex"],
+            "embedded_access_flags": left["access_flags"],
+            "publisher_access_flags": right["access_flags"],
+            "embedded_code_shape": left_trace["code_shape"],
+            "publisher_code_shape": right_trace["code_shape"],
+            "code_shape_identical": left_trace["code_shape"] == right_trace["code_shape"],
+            **compare_semantic_traces(left_trace, right_trace),
+            "embedded_trace_truncated": left_trace["trace_truncated"],
+            "publisher_trace_truncated": right_trace["trace_truncated"],
+            "embedded_events": left_trace["events"],
+            "publisher_events": right_trace["events"],
+        })
+    return {"method_count": len(rows), "missing_methods": missing, "methods": rows}
+
+
 def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> dict:
     defined_classes = set()
     profiles = {}
@@ -122,6 +369,8 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
     method_body_hashes = {}
     field_references = set()
     class_dex_map = {}
+    declared_fields = {}
+    method_access_flags = {}
 
     for _dex_name, dex_bytes in dex_blobs:
         dex = Dex(dex_bytes)
@@ -148,9 +397,23 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
             method = dex.method(index)
             if method[0] in wanted and method[1] in METHOD_NAMES:
                 method_refs.add(method)
-        for method, flags, code_off in yandex.method_definitions_with_flags(dex):
+        for owner in sorted(defined_classes & wanted):
+            rows = [
+                f"{field_owner}->{field_name}:{field_type}"
+                for field_owner, field_name, field_type
+                in yandex.declared_fields_for_owner(dex, owner)
+            ]
+            if owner in declared_fields and declared_fields[owner] != rows:
+                raise ValueError("DUPLICATE_CANDIDATE_DECLARED_FIELD_CONFLICT")
+            declared_fields[owner] = rows
+        for method, flags, code_off in method_definitions_all_with_flags(dex):
             if method[0] in wanted:
-                body_hash = None
+                signature = f"{method[0]}->{method[1]}{method[2]}"
+                access_row = {"access_flags": flags, "has_code": bool(code_off), "dex": dex_label}
+                previous_access = method_access_flags.get(signature)
+                if previous_access and previous_access != access_row:
+                    raise ValueError("DUPLICATE_CANDIDATE_METHOD_ACCESS_CONFLICT")
+                method_access_flags[signature] = access_row
                 if code_off:
                     dex.bounds(code_off, 16)
                     instruction_count = dex.u32(code_off + 12)
@@ -161,12 +424,11 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
                         code_off + 16:code_off + 16 + instruction_count * 2
                     ].tobytes()
                     body_hash = sha256(instruction_bytes)
-                signature = f"{method[0]}->{method[1]}{method[2]}"
-                previous = method_body_hashes.get(signature)
-                current = {"sha256": body_hash, "dex": dex_label}
-                if previous and previous["sha256"] != body_hash:
-                    raise ValueError("DUPLICATE_CANDIDATE_METHOD_BODY_CONFLICT")
-                method_body_hashes.setdefault(signature, current)
+                    previous = method_body_hashes.get(signature)
+                    current = {"sha256": body_hash, "dex": dex_label}
+                    if previous and previous["sha256"] != body_hash:
+                        raise ValueError("DUPLICATE_CANDIDATE_METHOD_BODY_CONFLICT")
+                    method_body_hashes[signature] = current
                 defined_methods.setdefault(method, {
                     "access_flags": flags,
                     "has_code": bool(code_off),
@@ -211,6 +473,8 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
         "candidate_class_count": len(class_found),
         "candidate_class_dex_map": class_dex_map,
         "candidate_field_references": sorted(field_references),
+        "candidate_declared_fields": declared_fields,
+        "candidate_method_access_flags": method_access_flags,
         "method_body_hashes": method_body_hashes,
         "candidate_classes_found": class_found,
         "candidate_class_profiles": [profiles[key] for key in sorted(profiles)],
@@ -334,6 +598,29 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
     ]
     embedded_fields = set(embedded.get("candidate_field_references", []))
     publisher_fields = set(publisher.get("candidate_field_references", []))
+    embedded_profiles = {row["class"]: row for row in embedded.get("candidate_class_profiles", [])}
+    publisher_profiles = {row["class"]: row for row in publisher.get("candidate_class_profiles", [])}
+    common_profile_classes = set(embedded_profiles) & set(publisher_profiles)
+    changed_profiles = [
+        name for name in sorted(common_profile_classes)
+        if embedded_profiles[name] != publisher_profiles[name]
+    ]
+    embedded_declared = {
+        (owner, field) for owner, fields in embedded.get("candidate_declared_fields", {}).items()
+        for field in fields
+    }
+    publisher_declared = {
+        (owner, field) for owner, fields in publisher.get("candidate_declared_fields", {}).items()
+        for field in fields
+    }
+    embedded_access = embedded.get("candidate_method_access_flags", {})
+    publisher_access = publisher.get("candidate_method_access_flags", {})
+    common_access_methods = set(embedded_access) & set(publisher_access)
+    changed_access = [
+        name for name in sorted(common_access_methods)
+        if embedded_access[name]["access_flags"] != publisher_access[name]["access_flags"]
+        or embedded_access[name]["has_code"] != publisher_access[name]["has_code"]
+    ]
     return {
         "common_method_signature_count": len(common),
         "embedded_only_method_signature_count": len(embedded_only),
@@ -373,6 +660,29 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
         "publisher_only_candidate_field_count": len(publisher_fields - embedded_fields),
         "embedded_only_candidate_field_samples": sorted(embedded_fields - publisher_fields)[:80],
         "publisher_only_candidate_field_samples": sorted(publisher_fields - embedded_fields)[:80],
+        "candidate_class_profiles_identical": (
+            set(embedded_profiles) == set(publisher_profiles) and not changed_profiles
+        ),
+        "changed_candidate_class_profile_count": len(changed_profiles),
+        "changed_candidate_class_profile_samples": [
+            {"class": name, "embedded": embedded_profiles[name], "publisher": publisher_profiles[name]}
+            for name in changed_profiles[:80]
+        ],
+        "embedded_only_candidate_class_profile_count": len(set(embedded_profiles) - set(publisher_profiles)),
+        "publisher_only_candidate_class_profile_count": len(set(publisher_profiles) - set(embedded_profiles)),
+        "candidate_declared_field_sets_identical": embedded_declared == publisher_declared,
+        "embedded_only_candidate_declared_field_count": len(embedded_declared - publisher_declared),
+        "publisher_only_candidate_declared_field_count": len(publisher_declared - embedded_declared),
+        "embedded_only_candidate_declared_field_samples": sorted(embedded_declared - publisher_declared)[:80],
+        "publisher_only_candidate_declared_field_samples": sorted(publisher_declared - embedded_declared)[:80],
+        "candidate_method_access_flags_identical": (
+            set(embedded_access) == set(publisher_access) and not changed_access
+        ),
+        "changed_candidate_method_access_flag_count": len(changed_access),
+        "changed_candidate_method_access_flag_samples": [
+            {"method": name, "embedded": embedded_access[name], "publisher": publisher_access[name]}
+            for name in changed_access[:80]
+        ],
         "fixed_candidate_class_presence_matches": (
             set(embedded["fixed_candidate_classes_found"])
             == set(publisher["fixed_candidate_classes_found"])
@@ -406,6 +716,11 @@ def run(module_report_path: Path, chromasync_apk: Path, yandex_xapk: Path) -> di
     publisher_meta, publisher_blobs = read_publisher_target(yandex_xapk)
     publisher = inspect_dex_blobs(publisher_blobs, wanted)
     cross_version = compare_method_signatures(embedded, publisher)
+    cross_version["changed_candidate_method_semantic_traces"] = trace_changed_candidate_methods(
+        embedded_blobs,
+        publisher_blobs,
+        cross_version["changed_candidate_method_body_samples"],
+    )
 
     fixed_count = len(FIXED_CANDIDATES)
     transferability = (
