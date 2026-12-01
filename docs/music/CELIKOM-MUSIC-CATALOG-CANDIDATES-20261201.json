@@ -34,7 +34,7 @@
       "commit": "01ddf60b879d61fcac1498bff3073fb203e25da3"
     }
   ],
-  "candidate_count": 31,
+  "candidate_count": 40,
   "candidates": [
     {
       "id": "107367770",
@@ -735,6 +735,274 @@
       "metadata_sources": [
         "S4YN3X/FkCensorData@01ddf60b879d61fcac1498bff3073fb203e25da3:README.md"
       ]
+    },
+    {
+      "id": "34110860",
+      "artist": "Элджей",
+      "title": "Bounce",
+      "yandex_url": "https://music.yandex.ru/track/34110860",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/9881987",
+          "url": "https://dwc1.hitmos.fm/L21wMy8yODM5Njc5L0FsbGogKNCt0LvQtNC20LXQuSkgLSBCb3VuY2UgKGhpdG1vcy5mbSkubXAz.mp3",
+          "page_url": "https://rus.hitmos.fm/song/9881987",
+          "provider_track_id": "9881987",
+          "duration_ms": 136634,
+          "bitrate_bps": 320000,
+          "size_bytes": 7444420,
+          "sha256": "410d7feaa731e0b75e8db4d640ed8583c6de478701408ff45d7db0878e352251"
+        },
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/9966022",
+          "url": "https://dwc1.hitmos.fm/L21wMy8yOTIzNzE0L9Ct0LvQtNC20LXQuSAoQWxsaikgLSBCb3VuY2UgKGhpdG1vcy5mbSkubXAz.mp3",
+          "page_url": "https://rus.hitmos.fm/song/9966022",
+          "provider_track_id": "9966022",
+          "duration_ms": 136725,
+          "bitrate_bps": 192000,
+          "size_bytes": 3337977,
+          "sha256": "f098224d74f4ded0db549238a79cc9bf1fb69a45ff31f6eee3c6e7f7d0d332cc"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
+    },
+    {
+      "id": "24629098",
+      "artist": "Anacondaz",
+      "title": "Поколение",
+      "yandex_url": "https://music.yandex.ru/track/24629098",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/9987001",
+          "url": "https://dwc1.hitmos.fm/L21wMy8yOTQ0NjkzL0FuYWNvbmRheiAtINCf0L7QutC+0LvQtdC90LjQtSAoaGl0bW9zLmZtKS5tcDM=.mp3",
+          "page_url": "https://rus.hitmos.fm/song/9987001",
+          "provider_track_id": "9987001",
+          "duration_ms": 208748,
+          "bitrate_bps": 320000,
+          "size_bytes": 8439891,
+          "sha256": "c5827aa5eebc04db2d1e34bf4f8700829001dee8faa6a62769ea776edb28ff9c"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
+    },
+    {
+      "id": "58978662",
+      "artist": "МУККА",
+      "title": "Мама, я пьян",
+      "yandex_url": "https://music.yandex.ru/track/58978662",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/11010879",
+          "url": "https://dwc1.hitmos.fm/L21wMy8zOTY4NTcxL9Cc0YPQutC60LAgLSDQnNCw0LzQsCwg0Y8g0L/RjNGP0L0gKGhpdG1vcy5mbSkubXAz.mp3",
+          "page_url": "https://rus.hitmos.fm/song/11010879",
+          "provider_track_id": "11010879",
+          "duration_ms": 207125,
+          "bitrate_bps": 192000,
+          "size_bytes": 4975253,
+          "sha256": "aacec2610870455ae4ab7280df47950644797367adf72ed024f084f898de837d"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
+    },
+    {
+      "id": "53839015",
+      "artist": "YUNG TRAPPA, i61, Thomas Mraz",
+      "title": "Soul (Remix)",
+      "yandex_url": "https://music.yandex.ru/track/53839015",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/11121383",
+          "url": "https://dwc1.hitmos.fm/L21wMy80MDc5MDc1L1Rob21hcyBNcmF6IGZlYXQuIFl1bmcgVHJhcHBhLCBJNjEgLSBTb3VsIChoaXRtb3MuZm0pLm1wMw==.mp3",
+          "page_url": "https://rus.hitmos.fm/song/11121383",
+          "provider_track_id": "11121383",
+          "duration_ms": 221362,
+          "bitrate_bps": 192000,
+          "size_bytes": 5316967,
+          "sha256": "3d9ba87fc4a5fdc0e88732d3325ee9f7dbd1b5153d291869a5eaef2979ddb313"
+        },
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/11608713",
+          "url": "https://dwc1.hitmos.fm/L21wMy80NTY2NDA1L1l1bmcgVHJhcHBhIGZlYXQuIFRob21hcyBNcmF6LCBJNjEgLSBTb3VsIChoaXRtb3MuZm0pLm1wMw==.mp3",
+          "page_url": "https://rus.hitmos.fm/song/11608713",
+          "provider_track_id": "11608713",
+          "duration_ms": 221362,
+          "bitrate_bps": 192000,
+          "size_bytes": 5364405,
+          "sha256": "15f5caa2aa86639f817967f981455c24dac9c75cac47f87218d7ffb2f202e082"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
+    },
+    {
+      "id": "63607808",
+      "artist": "4К",
+      "title": "Делаем дела",
+      "yandex_url": "https://music.yandex.ru/track/63607808",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/11157354",
+          "url": "https://dwc1.hitmos.fm/L21wMy80MTE1MDQ2LzTQmiAtINCU0LXQu9Cw0LXQvCDQtNC10LvQsCAoaGl0bW9zLmZtKS5tcDM=.mp3",
+          "page_url": "https://rus.hitmos.fm/song/11157354",
+          "provider_track_id": "11157354",
+          "duration_ms": 170684,
+          "bitrate_bps": 192000,
+          "size_bytes": 4100666,
+          "sha256": "33c1df4ec942b2e5662c84df42e7ebd9c8b449eeddf695ee784aaddc45fdc256"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
+    },
+    {
+      "id": "106555086",
+      "artist": "M()eSTRo, ChipaChip",
+      "title": "Анна Шой",
+      "yandex_url": "https://music.yandex.ru/track/106555086",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/12034566",
+          "url": "https://dwc1.hitmos.fm/L21wMy80OTkyMjU4L00oKWVzdHJvIGZlYXQuIENoaXBhQ2hpcCAtINCQ0L3QvdCwINCo0L7QuSAoaGl0bW9zLmZtKS5tcDM=.mp3",
+          "page_url": "https://rus.hitmos.fm/song/12034566",
+          "provider_track_id": "12034566",
+          "duration_ms": 253127,
+          "bitrate_bps": 320000,
+          "size_bytes": 10125061,
+          "sha256": "5e997c0a81b708112a0876cff16a453ee5fee30e76152324a97349fa9a10c968"
+        },
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/12039669",
+          "url": "https://dwc1.hitmos.fm/L21wMy80OTk3MzYxL01vZXN0cm8gZmVhdC4gQ2hpcGFDaGlwIC0g0JDQvdC90LAg0KjQvtC5IChoaXRtb3MuZm0pLm1wMw==.mp3",
+          "page_url": "https://rus.hitmos.fm/song/12039669",
+          "provider_track_id": "12039669",
+          "duration_ms": 253127,
+          "bitrate_bps": 320000,
+          "size_bytes": 10195027,
+          "sha256": "f78ef7f2c2f5094e54865e03fa77100f75503a35f620956bb2f24410d8714409"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
+    },
+    {
+      "id": "118789629",
+      "artist": "Маленький ярче",
+      "title": "BESTIE",
+      "yandex_url": "https://music.yandex.ru/track/118789629",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/12363575",
+          "url": "https://dwc1.hitmos.fm/L21wMy81MzIxMjY3L9Cc0LDQu9C10L3RjNC60LjQuSDRj9GA0YfQtSAtIEJlc3RpZSAoaGl0bW9zLmZtKS5tcDM=.mp3",
+          "page_url": "https://rus.hitmos.fm/song/12363575",
+          "provider_track_id": "12363575",
+          "duration_ms": 140616,
+          "bitrate_bps": 320000,
+          "size_bytes": 5625645,
+          "sha256": "89b1002e5ab96eaff550ffbba4853cd581f580427847c274f5ff7441fced72b3"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
+    },
+    {
+      "id": "80585505",
+      "artist": "УННВ",
+      "title": "Активация",
+      "yandex_url": "https://music.yandex.ru/track/80585505",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/12680916",
+          "url": "https://dwc1.hitmos.fm/L21wMy81NjM4NjA4L9Cj0L3QvdCyIC0g0JDQutGC0LjQstCw0YbQuNGPIChoaXRtb3MuZm0pLm1wMw==.mp3",
+          "page_url": "https://rus.hitmos.fm/song/12680916",
+          "provider_track_id": "12680916",
+          "duration_ms": 99918,
+          "bitrate_bps": 320000,
+          "size_bytes": 4009928,
+          "sha256": "42ee18c074abd45556166a273fc031dda8ce5d11e54786d23f0a6299ab12cb96"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
+    },
+    {
+      "id": "47548139",
+      "artist": "Пика",
+      "title": "Ультрафиолет",
+      "yandex_url": "https://music.yandex.ru/track/47548139",
+      "sources": [
+        {
+          "type": "hitmos_fm",
+          "repo": "rus.hitmos.fm",
+          "commit": null,
+          "file_path": "song/12751112",
+          "url": "https://dwc1.hitmos.fm/L21wMy81NzA4ODA0L9Cf0LjQutCwIC0g0KPQu9GM0YLRgNCw0YTQuNC+0LvQtdGCIChoaGl0bW9zLmZtKS5tcDM=.mp3",
+          "page_url": "https://rus.hitmos.fm/song/12751112",
+          "provider_track_id": "12751112",
+          "duration_ms": 137927,
+          "bitrate_bps": 320000,
+          "size_bytes": 5517061,
+          "sha256": "706f10d2ce3f1a101cf29049a6c1a3bf1d3341d3c87a4066fe56be3bb5a88a13"
+        }
+      ],
+      "metadata_sources": [
+        "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
+        "Hitmos.fm exact artist/title match"
+      ]
     }
+  ],
+  "updated_on": "2026-12-01",
+  "notes": [
+    "Nine additional real Yandex IDs were added from the latest FkCensorData README commit and matched to 12 validated Hitmos.fm MP3 files; these are audio-ready candidates pending final CELIKOM live duplicate/status check."
   ]
 }
