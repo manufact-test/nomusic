@@ -11,6 +11,10 @@ on:
       - android/native-yandex-hooklab/tests/test_chromasync_module_audit.py
       - android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py
       - android/native-yandex-hooklab/tests/test_chromasync_yandex_crossref.py
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
+      - tools/android-native-gate1/audit_gpr_aptoide_once.py
+      - tools/android-native-gate1/audit_rustore_host_once.py
 
 permissions:
   # Required only to download the already-existing unpublished draft asset.
@@ -23,7 +27,7 @@ concurrency:
 jobs:
   module-static-audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - name: Checkout audit source
         uses: actions/checkout@v4
@@ -96,6 +100,40 @@ jobs:
           x="$RUNNER_TEMP/celikom-chromasync-module-audit/yandex-music-2025-10-4-120-1gpr.xapk"
           test "$(stat -c %s "$x")" = 45961661
           test "$(sha256sum "$x" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Download exact signed CELIKOM BETA74 Yandex #170gpr APK and verify signer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import contextlib
+          import io
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, "tools/android-native-gate1")
+          import audit_gpr_aptoide_once as gpr
+
+          metadata_log = io.StringIO()
+          with contextlib.redirect_stdout(metadata_log):
+              url = gpr.metadata()
+          if metadata_log.getvalue():
+              print(metadata_log.getvalue(), file=sys.stderr)
+
+          out = Path(os.environ["RUNNER_TEMP"]) / "celikom-chromasync-module-audit" / "yandex-music-2026-10-3-170gpr.apk"
+          size, digest = gpr.download(url, out)
+          gpr.verify(out)
+          print(json.dumps({
+              "version": gpr.VERSION,
+              "version_code": gpr.CODE,
+              "package": gpr.PKG,
+              "apk_bytes": size,
+              "apk_sha256": digest,
+              "publisher_signature_verified": True,
+          }, sort_keys=True))
+          PY
 
       - name: Inspect embedded MyWave module DEX and emit hypothesis matrix
         shell: bash
@@ -230,6 +268,64 @@ jobs:
           print(json.dumps(summary, sort_keys=True))
           PY
 
+      - name: Cross-reference ChromaSync against the actual BETA74 host #170gpr
+        shell: bash
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/celikom-chromasync-module-audit/ChromaSync-Clone-3.0.1.apk"
+          module_report="$RUNNER_TEMP/chromasync-module-static-report.json"
+          apk="$RUNNER_TEMP/celikom-chromasync-module-audit/yandex-music-2026-10-3-170gpr.apk"
+          crossref_report="$RUNNER_TEMP/chromasync-170gpr-crossref.json"
+          python3 android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py \
+            --module-report "$module_report" \
+            --chromasync-apk "$f" \
+            --yandex-apk "$apk" > "$crossref_report"
+          python3 - "$crossref_report" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          if report.get("verdict") != "CHROMASYNC_DUAL_HOST_CROSSREF_COMPLETE":
+              raise SystemExit("BETA74_170GPR_CROSSREF_NOT_COMPLETE")
+          publisher = report["publisher_target"]
+          if (
+              publisher.get("publisher_version") != "2026.10.3 #170gpr"
+              or publisher.get("publisher_version_code") != 24026531
+              or publisher.get("publisher_package") != "ru.yandex.music"
+              or publisher.get("publisher_signature_verified") is not True
+          ):
+              raise SystemExit("BETA74_170GPR_SIGNED_TARGET_IDENTITY_MISMATCH")
+          summary = {
+              "verdict": report["verdict"],
+              "transferability_status": report["transferability_status"],
+              "embedded_host": {
+                  "version": report["embedded_host"]["version"],
+                  "origin_apk_sha256": report["embedded_host"]["origin_apk_sha256"],
+                  "origin_dex_count": report["embedded_host"]["origin_dex_count"],
+              },
+              "publisher_target": {
+                  "version": publisher["publisher_version"],
+                  "version_code": publisher["publisher_version_code"],
+                  "package": publisher["publisher_package"],
+                  "apk_sha256": publisher["publisher_apk_sha256"],
+                  "apk_bytes": publisher["publisher_apk_bytes"],
+                  "signed_dex_count": publisher["signed_dex_count"],
+                  "publisher_signature_verified": publisher["publisher_signature_verified"],
+                  "fixed_candidate_classes_found": publisher["fixed_candidate_classes_found"],
+                  "fixed_candidate_classes_missing": publisher["fixed_candidate_classes_missing"],
+                  "candidate_class_dex_map": publisher["candidate_class_dex_map"],
+                  "candidate_class_profiles": publisher["candidate_class_profiles"],
+                  "hook_target_method_rows": publisher["hook_target_method_rows"],
+                  "exact_child_media_item_method_match": publisher["exact_child_media_item_method_match"],
+                  "exact_factory_method_match": publisher["exact_factory_method_match"],
+                  "data_source_factory_contract_matches": publisher["data_source_factory_contract_matches"],
+                  "interface_method_rows": publisher["interface_method_rows"],
+              },
+              "cross_version": report["cross_version"],
+              "read_only": report["read_only"],
+              "runtime_playback_verified": report["runtime_playback_verified"],
+          }
+          print(json.dumps(summary, sort_keys=True))
+          PY
+
       - name: Delete all temporary third-party APK bytes and reports
         if: always()
         shell: bash
@@ -239,4 +335,5 @@ jobs:
           rm -f -- "$RUNNER_TEMP/chromasync-module-static-report.json"
           rm -f -- "$RUNNER_TEMP/chromasync-embedded-yandex-crossref.json"
           rm -f -- "$RUNNER_TEMP/chromasync-dual-host-crossref.json"
+          rm -f -- "$RUNNER_TEMP/chromasync-170gpr-crossref.json"
           echo '{"third_party_apk_exported":false,"third_party_binary_modified":false,"owner_phone_touched":false,"module_installed_or_executed":false}'
