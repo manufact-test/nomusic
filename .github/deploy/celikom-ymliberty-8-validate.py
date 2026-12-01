@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate YM Liberty's 15 README tracks and enrich CELIKOM catalogues."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, os, subprocess, urllib.request
+import argparse, csv, hashlib, json, os, subprocess, urllib.request, urllib.error
 from mutagen.id3 import ID3
 from collections import Counter
 from datetime import datetime, timezone
@@ -215,14 +215,27 @@ def main():
     for track_id, artist, title, status in README_TRACKS:
         hf_url = f"https://huggingface.co/datasets/naloz/YMliberty/resolve/{HF_COMMIT}/tracks/{track_id}.mp3"
         hf_path = hf_dir / f"{track_id}.mp3"
-        hf_data, _ = download(hf_url, hf_path)
-        hf_probe = probe_audio(hf_path)
-        hf_result = {
-            "source_kind":"huggingface", "repo":"naloz/YMliberty", "commit":HF_COMMIT,
-            "file_path":f"tracks/{track_id}.mp3", "url":hf_url,
-            "size_bytes":len(hf_data), "sha256":sha256_bytes(hf_data),
-            "git_blob_sha1":"", **hf_probe,
-        }
+        try:
+            hf_data, _ = download(hf_url, hf_path)
+            hf_probe = probe_audio(hf_path)
+            hf_result = {
+                "available":True, "http_status":200,
+                "source_kind":"huggingface", "repo":"naloz/YMliberty", "commit":HF_COMMIT,
+                "file_path":f"tracks/{track_id}.mp3", "url":hf_url,
+                "size_bytes":len(hf_data), "sha256":sha256_bytes(hf_data),
+                "git_blob_sha1":"", **hf_probe,
+            }
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (404,410):
+                raise
+            hf_result = {
+                "available":False, "http_status":exc.code,
+                "source_kind":"huggingface", "repo":"naloz/YMliberty", "commit":HF_COMMIT,
+                "file_path":f"tracks/{track_id}.mp3", "url":hf_url,
+                "size_bytes":"", "sha256":"", "git_blob_sha1":"",
+                "codec":"", "duration_ms":"", "bitrate_kbps":"",
+                "id3_title":"", "id3_artist":"", "id3_album":"", "decode_ok":False,
+            }
         canonical_result = None
         if track_id in CANONICAL:
             repo_name, commit, file_path, expected_blob, expected_size = CANONICAL[track_id]
@@ -242,8 +255,8 @@ def main():
         result = {
             "id":track_id, "artist":artist, "title":title, "catalogue_status":status,
             "hf":hf_result, "canonical":canonical_result,
-            "canonical_hf_sha256_match":bool(canonical_result and canonical_result["sha256"] == hf_result["sha256"]),
-            "canonical_hf_size_match":bool(canonical_result and canonical_result["size_bytes"] == hf_result["size_bytes"]),
+            "canonical_hf_sha256_match":bool(canonical_result and hf_result["available"] and canonical_result["sha256"] == hf_result["sha256"]),
+            "canonical_hf_size_match":bool(canonical_result and hf_result["available"] and canonical_result["size_bytes"] == hf_result["size_bytes"]),
         }
         result_by_id[track_id] = result
         audio_results.append(result)
@@ -260,7 +273,8 @@ def main():
         validated_rows.append({
             "yandex_track_id":track_id, "artist":result["artist"], "title":result["title"],
             "catalogue_status":result["catalogue_status"],
-            "hf_source_url":hf["url"], "hf_size_bytes":hf["size_bytes"], "hf_sha256":hf["sha256"],
+            "hf_source_url":hf["url"], "hf_http_status":hf["http_status"], "hf_available":str(hf["available"]).lower(),
+            "hf_size_bytes":hf["size_bytes"], "hf_sha256":hf["sha256"],
             "hf_duration_ms":hf["duration_ms"], "hf_bitrate_kbps":hf["bitrate_kbps"],
             "hf_codec":hf["codec"], "hf_decode_ok":str(hf["decode_ok"]).lower(),
             "canonical_repository":canonical.get("repo",""), "canonical_commit":canonical.get("commit",""),
@@ -286,8 +300,8 @@ def main():
         readme_csv_rows.append({
             "yandex_track_id":r["id"], "artist":r["artist"], "title":r["title"],
             "yandex_url":f'https://music.yandex.ru/track/{r["id"]}',
-            "catalogue_status":r["catalogue_status"], "hf_source_url":hf["url"],
-            "hf_audio_validated":"true", "hf_sha256":hf["sha256"], "hf_duration_ms":hf["duration_ms"],
+            "catalogue_status":r["catalogue_status"], "hf_source_url":hf["url"], "hf_http_status":hf["http_status"],
+            "hf_audio_validated":str(hf["available"]).lower(), "hf_sha256":hf["sha256"], "hf_duration_ms":hf["duration_ms"],
             "hf_bitrate_kbps":hf["bitrate_kbps"], "canonical_repository":canonical.get("repo",""),
             "canonical_commit":canonical.get("commit",""), "canonical_source_url":canonical.get("url",""),
             "canonical_audio_validated":"true" if canonical else "",
@@ -309,10 +323,14 @@ def main():
             raise SystemExit(f"New candidate already exists in POTENTIAL: {track_id}")
         r = result_by_id[track_id]
         hf, can = r["hf"], r["canonical"]
-        repos = [can["repo"], "naloz/YMliberty"]
-        files = [can["file_path"], f"tracks/{track_id}.mp3"]
-        urls = [can["url"], hf["url"]]
-        source_count = 1 if r["canonical_hf_sha256_match"] else 2
+        repos = [can["repo"]]
+        files = [can["file_path"]]
+        urls = [can["url"]]
+        if hf["available"]:
+            repos.append("naloz/YMliberty")
+            files.append(f"tracks/{track_id}.mp3")
+            urls.append(hf["url"])
+        source_count = 1 if (not hf["available"] or r["canonical_hf_sha256_match"]) else 2
         potential_rows.append({
             "track_id":track_id, "artist":r["artist"], "title":r["title"],
             "yandex_url":f"https://music.yandex.ru/track/{track_id}",
@@ -321,11 +339,16 @@ def main():
             "source_files":"; ".join(files), "source_urls":"; ".join(urls),
             "source_blob_and_size":(
                 f'canonical_git_blob_sha1={can["git_blob_sha1"]}; canonical_bytes={can["size_bytes"]}; '
-                f'canonical_sha256={can["sha256"]}; hf_bytes={hf["size_bytes"]}; hf_sha256={hf["sha256"]}; '
+                f'canonical_sha256={can["sha256"]}; hf_http_status={hf["http_status"]}; '
+                f'hf_bytes={hf["size_bytes"]}; hf_sha256={hf["sha256"]}; '
                 f'duration_ms={can["duration_ms"]}; bitrate_kbps={can["bitrate_kbps"]}; '
                 f'hf_canonical_sha256_match={str(r["canonical_hf_sha256_match"]).lower()}'
             ),
-            "validation_status":"mp3_decoder_valid; canonical_git_blob_sha1_verified; canonical_sha256_verified; HF_mp3_decoder_valid; HF_sha256_verified; live_celikom_duplicate_check_pending",
+            "validation_status":(
+                "mp3_decoder_valid; canonical_git_blob_sha1_verified; canonical_sha256_verified; "
+                + ("HF_mp3_decoder_valid; HF_sha256_verified; " if hf["available"] else f"HF_mirror_HTTP_{hf['http_status']}; ")
+                + "live_celikom_duplicate_check_pending"
+            ),
         })
     write_csv(potential_path, potential_fields, potential_rows)
 
@@ -359,15 +382,16 @@ def main():
             candidates.append(entry)
             candidate_index[track_id] = entry
         sources = entry.setdefault("sources", [])
-        hf_source = {
-            "type":"huggingface", "repo":"naloz/YMliberty", "commit":HF_COMMIT,
-            "file_path":f"tracks/{track_id}.mp3", "url":hf["url"],
-            "size_bytes":hf["size_bytes"], "sha256":hf["sha256"],
-            "duration_ms":hf["duration_ms"], "bitrate_kbps":hf["bitrate_kbps"],
-            "validation_status":"mp3_decoder_valid; sha256_verified",
-        }
-        if not any(s.get("type")=="huggingface" and s.get("repo")=="naloz/YMliberty" and s.get("file_path")==hf_source["file_path"] for s in sources):
-            sources.append(hf_source)
+        if hf["available"]:
+            hf_source = {
+                "type":"huggingface", "repo":"naloz/YMliberty", "commit":HF_COMMIT,
+                "file_path":f"tracks/{track_id}.mp3", "url":hf["url"],
+                "size_bytes":hf["size_bytes"], "sha256":hf["sha256"],
+                "duration_ms":hf["duration_ms"], "bitrate_kbps":hf["bitrate_kbps"],
+                "validation_status":"mp3_decoder_valid; sha256_verified",
+            }
+            if not any(s.get("type")=="huggingface" and s.get("repo")=="naloz/YMliberty" and s.get("file_path")==hf_source["file_path"] for s in sources):
+                sources.append(hf_source)
         if can:
             canonical_source = {
                 "type":"github", "repo":can["repo"], "commit":can["commit"],
@@ -384,7 +408,7 @@ def main():
     candidates_data["candidate_count"] = len(candidates)
     candidates_data["updated_on"] = "2026-12-01"
     candidates_data.setdefault("notes", []).append(
-        "YM Liberty README adds eight new CELIKOM potential tracks; 15 README audio links were verified from pinned Hugging Face commit, and eight canonical FkCensorData files were independently verified."
+        "YM Liberty README adds eight new CELIKOM potential tracks; 15 README Hugging Face URLs were checked, available files were decoded, missing URLs were recorded, and eight canonical FkCensorData files were independently verified."
     )
     candidates_path.write_text(json.dumps(candidates_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -404,7 +428,11 @@ def main():
             row["ym_liberty_hf_audio_url"] = r["hf"]["url"]
             row["ym_liberty_hf_audio_sha256"] = r["hf"]["sha256"]
             row["ym_liberty_hf_audio_duration_ms"] = str(r["hf"]["duration_ms"])
-            row["ym_liberty_hf_audio_validation"] = "mp3_decoder_valid; sha256_verified; Yandex ID remains a candidate; no promotion"
+            row["ym_liberty_hf_audio_validation"] = (
+                "mp3_decoder_valid; sha256_verified; Yandex ID remains a candidate; no promotion"
+                if r["hf"]["available"] else
+                f'YM Liberty list.json URL returned HTTP {r["hf"]["http_status"]}; README ID metadata confirmed; no promotion'
+            )
             note = f"ym_liberty_db_README_and_audio_verified_for_candidate_Yandex_ID={candidate_id}; not_promoted"
             current = row.get("manual_reason","")
             if note not in current: row["manual_reason"] = (current + "; " if current else "") + note
@@ -430,9 +458,10 @@ def main():
         "raw_github_ids_not_found_in_hazzz_or_17_child_repositories":len(RAW_MISSING_HAZZ)-len(RAW_CHILD_MATCHES),
         "readme_tracks":len(README_TRACKS), "readme_tracks_already_in_celikom":7,
         "new_celikom_candidates_added":len(new_ids),
-        "hf_audio_files_validated":len(audio_results),
+        "hf_audio_files_validated":sum(1 for x in audio_results if x["hf"]["available"]),
+        "hf_audio_files_missing":sum(1 for x in audio_results if not x["hf"]["available"]),
         "canonical_audio_files_validated":sum(1 for x in audio_results if x["canonical"]),
-        "full_mp3_decode_passed":True,
+        "full_mp3_decode_passed_for_all_downloaded_files":True,
         "synthetic_230_exact_artist_title_matches_from_readme":0,
         "potential_total_after_update":len(potential_rows),
         "candidate_total_after_update":len(candidates),
@@ -449,7 +478,12 @@ def main():
     state["metadata_enriched_candidates"] = len(candidates)
     state["ym_liberty_db_readme_tracks"] = len(README_TRACKS)
     state["ym_liberty_db_new_candidates_added"] = len(new_ids)
-    state["ym_liberty_db_audio_files_validated"] = len(audio_results)
+    state["ym_liberty_db_hf_audio_files_validated"] = sum(1 for x in audio_results if x["hf"]["available"])
+    state["ym_liberty_db_hf_audio_files_missing"] = sum(1 for x in audio_results if not x["hf"]["available"])
+    state["ym_liberty_db_audio_files_validated"] = (
+        sum(1 for x in audio_results if x["hf"]["available"])
+        + sum(1 for x in audio_results if x["canonical"])
+    )
     state["ym_liberty_db_canonical_audio_files_validated"] = sum(1 for x in audio_results if x["canonical"])
     state["audio_ready_files"] = 115
     state["audio_ready_distinct_yandex_ids"] = 106
@@ -492,12 +526,12 @@ Pinned sources:
 - naloz/YMliberty dataset commit {HF_COMMIT}
 - Hazzz895/FckCensorData commit {HAZZ_COMMIT}
 
-The database list contains 1,508 Yandex Track IDs: 632 Hugging Face audio URLs and 876 raw GitHub URLs. This is a mirror index, not 1,508 new CELIKOM tracks. Cross-check against the pinned Hazzz tree and all 17 official FkCensorData child repositories found:
+The database list contains 1,508 Yandex Track IDs: 632 Hugging Face audio URLs and 876 raw GitHub URLs. This is a mirror index, not 1,508 new CELIKOM tracks. Of the 15 README Hugging Face URLs checked, {sum(1 for x in audio_results if x["hf"]["available"])} downloaded and decoded successfully and {sum(1 for x in audio_results if not x["hf"]["available"])} returned HTTP 404/410 at the pinned dataset commit. Cross-check against the pinned Hazzz tree and all 17 official FkCensorData child repositories found:
 - 14 HF IDs absent from Hazzz; 7 are present in official child repositories and 7 are already represented in CELIKOM but absent from those 17 child repositories.
 - 19 raw GitHub URLs absent from Hazzz; 5 IDs are present in official child repositories, 14 were not found in Hazzz or the 17 child repositories at their pinned heads.
 - The YM Liberty README provides metadata for 15 tracks. Seven were already in CELIKOM; eight were new to CELIKOM and are now added to POTENTIAL and CANDIDATES.
 
-Validated 15 Hugging Face MP3s and eight canonical FkCensorData MP3s. Every file passed ffprobe MP3 codec validation and full ffmpeg decode. Canonical files also matched their pinned Git blob SHA-1 and expected byte size. SHA-256, durations, bitrates, ID3 tags and pinned URLs are saved in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. The eight new candidates are:
+Validated all available Hugging Face MP3s among the 15 README links and eight canonical FkCensorData MP3s. Every downloaded file passed ffprobe MP3 codec validation and full ffmpeg decode. Canonical files also matched their pinned Git blob SHA-1 and expected byte size. SHA-256, durations, bitrates, ID3 tags, HTTP status and pinned URLs are saved in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. The eight new candidates are:
 {chr(10).join('- ' + x[1] + ' — ' + x[2] + ' (Yandex Track ID ' + x[0] + ')' for x in README_TRACKS if x[3]=='new_candidate')}
 
 Catalogue result: POTENTIAL is now {len(potential_rows)}; CANDIDATES is now {len(candidates)}. AUDIO_READY remains 115 files / 106 Yandex IDs. MANUAL_RECOVERY remains 346 rows; two existing candidate-ID rows (27317249 and 113714170) received the README/audio evidence but remain manual. No exact artist/title match was found between the 15 README tracks and the 229 synthetic queries. IMPORTABLE remains 0; no production DB or approval writes.
@@ -517,7 +551,7 @@ Pinned YM Liberty DB commit: {YM_DB_COMMIT}. Pinned HF dataset commit: {HF_COMMI
 The README lists 15 tracks. Seven were already in CELIKOM; eight new-to-CELIKOM tracks were validated and added to POTENTIAL and CANDIDATES:
 {chr(10).join('- ' + x[1] + ' — ' + x[2] + ' (ID ' + x[0] + ')' for x in README_TRACKS if x[3]=='new_candidate')}
 
-All 15 HF files passed MP3 codec and full decode checks. The eight canonical files also passed full decode and exact pinned Git blob SHA-1 / byte-size checks. SHA-256, duration, bitrate, ID3 tags and source URLs are recorded in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. POTENTIAL is now {len(potential_rows)}; CANDIDATES is {len(candidates)}. AUDIO_READY remains 115 files / 106 IDs. Two existing MANUAL_RECOVERY candidate-ID rows were enriched but not promoted. No exact match was found against the 229 synthetic queries.
+Of the 15 HF URLs, {sum(1 for x in audio_results if x["hf"]["available"])} returned valid MP3s and {sum(1 for x in audio_results if not x["hf"]["available"])} returned HTTP 404/410 at the pinned dataset commit. Every downloaded file passed MP3 codec and full decode checks. The eight canonical files also passed full decode and exact pinned Git blob SHA-1 / byte-size checks. SHA-256, duration, bitrate, ID3 tags, HTTP status and source URLs are recorded in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. POTENTIAL is now {len(potential_rows)}; CANDIDATES is {len(candidates)}. AUDIO_READY remains 115 files / 106 IDs. Two existing MANUAL_RECOVERY candidate-ID rows were enriched but not promoted. No exact match was found against the 229 synthetic queries.
 
 Next: continue resolving the 63 FkCensorData album IDs into individual Yandex Track IDs; do not repeat the 229 HTTP 451 API queries or the completed 230-song Hitmos/SoundCloud scan. Keep all unverified candidates out of AUDIO_READY and IMPORTABLE. No production DB, approvals, requests or exceptions ledger changes.
 """

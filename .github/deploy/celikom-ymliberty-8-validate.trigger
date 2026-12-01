@@ -1,1 +1,1 @@
-Validate 15 YM Liberty README tracks and eight canonical audio sources. No production writes.
+Retry YM Liberty validation: record unavailable HF mirror URLs and validate all available audio plus eight canonical files.

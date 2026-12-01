@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - '.github/deploy/celikom-ymliberty-8-validate.trigger'
+      - '.github/deploy/celikom-ymliberty-8-validate.py'
   workflow_dispatch:
 
 permissions:
