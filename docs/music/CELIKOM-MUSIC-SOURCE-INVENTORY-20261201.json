@@ -282,6 +282,14 @@
     "workflow_run_id": 46703879342,
     "workflow_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46703879342",
     "status": "in_progress_bounded_retry",
-    "read_only": true
+    "read_only": true,
+    "fk_censordata_readme_commit": "552238465cbd51f39e95c6b8745cf1719c51c230",
+    "fk_censordata_readme_track_rows": 2288,
+    "fk_censordata_title_match_queries": 70,
+    "fk_censordata_exact_title_artist_matches": 64,
+    "fk_censordata_direct_track_id_queries": 1,
+    "fk_censordata_album_id_queries": 63,
+    "fk_censordata_title_only_matches": 16,
+    "mapping_csv": "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv"
   }
 }
