@@ -7,7 +7,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit_native_source_real_callers import (relevant,invocation_windows,
     class_ancestry,source_wrapper_field_projections,model_input_to_i0_windows,
-    classify_semantic_hook_candidates,exact_type_assignability)
+    classify_semantic_hook_candidates,exact_type_assignability,
+    trace_lo4y_wzi_argument_to_lnro)
 
 
 class FakeDex:
@@ -31,6 +32,40 @@ class CodeDex(FakeDex):
 
 
 class ActualSignedCallersAuditTests(unittest.TestCase):
+    def test_wzi_input_to_lnro_parameter_is_only_method_local(self):
+        target=("Lnro;","<init>","(Lwzi;Le48;)V")
+        dex=CodeDex([0xa107,0x3070,0,0x0513,0x000e],[target])
+        dex.words[0]=12  # register file
+        dex.words[1]=4   # four explicit reference parameters
+        row=trace_lo4y_wzi_argument_to_lnro(
+            dex,0,["Lxfs;","Ljgv;","Lwzi;","Lbgs;"])
+        self.assertEqual(row["status"],"METHOD_LOCAL_CFG_MAY_FLOW")
+        self.assertEqual(row["wzi_entry_register"],10)
+        self.assertEqual(row["constructor_sink_sites"],
+                         [{"invoke_ordinal":1,"conditional_branch_crossed":False}])
+        self.assertFalse(row["selected_track_proven"])
+        self.assertFalse(row["same_active_runtime_mediaitem_proven"])
+
+    def test_wzi_reassignment_prevents_fake_constructor_identity(self):
+        target=("Lnro;","<init>","(Lwzi;Le48;)V")
+        dex=CodeDex([0xa107,0x0112,0x3070,0,0x0513,0x000e],[target])
+        dex.words[0]=12
+        dex.words[1]=4
+        row=trace_lo4y_wzi_argument_to_lnro(
+            dex,0,["Lxfs;","Ljgv;","Lwzi;","Lbgs;"])
+        self.assertEqual(row["status"],"NO_METHOD_LOCAL_FLOW_OBSERVED")
+        self.assertEqual(row["constructor_sink_sites"],[])
+
+    def test_wzi_unknown_parameter_layout_fails_closed(self):
+        target=("Lnro;","<init>","(Lwzi;Le48;)V")
+        dex=CodeDex([0x000e],[target])
+        dex.words[0]=12
+        dex.words[1]=7
+        row=trace_lo4y_wzi_argument_to_lnro(
+            dex,0,["Lxfs;","Ljgv;","Lwzi;","Lbgs;"])
+        self.assertEqual(row["status"],"UNKNOWN_ENTRY_REGISTER_LAYOUT")
+        self.assertFalse(row["selected_track_proven"])
+
     def test_exact_factory_type_relation_requires_real_hierarchy(self):
         rel={
             "Lkq7;": (0, ("Ldl8;",)),
