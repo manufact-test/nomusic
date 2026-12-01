@@ -56,7 +56,7 @@ jobs:
           probe net_get_track_path "https://api.music.yandex.net/tracks/$ID1"
           probe ru_search --get --data-urlencode "text=$Q" --data-urlencode 'type=track' --data-urlencode 'page=0' 'https://api.music.yandex.ru/search'
           probe net_search --get --data-urlencode "text=$Q" --data-urlencode 'type=track' --data-urlencode 'page=0' 'https://api.music.yandex.net/search'
-          probe cors_proxy_search "https://yandex-music-cors-proxy.onrender.com/https://api.music.yandex.net:443/search?text=Lida%20%D0%A1%D0%BB%D0%B0%D0%B2%D0%B0%20%D0%9A%D0%9F%D0%A1%D0%A1%20%D0%A1%D0%BC%D0%BE%D0%BA%D0%B8%D1%88%26type=track%26page=0"
+          probe cors_proxy_search "https://yandex-music-cors-proxy.onrender.com/https://api.music.yandex.net:443/search?text=Lida%20%D0%A1%D0%BB%D0%B0%D0%B2%D0%B0%20%D0%9A%D0%9F%D0%A1%D0%A1%20%D0%A1%D0%BC%D0%BE%D0%BA%D0%B8%D1%88&type=track&page=0"
           probe track_page "https://music.yandex.ru/track/$ID1"
           python3 - <<'PY'
           import json, pathlib, re
