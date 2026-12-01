@@ -65,10 +65,11 @@ def ratio(a: str, b: str) -> float:
     return len(aa & bb) / max(len(aa), len(bb))
 
 def match_result(want_artist: str, want_title: str, got_artist: str, got_title: str) -> tuple[float, float, float]:
+    # Compare title and artist independently. The previous version appended the
+    # title to the artist field, artificially lowering exact artist matches.
     ts = ratio(want_title, got_title)
-    artist_source = (got_artist or "") + " " + (got_title or "")
-    ars = ratio(want_artist, artist_source)
-    return ts, ars, ts * 0.65 + ars * 0.35
+    ars = ratio(want_artist, got_artist)
+    return ts, ars, ts * 0.60 + ars * 0.40
 
 def duration_delta(expected_ms, actual_ms):
     if not expected_ms or not actual_ms:
@@ -167,7 +168,9 @@ def candidate_match(candidate, found, provider):
         "duration_delta_ms": delta if delta is not None else "",
         "provider": provider,
     })
-    found["match"] = ts >= 0.85 and ars >= 0.55
+    # Exact title + at least half of the requested artist tokens is a valid
+    # candidate, including multi-artist credits and punctuation/case variants.
+    found["match"] = (ts >= 0.95 and ars >= 0.50) or (ts >= 0.85 and ars >= 0.75)
     found["duration_ok"] = duration_ok(expected, found.get("duration_ms") or None)
     return found
 
@@ -329,14 +332,19 @@ async def main():
                 -float(x.get("match_score") or 0),
             ))
             downloaded_any = False
-            tried = set()
+            provider_downloads = {"hitmoz": 0, "hitmos_fm": 0}
+            attempted_urls = set()
             for item in good:
                 provider = item["provider"]
-                if provider in tried:
+                if provider not in provider_downloads:
                     continue
-                tried.add(provider)
-                if provider not in ("hitmoz", "hitmos_fm"):
+                if provider_downloads[provider] >= 5:
                     continue
+                url = item.get("download_url") or ""
+                if not url or url in attempted_urls:
+                    continue
+                attempted_urls.add(url)
+                provider_downloads[provider] += 1
                 meta, status = download_direct(item, candidate, provider)
                 if meta:
                     downloadable.append({
@@ -346,8 +354,6 @@ async def main():
                     downloaded_any = True
                 else:
                     manual.append(row_for(candidate, provider, item, status))
-                if len(tried) >= 2:
-                    break
 
             # If no direct MP3 was acquired, search SoundCloud and YouTube re-uploads.
             if not downloaded_any and q:
