@@ -115,6 +115,7 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
 | `CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv` | 423 записи: аудио не найдено, ID не сопоставлен или нужны ручные данные |
 | `CELIKOM-MUSIC-CATALOG-SYNTHETIC-AUDIO-READY-20261201.csv` | 230 файлов с аудио, но искусственными ID вида `600000001...`; нужно сопоставить с реальными Yandex ID |
 | `CELIKOM-MUSIC-HITMOS-EXACT-MATCHES-NEW-9-20261201.csv` | 12 точных Hitmos MP3 для 9 Yandex ID |
+| `CELIKOM-MUSIC-PLAYID-MAPPING-AMBIGUOUS-20261201.csv` | 5 неоднозначных play_id mapping cases, 6 Hitmos URL variants |
 
 Важно: 27 файлов в AUDIO_READY — это 15 ранее проверенных файлов плюс 12 новых Hitmos MP3. Среди них 24 уникальных Yandex ID. Перед импортом всё равно нужен отдельный read-only live CELIKOM duplicate/status check.
 
