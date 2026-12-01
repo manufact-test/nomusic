@@ -170,9 +170,9 @@ def branch_offset(op: int, words: tuple[int, ...]) -> int | None:
         return signed_value(words[1], 16)
     if op in (0x2a, 0x2b, 0x2c):
         return signed_value(words[1] | (words[2] << 16), 32)
-    if 0x32 <= op <= 0x37:
-        return signed_value(words[2], 16)
-    if 0x38 <= op <= 0x3d:
+    if 0x32 <= op <= 0x3d:
+        # Both 22t (if-*) and 21t (if-*-z) carry the signed offset
+        # in the second 16-bit code unit.
         return signed_value(words[1], 16)
     return None
 
