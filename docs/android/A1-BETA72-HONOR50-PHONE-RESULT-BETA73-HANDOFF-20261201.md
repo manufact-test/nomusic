@@ -1,3 +1,20 @@
+## BETA73 NAV93 — private owner APK delivery result (01.12.2026)
+
+- Export workflow [#46604712886](https://github.com/manufact-test/nomusic/actions/runs/46604712886) completed SUCCESS; JVM and native Android 13 ARM13 gates passed.
+- Private owner-only draft release ID `464465520`, `draft=true`, `prerelease=false`: [open draft](https://github.com/manufact-test/nomusic/releases/tag/untagged-67c0a612cdb33e779016).
+- APK: [CELIKOM-A1-2010-BETA73-NAV93-HONOR50-20261201.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-67c0a612cdb33e779016/CELIKOM-A1-2010-BETA73-NAV93-HONOR50-20261201.apk), 71,667,692 bytes.
+- APK SHA256: `7e7e436e9fb9e8d45da6f700888cb919acc42329fc6f321230d81ecce9b2d1d9`.
+- Persistent owner signer SHA256 and installed Honor 50 app certificate both equal `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`.
+- `UPDATE_EXISTING` only. Fresh install not authorized. No source code change after `3eb33815b320012371fba58f3d50fd9724d20cbf`; export trigger commit `20e84f6b35e108804febbef6c0e04353c401bd0e` changed README only.
+- Native verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; publisher stable 75s, clone 25/25 stable. This is not an audio replacement pass. Stage A remains NO_GO, SOURCE_FIRST NOT_CONNECTED, S02/S08 not promoted, no PCM/AudioTrack.
+- BETA72 draft `464042823` remains preserved and unpublished.
+
+### Next Honor 50 action
+
+Install as an update over the existing BETA72 app. Do not uninstall, clear data, or fresh-install. Play `Как в 2010` for about 20 seconds; do not deliberately seek or switch tracks. Expect original Yandex playback. Export one private diagnostic TXT and send it for review of the BETA73 Child/Setter Album bridge.
+
+---
+
 # BETA72 NAV92 — Honor 50 phone result → BETA73 NAV93 handoff (01.12.2026)
 
 ## Exact input and BETA72 delivery
