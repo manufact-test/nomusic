@@ -1,0 +1,83 @@
+name: CELIKOM external MP3 metadata tag probe
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/deploy/celikom-music-audio-tags-probe.trigger'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-music-audio-tags-probe
+  cancel-in-progress: false
+
+jobs:
+  inspect-tags:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download pinned candidate MP3s and inspect embedded tags
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m pip install --disable-pip-version-check --quiet mutagen==1.47.0
+          python3 - <<'PY'
+          import hashlib, json, pathlib, urllib.request
+          from mutagen.mp3 import MP3
+          from mutagen.id3 import ID3
+          candidates = [
+            ("105628871","c3cd649bfd2f64e8ee6e72808359db8bac0970367c98e2d9ea1a696fc089b8e1",144901),
+            ("106476833","73cf466874e108285f48a10ed9f0d271657acf89e0eebc8ac0edf8026859533c",216007),
+            ("113903143","90e5d1278df163a287637278759b48a51fa9138bfcba29c8240c9c496d871bf3",144144),
+            ("116665949","1208121f416e0e69fa3cd5a830707a22770b1580fb52e53e937fb1202118563c",123402),
+            ("124085087","0132319dfcd9140aada1ec8b8aef313c5da84c9820478b291cf19e7568edaadb",133878),
+            ("127212989","e8cb283e273f9c12a139539bf04d6b22dcdda7d8a35e489e0a27f03d2f2733f5",173166),
+            ("137656533","b3991b6fa4f3773c9e40f9f40302b6f27f0d3cfebfdc7073e44e36647a35a86f",165042),
+            ("72676433","8613fb817939b80b451f4926a361a1e69e281d58278bb97b4fd57c502fe68cff",152973),
+            ("77226183","9c7032bb1fa68fa794b7efdfb3c3a1560fc17330bec8d0ea25d0fe54a0e73af9",135367),
+            ("99697486","da1839e1f32f27d6409f7854350d5f9d4e016d7f4a5f51828e91a15ace2d1226",142028),
+            ("99697494","866769be586a193e8c2cd60bd73b1177c220cfd760c255af5b7520ed9888bf64",123193),
+          ]
+          base="https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/"
+          out=[]
+          pathlib.Path("audio-tags-probe").mkdir(exist_ok=True)
+          for track_id, expected_sha, expected_duration in candidates:
+              req=urllib.request.Request(base+track_id,headers={"User-Agent":"CELIKOM-read-only-audio-inspector/1.0"})
+              with urllib.request.urlopen(req,timeout=60) as response:
+                  data=response.read()
+                  status=response.status
+              actual_sha=hashlib.sha256(data).hexdigest()
+              path=pathlib.Path("audio-tags-probe")/(track_id+".mp3")
+              path.write_bytes(data)
+              audio=MP3(path)
+              tags=ID3(path) if path.exists() else None
+              values={}
+              if tags:
+                  for key in ("TIT2","TPE1","TALB","TPE2","TRCK","TDRC","COMM"):
+                      if key in tags:
+                          values[key]=str(tags[key])
+              result={
+                  "track_id":track_id,"http":status,"bytes":len(data),
+                  "sha256":actual_sha,"sha256_matches_scanner":actual_sha==expected_sha,
+                  "duration_ms":round(audio.info.length*1000),
+                  "duration_matches_scanner":abs(round(audio.info.length*1000)-expected_duration)<=1000,
+                  "id3_tags":values,"has_id3_tags":bool(values)
+              }
+              out.append(result)
+              print(json.dumps(result,ensure_ascii=False))
+          pathlib.Path("audio-tags-probe/report.json").write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          if any(not x["sha256_matches_scanner"] for x in out):
+              raise SystemExit("AUDIO_TAGS_PROBE_HASH_MISMATCH")
+          PY
+      - name: Upload tag inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-music-audio-tags-${{ github.run_id }}
+          path: audio-tags-probe/
+          if-no-files-found: warn
+          retention-days: 14
