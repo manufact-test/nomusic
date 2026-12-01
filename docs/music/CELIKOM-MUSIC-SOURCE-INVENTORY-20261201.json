@@ -57,14 +57,15 @@
     "Twelve existing candidates gained artist/title metadata from source README tables; the manual recovery journal retains them pending live duplicate and audio validation.",
     "The current 17 canonical repositories remain at their pinned commits. Fourteen FckCensorData/FkCensorData forks and mirrors have been examined; no further new IDs were found in the seven additional fork-head rechecks.",
     "Updated 1 Dec 2026: the external audio-backed catalogue now contains 82 candidates, including nine new Yandex IDs with 12 validated Hitmos.fm MP3 variants; 40 candidates have artist/title metadata.",
-    "Hitmos.fm full search across 101 named candidates returned 2,450 rows; raw-result audit found 86 exact artist/title rows across 80 Yandex target IDs. Corrected download run 46694760770 is in progress."
+    "Hitmos.fm full search across 101 named candidates returned 2,450 rows; raw-result audit found 86 exact artist/title rows across 80 Yandex target IDs. Corrected download run 46694760770 is in progress.",
+    "Corrected 101-position dynamic scan completed: 93 MP3 files validated (82 Hitmos.fm, 11 SoundCloud); 82 single-target queries moved to AUDIO_READY, five ambiguous mappings retained in MANUAL_RECOVERY, 14 queries had no valid MP3. All raw matches are archived; no production writes."
   ],
   "catalogue_state": {
     "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
     "external_audio_backed_candidates": 82,
     "metadata_enriched_shortlist": 40,
-    "manual_recovery_unique_track_ids": 423,
-    "manual_recovery_source_records": 423,
+    "manual_recovery_unique_track_ids": 346,
+    "manual_recovery_source_records": 346,
     "fully_validated_importable_count": 0,
     "checks_still_required": [
       "final read-only CELIKOM duplicate/status check for each AUDIO_READY Yandex ID",
@@ -94,16 +95,22 @@
     "unique_audio_valid_with_metadata": 24,
     "hitmoz_candidates_with_exact_metadata_matches": 23,
     "hitmoz_exact_match_urls": 119,
-    "audio_ready_files": 27,
-    "audio_ready_distinct_yandex_ids": 24,
+    "audio_ready_files": 115,
+    "audio_ready_distinct_yandex_ids": 106,
     "hitmos_fm_search_queries_completed": 9,
     "hitmos_fm_raw_search_results": 154,
     "hitmos_fm_exact_mp3_files_downloaded": 12,
     "hitmos_fm_distinct_yandex_ids_found": 9,
     "hitmos_fm_full_scan_queries": 101,
     "hitmos_fm_full_scan_results": 2450,
-    "hitmos_fm_exact_rows": 86,
-    "hitmos_fm_exact_yandex_ids": 80
+    "hitmos_fm_exact_rows": 82,
+    "hitmos_fm_exact_yandex_ids": 81,
+    "hitmos_fm_exact_queries": 76,
+    "dynamic_scan_downloaded_audio_files": 93,
+    "dynamic_scan_single_target_queries": 82,
+    "dynamic_scan_ambiguous_target_queries": 5,
+    "dynamic_scan_no_audio_queries": 14,
+    "dynamic_scan_raw_source_match_rows": 2479
   },
   "external_source_discovery": {
     "fork_repositories_examined": 14,
@@ -123,7 +130,34 @@
     "metadata_enriched_shortlist": 40,
     "current_head_rechecks_completed": 15,
     "live_celikom_check_pending": true,
-    "dynamic_audio_candidates_from_hitmos": 9
+    "dynamic_audio_candidates_from_hitmos": 9,
+    "dynamic_audio_sources": {
+      "hitmos_fm": {
+        "full_scan_queries": 101,
+        "full_scan_search_results": 2450,
+        "full_scan_exact_metadata_rows": 82,
+        "full_scan_exact_queries": 76,
+        "full_scan_exact_target_id_candidates": 81,
+        "full_scan_corrected_download_run": "46694760770",
+        "full_scan_corrected_run_status": "success",
+        "full_scan_corrected_valid_downloads": 82,
+        "full_scan_corrected_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46694760770"
+      },
+      "soundcloud": {
+        "full_scan_search_results": 115,
+        "full_scan_corrected_valid_downloads": 11
+      },
+      "youtube": {
+        "full_scan_search_results": 115,
+        "full_scan_corrected_valid_downloads": 0
+      },
+      "hitmoz": {
+        "full_scan_queries": 101,
+        "full_scan_search_results": 0,
+        "full_scan_download_errors": 101,
+        "full_scan_error_status": "HTTP 403 on all configured mirrors"
+      }
+    }
   },
   "dynamic_audio_sources": {
     "hitmoz": {

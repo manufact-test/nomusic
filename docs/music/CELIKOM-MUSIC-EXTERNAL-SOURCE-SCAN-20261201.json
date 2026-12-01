@@ -7948,5 +7948,45 @@
     "exact_hitmos_queries": 80,
     "target_id_candidates": 85,
     "ambiguous_target_mapping_queries": 5
+  },
+  "latest_dynamic_search": {
+    "source_run_id": 46694760770,
+    "source_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46694760770",
+    "recovery_run_id": "46700680766",
+    "recovery_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46700680766",
+    "query_count": 101,
+    "downloaded_queries": 87,
+    "single_target_queries_with_audio": 82,
+    "ambiguous_target_queries_with_audio": 5,
+    "queries_without_downloaded_audio": 14,
+    "downloaded_valid_audio_files": 93,
+    "downloaded_audio_by_provider": {
+      "hitmos_fm": 82,
+      "soundcloud": 11
+    },
+    "raw_source_match_rows": 2479,
+    "raw_source_matches_by_provider": {
+      "hitmos_fm": 2450,
+      "soundcloud": 21,
+      "youtube": 8
+    },
+    "hitmos_exact_match_rows": 82,
+    "hitmos_exact_match_queries": 76,
+    "hitmos_exact_target_id_candidates": 81,
+    "audio_ready_rows_added": 88,
+    "audio_ready_track_ids_added": 82,
+    "audio_ready_total_rows": 115,
+    "audio_ready_total_distinct_yandex_ids": 106,
+    "manual_recovery_rows_removed": 80,
+    "manual_recovery_rows_added": 3,
+    "manual_recovery_total_rows": 346,
+    "manual_recovery_distinct_source_ids": 346,
+    "ambiguous_manual_rows_updated": 10,
+    "no_audio_manual_rows_updated": 11,
+    "ffprobe_verified_mp3_files": 93,
+    "all_sha256_and_size_checks_passed": true,
+    "production_db_changed": false,
+    "imports_or_approvals_performed": false,
+    "exceptions_ledger_changed": false
   }
 }

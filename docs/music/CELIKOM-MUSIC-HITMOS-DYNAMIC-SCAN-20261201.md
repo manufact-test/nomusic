@@ -67,3 +67,18 @@ Hitmos.fm — рабочий источник аудио, а не только �
 ## Следующая работа
 
 Основной поиск должен охватить все 101 именованных кандидатов из `CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-20261201.json`, а затем расширяться на новые записи. Hitmos.fm проверять первым и не терять сырые результаты; после него использовать HitMoz, SoundCloud и YouTube как дополнительные каналы. Не считать Hitmos пустым из-за малого количества скачиваний: прежний фильтр сам отбрасывал точные совпадения.
+
+## Corrected full scan completed — 1 December 2026
+
+Run: https://github.com/manufact-test/nomusic/actions/runs/46694760770
+
+- 101 queries completed.
+- Hitmos.fm: 2450 raw results; 82 exact match rows across 76 queries; 82 MP3 files downloaded and validated.
+- SoundCloud: 115 search results; 11 valid MP3 files.
+- YouTube: 115 search results; no valid MP3 downloads.
+- Total: 2479 raw source-match rows; 93 unique valid MP3 files; 87 queries with downloaded audio.
+- 82 queries have one target Yandex ID candidate; 5 have ambiguous play_id mapping; 14 have no downloaded audio.
+- All 93 MP3s passed ffprobe; CSV and manifest byte counts and SHA-256 values match.
+- Raw results and downloaded-audio metadata are stored in CELIKOM-MUSIC-DYNAMIC-SOURCE-MATCHES-101-20261201.csv, CELIKOM-MUSIC-DYNAMIC-AUDIO-DOWNLOADS-101-20261201.csv, and CELIKOM-MUSIC-DYNAMIC-EXACT-SOURCE-MATCHES-101-20261201.csv.
+- The original artifact was split into three audio artifacts and one metadata artifact in recovery run https://github.com/manufact-test/nomusic/actions/runs/46700680766. No source search was repeated.
+- No production DB, imports, approvals, or exceptions ledger changes.

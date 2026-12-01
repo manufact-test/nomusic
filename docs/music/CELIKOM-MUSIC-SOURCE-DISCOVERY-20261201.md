@@ -183,3 +183,15 @@ SoundCloud имеет динамический поиск и progressive MP3 str
 
 
 В сканер добавлен отдельный компактный файл `exact_source_matches.csv` (commit `ccac1c7ca1df2be7e7128796bfc05b129591e54f`): он собирает строки `match` / `match_link_only` и реально скачанные варианты. Текущий run `46694760770` стартовал до этого коммита, поэтому его exact matches при необходимости фильтровать из `all_source_matches.csv` по `status=match`.
+
+## Corrected 101-position dynamic source scan — 1 December 2026
+
+The corrected full scan is complete: https://github.com/manufact-test/nomusic/actions/runs/46694760770
+
+- 101 candidate queries; 2479 raw source-match rows.
+- Hitmos.fm returned 2450 results; 82 exact match rows; 82 validated MP3 downloads.
+- SoundCloud returned 115 results and produced 11 validated MP3 downloads.
+- YouTube returned 115 results; no MP3 was downloaded.
+- 93 unique MP3 files passed ffprobe and SHA-256/size verification. 82 single-target queries produced 88 AUDIO_READY files; five ambiguous play_id mappings remain in MANUAL_RECOVERY; 14 queries had no valid download.
+- AUDIO_READY now contains 115 files for 106 Yandex ID candidates. MANUAL_RECOVERY contains 346 records. IMPORTABLE remains 0.
+- The raw source results, download ledger, exact matches, and split audio artifacts are preserved. No production writes or approvals were made.

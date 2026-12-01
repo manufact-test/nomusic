@@ -178,3 +178,20 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
 7. Поддерживать три понятных результата: AUDIO_READY, MANUAL_RECOVERY, IMPORTABLE. Не делать сложный скоринг ради скоринга и не терять сырые результаты.
 8. **Не импортировать, не менять production DB, approvals, requests, tombstones или exceptions ledger.** Импорт только после отдельного решения владельца.
 
+## Актуальное состояние после corrected 101-position scan — 1 декабря 2026
+
+Full corrected run по 101 позиции завершён успешно: https://github.com/manufact-test/nomusic/actions/runs/46694760770
+
+- Hitmos.fm: 2450 результатов; 82 строк exact match по 76 запросам; 82 MP3 скачаны.
+- SoundCloud: 115 результатов; 11 MP3 скачаны.
+- YouTube: 115 результатов; скачиваний нет.
+- Всего: 2479 сырых строк поиска; 93 уникальных MP3; 87 запросов с аудио.
+- 82 запросов имеют один target Yandex ID candidate; 5 запросов имеют неоднозначный mapping и остаются в MANUAL_RECOVERY; 14 запросов не получили валидный MP3.
+- Все 93 файлов независимо прошли ffprobe; SHA-256 и размер совпали с CSV и repack manifest.
+- AUDIO_READY: 115 файлов / 106 разных Yandex ID. Из нового прохода добавлено 88 файлов для 82 target ID candidates.
+- MANUAL_RECOVERY: 346 записей; 80 восстановленных записей сняты с ручного поиска, 3 отсутствовавших no-audio кандидата добавлены.
+- IMPORTABLE остаётся 0 до отдельной проверки Yandex ID и read-only duplicate/status check в CELIKOM.
+
+Большой исходный artifact был разделён без изменения MP3 на три аудио-artifact и один metadata-artifact. Recovery run: https://github.com/manufact-test/nomusic/actions/runs/46700680766. Имена: celikom-dynamic-scan-46694760770-audio-01, -audio-02, -audio-03, -metadata.
+
+Следующий этап: не повторять эти 101 запроса; расширить Hitmos.fm на оставшиеся записи MANUAL_RECOVERY с artist/title, сохранить новые raw results и MP3, отдельно разбирать пять неоднозначных play_id mapping. Production DB, approvals и exceptions ledger не менялись.
