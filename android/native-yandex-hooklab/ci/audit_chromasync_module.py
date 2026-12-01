@@ -247,6 +247,7 @@ def domains_from_strings(strings: list[str]) -> list[str]:
 def read_metadata(z: zipfile.ZipFile) -> dict:
     metadata_files = []
     properties = {}
+    host_properties = {}
     entrypoints = []
     scopes = []
     candidates = [
@@ -277,14 +278,20 @@ def read_metadata(z: zipfile.ZipFile) -> dict:
                 key, value = key.strip(), value.strip()
                 lowered = key.lower()
                 if any(term in lowered for term in ("key", "secret", "token", "url", "feed")):
-                    properties[key] = "<present>" if value else "<empty>"
+                    safe_value = "<present>" if value else "<empty>"
                 else:
                     cleaned = safe_string(value)
-                    if cleaned is not None or key.lower() in {
-                        "minapiversion", "targetapiversion", "staticscope",
-                        "hostversion", "hostpackage", "package", "version"
-                    }:
-                        properties[key] = cleaned if cleaned is not None else value[:80]
+                    safe_value = cleaned if cleaned is not None else (
+                        value[:80] if key.lower() in {
+                            "minapiversion", "targetapiversion", "staticscope",
+                            "hostversion", "hostpackage", "package", "version",
+                            "host.package", "host.version", "core.version",
+                            "core.apiversion", "entrypoint"
+                        } else "<value-present>"
+                    )
+                properties[key] = safe_value
+                if name.endswith("host.properties"):
+                    host_properties[key] = safe_value
         if "init" in name:
             entrypoints.extend(
                 line.strip() for line in text.splitlines()
@@ -298,6 +305,7 @@ def read_metadata(z: zipfile.ZipFile) -> dict:
     return {
         "metadata_files": sorted(metadata_files),
         "properties": properties,
+        "host_properties": host_properties,
         "entrypoints": sorted(set(entrypoints)),
         "scope": sorted(set(scopes)),
     }
@@ -887,6 +895,7 @@ def audit(apk_path: Path) -> dict:
         "module_metadata": {
             "metadata_files": metadata["metadata_files"],
             "properties": metadata["properties"],
+            "host_properties": metadata["host_properties"],
             "entrypoints": metadata["entrypoints"],
             "scope": metadata["scope"],
             "module_zip_entry_count": len(names),
