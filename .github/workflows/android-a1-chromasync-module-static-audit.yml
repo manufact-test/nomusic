@@ -131,6 +131,7 @@ jobs:
                   "focus_method_summaries": row["focus_method_summaries"],
                   "hooker_method_summaries": row["hooker_method_summaries"],
                   "invocation_handler_method_summaries": row["invocation_handler_method_summaries"],
+                  "native_bridge_class_profiles": row["native_bridge_class_profiles"],
                   "native_bridge_method_summaries": row["native_bridge_method_summaries"],
                   "native_bridge_instruction_traces": row["native_bridge_instruction_traces"],
                   "core_loader_method_summaries": row["core_loader_method_summaries"],
