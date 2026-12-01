@@ -190,3 +190,13 @@ Full corrected run по 101 позиции завершён успешно: http
 Большой исходный artifact был разделён без изменения MP3 на три аудио-artifact и один metadata-artifact. Recovery run: https://github.com/manufact-test/nomusic/actions/runs/46700680766. Имена: celikom-dynamic-scan-46694760770-audio-01, -audio-02, -audio-03, -metadata.
 
 Следующий этап: не повторять эти 101 запроса; расширить Hitmos.fm на оставшиеся записи MANUAL_RECOVERY с artist/title, сохранить новые raw results и MP3, отдельно разбирать пять неоднозначных play_id mapping. Production DB, approvals и exceptions ledger не менялись.
+
+## Следующий проход: 230 synthetic audio IDs — запущен
+
+## Следующий проход: 230 synthetic audio IDs — запущен
+
+Подготовлен отдельный input: `docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-SYNTHETIC-230-20261201.json`. В нём 230 synthetic source IDs сгруппированы в 229 уникальных artist/title запросов. Все 101 позиции предыдущего scan исключены.
+
+Workflow: https://github.com/manufact-test/nomusic/actions/runs/46702429237
+
+Порядок: read-only поиск кандидатов настоящих Yandex track ID через публичный каталог Яндекс Музыки; затем поиск HitMoz, Hitmos.fm, SoundCloud и YouTube. Сохранять все найденные Yandex ID, artist/title, ссылки, сырые результаты и MP3. Несколько Yandex ID не считать подтверждённым mapping. Production DB, approvals и exceptions ledger не менять.
