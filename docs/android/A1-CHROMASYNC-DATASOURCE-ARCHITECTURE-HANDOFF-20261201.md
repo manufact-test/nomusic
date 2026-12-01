@@ -5,7 +5,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## 1. Точка сохранения
 
-- Exact signed five-caller audit source commit: `d6b1fd2f2aca31bbdf785c8d325e2d926223dfe3` (one-time ARM64 acquisition). Latest analyzer correction: `c070a712b4203db1b37bccd55644f831a4e37ed7`; latest code/test checkpoint: `d95c8210c566a6b8676170a481a74246ead02043`; subsequent commits after the code/test checkpoint are documentation-only. The correction is analyzer/tests only; no signed APK was re-fetched.
+- Exact signed ARM64 register audit: CI `#46741896923`, sanitized artifact `#15538811922`. Latest analyzer source commit: `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`; latest test commit: `c7bc694fe914f77f1097f372593de29f0f5cd769`. Subsequent commits are documentation/workflow-disable only. No Android runtime or owner APK was changed.
 - BETA74 owner/runtime baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - Текущая работа — read-only анализ подписанного Yandex #170gpr и отдельный dormant JVM Proxy scaffold.
 - Никакой новый APK не выпускался, CELIKOM audio runtime не подключался, ChromaSync не устанавливался и не запускался, владелец телефон не тестировал.
@@ -288,3 +288,52 @@ The analyzer was corrected at `c070a712b4203db1b37bccd55644f831a4e37ed7` to capt
 Download-free CI [#46739788641](https://github.com/manufact-test/nomusic/actions/runs/46739788641) passed (19 semantic-candidate + 8 Factory/DataSource tests). No APK download, Android runtime change, owner phone test or Proxy wiring occurred.
 
 The exact signed ARM64 #170gpr acquisition in CI #46734993813 is consumed; its retained artifact lacks these coordinates and the one-time workflow is disabled. A further signed acquisition requires separate owner approval. Until then, no hook is selected, source-first remains NOT_CONNECTED, and BETA74 remains the baseline.
+
+## 16. Owner-approved exact signed ARM64 Factory register audit — CI #46741896923
+
+The owner approved one additional fetch of the same pinned Yandex Music 2026.10.3 #170gpr ARM64 package. CI [#46741896923](https://github.com/manufact-test/nomusic/actions/runs/46741896923) completed SUCCESS:
+- VersionCode 24026531, package ru.yandex.music, ABI arm64-v8a.
+- All five publisher-signed splits verified against official signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`.
+- Base APK SHA-256 exactly `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`.
+- Only sanitized JSON artifact [#15538811922](https://github.com/manufact-test/nomusic/actions/runs/46741896923) was retained. Original XAPK/APK/DEX bytes were deleted; no publisher binaries were uploaded or committed. Owner phone and CELIKOM runtime were untouched.
+
+### 16.1 Exact Factory argument registers at all five Lnro constructor callsites
+
+| Direct caller | Invoke ordinal | Lnro Factory argument word | Register |
+|---|---:|---:|---:|
+| Lal8.c | 212 | 2 | v13 |
+| Lmro.c | 12 | 2 | v3 |
+| Lo4y.a | 101 | 2 | v5 |
+| Lo4y.b | 153 | 2 | v5 |
+| Lo4y.c | 51 | 2 | v2 |
+
+All five direct caller bodies are profiled and all five constructor Factory-slot registers are captured. This is exact callsite-coordinate evidence only; it does not select an active caller.
+
+### 16.2 New Lo4y.a producer-return route
+
+The corrected report's bounded producer-result CFG analysis reports that the return of `Lcq7.D` may-flow into `Lnro.<init>` argument word 2 inside `Lo4y.a`:
+- `Lcq7.D` call ordinal 12 uses argument registers `[v11,v12,v0,v14]`; the returned object is placed in v14.
+- A later move in the same method copies v14 to v5.
+- `Lnro.<init>` call ordinal 101 uses `[v3,v4,v5,v6,v7,v8,v9,v10]`; the Factory argument is v5.
+- The CFG may-flow report includes the `Lnro.<init>` argument-word-2 event and a separate `Leyc.a` argument event; bounded search was not truncated.
+
+This upgrades `Lo4y.a → Lcq7.D` from a signature-shaped route to a concrete method-local register may-flow candidate. `Lcq7.D` returns `Lkq7;`; its complete type/identity relation to `Le48;` and the same Factory object across method boundaries are not independently proven. The report does not prove a runtime call, selected Track, active source, or decoder use.
+
+### 16.3 Other routes and their limits
+
+- `Lo4y.c`: `Lcq7.i0` wrapper-field projection may-flows to `Lnro.<init>` argument word 2 / register v2 at ordinal 51, crossing a conditional branch.
+- `Lo4y.b`: `Luiq.<init>` receives a `Le48;` argument at word 3 / register v7 at ordinal 62. The later `Lnro.<init>` Factory slot is v5; no register flow from v7 to v5 is proven.
+- Inside `Lcq7.D`, a separate `Luiq.<init>` call at ordinal 114 receives its `Le48;` argument in v13. Do not conflate this with `Lo4y.b`.
+- `Lal8.c` and `Lmro.c` have exact Factory-slot registers v13 and v3, but their origins remain unknown.
+
+The analyzer source now surfaces producer-return CFG may-flow separately from wrapper-field projection (`d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`). Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions/runs/46743675471) passed 20 semantic-candidate tests + 8 Factory/DataSource tests.
+
+### 16.4 Current decision and next bounded work
+
+- Status remains `MAY_FLOW_CANDIDATES_REQUIRE_IDENTITY_PROOF`.
+- No hook callsite is selected. No active Track/MediaItem identity, pre-decoder prepare boundary, or continuous hook → Factory → DataSource → selected-source chain is proven.
+- The two-level Proxy remains dormant. No APK was built and no owner phone test is requested from this result.
+- BETA74 remains the runtime baseline. No Android runtime, main/stable, Windows, OTA, backend or production changes.
+- The one-time signed workflow is disabled after the approved run. Do not fetch #170gpr again without separate owner approval.
+
+Next bounded task: trace the `Lo4y.a → Lcq7.D` return into the `Le48;` Factory contract and correlate the `Lo4y.a` `Lwzi;` input to the exact selected Track/MediaItem. Resolve `Lo4y.b`, `Lo4y.c`, `Lal8.c` and `Lmro.c` as distinct alternatives. Then establish whether `Lnro` is the active source-construction path and locate the actual pre-decoder boundary. Only after the continuous identity chain is proven should the dormant Proxy be adapted and one meaningful owner APK prepared.
