@@ -195,3 +195,13 @@ The corrected full scan is complete: https://github.com/manufact-test/nomusic/ac
 - 93 unique MP3 files passed ffprobe and SHA-256/size verification. 82 single-target queries produced 88 AUDIO_READY files; five ambiguous play_id mappings remain in MANUAL_RECOVERY; 14 queries had no valid download.
 - AUDIO_READY now contains 115 files for 106 Yandex ID candidates. MANUAL_RECOVERY contains 346 records. IMPORTABLE remains 0.
 - The raw source results, download ledger, exact matches, and split audio artifacts are preserved. No production writes or approvals were made.
+
+## Следующий проход: 230 synthetic audio IDs — запущен
+
+## Следующий проход: 230 synthetic audio IDs — запущен
+
+Подготовлено 229 уникальных artist/title запросов для 230 synthetic source IDs. Все source IDs из завершённого 101-position scan исключены.
+
+Workflow: https://github.com/manufact-test/nomusic/actions/runs/46702429237
+
+Сначала идёт read-only поиск Yandex track ID candidates, затем dynamic source scan через HitMoz, Hitmos.fm, SoundCloud и YouTube. Результаты будут сохранены отдельно; ambiguous IDs останутся кандидатами до проверки.
