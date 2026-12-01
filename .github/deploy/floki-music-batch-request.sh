@@ -602,3 +602,4 @@ save(ep,ex);save(os.path.join(ledger,"remaining.json"),remaining_obj);save(bp,hi
 print("CELIKOM_MUSIC_LEDGER_UPDATE",json.dumps({"batch_no":history[-1]["batch_no"],"imported":len(selected_ids),"new_exceptions":added,"exceptions_total":len(ex["entries"]),"remaining":len(remaining)},separators=(",",":")))
 PY
 echo CELIKOM_MUSIC_SUBBATCH_100_IMPORTED_VERIFIED_LEDGER_UPDATED
+# CELIKOM logical batch 1/2: request verified subbatch 2 of 2 (100 songs).
