@@ -85,7 +85,8 @@
       "docs/music/CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json",
       "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json",
       "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-20261201.json",
-      "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-NEW-9-20261201.json"
+      "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-NEW-9-20261201.json",
+      "docs/music/CELIKOM-MUSIC-PLAYID-MAPPING-AMBIGUOUS-20261201.csv"
     ],
     "audio_validated_first_live_pass": 47,
     "audio_failed_first_live_pass": 26,
