@@ -196,7 +196,7 @@ def album_request(album_id):
     for host in PAGE_HOSTS:
         url = f"{host}/album/{album_id}?lang=ru"
         headers = base_headers(album_id, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-        status, response_headers, body, error = request_bytes(url, headers, accept if False else "GET") if False else request_bytes(url, headers)
+        status, response_headers, body, error = request_bytes(url, headers)
         raw_name = f"album-{album_id}-{host.split('//',1)[1].replace('.','-')}-page.html"
         raw_path = save_raw(raw_name, body) if body else ""
         attempt = {
@@ -366,20 +366,20 @@ def main():
                 "candidates": found,
                 "match_status": "TRACK_CANDIDATE_FOUND" if found else ("ALBUM_UNAVAILABLE" if not tracks else "NO_EXACT_TITLE_IN_ALBUM"),
             })
-            for track in tracks:
-                track_rows.append({
-                    "album_id": album_id,
-                    "album_title": (meta or {}).get("title", ""),
-                    "album_artists": (meta or {}).get("artists", ""),
-                    "volume_index": track.get("_volume_index", ""),
-                    "position_in_volume": track.get("_volume_position", ""),
-                    "track_id": str(track.get("id") or track.get("realId") or ""),
-                    "title": track.get("title", ""),
-                    "artists": artists_text(track.get("artists") or []),
-                    "duration_ms": track.get("durationMs") or track.get("duration_ms") or "",
-                    "available": track.get("available", ""),
-                    "track_url": f"https://music.yandex.ru/album/{album_id}/track/{track.get('id')}",
-                })
+        for track in tracks:
+            track_rows.append({
+                "album_id": album_id,
+                "album_title": (meta or {}).get("title", ""),
+                "album_artists": (meta or {}).get("artists", ""),
+                "volume_index": track.get("_volume_index", ""),
+                "position_in_volume": track.get("_volume_position", ""),
+                "track_id": str(track.get("id") or track.get("realId") or ""),
+                "title": track.get("title", ""),
+                "artists": artists_text(track.get("artists") or []),
+                "duration_ms": track.get("durationMs") or track.get("duration_ms") or "",
+                "available": track.get("available", ""),
+                "track_url": f"https://music.yandex.ru/album/{album_id}/track/{track.get('id')}",
+            })
         print(json.dumps({
             "progress": f"{index}/{len(album_ids)}",
             "album_id": album_id,
