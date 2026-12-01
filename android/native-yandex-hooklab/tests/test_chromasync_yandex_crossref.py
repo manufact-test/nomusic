@@ -95,6 +95,56 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
         self.assertTrue(result["all_candidate_method_instruction_bodies_identical"])
         self.assertTrue(result["candidate_field_reference_sets_identical"])
 
+    def test_full_datasource_factory_contract_requires_inherited_read_and_uri(self):
+        signatures = set(crossref.DATA_SOURCE_CONTRACT)
+        profiles = [
+            {"class": "LCC2;", "access_flags": 1537, "interfaces": ["LvC2;"]},
+            {"class": "LCC2$a;", "access_flags": 1537, "interfaces": []},
+            {"class": "LvC2;", "access_flags": 1537, "interfaces": []},
+            {"class": "LOr2$a;", "access_flags": 17, "interfaces": ["LCC2$a;"]},
+        ]
+        rows = [
+            {"owner": "LOr2$a;", "name": "for", "signature": "()LCC2;", "has_code": True}
+        ]
+        self.assertTrue(crossref.has_datasource_factory_contract(signatures, profiles, rows))
+        self.assertFalse(crossref.has_datasource_factory_contract(
+            signatures - {"LvC2;->read([BII)I"}, profiles, rows
+        ))
+        broken_profiles = [
+            {**row, "interfaces": []} if row["class"] == "LOr2$a;" else row
+            for row in profiles
+        ]
+        self.assertFalse(crossref.has_datasource_factory_contract(signatures, broken_profiles, rows))
+
+    def test_hook_target_method_bodies_are_compared_independently(self):
+        embedded = {
+            "method_signatures": {"LVN7;->if()V", "LOxa;->goto()V"},
+            "fixed_candidate_classes_found": [],
+            "exact_child_media_item_method_match": [],
+            "exact_factory_method_match": [],
+            "data_source_factory_contract_matches": True,
+            "hook_target_method_rows": [
+                {"signature": "LVN7;->if()V", "instruction_body_sha256": "body-a"},
+                {"signature": "LOxa;->goto()V", "instruction_body_sha256": "body-b"},
+            ],
+        }
+        publisher = {
+            **embedded,
+            "hook_target_method_rows": [
+                {"signature": "LVN7;->if()V", "instruction_body_sha256": "body-a"},
+                {"signature": "LOxa;->goto()V", "instruction_body_sha256": "body-b"},
+            ],
+        }
+        result = crossref.compare_method_signatures(embedded, publisher)
+        self.assertTrue(result["hook_target_method_signatures_present_in_both"])
+        self.assertEqual(result["hook_target_method_signature_count"], 2)
+        self.assertTrue(result["hook_target_method_bodies_identical"])
+
+        publisher["hook_target_method_rows"][1]["instruction_body_sha256"] = "changed"
+        changed = crossref.compare_method_signatures(embedded, publisher)
+        self.assertFalse(changed["hook_target_method_bodies_identical"])
+        self.assertEqual(len(changed["changed_hook_target_method_body_samples"]), 1)
+
     def test_branch_offset_decodes_if_and_if_zero_formats(self):
         self.assertEqual(crossref.branch_offset(0x32, (0x0032, 0xfffc)), -4)
         self.assertEqual(crossref.branch_offset(0x38, (0x0038, 0x0005)), 5)
