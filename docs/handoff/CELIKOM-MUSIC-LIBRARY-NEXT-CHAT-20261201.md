@@ -304,7 +304,7 @@ Next: continue resolving the 63 FkCensorData album IDs into individual Yandex Tr
 
 ### Контрольная точка текущей передачи
 
-- Фактический `main` HEAD при проверке: `df9815056e6e611e50472d12d5b598d8b40f7b6c` (последний commit затрагивает `.github/deploy/celikom-ymliberty-8-validate.py`; новых изменений исходников музыки этим commit не внесено).
+- Исходный `main` HEAD, проверенный перед документированием передачи: `df9815056e6e611e50472d12d5b598d8b40f7b6c` (кодовый commit затрагивает только `.github/deploy/celikom-ymliberty-8-validate.py`). После этой проверки созданы только documentation commits: source queue, обновлённый source inventory, external scan, handoff и starter. Исходники и production-каталог в этой передаче не менялись.
 - Run `46703879342` и его artifacts полностью восстановлены.
 - Все 9 raw metadata CSV/JSON сохранены в `docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-*`.
 - Все 226 MP3 независимо сверены с repack manifest: 226/226 совпадений по size и SHA-256, 0 missing, 0 mismatches.
