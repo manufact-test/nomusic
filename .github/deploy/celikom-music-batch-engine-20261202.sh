@@ -3,7 +3,13 @@ set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 MODE="$1"
-case "$MODE" in AUDIT_ONLY|PREPARE_ONLY|IMPORT_1|IMPORT_2) ;; *) echo CELIKOM_MUSIC_MODE_INVALID; exit 64 ;; esac
+EXPECTED_AVAILABLE="${2:-}"
+case "$MODE" in AUDIT_ONLY|PREPARE_ONLY|PREPARE_AVAILABLE|IMPORT_1|IMPORT_2|IMPORT_AVAILABLE) ;; *) echo CELIKOM_MUSIC_MODE_INVALID; exit 64 ;; esac
+if [[ "$MODE" == "PREPARE_AVAILABLE" || "$MODE" == "IMPORT_AVAILABLE" ]]; then
+  [[ "$EXPECTED_AVAILABLE" =~ ^[1-9][0-9]{0,2}$ && "$EXPECTED_AVAILABLE" -le 100 ]] || { echo CELIKOM_MUSIC_AVAILABLE_EXPECTED_COUNT_INVALID; exit 64; }
+else
+  [[ -z "$EXPECTED_AVAILABLE" ]] || { echo CELIKOM_MUSIC_UNEXPECTED_AVAILABLE_COUNT; exit 64; }
+fi
 [[ "$(id -u)" == 0 ]] || { echo CELIKOM_MUSIC_PREFLIGHT_ROOT_REQUIRED; exit 64; }
 
 APP=/srv/celikom/app/staging-20261122
@@ -101,9 +107,10 @@ chmod 600 "$stage/exceptions-snapshot.json" "$stage/batches-snapshot.json"
 cat > "$stage/prepare.php" <<'CELIKOM_PREPARE'
 <?php
 declare(strict_types=1);
-if(PHP_SAPI!=='cli'||$argc!==3)exit(2);
+if(PHP_SAPI!=='cli'||$argc!==4)exit(2);
 ini_set('display_errors','0');
-$app=$argv[1];$stage=$argv[2];
+$app=$argv[1];$stage=$argv[2];$prepareMode=$argv[3];
+if(!in_array($prepareMode,['PREPARE_ONLY','PREPARE_AVAILABLE'],true))throw new RuntimeException('invalid_prepare_mode');
 if(realpath($stage)!==$stage||is_link($stage)||!preg_match('~^/srv/celikom/data/\\.celikom-music-200\\.[A-Za-z0-9]+$~D',$stage))
  throw new RuntimeException('unsafe_private_staging');
 require_once $app.'/bootstrap.php';
@@ -232,13 +239,15 @@ foreach($eligible as $entry){
  $selectedNames[$name]=$id;
 }
 $rejected=array_merge($rejected,$technical);
-$report=['schema'=>1,'source_commit'=>$manifest['source_commit'],'target_pending'=>200,'selected'=>$selected,'rejected'=>$rejected];
+$targetPending=$prepareMode==='PREPARE_AVAILABLE'?count($selected):200;
+$report=['schema'=>1,'source_commit'=>$manifest['source_commit'],'target_pending'=>$targetPending,'selected'=>$selected,'rejected'=>$rejected];
 file_put_contents($stage.'/selected.json',json_encode($report,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n");
 $fh=fopen($stage.'/rejected.csv','wb');
 fputcsv($fh,['track_id','artist','title','reason','other_id','yandex_url']);
 foreach($rejected as $r)fputcsv($fh,[$r['id']??'',$r['artist']??'',$r['title']??'',$r['reason']??'',$r['other_id']??'',isset($r['id'])?'https://music.yandex.ru/track/'.$r['id']:'']);
 fclose($fh);
-$out=['status'=>count($selected)>0?'PREPARED':'NO_VALID_FILES','scanned'=>count($seenIds),
+$targetPending=$prepareMode==='PREPARE_AVAILABLE'?count($selected):200;
+$out=['status'=>count($selected)>0?'PREPARED':'NO_VALID_FILES','target_pending'=>$targetPending,'scanned'=>count($seenIds),
  'eligible_count'=>count($eligible),'selected_count'=>count($selected),'rejected_count'=>count($rejected),
  'selected'=>array_map(static fn($e)=>['id'=>$e['id'],'artist'=>$e['artist'],'title'=>$e['title'],'repo'=>$e['repo']],$selected),
  'rejected'=>$rejected,'writes'=>0];
@@ -264,9 +273,10 @@ try{
   throw new RuntimeException('unexpected_live_storage');
  $manifest=json_decode(file_get_contents($stage.'/selected.json'),true,512,JSON_THROW_ON_ERROR);
  $entries=$manifest['selected']??null;
- if(!is_array($entries)||count($entries)<1||count($entries)>100||($manifest['target_pending']??null)!==100
+ $targetPending=$manifest['target_pending']??null;
+ if(!is_array($entries)||count($entries)<1||count($entries)>100||!is_int($targetPending)||$targetPending!==count($entries)
   ||($manifest['source_commit']??'')!=='1c5608202d490da1db90520e174d8d89d6117bde')
-  throw new RuntimeException('invalid_exact_100_manifest');
+  throw new RuntimeException('invalid_pending_batch_manifest');
  $pdo=\Celikom\Database\Connection::open($cfg);
  $lockId='celikom_music_pending_batch_v1';$lockQ=$pdo->prepare('SELECT GET_LOCK(?,15)');$lockQ->execute([$lockId]);
  if((int)$lockQ->fetchColumn()!==1)throw new RuntimeException('another_music_import_in_progress');$locked=true;
@@ -412,7 +422,7 @@ try{
   $bytes+=(int)$r['size_bytes'];$records[]=['track_id'=>$id,'replacement_id'=>(int)$r['replacement_id']];
  }
  $pdo->rollBack();$pass=count($records)===count($expected)&&!$issues;
- echo json_encode(['status'=>'LIVE100_PENDING_VERIFIED','checked'=>count($expected),'pending_count'=>count($records),'files_verified'=>count($records),'bytes_verified'=>$bytes,'automatic_approvals'=>0,'active_count'=>0,'rights_confirmed_by_import'=>false,'writes'=>0,'issues'=>$issues,'records'=>$records,'pass'=>$pass],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
+ echo json_encode(['status'=>'LIVE_PENDING_VERIFIED','checked'=>count($expected),'pending_count'=>count($records),'files_verified'=>count($records),'bytes_verified'=>$bytes,'automatic_approvals'=>0,'active_count'=>0,'rights_confirmed_by_import'=>false,'writes'=>0,'issues'=>$issues,'records'=>$records,'pass'=>$pass],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
  if(!$pass)exit(1);
 }catch(Throwable $e){if($pdo instanceof PDO&&$pdo->inTransaction())$pdo->rollBack();fwrite(STDERR,'LIVE100_AUDIT_REFUSED: '.$e->getMessage().PHP_EOL);exit(2);}
 CELIKOM_VERIFY
@@ -442,7 +452,7 @@ MANIFEST_PATH=.github/deploy/celikom-music-candidates-20261202-fkcensor-01-17.js
 SOURCE_COMMIT=1c5608202d490da1db90520e174d8d89d6117bde
 PREPARED_PATH="$LEDGER_DIR/prepared-20261202.json"
 
-if [[ "$MODE" == "PREPARE_ONLY" ]]; then
+if [[ "$MODE" == "PREPARE_ONLY" || "$MODE" == "PREPARE_AVAILABLE" ]]; then
   fetch_raw "https://raw.githubusercontent.com/manufact-test/nomusic/$MANIFEST_COMMIT/$MANIFEST_PATH" "$stage/candidates.json"
   python3 - "$stage/candidates.json" "$MANIFEST_BLOB" "$SOURCE_COMMIT" <<'PY'
 import json,sys,hashlib,re
@@ -481,14 +491,24 @@ PY
   [[ ! -e "$PREPARED_PATH" && ! -L "$PREPARED_PATH" ]] || { echo CELIKOM_MUSIC_PREPARED_BATCH_ALREADY_EXISTS; exit 66; }
   chown www-data:www-data "$stage/candidates.json"
   chmod 600 "$stage/candidates.json"
-  runuser -u www-data -- php "$stage/prepare.php" "$APP" "$stage" | tee "$stage/prepare-output.json"
-  python3 - "$stage/prepare-output.json" <<'PY'
+  runuser -u www-data -- php "$stage/prepare.php" "$APP" "$stage" "$MODE" | tee "$stage/prepare-output.json"
+  if [[ "$MODE" == "PREPARE_AVAILABLE" ]]; then
+    python3 - "$stage/prepare-output.json" "$EXPECTED_AVAILABLE" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1],encoding="utf-8"));n=p.get("target_pending");expected=int(sys.argv[2])
+if p.get("status")!="PREPARED" or not isinstance(n,int) or n!=expected or n<1 or n>100 or p.get("selected_count")!=n or len(p.get("selected",[]))!=n or p.get("writes")!=0:
+ raise SystemExit("CELIKOM_MUSIC_AVAILABLE_CANDIDATE_PREFLIGHT_FAILED")
+print("CELIKOM_MUSIC_AVAILABLE_CANDIDATES_VERIFIED",n,"rejected",p["rejected_count"])
+PY
+  else
+    python3 - "$stage/prepare-output.json" <<'PY'
 import json,sys
 p=json.load(open(sys.argv[1],encoding="utf-8"))
-if p.get("status")!="PREPARED" or p.get("selected_count")!=200 or len(p.get("selected",[]))!=200 or p.get("writes")!=0:
+if p.get("status")!="PREPARED" or p.get("target_pending")!=200 or p.get("selected_count")!=200 or len(p.get("selected",[]))!=200 or p.get("writes")!=0:
  raise SystemExit("CELIKOM_MUSIC_200_CANDIDATE_PREFLIGHT_FAILED")
 print("CELIKOM_MUSIC_200_CANDIDATES_VERIFIED",p["selected_count"],"rejected",p["rejected_count"])
 PY
+  fi
   python3 - "$LEDGER_DIR" "$stage/candidates.json" "$stage/prepare-output.json" "$PREPARED_PATH" "$MANIFEST_COMMIT" <<'PY'
 import json,sys,os,tempfile
 ledger,manifest_path,prep_path,prepared_path,manifest_commit=sys.argv[1:]
@@ -507,7 +527,7 @@ for r in p.get("rejected",[]):
  ex["entries"].append({"track_id":tid,"artist":r.get("artist") or c.get("artist",""),"title":r.get("title") or c.get("title",""),"reason":r.get("reason","unknown"),"other_id":r.get("other_id"),"source_repo":r.get("repo") or c.get("repo",""),"yandex_url":"https://music.yandex.ru/track/"+tid})
  known.add(tid);added+=1
 logical_no=max([int(x.get("logical_batch_no",x.get("batch_no",0))) for x in history],default=0)+1
-prepared={"schema":1,"status":"READY","logical_batch_no":logical_no,"manifest_commit":manifest_commit,"source_commit":m["source_commit"],"target_pending":200,"candidates":m["candidates"],"selected":p["selected"],"rejected":p.get("rejected",[]),"completed_subbatches":[]}
+prepared={"schema":1,"status":"READY","logical_batch_no":logical_no,"manifest_commit":manifest_commit,"source_commit":m["source_commit"],"target_pending":p["target_pending"],"candidates":m["candidates"],"selected":p["selected"],"rejected":p.get("rejected",[]),"completed_subbatches":[]}
 def save(path,obj):
  fd,tmp=tempfile.mkstemp(prefix=".ledger-",dir=ledger)
  with os.fdopen(fd,"w",encoding="utf-8") as f: json.dump(obj,f,ensure_ascii=False,separators=(",",":"))
@@ -521,25 +541,31 @@ fi
 
 [[ -f "$PREPARED_PATH" && ! -L "$PREPARED_PATH" ]] || { echo CELIKOM_MUSIC_PREPARED_BATCH_MISSING; exit 67; }
 cp "$PREPARED_PATH" "$stage/prepared.json"
-python3 - "$stage/prepared.json" "$stage/selected.json" "$stage/candidates.json" "$stage/prepare-output.json" "$stage/fetch-list.tsv" "$MODE" "$LEDGER_DIR/batches.json" <<'PY'
+python3 - "$stage/prepared.json" "$stage/selected.json" "$stage/candidates.json" "$stage/prepare-output.json" "$stage/fetch-list.tsv" "$MODE" "$LEDGER_DIR/batches.json" "$EXPECTED_AVAILABLE" <<'PY'
 import json,sys,re
-prepared_path,selected_path,candidates_path,prep_path,fetch_path,mode,batches_path=sys.argv[1:]
+prepared_path,selected_path,candidates_path,prep_path,fetch_path,mode,batches_path,expected_raw=sys.argv[1:]
 p=json.load(open(prepared_path,encoding="utf-8"));history=json.load(open(batches_path,encoding="utf-8"))
-if p.get("schema")!=1 or p.get("status") not in ("READY","SUBBATCH1_VERIFIED") or p.get("target_pending")!=200 or len(p.get("selected",[]))!=200:
+target=p.get("target_pending");all_selected=p.get("selected",[])
+expected_available=int(expected_raw) if expected_raw else None
+if p.get("schema")!=1 or p.get("status") not in ("READY","SUBBATCH1_VERIFIED") or not isinstance(target,int) or target<1 or target>200 or not isinstance(all_selected,list) or len(all_selected)!=target:
  raise SystemExit("CELIKOM_MUSIC_PREPARED_BATCH_INVALID")
-logical=int(p.get("logical_batch_no",0))
-completed=p.get("completed_subbatches",[])
+logical=int(p.get("logical_batch_no",0));completed=p.get("completed_subbatches",[])
 if mode=="IMPORT_1":
- if completed!=[]: raise SystemExit("CELIKOM_MUSIC_SUBBATCH1_ALREADY_COMPLETED")
+ if target!=200 or p.get("status")!="READY" or completed!=[]: raise SystemExit("CELIKOM_MUSIC_SUBBATCH1_ALREADY_COMPLETED")
  if any(int(x.get("logical_batch_no",-1))==logical for x in history): raise SystemExit("CELIKOM_MUSIC_SUBBATCH1_HISTORY_ALREADY_EXISTS")
- batch=p["selected"][:100];subbatch=1
+ batch=all_selected[:100];subbatch=1
 elif mode=="IMPORT_2":
- if completed!=[1]: raise SystemExit("CELIKOM_MUSIC_SUBBATCH1_NOT_VERIFIED")
+ if target!=200 or p.get("status")!="SUBBATCH1_VERIFIED" or completed!=[1]: raise SystemExit("CELIKOM_MUSIC_SUBBATCH1_NOT_VERIFIED")
  if not history or int(history[-1].get("logical_batch_no",-1))!=logical or int(history[-1].get("subbatch_no",0))!=1 or int(history[-1].get("imported_count",0))!=100 or history[-1].get("logical_batch_complete") is not False:
   raise SystemExit("CELIKOM_MUSIC_SUBBATCH2_SEQUENCE_REFUSED")
- batch=p["selected"][100:200];subbatch=2
+ batch=all_selected[100:200];subbatch=2
+elif mode=="IMPORT_AVAILABLE":
+ if target>100 or target!=expected_available or p.get("status")!="READY" or completed!=[]: raise SystemExit("CELIKOM_MUSIC_AVAILABLE_BATCH_STATE_REFUSED")
+ if any(int(x.get("logical_batch_no",-1))==logical for x in history): raise SystemExit("CELIKOM_MUSIC_AVAILABLE_BATCH_HISTORY_EXISTS")
+ batch=all_selected;subbatch=1
 else: raise SystemExit("CELIKOM_MUSIC_IMPORT_MODE_INVALID")
-if len(batch)!=100: raise SystemExit("CELIKOM_MUSIC_IMPORT_SUBBATCH_NOT_100")
+expected_count=target if mode=="IMPORT_AVAILABLE" else 100
+if len(batch)!=expected_count: raise SystemExit("CELIKOM_MUSIC_IMPORT_SUBBATCH_SIZE_REFUSED")
 ids=set();names=set()
 for c in batch:
  tid=str(c.get("id",""))
@@ -547,17 +573,18 @@ for c in batch:
  key=c["artist"].strip().casefold()+"|"+c["title"].strip().casefold()
  if key in names: raise SystemExit("CELIKOM_MUSIC_IMPORT_NAME_DUPLICATE")
  ids.add(tid);names.add(key)
-selected={"schema":1,"source_commit":p["source_commit"],"target_pending":100,"selected":batch}
+selected={"schema":1,"source_commit":p["source_commit"],"target_pending":len(batch),"selected":batch}
 json.dump(selected,open(selected_path,"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
-json.dump({"schema":1,"source_commit":p["source_commit"],"target_pending":200,"candidates":p["candidates"]},open(candidates_path,"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
-json.dump({"status":"PREPARED","scanned":len(p["candidates"]),"eligible_count":len(p["selected"]),"selected_count":200,"rejected_count":len(p.get("rejected",[])),"selected":p["selected"],"rejected":p.get("rejected",[]),"writes":0},open(prep_path,"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
+json.dump({"schema":1,"source_commit":p["source_commit"],"target_pending":target,"candidates":p["candidates"]},open(candidates_path,"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
+json.dump({"status":"PREPARED","scanned":len(p["candidates"]),"eligible_count":len(p["selected"]),"target_pending":target,"selected_count":len(p["selected"]),"rejected_count":len(p.get("rejected",[])),"selected":p["selected"],"rejected":p.get("rejected",[]),"writes":0},open(prep_path,"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
 with open(fetch_path,"w",encoding="utf-8") as f:
  for c in batch: f.write("\t".join([str(c["id"]),str(c["repo"]),str(c["repo_commit"])])+"\n")
-print("CELIKOM_MUSIC_IMPORT_SUBBATCH_READY",subbatch,100,"logical_batch",logical)
+print("CELIKOM_MUSIC_IMPORT_SUBBATCH_READY",subbatch,len(batch),"logical_batch",logical)
+PY
 PY
 
 while IFS=$'\t' read -r id repo repo_commit; do
-  [[ "$id" =~ ^[1-9][0-9]{0,19}$ && "$repo" =~ ^FkCensorData_(0[1-9]|10)$ && "$repo_commit" =~ ^[a-f0-9]{40}$ ]]
+  [[ "$id" =~ ^[1-9][0-9]{0,19}$ && "$repo" =~ ^FkCensorData_(0[1-9]|1[0-7])$ && "$repo_commit" =~ ^[a-f0-9]{40}$ ]]
   fetch_raw "https://raw.githubusercontent.com/fcensor-data/$repo/$repo_commit/tracks/$id" "$stage/$id.mp3"
   [[ -f "$stage/$id.mp3" && ! -L "$stage/$id.mp3" ]]
 done < "$stage/fetch-list.tsv"
@@ -599,7 +626,7 @@ runuser -u www-data -- php "$stage/verify.php" "$APP" "$stage/expected.json" | t
 python3 - "$stage/verify-result.json" "$stage/selected.json" <<'PY'
 import json,sys
 v=json.load(open(sys.argv[1],encoding="utf-8"));n=len(json.load(open(sys.argv[2],encoding="utf-8")).get("selected",[]))
-if v.get("status")!="LIVE100_PENDING_VERIFIED" or v.get("pending_count")!=n or v.get("files_verified")!=n or not v.get("pass") or v.get("active_count")!=0 or v.get("writes")!=0:
+if v.get("status")!="LIVE_PENDING_VERIFIED" or v.get("pending_count")!=n or v.get("files_verified")!=n or not v.get("pass") or v.get("active_count")!=0 or v.get("writes")!=0:
  raise SystemExit("CELIKOM_MUSIC_LIVE_VERIFY_FAILED")
 print("CELIKOM_MUSIC_VERIFICATION_OK",n)
 PY
@@ -610,18 +637,26 @@ prepared=json.load(open(prepared_path,encoding="utf-8"));selected=json.load(open
 ep=os.path.join(ledger,"exceptions.json");bp=os.path.join(ledger,"batches.json");rp=os.path.join(ledger,"remaining.json")
 ex=json.load(open(ep,encoding="utf-8"));history=json.load(open(bp,encoding="utf-8"))
 if not isinstance(ex.get("entries"),list) or not isinstance(history,list): raise SystemExit("CELIKOM_MUSIC_LEDGER_SCHEMA_INVALID")
-logical_no=int(prepared["logical_batch_no"])
-subbatch_no=1 if mode=="IMPORT_1" else 2
+logical_no=int(prepared["logical_batch_no"]);target=int(prepared.get("target_pending",0))
 if mode=="IMPORT_1":
- if prepared.get("completed_subbatches")!=[] or any(int(x.get("logical_batch_no",-1))==logical_no for x in history):
+ subbatch_no=1
+ if target!=200 or prepared.get("completed_subbatches")!=[] or any(int(x.get("logical_batch_no",-1))==logical_no for x in history):
   raise SystemExit("CELIKOM_MUSIC_SUBBATCH1_LEDGER_STATE_REFUSED")
- prior_total=0
-else:
- if prepared.get("completed_subbatches")!=[1] or not history or int(history[-1].get("logical_batch_no",-1))!=logical_no or int(history[-1].get("subbatch_no",0))!=1:
+ prior_total=0;logical_target=200
+elif mode=="IMPORT_2":
+ subbatch_no=2
+ if target!=200 or prepared.get("completed_subbatches")!=[1] or not history or int(history[-1].get("logical_batch_no",-1))!=logical_no or int(history[-1].get("subbatch_no",0))!=1:
   raise SystemExit("CELIKOM_MUSIC_SUBBATCH2_LEDGER_STATE_REFUSED")
- prior_total=sum(int(x.get("imported_count",0)) for x in history if int(x.get("logical_batch_no",-1))==logical_no)
+ prior_total=sum(int(x.get("imported_count",0)) for x in history if int(x.get("logical_batch_no",-1))==logical_no);logical_target=200
+elif mode=="IMPORT_AVAILABLE":
+ subbatch_no=1
+ if target<1 or target>100 or prepared.get("completed_subbatches")!=[] or any(int(x.get("logical_batch_no",-1))==logical_no for x in history):
+  raise SystemExit("CELIKOM_MUSIC_AVAILABLE_LEDGER_STATE_REFUSED")
+ prior_total=0;logical_target=target
+else: raise SystemExit("CELIKOM_MUSIC_LEDGER_MODE_INVALID")
 selected_ids={str(x.get("id")) for x in selected.get("selected",[])}
-if len(selected_ids)!=100: raise SystemExit("CELIKOM_MUSIC_LEDGER_IMPORT_COUNT_INVALID")
+expected_count=target if mode=="IMPORT_AVAILABLE" else 100
+if len(selected_ids)!=expected_count: raise SystemExit("CELIKOM_MUSIC_LEDGER_IMPORT_COUNT_INVALID")
 known={str(x.get("track_id")) for x in ex["entries"]}
 by_id={str(x.get("id")):x for x in prepared.get("candidates",[])}
 added=0
@@ -631,15 +666,14 @@ for r in prepared.get("rejected",[]):
  c=by_id.get(tid,{})
  ex["entries"].append({"track_id":tid,"artist":r.get("artist") or c.get("artist",""),"title":r.get("title") or c.get("title",""),"reason":r.get("reason","unknown"),"other_id":r.get("other_id"),"source_repo":r.get("repo") or c.get("repo",""),"yandex_url":"https://music.yandex.ru/track/"+tid})
  known.add(tid);added+=1
-logical_total=prior_total+len(selected_ids)
-logical_complete=logical_total>=200
+logical_total=prior_total+len(selected_ids);logical_complete=logical_total>=logical_target
 records=imp.get("records",[])
 already={str(tid) for b in history for tid in b.get("track_ids",[])}
 already.update(selected_ids)
 rejected_ids={str(x.get("id")) for x in prepared.get("rejected",[]) if x.get("id") is not None}
 remaining=[x for x in prepared.get("candidates",[]) if str(x.get("id")) not in already and str(x.get("id")) not in rejected_ids]
 remaining_obj={"schema":1,"source_commit":prepared["source_commit"],"target_pending":200,"candidates":remaining}
-history.append({"batch_no":len(history)+1,"logical_batch_no":logical_no,"subbatch_no":subbatch_no,"logical_batch_target":200,"logical_batch_imported_total":logical_total,"logical_batch_complete":logical_complete,"imported_count":len(selected_ids),"track_ids":sorted(selected_ids),"replacement_ids":[int(x["replacement_id"]) for x in records],"new_exceptions":added,"exceptions_total":len(ex["entries"]),"remaining_count":len(remaining)})
+history.append({"batch_no":len(history)+1,"logical_batch_no":logical_no,"subbatch_no":subbatch_no,"logical_batch_target":logical_target,"logical_batch_imported_total":logical_total,"logical_batch_complete":logical_complete,"imported_count":len(selected_ids),"track_ids":sorted(selected_ids),"replacement_ids":[int(x["replacement_id"]) for x in records],"new_exceptions":added,"exceptions_total":len(ex["entries"]),"remaining_count":len(remaining)})
 completed=prepared.get("completed_subbatches",[])
 if subbatch_no not in completed: completed.append(subbatch_no)
 prepared["completed_subbatches"]=completed
@@ -651,4 +685,4 @@ def save(path,obj):
 save(ep,ex);save(rp,remaining_obj);save(bp,history);save(prepared_path,prepared)
 print("CELIKOM_MUSIC_LEDGER_UPDATE",json.dumps({"batch_no":history[-1]["batch_no"],"logical_batch_no":logical_no,"subbatch_no":subbatch_no,"imported":len(selected_ids),"new_exceptions":added,"exceptions_total":len(ex["entries"]),"remaining":len(remaining),"logical_total":logical_total,"logical_complete":logical_complete},separators=(",",":")))
 PY
-echo CELIKOM_MUSIC_SUBBATCH_100_IMPORTED_VERIFIED_LEDGER_UPDATED
+echo CELIKOM_MUSIC_SUBBATCH_IMPORTED_VERIFIED_LEDGER_UPDATED
