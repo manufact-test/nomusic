@@ -7940,11 +7940,13 @@
     "query_count": 101,
     "hitmos_search_results": 2450,
     "exact_hitmos_rows": 86,
-    "exact_hitmos_yandex_ids": 80,
     "soundcloud_results": 358,
     "youtube_results": 385,
     "old_matcher_valid_downloads": 24,
     "old_matcher_valid_hitmos_downloads": 21,
-    "old_matcher_valid_soundcloud_downloads": 3
+    "old_matcher_valid_soundcloud_downloads": 3,
+    "exact_hitmos_queries": 80,
+    "target_id_candidates": 85,
+    "ambiguous_target_mapping_queries": 5
   }
 }
