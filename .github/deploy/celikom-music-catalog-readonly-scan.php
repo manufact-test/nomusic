@@ -582,6 +582,183 @@ function searchHitmoz(string $candidateId, string $artist, string $title, string
     return ['attempt' => $attempt, 'matches' => $matches];
 }
 
+function curlExternalAudioFetch(string $url, string $destination, ?string $referer = null, int $timeout = 150, array $mirrorHosts = []): array
+{
+    $path = (string) parse_url($url, PHP_URL_PATH);
+    $urls = [$url];
+    foreach ($mirrorHosts as $host) {
+        if (is_string($host) && preg_match('/^[a-z0-9.-]+$/iD', $host) && $path !== '') {
+            $candidate = 'https://' . strtolower($host) . $path;
+            if (!in_array($candidate, $urls, true)) {
+                $urls[] = $candidate;
+            }
+        }
+    }
+    $last = ['ok' => false, 'http' => 0, 'effective_url' => $url, 'rc' => 99, 'headers' => '', 'requested_url' => $url];
+    foreach ($urls as $candidateUrl) {
+        $r = curlFetch($candidateUrl, $destination, $timeout, true, $referer);
+        $r['requested_url'] = $candidateUrl;
+        $last = $r;
+        if ($r['ok']) {
+            return $r;
+        }
+    }
+    return $last;
+}
+
+function hitmosFmPayload(string $html): string
+{
+    $payload = '';
+    if (!preg_match_all('/self\\.__next_f\\.push\\((\\[.*?\\])\\);/s', $html, $matches)) {
+        return $payload;
+    }
+    foreach ($matches[1] as $encoded) {
+        $chunk = json_decode($encoded, true);
+        if (is_array($chunk) && isset($chunk[1]) && is_string($chunk[1])) {
+            $payload .= $chunk[1];
+        }
+    }
+    return $payload;
+}
+
+function hitmosFmTrackObjects(string $payload): array
+{
+    $out = [];
+    $offset = 0;
+    $length = strlen($payload);
+    while (($start = strpos($payload, '{"id":', $offset)) !== false) {
+        $depth = 0;
+        $inString = false;
+        $escaped = false;
+        $end = null;
+        for ($i = $start; $i < $length; $i++) {
+            $ch = $payload[$i];
+            if ($inString) {
+                if ($escaped) {
+                    $escaped = false;
+                } elseif ($ch === '\\') {
+                    $escaped = true;
+                } elseif ($ch === '"') {
+                    $inString = false;
+                }
+                continue;
+            }
+            if ($ch === '"') {
+                $inString = true;
+            } elseif ($ch === '{') {
+                $depth++;
+            } elseif ($ch === '}') {
+                $depth--;
+                if ($depth === 0) {
+                    $end = $i;
+                    break;
+                }
+            }
+        }
+        if ($end === null) {
+            $offset = $start + 6;
+            continue;
+        }
+        $decoded = json_decode(substr($payload, $start, $end - $start + 1), true);
+        if (is_array($decoded) && isset($decoded['id']) &&
+            is_string($decoded['download'] ?? null) && $decoded['download'] !== '') {
+            $out[(string) $decoded['id']] = $decoded;
+        }
+        $offset = $end + 1;
+    }
+    return array_values($out);
+}
+
+function hitmosFmArtistMatch(string $expected, string $actual): bool
+{
+    return hitmozArtistMatch($expected, $actual);
+}
+
+function searchHitmosFm(string $candidateId, string $artist, string $title, string $stage): array
+{
+    if (trim($artist) === '' || trim($title) === '') {
+        return ['attempt' => ['provider' => 'Hitmos.fm', 'attempted' => false, 'reason' => 'artist_or_title_missing'], 'matches' => []];
+    }
+    $query = trim($artist . ' ' . $title);
+    $url = 'https://rus.hitmos.fm/search?q=' . rawurlencode($query);
+    $path = $stage . '/hitmos-fm-search-' . $candidateId . '.html';
+    $fetch = curlFetch($url, $path, 30, false, 'https://rus.hitmos.fm/');
+    $attempt = [
+        'provider' => 'Hitmos.fm',
+        'attempted' => true,
+        'query' => $query,
+        'search_url' => $url,
+        'http' => $fetch['http'],
+        'rc' => $fetch['rc'],
+        'matches' => [],
+    ];
+    if ($fetch['http'] !== 200 || !is_file($path) || filesize($path) > 12000000) {
+        $attempt['reason'] = 'hitmos_fm_search_http_failed';
+        return ['attempt' => $attempt, 'matches' => []];
+    }
+    $html = (string) file_get_contents($path);
+    $objects = hitmosFmTrackObjects(hitmosFmPayload($html));
+    $matches = [];
+    foreach ($objects as $song) {
+        $hitArtist = trim((string) ($song['artist'] ?? ''));
+        if ($hitArtist === '' && is_array($song['artists'] ?? null)) {
+            $hitArtist = implode(', ', array_filter(array_map(
+                static fn($artist) => is_string($artist) ? trim($artist) : trim((string) ($artist['name'] ?? '')),
+                $song['artists']
+            )));
+        }
+        $hitTitle = trim((string) ($song['title'] ?? ''));
+        $download = trim((string) ($song['download'] ?? ''));
+        if ($hitTitle === '' || normText($hitTitle) !== normText($title) ||
+            !hitmosFmArtistMatch($artist, $hitArtist) || !allowedSourceUrl($download)) {
+            continue;
+        }
+        $durationMs = isset($song['duration']) && is_numeric($song['duration'])
+            ? max(0, (int) $song['duration']) * 1000
+            : null;
+        $id = (string) ($song['id'] ?? '');
+        $matches[] = [
+            'id' => $id,
+            'artist' => $hitArtist,
+            'title' => $hitTitle,
+            'duration_ms' => $durationMs,
+            'download' => $download,
+            'link' => $id !== '' ? 'https://rus.hitmos.fm/song/' . rawurlencode($id) : '',
+            'play' => trim((string) ($song['play'] ?? '')),
+        ];
+    }
+    $attempt['result_count'] = count($objects);
+    $attempt['match_count'] = count($matches);
+    $attempt['matches'] = $matches;
+    if (!$matches) {
+        $attempt['reason'] = 'hitmos_fm_no_exact_artist_title_match';
+    }
+    return ['attempt' => $attempt, 'matches' => $matches];
+}
+
+function selectDynamicMatch(array $matches, ?int $referenceDurationMs): ?array
+{
+    $eligible = [];
+    foreach ($matches as $match) {
+        $duration = $match['duration_ms'] ?? null;
+        if (!is_numeric($duration)) {
+            continue;
+        }
+        $delta = $referenceDurationMs === null ? 0 : abs((int) $duration - $referenceDurationMs);
+        if ($referenceDurationMs !== null && $delta > 5000) {
+            continue;
+        }
+        $match['_duration_delta_ms'] = $delta;
+        $eligible[] = $match;
+    }
+    if (!$eligible) {
+        return null;
+    }
+    usort($eligible, static fn($a, $b) => ($a['_duration_delta_ms'] ?? 0) <=> ($b['_duration_delta_ms'] ?? 0));
+    unset($eligible[0]['_duration_delta_ms']);
+    return $eligible[0];
+}
+
 function verifyAudioSources(array $candidate, string $stage, $inspector, array &$hfCache, array &$ghCache): array
 {
     $attempts = [];
