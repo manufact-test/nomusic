@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-SCRIPT = Path(__file__).with_name("audit_gpr_apkpure_once.py")
+SCRIPT = Path(__file__).with_name("audit_gpr_apkpure_arm64_once.py")
 SPEC = importlib.util.spec_from_file_location("audit_gpr_apkpure_once", SCRIPT)
 gpr = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = gpr
