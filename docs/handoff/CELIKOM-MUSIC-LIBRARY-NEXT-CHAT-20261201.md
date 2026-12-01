@@ -166,14 +166,14 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
 
 ## 7. Что делать следующему чату
 
-1. Сначала проверить Actions run `46703879342`: Yandex ID discovery step уже завершился; provider scan по 229 запросам был в работе при последней проверке. Забрать metadata/audio artifacts сразу после завершения.
-2. Не повторять завершённый 101-query scan `46694760770`. Его 93 валидных MP3 уже обработаны и учтены в AUDIO_READY.
-3. Взять результаты Yandex discovery из artifact run `46703879342`: сохранить все найденные track IDs, ссылки и raw results; не считать title-only совпадения подтверждёнными.
-4. После provider scan разобрать все новые MP3, проверить MP3 decoder, duration, SHA-256 и размер; новые проверенные варианты добавить в AUDIO_READY, все остальные raw results и причины — в MANUAL_RECOVERY.
-5. Продолжить восстановление 230 synthetic IDs: 229 уникальных песен. README FkCensorData уже дал 81 строку совпадений по 70 запросам; 64 точных artist/title, 1 token-overlap и 16 title-only. Среди точных совпадений 63 ссылки на альбомы и одна прямая ссылка на трек. Album ID никогда не записывать как track ID.
-6. После обработки synthetic batch перейти к оставшимся 22 именованным несинтетическим строкам MANUAL_RECOVERY, затем восстанавливать метаданные для 94 строк без artist/title.
-7. Продолжать искать новые каталоги, зеркала и репозитории. HitMoz HTTP 403 считать блокировкой маршрута, не отсутствием каталога.
-8. IMPORTABLE остаётся 0. Не импортировать, не менять production DB, approvals, requests, tombstones или exceptions ledger без отдельной команды владельца.
+1. Сначала скачать все 9 artifacts run `46703879342` (metadata + 8 audio batches) и сохранить raw CSV/JSON в `docs/music` до истечения 14-дневного срока хранения.
+2. Разобрать `downloadable_audio.csv`: 226 валидных MP3 для 212 из 229 synthetic queries (219 Hitmos.fm + 7 SoundCloud). Проверка manifest подтвердила 226/226 размеров и SHA-256. Сохранить все альтернативы, provider IDs, URLs, duration, bitrate, bytes и SHA-256.
+3. Обогатить 230 synthetic строк MANUAL_RECOVERY новыми аудиокандидатами. Не переносить их в AUDIO_READY: все 229 Yandex API запросов получили HTTP 451, новых реальных Yandex Track ID не получено.
+4. Сохранить `all_source_matches.csv` (6,686 строк), `exact_source_matches.csv` (241 строка), `yandex-search-status.csv` (229 HTTP 451), summary и repack manifest.
+5. Продолжить восстановление реальных Yandex Track ID через FkCensorData README и tracklists 63 альбомов, прямую track-кандидатуру и другие публичные каталоги. Album ID и внутренний Hitmos ID никогда не записывать как Yandex Track ID.
+6. После synthetic batch перейти к 22 именованным несинтетическим строкам MANUAL_RECOVERY, затем восстанавливать artist/title для 94 строк без полных метаданных.
+7. Не повторять завершённые 101 запрос `46694760770` и 229 запросов `46703879342` без отдельной причины. Новые MP3 проверять и сохранять, слабые результаты не терять.
+8. IMPORTABLE остаётся 0. Не менять production DB, approvals, requests, tombstones или exceptions ledger без отдельной команды владельца.
 
 ## Актуальное состояние после corrected 101-position scan — 1 декабря 2026
 
@@ -221,6 +221,14 @@ Initial unbounded Yandex lookup run 46702429237 was cancelled during the Yandex 
 - Completed named-track pass: 101 queries; Hitmos.fm returned 2,450 rows, with 82 exact match rows across 76 queries; 93 valid MP3s were downloaded (82 Hitmos.fm + 11 SoundCloud), covering 87 queries. Five mappings remain ambiguous; 14 queries had no valid audio.
 - Current AUDIO_READY: 115 files / 106 Yandex Track IDs. POTENTIAL: 82 audio-backed candidates. CANDIDATES: 40 metadata-enriched entries. MANUAL_RECOVERY: 346 rows (230 synthetic, 22 other named, 94 missing artist/title). IMPORTABLE: 0.
 - FkCensorData README cross-reference: 2,288 catalog rows; 81 candidate rows across 70 queries; 64 exact title+artist, 1 artist-token overlap, 16 title-only. Of the 64 exact matches, 63 point to albums and one to a track. 65 MANUAL_RECOVERY rows were enriched; two received a track-ID candidate (one exact, one token-overlap), and 64 received album-ID candidates.
-- Active synthetic batch: run 46703879342, 230 source IDs / 229 unique artist-title queries. Yandex discovery step completed; provider scan step was still running at the last check. No artifacts had been published yet. Do not start a duplicate run unless this run fails or times out.
+- Synthetic batch run 46703879342 completed successfully: 229 queries returned 6,686 source-match rows, 241 exact rows, and 226 valid MP3s for 212 queries. Yandex API returned HTTP 451 for all 229 queries, so no real Yandex IDs were recovered by that API. Artifacts are available for 14 days; next chat must save the metadata CSV/JSON and merge the 226 audio candidates into MANUAL_RECOVERY. Do not repeat the 229 queries.
 - No production DB writes, imports, approvals, or exceptions-ledger changes were made.
+
+## Synthetic 230 dynamic scan — completed
+
+Run `46703879342` завершился успешно. 229 artist/title запросов (230 source IDs) дали 6,686 source-match rows, 241 exact rows по 218 запросам и 226 валидных MP3 для 212 запросов: 219 Hitmos.fm + 7 SoundCloud. 17 запросов без скачанного MP3. Все 226 MP3 прошли scanner validation и независимую сверку SHA-256/size с manifest (226/226, без ошибок).
+
+Yandex public API вернул HTTP 451 на всех 229 запросах — реальных Yandex Track ID через API не найдено. HitMoz по-прежнему HTTP 403. Поэтому 226 файлов остаются кандидатами для 230 synthetic строк MANUAL_RECOVERY; AUDIO_READY не увеличивать, пока не найден реальный Yandex Track ID.
+
+Metadata и 8 audio artifacts (226 MP3, retention 14 дней) доступны в run: https://github.com/manufact-test/nomusic/actions/runs/46703879342. В metadata artifact есть `all_source_matches.csv`, `exact_source_matches.csv`, `downloadable_audio.csv`, `yandex-search-status.csv`, summary и repack manifest. Следующий чат должен сохранить эти raw CSV/JSON в репозитории и обогатить MANUAL_RECOVERY до истечения artifacts.
 
