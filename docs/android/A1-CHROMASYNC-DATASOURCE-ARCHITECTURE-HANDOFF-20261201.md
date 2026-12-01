@@ -5,7 +5,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## 1. Точка сохранения
 
-- Source/audit HEAD перед этим документационным коммитом: `73b5a729c80d4bb144e6a2be25e0bee282c1b8e3`.
+- Source/audit code commit: `5396a168a9bf13898accaaf169b2d3ba49ca6a0e`. This handoff update is documentation-only.
 - BETA74 owner/runtime baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - Текущая работа — read-only анализ подписанного Yandex #170gpr и отдельный dormant JVM Proxy scaffold.
 - Никакой новый APK не выпускался, CELIKOM audio runtime не подключался, ChromaSync не устанавливался и не запускался, владелец телефон не тестировал.
@@ -182,4 +182,57 @@ Target #170:
 - `.github/workflows/android-a1-chromasync-module-static-audit.yml` — signed static audit CI.
 - `.github/workflows/android-native-yandex-proxy-source-jvm.yml` — isolated Proxy JVM CI.
 
-**Точка передачи:** source/audit HEAD `73b5a729c80d4bb144e6a2be25e0bee282c1b8e3`; CI #59 and Proxy JVM CI #2 are green. Functional DataSource roles exist in #170, but hook compatibility and current-track source selection remain unproven. The next chat should continue from semantic hook-target mapping in #170gpr, not from scratch.
+
+
+## 12. Semantic hook-candidate mapping after exact #170 ABI parity
+
+### Reuse the already verified binary; do not download again
+
+CI #59 compared the exact signed #170gpr ARM64 base APK against the previously signed ARMv7 base APK. All six DEX entry names and all six DEX byte hashes matched. The prior detailed ARMv7 static source/caller reports therefore apply to the ARM64 target. No new #170 download is needed for this continuation.
+
+### ChromaSync's three relevant module-side roles
+
+The existing module audit gives a more precise sequence:
+
+- \`Lc/pr;-><init>\`: reflective target preparation.
+- \`Lc/rr;->b\`: registers three \`Lc/mr\` Chain interceptors and one separate \`Lc/w9\` player-path interceptor.
+- \`Lc/mr;->b\`: Chain handler; reads arguments, recognizes \`dataSourceFactory\` and \`mediaItem\`, and calls \`Chain.proceed(args)\` with the replacement.
+- \`Lc/pr;->a\`: dynamic Proxy creation.
+- \`Lc/nr\`: Factory Proxy handler.
+- \`Lc/or\`: DataSource/file operations backed by \`RandomAccessFile\`.
+
+The registration/target-preparation code is in the ChromaSync module, not in the Yandex host. Do not invent a Yandex-side Xposed-registration equivalent.
+
+### Host-side #170 candidates
+
+1. **Factory construction:** \`Lcq7.i0\` calls \`Lcq7.A\`; the exact signed audit confirms the primary \`Le48\` field store on \`Lga4\` within one basic block.
+2. **Factory → DataSource:** \`Lga4.d\` calls \`Le48.a()\`; the returned \`Lm48\` reaches \`Lha4.<init>\` in one same-basic-block argument witness.
+3. **Primary Factory argument candidate:** \`Lnro.<init>\` has a \`Le48\` parameter at explicit parameter index 1. In \`Lo4y.c\`, a wrapper-field value may flow to constructor argument word 2. This flow crosses a conditional branch; the audit does not prove the actual runtime call or cross-method object identity.
+4. **Secondary lifecycle candidate:** \`Locv.i0\` has a separate may-flow to \`Lero.<init>\` argument word 2. Keep it separate from the \`Lo4y/Lnro\` path.
+
+### Role mapping and status
+
+| ChromaSync role | #170gpr candidate | Status |
+|---|---|---|
+| Registration / target preparation | No direct host equivalent; \`Lcq7.i0/Lcq7.A\` are factory setup only | Host registration analogue not found |
+| Chain handler replacing Factory arg | \`Lnro.<init>\`, possible value flow from \`Lo4y.c\` | Candidate only; branch-crossing may-flow |
+| Child / player source construction | \`Lo4y.c → Lnro.<init>\`; secondary \`Locv.i0 → Lero.<init>\` | Candidate source-construction paths only |
+| Factory → DataSource | \`Lga4.d → Le48.a → Lha4.<init>\` | Local register flow confirmed |
+
+The new \`classify_semantic_hook_candidates\` helper in \`audit_native_source_real_callers.py\` emits this bounded matrix. Its sanitized fixture and negative tests prevent a may-flow from being promoted to a hook proof. [Test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356) passed: 13 new tests and 8 existing Factory/DataSource register-flow tests. That workflow did not download publisher binaries or touch the phone.
+
+### Still not proven
+
+- \`Lwzi\` is the selected current Track/MediaItem/queue item.
+- \`Lnro\` is the active player source rather than a secondary/unused path.
+- The Factory argument is the same instance whose DataSource is later opened.
+- The candidate runs before decoder preparation.
+- The full hook argument → Factory → DataSource → selected item → decoder chain.
+- Runtime source replacement.
+
+### Next bounded investigation
+
+Continue from \`Lo4y.c → Lnro.<init>\`: inspect callers above \`Lo4y.c\`, resolve \`Lnro/Le93\` and \`Lwzi\` semantics, and scan every method that accepts \`Le48\` or constructs a source from it. Keep the Proxy dormant. Do not trigger the existing module static-audit workflow or the signed analyzer's \`run()\` path for this step, because those paths download #170gpr again. Reuse the existing CI #59 parity result and prior signed reports.
+
+
+**Точка передачи:** source/audit code commit `5396a168a9bf13898accaaf169b2d3ba49ca6a0e`; CI #59, Proxy JVM CI #2 and test-only semantic hook CI #46728312356 are green. The best current Factory-argument candidate is `Lo4y.c → Lnro.<init>`, but it is still a branch-crossing may-flow, not a confirmed hook point. Current-track identity and pre-decoder binding remain unproven. Continue from this candidate mapping; do not redownload #170gpr.

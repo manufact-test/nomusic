@@ -1,66 +1,51 @@
-# CURRENT STATUS — CHROMASYNC PROXY TRANSFER TO YANDEX #170gpr (01.12.2026)
+# CURRENT STATUS — CHROMASYNC SOURCE-FIRST TRANSFER TO YANDEX #170gpr (01.12.2026, вечер)
 
-- **Read first:** [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md). It contains the latest exact #170gpr evidence, the role mapping, the dormant Proxy implementation and the next investigation.
-- Repository: `manufact-test/nomusic`.
-- Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Current source/audit HEAD before this documentation commit: `73b5a729c80d4bb144e6a2be25e0bee282c1b8e3`. Always check the live branch HEAD before changing files.
-- CELIKOM Android source baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. The current ChromaSync work is isolated audit/JVM-lab code; it has not changed the owner audio runtime and has not produced a new APK.
+- Repository: \`manufact-test/nomusic\`.
+- Working branch: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`.
+- Latest source/audit code commit: \`5396a168a9bf13898accaaf169b2d3ba49ca6a0e\`. This handoff update changes documentation only; always check the live branch HEAD before work.
+- CELIKOM Android baseline remains BETA74: \`1fab69ed64c83f393879b4d0fb94bf1b0eb79604\`. No Android runtime, BETA74, main, stable, Windows, OTA or backend changes.
+- Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), then [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md) and [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
 
-## Current finding — exact #170gpr was obtained and checked
+## Confirmed ChromaSync implementation
 
-[CI #59](https://github.com/manufact-test/nomusic/actions/runs/46721380472) SUCCESS means the read-only audit completed, **not** that ChromaSync is transferable.
+From the existing module audit in [CI #59](https://github.com/manufact-test/nomusic/actions/runs/46721380472):
 
-- Exact Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, 6 DEX.
-- Official publisher signature verified. APK SHA-256: `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`.
-- Only 3 of the 35 fixed ChromaSync candidate classes were found; 32 were missing.
-- All three old ChromaSync hook target signatures are missing in #170gpr; cross-version hook target signature count is 0. Do not copy the old #120 obfuscated names into #170.
-- Overall status: `STATIC_COMPATIBILITY_NOT_ESTABLISHED`; runtime playback is unverified.
+- \`Lc/pr;-><init>\` prepares reflective target classes, methods and constructors.
+- \`Lc/rr;->b\` registers three \`Lc/mr\` Chain interceptors plus a separate \`Lc/w9\` player-path interceptor.
+- \`Lc/mr;->b\` is the Factory-argument Chain handler; decoded strings include \`dataSourceFactory\` and \`mediaItem\`. It reads Chain args, resolves a source binding and calls \`Chain.proceed(args)\`.
+- \`Lc/pr;->a\` creates the dynamic Proxy; \`Lc/nr\` handles the Factory Proxy; \`Lc/or\` handles DataSource/file operations through \`RandomAccessFile\`.
 
-## What does match
+## Reuse the exact signed #170gpr evidence — no new download
 
-A separate **role-based API-shape audit** found a Yandex #170gpr Factory/DataSource contract with the same functional roles as ChromaSync, despite different obfuscated descriptors:
+CI #59 verified Yandex Music \`2026.10.3 #170gpr\`, versionCode \`24026531\`, APK SHA-256 \`5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e\`.
 
-| Role | ChromaSync #120 | Yandex #170gpr |
-|---|---|---|
-| Factory interface | `LCC2$a;` | `Le48;` |
-| DataSource interface | `LCC2;` | `Lm48;` |
-| inherited Reader | `LvC2;` | `Lv38;` |
-| Factory create | `for()LCC2;` | `a()Lm48;` |
-| DataSource open | `if(LUC2;)J` | `b(La58;)J` |
-| read | `read([BII)I` | `read([BII)I` |
-| close / URI / listener | close, URI, transfer listener | close, getUri, `p(Lcuv;)V` |
+The same run compared the signed ARM64 and ARMv7 base APK DEX maps: **all 6/6 DEX entries are byte-identical**. The earlier detailed ARMv7 source/caller/register audit therefore applies to this exact ARM64 target. Do not download #170gpr again and do not restart #120 research.
 
-This is a **role-equivalent interface contract only**. It is not exact descriptor equality, does not identify a ChromaSync-equivalent hook in #170gpr and does not prove that the current track reaches this DataSource. The fixed candidate contract comparison remains false.
+## Current #170gpr semantic mapping
 
-Signed local flow audit in #170gpr:
-- `Lcq7.A → Lcq7.i0` result is stored into the primary `Le48` field on `Lga4` (one same-basic-block register witness).
-- `Lga4.d` calls the primary Factory and passes the returned `Lm48` as a constructor argument to `Lha4` (one same-basic-block argument witness).
-- `Lga4` is the Factory implementation; `Lha4` is the concrete DataSource implementation.
-- The attempted direct `Lga4` constructor handoff inside `Lcq7.i0` produced no witness. Keep that edge UNKNOWN; do not infer where/how the wrapper object is constructed.
-- Current selected Track/MediaItem identity, pre-prepare decoder binding and runtime playback are all unproven.
+- \`Lcq7.i0\` / \`Lcq7.A\`: Factory wrapper construction; the primary \`Le48\` field store has a same-basic-block register witness.
+- \`Lga4.d\`: \`Le48.a()\` returns \`Lm48\`, passed to \`Lha4.<init>\`; the local result-to-constructor link is confirmed.
+- \`Lo4y.c\` → \`Lnro.<init>\`: strongest Factory-argument candidate. \`Lnro.<init>\` accepts \`Le48\`; the projected wrapper value may flow to constructor argument word 2, but the flow crosses a conditional branch and is not an actual runtime-call proof.
+- \`Locv.i0\` → \`Lero.<init>\`: separate secondary lifecycle candidate.
 
-## Small implementation checkpoint
+The new classifier keeps these evidence levels separate. The primary candidate is not yet a confirmed hook point. Current Track/MediaItem identity, selected queue item, pre-decoder binding and runtime source selection remain unproven. The two-level Proxy remains dormant.
 
-A dormant two-level Java Proxy scaffold exists:
-- `android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java`
-- `android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java`
-- `.github/workflows/android-native-yandex-proxy-source-jvm.yml`
+## Code and CI checkpoint
 
-[Proxy JVM CI #2](https://github.com/manufact-test/nomusic/actions/runs/46720036619) SUCCESS: 22 assertions. Synthetic tests cover Factory Proxy → fresh DataSource Proxy, DataSpec position/length, bounded read/EOF, close, stale-binding rejection, URI and transfer-listener lifecycle.
+- Added \`classify_semantic_hook_candidates\` to \`android/native-yandex-hooklab/audit_native_source_real_callers.py\`.
+- Added a sanitized #170gpr metadata fixture; it contains no APK/DEX bytes.
+- Added negative tests for missing Factory parameter, wrong constructor sink, branch-crossing may-flow and false host-registration claims.
+- Added [test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356): **SUCCESS**, 13 semantic-candidate tests + 8 Factory/DataSource register-flow tests. The workflow explicitly did not download publisher APKs, export DEX or touch the owner phone.
+- Do not trigger \`.github/workflows/android-a1-chromasync-module-static-audit.yml\` for this continuation: it downloads #120 and #170gpr binaries again. The new test workflow is safe and download-free.
 
-**The Proxy is deliberately dormant and NOT wired into NativeHookEntry or Yandex hooks.** The tests use synthetic interfaces; they are not an Android 13 / real-Yandex runtime test. Real DataSpec adapter, exact identity resolver, target hook mapping and actual selected-source proof are still missing.
+## Next work
 
-## Immediate next work
+1. Continue from \`Lo4y.c → Lnro.<init>\`; inspect callers above \`Lo4y.c\`, the \`Lnro/Le93\` ancestry and the semantics of \`Lwzi\`.
+2. Find all signed #170 methods that accept \`Le48\` and all source constructors that consume it. Do not assume obfuscated names are Media3 classes.
+3. Prove the same selected Track/MediaItem/queue identity through Factory → DataSource → source construction, then identify the actual pre-prepare boundary.
+4. Do not wire Proxy or create a new APK until the continuous chain is proven. Keep BETA74 and all earlier positive results unchanged.
 
-1. Do not restart the old #120-vs-#120 comparison. Do not try another APK download for #170: the exact signed target is already verified.
-2. Identify the three ChromaSync hook roles in #170gpr by semantic fingerprints and call/data-flow structure, not by old obfuscated names. Start with the actual #170 source/factory methods and the callsite that injects/replaces the Factory argument in the player preparation chain.
-3. Prove a continuous chain from the candidate hook argument → Factory instance → created DataSource → selected current Track/MediaItem/queue item. Keep separate evidence levels: role-equivalent API, local register flow, cross-method identity, pre-prepare binding, runtime.
-4. Only after the hook target and identity are proven, adapt the dormant Proxy to the real #170 interfaces/DataSpec and add Android/JVM contract tests. Keep it fail-closed and dormant until then.
-5. No owner APK, phone test, audio runtime change, or new BETA version for this static mapping step.
-
-**Architecture is fixed:** one штатный Yandex player; replace a complete authorized source before decoder preparation. No second player, PCM/AudioTrack, equalizer, late mixing, original byte offsets applied to alternate files, or weakened Track/MediaItem identity checks. Keep BETA74 and earlier evidence/drafts unchanged; do not touch `main`, `stable`, Windows, OTA, backend or production.
-
----
+**Architecture remains fixed:** one штатный Yandex player; full source-first replacement before decoder preparation. No second player, PCM/AudioTrack, equalizer, late mixing or weakened Track/MediaItem identity checks.
 
 ---
 
