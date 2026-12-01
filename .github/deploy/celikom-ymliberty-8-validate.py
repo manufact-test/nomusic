@@ -100,7 +100,7 @@ def git_blob_sha1(data):
 def normalized(s):
     return " ".join("".join(c.lower() if c.isalnum() else " " for c in (s or "").replace("ё","е")).split())
 
-def probe_audio(path):
+def probe_audio(path, allowed_codecs=("mp3",)):
     probe = subprocess.run(
         ["ffprobe","-v","error","-show_entries","format=duration,bit_rate,size:stream=codec_name,bit_rate,duration","-of","json",str(path)],
         check=True, capture_output=True, text=True
@@ -128,8 +128,8 @@ def probe_audio(path):
     )
     if decoded.returncode != 0:
         raise SystemExit(f"Full MP3 decode failed for {path.name}: {decoded.stderr[-1000:]}")
-    if codec != "mp3" or duration <= 0:
-        raise SystemExit(f"Invalid audio stream for {path.name}: codec={codec}, duration={duration}")
+    if codec not in allowed_codecs or duration <= 0:
+        raise SystemExit(f"Invalid audio stream for {path.name}: codec={codec}, allowed={allowed_codecs}, duration={duration}")
     return {
         "codec": codec,
         "duration_ms": round(duration * 1000),
@@ -245,7 +245,7 @@ def main():
             actual_blob = git_blob_sha1(canonical_data)
             if len(canonical_data) != expected_size or actual_blob != expected_blob:
                 raise SystemExit(f"Canonical pinned Git blob mismatch for {track_id}: size={len(canonical_data)}, blob={actual_blob}")
-            canonical_probe = probe_audio(canonical_path)
+            canonical_probe = probe_audio(canonical_path, allowed_codecs=("mp3","flac"))
             canonical_result = {
                 "source_kind":"github", "repo":repo_name, "commit":commit,
                 "file_path":file_path, "url":canonical_url,
@@ -345,7 +345,7 @@ def main():
                 f'hf_canonical_sha256_match={str(r["canonical_hf_sha256_match"]).lower()}'
             ),
             "validation_status":(
-                "mp3_decoder_valid; canonical_git_blob_sha1_verified; canonical_sha256_verified; "
+                "canonical_audio_decoder_valid; canonical_git_blob_sha1_verified; canonical_sha256_verified; "
                 + ("HF_mp3_decoder_valid; HF_sha256_verified; " if hf["available"] else f"HF_mirror_HTTP_{hf['http_status']}; ")
                 + "live_celikom_duplicate_check_pending"
             ),
@@ -398,7 +398,7 @@ def main():
                 "file_path":can["file_path"], "url":can["url"], "blob":can["git_blob_sha1"],
                 "size_bytes":can["size_bytes"], "sha256":can["sha256"],
                 "duration_ms":can["duration_ms"], "bitrate_kbps":can["bitrate_kbps"],
-                "validation_status":"mp3_decoder_valid; git_blob_sha1_verified; sha256_verified",
+                "validation_status":"audio_decoder_valid; git_blob_sha1_verified; sha256_verified",
             }
             if not any(s.get("type")=="github" and s.get("repo")==can["repo"] and s.get("file_path")==can["file_path"] for s in sources):
                 sources.append(canonical_source)
@@ -461,7 +461,8 @@ def main():
         "hf_audio_files_validated":sum(1 for x in audio_results if x["hf"]["available"]),
         "hf_audio_files_missing":sum(1 for x in audio_results if not x["hf"]["available"]),
         "canonical_audio_files_validated":sum(1 for x in audio_results if x["canonical"]),
-        "full_mp3_decode_passed_for_all_downloaded_files":True,
+        "canonical_audio_codec_counts":dict(Counter(x["canonical"]["codec"] for x in audio_results if x["canonical"])),
+        "full_decode_passed_for_all_downloaded_audio_files":True,
         "synthetic_230_exact_artist_title_matches_from_readme":0,
         "potential_total_after_update":len(potential_rows),
         "candidate_total_after_update":len(candidates),
@@ -485,6 +486,7 @@ def main():
         + sum(1 for x in audio_results if x["canonical"])
     )
     state["ym_liberty_db_canonical_audio_files_validated"] = sum(1 for x in audio_results if x["canonical"])
+    state["ym_liberty_db_canonical_audio_codec_counts"] = dict(Counter(x["canonical"]["codec"] for x in audio_results if x["canonical"]))
     state["audio_ready_files"] = 115
     state["audio_ready_distinct_yandex_ids"] = 106
     state["fully_validated_importable_count"] = 0
@@ -531,7 +533,7 @@ The database list contains 1,508 Yandex Track IDs: 632 Hugging Face audio URLs a
 - 19 raw GitHub URLs absent from Hazzz; 5 IDs are present in official child repositories, 14 were not found in Hazzz or the 17 child repositories at their pinned heads.
 - The YM Liberty README provides metadata for 15 tracks. Seven were already in CELIKOM; eight were new to CELIKOM and are now added to POTENTIAL and CANDIDATES.
 
-Validated all available Hugging Face MP3s among the 15 README links and eight canonical FkCensorData MP3s. Every downloaded file passed ffprobe MP3 codec validation and full ffmpeg decode. Canonical files also matched their pinned Git blob SHA-1 and expected byte size. SHA-256, durations, bitrates, ID3 tags, HTTP status and pinned URLs are saved in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. The eight new candidates are:
+Validated all available Hugging Face MP3s among the 15 README links and eight canonical FkCensorData audio files. Every downloaded HF file passed ffprobe MP3 codec validation; canonical audio files passed MP3/FLAC codec validation and full ffmpeg decode. Canonical files also matched their pinned Git blob SHA-1 and expected byte size. SHA-256, durations, bitrates, ID3 tags, HTTP status and pinned URLs are saved in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. The eight new candidates are:
 {chr(10).join('- ' + x[1] + ' — ' + x[2] + ' (Yandex Track ID ' + x[0] + ')' for x in README_TRACKS if x[3]=='new_candidate')}
 
 Catalogue result: POTENTIAL is now {len(potential_rows)}; CANDIDATES is now {len(candidates)}. AUDIO_READY remains 115 files / 106 Yandex IDs. MANUAL_RECOVERY remains 346 rows; two existing candidate-ID rows (27317249 and 113714170) received the README/audio evidence but remain manual. No exact artist/title match was found between the 15 README tracks and the 229 synthetic queries. IMPORTABLE remains 0; no production DB or approval writes.
@@ -551,7 +553,7 @@ Pinned YM Liberty DB commit: {YM_DB_COMMIT}. Pinned HF dataset commit: {HF_COMMI
 The README lists 15 tracks. Seven were already in CELIKOM; eight new-to-CELIKOM tracks were validated and added to POTENTIAL and CANDIDATES:
 {chr(10).join('- ' + x[1] + ' — ' + x[2] + ' (ID ' + x[0] + ')' for x in README_TRACKS if x[3]=='new_candidate')}
 
-Of the 15 HF URLs, {sum(1 for x in audio_results if x["hf"]["available"])} returned valid MP3s and {sum(1 for x in audio_results if not x["hf"]["available"])} returned HTTP 404/410 at the pinned dataset commit. Every downloaded file passed MP3 codec and full decode checks. The eight canonical files also passed full decode and exact pinned Git blob SHA-1 / byte-size checks. SHA-256, duration, bitrate, ID3 tags, HTTP status and source URLs are recorded in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. POTENTIAL is now {len(potential_rows)}; CANDIDATES is {len(candidates)}. AUDIO_READY remains 115 files / 106 IDs. Two existing MANUAL_RECOVERY candidate-ID rows were enriched but not promoted. No exact match was found against the 229 synthetic queries.
+Of the 15 HF URLs, {sum(1 for x in audio_results if x["hf"]["available"])} returned valid MP3s and {sum(1 for x in audio_results if not x["hf"]["available"])} returned HTTP 404/410 at the pinned dataset commit. All available HF files passed MP3 codec validation. The eight canonical files (seven MP3, one FLAC) passed codec validation, full decode, and exact pinned Git blob SHA-1 / byte-size checks. SHA-256, duration, bitrate, ID3 tags, HTTP status and source URLs are recorded in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. POTENTIAL is now {len(potential_rows)}; CANDIDATES is {len(candidates)}. AUDIO_READY remains 115 files / 106 IDs. Two existing MANUAL_RECOVERY candidate-ID rows were enriched but not promoted. No exact match was found against the 229 synthetic queries.
 
 Next: continue resolving the 63 FkCensorData album IDs into individual Yandex Track IDs; do not repeat the 229 HTTP 451 API queries or the completed 230-song Hitmos/SoundCloud scan. Keep all unverified candidates out of AUDIO_READY and IMPORTABLE. No production DB, approvals, requests or exceptions ledger changes.
 """
