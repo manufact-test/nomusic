@@ -226,6 +226,12 @@ Initial unbounded Yandex lookup run 46702429237 was cancelled during the Yandex 
 
 ## Synthetic 230 dynamic scan — completed
 
+Подробный отчёт: `docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-20261201.md`  
+Краткая машинная сводка и IDs всех artifacts: `docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-SUMMARY-20261201.json`  
+Первое сообщение для следующего чата: `docs/handoff/CELIKOM-MUSIC-NEXT-CHAT-STARTER-20261201.md`
+
+
+
 Run `46703879342` завершился успешно. 229 artist/title запросов (230 source IDs) дали 6,686 source-match rows, 241 exact rows по 218 запросам и 226 валидных MP3 для 212 запросов: 219 Hitmos.fm + 7 SoundCloud. 17 запросов без скачанного MP3. Все 226 MP3 прошли scanner validation и независимую сверку SHA-256/size с manifest (226/226, без ошибок).
 
 Yandex public API вернул HTTP 451 на всех 229 запросах — реальных Yandex Track ID через API не найдено. HitMoz по-прежнему HTTP 403. Поэтому 226 файлов остаются кандидатами для 230 synthetic строк MANUAL_RECOVERY; AUDIO_READY не увеличивать, пока не найден реальный Yandex Track ID.
