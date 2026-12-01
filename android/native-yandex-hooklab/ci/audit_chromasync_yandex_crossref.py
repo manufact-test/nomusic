@@ -64,7 +64,14 @@ DATA_SOURCE_CONTRACT = {
     "LOr2$a;->for()LCC2;",
 }
 INTERFACE_OWNERS = {"LCC2;", "LCC2$a;", "LUC2;", "LvC2;", "LOr2$a;"}
-HOOK_TARGET_METHODS = {"LVN7;": {"if"}, "LOxa;": {"goto"}}
+# ChromaSync installs the same mr hook on these reflected methods:
+# LVN7.if, Oxa.goto, and the Child method in pr.u.
+HOOK_TARGET_METHODS = {"LVN7;": {"if"}, "LOxa;": {"goto"}, "LlLb;": {"if"}}
+EXPECTED_HOOK_TARGET_SIGNATURES = {
+    "LVN7;->if(LaC7;)LAA4$d;",
+    "LOxa;->goto(LyEa;)Ljava/lang/Object;",
+    "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;",
+}
 
 MAX_TRACE_METHODS = 24
 MAX_TRACE_EVENTS_PER_METHOD = 512
@@ -394,6 +401,60 @@ def has_datasource_factory_contract(
         and bool(or2_factory and "LCC2$a;" in or2_factory["interfaces"])
         and concrete_factory_method
     )
+
+
+def evaluate_hook_target_method_semantics(
+    embedded_rows: list[dict],
+    publisher_rows: list[dict],
+    trace_report: dict,
+) -> dict:
+    embedded = {row["signature"]: row for row in embedded_rows}
+    publisher = {row["signature"]: row for row in publisher_rows}
+    traces = {row["method"]: row for row in trace_report.get("methods", [])}
+    statuses = []
+    for signature in sorted(EXPECTED_HOOK_TARGET_SIGNATURES):
+        left = embedded.get(signature)
+        right = publisher.get(signature)
+        if left is None or right is None:
+            status = "UNKNOWN_SIGNATURE_MISSING"
+        else:
+            left_hash = left.get("instruction_body_sha256")
+            right_hash = right.get("instruction_body_sha256")
+            if left_hash and left_hash == right_hash:
+                status = "PASS_BYTE_IDENTICAL"
+            else:
+                trace = traces.get(signature)
+                if (
+                    trace
+                    and trace.get("status") == "TRACED"
+                    and not trace.get("embedded_trace_truncated")
+                    and not trace.get("publisher_trace_truncated")
+                    and trace.get("code_shape_identical")
+                    and trace.get("semantic_event_sequence_identical") is True
+                ):
+                    status = "PASS_SEMANTICALLY_IDENTICAL"
+                elif (
+                    trace
+                    and trace.get("status") == "TRACED"
+                    and not trace.get("embedded_trace_truncated")
+                    and not trace.get("publisher_trace_truncated")
+                    and trace.get("semantic_event_sequence_identical") is False
+                ):
+                    status = "FAIL_SEMANTIC_DIFFERENCE"
+                else:
+                    status = "UNKNOWN_TRACE_INCOMPLETE"
+        statuses.append({"method": signature, "status": status})
+    return {
+        "expected_hook_target_method_signatures_present_in_both": all(
+            signature in embedded and signature in publisher
+            for signature in EXPECTED_HOOK_TARGET_SIGNATURES
+        ),
+        "hook_target_method_semantic_statuses": statuses,
+        "hook_target_method_semantics_identical": (
+            len(statuses) == len(EXPECTED_HOOK_TARGET_SIGNATURES)
+            and all(row["status"].startswith("PASS_") for row in statuses)
+        ),
+    }
 
 
 def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> dict:
@@ -811,14 +872,55 @@ def run(module_report_path: Path, chromasync_apk: Path, yandex_xapk: Path) -> di
         publisher_blobs,
         cross_version["changed_candidate_method_body_samples"],
     )
+    trace_report = cross_version["changed_candidate_method_semantic_traces"]
+    cross_version.update(evaluate_hook_target_method_semantics(
+        embedded.get("hook_target_method_rows", []),
+        publisher.get("hook_target_method_rows", []),
+        trace_report,
+    ))
+    trace_by_method = {row["method"]: row for row in trace_report.get("methods", [])}
+    critical_child_factory_methods = {
+        "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;",
+        "Lcom/yandex/music/shared/player/download2/exo/c;->for(LdA9;LQAa;Lmu3;LgA9;)LOr2$a;",
+    }
+    critical_rows = [trace_by_method.get(name) for name in critical_child_factory_methods]
+    if any(row is None for row in critical_rows):
+        critical_status = "UNKNOWN_TRACE_MISSING"
+    elif any(
+        row.get("embedded_trace_truncated")
+        or row.get("publisher_trace_truncated")
+        or row.get("status") != "TRACED"
+        for row in critical_rows
+    ):
+        critical_status = "UNKNOWN_TRACE_INCOMPLETE"
+    elif all(
+        row.get("code_shape_identical")
+        and row.get("semantic_event_sequence_identical") is True
+        and row.get("call_and_field_sequence_identical") is True
+        and row.get("control_flow_and_constant_sequence_identical") is True
+        and row.get("type_reference_sequence_identical") is True
+        for row in critical_rows
+    ):
+        critical_status = "PASS"
+    else:
+        critical_status = "FAIL"
+    cross_version["critical_child_factory_semantic_trace_status"] = critical_status
+    cross_version["critical_child_factory_semantic_traces_identical"] = critical_status == "PASS"
 
     fixed_count = len(FIXED_CANDIDATES)
     transferability = (
-        "HOOK_TARGETS_AND_DATASOURCE_FACTORY_CONTRACT_PRESENT_IN_BOTH_2025_BUILDS"
-        if cross_version["child_method_signature_present_in_both"]
+        "STATIC_HOOK_AND_SOURCE_FACTORY_PATH_COMPATIBLE_ACROSS_RUR_GPR"
+        if cross_version["fixed_candidate_class_presence_matches"]
+        and cross_version["child_method_signature_present_in_both"]
         and cross_version["factory_method_signature_present_in_both"]
         and cross_version["data_source_factory_contract_present_in_both"]
-        else "VERSION_SPECIFIC_MAPPING_REQUIRED"
+        and cross_version["candidate_class_profiles_identical"]
+        and cross_version["candidate_declared_field_sets_identical"]
+        and cross_version["candidate_method_access_flags_identical"]
+        and cross_version["expected_hook_target_method_signatures_present_in_both"]
+        and cross_version["hook_target_method_semantics_identical"]
+        and cross_version["critical_child_factory_semantic_trace_status"] == "PASS"
+        else "STATIC_COMPATIBILITY_NOT_ESTABLISHED"
     )
     return {
         "verdict": "CHROMASYNC_DUAL_HOST_CROSSREF_COMPLETE",
