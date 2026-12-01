@@ -82,7 +82,10 @@
     "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-FAILURES-20261201.csv",
     "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-SUMMARY-20261201.json",
     "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md",
-    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RAW-ARTIFACT-RECEIPTS-20261201.json"
+    "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RAW-ARTIFACT-RECEIPTS-20261201.json",
+    "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-VALIDATED-AUDIO-CANDIDATES-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md",
+    "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -98,7 +101,8 @@
     "Updated 1 Dec 2026: synthetic 230 artifacts were recovered; all 9 raw metadata files are preserved, 226/226 MP3s independently matched size and SHA-256, and all 230 MANUAL_RECOVERY rows were enriched (212 with audio candidates, 18 without downloaded audio).",
     "Updated 1 Dec 2026: use CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md as the only ordered source queue. Work one source at a time and do not switch until its raw results, downloads, failures, central catalogue merge and report are complete.",
     "2026-12-01: FkCensorData README album-tracklist pass closed as BLOCKED after new Yandex API/page route; see CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md.",
-    "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes."
+    "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes.",
+    "Updated 2026-12-02: SoundCloud source #6 CLOSED for the current 22 named MANUAL_RECOVERY rows. 17 queries / 635 results / 15 independently validated MP3 candidates; SoundCloud evidence merged into MANUAL_RECOVERY and a separate candidate catalogue. No AUDIO_READY or IMPORTABLE promotion; four likely duplicate pairs against synthetic audio require comparison. Next active source #7 YouTube."
   ],
   "catalogue_state": {
     "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
@@ -109,7 +113,7 @@
     "fully_validated_importable_count": 0,
     "checks_still_required": [
       "complete FkCensorData README mapping: retrieve all 63 album tracklists and map exact artist/title to real Yandex Track IDs; verify the direct track candidate and review 16 title-only matches",
-      "after source queue item 1 is closed, run one source-only pass at a time through the remaining 22 named MANUAL_RECOVERY records: Hitmos.fm, HitMoz, SoundCloud, YouTube",
+      "after source queue items #1–#6 are closed for the current scope, run a YouTube-only pass (#7) through the same 22 named MANUAL_RECOVERY rows; do not repeat completed 101/230 scans",
       "recover artist/title for 94 MANUAL_RECOVERY rows that still lack metadata, preserving the source and failure reason for each row",
       "perform final read-only CELIKOM duplicate/status check for each AUDIO_READY Yandex ID before any separately authorized import",
       "keep IMPORTABLE at zero and do not write production DB, approvals, requests, tombstones or exceptions ledger"
@@ -407,12 +411,78 @@
     "soundcloud": {
       "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
       "first_test_results": 28,
-      "status": "dynamic search fallback; retain all results for manual review",
+      "status": "CLOSED — current 22 named MANUAL_RECOVERY backlog fully searched; direct API fallback completed; 15 validated MP3 candidates preserved. Do not repeat this pass.",
       "full_scan_results": 358,
       "full_scan_first_pass_valid_downloads": 3,
       "synthetic_230_search_results": 105,
       "synthetic_230_valid_downloads": 7,
-      "remaining_named_manual_recovery_rows": 22
+      "remaining_named_manual_recovery_rows": 22,
+      "named_backlog_recovery_20261202": {
+        "status": "CLOSED_FOR_CURRENT_22_NAMED_ROWS",
+        "named_manual_recovery_rows": 22,
+        "unique_artist_title_queries": 17,
+        "search_limit_per_query": 50,
+        "search_results": 635,
+        "exact_or_strong_candidates": 19,
+        "possible_candidates": 4,
+        "nonmatch_rows": 612,
+        "main_pass_http_403_rows": 490,
+        "main_pass_drm_rows": 3,
+        "main_pass_ordinary_nonmatches": 139,
+        "direct_api_fallback_candidate_rows": 22,
+        "direct_api_download_candidates": 18,
+        "direct_api_success_rows": 14,
+        "direct_api_failure_rows": 8,
+        "direct_api_drm_protected_track_ids": [
+          "2329413491",
+          "2427922389",
+          "2402895843",
+          "2436268389",
+          "2428460646",
+          "887688598",
+          "2333343767",
+          "1402112626"
+        ],
+        "validated_mp3_files": 15,
+        "validated_mp3_from_search": 3,
+        "validated_mp3_from_direct_api": 12,
+        "total_validated_audio_bytes": 64157870,
+        "unique_sha256_count": 15,
+        "independently_reverified_mp3_codec_ffprobe_full_ffmpeg_decode_size_sha256": true,
+        "sha256_duplicates_with_audio_ready_115": 0,
+        "sha256_duplicates_with_synthetic_audio_ready_230": 0,
+        "four_possible_synthetic_audio_duplicates": [
+          "Валентин Стрыкало — Лишь однажды (SoundCloud 646847007 vs synthetic 600000001000009; duration delta 48 ms)",
+          "Валентин Стрыкало — Всё решено (SoundCloud 646847046 vs synthetic 600000001000006; duration delta 59 ms)",
+          "Валентин Стрыкало — Рустем (SoundCloud 646847061 vs synthetic 600000001000004; duration delta 64 ms)",
+          "Валентин Стрыкало — Песня для девочек (SoundCloud 646847070 vs synthetic 600000001000003; duration delta 49 ms)"
+        ],
+        "manual_recovery_rows_updated": 22,
+        "unnamed_rows_without_artist_title_excluded": 94,
+        "audio_candidate_catalogue": "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-VALIDATED-AUDIO-CANDIDATES-20261202.csv",
+        "report": "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md",
+        "artifact_receipt": "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json",
+        "runs": [
+          {
+            "run_id": 46742039732,
+            "artifact_id": 15538408016,
+            "artifact_sha256": "81667b8f8b4da3f33c5171ac629f5529f71ff00c6ef405fafaae0d80df700aaf"
+          },
+          {
+            "run_id": 46745349099,
+            "artifact_id": 15538534933,
+            "artifact_sha256": "77ab8f08a4a2546acf2b8ee103b8ffa1c7a15e92ee846380f0cd7f3f771fb858"
+          }
+        ],
+        "production_db_changed": false,
+        "imports_or_approvals_performed": false,
+        "exceptions_ledger_changed": false,
+        "importable": 0,
+        "audio_ready_files": 115,
+        "audio_ready_yandex_ids": 106,
+        "next_source_number": 7,
+        "next_source": "YouTube"
+      }
     },
     "youtube": {
       "search_url": "https://www.youtube.com/results?search_query={artist+title}",
@@ -607,34 +677,52 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 6,
-    "active_source": "SoundCloud — следующий активный источник; HitMoz #5 закрыт как BLOCKED для текущего scope.",
+    "active_source_number": 7,
+    "active_source": "YouTube — следующий активный источник; SoundCloud #6 закрыт для текущего набора из 22 именованных MANUAL_RECOVERY строк.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
-    "last_closed_source_number": 5,
-    "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW SCOPE",
-    "last_closed_source_summary": "HitMoz v2: 22 named MANUAL_RECOVERY rows / 17 queries. Base API: 495 results, 58 exact metadata candidates, 62 possible candidates; 7 base queries HTTP 404. Targeted variants: 22 queries / 346 rows / 1 additional exact candidate (q032, HitMoz ID 65721670). 58 direct MP3 GETs and 9 preview GETs all HTTP 403; 0 validated MP3. All results and failures persisted; next source #6 SoundCloud.",
+    "last_closed_source_number": 6,
+    "last_closed_source_status": "CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
+    "last_closed_source_summary": "SoundCloud: 22 named rows / 17 queries; 635 search results (19 exact/strong, 4 possible); 490 HTTP 403, 3 DRM, 139 nonmatches. Direct API fallback: 22 existing IDs, 8 DRM blocks, 12 additional valid MP3s. Total 15 new MP3s independently validated; all results/failures/URLs/artifacts saved; 22 MANUAL_RECOVERY rows and a 15-row validated-audio candidate catalogue updated. AUDIO_READY unchanged; target Yandex mapping/duplicate review remains pending.",
     "last_recovery_run_id": 46725459465,
     "last_recovery_artifact_id": 15530061540,
     "last_recovery_manual_rows_updated": 71,
     "last_closed_source_run_ids": [
-      46735492928,
-      46735915020,
-      46736860375,
-      46737300682,
-      46737816581
+      46742039732,
+      46745349099
     ],
     "last_closed_source_artifact_ids": [
-      15534158031,
-      15534018485,
-      15536317335,
-      15536302847,
-      15536632460
+      15538408016,
+      15538534933
     ],
     "last_closed_source_manual_recovery_rows": 22,
     "last_closed_source_query_count": 17,
-    "last_closed_source_exact_metadata_candidates": 59,
-    "last_closed_source_validated_mp3_files": 0,
-    "next_source_number": 6
+    "last_closed_source_exact_metadata_candidates": 19,
+    "last_closed_source_validated_mp3_files": 15,
+    "next_source_number": 7,
+    "previous_last_closed_source": {
+      "last_closed_source_number": 5,
+      "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW SCOPE",
+      "last_closed_source_summary": "HitMoz v2: 22 named MANUAL_RECOVERY rows / 17 queries. Base API: 495 results, 58 exact metadata candidates, 62 possible candidates; 7 base queries HTTP 404. Targeted variants: 22 queries / 346 rows / 1 additional exact candidate (q032, HitMoz ID 65721670). 58 direct MP3 GETs and 9 preview GETs all HTTP 403; 0 validated MP3. All results and failures persisted; next source #6 SoundCloud.",
+      "last_closed_source_run_ids": [
+        46735492928,
+        46735915020,
+        46736860375,
+        46737300682,
+        46737816581
+      ],
+      "last_closed_source_artifact_ids": [
+        15534158031,
+        15534018485,
+        15536317335,
+        15536302847,
+        15536632460
+      ],
+      "last_closed_source_manual_recovery_rows": 22,
+      "last_closed_source_query_count": 17,
+      "last_closed_source_exact_metadata_candidates": 59,
+      "last_closed_source_validated_mp3_files": 0
+    },
+    "last_closed_source_possible_metadata_candidates": 4
   },
-  "updated_on": "2026-12-01"
+  "updated_on": "2026-12-02"
 }
