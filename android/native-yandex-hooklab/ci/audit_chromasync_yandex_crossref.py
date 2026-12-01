@@ -19,6 +19,8 @@ sys.path.insert(0, str(MODULE_DIR))
 sys.path.insert(0, str(MODULE_DIR / "ci"))
 
 import audit_native_selected_item_handoff as yandex
+import audit_native_obfuscated_datasource_shape as target_source_audit
+import audit_native_source_factory_register_handoff as target_factory_audit
 from inspect_android_host import Dex, DEX_MAX
 
 PINNED_OUTER_BYTES = 102572843
@@ -404,6 +406,188 @@ def has_datasource_factory_contract(
         and bool(or2_factory and "LCC2$a;" in or2_factory["interfaces"])
         and concrete_factory_method
     )
+
+
+
+def _source_method_rows(report: dict) -> list[dict]:
+    return [
+        row.get("interface_method", {})
+        for row in report.get("six_dex_direct_source_interface_callers", {}).get(
+            "interface_callsite_hints", []
+        )
+    ]
+
+
+def _source_method_present(
+    rows: list[dict],
+    owner: str,
+    name: str,
+    param_types: list[str],
+    return_type: str,
+) -> bool:
+    return any(
+        row.get("owner") == owner
+        and row.get("method") == name
+        and row.get("param_types", []) == param_types
+        and row.get("return_type") == return_type
+        for row in rows
+    )
+
+
+def evaluate_role_equivalent_datasource_contract(
+    chromasync_contract_present: bool,
+    target_source_report: dict,
+) -> dict:
+    """Compare Factory/DataSource roles across differently obfuscated hosts.
+
+    This is a structural API contract check only. It does not prove that the
+    selected current track reaches this source or that playback uses it.
+    """
+    api = target_source_report.get("obfuscated_native_source_api", {})
+    types = api.get("types", {})
+    rows = _source_method_rows(target_source_report)
+
+    factory = types.get("Le48;", {})
+    source = types.get("Lm48;", {})
+    reader = types.get("Lv38;", {})
+    factory_impl = types.get("Lga4;", {})
+    source_impl = types.get("Lha4;", {})
+
+    def is_interface(profile: dict) -> bool:
+        return bool(profile.get("flags", 0) & 0x200)
+
+    def has_parent(profile: dict, parent: str) -> bool:
+        return parent in profile.get("parents", [])
+
+    checks = {
+        "chromasync_factory_datasource_contract_present": chromasync_contract_present,
+        "target_factory_is_interface": is_interface(factory),
+        "target_datasource_is_interface": is_interface(source),
+        "target_reader_is_interface": is_interface(reader),
+        "target_datasource_extends_reader": has_parent(source, "Lv38;"),
+        "target_factory_impl_implements_factory": has_parent(factory_impl, "Le48;"),
+        "target_datasource_impl_extends_datasource": has_parent(source_impl, "Lm48;"),
+        "target_inherited_datasource_shape_complete": bool(
+            api.get("inherited_source_plus_reader_contract", {}).get(
+                "data_source_like_signature_complete"
+            )
+        ),
+        "target_factory_create_returns_datasource": _source_method_present(
+            rows, "Le48;", "a", [], "Lm48;"
+        ),
+        "target_open_accepts_dataspec_and_returns_length": _source_method_present(
+            rows, "Lm48;", "b", ["La58;"], "J"
+        ),
+        "target_read_contract_matches": _source_method_present(
+            rows, "Lv38;", "read", ["array", "I", "I"], "I"
+        ),
+        "target_close_contract_present": _source_method_present(
+            rows, "Lm48;", "close", [], "V"
+        ),
+        "target_uri_accessor_present": any(
+            row.get("owner") == "Lm48;"
+            and row.get("method") == "getUri"
+            and row.get("param_count") == 0
+            for row in rows
+        ),
+        "target_transfer_listener_contract_present": _source_method_present(
+            rows, "Lm48;", "p", ["Lcuv;"], "V"
+        ),
+        "target_concrete_datasource_implementor_confirmed": bool(
+            api.get("ha4_is_implementor")
+        ),
+    }
+    roles = [
+        {
+            "role": "Factory.createDataSource",
+            "chromasync": "LCC2$a;->for()LCC2;",
+            "yandex_170": "Le48;->a()Lm48;",
+        },
+        {
+            "role": "DataSource.open(DataSpec)",
+            "chromasync": "LCC2;->if(LUC2;)J",
+            "yandex_170": "Lm48;->b(La58;)J",
+        },
+        {
+            "role": "DataSource.read",
+            "chromasync": "LvC2;->read([BII)I",
+            "yandex_170": "Lv38;->read([BII)I",
+        },
+        {
+            "role": "DataSource.close",
+            "chromasync": "LCC2;->close()V",
+            "yandex_170": "Lm48;->close()V",
+        },
+        {
+            "role": "DataSource.getUri",
+            "chromasync": "LCC2;->new()Landroid/net/Uri;",
+            "yandex_170": "Lm48;->getUri()",
+        },
+        {
+            "role": "DataSource.addTransferListener",
+            "chromasync": "LCC2;->else(LVJa;)V",
+            "yandex_170": "Lm48;->p(Lcuv;)V",
+        },
+    ]
+    return {
+        "status": (
+            "ROLE_EQUIVALENT_DATASOURCE_CONTRACT"
+            if all(checks.values())
+            else "DATASOURCE_ROLE_EQUIVALENCE_NOT_ESTABLISHED"
+        ),
+        "role_equivalent": all(checks.values()),
+        "direct_descriptor_equality": False,
+        "checks": checks,
+        "role_mapping": roles,
+        "yandex_170_factory_interface": "Le48;",
+        "yandex_170_datasource_interface": "Lm48;",
+        "yandex_170_read_ancestor": "Lv38;",
+        "yandex_170_factory_implementation": "Lga4;",
+        "yandex_170_datasource_implementation": "Lha4;",
+        "current_track_to_datasource_identity_proven": False,
+        "runtime_playback_verified": False,
+    }
+
+
+def summarize_target_factory_handoff(factory_report: dict) -> dict:
+    local = factory_report.get("source_local_flow", {})
+    witnesses = local.get("method_witnesses", [])
+    by_method = {
+        (
+            row.get("method", {}).get("owner"),
+            row.get("method", {}).get("method"),
+        ): row
+        for row in witnesses
+    }
+    builder = by_method.get(("Lcq7;", "i0"), {})
+    wrapper = by_method.get(("Lga4;", "d"), {})
+    factory_links = builder.get("source_factory_result_to_primary_field", [])
+    source_links = wrapper.get("primary_factory_result_to_source_constructor", [])
+    return {
+        "verdict": factory_report.get("verdict"),
+        "exact_source_factory_basic_block_witness": bool(
+            factory_report.get("exact_source_factory_basic_block_witness")
+        ),
+        "exact_source_interface_return_to_wrapper_constructor_witness": bool(
+            factory_report.get(
+                "exact_source_interface_return_to_wrapper_constructor_witness"
+            )
+        ),
+        "source_factory_builder": "Lcq7;->i0",
+        "primary_factory_producer": "Lcq7;->A",
+        "factory_wrapper": "Lga4;->d",
+        "concrete_datasource": "Lha4;",
+        "primary_factory_register_link_count": sum(
+            bool(row.get("basic_block_register_link_observed"))
+            for row in factory_links
+        ),
+        "source_constructor_argument_link_count": sum(
+            len(row.get("same_basic_block_construction_argument_sites", []))
+            for row in source_links
+        ),
+        "same_current_track_identity_proven": False,
+        "preprepare_decoder_binding_proven": False,
+    }
 
 
 def evaluate_hook_target_method_semantics(
@@ -926,6 +1110,22 @@ def run(
     else:
         publisher_meta, publisher_blobs = read_publisher_apk(yandex_apk)
     publisher = inspect_dex_blobs(publisher_blobs, wanted)
+    publisher_source_role_audit = None
+    if yandex_apk is not None:
+        # The exact #170gpr ARM64 APK is already signer/version verified by
+        # read_publisher_apk. These two audits reuse that unchanged APK.
+        source_report = target_source_audit.scan_signed([yandex_apk])
+        factory_report = target_factory_audit.scan_signed([yandex_apk])
+        datasource_roles = evaluate_role_equivalent_datasource_contract(
+            embedded["data_source_factory_contract_matches"],
+            source_report,
+        )
+        publisher_source_role_audit = {
+            "datasource_contract": datasource_roles,
+            "factory_handoff": summarize_target_factory_handoff(factory_report),
+            "signed_source_api_verdict": source_report.get("verdict"),
+            "source_selection_or_current_track_identity_proven": False,
+        }
     cross_version = compare_method_signatures(embedded, publisher)
     cross_version["changed_candidate_method_semantic_traces"] = trace_changed_candidate_methods(
         embedded_blobs,
@@ -990,6 +1190,7 @@ def run(
             **{k: v for k, v in embedded.items() if k not in {"method_signatures", "method_body_hashes"}},
             "publisher_signature_verified": False,
         },
+        "publisher_source_role_audit": publisher_source_role_audit,
         "publisher_target": {
             **publisher_meta,
             **{k: v for k, v in publisher.items() if k not in {"method_signatures", "method_body_hashes"}},

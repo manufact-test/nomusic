@@ -192,6 +192,79 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
         ]
         self.assertFalse(crossref.has_datasource_factory_contract(signatures, broken_profiles, rows))
 
+    def valid_yandex_170_source_report(self):
+        return {
+            "verdict": "SIGNED_OBFUSCATED_NATIVE_DATASOURCE_SIGNATURE_AND_CALLERS_ONLY",
+            "obfuscated_native_source_api": {
+                "types": {
+                    "Le48;": {"flags": 1537, "parents": ["java-object"]},
+                    "Lm48;": {"flags": 1537, "parents": ["java-object", "Lv38;"]},
+                    "Lv38;": {"flags": 1537, "parents": ["java-object"]},
+                    "Lga4;": {"flags": 17, "parents": ["java-object", "Le48;"]},
+                    "Lha4;": {"flags": 17, "parents": ["java-object", "Lm48;"]},
+                },
+                "inherited_source_plus_reader_contract": {
+                    "data_source_like_signature_complete": True
+                },
+                "ha4_is_implementor": True,
+            },
+            "six_dex_direct_source_interface_callers": {
+                "interface_callsite_hints": [
+                    {"interface_method": {
+                        "owner": "Le48;", "method": "a", "param_count": 0,
+                        "param_types": [], "return_type": "Lm48;"
+                    }},
+                    {"interface_method": {
+                        "owner": "Lm48;", "method": "b", "param_count": 1,
+                        "param_types": ["La58;"], "return_type": "J"
+                    }},
+                    {"interface_method": {
+                        "owner": "Lv38;", "method": "read", "param_count": 3,
+                        "param_types": ["array", "I", "I"], "return_type": "I"
+                    }},
+                    {"interface_method": {
+                        "owner": "Lm48;", "method": "close", "param_count": 0,
+                        "param_types": [], "return_type": "V"
+                    }},
+                    {"interface_method": {
+                        "owner": "Lm48;", "method": "getUri", "param_count": 0,
+                        "param_types": [], "return_type": "other-object"
+                    }},
+                    {"interface_method": {
+                        "owner": "Lm48;", "method": "p", "param_count": 1,
+                        "param_types": ["Lcuv;"], "return_type": "V"
+                    }},
+                ]
+            },
+        }
+
+    def test_role_equivalent_datasource_contract_matches_170_obfuscated_api(self):
+        result = crossref.evaluate_role_equivalent_datasource_contract(
+            True, self.valid_yandex_170_source_report()
+        )
+        self.assertTrue(result["role_equivalent"])
+        self.assertEqual(result["status"], "ROLE_EQUIVALENT_DATASOURCE_CONTRACT")
+        self.assertFalse(result["direct_descriptor_equality"])
+        self.assertFalse(result["current_track_to_datasource_identity_proven"])
+        self.assertFalse(result["runtime_playback_verified"])
+
+    def test_role_equivalent_datasource_contract_fails_closed_without_read(self):
+        report = self.valid_yandex_170_source_report()
+        report["six_dex_direct_source_interface_callers"]["interface_callsite_hints"] = [
+            row for row in report["six_dex_direct_source_interface_callers"]["interface_callsite_hints"]
+            if row["interface_method"]["method"] != "read"
+        ]
+        result = crossref.evaluate_role_equivalent_datasource_contract(True, report)
+        self.assertFalse(result["role_equivalent"])
+        self.assertFalse(result["checks"]["target_read_contract_matches"])
+
+    def test_role_equivalent_datasource_contract_requires_chromasync_contract(self):
+        result = crossref.evaluate_role_equivalent_datasource_contract(
+            False, self.valid_yandex_170_source_report()
+        )
+        self.assertFalse(result["role_equivalent"])
+        self.assertFalse(result["checks"]["chromasync_factory_datasource_contract_present"])
+
     def test_hook_target_method_bodies_are_compared_independently(self):
         embedded = {
             "method_signatures": {"LVN7;->if()V", "LOxa;->goto()V"},

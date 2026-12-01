@@ -11,6 +11,8 @@ on:
       - android/native-yandex-hooklab/tests/test_chromasync_module_audit.py
       - android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py
       - android/native-yandex-hooklab/tests/test_chromasync_yandex_crossref.py
+      - android/native-yandex-hooklab/audit_native_obfuscated_datasource_shape.py
+      - android/native-yandex-hooklab/audit_native_source_factory_register_handoff.py
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
       - tools/android-native-gate1/audit_gpr_aptoide_once.py
@@ -60,6 +62,8 @@ jobs:
             android/native-yandex-hooklab/tests/test_chromasync_module_audit.py \
             android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py \
             android/native-yandex-hooklab/tests/test_chromasync_yandex_crossref.py \
+            android/native-yandex-hooklab/audit_native_obfuscated_datasource_shape.py \
+            android/native-yandex-hooklab/audit_native_source_factory_register_handoff.py \
             tools/android-native-gate1/audit_gpr_apkpure_once.py \
             tools/android-native-gate1/audit_gpr_apkpure_arm64_once.py \
             tools/android-native-gate1/test_audit_gpr_apkpure_arm64_once.py \
@@ -287,6 +291,7 @@ jobs:
                   "data_source_factory_contract_matches": publisher["data_source_factory_contract_matches"],
                   "interface_method_rows": publisher["interface_method_rows"],
               },
+              "publisher_source_role_audit": report.get("publisher_source_role_audit"),
               "cross_version": report["cross_version"],
               "read_only": report["read_only"],
               "runtime_playback_verified": report["runtime_playback_verified"],
