@@ -223,6 +223,44 @@ def model_input_to_i0_windows(d,ins,context=90):
     return result[:MAX_CALLS]
 
 
+def exact_type_assignability(rel, child, expected):
+    """Prove a DEX inheritance/interface edge or fail closed.
+
+    The input is the class graph from all signed DEX files, not a local
+    register may-flow and not a runtime-selected source. Missing parent
+    definitions are UNKNOWN, never silently treated as a negative result.
+    """
+    if child == expected:
+        return "EXACT_DESCRIPTOR"
+    if child not in rel:
+        return "UNKNOWN_CHILD_DEFINITION_MISSING"
+    seen = set()
+    todo = [child]
+    unresolved = False
+    while todo:
+        current = todo.pop()
+        if current == expected:
+            return "ASSIGNABLE_BY_DEX_HIERARCHY"
+        if current in seen:
+            continue
+        seen.add(current)
+        if len(seen) > 1024:
+            return "UNKNOWN_HIERARCHY_LIMIT"
+        if current == "Ljava/lang/Object;":
+            continue
+        definition = rel.get(current)
+        if definition is None:
+            unresolved = True
+            continue
+        for parent in definition[1]:
+            if parent not in seen:
+                todo.append(parent)
+    return (
+        "UNKNOWN_PARENT_DEFINITION_MISSING"
+        if unresolved else "NOT_ASSIGNABLE_BY_DEX_HIERARCHY"
+    )
+
+
 def class_ancestry(rel,owner):
     parents=rel.get(owner,(0,()))[1]
     return {
@@ -821,6 +859,13 @@ def inspect_targets(apks):
     } for m,row in sorted(definitions.items())]
     return {
         "original_signed_apks":5,"original_signed_dex":6,
+        "factory_type_contracts": {
+            "Lkq7_to_Le48": exact_type_assignability(rel, "Lkq7;", "Le48;"),
+            "Lga4_to_Le48": exact_type_assignability(rel, "Lga4;", "Le48;"),
+            "Ldl8_to_Le48": exact_type_assignability(rel, "Ldl8;", "Le48;"),
+            "selected_track_identity_proven": False,
+            "actual_runtime_factory_object_proven": False,
+        },
         "focused_defined_methods":len(definitions),
         "source_factory_direct_caller_method_profiles":profiles,
         "semantic_hook_candidate_matrix":classify_semantic_hook_candidates(profiles),
