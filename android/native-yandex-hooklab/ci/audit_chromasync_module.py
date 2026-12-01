@@ -50,6 +50,8 @@ SAFE_TERMS = (
 SECRET_TERMS = (
     "password", "passwd", "access_token", "refresh_token", "oauth",
     "authorization", "cookie", "private_key", "client_secret", "bearer ",
+    "leasetoken=", "tickettoken=", "signaturebase64=", "encryptedrefreshtoken=",
+    "accesstoken=", "token=",
 )
 
 
@@ -169,28 +171,41 @@ def extract_lsparanoid_chunks(dex: Dex, defined: dict) -> list[str]:
     return chunks
 
 
-def decode_lsparanoid_module_strings(dex: Dex, defined: dict) -> tuple[list[str], list[str], int]:
+def decode_lsparanoid_module_strings(dex: Dex, defined: dict) -> tuple[list[str], list[str], int, dict]:
     chunks = extract_lsparanoid_chunks(dex, defined)
     if not chunks:
-        return [], [], 0
+        return [], [], 0, {}
     helper_owner = "Lorg/lsposed/lsparanoid/Deobfuscator$MyWaveInjector$app;"
     ids = set()
     for _method, row in defined.items():
         if any(c[0] == helper_owner and c[1] == "getString" for c in row["calls"]):
             ids.update(row.get("long_constants", []))
-    decoded = []
+    decoded_by_id = {}
     for string_id in sorted(ids):
         try:
             value = lsparanoid_decode(string_id, chunks)
         except (ValueError, IndexError):
             value = None
         if value is not None:
-            decoded.append(value)
-    safe = sorted({
+            decoded_by_id[string_id] = value
+    decoded = list(decoded_by_id.values())
+    safe = {
         cleaned for value in decoded
         if (cleaned := safe_deobfuscated_string(value)) is not None
-    })
-    return safe[:500], decoded, len(chunks)
+    }
+    relevant = sorted(
+        value for value in safe
+        if re.search(
+            r"core|audio|materializ|hook|intercept|invocation|yandex|track|album|"
+            r"player|seek|pause|queue|source|stream|cache|media|decoder|"
+            r"ed25519|signature|manifest|update|remote|replacement|policy|"
+            r"classloader|package|version|/v[0-9]+/|/api/|https?://|\.(com|net|ru)\b|"
+            r"^L[^;]+;$|^app\.",
+            value,
+            re.I,
+        )
+    )
+    return relevant[:1200], decoded, len(chunks), decoded_by_id
 
 
 def class_profiles(dex: Dex) -> dict:
@@ -531,7 +546,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
 
     all_method_refs = [dex.method(i) for i in range(dex.method_count)]
     all_strings = [dex.string(i) for i in range(dex.string_count)]
-    decoded_strings, decoded_strings_raw, decoded_chunk_count = decode_lsparanoid_module_strings(dex, defined)
+    decoded_strings, decoded_strings_raw, decoded_chunk_count, decoded_by_id = decode_lsparanoid_module_strings(dex, defined)
     core_api_classes = [
         {"class": owner, **profile}
         for owner, profile in sorted(profiles.items())
@@ -635,6 +650,11 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
             "types": sorted(set(row["types"]))[:32],
             "fields": sorted({f"{x[0]}->{x[1]}:{x[2]}" for x in row["fields"]})[:48],
             "numeric_constants": row["constants"][:100],
+            "decoded_literals": sorted({
+                cleaned for string_id in row.get("long_constants", [])
+                if string_id in decoded_by_id
+                if (cleaned := safe_deobfuscated_string(decoded_by_id[string_id])) is not None
+            })[:120],
             "body_complete": row["complete"],
         }
 
