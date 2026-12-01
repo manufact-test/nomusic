@@ -9,6 +9,8 @@ on:
       - .github/workflows/android-a1-chromasync-module-static-audit.yml
       - android/native-yandex-hooklab/ci/audit_chromasync_module.py
       - android/native-yandex-hooklab/tests/test_chromasync_module_audit.py
+      - android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py
+      - android/native-yandex-hooklab/tests/test_chromasync_yandex_crossref.py
 
 permissions:
   # Required only to download the already-existing unpublished draft asset.
@@ -39,10 +41,15 @@ jobs:
           set -euo pipefail
           python3 -m py_compile \
             android/native-yandex-hooklab/ci/audit_chromasync_module.py \
-            android/native-yandex-hooklab/tests/test_chromasync_module_audit.py
+            android/native-yandex-hooklab/tests/test_chromasync_module_audit.py \
+            android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py \
+            android/native-yandex-hooklab/tests/test_chromasync_yandex_crossref.py
           python3 -m unittest discover \
             -s android/native-yandex-hooklab/tests \
             -p test_chromasync_module_audit.py -v
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_chromasync_yandex_crossref.py -v
 
       - name: Download exact unpublished ChromaSync draft and verify provenance
         shell: bash
@@ -139,6 +146,38 @@ jobs:
           print(json.dumps(summary, sort_keys=True))
           PY
 
+      - name: Cross-reference hook targets against the exact embedded Yandex host
+        shell: bash
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/celikom-chromasync-module-audit/ChromaSync-Clone-3.0.1.apk"
+          module_report="$RUNNER_TEMP/chromasync-module-static-report.json"
+          crossref_report="$RUNNER_TEMP/chromasync-embedded-yandex-crossref.json"
+          python3 android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py \
+            --module-report "$module_report" \
+            --chromasync-apk "$f" > "$crossref_report"
+          python3 - "$crossref_report" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          if report.get("verdict") != "CHROMASYNC_EMBEDDED_YANDEX_CROSSREF_COMPLETE":
+              raise SystemExit("EMBEDDED_YANDEX_CROSSREF_NOT_COMPLETE")
+          summary = {
+              "verdict": report["verdict"],
+              "embedded_host_version": report["embedded_host_version"],
+              "origin_apk_sha256": report["origin_apk_sha256"],
+              "origin_dex_count": report["origin_dex_count"],
+              "fixed_candidate_class_count": report["fixed_candidate_class_count"],
+              "fixed_candidate_classes_found": report["fixed_candidate_classes_found"],
+              "fixed_candidate_classes_missing": report["fixed_candidate_classes_missing"],
+              "candidate_method_rows": report["candidate_method_rows"],
+              "exact_child_media_item_method_match": report["exact_child_media_item_method_match"],
+              "exact_factory_method_match": report["exact_factory_method_match"],
+              "publisher_signature_verified": report["publisher_signature_verified"],
+              "read_only": report["read_only"],
+          }
+          print(json.dumps(summary, sort_keys=True))
+          PY
+
       - name: Delete all temporary third-party APK bytes and reports
         if: always()
         shell: bash
@@ -146,4 +185,5 @@ jobs:
           set -euo pipefail
           rm -rf -- "$RUNNER_TEMP/celikom-chromasync-module-audit"
           rm -f -- "$RUNNER_TEMP/chromasync-module-static-report.json"
+          rm -f -- "$RUNNER_TEMP/chromasync-embedded-yandex-crossref.json"
           echo '{"third_party_apk_exported":false,"third_party_binary_modified":false,"owner_phone_touched":false,"module_installed_or_executed":false}'
