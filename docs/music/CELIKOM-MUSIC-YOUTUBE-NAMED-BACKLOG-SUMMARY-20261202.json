@@ -1,0 +1,81 @@
+{
+  "schema": "celikom-youtube-named-backlog-summary/v1",
+  "generated_on": "2026-12-02",
+  "repository": "manufact-test/nomusic",
+  "branch": "main",
+  "source_queue_item": 7,
+  "source": "YouTube",
+  "run_id": "46751284388",
+  "artifact_name": "celikom-youtube-named-backlog-46751284388",
+  "named_manual_recovery_rows": 22,
+  "unique_queries": 17,
+  "search_variants_per_query": 2,
+  "search_limit_per_variant": 10,
+  "search_calls": 34,
+  "fresh_search_result_rows": 320,
+  "unique_fresh_video_ids": 193,
+  "prior_101_youtube_evidence_rows": 8,
+  "prior_101_current_scope_evidence_rows": 5,
+  "candidate_video_count": 41,
+  "candidate_classes": {
+    "exact": 21,
+    "strong": 5,
+    "possible": 14,
+    "possible_segment": 1
+  },
+  "audio_format_rows": 0,
+  "audio_urls_saved": 0,
+  "validated_mp3_files": 0,
+  "unique_validated_sha256": 0,
+  "total_validated_bytes": 0,
+  "failure_rows": 43,
+  "duplicate_review_rows": 0,
+  "providers_started": [
+    "youtube"
+  ],
+  "other_providers_started": false,
+  "unnamed_manual_recovery_rows_searched": 0,
+  "synthetic_230_rows_searched": 0,
+  "production_db_changed": false,
+  "imports_or_approvals_performed": false,
+  "requests_tombstones_exceptions_ledger_changed": false,
+  "importable": 0,
+  "prior_synthetic_230_evidence": {
+    "run_id": 46703879342,
+    "metadata_artifact_id": 15519127770,
+    "search_results": 110,
+    "exact_candidate_count": 5,
+    "validated_youtube_audio_count": 0,
+    "exact_candidates": [
+      {
+        "artist": "dekma",
+        "title": "KILL YOUR FAMILY",
+        "video_id": "RebU57xnelA"
+      },
+      {
+        "artist": "FACE",
+        "title": "Жизнь после смерти",
+        "video_id": "MMPi1JBVLEk"
+      },
+      {
+        "artist": "Автостопом по фазе сна",
+        "title": "$ALT $NUFF",
+        "video_id": "TFnr6WQLzRE"
+      },
+      {
+        "artist": "Автостопом по фазе сна",
+        "title": "Мам, я умираю",
+        "video_id": "5ZlqJHz9HI8"
+      },
+      {
+        "artist": "Автостопом по фазе сна",
+        "title": "Я хочу убить себя",
+        "video_id": "XkMiB17qC3w"
+      }
+    ],
+    "overlap_with_current_22_named_rows": 0,
+    "prior_download_failure": "YouTube required browser authentication / PO Token for previous yt-dlp extraction attempts."
+  },
+  "note": "YouTube-only pass closed BLOCKED for current scope: public search metadata found, but YouTube bot verification prevented all audio extraction. One indexed compilation candidate for q091 is retained with a 32:23 timestamp.",
+  "youtube_domain_search_additional_candidates": 1
+}
