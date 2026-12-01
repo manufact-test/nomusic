@@ -47,6 +47,7 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         ]
         row=invocation_windows(dex,instructions,{("Lcq7;","i0")})[0]
         self.assertEqual(row["called"],"Lcq7;->i0")
+        self.assertEqual(row["argument_register_coordinates"],[0,1])
         self.assertEqual(row["opcode_window"][0]["argument_register_coordinates"],[0,1])
         self.assertTrue(row["may_cross_branch_or_async_execution"])
 
@@ -166,7 +167,10 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
                     "kind": "ALTERNATE_FACTORY_BUILDER_CALL",
                     "callee_return_type": "Lkq7;",
                     "factory_parameter_index": None,
+                    "callsite_register_windows": [],
                     "callsite_argument_registers_proven": False,
+                    "factory_argument_word": None,
+                    "factory_argument_registers": [],
                     "flow_to_lnro_argument_proven": False,
                     "selected_track_identity_proven": False
                 },
@@ -175,7 +179,10 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
                     "callee": "Luiq;-><init>",
                     "kind": "CONSTRUCTOR_SIGNATURE_ACCEPTS_FACTORY",
                     "factory_parameter_index": 2,
+                    "callsite_register_windows": [],
                     "callsite_argument_registers_proven": False,
+                    "factory_argument_word": 3,
+                    "factory_argument_registers": [],
                     "flow_to_lnro_argument_proven": False,
                     "selected_track_identity_proven": False
                 }
@@ -253,6 +260,45 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         self.assertFalse(matrix["proof_limits"]["host_hook_registration_proven"])
 
 
+
+    def test_missing_exact_constructor_registers_remains_fail_closed(self):
+        fixture=self._signed_170_fixture()
+        matrix=classify_semantic_hook_candidates(
+            fixture["method_profiles"],fixture["factory_handoff"])
+        candidate=matrix["role_mapping"]["chain_factory_argument_replacement"]
+        self.assertFalse(candidate["all_direct_constructor_callsite_registers_captured"])
+        self.assertEqual(
+            candidate["missing_constructor_register_callers"],
+            ["Lal8;->c","Lmro;->c","Lo4y;->a","Lo4y;->b","Lo4y;->c"])
+        self.assertIsNone(candidate["candidate_callsite_selected"])
+
+    def test_all_five_callsite_registers_can_be_recorded_without_selecting_hook(self):
+        fixture=self._signed_170_fixture()
+        profiles=copy.deepcopy(fixture["method_profiles"])
+        callers={"Lal8;->c","Lmro;->c","Lo4y;->a","Lo4y;->b","Lo4y;->c"}
+        for row in profiles:
+            method=row.get("method",{})
+            caller=method.get("owner","")+"->"+method.get("method","")
+            if caller in callers:
+                row["callee_windows"]=[{
+                    "called":"Lnro;-><init>",
+                    "invoke_ordinal":77,
+                    "argument_register_coordinates":[0,1,2,3,4,5,6,7]
+                }]
+        matrix=classify_semantic_hook_candidates(
+            profiles,fixture["factory_handoff"])
+        candidate=matrix["role_mapping"]["chain_factory_argument_replacement"]
+        self.assertTrue(candidate["all_direct_constructor_callsite_registers_captured"])
+        self.assertEqual(candidate["missing_constructor_register_callers"],[])
+        self.assertEqual(len(candidate["direct_constructor_callsite_registers"]),5)
+        self.assertTrue(all(
+            row["factory_argument_word"]==2
+            and row["factory_argument_register"]==2
+            and row["factory_argument_register_captured"]
+            for row in candidate["direct_constructor_callsite_registers"]))
+        self.assertIsNone(candidate["candidate_callsite_selected"])
+        self.assertFalse(matrix["proof_limits"]["factory_argument_origin_traced"])
+        self.assertFalse(matrix["proof_limits"]["selected_track_or_mediaitem_identity_proven"])
 
     def test_all_five_direct_constructor_callers_are_required_before_selection(self):
         fixture = self._signed_170_fixture()
