@@ -7946,13 +7946,15 @@
     "synthetic_audio_raw_results_persisted": true,
     "manual_recovery_audio_merge_status": "completed",
     "external_audio_backed_candidates": 90,
-    "metadata_enriched_shortlist": 48
+    "metadata_enriched_shortlist": 48,
+    "next_active_source": "fcensor-data/FkCensorData README album tracklists (63 albums), then direct track candidate and 16 title-only matches",
+    "source_queue": "docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md"
   },
   "full_scan_run": {
     "old_matcher_run": "https://github.com/manufact-test/nomusic/actions/runs/46691597587",
     "old_matcher_status": "success",
     "corrected_matcher_run": "https://github.com/manufact-test/nomusic/actions/runs/46694760770",
-    "corrected_matcher_status": "in_progress",
+    "corrected_matcher_status": "success",
     "query_count": 101,
     "hitmos_search_results": 2450,
     "exact_hitmos_rows": 86,
@@ -7963,7 +7965,8 @@
     "old_matcher_valid_soundcloud_downloads": 3,
     "exact_hitmos_queries": 80,
     "target_id_candidates": 85,
-    "ambiguous_target_mapping_queries": 5
+    "ambiguous_target_mapping_queries": 5,
+    "corrected_matcher_completion_note": "Completed; 93 valid MP3 files were recovered (82 Hitmos.fm, 11 SoundCloud), all size/SHA-256 checks passed."
   },
   "latest_dynamic_search": {
     "source_run_id": 46694760770,
@@ -8074,7 +8077,7 @@
       15520435561,
       15520020981
     ],
-    "next_action": "Persist raw metadata artifacts to docs/music and merge 226 validated MP3 candidates into 230 synthetic MANUAL_RECOVERY records; no AUDIO_READY promotion until real Yandex Track IDs are recovered.",
+    "next_action": "Close source queue item 1: retrieve all 63 FkCensorData README album tracklists, verify the direct track candidate and review all 16 title-only matches. Do not start another dynamic provider until this source is closed.",
     "raw_results_persisted_in_repository": true,
     "manual_recovery_audio_merge_status": "completed",
     "audio_artifact_downloaded_ids": [
@@ -8089,7 +8092,12 @@
     ],
     "metadata_artifact_downloaded_id": 15519127770,
     "audio_candidates_csv": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv",
-    "artifact_receipt": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json"
+    "artifact_receipt": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json",
+    "manual_recovery_rows_enriched": 230,
+    "manual_recovery_rows_with_audio_candidates": 212,
+    "manual_recovery_rows_without_downloaded_audio": 18,
+    "mp3_binaries_committed_to_git": false,
+    "mp3_storage_note": "About 1.507 GB of MP3 binaries remain in the eight GitHub Actions artifacts for run 46703879342 (14-day retention); raw metadata, URLs, sizes, SHA-256 and artifact paths are preserved in docs/music."
   },
   "ym_liberty_db": {
     "generated_at_utc": "2026-12-01T19:00:35.471882+00:00",
@@ -8124,5 +8132,13 @@
     "audio_ready_changed": false,
     "importable": 0,
     "production_db_changed": false
+  },
+  "source_queue": "docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md",
+  "source_by_source_protocol": {
+    "mode": "strict_one_source_at_a_time",
+    "no_switching_before_source_closed": true,
+    "active_source_number": 1,
+    "active_source": "fcensor-data/FkCensorData README Yandex mapping; 63 album tracklists plus direct track candidate and 16 title-only matches",
+    "queue_file": "docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md"
   }
 }
