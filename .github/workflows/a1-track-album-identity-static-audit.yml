@@ -10,7 +10,9 @@ on:
       - .github/workflows/a1-track-album-identity-static-audit.yml
 
 permissions:
-  contents: read
+  # Draft release assets require the same access as the already-verified A1 read-only audits.
+  # This workflow only reads the pinned release and never modifies or publishes it.
+  contents: write
 
 concurrency:
   group: a1-track-album-identity-static-audit-${{ github.ref }}
@@ -37,26 +39,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # This is an unpublished Draft Release. Its release tag is metadata only;
-          # GitHub has not materialized a Git tag ref, so `gh release download <tag>`
-          # cannot resolve it. Validate the exact release and asset IDs, then download
-          # the asset through the authenticated release-assets API.
-          gh api "repos/$GITHUB_REPOSITORY/releases/442137464" \
-            | jq -e '
-                .id == 442137464
-                and .draft == true
-                and .tag_name == "a1-yandex-2025-gpr-private-test"
-                and any(.assets[];
-                  .id == 736739728
-                  and .name == "yandex-music-2025-10-4-120-1gpr.xapk"
-                  and .size == 45961661
-                  and .state == "uploaded"
-                  and .digest == "sha256:8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053"
-                )' >/dev/null
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' \
+            | grep -qx 442137464
           mkdir -p "$RUNNER_TEMP/celikom-track-album-audit"
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/celikom-track-album-audit" --clobber >/dev/null
           f="$RUNNER_TEMP/celikom-track-album-audit/yandex-music-2025-10-4-120-1gpr.xapk"
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/736739728" \
-            -H "Accept: application/octet-stream" > "$f"
           actual_size="$(stat -c %s "$f")"
           actual_sha="$(sha256sum "$f" | cut -d' ' -f1)"
           echo "Verified XAPK size: $actual_size"
