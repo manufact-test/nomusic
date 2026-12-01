@@ -2,7 +2,7 @@
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Branch HEAD before this bounded analysis/documentation-only continuation: `c162756d2958c904e7e554caad055d21878baa77`. Verify the live HEAD before work. Verify the live HEAD before work.
+- Branch HEAD before this bounded analysis/documentation-only continuation: `c162756d2958c904e7e554caad055d21878baa77`. Verify the live HEAD before work.
 - Latest Android source/runtime checkpoint: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`; no Android runtime code changed in the signed #170gpr analysis.
 - Latest source/analyzer checkpoint: `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`; latest test checkpoint: `c7bc694fe914f77f1097f372593de29f0f5cd769`. Owner-approved signed ARM64 register audit: CI `#46741896923`, sanitized artifact `#15538811922`; download-free follow-up CI `#46743675471` passed 20 semantic-candidate + 8 Factory/DataSource tests.
 - The one-time signed #170gpr workflow is disabled. No second download without separate owner approval.
