@@ -741,7 +741,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         if method_family(callee) in {"xposed", "audio", "yandex_or_module",
                                      "reflection", "network", "crypto"}
     })
-    reachable_text = " ".join(reachable_strings).lower()
+    reachable_text = " ".join(reachable_strings + decoded_strings_raw).lower()
     reachable_reflection = "reflection" in reachable_families
     reachable_audio = "audio" in reachable_families
     reachable_xposed = "xposed" in reachable_families
@@ -966,11 +966,11 @@ def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str
             f"dynamic_loader_reachable={has_dynamic_loader}",
             "If present, identify loaded code source and integrity gate",
         )},
-        {"id": "M13", "group": "PACKAGING", **hypothesis(
-            "PASS" if has_native or has_assets else "FAIL",
-            "Module packages native libraries or auxiliary assets",
-            f"native_libraries={has_native}; auxiliary_assets={has_assets}",
-            "Inspect only assets that participate in the verified hook path",
+        {"id": "M13", "group": "STRINGS", **hypothesis(
+            "PASS" if any(row["lsparanoid_decoded_string_count"] > 0 for row in dex_reports) else "UNKNOWN",
+            "LSParanoid encrypted string table is decoded",
+            f"chunks={sum(row['lsparanoid_chunk_count'] for row in dex_reports)}; decoded={sum(row['lsparanoid_decoded_string_count'] for row in dex_reports)}",
+            "Use recovered class/method names to resolve the actual Yandex hook targets",
         )},
         {"id": "M14", "group": "ORDER", **hypothesis(
             "UNKNOWN",
