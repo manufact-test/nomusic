@@ -650,6 +650,11 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
             "types": sorted(set(row["types"]))[:32],
             "fields": sorted({f"{x[0]}->{x[1]}:{x[2]}" for x in row["fields"]})[:48],
             "numeric_constants": row["constants"][:100],
+            "decoded_literals_in_order": [
+                cleaned for string_id in row.get("long_constants", [])
+                if string_id in decoded_by_id
+                if (cleaned := safe_deobfuscated_string(decoded_by_id[string_id])) is not None
+            ][:180],
             "decoded_literals": sorted({
                 cleaned for string_id in row.get("long_constants", [])
                 if string_id in decoded_by_id
@@ -698,6 +703,24 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         method_summary(method, row) for method, row in defined.items()
         if method[0] in focus_owners
     ][:320]
+    hooker_owners = {row["class"] for row in hooker_classes}
+    invocation_handler_owners = {row["class"] for row in invocation_handler_classes}
+    hooker_method_summaries = [
+        method_summary(method, row) for method, row in defined.items()
+        if method[0] in hooker_owners
+    ][:240]
+    invocation_handler_method_summaries = [
+        method_summary(method, row) for method, row in defined.items()
+        if method[0] in invocation_handler_owners
+    ][:160]
+    native_bridge_method_summaries = [
+        method_summary(method, row) for method, row in defined.items()
+        if method[0] in {"Lc/pr;", "Lc/rr;", "Lc/w9;", "Lc/mr;", "Lc/am;", "Lc/cg;"}
+    ][:240]
+    core_loader_method_summaries = [
+        method_summary(method, row) for method, row in defined.items()
+        if method[0] in {"Lc/jo;", "Lc/ir;", "Lc/iz;", "Lc/b2;", "Lc/vs;"}
+    ][:240]
     deobfuscator_methods = [
         method_summary(method, row) for method, row in defined.items()
         if "lsparanoid" in method[0].lower() or method[0] == "Lc/mx;"
@@ -834,6 +857,10 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "core_api_contract_strings": core_api_contract_strings,
         "core_api_implementors": core_api_implementors,
         "focus_method_summaries": focus_method_summaries,
+        "hooker_method_summaries": hooker_method_summaries,
+        "invocation_handler_method_summaries": invocation_handler_method_summaries,
+        "native_bridge_method_summaries": native_bridge_method_summaries,
+        "core_loader_method_summaries": core_loader_method_summaries,
         "deobfuscator_method_summaries": deobfuscator_methods,
         "loader_method_summaries": loader_method_summaries,
         "deobfuscator_instruction_traces": deobfuscator_instruction_traces,
