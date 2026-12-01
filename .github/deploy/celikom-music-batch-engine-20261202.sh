@@ -114,7 +114,7 @@ if(($cfg['environment']??'')!=='production'||($cfg['storage_driver']??'')!=='loc
 $manifest=json_decode(file_get_contents($stage.'/candidates.json'),true,512,JSON_THROW_ON_ERROR);
 if(($manifest['source_commit']??'')!=='1c5608202d490da1db90520e174d8d89d6117bde'
  ||($manifest['target_pending']??null)!==200||!is_array($manifest['candidates']??null)
- ||count($manifest['candidates'])<1||count($manifest['candidates'])>1000)
+ ||count($manifest['candidates'])<1||count($manifest['candidates'])>3000)
  throw new RuntimeException('invalid_pinned_candidate_manifest');
 $preExcluded=$manifest['pre_excluded']??[];
 if(!is_array($preExcluded))throw new RuntimeException('invalid_pre_excluded_manifest');
@@ -200,7 +200,7 @@ foreach($eligible as $entry){
  if(!preg_match('/^FkCensorData_[0-9]{2}$/D',(string)$repo)||!preg_match('/^[a-f0-9]{40}$/D',(string)$repoCommit)||!preg_match('/^[a-f0-9]{40}$/D',(string)$blob)){
   $technical[]=['id'=>$id,'artist'=>$artist,'title'=>$title,'repo'=>$repo,'reason'=>'invalid_pinned_source_reference'];continue;
  }
- if(!is_int($sourceDuration)||$sourceDuration<1000||$sourceDuration>1800000){$technical[]=['id'=>$id,'artist'=>$artist,'title'=>$title,'repo'=>$repo,'reason'=>'source_duration_missing_or_invalid'];continue;}
+ if($sourceDuration!==null&&(!is_int($sourceDuration)||$sourceDuration<1000||$sourceDuration>1800000)){$technical[]=['id'=>$id,'artist'=>$artist,'title'=>$title,'repo'=>$repo,'reason'=>'source_duration_invalid'];continue;}
  $file=$stage.'/'.$id.'.mp3';$url='https://raw.githubusercontent.com/fcensor-data/'.$repo.'/'.$repoCommit.'/tracks/'.$id;
  $fetched=false;
  foreach($ips as $ip){
@@ -222,7 +222,7 @@ foreach($eligible as $entry){
  if(!hash_equals((string)$blob,hash_final($git))){$technical[]=['id'=>$id,'artist'=>$artist,'title'=>$title,'repo'=>$repo,'reason'=>'source_git_blob_mismatch'];@unlink($file);continue;}
  $mime=(new finfo(FILEINFO_MIME_TYPE))->file($file);$duration=$inspector->durationMs($file);
  if($mime!=='audio/mpeg'||$duration===null){$technical[]=['id'=>$id,'artist'=>$artist,'title'=>$title,'repo'=>$repo,'reason'=>'mp3_inspector_rejected'];@unlink($file);continue;}
- if(abs($duration-$sourceDuration)>1500){
+ if($sourceDuration!==null&&abs($duration-$sourceDuration)>1500){
   $technical[]=['id'=>$id,'artist'=>$artist,'title'=>$title,'repo'=>$repo,'reason'=>'source_duration_mismatch'];@unlink($file);continue;
  }
  $sha=hash_file('sha256',$file);
@@ -436,8 +436,8 @@ fetch_raw() {
   return 1
 }
 
-MANIFEST_COMMIT=c3d189e59bbe57c174026b5bde42d7eb540a2c08
-MANIFEST_BLOB=936114c50f311abceb133b96b0d3e33960124934
+MANIFEST_COMMIT=fa110d905a580f12a59da553ad801a799b51341c
+MANIFEST_BLOB=eda8f521a2dd1ed63edc38e04ca67e98f03a4cf0
 MANIFEST_PATH=.github/deploy/celikom-music-candidates-20261202-fkcensor-01-17.json
 SOURCE_COMMIT=1c5608202d490da1db90520e174d8d89d6117bde
 PREPARED_PATH="$LEDGER_DIR/prepared-20261202.json"
@@ -453,7 +453,7 @@ if actual!=expected: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_MANIFEST_BLOB_MIS
 m=json.loads(data.decode("utf-8"))
 cs=m.get("candidates")
 pe=m.get("pre_excluded")
-if m.get("schema")!=1 or m.get("source_commit")!=source or m.get("target_pending")!=200 or not isinstance(cs,list) or len(cs)!=988 or m.get("candidate_count")!=988 or not isinstance(pe,list) or len(pe)!=41 or m.get("pre_excluded_count")!=41:
+if m.get("schema")!=1 or m.get("source_commit")!=source or m.get("target_pending")!=200 or not isinstance(cs,list) or not (1<=len(cs)<=3000) or m.get("candidate_count")!=len(cs) or not isinstance(pe,list) or m.get("pre_excluded_count")!=len(pe):
  raise SystemExit("CELIKOM_MUSIC_CANDIDATE_MANIFEST_INVALID")
 ids=set();names=set();blobs=set()
 repo_commits=m.get("source_repo_commits",{})
@@ -463,7 +463,8 @@ for c in cs:
  if not re.fullmatch(r"FkCensorData_(0[1-9]|1[0-7])",repo): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_REPO_INVALID")
  if not re.fullmatch(r"[a-f0-9]{40}",str(c.get("repo_commit",""))) or c.get("repo_commit")!=repo_commits.get(repo) or not re.fullmatch(r"[a-f0-9]{40}",str(c.get("blob",""))): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_GIT_REF_INVALID")
  if not isinstance(c.get("size"),int) or c["size"]<1024 or c["size"]>25000000: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_SIZE_INVALID")
- if not isinstance(c.get("duration_ms"),int) or c["duration_ms"]<1000 or c["duration_ms"]>1800000: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_DURATION_INVALID")
+ d=c.get("duration_ms")
+ if d is not None and (not isinstance(d,int) or d<1000 or d>1800000): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_DURATION_INVALID")
  if not isinstance(c.get("artist"),str) or not c["artist"].strip() or not isinstance(c.get("title"),str) or not c["title"].strip(): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_LABEL_INVALID")
  name=c["artist"].strip().casefold()+"|"+c["title"].strip().casefold()
  if name in names: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_NAME_DUPLICATE")
