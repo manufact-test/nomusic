@@ -262,6 +262,69 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
 
 
 
+    def test_producer_return_cfg_mayflow_to_factory_sink_is_reported_not_selected(self):
+        fixture=self._signed_170_fixture()
+        profiles=copy.deepcopy(fixture["method_profiles"])
+        source=next(
+            row for row in profiles
+            if row["method"]["owner"]=="Lo4y;"
+            and row["method"]["method"]=="a"
+        )
+        source["producer_result_mayflow"]=[{
+            "producer":"Lcq7;->D",
+            "events":[
+                {"action":"invoke","target":"Leyc;->a","arg_word":0},
+                {"action":"invoke","target":"Lnro;-><init>","arg_word":2}
+            ],
+            "bounded_search_truncated":False,
+            "proven_exact_track":False
+        }]
+        source["callee_windows"]=[
+            {
+                "called":"Lcq7;->D",
+                "invoke_ordinal":12,
+                "argument_register_coordinates":[11,12,0,14],
+                "opcode_window":[
+                    {"kind":"move_result_object","result_register":14}
+                ]
+            },
+            {
+                "called":"Lnro;-><init>",
+                "invoke_ordinal":101,
+                "argument_register_coordinates":[3,4,5,6,7,8,9,10],
+                "opcode_window":[]
+            }
+        ]
+        matrix=classify_semantic_hook_candidates(
+            profiles,fixture["factory_handoff"])
+        candidate=matrix["role_mapping"]["chain_factory_argument_replacement"]
+        self.assertEqual(
+            candidate["observed_may_flow_callsites"],
+            ["Lo4y;->a","Lo4y;->c"])
+        self.assertEqual(
+            candidate["observed_wrapper_field_may_flow_callsites"],
+            ["Lo4y;->c"])
+        self.assertEqual(
+            candidate["producer_return_may_flow_callsites"],
+            ["Lo4y;->a"])
+        observation=candidate["producer_return_may_flow_observations"][0]
+        self.assertEqual(observation["producer"],"Lcq7;->D")
+        self.assertEqual(observation["sink"],"Lnro;-><init>")
+        self.assertEqual(observation["factory_argument_word"],2)
+        self.assertEqual(
+            observation["producer_callsite_windows"][0]["result_registers"],
+            [14])
+        self.assertEqual(
+            observation["sink_callsite_windows"][0]["factory_argument_register"],
+            5)
+        self.assertTrue(observation["method_local_cfg_may_flow_observed"])
+        self.assertFalse(observation["same_factory_object_across_methods_proven"])
+        self.assertFalse(observation["selected_track_identity_proven"])
+        self.assertIsNone(candidate["candidate_callsite_selected"])
+        self.assertTrue(
+            matrix["proof_limits"]["factory_producer_return_mayflow_to_constructor_observed"])
+        self.assertFalse(matrix["proof_limits"]["factory_argument_origin_traced"])
+
     def test_missing_exact_constructor_registers_remains_fail_closed(self):
         fixture=self._signed_170_fixture()
         matrix=classify_semantic_hook_candidates(
