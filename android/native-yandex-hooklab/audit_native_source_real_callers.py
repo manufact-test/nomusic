@@ -223,6 +223,97 @@ def model_input_to_i0_windows(d,ins,context=90):
     return result[:MAX_CALLS]
 
 
+def trace_lo4y_wzi_argument_to_lnro(dex, code_off, param_types):
+    """Bounded intra-method alias MAY-flow from Lwzi parameter to Lnro arg 1.
+
+    A result is NOT evidence of a current/selected MediaItem, active source,
+    cross-method reference identity, or decoder/prepare execution.
+    """
+    if len(param_types) < 3 or param_types[2] != "Lwzi;":
+        return {"status": "UNKNOWN_WZI_SIGNATURE", "selected_track_proven": False}
+    registers = dex.u16(code_off)
+    input_words = dex.u16(code_off + 2)
+    if input_words == len(param_types):  # static, all reference arguments
+        implicit_this = 0
+    elif input_words == len(param_types) + 1:  # instance
+        implicit_this = 1
+    else:
+        return {"status": "UNKNOWN_ENTRY_REGISTER_LAYOUT",
+                "selected_track_proven": False}
+    root = registers - input_words + implicit_this + 2
+    if root < 0 or root >= registers:
+        return {"status": "INVALID_ENTRY_REGISTER_LAYOUT",
+                "selected_track_proven": False}
+    body = list(instructions(dex, code_off))
+    positions = {pc: n for n, (pc, _, _) in enumerate(body)}
+    if not body:
+        return {"status": "EMPTY_BODY", "selected_track_proven": False}
+    stack = [(body[0][0], frozenset((root,)), False, 0)]
+    visited = set()
+    sink_sites = set()
+    truncated = False
+    while stack:
+        pc, aliases, crossed, depth = stack.pop()
+        state = (pc, aliases, crossed)
+        if state in visited:
+            continue
+        visited.add(state)
+        if len(visited) > 12000 or depth > 240:
+            truncated = True
+            continue
+        idx = positions.get(pc)
+        if idx is None:
+            continue
+        at, op, words = body[idx]
+        tracked = set(aliases)
+        if op in INVOKES:
+            target = dex.method(words[1])
+            if (target[0], target[1]) == ("Lnro;", "<init>"):
+                coords = invoke_registers(op, words)
+                if len(coords) >= 2 and coords[1] in tracked:
+                    sink_sites.add((idx, crossed))
+        moved = move_object_registers(op, words)
+        if moved:
+            dest, source = moved
+            keep = source in tracked
+            tracked.discard(dest)
+            if keep:
+                tracked.add(dest)
+        elif op in (0x01, 0x12) or 0x52 <= op <= 0x5a or op == 0x20:
+            tracked.discard((words[0] >> 8) & 15)
+        elif op == 0x03:
+            tracked.discard(words[1])
+        elif op in (0x02, 0x0a, 0x0b, 0x0c, 0x13, 0x14, 0x15,
+                    0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c,
+                    0x22, 0x62, 0x63, 0x64):
+            tracked.discard(words[0] >> 8)
+        if not tracked or idx + 1 >= len(body):
+            continue
+        following = body[idx + 1][0]
+        for successor in instruction_successors(at, op, words, following):
+            if successor in positions:
+                stack.append((
+                    successor, frozenset(tracked),
+                    crossed or 0x32 <= op <= 0x3d or op in (0x2b, 0x2c),
+                    depth + 1
+                ))
+    return {
+        "status": (
+            "METHOD_LOCAL_CFG_MAY_FLOW" if sink_sites
+            else "NO_METHOD_LOCAL_FLOW_OBSERVED"
+        ),
+        "wzi_entry_register": root,
+        "constructor_sink_sites": [
+            {"invoke_ordinal": i, "conditional_branch_crossed": branch}
+            for i, branch in sorted(sink_sites)
+        ][:16],
+        "bounded_search_truncated": truncated,
+        "selected_track_proven": False,
+        "same_active_runtime_mediaitem_proven": False,
+        "decoder_prepare_proven": False,
+    }
+
+
 def exact_type_assignability(rel, child, expected):
     """Prove a DEX inheritance/interface edge or fail closed.
 
@@ -837,6 +928,13 @@ def inspect_targets(apks):
                          } for n,(_,hop,words) in enumerate(ins[:95])]
                          if m[0] in ("Lw4y;","Lfwm;","Llky;","Lchg;","Lciv;","Larv;","Lkvs;","Lxq7;") or (m[0]=="Locv;" and m[1] in ("t","remove")) else [],
                         "direct_typed_source_calls":profiles[:MAX_OUTLINE],
+                        "wzi_parameter_to_lnro": (
+                            trace_lo4y_wzi_argument_to_lnro(
+                                d, off, method_profile(m)["param_types"]
+                            )
+                            if m[0] == "Lo4y;" and m[1] in ("a", "c")
+                            else None
+                        ),
                         "producer_result_mayflow":result_flow[:MAX_OUTLINE],
                         "wrapper_field_projection":source_wrapper_field_projections(d,off)
                         if (m[0],m[1]) in FACTORY_ARGUMENT_CALLERS or (m[0]=="Locv;" and m[1]=="i0") else [],
