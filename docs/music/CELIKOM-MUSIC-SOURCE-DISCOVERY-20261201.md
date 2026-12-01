@@ -205,3 +205,15 @@ The corrected full scan is complete: https://github.com/manufact-test/nomusic/ac
 Workflow: https://github.com/manufact-test/nomusic/actions/runs/46703879342
 
 Сначала идёт read-only поиск Yandex track ID candidates, затем dynamic source scan через HitMoz, Hitmos.fm, SoundCloud и YouTube. Результаты будут сохранены отдельно; ambiguous IDs останутся кандидатами до проверки.
+
+## FkCensorData README cross-reference for 230 synthetic audio IDs
+
+Source: https://github.com/fcensor-data/FkCensorData/blob/552238465cbd51f39e95c6b8745cf1719c51c230/README.md
+
+The README track table contains 2,288 catalog rows. Cross-referencing the 229 unique artist/title queries from the 230 synthetic audio IDs produced 81 rows for 70 queries:
+- 64 exact title + artist matches.
+- 1 exact title with artist-token overlap.
+- 16 exact-title-only matches.
+- Among the 64 exact title + artist matches, 1 row links directly to a Yandex track ID and 63 rows link to Yandex album IDs.
+
+Album IDs are preserved separately and are not treated as track IDs. The 63 album candidates still need their tracklists resolved; the 16 title-only matches remain weak candidates. Full row-level results are in CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv. No production DB changes or approvals.
