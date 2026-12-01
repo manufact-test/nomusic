@@ -170,6 +170,7 @@ if len(resolved_queries) != 82 or len(ambiguous_queries) != 5 or len(no_audio_qu
 # 1) Reconcile AUDIO_READY. Keep every distinct downloaded MP3 version for single-target queries.
 ready_path = DOCS / "CELIKOM-MUSIC-CATALOG-READY-TO-UPLOAD-20261201.csv"
 ready_old, ready_fields_old = read_csv(ready_path)
+ready_old = [r for r in ready_old if not r.get("source_query_id") and not str(r.get("artifact_name", "")).startswith("celikom-dynamic-scan-46694760770-")]
 ready_extra = [
     "source_query_id", "source_track_ids", "provider_track_id", "found_artist", "found_title",
     "source_duration_ms", "audio_bitrate_kbps", "target_mapping_status",
@@ -345,7 +346,7 @@ manual_rows.extend(added_manual_rows)
 write_csv(manual_path, manual_rows, manual_fields)
 manual_unique_ids = len({str(r.get("source_track_id", "")).strip() for r in manual_rows if r.get("source_track_id")})
 
-if len(removed_manual_rows) != 80 or len(added_manual_rows) != 3 or len(manual_rows) != 346:
+if len(removed_manual_rows) not in (0, 80) or len(added_manual_rows) not in (0, 3) or len(manual_rows) != 346:
     raise SystemExit(
         f"Unexpected MANUAL_RECOVERY reconciliation: removed={len(removed_manual_rows)}, "
         f"added={len(added_manual_rows)}, remaining={len(manual_rows)}"
@@ -539,11 +540,12 @@ hitmoz_state.update({
     "full_scan_download_errors": summary.get("errors", 0),
     "full_scan_error_status": "HTTP 403 on all configured mirrors",
 })
-inventory.setdefault("notes", []).append(
-    "Corrected 101-position dynamic scan completed: 93 MP3 files validated (82 Hitmos.fm, 11 SoundCloud); "
-    "82 single-target queries moved to AUDIO_READY, five ambiguous mappings retained in MANUAL_RECOVERY, "
-    "14 queries had no valid MP3. All raw matches are archived; no production writes."
-)
+inventory_notes = inventory.setdefault("notes", [])
+new_note = ("Corrected 101-position dynamic scan completed: 93 MP3 files validated (82 Hitmos.fm, 11 SoundCloud); "
+             "82 single-target queries moved to AUDIO_READY, five ambiguous mappings retained in MANUAL_RECOVERY, "
+             "14 queries had no valid MP3. All raw matches are archived; no production writes.")
+if new_note not in inventory_notes:
+    inventory_notes.append(new_note)
 write_json(inventory_path, inventory)
 
 external_path = DOCS / "CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json"
