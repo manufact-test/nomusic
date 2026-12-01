@@ -60,3 +60,10 @@ README каталога `fcensor-data/FkCensorData` содержит 2 288 ст�
 6. Работать большими полезными заходами: найденное сохранять сразу, не тратить время на сложные рейтинги и лишние системы оценки.
 
 **Запрет:** никаких импортов, production DB изменений, approvals, requests, tombstones или exceptions ledger. Сейчас только поиск, скачивание, проверка и каталогизация. `IMPORTABLE` остаётся 0 до отдельной команды владельца и независимой read-only проверки CELIKOM.
+
+## Документы следующего этапа
+
+- `docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-20261201.md` — результат завершённого прохода по 230 synthetic audio IDs.
+- `docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-SUMMARY-20261201.json` — сводка результатов, artifact IDs и контрольные SHA/size.
+- `docs/handoff/CELIKOM-MUSIC-LIBRARY-NEXT-CHAT-20261201.md` — полная передача.
+
