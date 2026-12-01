@@ -397,3 +397,46 @@ Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions
 - Не ослаблять Track/MediaItem/Descriptor/source identity и S02/S08.
 - BETA74 остаётся owner/runtime baseline; приватный phone TXT не коммитить.
 - Не трогать main/stable, Windows, OTA, backend, production и архив BETA48.
+
+
+## 18. Bounded follow-up from retained signed artifact #15538811922 (02.12.2026)
+
+### 18.1 Evidence handling
+
+- Rechecked the live branch before this documentation-only follow-up: `c162756d2958c904e7e554caad055d21878baa77`.
+- Inspected only the already-retained sanitized CI artifact `#15538811922` from run `#46741896923`. Its uploaded ZIP SHA-256 is `2f842890158b35ff4a6ab8a187f0d5952770d8f263a6a2594ff8c5b5627efd89`.
+- No Yandex APK/XAPK/DEX was fetched again. The one-shot workflow remains disabled. No runtime source, BETA74, Proxy, APK or phone state was changed.
+- The raw method profiles in the artifact contain the `Lo4y.a → Lcq7.D` producer-result CFG may-flow. The artifact's embedded semantic matrix predates the follow-up classifier update and lists only the wrapper-field route; use the raw profile together with analyzer update `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169` and download-free CI `#46743675471`, which tests producer-return may-flow separately.
+
+### 18.2 `Lo4y.a → Lcq7.D → Lnro.<init>`: real local may-flow, unresolved type and selection
+
+- `Lo4y.a` directly invokes `Lcq7.D` at ordinal 12 with registers `[v11,v12,v0,v14]`; the result is placed in `v14`. The bounded CFG records a path moving that object to `v5` (ordinal 20), and the `Lnro.<init>` call at ordinal 101 uses `[v3,v4,v5,v6,v7,v8,v9,v10]`. The constructor's Factory slot is argument word 2 / register `v5`.
+- Therefore the `Lcq7.D` result has a method-local CFG may-flow into the `Lnro.<init>` Factory slot. The search was not truncated. This is stronger than a signature-only candidate, but it does not prove a runtime call, cross-method identity, selected Track, or active source.
+- `Lcq7.D` returns `Lkq7;`. The retained report does **not** contain the `Lkq7` class definition or its direct parents/interfaces. It does show `Luiq` implementing `Le48`, plus a `Luiq.<init>` call inside `Lcq7.D` that accepts a `Le48` argument. Those facts do not establish that the returned `Lkq7` itself implements or extends `Le48`.
+- A separate real consumer, `Lxq7.<init>(Lwzi;,Lkq7;)`, reads a `Ldl8;` field from its `Lkq7` argument and invokes `Ldl8.a()`; `Ldl8` implements `Le48` and its `a()` returns `Lm48;` via `Luiq.a()`. This proves that this `Lxq7` path consumes a Factory implementation held by `Lkq7`; it does **not** prove that `Lkq7` itself is a `Le48`, that this is the same `Lkq7` instance passed by `Lo4y.a`, or that it reaches `Lga4.d/Lha4`.
+- The `Lwzi;` input to `Lo4y.a` remains untraced to the constructor's first `Lwzi;` argument and to the exact selected Track/MediaItem/Descriptor/selection epoch. The retained `Lo4y.a` profile has no method-entry parameter-register map or structural ingress witness. Matching descriptors alone are not object identity.
+
+**Verdict:** `Lo4y.a` is a valid high-priority local Factory-slot candidate; `Lkq7 ↔ Le48` is still **UNKNOWN**, and its selected-item and runtime identity are not proven. Do not select it as a hook yet.
+
+### 18.3 Separate `Lo4y.c → Lcq7.i0 → Lga4` candidate and its local DataSource chain
+
+- Inside `Lcq7.i0`, `Lcq7.A` returns a `Luiq` object into `v5` (ordinal 29). A new `Lga4` is created in `v6` (ordinals 31–32); two fields declared `Le48;` are stored on that same `Lga4` receiver (ordinals 38–39). The method then passes the same register `v6` as argument word 2 to a wrapper constructor (ordinal 43).
+- `Lo4y.c` calls `Lcq7.i0` at ordinal 2, reads a field from the returned wrapper, casts it to `Lga4` and moves it to `v2` on one conditional path. The `Lnro.<init>` call at ordinal 51 uses `v2` as its Factory slot. The retained wrapper-field analysis reports a branch-crossing may-flow with cast type `Lga4;`.
+- The same method window also shows a separate branch reading another wrapper field and casting it to `Le48;`. The branch actually selected at runtime is not known.
+- `Lga4` implements `Le48`. Its `b()` and `c()` methods call `Le48.a()`, then call `Lga4.d()` on the same `Lga4` receiver. `Lga4.d()` calls an inner `Le48.a()`; the returned `Lm48;` reaches `Lha4.<init>` at constructor argument word 3. `Lha4` open/read/close behavior is profiled. This is a concrete **local** Factory-to-DataSource chain.
+- The missing join is the wrapper constructor's parameter-to-field assignment: its class/field identity is redacted in the retained artifact. Thus the `Lga4` passed into the wrapper constructor is not proven to be the exact `Lga4` later read by `Lo4y.c`; nor is the runtime-selected object proven to be the receiver that reaches `Lga4.b/c/d` after `Lnro` construction.
+
+**Verdict:** `Lo4y.c` is the strongest structural candidate for the `Lga4 → Lha4` route, but the wrapper-field identity join, active caller, selected item and runtime DataSource use remain **UNKNOWN**.
+
+### 18.4 Candidate separation and stop point
+
+| Candidate | Factory evidence | DataSource evidence | Still missing |
+|---|---|---|---|
+| `Lo4y.a` | `Lcq7.D` result `Lkq7` may-flows to `Lnro` Factory slot `v5` | Separate `Lkq7 → Ldl8 → Lm48` consumer path in `Lxq7`; no `Lha4` join | `Lkq7` hierarchy/contract, exact `Lwzi` identity, active call |
+| `Lo4y.c` | Wrapper field cast to `Lga4` may-flows to `Lnro` Factory slot `v2` across a branch | `Lga4.b/c → Lga4.d → Lha4` local chain | Wrapper arg-to-field identity, active call, selected item |
+| `Lo4y.b` | `Luiq.<init>` receives `Le48` in `v7`; no flow to later `Lnro` slot `v5` | No same-object DataSource join | Factory identity and active call |
+| `Lal8.c`, `Lmro.c` | Exact constructor Factory-slot registers `v13` and `v3` only | No origin/DataSource join | Factory origin and active call |
+
+No candidate is selected. The retained artifact does not prove that `Lnro` is the active source for the selected item, does not identify a host hook-registration/Chain replacement callsite, and does not establish a pre-decoder `prepare` boundary. BETA74 S01/S03–S07 phone observations cannot be joined to these obfuscated constructor paths without the missing object identity evidence; S02/S08 remain as documented.
+
+**Next permitted work:** continue only with existing retained evidence and bounded source analysis. If the required `Lkq7` hierarchy, wrapper constructor field join, selected `Lwzi` identity or pre-decoder boundary cannot be recovered from existing material, record the gap and stop. No new signed-target acquisition, Proxy activation or APK is authorized by this result.
