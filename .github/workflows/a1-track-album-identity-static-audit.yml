@@ -79,6 +79,8 @@ jobs:
               }),
               "track_accessor_album_field_read_count": sum(1 for row in accessor_reads if row.get("field_type") == album_type),
               "track_album_copy_method_static": report.get("native_track_album_copy_method_static", {}),
+              "track_album_reference_static": report.get("native_track_album_reference_static", {}),
+              "track_field_owner_inventory": report.get("native_track_field_owner_inventory", {}),
               "track_album_shared_owner_candidate_count": len(report.get("track_album_shared_owner_candidates", [])),
               "track_shared_owner_method_census_count": len(report.get("track_shared_owner_method_census", [])),
               "candidate_identity_focus_method_trace_count": len(report.get("candidate_identity_focus_method_traces", [])),
