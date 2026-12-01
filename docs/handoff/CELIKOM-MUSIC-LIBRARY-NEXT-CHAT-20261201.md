@@ -207,3 +207,6 @@ Workflow: https://github.com/manufact-test/nomusic/actions/runs/46703879342
 
 В README 2 288 строк каталога. Для 229 уникальных synthetic artist/title запросов найдено 81 совпадение по 70 запросам: 64 точных совпадения title+artist, 1 совпадение с пересечением artist tokens и 16 только по title. Из 64 точных совпадений 1 содержит прямой Yandex track ID, 63 содержат только Yandex album ID. Album ID нельзя записывать как track ID; для 63 альбомов нужно получить tracklist и найти нужную композицию. CSV: `docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv`; summary: `docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SUMMARY-20261201.json`.
 
+## FkCensorData candidates copied into MANUAL_RECOVERY
+
+The row-level README cross-reference has been copied into MANUAL_RECOVERY for 65 synthetic source records. Two rows now carry candidate Yandex track IDs; 64 rows carry Yandex album ID candidates. The new columns are yandex_album_id_candidates, yandex_readme_mapping_status, and yandex_readme_source_url. Album IDs are explicitly not treated as track IDs and none of these records has been promoted to AUDIO_READY or IMPORTABLE solely on this evidence.
