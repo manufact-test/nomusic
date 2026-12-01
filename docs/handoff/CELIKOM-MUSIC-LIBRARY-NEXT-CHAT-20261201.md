@@ -104,20 +104,22 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
 - **YouTube:** 35 результатов в первом тестовом проходе по девяти ID. Сохранять найденные страницы и ссылки.
 - **Hitmos.fm:** основной приоритет для массового прохода, потому что прямые MP3 уже реально скачиваются и проходят проверку.
 
-## 4. Текущие каталоги
+## 4. Текущие каталоги — актуальное состояние
 
 | Файл | Текущее содержимое |
 |---|---|
-| `CELIKOM-MUSIC-CATALOG-READY-TO-UPLOAD-20261201.csv` | 27 аудиофайлов, 24 разных Yandex ID; все прошли MP3 validation, ожидают финальной CELIKOM-проверки |
-| `CELIKOM-MUSIC-CATALOG-IMPORTABLE-20261201.csv` | 0 — пока не разрешать импорт |
-| `CELIKOM-MUSIC-CATALOG-POTENTIAL-20261201.csv` | 82 аудио-backed кандидата |
-| `CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json` | 40 позиций с artist/title |
-| `CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv` | 423 записи: аудио не найдено, ID не сопоставлен или нужны ручные данные |
-| `CELIKOM-MUSIC-CATALOG-SYNTHETIC-AUDIO-READY-20261201.csv` | 230 файлов с аудио, но искусственными ID вида `600000001...`; нужно сопоставить с реальными Yandex ID |
+| `CELIKOM-MUSIC-CATALOG-READY-TO-UPLOAD-20261201.csv` | **115 проверенных MP3 / 106 разных Yandex Track ID** |
+| `CELIKOM-MUSIC-CATALOG-IMPORTABLE-20261201.csv` | **0** — импорт не разрешён |
+| `CELIKOM-MUSIC-CATALOG-POTENTIAL-20261201.csv` | 82 audio-backed кандидата, ещё не считать готовыми к импорту |
+| `CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json` | 40 позиций с artist/title и source metadata |
+| `CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv` | **346 записей**: 252 с artist/title, 94 пока без полных метаданных |
+| `CELIKOM-MUSIC-CATALOG-SYNTHETIC-AUDIO-READY-20261201.csv` | **230 аудиофайлов с synthetic ID**, сгруппированы в 229 уникальных artist/title запросов; требуется восстановить реальные Yandex ID |
 | `CELIKOM-MUSIC-HITMOS-EXACT-MATCHES-NEW-9-20261201.csv` | 12 точных Hitmos MP3 для 9 Yandex ID |
-| `CELIKOM-MUSIC-PLAYID-MAPPING-AMBIGUOUS-20261201.csv` | 5 неоднозначных play_id mapping cases, 6 Hitmos URL variants |
+| `CELIKOM-MUSIC-PLAYID-MAPPING-AMBIGUOUS-20261201.csv` | 5 неоднозначных случаев, 6 вариантов Hitmos URL |
 
-Важно: 27 файлов в AUDIO_READY — это 15 ранее проверенных файлов плюс 12 новых Hitmos MP3. Среди них 24 уникальных Yandex ID. Перед импортом всё равно нужен отдельный read-only live CELIKOM duplicate/status check.
+В 346 строках MANUAL_RECOVERY находятся 230 synthetic audio records, 22 другие записи с artist/title и 94 записи, которым ещё нужно восстановить artist/title. Не складывать 230 synthetic records с 346 повторно: они уже входят в MANUAL_RECOVERY.
+
+115 AUDIO_READY — это подготовленные и проверенные MP3, не разрешение на импорт. Перед импортом нужен отдельный read-only live CELIKOM duplicate/status check.
 
 ## 5. Канонический источник и обновление, которое нельзя пропустить
 
@@ -164,14 +166,14 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
 
 ## 7. Что делать следующему чату
 
-1. Использовать актуальные каталоги и отчёты, включая corrected scan summary, raw matches, downloaded audio ledger и ambiguous play_id mapping.
-2. Не повторять те же 101 поисковых запроса и не скачивать повторно run `46694760770`.
-3. Продолжить Hitmos.fm по оставшимся записям MANUAL_RECOVERY с artist/title, исключив все позиции из уже завершённого 101-query input.
-4. Все новые MP3 проверять и добавлять в AUDIO_READY; если аудио не найдено или target Yandex ID отсутствует/неоднозначен — сохранять в MANUAL_RECOVERY со всеми ID и ссылками.
-5. Отдельно продолжать сопоставление 230 synthetic audio files с настоящими Yandex ID.
-6. Продолжать искать новые каталоги, зеркала и репозитории. HitMoz HTTP 403 считать блокировкой маршрута, не отсутствием каталога.
-7. IMPORTABLE остаётся 0 до независимой проверки Yandex ID и read-only duplicate/status check в CELIKOM.
-8. Не импортировать, не менять production DB, approvals, requests, tombstones или exceptions ledger без отдельной команды владельца.
+1. Сначала проверить Actions run `46703879342`: Yandex ID discovery step уже завершился; provider scan по 229 запросам был в работе при последней проверке. Забрать metadata/audio artifacts сразу после завершения.
+2. Не повторять завершённый 101-query scan `46694760770`. Его 93 валидных MP3 уже обработаны и учтены в AUDIO_READY.
+3. Взять результаты Yandex discovery из artifact run `46703879342`: сохранить все найденные track IDs, ссылки и raw results; не считать title-only совпадения подтверждёнными.
+4. После provider scan разобрать все новые MP3, проверить MP3 decoder, duration, SHA-256 и размер; новые проверенные варианты добавить в AUDIO_READY, все остальные raw results и причины — в MANUAL_RECOVERY.
+5. Продолжить восстановление 230 synthetic IDs: 229 уникальных песен. README FkCensorData уже дал 81 строку совпадений по 70 запросам; 64 точных artist/title, 1 token-overlap и 16 title-only. Среди точных совпадений 63 ссылки на альбомы и одна прямая ссылка на трек. Album ID никогда не записывать как track ID.
+6. После обработки synthetic batch перейти к оставшимся 22 именованным несинтетическим строкам MANUAL_RECOVERY, затем восстанавливать метаданные для 94 строк без artist/title.
+7. Продолжать искать новые каталоги, зеркала и репозитории. HitMoz HTTP 403 считать блокировкой маршрута, не отсутствием каталога.
+8. IMPORTABLE остаётся 0. Не импортировать, не менять production DB, approvals, requests, tombstones или exceptions ledger без отдельной команды владельца.
 
 ## Актуальное состояние после corrected 101-position scan — 1 декабря 2026
 
@@ -190,8 +192,6 @@ Full corrected run по 101 позиции завершён успешно: http
 Большой исходный artifact был разделён без изменения MP3 на три аудио-artifact и один metadata-artifact. Recovery run: https://github.com/manufact-test/nomusic/actions/runs/46700680766. Имена: celikom-dynamic-scan-46694760770-audio-01, -audio-02, -audio-03, -metadata.
 
 Следующий этап: не повторять эти 101 запроса; расширить Hitmos.fm на оставшиеся записи MANUAL_RECOVERY с artist/title, сохранить новые raw results и MP3, отдельно разбирать пять неоднозначных play_id mapping. Production DB, approvals и exceptions ledger не менялись.
-
-## Следующий проход: 230 synthetic audio IDs — запущен
 
 ## Следующий проход: 230 synthetic audio IDs — запущен
 
@@ -214,3 +214,13 @@ The row-level README cross-reference has been copied into MANUAL_RECOVERY for 65
 ## Run-control note for synthetic batch
 
 Initial unbounded Yandex lookup run 46702429237 was cancelled during the Yandex step before the HitMoz/Hitmos/SoundCloud/YouTube source scan. The bounded run 46703879342 is the active run; it uses short timeouts and a circuit breaker, then continues the source scan.
+
+## Итоговая контрольная точка перед передачей — 1 декабря 2026
+
+- Canonical source: 2,457 audio files; 2,456 storage-manifest IDs; 230 synthetic IDs plus one audio file without storage metadata.
+- Completed named-track pass: 101 queries; Hitmos.fm returned 2,450 rows, with 82 exact match rows across 76 queries; 93 valid MP3s were downloaded (82 Hitmos.fm + 11 SoundCloud), covering 87 queries. Five mappings remain ambiguous; 14 queries had no valid audio.
+- Current AUDIO_READY: 115 files / 106 Yandex Track IDs. POTENTIAL: 82 audio-backed candidates. CANDIDATES: 40 metadata-enriched entries. MANUAL_RECOVERY: 346 rows (230 synthetic, 22 other named, 94 missing artist/title). IMPORTABLE: 0.
+- FkCensorData README cross-reference: 2,288 catalog rows; 81 candidate rows across 70 queries; 64 exact title+artist, 1 artist-token overlap, 16 title-only. Of the 64 exact matches, 63 point to albums and one to a track. 65 MANUAL_RECOVERY rows were enriched; two received a track-ID candidate (one exact, one token-overlap), and 64 received album-ID candidates.
+- Active synthetic batch: run 46703879342, 230 source IDs / 229 unique artist-title queries. Yandex discovery step completed; provider scan step was still running at the last check. No artifacts had been published yet. Do not start a duplicate run unless this run fails or times out.
+- No production DB writes, imports, approvals, or exceptions-ledger changes were made.
+
