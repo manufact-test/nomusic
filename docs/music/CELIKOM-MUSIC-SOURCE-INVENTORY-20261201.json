@@ -290,6 +290,10 @@
     "fk_censordata_direct_track_id_queries": 1,
     "fk_censordata_album_id_queries": 63,
     "fk_censordata_title_only_matches": 16,
-    "mapping_csv": "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv"
+    "mapping_csv": "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv",
+    "fk_censordata_manual_recovery_rows_updated": 65,
+    "fk_censordata_manual_rows_with_track_id_candidates": 2,
+    "fk_censordata_manual_rows_with_album_id_candidates": 64,
+    "fk_censordata_album_ids_not_treated_as_track_ids": true
   }
 }
