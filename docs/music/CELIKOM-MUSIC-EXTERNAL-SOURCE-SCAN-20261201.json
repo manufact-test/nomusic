@@ -1,0 +1,4810 @@
+{
+  "schema": 1,
+  "generated_on": "2026-12-01",
+  "canonical_known_ids": 2226,
+  "source_summary": [
+    {
+      "repo": "Hazzz895/FckCensorData",
+      "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+      "tree_audio_files": 1526,
+      "readme_track_ids": 1521,
+      "list_track_ids": 1516
+    },
+    {
+      "repo": "Diramix/FckCensorData",
+      "commit": "0b427533dca3352201c36b854583e323a5365318",
+      "tree_audio_files": 0,
+      "readme_track_ids": 0,
+      "list_track_ids": 1447
+    },
+    {
+      "repo": "kotzillac/FckCensorData",
+      "commit": "7789d954c802727e98ae72f1c4929dec590e0d01",
+      "tree_audio_files": 20,
+      "readme_track_ids": 0,
+      "list_track_ids": 0
+    },
+    {
+      "repo": "d1343243423234/FckCensorData",
+      "commit": "d897323eaba8fc77333b8f2368b47460f51a79cf",
+      "tree_audio_files": 344,
+      "readme_track_ids": 0,
+      "list_track_ids": 0
+    },
+    {
+      "repo": "artikl95-source/FckCensorData",
+      "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+      "tree_audio_files": 1539,
+      "readme_track_ids": 1534,
+      "list_track_ids": 0
+    },
+    {
+      "repo": "seuyh/FckCensorDataAdditional",
+      "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+      "tree_audio_files": 21,
+      "readme_track_ids": 0,
+      "list_track_ids": 14
+    },
+    {
+      "repo": "gagayhhad-tech/ym-liberty-db",
+      "commit": "main",
+      "tree_audio_files": 0,
+      "readme_track_ids": 0,
+      "list_track_ids": 1508,
+      "report_ids": 61
+    },
+    {
+      "repo": "Sup4ik-cmd/ymc-replacements",
+      "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+      "tree_audio_files": 73,
+      "readme_track_ids": 0,
+      "list_track_ids": 0,
+      "manifest_tracks": 130
+    }
+  ],
+  "fork_scan": {
+    "searched_repositories": 13,
+    "unique_external_audio_candidates_from_forks": 41,
+    "description": "13 FckCensorData forks/mirrors compared by audio-file IDs; only non-canonical IDs retained once."
+  },
+  "candidates": [
+    {
+      "track_id": "103080185",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/103080185",
+          "blob": "647cb141958bd99668bc12eab018decae69e2ec1",
+          "size_bytes": 6128115,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/103080185"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/103080185",
+          "blob": "647cb141958bd99668bc12eab018decae69e2ec1",
+          "size_bytes": 6128115,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/103080185"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree",
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/103080185"
+    },
+    {
+      "track_id": "105628871",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/105628871",
+          "blob": "8fc001f83c9a8997376131d1bf0c14e149301235",
+          "size_bytes": 5821346,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/105628871"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/105628871"
+    },
+    {
+      "track_id": "106476833",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/106476833",
+          "blob": "140204882eb0efad216a450536fce0a62ab18fce",
+          "size_bytes": 8726404,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/106476833"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/106476833"
+    },
+    {
+      "track_id": "106844308",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/106844308",
+          "blob": "fe43d0a7034d0a99ec5c7ca79c1f0f57f4e776c7",
+          "size_bytes": 6146927,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/106844308"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/106844308"
+    },
+    {
+      "track_id": "107367770",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/107367770",
+          "blob": "0da3c794dd1beb39b637359d0798ab9cfbb10698",
+          "size_bytes": 6921404,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/107367770"
+        }
+      ],
+      "artist": "",
+      "title": "Смокиш",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/107367770"
+    },
+    {
+      "track_id": "107482028",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/107482028",
+          "blob": "52131b4643c3960479f39f89a082ce31382e1c1d",
+          "size_bytes": 3798456,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/107482028"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/107482028"
+    },
+    {
+      "track_id": "107827233",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/107827233",
+          "blob": "deac934e74153c33bd27807ae6ff0f601ce47458",
+          "size_bytes": 3779520,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/107827233"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/107827233"
+    },
+    {
+      "track_id": "107972749",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/107972749",
+          "blob": "cc5642b3ace112410da7164771cc8cf1c9351686",
+          "size_bytes": 118065,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/107972749"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/107972749",
+          "blob": "cc5642b3ace112410da7164771cc8cf1c9351686",
+          "size_bytes": 118065,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/107972749"
+        },
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/107972749.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/107972749",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree",
+        "track tree",
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/107972749"
+    },
+    {
+      "track_id": "109708192",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/109708192.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109708192",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/109708192"
+    },
+    {
+      "track_id": "111888125",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/111888125",
+          "blob": "a8686e25de5c833450d7493695b2d8bb6e8c1dce",
+          "size_bytes": 6230885,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/111888125"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/111888125"
+    },
+    {
+      "track_id": "111948550",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/111948550",
+          "blob": "a00e770a36f870b7a905c466ca41c1b4d6c996c8",
+          "size_bytes": 8350868,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/111948550"
+        }
+      ],
+      "artist": "",
+      "title": "Кики",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/111948550"
+    },
+    {
+      "track_id": "112873872",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/112873872",
+          "blob": "56427bc25076458ff9bac193b62e41ed3f5bb9d0",
+          "size_bytes": 6622683,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/112873872"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112873872"
+    },
+    {
+      "track_id": "112996869",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/112996869.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/112996869",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112996869"
+    },
+    {
+      "track_id": "112996870",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/112996870.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/112996870",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112996870"
+    },
+    {
+      "track_id": "112996871",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/112996871.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/112996871",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112996871"
+    },
+    {
+      "track_id": "112996873",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/112996873.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/112996873",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112996873"
+    },
+    {
+      "track_id": "112996874",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/112996874.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/112996874",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112996874"
+    },
+    {
+      "track_id": "112996876",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/112996876.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/112996876",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112996876"
+    },
+    {
+      "track_id": "112996880",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/112996880.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/112996880",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112996880"
+    },
+    {
+      "track_id": "112996884",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/112996884.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/112996884",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/112996884"
+    },
+    {
+      "track_id": "113140426",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/113140426.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/113140426.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/113140426"
+    },
+    {
+      "track_id": "113714170",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/113714170.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/113714170.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/113714170"
+    },
+    {
+      "track_id": "113903143",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/113903143",
+          "blob": "20aa66fb5efcade3aa608ebbf81da5d525bd0364",
+          "size_bytes": 5857198,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/113903143"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/113903143"
+    },
+    {
+      "track_id": "116665949",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/116665949",
+          "blob": "b91a5c38da36d562563119f2a9bc9845048dad2f",
+          "size_bytes": 4940194,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/116665949"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/116665949"
+    },
+    {
+      "track_id": "118851341",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/118851341",
+          "blob": "899bce2c290c6984e585a6a90465f4f26bc2109f",
+          "size_bytes": 5497252,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/118851341"
+        }
+      ],
+      "artist": "",
+      "title": "Толер (До предела)",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/118851341"
+    },
+    {
+      "track_id": "121004904",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/121004904",
+          "blob": "3456c6f6cecc9060f6e69fb06797899781a1bf3d",
+          "size_bytes": 5922285,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/121004904"
+        }
+      ],
+      "artist": "",
+      "title": "Новогодняя",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/121004904"
+    },
+    {
+      "track_id": "124085087",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/124085087",
+          "blob": "28effbc6c692bfe8497223e16be288755d79ddcb",
+          "size_bytes": 5355102,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/124085087"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/124085087"
+    },
+    {
+      "track_id": "126054904",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/126054904",
+          "blob": "195043606c9bd75f0551c22c82744b4c6aa7c05b",
+          "size_bytes": 7024956,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/126054904"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/126054904",
+          "blob": "195043606c9bd75f0551c22c82744b4c6aa7c05b",
+          "size_bytes": 7024956,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/126054904"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree",
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/126054904"
+    },
+    {
+      "track_id": "127212989",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/127212989",
+          "blob": "df4b52bcfd545f45355818447ca86c2a531c0865",
+          "size_bytes": 6926627,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/127212989"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/127212989"
+    },
+    {
+      "track_id": "130966246",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/130966246.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/130966246.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/130966246"
+    },
+    {
+      "track_id": "131210884",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/131210884.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/131210884",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/131210884"
+    },
+    {
+      "track_id": "131240179",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/131240179",
+          "blob": "b46ffd1f35f4b9bf179746d0a135f3eae7fee3f4",
+          "size_bytes": 4113930,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/131240179"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/131240179"
+    },
+    {
+      "track_id": "132521805",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "d1343243423234/FckCensorData",
+          "commit": "d897323eaba8fc77333b8f2368b47460f51a79cf",
+          "file_path": "tracks/132521805",
+          "blob": "c7cff71ca55ba03d9a88f96f9476fb828aa05781",
+          "size_bytes": 1577610,
+          "url": "https://raw.githubusercontent.com/d1343243423234/FckCensorData/d897323eaba8fc77333b8f2368b47460f51a79cf/tracks/132521805"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/132521805"
+    },
+    {
+      "track_id": "134223797",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/134223797.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/134223797",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/134223797"
+    },
+    {
+      "track_id": "134265216",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/134265216.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/134265216",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/134265216"
+    },
+    {
+      "track_id": "134997166",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/134997166.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/134997166",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/134997166"
+    },
+    {
+      "track_id": "137656533",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/137656533",
+          "blob": "c3d0470e53d41271fbe399d98ea4f1c206b0335d",
+          "size_bytes": 3965094,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/137656533"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/137656533"
+    },
+    {
+      "track_id": "144998587",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "kotzillac/FckCensorData",
+          "commit": "7789d954c802727e98ae72f1c4929dec590e0d01",
+          "file_path": "tracks/144998587",
+          "blob": "d05b9e3544e823acc214955f3041f7c3d2bbc3ed",
+          "size_bytes": 1674805,
+          "url": "https://raw.githubusercontent.com/kotzillac/FckCensorData/7789d954c802727e98ae72f1c4929dec590e0d01/tracks/144998587"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/144998587"
+    },
+    {
+      "track_id": "145242788",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "kotzillac/FckCensorData",
+          "commit": "7789d954c802727e98ae72f1c4929dec590e0d01",
+          "file_path": "tracks/145242788",
+          "blob": "3fc460141b93ef5fb1c1ce77886e7bb5308ac98d",
+          "size_bytes": 1751252,
+          "url": "https://raw.githubusercontent.com/kotzillac/FckCensorData/7789d954c802727e98ae72f1c4929dec590e0d01/tracks/145242788"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/145242788"
+    },
+    {
+      "track_id": "146150936",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "kotzillac/FckCensorData",
+          "commit": "7789d954c802727e98ae72f1c4929dec590e0d01",
+          "file_path": "tracks/146150936",
+          "blob": "2e34272e5c81bf796304e639bafdb604c51a2c9d",
+          "size_bytes": 1708187,
+          "url": "https://raw.githubusercontent.com/kotzillac/FckCensorData/7789d954c802727e98ae72f1c4929dec590e0d01/tracks/146150936"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/146150936"
+    },
+    {
+      "track_id": "148716121",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/148716121.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/148716121.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/148716121"
+    },
+    {
+      "track_id": "149311878",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/149311878",
+          "blob": "cb074195e316033b6085e5b51d30da70b1fa53a0",
+          "size_bytes": 569,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/149311878"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/149311878",
+          "blob": "cb074195e316033b6085e5b51d30da70b1fa53a0",
+          "size_bytes": 569,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/149311878"
+        },
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/149311878.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/149311878",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree",
+        "track tree",
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/149311878"
+    },
+    {
+      "track_id": "25785332",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/25785332",
+          "blob": "7b2d393c5e15b24a9901a41b901e622483636824",
+          "size_bytes": 9467107,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/25785332"
+        }
+      ],
+      "artist": "",
+      "title": "Дисконнект",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/25785332"
+    },
+    {
+      "track_id": "25785337",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/25785337",
+          "blob": "2b53c8182a1e0acfcfa129ebaef5ee8151c41041",
+          "size_bytes": 4413649,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/25785337"
+        }
+      ],
+      "artist": "",
+      "title": "Присел и пиздец",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/25785337"
+    },
+    {
+      "track_id": "25785339",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/25785339",
+          "blob": "45a21f255bf7e38778f209668a86314eb384afcd",
+          "size_bytes": 9460506,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/25785339"
+        }
+      ],
+      "artist": "",
+      "title": "Подгрузило",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/25785339"
+    },
+    {
+      "track_id": "27317249",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/27317249.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/27317249.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/27317249"
+    },
+    {
+      "track_id": "38559822",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/38559822",
+          "blob": "5c340d7e3452affa142df4770f58bd2a5dd04eed",
+          "size_bytes": 10707510,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/38559822"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/38559822",
+          "blob": "5c340d7e3452affa142df4770f58bd2a5dd04eed",
+          "size_bytes": 10707510,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/38559822"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree",
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/38559822"
+    },
+    {
+      "track_id": "40498611",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/40498611",
+          "blob": "f901471adb8939be21a22184c6dcb62d8e204cf8",
+          "size_bytes": 4240637,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/40498611"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/40498611",
+          "blob": "f901471adb8939be21a22184c6dcb62d8e204cf8",
+          "size_bytes": 4240637,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/40498611"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree",
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/40498611"
+    },
+    {
+      "track_id": "50941920",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/50941920",
+          "blob": "d56ad9cf16e6e026f5425d9a0c80fdba1c88d4f4",
+          "size_bytes": 6451662,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/50941920"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/50941920",
+          "blob": "d56ad9cf16e6e026f5425d9a0c80fdba1c88d4f4",
+          "size_bytes": 6451662,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/50941920"
+        },
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/50941920.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/50941920.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "кис-кис",
+      "title": "Подруга",
+      "metadata_sources": [
+        "README",
+        "README",
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/50941920"
+    },
+    {
+      "track_id": "51039987",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/51039987",
+          "blob": "f0be3540cda72e2252a7d0433db5f08d04905586",
+          "size_bytes": 5866937,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/51039987"
+        }
+      ],
+      "artist": "",
+      "title": "Я сошёл с ума",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/51039987"
+    },
+    {
+      "track_id": "51040068",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/51040068",
+          "blob": "4dcf40bd71ea75439caebdc8b1f87340a954ccf3",
+          "size_bytes": 8905709,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/51040068"
+        }
+      ],
+      "artist": "",
+      "title": "Я хочу",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/51040068"
+    },
+    {
+      "track_id": "57340475",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/57340475",
+          "blob": "f082c4d8c2113c56755e8cea0b57f82fadfcf47b",
+          "size_bytes": 7982020,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/57340475"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/57340475",
+          "blob": "f082c4d8c2113c56755e8cea0b57f82fadfcf47b",
+          "size_bytes": 7982020,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/57340475"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree",
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/57340475"
+    },
+    {
+      "track_id": "63607785",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/63607785.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/63607785.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/63607785"
+    },
+    {
+      "track_id": "72521790",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/72521790",
+          "blob": "55f5a42982dcc8bf75c218dd3a31d9f9374058b3",
+          "size_bytes": 13551280,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/72521790"
+        }
+      ],
+      "artist": "",
+      "title": "Любит небо",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/72521790"
+    },
+    {
+      "track_id": "72676433",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/72676433",
+          "blob": "9552b68d8feb6069c168496c533d57440f1b0896",
+          "size_bytes": 6153248,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/72676433"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/72676433"
+    },
+    {
+      "track_id": "77226183",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/77226183",
+          "blob": "e3b8d90ade4bf3c375878cd0292133c697f4791c",
+          "size_bytes": 5414705,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/77226183"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/77226183"
+    },
+    {
+      "track_id": "77381045",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/77381045",
+          "blob": "15b14acfcfe5fc004f7ce81f35861779fde49159",
+          "size_bytes": 575,
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/77381045"
+        },
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/77381045",
+          "blob": "15b14acfcfe5fc004f7ce81f35861779fde49159",
+          "size_bytes": 575,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/77381045"
+        },
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/77381045.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/77381045.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree",
+        "track tree",
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/77381045"
+    },
+    {
+      "track_id": "78803018",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/78803018.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/78803018.mp3",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/78803018"
+    },
+    {
+      "track_id": "81537226",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "gagayhhad-tech/ym-liberty-db",
+          "commit": "main",
+          "file_path": "tracks/81537226.mp3",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/81537226",
+          "blob": null,
+          "size_bytes": null
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "list.json only"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/81537226"
+    },
+    {
+      "track_id": "94960284",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "artikl95-source/FckCensorData",
+          "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+          "file_path": "tracks/94960284",
+          "blob": "5dd8cffffa895ab740da4aac95837a8361d5f6a0",
+          "size_bytes": 7517040,
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/864a79b00f9a32743fc65b102142b09bc9765c7d/tracks/94960284"
+        }
+      ],
+      "artist": "",
+      "title": "Есть че вспомнить",
+      "metadata_sources": [
+        "README"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/94960284"
+    },
+    {
+      "track_id": "99697486",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/99697486",
+          "blob": "c8913f06dc309110420047290312cb5040121007",
+          "size_bytes": 5681154,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/99697486"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/99697486"
+    },
+    {
+      "track_id": "99697494",
+      "sources": [
+        {
+          "type": "github",
+          "repo": "seuyh/FckCensorDataAdditional",
+          "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+          "file_path": "tracks/99697494",
+          "blob": "611aad3808be4923ed26cc79180227c1aa12a101",
+          "size_bytes": 4927850,
+          "url": "https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/99697494"
+        }
+      ],
+      "artist": "",
+      "title": "",
+      "metadata_sources": [
+        "track tree"
+      ],
+      "yandex_url": "https://music.yandex.ru/track/99697494"
+    }
+  ],
+  "manual_sources": [
+    {
+      "track_id": "105569668",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/105569668"
+    },
+    {
+      "track_id": "105785654",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/105785654"
+    },
+    {
+      "track_id": "10705201",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/10705201"
+    },
+    {
+      "track_id": "107650349",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/107650349"
+    },
+    {
+      "track_id": "107972749",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/107972749"
+    },
+    {
+      "track_id": "108681481",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/108681481"
+    },
+    {
+      "track_id": "108892488",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/108892488"
+    },
+    {
+      "track_id": "109584282",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/109584282"
+    },
+    {
+      "track_id": "109584286",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/109584286"
+    },
+    {
+      "track_id": "109708192",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/109708192"
+    },
+    {
+      "track_id": "109708192",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/109708192"
+    },
+    {
+      "track_id": "111857721",
+      "target_id_candidate": "111857721",
+      "artist": "xxxmanera",
+      "title": "Скажи мне кто ты",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/111857721",
+        "size_bytes": 2302291,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/111857721"
+      },
+      "play_id": null,
+      "repair": true,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/111857721"
+    },
+    {
+      "track_id": "112996869",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996869"
+    },
+    {
+      "track_id": "112996869",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996869"
+    },
+    {
+      "track_id": "112996870",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996870"
+    },
+    {
+      "track_id": "112996870",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996870"
+    },
+    {
+      "track_id": "112996871",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996871"
+    },
+    {
+      "track_id": "112996871",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996871"
+    },
+    {
+      "track_id": "112996873",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996873"
+    },
+    {
+      "track_id": "112996873",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996873"
+    },
+    {
+      "track_id": "112996874",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996874"
+    },
+    {
+      "track_id": "112996874",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996874"
+    },
+    {
+      "track_id": "112996876",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996876"
+    },
+    {
+      "track_id": "112996876",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996876"
+    },
+    {
+      "track_id": "112996880",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996880"
+    },
+    {
+      "track_id": "112996880",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996880"
+    },
+    {
+      "track_id": "112996884",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996884"
+    },
+    {
+      "track_id": "112996884",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/112996884"
+    },
+    {
+      "track_id": "114023363",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/114023363"
+    },
+    {
+      "track_id": "116515816",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/116515816"
+    },
+    {
+      "track_id": "117144301",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/117144301"
+    },
+    {
+      "track_id": "118111186",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/118111186"
+    },
+    {
+      "track_id": "126242685",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/126242685"
+    },
+    {
+      "track_id": "131210884",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/131210884"
+    },
+    {
+      "track_id": "131210884",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/131210884"
+    },
+    {
+      "track_id": "132017316",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/132017316"
+    },
+    {
+      "track_id": "133294493",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/133294493"
+    },
+    {
+      "track_id": "134223797",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/134223797"
+    },
+    {
+      "track_id": "134223797",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/134223797"
+    },
+    {
+      "track_id": "134265216",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/134265216"
+    },
+    {
+      "track_id": "134265216",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/134265216"
+    },
+    {
+      "track_id": "134997166",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/134997166"
+    },
+    {
+      "track_id": "134997166",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/134997166"
+    },
+    {
+      "track_id": "138786935",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/138786935"
+    },
+    {
+      "track_id": "139871647",
+      "artist": "CUPSIZE, yasssenev",
+      "title": "Я ещё жив",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/139871647"
+    },
+    {
+      "track_id": "139871647",
+      "artist": "CUPSIZE, yasssenev",
+      "title": "Я ещё жив",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/139871647"
+    },
+    {
+      "track_id": "141103777",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/141103777"
+    },
+    {
+      "track_id": "142464338",
+      "artist": "CUPSIZE",
+      "title": "лиза, настя",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/142464338"
+    },
+    {
+      "track_id": "142464338",
+      "artist": "CUPSIZE",
+      "title": "лиза, настя",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/142464338"
+    },
+    {
+      "track_id": "142931494",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/142931494"
+    },
+    {
+      "track_id": "142977153",
+      "artist": "тёмный принц",
+      "title": "natura",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/142977153"
+    },
+    {
+      "track_id": "142977153",
+      "artist": "тёмный принц",
+      "title": "natura",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/142977153"
+    },
+    {
+      "track_id": "143073648",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/143073648"
+    },
+    {
+      "track_id": "144713884",
+      "artist": "9mice",
+      "title": "imya2",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/144713884"
+    },
+    {
+      "track_id": "144713884",
+      "artist": "9mice",
+      "title": "imya2",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/144713884"
+    },
+    {
+      "track_id": "145746152",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/145746152"
+    },
+    {
+      "track_id": "146081953",
+      "target_id_candidate": "146081953",
+      "artist": "Досвидошь",
+      "title": "Нркт",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/146081953",
+        "size_bytes": 2937707,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/146081953"
+      },
+      "play_id": null,
+      "repair": true,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/146081953"
+    },
+    {
+      "track_id": "146534025",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/146534025"
+    },
+    {
+      "track_id": "147713024",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/147713024"
+    },
+    {
+      "track_id": "148085480",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/148085480"
+    },
+    {
+      "track_id": "148716095",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/148716095"
+    },
+    {
+      "track_id": "148716112",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/148716112"
+    },
+    {
+      "track_id": "148716136",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/148716136"
+    },
+    {
+      "track_id": "149311878",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/149311878"
+    },
+    {
+      "track_id": "149649674",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/149649674"
+    },
+    {
+      "track_id": "149649675",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/149649675"
+    },
+    {
+      "track_id": "149649684",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/149649684"
+    },
+    {
+      "track_id": "150160800",
+      "artist": "Kai Angel, 9mice",
+      "title": "щ",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150160800"
+    },
+    {
+      "track_id": "150160800",
+      "artist": "Kai Angel, 9mice",
+      "title": "щ",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150160800"
+    },
+    {
+      "track_id": "150770314",
+      "artist": "тёмный принц, казу",
+      "title": "покой",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150770314"
+    },
+    {
+      "track_id": "150770314",
+      "artist": "тёмный принц, казу",
+      "title": "покой",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150770314"
+    },
+    {
+      "track_id": "150838961",
+      "artist": "zavet",
+      "title": "1",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838961"
+    },
+    {
+      "track_id": "150838961",
+      "artist": "zavet",
+      "title": "1",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838961"
+    },
+    {
+      "track_id": "150838963",
+      "artist": "zavet",
+      "title": "3 минуты после",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838963"
+    },
+    {
+      "track_id": "150838963",
+      "artist": "zavet",
+      "title": "3 минуты после",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838963"
+    },
+    {
+      "track_id": "150838965",
+      "artist": "zavet",
+      "title": "Бал",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838965"
+    },
+    {
+      "track_id": "150838965",
+      "artist": "zavet",
+      "title": "Бал",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838965"
+    },
+    {
+      "track_id": "150838966",
+      "artist": "zavet",
+      "title": "Бедная лошадь",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838966"
+    },
+    {
+      "track_id": "150838966",
+      "artist": "zavet",
+      "title": "Бедная лошадь",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838966"
+    },
+    {
+      "track_id": "150838967",
+      "artist": "zavet",
+      "title": "Изящно",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838967"
+    },
+    {
+      "track_id": "150838967",
+      "artist": "zavet",
+      "title": "Изящно",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838967"
+    },
+    {
+      "track_id": "150838969",
+      "artist": "zavet",
+      "title": "Коренные зубы",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838969"
+    },
+    {
+      "track_id": "150838969",
+      "artist": "zavet",
+      "title": "Коренные зубы",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838969"
+    },
+    {
+      "track_id": "150838970",
+      "artist": "zavet",
+      "title": "Не смотри в окно",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838970"
+    },
+    {
+      "track_id": "150838970",
+      "artist": "zavet",
+      "title": "Не смотри в окно",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838970"
+    },
+    {
+      "track_id": "150838971",
+      "artist": "zavet",
+      "title": "Озон",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838971"
+    },
+    {
+      "track_id": "150838971",
+      "artist": "zavet",
+      "title": "Озон",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838971"
+    },
+    {
+      "track_id": "150838976",
+      "artist": "zavet",
+      "title": "Ямка",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838976"
+    },
+    {
+      "track_id": "150838976",
+      "artist": "zavet",
+      "title": "Ямка",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/150838976"
+    },
+    {
+      "track_id": "151055383",
+      "artist": "zavet",
+      "title": "Bandit",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055383"
+    },
+    {
+      "track_id": "151055383",
+      "artist": "zavet",
+      "title": "Bandit",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055383"
+    },
+    {
+      "track_id": "151055386",
+      "artist": "zavet",
+      "title": "В баре трибунал",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055386"
+    },
+    {
+      "track_id": "151055386",
+      "artist": "zavet",
+      "title": "В баре трибунал",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055386"
+    },
+    {
+      "track_id": "151055388",
+      "artist": "zavet",
+      "title": "Вечный кайф",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055388"
+    },
+    {
+      "track_id": "151055388",
+      "artist": "zavet",
+      "title": "Вечный кайф",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055388"
+    },
+    {
+      "track_id": "151055418",
+      "artist": "zavet",
+      "title": "Красная чешуя",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055418"
+    },
+    {
+      "track_id": "151055418",
+      "artist": "zavet",
+      "title": "Красная чешуя",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055418"
+    },
+    {
+      "track_id": "151055422",
+      "artist": "zavet",
+      "title": "Брат, криминал",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055422"
+    },
+    {
+      "track_id": "151055422",
+      "artist": "zavet",
+      "title": "Брат, криминал",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055422"
+    },
+    {
+      "track_id": "151055432",
+      "artist": "zavet",
+      "title": "НКВД",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055432"
+    },
+    {
+      "track_id": "151055432",
+      "artist": "zavet",
+      "title": "НКВД",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055432"
+    },
+    {
+      "track_id": "151055438",
+      "artist": "zavet",
+      "title": "Return Me to the Pale Green Walls",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055438"
+    },
+    {
+      "track_id": "151055438",
+      "artist": "zavet",
+      "title": "Return Me to the Pale Green Walls",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055438"
+    },
+    {
+      "track_id": "151055441",
+      "artist": "zavet",
+      "title": "Blue Eyes",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055441"
+    },
+    {
+      "track_id": "151055441",
+      "artist": "zavet",
+      "title": "Blue Eyes",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055441"
+    },
+    {
+      "track_id": "151055445",
+      "artist": "zavet",
+      "title": "Спокойно",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055445"
+    },
+    {
+      "track_id": "151055445",
+      "artist": "zavet",
+      "title": "Спокойно",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151055445"
+    },
+    {
+      "track_id": "151387883",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151387883"
+    },
+    {
+      "track_id": "151855585",
+      "artist": "CUPSIZE",
+      "title": "ты уебалась головой",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151855585"
+    },
+    {
+      "track_id": "151855585",
+      "artist": "CUPSIZE",
+      "title": "ты уебалась головой",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/151855585"
+    },
+    {
+      "track_id": "151855585",
+      "target_id_candidate": "151855585",
+      "artist": "CUPSIZE",
+      "title": "ты уебалась головой",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/151855585",
+        "size_bytes": 1775492,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/151855585"
+      },
+      "play_id": null,
+      "repair": true,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/151855585"
+    },
+    {
+      "track_id": "153345658",
+      "target_id_candidate": "153345658",
+      "artist": "ЭЛЕВЕН ЭЙТ",
+      "title": "ФРУКТОВЫЙ",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/153345658",
+        "size_bytes": 2544095,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/153345658"
+      },
+      "play_id": null,
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/153345658"
+    },
+    {
+      "track_id": "153367808",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/153367808"
+    },
+    {
+      "track_id": "154252085",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/154252085"
+    },
+    {
+      "track_id": "154295526",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/154295526"
+    },
+    {
+      "track_id": "154309285",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/154309285"
+    },
+    {
+      "track_id": "155095252",
+      "artist": "Серега Пират",
+      "title": "TEAM SPIRIT",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/155095252"
+    },
+    {
+      "track_id": "155095252",
+      "artist": "Серега Пират",
+      "title": "TEAM SPIRIT",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/155095252"
+    },
+    {
+      "track_id": "155659048",
+      "target_id_candidate": "155659048",
+      "artist": "DJ NARODNII",
+      "title": "Ты моя...",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/155659048",
+        "size_bytes": 2539271,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/155659048"
+      },
+      "play_id": null,
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/155659048"
+    },
+    {
+      "track_id": "22436",
+      "artist": "Akon, Eminem",
+      "title": "Smack That",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "README.md",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/22436"
+    },
+    {
+      "track_id": "22436",
+      "artist": "Akon, Eminem",
+      "title": "Smack That",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "file_path": "README.md",
+        "url": "https://github.com/artikl95-source/FckCensorData/blob/864a79b00f9a32743fc65b102142b09bc9765c7d/README.md"
+      },
+      "yandex_url": "https://music.yandex.ru/track/22436"
+    },
+    {
+      "track_id": "36772429",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/36772429"
+    },
+    {
+      "track_id": "40498614",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/40498614"
+    },
+    {
+      "track_id": "42498657",
+      "target_id_candidate": "42498657",
+      "artist": "GUF",
+      "title": "Три нити",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/42498657",
+        "size_bytes": 6405508,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/42498657"
+      },
+      "play_id": null,
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/42498657"
+    },
+    {
+      "track_id": "43410114",
+      "target_id_candidate": "43410114",
+      "artist": "БАНД'ЭРОС",
+      "title": "Про красивую жизнь",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/43410114",
+        "size_bytes": 4467530,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/43410114"
+      },
+      "play_id": null,
+      "repair": true,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/43410114"
+    },
+    {
+      "track_id": "45551590",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/45551590"
+    },
+    {
+      "track_id": "50534126",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/50534126"
+    },
+    {
+      "track_id": "50941920",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/50941920"
+    },
+    {
+      "track_id": "50941920",
+      "target_id_candidate": "10008",
+      "artist": "",
+      "title": "",
+      "reason": "manifest_metadata_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "manifest.json",
+        "url": "https://github.com/Sup4ik-cmd/ymc-replacements/blob/8935fe6e53a184371c51d7c148dd3ee262c6a061/manifest.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/10008"
+    },
+    {
+      "track_id": "56988263",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/56988263"
+    },
+    {
+      "track_id": "59735933",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/59735933"
+    },
+    {
+      "track_id": "60441901",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/60441901"
+    },
+    {
+      "track_id": "62804776",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/62804776"
+    },
+    {
+      "track_id": "64002994",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/64002994"
+    },
+    {
+      "track_id": "70796267",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/70796267"
+    },
+    {
+      "track_id": "71139099",
+      "target_id_candidate": "71139099",
+      "artist": "WOKAWÓNA",
+      "title": "Он гениален",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/71139099",
+        "size_bytes": 1744563,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/71139099"
+      },
+      "play_id": null,
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/71139099"
+    },
+    {
+      "track_id": "77381045",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/77381045"
+    },
+    {
+      "track_id": "77684870",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/77684870"
+    },
+    {
+      "track_id": "78803018",
+      "target_id_candidate": "78803018",
+      "artist": "Каникулы Бонифация",
+      "title": "Тили-бом",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/78803018",
+        "size_bytes": 2681244,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/78803018"
+      },
+      "play_id": null,
+      "repair": true,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/78803018"
+    },
+    {
+      "track_id": "81537226",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "file_path": "list.json",
+        "url": "https://github.com/Hazzz895/FckCensorData/blob/10187b7af56f311fe141a3c9b75483798bf0f589/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/81537226"
+    },
+    {
+      "track_id": "81537226",
+      "artist": "",
+      "title": "",
+      "reason": "metadata_or_list_entry_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Diramix/FckCensorData",
+        "commit": "0b427533dca3352201c36b854583e323a5365318",
+        "file_path": "list.json",
+        "url": "https://github.com/Diramix/FckCensorData/blob/0b427533dca3352201c36b854583e323a5365318/list.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/81537226"
+    },
+    {
+      "track_id": "90841995",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/90841995"
+    },
+    {
+      "track_id": "93453297",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/93453297"
+    },
+    {
+      "track_id": "93453301",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/93453301"
+    },
+    {
+      "track_id": "94970834",
+      "artist": "",
+      "title": "",
+      "reason": "community_report_without_audio_link",
+      "source": {
+        "type": "github",
+        "repo": "gagayhhad-tech/ym-liberty-db",
+        "commit": "main",
+        "file_path": "reports.json",
+        "url": "https://github.com/gagayhhad-tech/ym-liberty-db/blob/main/reports.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/94970834"
+    },
+    {
+      "track_id": "990151855603",
+      "target_id_candidate": "12274",
+      "artist": "",
+      "title": "",
+      "reason": "manifest_metadata_without_audio_file",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "manifest.json",
+        "url": "https://github.com/Sup4ik-cmd/ymc-replacements/blob/8935fe6e53a184371c51d7c148dd3ee262c6a061/manifest.json"
+      },
+      "yandex_url": "https://music.yandex.ru/track/12274"
+    },
+    {
+      "track_id": "990304116286",
+      "target_id_candidate": "64740133",
+      "artist": "Валентин Стрыкало",
+      "title": "Ты Не Такая",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/304116286",
+        "size_bytes": 4798902,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/304116286"
+      },
+      "play_id": "64740133",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/64740133"
+    },
+    {
+      "track_id": "990447539724",
+      "target_id_candidate": "80048346",
+      "artist": "Иван Дорн",
+      "title": "Стыцамэн (SkyOffice Remix)",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539724",
+        "size_bytes": 6212470,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539724"
+      },
+      "play_id": "80048346",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/80048346"
+    },
+    {
+      "track_id": "990447539733",
+      "target_id_candidate": "59213168",
+      "artist": "Иван Дорн",
+      "title": "Стыцамикс",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539733",
+        "size_bytes": 4840981,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539733"
+      },
+      "play_id": "59213168",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/59213168"
+    },
+    {
+      "track_id": "990447539736",
+      "target_id_candidate": "77281348",
+      "artist": "Иван Дорн",
+      "title": "Стайлооо",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539736",
+        "size_bytes": 1828671,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539736"
+      },
+      "play_id": "77281348",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/77281348"
+    },
+    {
+      "track_id": "990447539778",
+      "target_id_candidate": "93372934",
+      "artist": "Иван Дорн",
+      "title": "Идолом",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539778",
+        "size_bytes": 4502797,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539778"
+      },
+      "play_id": "93372934",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/93372934"
+    },
+    {
+      "track_id": "990447539787",
+      "target_id_candidate": "67199729",
+      "artist": "Иван Дорн",
+      "title": "Синими, Жёлтыми, Красными (Apolo Monkeys Version)",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539787",
+        "size_bytes": 4304184,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539787"
+      },
+      "play_id": "67199729",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/67199729"
+    },
+    {
+      "track_id": "990447539793",
+      "target_id_candidate": "144112588",
+      "artist": "Иван Дорн",
+      "title": "Стыцамэн",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539793",
+        "size_bytes": 4698120,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539793"
+      },
+      "play_id": "144112588",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/144112588"
+    },
+    {
+      "track_id": "990447539799",
+      "target_id_candidate": "33909190",
+      "artist": "Иван Дорн",
+      "title": "Кричу",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539799",
+        "size_bytes": 3341632,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539799"
+      },
+      "play_id": "33909190",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/33909190"
+    },
+    {
+      "track_id": "990447539805",
+      "target_id_candidate": "17195289",
+      "artist": "Иван Дорн",
+      "title": "Так сильно",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539805",
+        "size_bytes": 4804170,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539805"
+      },
+      "play_id": "17195289",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/17195289"
+    },
+    {
+      "track_id": "990447539808",
+      "target_id_candidate": "43556777",
+      "artist": "Иван Дорн",
+      "title": "Северное сияние",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539808",
+        "size_bytes": 5809861,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539808"
+      },
+      "play_id": "43556777",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/43556777"
+    },
+    {
+      "track_id": "990447539814",
+      "target_id_candidate": "59213170",
+      "artist": "Иван Дорн",
+      "title": "Школьное Окно",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539814",
+        "size_bytes": 4192221,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539814"
+      },
+      "play_id": "59213170",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/59213170"
+    },
+    {
+      "track_id": "990447539823",
+      "target_id_candidate": "33909196",
+      "artist": "Иван Дорн",
+      "title": "Ненавижу",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539823",
+        "size_bytes": 4440020,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539823"
+      },
+      "play_id": "33909196",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/33909196"
+    },
+    {
+      "track_id": "990447539832",
+      "target_id_candidate": "24769676",
+      "artist": "Иван Дорн",
+      "title": "Тем Более",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539832",
+        "size_bytes": 3347229,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539832"
+      },
+      "play_id": "24769676",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/24769676"
+    },
+    {
+      "track_id": "990447539844",
+      "target_id_candidate": "140634183",
+      "artist": "Иван Дорн",
+      "title": "Бигуди",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539844",
+        "size_bytes": 5884122,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539844"
+      },
+      "play_id": "140634183",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/140634183"
+    },
+    {
+      "track_id": "990447539859",
+      "target_id_candidate": "15341560",
+      "artist": "Иван Дорн",
+      "title": "Оуе Пахатам",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/447539859",
+        "size_bytes": 1688151,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/447539859"
+      },
+      "play_id": "15341560",
+      "repair": false,
+      "source_type": "album_track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/15341560"
+    },
+    {
+      "track_id": "990646846911",
+      "target_id_candidate": "139999932",
+      "artist": "Валентин Стрыкало",
+      "title": "Дешёвые драмы",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646846911",
+        "size_bytes": 4647184,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646846911"
+      },
+      "play_id": "139999932",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/139999932"
+    },
+    {
+      "track_id": "990646846923",
+      "target_id_candidate": "95325264",
+      "artist": "Валентин Стрыкало",
+      "title": "Так гріє",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646846923",
+        "size_bytes": 5699202,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646846923"
+      },
+      "play_id": "95325264",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/95325264"
+    },
+    {
+      "track_id": "990646846932",
+      "target_id_candidate": "4765029",
+      "artist": "Валентин Стрыкало",
+      "title": "Gay Porn",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646846932",
+        "size_bytes": 6515175,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646846932"
+      },
+      "play_id": "4765029",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/4765029"
+    },
+    {
+      "track_id": "990646846959",
+      "target_id_candidate": "73869153",
+      "artist": "Валентин Стрыкало",
+      "title": "Первомай",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646846959",
+        "size_bytes": 4440119,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646846959"
+      },
+      "play_id": "73869153",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/73869153"
+    },
+    {
+      "track_id": "990646846965",
+      "target_id_candidate": "61249332",
+      "artist": "Валентин Стрыкало",
+      "title": "Серёжа",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646846965",
+        "size_bytes": 4723052,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646846965"
+      },
+      "play_id": "61249332",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/61249332"
+    },
+    {
+      "track_id": "990646846983",
+      "target_id_candidate": "132742640",
+      "artist": "Валентин Стрыкало",
+      "title": "Русский рок",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646846983",
+        "size_bytes": 3936603,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646846983"
+      },
+      "play_id": "132742640",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/132742640"
+    },
+    {
+      "track_id": "990646846989",
+      "target_id_candidate": "146636342",
+      "artist": "Валентин Стрыкало",
+      "title": "Наше лето",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646846989",
+        "size_bytes": 4231718,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646846989"
+      },
+      "play_id": "146636342",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/146636342"
+    },
+    {
+      "track_id": "990646847007",
+      "target_id_candidate": "37077865",
+      "artist": "Валентин Стрыкало",
+      "title": "Лишь однажды",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847007",
+        "size_bytes": 3547821,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847007"
+      },
+      "play_id": "37077865",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/37077865"
+    },
+    {
+      "track_id": "990646847013",
+      "target_id_candidate": "147452401",
+      "artist": "Валентин Стрыкало",
+      "title": "Он постоянно",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847013",
+        "size_bytes": 4976467,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847013"
+      },
+      "play_id": "147452401",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/147452401"
+    },
+    {
+      "track_id": "990646847022",
+      "target_id_candidate": "79737908",
+      "artist": "Валентин Стрыкало",
+      "title": "Кайен",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847022",
+        "size_bytes": 3767031,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847022"
+      },
+      "play_id": "79737908",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/79737908"
+    },
+    {
+      "track_id": "990646847046",
+      "target_id_candidate": "802",
+      "artist": "Валентин Стрыкало",
+      "title": "Всё решено",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847046",
+        "size_bytes": 3863542,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847046"
+      },
+      "play_id": "802",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/802"
+    },
+    {
+      "track_id": "990646847052",
+      "target_id_candidate": "4899760",
+      "artist": "Валентин Стрыкало",
+      "title": "45 лет",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847052",
+        "size_bytes": 2929048,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847052"
+      },
+      "play_id": "4899760",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/4899760"
+    },
+    {
+      "track_id": "990646847061",
+      "target_id_candidate": "107669782",
+      "artist": "Валентин Стрыкало",
+      "title": "Рустем",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847061",
+        "size_bytes": 4362853,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847061"
+      },
+      "play_id": "107669782",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/107669782"
+    },
+    {
+      "track_id": "990646847070",
+      "target_id_candidate": "150673836",
+      "artist": "Валентин Стрыкало",
+      "title": "Песня для девочек",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847070",
+        "size_bytes": 5238311,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847070"
+      },
+      "play_id": "150673836",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/150673836"
+    },
+    {
+      "track_id": "990646847079",
+      "target_id_candidate": "61206877",
+      "artist": "Валентин Стрыкало",
+      "title": "Фанк",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847079",
+        "size_bytes": 3970783,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847079"
+      },
+      "play_id": "61206877",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/61206877"
+    },
+    {
+      "track_id": "990646847088",
+      "target_id_candidate": "62909427",
+      "artist": "Валентин Стрыкало",
+      "title": "Отель Кооператор",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646847088",
+        "size_bytes": 4812991,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646847088"
+      },
+      "play_id": "62909427",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/62909427"
+    },
+    {
+      "track_id": "990646851429",
+      "target_id_candidate": "34965072",
+      "artist": "Валентин Стрыкало",
+      "title": "Улица Сталеваров",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851429",
+        "size_bytes": 5226590,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851429"
+      },
+      "play_id": "34965072",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/34965072"
+    },
+    {
+      "track_id": "990646851438",
+      "target_id_candidate": "76664059",
+      "artist": "Валентин Стрыкало",
+      "title": "Взрослые Травмы",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851438",
+        "size_bytes": 3450883,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851438"
+      },
+      "play_id": "76664059",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/76664059"
+    },
+    {
+      "track_id": "990646851444",
+      "target_id_candidate": "580880",
+      "artist": "Валентин Стрыкало",
+      "title": "Я Стараюсь Быть Лучше",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851444",
+        "size_bytes": 6635118,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851444"
+      },
+      "play_id": "580880",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/580880"
+    },
+    {
+      "track_id": "990646851453",
+      "target_id_candidate": "57956215",
+      "artist": "Валентин Стрыкало",
+      "title": "Сега - Винтовар",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851453",
+        "size_bytes": 3109402,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851453"
+      },
+      "play_id": "57956215",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/57956215"
+    },
+    {
+      "track_id": "990646851459",
+      "target_id_candidate": "93622658",
+      "artist": "Валентин Стрыкало",
+      "title": "Преждевременное Семяизвержение",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851459",
+        "size_bytes": 5881924,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851459"
+      },
+      "play_id": "93622658",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/93622658"
+    },
+    {
+      "track_id": "990646851462",
+      "target_id_candidate": "18079494",
+      "artist": "Валентин Стрыкало",
+      "title": "Ебашь, Альбина",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851462",
+        "size_bytes": 3400293,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851462"
+      },
+      "play_id": "18079494",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/18079494"
+    },
+    {
+      "track_id": "990646851465",
+      "target_id_candidate": "44134242",
+      "artist": "Валентин Стрыкало",
+      "title": "Танцы",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851465",
+        "size_bytes": 3647603,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851465"
+      },
+      "play_id": "44134242",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/44134242"
+    },
+    {
+      "track_id": "990646851468",
+      "target_id_candidate": "79162829",
+      "artist": "Валентин Стрыкало",
+      "title": "Ты Не Такая",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851468",
+        "size_bytes": 4838276,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851468"
+      },
+      "play_id": "79162829",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/79162829"
+    },
+    {
+      "track_id": "990646851477",
+      "target_id_candidate": "1710811",
+      "artist": "Валентин Стрыкало",
+      "title": "Кладбище Самолётов",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851477",
+        "size_bytes": 7147074,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851477"
+      },
+      "play_id": "1710811",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/1710811"
+    },
+    {
+      "track_id": "990646851483",
+      "target_id_candidate": "29598557",
+      "artist": "Валентин Стрыкало",
+      "title": "Космос Нас Ждёт",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851483",
+        "size_bytes": 4136630,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851483"
+      },
+      "play_id": "29598557",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/29598557"
+    },
+    {
+      "track_id": "990646851489",
+      "target_id_candidate": "151891397",
+      "artist": "Валентин Стрыкало",
+      "title": "Знаешь, Таня",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851489",
+        "size_bytes": 5563844,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851489"
+      },
+      "play_id": "151891397",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/151891397"
+    },
+    {
+      "track_id": "990646851501",
+      "target_id_candidate": "20712539",
+      "artist": "Валентин Стрыкало",
+      "title": "Все Мои Друзья",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851501",
+        "size_bytes": 3271003,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851501"
+      },
+      "play_id": "20712539",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/20712539"
+    },
+    {
+      "track_id": "990646851507",
+      "target_id_candidate": "58548079",
+      "artist": "Валентин Стрыкало",
+      "title": "Офисный Стиляга",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851507",
+        "size_bytes": 2727659,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851507"
+      },
+      "play_id": "58548079",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/58548079"
+    },
+    {
+      "track_id": "990646851510",
+      "target_id_candidate": "108484183",
+      "artist": "Валентин Стрыкало",
+      "title": "Самый Лучший Друг",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646851510",
+        "size_bytes": 3378284,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646851510"
+      },
+      "play_id": "108484183",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/108484183"
+    },
+    {
+      "track_id": "990646855653",
+      "target_id_candidate": "153910904",
+      "artist": "Валентин Стрыкало",
+      "title": "Подворотня - мой дом",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646855653",
+        "size_bytes": 4067740,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646855653"
+      },
+      "play_id": "153910904",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/153910904"
+    },
+    {
+      "track_id": "990646855662",
+      "target_id_candidate": "597231",
+      "artist": "Валентин Стрыкало",
+      "title": "Бесполезно",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646855662",
+        "size_bytes": 8563031,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646855662"
+      },
+      "play_id": "597231",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/597231"
+    },
+    {
+      "track_id": "990646855668",
+      "target_id_candidate": "150139411",
+      "artist": "Валентин Стрыкало",
+      "title": "Тени",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646855668",
+        "size_bytes": 6942782,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646855668"
+      },
+      "play_id": "150139411",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/150139411"
+    },
+    {
+      "track_id": "990646855674",
+      "target_id_candidate": "40250262",
+      "artist": "Валентин Стрыкало",
+      "title": "Делать это трезвым",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646855674",
+        "size_bytes": 3895368,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646855674"
+      },
+      "play_id": "40250262",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/40250262"
+    },
+    {
+      "track_id": "990646855686",
+      "target_id_candidate": "46014950",
+      "artist": "Валентин Стрыкало",
+      "title": "Решится само собой",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646855686",
+        "size_bytes": 5089813,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646855686"
+      },
+      "play_id": "46014950",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/46014950"
+    },
+    {
+      "track_id": "990646855689",
+      "target_id_candidate": "133605488",
+      "artist": "Валентин Стрыкало",
+      "title": "92",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646855689",
+        "size_bytes": 4639277,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646855689"
+      },
+      "play_id": "133605488",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/133605488"
+    },
+    {
+      "track_id": "990646855695",
+      "target_id_candidate": "524546",
+      "artist": "Валентин Стрыкало",
+      "title": "О брат",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646855695",
+        "size_bytes": 5934786,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646855695"
+      },
+      "play_id": "524546",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/524546"
+    },
+    {
+      "track_id": "990646855701",
+      "target_id_candidate": "17179",
+      "artist": "Валентин Стрыкало",
+      "title": "Ускользает",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646855701",
+        "size_bytes": 6173234,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646855701"
+      },
+      "play_id": "17179",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/17179"
+    },
+    {
+      "track_id": "990646858689",
+      "target_id_candidate": "140096914",
+      "artist": "Валентин Стрыкало",
+      "title": "Район вiдiмкнуто вiд мереж",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858689",
+        "size_bytes": 3452690,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858689"
+      },
+      "play_id": "140096914",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/140096914"
+    },
+    {
+      "track_id": "990646858695",
+      "target_id_candidate": "98739905",
+      "artist": "Валентин Стрыкало",
+      "title": "3",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858695",
+        "size_bytes": 4493447,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858695"
+      },
+      "play_id": "98739905",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/98739905"
+    },
+    {
+      "track_id": "990646858704",
+      "target_id_candidate": "154879017",
+      "artist": "Валентин Стрыкало",
+      "title": "Бувай",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858704",
+        "size_bytes": 4204429,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858704"
+      },
+      "play_id": "154879017",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/154879017"
+    },
+    {
+      "track_id": "990646858710",
+      "target_id_candidate": "76767896",
+      "artist": "Валентин Стрыкало",
+      "title": "Я ночью плачу",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858710",
+        "size_bytes": 2682596,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858710"
+      },
+      "play_id": "76767896",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/76767896"
+    },
+    {
+      "track_id": "990646858722",
+      "target_id_candidate": "85330007",
+      "artist": "Валентин Стрыкало",
+      "title": "Я бью женщин и детей",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858722",
+        "size_bytes": 4564654,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858722"
+      },
+      "play_id": "85330007",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/85330007"
+    },
+    {
+      "track_id": "990646858728",
+      "target_id_candidate": "86552847",
+      "artist": "Валентин Стрыкало",
+      "title": "Лишь однажды",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858728",
+        "size_bytes": 1219388,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858728"
+      },
+      "play_id": "86552847",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/86552847"
+    },
+    {
+      "track_id": "990646858731",
+      "target_id_candidate": "89977237",
+      "artist": "Валентин Стрыкало",
+      "title": "Песня для девочек",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858731",
+        "size_bytes": 1490676,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858731"
+      },
+      "play_id": "89977237",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/89977237"
+    },
+    {
+      "track_id": "990646858740",
+      "target_id_candidate": "102664697",
+      "artist": "Валентин Стрыкало",
+      "title": "Broken Heart",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858740",
+        "size_bytes": 2245578,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858740"
+      },
+      "play_id": "102664697",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/102664697"
+    },
+    {
+      "track_id": "990646858752",
+      "target_id_candidate": "30463167",
+      "artist": "Валентин Стрыкало",
+      "title": "Рустем",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858752",
+        "size_bytes": 4180539,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858752"
+      },
+      "play_id": "30463167",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/30463167"
+    },
+    {
+      "track_id": "990646858761",
+      "target_id_candidate": "115050154",
+      "artist": "Валентин Стрыкало",
+      "title": "На Кайене",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858761",
+        "size_bytes": 1590737,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858761"
+      },
+      "play_id": "115050154",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/115050154"
+    },
+    {
+      "track_id": "990646858770",
+      "target_id_candidate": "118113709",
+      "artist": "Валентин Стрыкало",
+      "title": "Всё решено",
+      "source": {
+        "type": "github",
+        "repo": "Sup4ik-cmd/ymc-replacements",
+        "commit": "8935fe6e53a184371c51d7c148dd3ee262c6a061",
+        "file_path": "tracks/646858770",
+        "size_bytes": 2416551,
+        "url": "https://raw.githubusercontent.com/Sup4ik-cmd/ymc-replacements/8935fe6e53a184371c51d7c148dd3ee262c6a061/tracks/646858770"
+      },
+      "play_id": "118113709",
+      "repair": false,
+      "source_type": "track",
+      "reason": "deleted_or_synthetic_track_id_requires_target_mapping",
+      "yandex_url": "https://music.yandex.ru/track/118113709"
+    }
+  ],
+  "liberty_reports": {
+    "total": 61,
+    "report_only": [
+      "126242685",
+      "109584282",
+      "148716112",
+      "148716136",
+      "90841995",
+      "109584286",
+      "132017316",
+      "148716095",
+      "50534126",
+      "105785654",
+      "40498614",
+      "149649674",
+      "149649675",
+      "149649684",
+      "64002994",
+      "36772429",
+      "116515816",
+      "45551590",
+      "154309285",
+      "62804776",
+      "143073648",
+      "145746152",
+      "141103777",
+      "148085480",
+      "70796267",
+      "154295526",
+      "105569668",
+      "60441901",
+      "151387883",
+      "10705201",
+      "77684870",
+      "59735933",
+      "114023363",
+      "56988263",
+      "154252085",
+      "108681481",
+      "94970834",
+      "146534025",
+      "107650349",
+      "142931494",
+      "133294493",
+      "147713024",
+      "108892488",
+      "138786935",
+      "93453301",
+      "117144301",
+      "93453297",
+      "118111186",
+      "153367808"
+    ]
+  },
+  "notes": [
+    "Yandex Music Liberty DB's list.json points to Hugging Face audio URLs; 25 IDs are not in the canonical FkCensorData manifest, including 8 IDs not found in the FckCensorData fork file trees.",
+    "Sup4ik ymc-replacements uses a custom manifest with play_id for deleted/synthetic IDs; those entries are kept in manual_sources until the true target Yandex ID and audio format are verified.",
+    "FckCensorDataAdditional exposes 21 audio files but only 14 IDs in list.json; new files without artist/title metadata are kept in manual_sources."
+  ]
+}
