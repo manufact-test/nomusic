@@ -19,7 +19,6 @@ on:
       - tools/android-native-gate1/test_audit_gpr_apkpure_arm64_once.py
       - android/native-yandex-hooklab/ci/audit_yandex_170_abi_dex_parity.py
       - android/native-yandex-hooklab/tests/test_yandex_170_abi_dex_parity.py
-      - tools/android-native-gate1/test_audit_gpr_apkpure_once.py
       - tools/android-native-gate1/audit_rustore_host_once.py
 
 permissions:

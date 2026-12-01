@@ -15,7 +15,7 @@ PACKAGE="ru.yandex.music"
 VERSION="2026.10.3 #170gpr"
 CODE=24026531
 LIMIT=160*1024*1024
-URL="https://d.apkpure.com/b/XAPK/ru.yandex.music?version=latest"
+URL="https://d.apkpure.net/b/XAPK/ru.yandex.music?nc=armeabi-v7a&sv=29&versionCode=24026531"
 DOMAINS=("apkpure.com","apkpure.net","winudf.com","winudf.net")
 
 def strict_url(url):
