@@ -137,7 +137,11 @@ def class_profiles(dex: Dex) -> dict:
             dex.bounds(interfaces_off + 4, count * 2)
             interfaces = [dex.descriptor(dex.u16(interfaces_off + 4 + j * 2))
                           for j in range(count)]
-        result[owner] = {"superclass": superclass, "interfaces": interfaces}
+        result[owner] = {
+            "access_flags": dex.u32(base + 4),
+            "superclass": superclass,
+            "interfaces": interfaces,
+        }
     return result
 
 
@@ -323,6 +327,30 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
                 queue.append((callee, depth + 1))
 
     all_method_refs = [dex.method(i) for i in range(dex.method_count)]
+    core_api_classes = [
+        {"class": owner, **profile}
+        for owner, profile in sorted(profiles.items())
+        if owner.startswith("Lapp/mywave/injector/coreapi/")
+    ]
+    core_api_method_refs = sorted({
+        method_label(method) for method in all_method_refs
+        if method[0].startswith("Lapp/mywave/injector/coreapi/")
+    })
+    core_api_contract_strings = sorted({
+        value for value in all_strings if "app/mywave/injector/coreapi/" in value.lower()
+        or "materializeruntimeaudio" in value.lower()
+    })
+    core_api_implementors = [
+        {"class": owner, **profile}
+        for owner, profile in sorted(profiles.items())
+        if any(
+            iface.startswith("Lapp/mywave/injector/coreapi/ProtectedCoreHost")
+            or iface.startswith("Lapp/mywave/injector/coreapi/ProtectedCoreEntrypoint")
+            or iface.startswith("Lapp/mywave/injector/coreapi/ProtectedRemote")
+            or iface.startswith("Lapp/mywave/injector/coreapi/ProtectedLocal")
+            for iface in profile["interfaces"]
+        )
+    ]
     families = {
         family: sorted({method_label(m) for m in all_method_refs
                         if method_family(m) == family})[:120]
@@ -430,6 +458,18 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         ):
             method_summaries.append(method_summary(method, row))
     method_summaries = method_summaries[:160]
+    focus_owners = {
+        "Lapp/mywave/injector/MainHook;",
+        "Lapp/mywave/injector/distribution/ModuleInstallReceiver;",
+        "Lapp/mywave/injector/distribution/ModuleUpdateActivity;",
+        "Lapp/mywave/injector/service/MediaSessionSyncService;",
+        "Lc/zn;", "Lc/sv;", "Lc/vs;", "Lc/t1;",
+    }
+    focus_owners.update(row["class"] for row in core_api_implementors)
+    focus_method_summaries = [
+        method_summary(method, row) for method, row in defined.items()
+        if method[0] in focus_owners
+    ][:240]
 
     reachable_families = sorted({
         family for callee in reachable_calls
@@ -446,8 +486,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
     reachable_xposed = "xposed" in reachable_families
     yandex_targets = [
         value for value in sorted(set(all_strings + reachable_strings + reachable_types))
-        if ("yandex" in value.lower() or "com/yandex/" in value.lower()
-            or re.fullmatch(r"L[A-Za-z0-9_$]{2,12};", value))
+        if "/yandex/" in value.lower() or "com/yandex/" in value.lower()
     ][:160]
     audio_refs = [
         value for value in reachable_owner_methods
@@ -457,18 +496,33 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
             "mediaextractor", "mediaplayer"
         ))
     ][:120]
+    source_boundary_markers = (
+        "androidx/media3/common/mediaitem",
+        "androidx/media3/exoplayer/source/mediasource",
+        "androidx/media3/datasource/",
+        "google/android/exoplayer2/source/mediasource",
+        "google/android/exoplayer2/upstream/datasource",
+        "google/android/exoplayer2/mediaitem",
+    )
     source_boundary_refs = [
         value for value in audio_refs
-        if any(term in value.lower() for term in (
-            "mediasource", "datasource", "mediaitem", "dataspec"
-        ))
+        if any(term in value.lower() for term in source_boundary_markers)
     ]
     all_audio_refs = families["audio"]
     all_source_boundary_refs = [
         value for value in all_audio_refs
+        if any(term in value.lower() for term in source_boundary_markers)
+    ]
+    decoder_refs_all = [
+        value for value in all_audio_refs
         if any(term in value.lower() for term in (
-            "mediasource", "datasource", "mediaitem", "dataspec"
+            "audiotrack", "mediacodec", "mediaextractor", "mediaplayer"
         ))
+    ]
+    media_session_refs_all = [
+        value for value in all_audio_refs
+        if "android/media/session/" in value.lower()
+        or "android/media/mediacontroller" in value.lower()
     ]
     player_control = any(
         term in value.lower() for value in reachable_owner_methods
@@ -494,6 +548,11 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "api_reference_families_all_dex": families,
         "api_reference_families_entry_reachable": reachable_families,
         "entry_reachable_method_summaries": method_summaries,
+        "core_api_defined_classes": core_api_classes,
+        "core_api_method_references": core_api_method_refs,
+        "core_api_contract_strings": core_api_contract_strings,
+        "core_api_implementors": core_api_implementors,
+        "focus_method_summaries": focus_method_summaries,
         "hook_registration_method_count": len(hook_registration_methods),
         "hook_registration_method_summaries": hook_registration_summaries,
         "hook_delegate_caller_count": len(hook_delegate_callers),
@@ -509,6 +568,8 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "source_boundary_method_references": source_boundary_refs,
         "audio_api_references_all_dex": all_audio_refs,
         "source_boundary_references_all_dex": all_source_boundary_refs,
+        "decoder_api_references_all_dex": decoder_refs_all,
+        "media_session_api_references_all_dex": media_session_refs_all,
         "player_control_candidate_found": player_control,
         "network_domains": all_domains,
         "interesting_strings": relevant_strings,
@@ -602,8 +663,7 @@ def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str
             "Trace the exact source object and its pre-prepare handoff",
         )},
         {"id": "M07", "group": "DECODER", **hypothesis(
-            "PASS" if any(any(x in value.lower() for x in ("audiotrack", "mediacodec", "mediaextractor", "mediaplayer"))
-                          for r in dex_reports for value in r["audio_api_references_all_dex"])
+            "PASS" if any(r["decoder_api_references_all_dex"] for r in dex_reports)
             else ("UNKNOWN" if reachable_reflection else found(False)),
             "Direct decoder/AudioTrack/MediaCodec APIs are referenced",
             "Counts are from entry-reachable method references only",
@@ -634,7 +694,7 @@ def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str
             "Verify signature-check call order and pinned public-key provenance",
         )},
         {"id": "M12", "group": "LOADER", **hypothesis(
-            found(has_dynamic_loader),
+            "PASS" if has_dynamic_loader else ("UNKNOWN" if reachable_reflection else found(False)),
             "Module dynamically loads additional DEX/code",
             f"dynamic_loader_reachable={has_dynamic_loader}",
             "If present, identify loaded code source and integrity gate",
@@ -681,11 +741,11 @@ def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str
             "A Signature.verify call exists; signed payload purpose is not yet established",
             "Trace verifier inputs and identify whether this protects updates or host integrity",
         )},
-        {"id": "M20", "group": "PACKAGING", **hypothesis(
-            "PASS" if any(name.lower().startswith("canvas/") for name in module_files) else "FAIL",
-            "Module includes a separate Canvas UI/runtime asset bundle",
-            f"canvas_assets={sum(1 for name in module_files if name.lower().startswith('canvas/'))}",
-            "Treat Canvas UI separately from the native audio-source hook path",
+        {"id": "M20", "group": "CORE", **hypothesis(
+            "PASS" if any("CoreAudioMaterializationV4" in value or "ProtectedCoreEntrypointV5" in value for row in dex_reports for value in row["core_api_contract_strings"]) else "UNKNOWN",
+            "Versioned protected-core contract exposes runtime audio materialization",
+            "CoreAudioMaterializationV4 and ProtectedCoreHostV4.materializeRuntimeAudio are present in the module API",
+            "Find the protected-core implementation and trace the opaque cache handle into the Yandex source hook",
         )},
     ]
 
