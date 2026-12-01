@@ -14,6 +14,8 @@ on:
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
       - tools/android-native-gate1/audit_gpr_aptoide_once.py
+      - tools/android-native-gate1/audit_gpr_apkpure_once.py
+      - tools/android-native-gate1/test_audit_gpr_apkpure_once.py
       - tools/android-native-gate1/audit_rustore_host_once.py
 
 permissions:
@@ -54,13 +56,18 @@ jobs:
             android/native-yandex-hooklab/ci/audit_chromasync_module.py \
             android/native-yandex-hooklab/tests/test_chromasync_module_audit.py \
             android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py \
-            android/native-yandex-hooklab/tests/test_chromasync_yandex_crossref.py
+            android/native-yandex-hooklab/tests/test_chromasync_yandex_crossref.py \
+            tools/android-native-gate1/audit_gpr_apkpure_once.py \
+            tools/android-native-gate1/test_audit_gpr_apkpure_once.py
           python3 -m unittest discover \
             -s android/native-yandex-hooklab/tests \
             -p test_chromasync_module_audit.py -v
           python3 -m unittest discover \
             -s android/native-yandex-hooklab/tests \
             -p test_chromasync_yandex_crossref.py -v
+          python3 -m unittest discover \
+            -s tools/android-native-gate1 \
+            -p test_audit_gpr_apkpure_once.py -v
 
       - name: Download exact unpublished ChromaSync draft and verify provenance
         shell: bash
@@ -101,7 +108,7 @@ jobs:
           test "$(stat -c %s "$x")" = 45961661
           test "$(sha256sum "$x" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
 
-      - name: Download exact signed CELIKOM BETA74 Yandex #170gpr APK and verify signer
+      - name: Download exact signed CELIKOM BETA74 Yandex #170gpr ARM64 XAPK and verify every split
         shell: bash
         run: |
           set -euo pipefail
@@ -114,7 +121,7 @@ jobs:
           from pathlib import Path
 
           sys.path.insert(0, "tools/android-native-gate1")
-          import audit_gpr_aptoide_once as gpr
+          import audit_gpr_apkpure_once as gpr
 
           metadata_log = io.StringIO()
           with contextlib.redirect_stdout(metadata_log):
@@ -122,15 +129,25 @@ jobs:
           if metadata_log.getvalue():
               print(metadata_log.getvalue(), file=sys.stderr)
 
-          out = Path(os.environ["RUNNER_TEMP"]) / "celikom-chromasync-module-audit" / "yandex-music-2026-10-3-170gpr.apk"
-          size, digest = gpr.download(url, out)
-          gpr.verify(out)
+          root = Path(os.environ["RUNNER_TEMP"]) / "celikom-chromasync-module-audit"
+          xapk = root / "yandex-music-2026-10-3-170gpr-arm64.xapk"
+          apk = root / "yandex-music-2026-10-3-170gpr.apk"
+          xapk_bytes, xapk_sha256, xapk_sha1 = gpr.download(url, xapk)
+          verified = gpr.extract_and_verify(xapk, apk)
           print(json.dumps({
+              "source": "APKPure version-pinned ARM64 XAPK; all splits checked against official Yandex certificate",
               "version": gpr.VERSION,
               "version_code": gpr.CODE,
               "package": gpr.PKG,
-              "apk_bytes": size,
-              "apk_sha256": digest,
+              "abi": gpr.ARCH,
+              "xapk_bytes": xapk_bytes,
+              "xapk_sha1": xapk_sha1,
+              "xapk_sha256": xapk_sha256,
+              "base_apk_bytes": verified["base_apk_bytes"],
+              "base_apk_sha256": verified["base_apk_sha256"],
+              "signed_split_count": verified["signed_split_count"],
+              "official_signer_sha256": verified["split_signer_sha256"],
+              "official_signer_sha1": verified["split_signer_sha1"],
               "publisher_signature_verified": True,
           }, sort_keys=True))
           PY

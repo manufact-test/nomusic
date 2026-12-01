@@ -714,7 +714,7 @@ def read_apk_dex_blobs(apk_path: Path) -> list[tuple[str, bytes]]:
 def read_publisher_apk(yandex_apk: Path) -> tuple[dict, list[tuple[str, bytes]]]:
     if not yandex_apk.is_file() or yandex_apk.stat().st_size > MAX_PUBLISHER_APK_BYTES:
         raise ValueError("PUBLISHER_APK_SIZE_OR_PATH_INVALID")
-    from audit_gpr_aptoide_once import CODE, PKG, VERSION, verify
+    from audit_gpr_apkpure_once import CODE, PKG, VERSION, verify
     if (
         VERSION != CELIKOM_BETA74_TARGET_VERSION
         or CODE != CELIKOM_BETA74_TARGET_VERSION_CODE

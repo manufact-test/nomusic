@@ -1,132 +1,316 @@
 #!/usr/bin/env python3
-"""Ephemeral exact-GPR APKPure acquisition. Fail closed on identity or signer mismatch.
+"""Fetch and verify the exact #170gpr ARM64 XAPK for a read-only audit.
 
-A third-party catalog listing alone is NOT evidence of an authentic Google Play
-build. This utility only continues static analysis when Android APK signature,
-target manifest and publisher certificate match pinned previously verified Yandex
-publisher credential; it never runs/installs APK, patches or uploads binaries.
+APKPure is only an untrusted transport source. Every APK split is checked
+against the independently pinned Yandex signing certificate before any DEX
+inspection. The archive and extracted APKs are ephemeral CI inputs only.
 """
 from __future__ import annotations
-import hashlib,io,json,re,subprocess,sys,tempfile,urllib.error,urllib.parse,urllib.request,zipfile
-from pathlib import Path
-from audit_rustore_host_once import RUSTORE_SHA256_CERT,sdk_tool,scan
 
-PACKAGE="ru.yandex.music"
-VERSION="2026.10.3 #170gpr"
-CODE=24026531
-LIMIT=160*1024*1024
-URL="https://d.apkpure.com/b/XAPK/ru.yandex.music?version=latest"
-DOMAINS=("apkpure.com","apkpure.net","winudf.com","winudf.net")
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import urllib.parse
+import urllib.request
+import zipfile
+from pathlib import Path, PurePosixPath
 
-def strict_url(url):
-    parsed=urllib.parse.urlsplit(url)
-    host=(parsed.hostname or "").lower()
-    if (parsed.scheme!="https" or not host or parsed.username or parsed.password
-            or parsed.port not in (None,443)
-            or not any(host==d or host.endswith("."+d) for d in DOMAINS)):
-        raise ValueError("Unreviewed download redirect hostname: "+host)
+PKG = "ru.yandex.music"
+VERSION = "2026.10.3 #170gpr"
+CODE = 24026531
+ARCH = "arm64-v8a"
+
+# Exact APKPure ARM64 variant linked from the version-specific page.
+XAPK_URL = (
+    "https://d.apkpure.net/b/XAPK/ru.yandex.music"
+    "?nc=arm64-v8a&sv=24&versionCode=24026531"
+)
+EXPECTED_XAPK_BYTES = 34825939
+EXPECTED_XAPK_SHA1 = "6da70ea0e4810a795b347b08071dd63cefff0c78"
+EXPECTED_APK_ENTRY_BASENAMES = {
+    "ru.yandex.music.apk",
+    "config.arm64_v8a.apk",
+    "config.en.apk",
+    "config.ru.apk",
+    "config.xhdpi.apk",
+}
+BASE_APK_NAME = "ru.yandex.music.apk"
+
+# SHA-256 is the official Yandex certificate pinned by the previous
+# RuStore/GPR audit. SHA-1 is the matching fingerprint published by APKPure.
+OFFICIAL_CERT_SHA256 = "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+OFFICIAL_CERT_SHA1 = "5d224274d9377c35da777ad934c65c8cca6e7a20"
+
+MAX_XAPK_BYTES = 100 * 1024 * 1024
+MAX_APK_BYTES = 100 * 1024 * 1024
+ALLOWED_HOSTS = {"d.apkpure.net", "data.winudf.com"}
+
+
+def guarded_url(url: str) -> str:
+    parsed = urllib.parse.urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not host
+        or parsed.username
+        or parsed.password
+        or parsed.port not in (None, 443)
+    ):
+        raise ValueError("APKPURE_URL_INVALID")
+    if host not in ALLOWED_HOSTS:
+        raise ValueError("APKPURE_REDIRECT_HOST_NOT_ALLOWED:" + host)
     return url
 
-class GuardedRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self,req,fp,code,msg,headers,newurl):
-        strict_url(newurl)
-        return super().redirect_request(req,fp,code,msg,headers,newurl)
 
-OPENER=urllib.request.build_opener(GuardedRedirect())
+class StrictRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        guarded_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
-def download(path):
-    sha=hashlib.sha256();total=0
-    request=urllib.request.Request(strict_url(URL),headers={
-        "User-Agent":"Mozilla/5.0 (compatible; research-only)",
-        "Accept":"application/octet-stream,application/zip,*/*"})
-    with OPENER.open(request,timeout=110) as res,path.open("wb") as f:
-        if res.status!=200:raise ValueError("Mirror download status not 200")
-        declared=int(res.headers.get("Content-Length") or "0")
-        if declared>LIMIT:raise ValueError("Unexpected mirror size")
+
+OPENER = urllib.request.build_opener(StrictRedirect())
+
+
+def metadata() -> str:
+    """Return only the exact, architecture- and version-pinned download URL."""
+    guarded_url(XAPK_URL)
+    print(
+        "APKPURE_PINNED_TARGET: package="
+        + PKG
+        + " version="
+        + VERSION
+        + " version_code="
+        + str(CODE)
+        + " abi="
+        + ARCH
+        + " expected_bytes="
+        + str(EXPECTED_XAPK_BYTES)
+        + " expected_sha1="
+        + EXPECTED_XAPK_SHA1
+    )
+    return XAPK_URL
+
+
+def download(url: str, destination: Path) -> tuple[int, str, str]:
+    if url != XAPK_URL:
+        raise ValueError("APKPURE_URL_NOT_EXACT_PIN")
+    guarded_url(url)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    total = 0
+    sha256 = hashlib.sha256()
+    sha1 = hashlib.sha1()
+    request = urllib.request.Request(
+        guarded_url(url),
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+            ),
+            "Referer": (
+                "https://apkpure.net/de/yandex-music-books-podcasts-app/"
+                "ru.yandex.music/download/2026.10.3%20%23170gpr"
+            ),
+        },
+    )
+    with OPENER.open(request, timeout=120) as response, destination.open("wb") as out:
+        if response.status != 200:
+            raise ValueError("APKPURE_DOWNLOAD_HTTP_" + str(response.status))
+        declared = int(response.headers.get("Content-Length") or "0")
+        if declared and declared != EXPECTED_XAPK_BYTES:
+            raise ValueError("APKPURE_CONTENT_LENGTH_MISMATCH")
         while True:
-            part=res.read(1024*1024)
-            if not part:break
-            total+=len(part)
-            if total>LIMIT:raise ValueError("Mirror size cap exceeded")
-            sha.update(part);f.write(part)
-    if total<5000 or not zipfile.is_zipfile(path):
-        raise ValueError("Mirror response not APK/XAPK")
-    return total,sha.hexdigest()
+            block = response.read(1024 * 1024)
+            if not block:
+                break
+            total += len(block)
+            if total > MAX_XAPK_BYTES:
+                raise ValueError("APKPURE_XAPK_SIZE_LIMIT")
+            out.write(block)
+            sha256.update(block)
+            sha1.update(block)
 
-def split_apks(archive,temp):
-    with zipfile.ZipFile(archive) as z:
-        if "classes.dex" in z.namelist():
-            return [archive]
-        items=[x for x in z.infolist() if x.filename.lower().endswith(".apk")]
-        if not items or len(items)>24:raise ValueError("Unexpected split APK count")
-        paths=[]
-        for i,item in enumerate(items):
-            if item.file_size>LIMIT:raise ValueError("Split too large")
-            path=temp/("split-"+str(i)+".apk")
-            with z.open(item) as src,path.open("wb") as out:
-                amount=0
-                while True:
-                    part=src.read(1024*1024)
-                    if not part:break
-                    amount+=len(part)
-                    if amount>LIMIT:raise ValueError("Decompression cap exceeded")
-                    out.write(part)
-            paths.append(path)
-        return paths
+    if total != EXPECTED_XAPK_BYTES:
+        raise ValueError("APKPURE_XAPK_BYTES_MISMATCH")
+    digest_sha1 = sha1.hexdigest()
+    if digest_sha1 != EXPECTED_XAPK_SHA1:
+        raise ValueError("APKPURE_XAPK_SHA1_MISMATCH")
+    if not zipfile.is_zipfile(destination):
+        raise ValueError("APKPURE_RESPONSE_NOT_XAPK")
+    with zipfile.ZipFile(destination) as archive:
+        bad_member = archive.testzip()
+        if bad_member is not None:
+            raise ValueError("APKPURE_XAPK_CRC_FAILURE")
+        apk_entry_basenames(archive)
+    return total, sha256.hexdigest(), digest_sha1
 
-def inspect_publisher(apks):
-    fingerprints=set()
-    manifest_versions=[]
-    for a in apks:
-        p=subprocess.run([sdk_tool("apksigner"),"verify","--verbose","--print-certs",str(a)],
-                         capture_output=True,text=True,timeout=55)
-        if p.returncode:raise ValueError("APK signature invalid")
-        sha={x.replace(":","").lower() for x in re.findall(
-            r"(?:V\d+(?:\.\d+)? Signer:|Signer #\d+) certificate SHA-256 digest:\s*([0-9a-fA-F:]+)",p.stdout)}
-        if len(sha)!=1:raise ValueError("Unexpected APK signer count")
-        fingerprints.update(sha)
-        b=subprocess.run([sdk_tool("aapt"),"dump","badging",str(a)],capture_output=True,text=True,timeout=45)
-        if b.returncode:raise ValueError("Invalid APK manifest")
-        m=re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'",
-                    b.stdout,re.MULTILINE)
-        if not m or m.group(1)!=PACKAGE or int(m.group(2))!=CODE:
-            raise ValueError("Unexpected APK package or build code")
-        manifest_versions.append(m.group(3))
-    if VERSION not in manifest_versions:
-        raise ValueError("Manifest version is NOT exact owner #170gpr")
-    print("EXACT_GPR_PACKAGE_VERIFIED: version="+VERSION+" code="+str(CODE))
-    print("EXACT_GPR_CERT_FINGERPRINTS: "+json.dumps(sorted(fingerprints)))
-    if fingerprints!={RUSTORE_SHA256_CERT}:
-        raise ValueError("Mirror signer differs from verified RuStore publisher certificate; manual independent Play signing attestation required before trusting")
-    return manifest_versions
 
-def main():
-    try:
-        with tempfile.TemporaryDirectory(prefix="celikom-signed-gpr-inspection-") as tmp:
-            tmp=Path(tmp)
-            path=tmp/"mirrored.xapk"
-            size,hashval=download(path)
-            print("EXACT_GPR_ARCHIVE: sha256="+hashval+" size="+str(size))
-            apks=split_apks(path,tmp)
-            print("EXACT_GPR_SPLITS: "+str(len(apks)))
-            versions=inspect_publisher(apks)
-            with_dex=[]
-            for ap in apks:
-                with zipfile.ZipFile(ap) as z:
-                    if "classes.dex" in z.namelist():with_dex.append(ap)
-            if len(with_dex)!=1:raise ValueError("Expected one base APK")
-            surface=scan(with_dex[0])
-            print(json.dumps({
-                "verdict":"STATIC_ONLY_ROOTLESS_AND_PLAY_PROTECT_NOT_TESTED",
-                "source":"third-party APKPure mirror checked against pinned Yandex RuStore publisher cert",
-                "release":VERSION,"version_code":CODE,
-                "mirror_archive_sha256":hashval,"signing_sha256":RUSTORE_SHA256_CERT,
-                "static_scan":surface,
-                "installed_or_executed":False,"binary_artifact_uploaded":False,
-            },ensure_ascii=False,indent=2))
-        return 0
-    except (ValueError,urllib.error.URLError,OSError,zipfile.BadZipFile,subprocess.SubprocessError) as e:
-        print("EXACT_GPR_APKPURE_AUDIT_BLOCKED: "+str(e)[:400],file=sys.stderr)
-        return 2
+def sdk_tool(name: str) -> str:
+    android = os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT")
+    if not android:
+        raise ValueError("ANDROID_SDK_UNAVAILABLE")
+    build_tools = Path(android) / "build-tools"
+    candidates = sorted(build_tools.glob("*/" + name), reverse=True)
+    if not candidates:
+        raise ValueError(name.upper() + "_UNAVAILABLE")
+    return str(candidates[0])
 
-if __name__=="__main__":raise SystemExit(main())
+
+def normalize_digest(value: str) -> str:
+    return value.replace(":", "").strip().lower()
+
+
+def verify_signature(apk: Path) -> dict:
+    result = subprocess.run(
+        [
+            sdk_tool("apksigner"),
+            "verify",
+            "--verbose",
+            "--print-certs",
+            str(apk),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if result.returncode:
+        raise ValueError("Yandex APK signature verification failed")
+    sha256_values = {
+        normalize_digest(value)
+        for value in re.findall(
+            r"certificate SHA-256 digest:\s*([a-fA-F0-9:]+)", result.stdout
+        )
+    }
+    sha1_values = {
+        normalize_digest(value)
+        for value in re.findall(
+            r"certificate SHA-1 digest:\s*([a-fA-F0-9:]+)", result.stdout
+        )
+    }
+    if sha256_values != {OFFICIAL_CERT_SHA256}:
+        raise ValueError("Yandex APK signer SHA-256 mismatch")
+    if sha1_values != {OFFICIAL_CERT_SHA1}:
+        raise ValueError("Yandex APK signer SHA-1 mismatch")
+    if not (
+        "Verified using v2 scheme (APK Signature Scheme v2): true" in result.stdout
+        or "Verified using v3 scheme (APK Signature Scheme v3): true" in result.stdout
+    ):
+        raise ValueError("Yandex APK lacks a verified v2/v3 signature")
+    return {
+        "certificate_sha256": OFFICIAL_CERT_SHA256,
+        "certificate_sha1": OFFICIAL_CERT_SHA1,
+    }
+
+
+def parse_manifest_output(output: str) -> dict:
+    match = re.search(
+        r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'",
+        output,
+        re.MULTILINE,
+    )
+    if not match:
+        raise ValueError("APK_MANIFEST_PACKAGE_VERSION_MISSING")
+    package, version_code, version = match.groups()
+    return {
+        "package": package,
+        "version_code": int(version_code),
+        "version": version,
+    }
+
+
+def manifest_identity(apk: Path) -> dict:
+    result = subprocess.run(
+        [sdk_tool("aapt"), "dump", "badging", str(apk)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if result.returncode:
+        raise ValueError("APK_MANIFEST_INVALID")
+    return parse_manifest_output(result.stdout)
+
+
+def verify(apk: Path) -> dict:
+    if not apk.is_file() or apk.stat().st_size > MAX_APK_BYTES:
+        raise ValueError("PUBLISHER_APK_SIZE_OR_PATH_INVALID")
+    signer = verify_signature(apk)
+    identity = manifest_identity(apk)
+    if (
+        identity["package"] != PKG
+        or identity["version_code"] != CODE
+        or identity["version"] != VERSION
+    ):
+        raise ValueError("PUBLISHER_APK_NOT_EXACT_170GPR")
+    return {**identity, **signer}
+
+
+def apk_entry_basenames(archive: zipfile.ZipFile) -> list[str]:
+    infos = [
+        info
+        for info in archive.infolist()
+        if info.filename.lower().endswith(".apk")
+    ]
+    basenames = [PurePosixPath(info.filename).name for info in infos]
+    if len(infos) != len(EXPECTED_APK_ENTRY_BASENAMES):
+        raise ValueError("APKPURE_XAPK_SPLIT_COUNT_MISMATCH")
+    if len(set(basenames)) != len(basenames):
+        raise ValueError("APKPURE_XAPK_DUPLICATE_APK_BASENAME")
+    if set(basenames) != EXPECTED_APK_ENTRY_BASENAMES:
+        raise ValueError("APKPURE_XAPK_SPLIT_LAYOUT_MISMATCH")
+    return basenames
+
+
+def extract_and_verify(xapk: Path, base_apk: Path) -> dict:
+    """Verify every split, then retain only the verified base APK for DEX audit."""
+    if not xapk.is_file() or not zipfile.is_zipfile(xapk):
+        raise ValueError("PUBLISHER_XAPK_INVALID")
+    base_apk.parent.mkdir(parents=True, exist_ok=True)
+    verified_signers = set()
+    base_identity = None
+
+    with zipfile.ZipFile(xapk) as archive:
+        apk_entry_basenames(archive)
+        infos = {
+            PurePosixPath(info.filename).name: info
+            for info in archive.infolist()
+            if info.filename.lower().endswith(".apk")
+        }
+        with tempfile.TemporaryDirectory(prefix="celikom-170gpr-splits-") as temp:
+            temp_dir = Path(temp)
+            for index, basename in enumerate(sorted(infos)):
+                info = infos[basename]
+                if info.file_size > MAX_APK_BYTES:
+                    raise ValueError("PUBLISHER_SPLIT_APK_SIZE_LIMIT")
+                split_path = temp_dir / ("split-" + str(index) + ".apk")
+                with archive.open(info) as source, split_path.open("wb") as target:
+                    shutil.copyfileobj(source, target)
+                signer = verify_signature(split_path)
+                verified_signers.add(signer["certificate_sha256"])
+                identity = manifest_identity(split_path)
+                if (
+                    identity["package"] != PKG
+                    or identity["version_code"] != CODE
+                ):
+                    raise ValueError("PUBLISHER_SPLIT_PACKAGE_OR_VERSION_MISMATCH")
+                if basename == BASE_APK_NAME:
+                    if identity["version"] != VERSION:
+                        raise ValueError("PUBLISHER_BASE_APK_VERSION_MISMATCH")
+                    shutil.copyfile(split_path, base_apk)
+                    base_identity = identity
+
+    if verified_signers != {OFFICIAL_CERT_SHA256}:
+        raise ValueError("PUBLISHER_SPLIT_SIGNER_SET_MISMATCH")
+    if base_identity is None:
+        raise ValueError("PUBLISHER_BASE_APK_MISSING")
+    base_report = verify(base_apk)
+    base_digest = hashlib.sha256(base_apk.read_bytes()).hexdigest()
+    return {
+        "signed_split_count": len(EXPECTED_APK_ENTRY_BASENAMES),
+        "split_signer_sha256": OFFICIAL_CERT_SHA256,
+        "split_signer_sha1": OFFICIAL_CERT_SHA1,
+        "base_apk_bytes": base_apk.stat().st_size,
+        "base_apk_sha256": base_digest,
+        "base_identity": base_report,
+    }
