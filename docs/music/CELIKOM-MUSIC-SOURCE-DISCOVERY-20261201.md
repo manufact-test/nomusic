@@ -221,3 +221,16 @@ Album IDs are preserved separately and are not treated as track IDs. The 63 albu
 ## Run-control note for synthetic batch
 
 Initial unbounded Yandex lookup run 46702429237 was cancelled during the Yandex step before the HitMoz/Hitmos/SoundCloud/YouTube source scan. The bounded run 46703879342 is the active run; it uses short timeouts and a circuit breaker, then continues the source scan.
+
+## CELIKOM current search checkpoint — 1 December 2026
+
+The corrected 101-query dynamic scan is complete (run 46694760770): 2,450 Hitmos.fm search rows, 82 exact Hitmos rows across 76 queries, and 93 valid MP3 files (82 Hitmos.fm + 11 SoundCloud) across 87 queries. Five target mappings remain ambiguous and 14 queries had no valid audio.
+
+Current catalogues: AUDIO_READY 115 files / 106 Yandex Track IDs; POTENTIAL 82 audio-backed candidates; CANDIDATES 40 metadata-enriched entries; MANUAL_RECOVERY 346 rows (230 synthetic audio records, 22 other named records, 94 records without artist/title); IMPORTABLE 0.
+
+A separate run is active for 230 synthetic source IDs grouped into 229 unique artist/title queries: https://github.com/manufact-test/nomusic/actions/runs/46703879342. Yandex discovery completed; the HitMoz/Hitmos.fm/SoundCloud/YouTube scan was still running at the last check. Do not repeat the completed 101-query scan or duplicate the active synthetic batch.
+
+FkCensorData README cross-reference (2,288 catalogue rows): 81 candidate rows across 70 queries — 64 exact title+artist, 1 artist-token overlap, 16 title-only. The exact matches include 63 album IDs and one direct track ID. Album IDs are not track IDs. Row-level mapping: `CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv`.
+
+No production DB writes, imports, approvals, or exceptions-ledger changes.
+
