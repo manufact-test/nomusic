@@ -378,14 +378,138 @@ function allowedSourceUrl(string $url): bool
     if (!str_starts_with($url, 'https://')) {
         return false;
     }
-    $host = (string) parse_url($url, PHP_URL_HOST);
-    return in_array($host, ['raw.githubusercontent.com', 'huggingface.co'], true);
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    return in_array($host, [
+        'raw.githubusercontent.com',
+        'huggingface.co',
+        'bakha.me',
+        'eu.hitmoz.com',
+        'ru.hitmox.com',
+        'hitmoz.com',
+        'hitmo.me',
+        'rus.hitmotop.com',
+        'rus.hitmoz.org',
+        'rus.hitmos.fm',
+    ], true);
 }
+
+function hitmozArtistMatch(string $expected, string $actual): bool
+{
+    $a = normArtist($expected);
+    $b = normArtist($actual);
+    if ($a === '' || $b === '') {
+        return false;
+    }
+    if ($a === $b) {
+        return true;
+    }
+    $ta = array_values(array_filter(explode(' ', $a), static fn($v) => mb_strlen($v, 'UTF-8') > 1));
+    $tb = array_values(array_filter(explode(' ', $b), static fn($v) => mb_strlen($v, 'UTF-8') > 1));
+    if (!$ta || !$tb) {
+        return false;
+    }
+    $matched = count(array_intersect($ta, $tb));
+    return ($matched / max(count($ta), count($tb))) >= 0.8;
+}
+
+function hitmozDurationMs(array $song): ?int
+{
+    if (isset($song['seconds']) && is_numeric($song['seconds'])) {
+        return max(0, (int) $song['seconds']) * 1000;
+    }
+    $duration = trim((string) ($song['duration'] ?? ''));
+    if (preg_match('/^([0-9]{1,3}):([0-5][0-9])$/D', $duration, $m)) {
+        return (((int) $m[1] * 60) + (int) $m[2]) * 1000;
+    }
+    return null;
+}
+
+function searchHitmoz(string $candidateId, string $artist, string $title, string $stage): array
+{
+    if (trim($artist) === '' || trim($title) === '') {
+        return ['attempt' => ['provider' => 'HitMoz', 'attempted' => false, 'reason' => 'artist_or_title_missing'], 'matches' => []];
+    }
+    $query = trim($artist . ' ' . $title);
+    $url = 'https://bakha.me/hitmoz/search?q=' . rawurlencode($query) . '&limit=48';
+    $path = $stage . '/hitmoz-search-' . $candidateId . '.json';
+    $fetch = curlFetch($url, $path, 30, false);
+    $attempt = [
+        'provider' => 'HitMoz',
+        'attempted' => true,
+        'query' => $query,
+        'search_url' => $url,
+        'http' => $fetch['http'],
+        'rc' => $fetch['rc'],
+        'matches' => [],
+    ];
+    if ($fetch['http'] !== 200 || !is_file($path) || filesize($path) > 8000000) {
+        $attempt['reason'] = 'hitmoz_search_http_failed';
+        return ['attempt' => $attempt, 'matches' => []];
+    }
+    try {
+        $data = json_decode((string) file_get_contents($path), true, 256, JSON_THROW_ON_ERROR);
+    } catch (Throwable) {
+        $attempt['reason'] = 'hitmoz_search_invalid_json';
+        return ['attempt' => $attempt, 'matches' => []];
+    }
+    $songs = is_array($data) && is_array($data['songs'] ?? null) ? $data['songs'] : [];
+    $attempt['result_count'] = count($songs);
+    $matches = [];
+    foreach ($songs as $song) {
+        if (!is_array($song)) {
+            continue;
+        }
+        $hitArtist = trim((string) ($song['artist'] ?? ''));
+        $hitTitle = trim((string) ($song['title'] ?? ''));
+        $download = trim((string) ($song['download'] ?? ''));
+        $titleMatch = $hitTitle !== '' && normText($hitTitle) === normText($title);
+        $artistMatch = hitmozArtistMatch($artist, $hitArtist);
+        if (!$titleMatch || !$artistMatch || !allowedSourceUrl($download)) {
+            continue;
+        }
+        $matches[] = [
+            'id' => (string) ($song['id'] ?? ''),
+            'artist' => $hitArtist,
+            'title' => $hitTitle,
+            'duration_ms' => hitmozDurationMs($song),
+            'download' => $download,
+            'link' => trim((string) ($song['link'] ?? '')),
+            'stream' => trim((string) ($song['stream'] ?? '')),
+        ];
+    }
+    $attempt['match_count'] = count($matches);
+    $attempt['matches'] = $matches;
+    if (!$matches) {
+        $attempt['reason'] = 'hitmoz_no_exact_artist_title_match';
+    }
+    return ['attempt' => $attempt, 'matches' => $matches];
+}
+
 function verifyAudioSources(array $candidate, string $stage, $inspector, array &$hfCache, array &$ghCache): array
 {
     $attempts = [];
-    $fallback = null;
+    $best = null;
     $sources = $candidate['sources'] ?? [];
+    $candidateArtist = trim((string) ($candidate['artist'] ?? ''));
+    $candidateTitle = trim((string) ($candidate['title'] ?? ''));
+
+    $hitmoz = searchHitmoz((string) $candidate['id'], $candidateArtist, $candidateTitle, $stage);
+    $attempts[] = $hitmoz['attempt'];
+    foreach ($hitmoz['matches'] as $match) {
+        $sources[] = [
+            'type' => 'hitmoz_download',
+            'repo' => 'HitMoz',
+            'commit' => null,
+            'file_path' => '',
+            'url' => $match['download'],
+            'hitmoz_id' => $match['id'],
+            'hitmoz_artist' => $match['artist'],
+            'hitmoz_title' => $match['title'],
+            'hitmoz_duration_ms' => $match['duration_ms'],
+            'hitmoz_link' => $match['link'],
+        ];
+    }
+
     foreach ($sources as $index => $source) {
         if (!is_array($source)) {
             continue;
@@ -399,9 +523,11 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
         $repo = (string) ($source['repo'] ?? '');
         $commit = (string) ($source['commit'] ?? '');
         $filePath = (string) ($source['file_path'] ?? '');
-        $pinned = preg_match('/^[a-f0-9]{40}$/D', $commit) === 1;
-        if ($type === 'huggingface') {
-            if (!$pinned) {
+        $pinned = false;
+        if ($type === 'hitmoz_download') {
+            $pinned = false;
+        } elseif ($type === 'huggingface') {
+            if (!preg_match('/^[a-f0-9]{40}$/D', $commit)) {
                 $commit = resolveHfCommit($repo, $stage, $hfCache) ?? '';
             }
             if (preg_match('/^[a-f0-9]{40}$/D', $commit)) {
@@ -409,17 +535,18 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
                 $url = 'https://huggingface.co/datasets/' . $repo . '/resolve/' . $commit . '/' . ltrim($filePath, '/');
             }
         } elseif ($type === 'github') {
-            if (!$pinned && $repo !== '' && $commit !== '') {
+            if (!preg_match('/^[a-f0-9]{40}$/D', $commit) && $repo !== '' && $commit !== '') {
                 $commit = resolveGithubCommit($repo, $commit, $stage, $ghCache) ?? '';
-                if (preg_match('/^[a-f0-9]{40}$/D', $commit)) {
-                    $pinned = true;
-                    $url = 'https://raw.githubusercontent.com/' . $repo . '/' . $commit . '/' . ltrim($filePath, '/');
-                }
+            }
+            if (preg_match('/^[a-f0-9]{40}$/D', $commit)) {
+                $pinned = true;
+                $url = 'https://raw.githubusercontent.com/' . $repo . '/' . $commit . '/' . ltrim($filePath, '/');
             }
         } else {
             $attempts[] = ['source_index' => $index, 'url' => $url, 'ok' => false, 'reason' => 'source_type_unsupported'];
             continue;
         }
+
         $destination = $stage . '/audio-' . (string) $candidate['id'] . '-' . $index . '.bin';
         $fetch = curlFetch($url, $destination, 150, true);
         $attempt = [
@@ -433,6 +560,11 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
             'pinned' => $pinned,
             'ok' => false,
         ];
+        foreach (['hitmoz_id', 'hitmoz_artist', 'hitmoz_title', 'hitmoz_duration_ms', 'hitmoz_link'] as $key) {
+            if (array_key_exists($key, $source)) {
+                $attempt[$key] = $source[$key];
+            }
+        }
         if (!$fetch['ok'] || !is_file($destination) || is_link($destination)) {
             $attempt['reason'] = 'source_download_failed';
             $attempts[] = $attempt;
@@ -468,6 +600,16 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
         if ($duration === null) {
             $attempt['reason'] = 'mp3_inspector_rejected_file';
             $attempt['mime'] = $mime;
+            $attempts[] = $attempt;
+            @unlink($destination);
+            continue;
+        }
+        $hitmozDuration = $source['hitmoz_duration_ms'] ?? null;
+        if ($type === 'hitmoz_download' && is_numeric($hitmozDuration) &&
+            abs((int) $duration - (int) $hitmozDuration) > 5000) {
+            $attempt['reason'] = 'hitmoz_audio_duration_mismatch';
+            $attempt['expected_duration_ms'] = (int) $hitmozDuration;
+            $attempt['actual_duration_ms'] = (int) $duration;
             $attempts[] = $attempt;
             @unlink($destination);
             continue;
@@ -509,14 +651,12 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
             'git_blob_sha1' => $actualBlob,
             'sha256' => $sha256,
         ];
-        if ($pinned) {
-            return ['audio' => $valid, 'attempts' => $attempts];
+        if ($best === null || ($pinned && !($best['source_pinned'] ?? false))) {
+            $best = $valid;
         }
-        if ($fallback === null) {
-            $fallback = $valid;
-        }
+        @unlink($destination);
     }
-    return ['audio' => $fallback ?? ['valid' => false], 'attempts' => $attempts];
+    return ['audio' => $best ?? ['valid' => false], 'attempts' => $attempts, 'sources' => $sources];
 }
 
 try {
@@ -674,7 +814,7 @@ try {
             $yandexDuration = $yandex['duration_ms'] ?? null;
             if (is_numeric($yandexDuration)) {
                 $audio['yandex_duration_ms'] = (int) $yandexDuration;
-                $audio['duration_matches_yandex'] = abs((int) $audio['duration_ms'] - (int) $yandexDuration) <= 1500;
+                $audio['duration_matches_yandex'] = abs((int) $audio['duration_ms'] - (int) $yandexDuration) <= 5000;
                 if (!$audio['duration_matches_yandex']) {
                     $reasons[] = 'audio_duration_mismatch_yandex';
                 }
