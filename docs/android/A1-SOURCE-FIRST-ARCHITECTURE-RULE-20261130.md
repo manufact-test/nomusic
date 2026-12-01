@@ -1,3 +1,13 @@
+## PRIORITY UPDATE — CHROMASYNC DATASOURCE ARCHITECTURE (01.12.2026)
+
+Основной исследовательский маршрут CELIKOM A1 теперь — восстановление и перенос статически подтверждённой архитектуры ChromaSync: LibXposed Chain → Factory Proxy → DataSource Proxy → локальный File/RandomAccessFile внутри штатной цепочки Yandex ExoPlayer.
+
+Подробная точка сохранения, точные CI-результаты, ограничения и следующие действия: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md).
+
+Это изменение приоритета исследования, а не разрешение на отдельный плеер или позднюю подмену PCM. Реальная подмена через перенесённый механизм пока не доказана. Точный target Yandex #170gpr ещё должен пройти подписанный static cross-reference. Track/Album/S02/S08 evidence ниже сохраняется как supporting research, но не должен уводить следующий чат от ChromaSync Factory/DataSource пути.
+
+---
+
 ## АКТУАЛЬНАЯ ИССЛЕДОВАТЕЛЬСКАЯ ТОЧКА — 01.12.2026
 
 Текущая доказательная задача после BETA74: не пытаться получить Album из Track с FLOW_NO_ALBUM_13 и не путать Wrapper token с настоящим Album. Проверить независимый provenance по подписанному пути Child MediaItem → Factory → Descriptor → original Source.
