@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - experiment/android-native-yandex-fileinfo-hooklab-20261109
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
       - 'android/native-yandex-hooklab/**'
       - '.github/workflows/android-native-yandex-hooklab.yml'
@@ -36,6 +37,7 @@ jobs:
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeSourceDispatchWitness.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeReaderExecutionWitness.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeOwnerConstructionWitness.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
             $(find android/native-yandex-hooklab/tests/src -type f -name '*.java' | sort)
           java -cp /tmp/celikom-jvm-hooklab HookSpecTest
           java -cp /tmp/celikom-jvm-hooklab NativeSourceGateTest
@@ -51,6 +53,7 @@ jobs:
           java -cp /tmp/celikom-jvm-hooklab NativeSourceDispatchLifecycleRaceTest
           java -cp /tmp/celikom-jvm-hooklab NativeOwnerConstructionWitnessTest
           java -cp /tmp/celikom-jvm-hooklab NativeReaderExecutionWitnessTest
+          java -cp /tmp/celikom-jvm-hooklab NativeProxyDataSourceFactoryTest
       - name: Test read-only ARM device gate (synthetic snapshots; no phone connected)
         run: python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_*.py' -v
       - name: Disallow sensitive permissions, substitute player and mutable audio sources
@@ -147,6 +150,7 @@ jobs:
               assert forbidden not in fence, forbidden
           assert 'selectedSource' in fence and 'generation' in fence
           assert 'syntheticSequenceComplete' in fence
+          assert 'NativeProxyDataSourceFactory' not in source, 'proxy remains dormant until hook mapping is complete'
           assert 'if (targetHooked) return;' in source
           print('PASS: exact-version metadata witness is read-only, no data values, no second player')
           PY

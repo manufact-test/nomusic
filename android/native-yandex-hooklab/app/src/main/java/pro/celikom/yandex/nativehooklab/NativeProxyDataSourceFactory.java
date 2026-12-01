@@ -1,0 +1,454 @@
+package pro.celikom.yandex.nativehooklab;
+
+import java.io.EOFException;
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Dormant ChromaSync-style two-level Proxy source implementation.
+ *
+ * The Factory proxy returns a fresh DataSource proxy. Each DataSource owns
+ * its own read-only RandomAccessFile and obeys DataSpec position/length,
+ * read, URI, response-header, transfer-listener and close operations.
+ *
+ * This class is deliberately NOT wired into NativeHookEntry. The three
+ * ChromaSync hook targets still need role-based mapping on #170gpr, and the
+ * real DataSpec field adapter / identity resolver must be supplied by the
+ * verified hook layer before this can be enabled.
+ */
+public final class NativeProxyDataSourceFactory implements InvocationHandler {
+    public interface BindingResolver {
+        Binding resolve();
+    }
+
+    public interface DataSpecRangeReader {
+        Range read(Object dataSpec) throws IOException;
+    }
+
+    public interface UriFactory {
+        Object fromFile(File file) throws Exception;
+    }
+
+    public interface TransferListenerBridge {
+        void onInitializing(Object listener, Object source, Object dataSpec);
+        void onStart(Object listener, Object source, Object dataSpec);
+        void onBytesTransferred(Object listener, Object source, Object dataSpec, int bytes);
+        void onEnd(Object listener, Object source, Object dataSpec);
+    }
+
+    public static final TransferListenerBridge NO_TRANSFER_EVENTS =
+            new TransferListenerBridge() {
+                @Override public void onInitializing(Object listener, Object source, Object dataSpec) {}
+                @Override public void onStart(Object listener, Object source, Object dataSpec) {}
+                @Override public void onBytesTransferred(
+                        Object listener, Object source, Object dataSpec, int bytes) {}
+                @Override public void onEnd(Object listener, Object source, Object dataSpec) {}
+            };
+
+    public static final class Binding {
+        public final File file;
+        public final long generation;
+        public final String trackId;
+        public final String albumId;
+        public final String edition;
+        private final BooleanSupplier current;
+
+        public Binding(File file, long generation, String trackId,
+                       String albumId, String edition, BooleanSupplier current) {
+            if (file == null || generation < 0 || !validIdentity(trackId)
+                    || !validIdentity(albumId) || !validIdentity(edition)
+                    || current == null) {
+                throw new IllegalArgumentException("EXACT_SOURCE_BINDING_REQUIRED");
+            }
+            this.file = file;
+            this.generation = generation;
+            this.trackId = trackId;
+            this.albumId = albumId;
+            this.edition = edition;
+            this.current = current;
+        }
+
+        public boolean isCurrent() {
+            try {
+                return current.getAsBoolean();
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        private static boolean validIdentity(String value) {
+            if (value == null || value.isEmpty() || value.length() > 128
+                    || !value.equals(value.trim())) return false;
+            for (int i = 0; i < value.length(); i++) {
+                if (Character.isISOControl(value.charAt(i))) return false;
+            }
+            return true;
+        }
+    }
+
+    public static final class Range {
+        public static final long LENGTH_UNSET = -1L;
+        public final long position;
+        public final long length;
+
+        public Range(long position, long length) {
+            if (position < 0 || length < LENGTH_UNSET) {
+                throw new IllegalArgumentException("INVALID_DATASPEC_RANGE");
+            }
+            this.position = position;
+            this.length = length;
+        }
+    }
+
+    private static final class Layout {
+        final Method factoryCreate;
+        final Method open;
+        final Method read;
+        final Method close;
+        final Method getUri;
+        final Method getHeaders;
+        final Method addTransferListener;
+
+        private Layout(Method factoryCreate, Method open, Method read, Method close,
+                       Method getUri, Method getHeaders, Method addTransferListener) {
+            this.factoryCreate = factoryCreate;
+            this.open = open;
+            this.read = read;
+            this.close = close;
+            this.getUri = getUri;
+            this.getHeaders = getHeaders;
+            this.addTransferListener = addTransferListener;
+        }
+
+        static Layout resolve(Class<?> factoryInterface, Class<?> sourceInterface,
+                              Class<?> dataSpecClass) {
+            if (factoryInterface == null || !factoryInterface.isInterface()
+                    || sourceInterface == null || !sourceInterface.isInterface()
+                    || dataSpecClass == null) {
+                throw new IllegalArgumentException("FACTORY_DATASOURCE_INTERFACE_REQUIRED");
+            }
+
+            Method factoryCreate = unique(factoryInterface.getMethods(), method ->
+                    method.getParameterCount() == 0
+                            && method.getReturnType() == sourceInterface,
+                    "FACTORY_CREATE_METHOD_AMBIGUOUS_OR_MISSING");
+
+            Method open = unique(sourceInterface.getMethods(), method ->
+                    method.getParameterCount() == 1
+                            && method.getParameterTypes()[0] == dataSpecClass
+                            && method.getReturnType() == long.class,
+                    "DATASOURCE_OPEN_METHOD_AMBIGUOUS_OR_MISSING");
+
+            Method read = unique(sourceInterface.getMethods(), method -> {
+                Class<?>[] p = method.getParameterTypes();
+                return p.length == 3 && p[0] == byte[].class
+                        && p[1] == int.class && p[2] == int.class
+                        && method.getReturnType() == int.class;
+            }, "DATASOURCE_READ_METHOD_AMBIGUOUS_OR_MISSING");
+
+            Method close = unique(sourceInterface.getMethods(), method ->
+                    method.getName().equals("close")
+                            && method.getParameterCount() == 0
+                            && method.getReturnType() == void.class,
+                    "DATASOURCE_CLOSE_METHOD_AMBIGUOUS_OR_MISSING");
+
+            Method getUri = unique(sourceInterface.getMethods(), method ->
+                    method.getName().equals("getUri")
+                            && method.getParameterCount() == 0
+                            && !method.getReturnType().isPrimitive()
+                            && method.getReturnType() != void.class,
+                    "DATASOURCE_URI_METHOD_AMBIGUOUS_OR_MISSING");
+
+            Method getHeaders = unique(sourceInterface.getMethods(), method ->
+                    method.getParameterCount() == 0
+                            && Map.class.isAssignableFrom(method.getReturnType()),
+                    "DATASOURCE_HEADERS_METHOD_AMBIGUOUS_OR_MISSING");
+
+            Method addTransferListener = unique(sourceInterface.getMethods(), method ->
+                    method.getParameterCount() == 1
+                            && method.getParameterTypes()[0].isInterface()
+                            && method.getReturnType() == void.class,
+                    "DATASOURCE_TRANSFER_LISTENER_METHOD_AMBIGUOUS_OR_MISSING");
+
+            return new Layout(factoryCreate, open, read, close, getUri,
+                    getHeaders, addTransferListener);
+        }
+
+        private interface MethodPredicate {
+            boolean matches(Method method);
+        }
+
+        private static Method unique(Method[] methods, MethodPredicate predicate, String error) {
+            Method found = null;
+            for (Method method : methods) {
+                if (!predicate.matches(method)) continue;
+                if (found != null && !found.equals(method)) {
+                    throw new IllegalArgumentException(error);
+                }
+                found = method;
+            }
+            if (found == null) throw new IllegalArgumentException(error);
+            return found;
+        }
+    }
+
+    private final Class<?> sourceInterface;
+    private final Layout layout;
+    private final BindingResolver bindingResolver;
+    private final DataSpecRangeReader rangeReader;
+    private final UriFactory uriFactory;
+    private final TransferListenerBridge transferEvents;
+
+    private NativeProxyDataSourceFactory(Class<?> sourceInterface, Layout layout,
+            BindingResolver bindingResolver, DataSpecRangeReader rangeReader,
+            UriFactory uriFactory, TransferListenerBridge transferEvents) {
+        this.sourceInterface = sourceInterface;
+        this.layout = layout;
+        this.bindingResolver = bindingResolver;
+        this.rangeReader = rangeReader;
+        this.uriFactory = uriFactory;
+        this.transferEvents = transferEvents;
+    }
+
+    /**
+     * Explicit construction only. No global hook, no player mutation and no
+     * source selection occurs here; the caller must supply a verified binding.
+     */
+    public static Object create(ClassLoader loader, Class<?> factoryInterface,
+            Class<?> sourceInterface, Class<?> dataSpecClass,
+            BindingResolver bindingResolver, DataSpecRangeReader rangeReader,
+            UriFactory uriFactory, TransferListenerBridge transferEvents) {
+        if (loader == null || bindingResolver == null || rangeReader == null
+                || uriFactory == null) {
+            throw new IllegalArgumentException("PROXY_DEPENDENCIES_REQUIRED");
+        }
+        Layout layout = Layout.resolve(factoryInterface, sourceInterface, dataSpecClass);
+        NativeProxyDataSourceFactory handler = new NativeProxyDataSourceFactory(
+                sourceInterface, layout, bindingResolver, rangeReader, uriFactory,
+                transferEvents == null ? NO_TRANSFER_EVENTS : transferEvents);
+        return Proxy.newProxyInstance(loader, new Class<?>[]{factoryInterface}, handler);
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if (method.getDeclaringClass() == Object.class) {
+            switch (method.getName()) {
+                case "toString": return "CELIKOM-ProxyDataSourceFactory";
+                case "hashCode": return System.identityHashCode(proxy);
+                case "equals": return proxy == (args == null ? null : args[0]);
+                default: throw new UnsupportedOperationException("FACTORY_OBJECT_METHOD");
+            }
+        }
+        if (!method.equals(layout.factoryCreate)) {
+            throw new UnsupportedOperationException("UNSUPPORTED_FACTORY_METHOD");
+        }
+        Binding binding = bindingResolver.resolve();
+        if (binding == null || !binding.isCurrent()) {
+            throw new IllegalStateException("STALE_OR_MISSING_SOURCE_BINDING");
+        }
+        DataSourceHandler dataSource = new DataSourceHandler(
+                binding, layout, rangeReader, uriFactory, transferEvents);
+        ClassLoader sourceLoader = sourceInterface.getClassLoader();
+        if (sourceLoader == null) sourceLoader = proxy.getClass().getClassLoader();
+        Object sourceProxy = Proxy.newProxyInstance(
+                sourceLoader, new Class<?>[]{sourceInterface}, dataSource);
+        dataSource.attachProxy(sourceProxy);
+        return sourceProxy;
+    }
+
+    private static final class DataSourceHandler implements InvocationHandler {
+        private final Binding binding;
+        private final Layout layout;
+        private final DataSpecRangeReader rangeReader;
+        private final UriFactory uriFactory;
+        private final TransferListenerBridge transferEvents;
+        private final List<Object> listeners = new ArrayList<>();
+        private Object proxy;
+        private RandomAccessFile file;
+        private Object activeDataSpec;
+        private long remaining;
+        private boolean opened;
+
+        DataSourceHandler(Binding binding, Layout layout,
+                DataSpecRangeReader rangeReader, UriFactory uriFactory,
+                TransferListenerBridge transferEvents) {
+            this.binding = binding;
+            this.layout = layout;
+            this.rangeReader = rangeReader;
+            this.uriFactory = uriFactory;
+            this.transferEvents = transferEvents;
+        }
+
+        void attachProxy(Object proxy) {
+            this.proxy = proxy;
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            if (method.getDeclaringClass() == Object.class) {
+                switch (method.getName()) {
+                    case "toString": return "CELIKOM-ProxyDataSource";
+                    case "hashCode": return System.identityHashCode(proxy);
+                    case "equals": return proxy == (args == null ? null : args[0]);
+                    default: throw new UnsupportedOperationException("DATASOURCE_OBJECT_METHOD");
+                }
+            }
+            if (method.equals(layout.open)) return open(args);
+            if (method.equals(layout.read)) return read(args);
+            if (method.equals(layout.close)) {
+                closeCurrent();
+                return null;
+            }
+            if (method.equals(layout.getUri)) {
+                if (!opened || !binding.isCurrent()) return null;
+                Object uri = uriFactory.fromFile(binding.file);
+                if (uri != null && !method.getReturnType().isInstance(uri)) {
+                    throw new IllegalStateException("DATASOURCE_URI_TYPE_MISMATCH");
+                }
+                return uri;
+            }
+            if (method.equals(layout.getHeaders)) return Collections.emptyMap();
+            if (method.equals(layout.addTransferListener)) {
+                Object listener = args == null ? null : args[0];
+                if (listener != null && !containsIdentity(listener)) listeners.add(listener);
+                return null;
+            }
+            throw new UnsupportedOperationException("UNSUPPORTED_DATASOURCE_METHOD");
+        }
+
+        private long open(Object[] args) throws IOException {
+            closeCurrent();
+            ensureCurrent();
+            if (args == null || args.length != 1 || args[0] == null) {
+                throw new IOException("DATASPEC_REQUIRED");
+            }
+            Range range = rangeReader.read(args[0]);
+            if (range == null) throw new IOException("DATASPEC_RANGE_UNAVAILABLE");
+            if (!binding.file.isFile() || !binding.file.canRead()) {
+                throw new IOException("REPLACEMENT_FILE_UNAVAILABLE");
+            }
+
+            activeDataSpec = args[0];
+            notifyInitializing();
+            RandomAccessFile openedFile = new RandomAccessFile(binding.file, "r");
+            try {
+                long fileLength = openedFile.length();
+                if (range.position > fileLength) {
+                    throw new EOFException("DATASPEC_POSITION_AFTER_EOF");
+                }
+                openedFile.seek(range.position);
+                long available = fileLength - range.position;
+                remaining = range.length == Range.LENGTH_UNSET
+                        ? available : Math.min(range.length, available);
+                file = openedFile;
+                opened = true;
+                notifyStart();
+                return remaining;
+            } catch (Throwable failure) {
+                try { openedFile.close(); } catch (Throwable ignored) {}
+                activeDataSpec = null;
+                remaining = 0;
+                if (failure instanceof IOException) throw (IOException) failure;
+                throw new IOException("DATASOURCE_OPEN_FAILED", failure);
+            }
+        }
+
+        private int read(Object[] args) throws IOException {
+            ensureCurrent();
+            if (file == null || !opened) throw new IOException("DATASOURCE_NOT_OPEN");
+            if (args == null || args.length != 3
+                    || !(args[0] instanceof byte[])
+                    || !(args[1] instanceof Integer)
+                    || !(args[2] instanceof Integer)) {
+                throw new IOException("INVALID_READ_ARGUMENTS");
+            }
+            byte[] buffer = (byte[]) args[0];
+            int offset = (Integer) args[1];
+            int length = (Integer) args[2];
+            if (offset < 0 || length < 0 || offset > buffer.length - length) {
+                throw new IndexOutOfBoundsException("INVALID_READ_RANGE");
+            }
+            if (length == 0) return 0;
+            if (remaining == 0) return -1;
+            int requested = (int) Math.min((long) length, remaining);
+            int count = file.read(buffer, offset, requested);
+            if (count < 0) {
+                remaining = 0;
+                return -1;
+            }
+            remaining -= count;
+            if (count > 0) notifyBytes(count);
+            return count;
+        }
+
+        private void ensureCurrent() throws IOException {
+            if (!binding.isCurrent()) {
+                try { closeCurrent(); } catch (IOException ignored) {}
+                throw new IOException("STALE_SOURCE_BINDING");
+            }
+        }
+
+        private void closeCurrent() throws IOException {
+            IOException failure = null;
+            RandomAccessFile closing = file;
+            boolean wasOpened = opened;
+            Object oldSpec = activeDataSpec;
+            file = null;
+            opened = false;
+            remaining = 0;
+            activeDataSpec = null;
+            if (closing != null) {
+                try { closing.close(); }
+                catch (IOException error) { failure = error; }
+            }
+            if (wasOpened) notifyEnd(oldSpec);
+            if (failure != null) throw failure;
+        }
+
+        private boolean containsIdentity(Object listener) {
+            for (Object current : listeners) if (current == listener) return true;
+            return false;
+        }
+
+        private void notifyInitializing() {
+            for (Object listener : snapshotListeners()) {
+                try { transferEvents.onInitializing(listener, proxy, activeDataSpec); }
+                catch (Throwable ignored) {}
+            }
+        }
+
+        private void notifyStart() {
+            for (Object listener : snapshotListeners()) {
+                try { transferEvents.onStart(listener, proxy, activeDataSpec); }
+                catch (Throwable ignored) {}
+            }
+        }
+
+        private void notifyBytes(int count) {
+            for (Object listener : snapshotListeners()) {
+                try { transferEvents.onBytesTransferred(listener, proxy, activeDataSpec, count); }
+                catch (Throwable ignored) {}
+            }
+        }
+
+        private void notifyEnd(Object dataSpec) {
+            for (Object listener : snapshotListeners()) {
+                try { transferEvents.onEnd(listener, proxy, dataSpec); }
+                catch (Throwable ignored) {}
+            }
+        }
+
+        private List<Object> snapshotListeners() {
+            return new ArrayList<>(listeners);
+        }
+    }
+}

@@ -1,0 +1,162 @@
+import java.io.EOFException;
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+
+public final class NativeProxyDataSourceFactoryTest {
+    public interface SyntheticFactory {
+        SyntheticDataSource a();
+    }
+    public interface SyntheticReader {
+        int read(byte[] buffer, int offset, int length) throws IOException;
+    }
+    public interface SyntheticDataSource extends SyntheticReader {
+        long b(SyntheticDataSpec spec) throws IOException;
+        Map<String, List<String>> c();
+        void close() throws IOException;
+        URI getUri();
+        void p(SyntheticListener listener);
+    }
+    public interface SyntheticListener {}
+    public static final class SyntheticDataSpec {
+        final long position;
+        final long length;
+        SyntheticDataSpec(long position,long length) {
+            this.position=position;
+            this.length=length;
+        }
+    }
+
+    private static int tests;
+    private static void yes(boolean value,String reason) {
+        tests++;
+        if(!value)throw new AssertionError(reason+" (#"+tests+")");
+    }
+    private static void bytes(byte[] actual,String expected,String reason) {
+        yes(new String(actual).equals(expected),reason);
+    }
+
+    private static final class Events
+            implements NativeProxyDataSourceFactory.TransferListenerBridge {
+        int initializing;
+        int starts;
+        int bytes;
+        int ends;
+        final List<String> order=new ArrayList<>();
+        @Override public void onInitializing(Object listener,Object source,Object spec) {
+            initializing++;order.add("init");
+        }
+        @Override public void onStart(Object listener,Object source,Object spec) {
+            starts++;order.add("start");
+        }
+        @Override public void onBytesTransferred(
+                Object listener,Object source,Object spec,int count) {
+            bytes+=count;order.add("bytes:"+count);
+        }
+        @Override public void onEnd(Object listener,Object source,Object spec) {
+            ends++;order.add("end");
+        }
+    }
+
+    private static File file(byte[] content) throws Exception {
+        File file=File.createTempFile("celikom-proxy-source-",".bin");
+        Files.write(file.toPath(),content);
+        file.deleteOnExit();
+        return file;
+    }
+
+    private static SyntheticFactory factory(File file, long generation,
+            java.util.function.BooleanSupplier current, Events events) {
+        return (SyntheticFactory) NativeProxyDataSourceFactory.create(
+                SyntheticFactory.class.getClassLoader(),
+                SyntheticFactory.class,SyntheticDataSource.class,SyntheticDataSpec.class,
+                () -> new NativeProxyDataSourceFactory.Binding(
+                        file,generation,"track-1","album-1","edition-1",current),
+                spec -> {
+                    SyntheticDataSpec data=(SyntheticDataSpec)spec;
+                    return new NativeProxyDataSourceFactory.Range(
+                            data.position,data.length);
+                },
+                File::toURI,events);
+    }
+
+    public static void main(String[] args) throws Exception {
+        File file=file("abcdefghij".getBytes());
+        Events events=new Events();
+        final boolean[] current={true};
+        SyntheticFactory factory=factory(file,1,()->current[0],events);
+
+        SyntheticDataSource first=factory.a();
+        SyntheticDataSource second=factory.a();
+        yes(first!=second,"Factory returns a fresh DataSource proxy per call");
+
+        SyntheticListener listener=new SyntheticListener(){};
+        first.p(listener);
+        long opened=first.b(new SyntheticDataSpec(2,3));
+        yes(opened==3,"open returns bounded remaining bytes");
+        yes(first.getUri().equals(file.toURI()),"getUri returns local file URI");
+        yes(first.c().isEmpty(),"response headers are empty for local file");
+
+        byte[] buffer=new byte[8];
+        int n1=first.read(buffer,0,2);
+        yes(n1==2,"first read returns requested bounded chunk");
+        bytes(new byte[]{buffer[0],buffer[1]},"cd","read begins at DataSpec position");
+        int n2=first.read(buffer,2,4);
+        yes(n2==1,"read never crosses DataSpec length");
+        bytes(new byte[]{buffer[2]},"e","bounded final byte is correct");
+        yes(first.read(buffer,0,1)==-1,"end of DataSpec returns end-of-input");
+        first.close();
+        first.close();
+        yes(events.initializing==1&&events.starts==1&&events.bytes==3&&events.ends==1,
+                "transfer listener lifecycle is balanced and byte counts exact");
+        yes(events.order.equals(List.of("init","start","bytes:2","bytes:1","end")),
+                "transfer listener event order follows source lifecycle");
+
+        try {
+            first.read(buffer,0,1);
+            throw new AssertionError("read after close unexpectedly accepted");
+        } catch(IOException expected) { tests++; }
+
+        long rest=second.b(new SyntheticDataSpec(7,-1));
+        yes(rest==3,"unknown DataSpec length reads to file EOF");
+        yes(second.read(buffer,0,8)==3,"unknown length read is capped by file EOF");
+        yes(new String(buffer,0,3).equals("hij"),"seek position is honored on second source");
+        yes(second.read(buffer,0,1)==-1,"EOF is stable");
+        second.close();
+
+        SyntheticDataSource beyond=factory.a();
+        try {
+            beyond.b(new SyntheticDataSpec(100,1));
+            throw new AssertionError("open beyond EOF unexpectedly accepted");
+        } catch(EOFException expected) { tests++; }
+
+        SyntheticDataSource zero=factory.a();
+        yes(zero.b(new SyntheticDataSpec(4,0))==0,"zero-length range opens empty");
+        yes(zero.read(buffer,0,1)==-1,"zero-length range immediately ends");
+        zero.close();
+
+        current[0]=false;
+        SyntheticDataSource stale=factory.a();
+        try {
+            stale.b(new SyntheticDataSpec(0,-1));
+            throw new AssertionError("stale binding unexpectedly opened");
+        } catch(IOException expected) { tests++; }
+
+        current[0]=true;
+        SyntheticDataSource staleAfterOpen=factory.a();
+        staleAfterOpen.b(new SyntheticDataSpec(0,-1));
+        current[0]=false;
+        try {
+            staleAfterOpen.read(buffer,0,1);
+            throw new AssertionError("binding changed during read unexpectedly accepted");
+        } catch(IOException expected) { tests++; }
+        staleAfterOpen.close();
+
+        System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
+    }
+}
