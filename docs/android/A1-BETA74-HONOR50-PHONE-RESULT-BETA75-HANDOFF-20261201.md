@@ -67,7 +67,43 @@ Inspected on the current branch:
   - `sourceS08ChainStatus(...)` remains fail-closed and requires the complete S02 chain, exact creator Track+Album+Source tuple, Period epoch, first Open/positive Read, nested factory birth/open and `ENTRY_CHILD_RETURN` chronology.
 - BETA74's direct/fallback derived-Child identity tests and static guard remain part of the existing CI baseline. Do not remove them.
 
-## Next engineering task — one consolidated read-only investigation
+## Confirmed cause of SETTER_ALBUM_WRAPPER_TOKEN_ONLY (01.12.2026)
+
+The current source audit resolves the earlier argument-mapping question:
+
+- `ExitCallsiteWitness.java` hooks the signed original Media3 setter `androidx.media3.exoplayer.d.e(Sl6,long)`. Its actual arguments are the original source and start position; it has no Album argument.
+- The wrapper is retained from the exact `cA9.extends(...)` selection scope. `beginEarlyOriginalSourceSet(originalSource)` asks `earlyOriginalSourceEvidence.exact(scope.wrapper)` for a separate Track/Album evidence pair.
+- The registered resolver is `STAGE_B_AUDIO::exactCreatorTrackAlbumOrBetaBeforeSourceSet`.
+- That resolver first tries `exactCreatorTrackAlbumBeforeSourceSet(wrapper)`. If it fails, it tries `exactBetaCreatorWithoutAlbum(wrapper)`.
+- The Beta-only method explicitly returns `{track, wrapper}` as a scope token and says not to treat the Wrapper as the original Album. `NativeRendererStreamEvidence` stores that second value in `frame.album`, then forwards it through `NativeEarlySourceLifecycleBridge.pending(...)` into `NativeSourceBatchTrace.pending(...)`.
+
+Therefore `SETTER_ALBUM_WRAPPER_TOKEN_ONLY` is **not** a mis-mapped argument from the original Player setter and is not evidence that Yandex passed a Wrapper as Album. It is the intentional CELIKOM track-only Beta fallback being stored in a field named `album`.
+
+The private BETA74 diagnostic supplies the exact reason the strict creator path falls back in both target sessions:
+
+- `scopeAtBirth=13` / `FLOW_NO_ALBUM_13`: the exact selected Track was already in Flow when its Wrapper was created, but `findTrackAlbum(track)` had no Album link.
+- The exact creator Track reference matches the selected Track; no later Flow witness supplies a real Album.
+- `onNativeTrackWrapperCreated(...)` assigns `albumAtBirth` only for birth scopes 12 or 14. Scope 13 therefore has no `albumAtBirth`.
+- `exactCreatorTrackAlbumBeforeSourceSet(...)` accepts only scopes 12/14 and requires a live, unchanged Album; it correctly rejects scope 13.
+- `exactFlowCreatorBirthForLiveSource(...)` also requires non-null `albumAtBirth`, so it cannot upgrade this birth.
+- `NativeTrackSourceLink.albumInstance` is initially populated from `findTrackAlbum(track)` and is therefore null at this birth. The current diagnostic has no later Flow witness that could populate it.
+
+The runtime `TrackAlbumLink` registry is populated by the existing hooks for the signed Track constructors that accept an Album and the exact Track copy method that accepts an Album. The next question is whether the signed Track model has any other Album-field writer that runs after this scope-13 birth.
+
+### New bounded signed-DEX check
+
+Added [the read-only Track/Album identity audit workflow](https://github.com/manufact-test/nomusic/actions/workflows/a1-track-album-identity-static-audit.yml). Its signed-DEX census now counts every write to a Track-owned Album-typed field and separates constructor writers, the exact Track copy shape, and other writers. It emits counts only: no private field/method names, media, URLs, account data, or audio. It verifies the pinned publisher-signed XAPK in ephemeral CI and exports no APK.
+
+Workflow commits: `e1449ae3c49a7b93647901fa9c85f6fb2a59c10d`, `94270f240e0c389ee90d9efc2d20da7403d499a5`, `0b24378cc3ca58c82fca5654bb22b5a64380a327`, `d41bea1cddb1e904585248c8ae816ce2d224a917`. The workflow file and trigger are present on the A1 branch; its run result has not yet been confirmed here.
+
+## Next engineering task — resolve the post-Flow Album writer question
+
+1. Read the signed-DEX writer census from the workflow. If a non-constructor/non-copy writer exists, inspect only its exact signed method and argument flow; determine whether it can attach the real Album to this exact Track before the original Player setter. Do not hook or trust it until the exact reference path is established.
+2. If no other writer exists, treat the scope-13 Track as genuinely Album-less on this path. Stop trying to recover Album from that Track. Continue by tracing whether the exact selected Descriptor/MediaItem/source chain carries a separate real Album reference, with strict same-object joins and no title/latest/global lookup.
+3. Separately explain the observed Factory chronology `CHILD_ENTRY_RETURN` from the exact signed Factory Entry hook and Child callback placement. Do not loosen the required `ENTRY_CHILD_RETURN` order.
+4. Add one consolidated bounded JVM regression batch for the proven argument provenance and negative cases (scope 13 token is never Album, real Album path remains distinct, wrong Track/Source/Wrapper, duplicate source epoch, weak-reference loss, conflicting Album and derived Child item). Keep this diagnostic-only unless exact Album and source lineage are proven.
+5. Only after the complete identity chain is established, make one consolidated runtime change and run all required JVM + native Android 13 ARM13 CI gates. No one-hypothesis APK cycle.
+
 
 1. Trace the exact original Player setter hook and the caller that supplies the arguments to `NativeSourceBatchTrace.pending(epoch, wrapper, track, album, source)`. Establish where the captured `album` argument comes from and why it is reference-identical to the Wrapper on both target sessions. Verify argument mapping against the signed/original method signature and runtime callback; do not assume the hook argument is a real Album just because it is named Album.
 2. Trace the creation and assignment of `NativeTrackSourceLink.albumInstance`, `exactCreatorTrackAlbumBeforeSourceSet`, and `exactOriginalTrackAlbumForWrapper`. Determine whether a genuine Album reference exists at the exact selected Track+Source+Wrapper epoch. Keep all joins reference-based and fail-closed.
