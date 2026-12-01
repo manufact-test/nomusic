@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit_native_source_real_callers import (relevant,invocation_windows,
     class_ancestry,source_wrapper_field_projections,model_input_to_i0_windows,
-    classify_semantic_hook_candidates)
+    classify_semantic_hook_candidates,exact_type_assignability)
 
 
 class FakeDex:
@@ -31,6 +31,46 @@ class CodeDex(FakeDex):
 
 
 class ActualSignedCallersAuditTests(unittest.TestCase):
+    def test_exact_factory_type_relation_requires_real_hierarchy(self):
+        rel={
+            "Lkq7;": (0, ("Ldl8;",)),
+            "Ldl8;": (0, ("Ljava/lang/Object;", "Le48;")),
+            "Le48;": (0x200, ("Ljava/lang/Object;",)),
+            "Lga4;": (0, ("Ljava/lang/Object;", "Le48;")),
+        }
+        self.assertEqual(
+            exact_type_assignability(rel,"Lkq7;","Le48;"),
+            "ASSIGNABLE_BY_DEX_HIERARCHY")
+        self.assertEqual(
+            exact_type_assignability(rel,"Lga4;","Le48;"),
+            "ASSIGNABLE_BY_DEX_HIERARCHY")
+        self.assertEqual(
+            exact_type_assignability(rel,"Le48;","Le48;"),
+            "EXACT_DESCRIPTOR")
+
+    def test_factory_contract_missing_definition_fails_closed(self):
+        rel={"Lga4;":(0,("Le48;",))}
+        self.assertEqual(
+            exact_type_assignability(rel,"Lkq7;","Le48;"),
+            "UNKNOWN_CHILD_DEFINITION_MISSING")
+        self.assertEqual(
+            exact_type_assignability({"Lkq7;":(0,("Lmissing;",))},
+                                     "Lkq7;","Le48;"),
+            "UNKNOWN_PARENT_DEFINITION_MISSING")
+
+    def test_factory_contract_distinct_types_are_not_conflated(self):
+        rel={"Lkq7;":(0,("Ljava/lang/Object;",)),
+             "Le48;":(0x200,("Ljava/lang/Object;",))}
+        self.assertEqual(
+            exact_type_assignability(rel,"Lkq7;","Le48;"),
+            "NOT_ASSIGNABLE_BY_DEX_HIERARCHY")
+        self.assertEqual(
+            exact_type_assignability(
+                {"Lkq7;":(0,("Lcycle;",)),
+                 "Lcycle;":(0,("Lkq7;","Le48;"))},
+                "Lkq7;","Le48;"),
+            "ASSIGNABLE_BY_DEX_HIERARCHY")
+
     def test_selected_methods_match_exact_owner_and_name(self):
         self.assertTrue(relevant(("Lo4y;","c","(Ljgv;)Lkq7;")))
         self.assertTrue(relevant(("Locv;","i0","()Ljava/lang/Object;")))
