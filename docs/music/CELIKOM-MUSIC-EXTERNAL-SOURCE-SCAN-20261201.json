@@ -65,7 +65,22 @@
   "fork_scan": {
     "searched_repositories": 13,
     "unique_external_audio_candidates_from_forks": 41,
-    "description": "13 FckCensorData forks/mirrors compared by audio-file IDs; only non-canonical IDs retained once."
+    "description": "13 FckCensorData forks/mirrors compared by audio-file IDs; only non-canonical IDs retained once.",
+    "repositories_examined": [
+      "Hazzz895/FckCensorData",
+      "Diramix/FckCensorData",
+      "Palgogo/FckCensorData",
+      "seuyh/FckCensorDataAdditional",
+      "Soto4ka-37/FckCensorData",
+      "supremum76/FckCensorData",
+      "kotzillac/FckCensorData",
+      "ink-fun/FckCensorData",
+      "d1343243423234/FckCensorData",
+      "neohdx/FckCensorData",
+      "aeviww/FckCensorData",
+      "ezerskijkosta33-ops/FckCensorData",
+      "artikl95-source/FckCensorData"
+    ]
   },
   "candidates": [
     {
@@ -7049,7 +7064,11 @@
   "notes": [
     "Yandex Music Liberty DB's list.json points to Hugging Face audio URLs; 25 IDs are not in the canonical FkCensorData manifest, including 8 IDs not found in the FckCensorData fork file trees.",
     "Sup4ik ymc-replacements uses a custom manifest with play_id for deleted/synthetic IDs; those entries are kept in manual_sources until the true target Yandex ID and audio format are verified.",
-    "FckCensorDataAdditional exposes 21 audio files but only 14 IDs in list.json; new files without artist/title metadata are kept in manual_sources."
+    "FckCensorDataAdditional exposes 21 audio files but only 14 IDs in list.json; new files without artist/title metadata are kept in manual_sources.",
+    "The 67 audio-backed external candidates are unique by source track ID and do not overlap the 2,226 canonical manifest IDs or the last 63 imported IDs. They have NOT yet passed a live CELIKOM duplicate check or full MP3 validation; do not label them IMPORTABLE yet.",
+    "manual_sources contains 323 source/evidence records representing 201 unique source track IDs. The deduplicated user-facing recovery list is docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv; the original 323 records remain here.",
+    "gagayhhad-tech/ym-liberty-db contains 1,508 Hugging Face audio links; its pankshaman/ym-liberty-db mirror has matching root file blobs and is not an independent audio source. The ym-liberty-bot repository is management tooling, not an audio catalogue.",
+    "The current owner goal is an exhaustive, unbounded catalogue. No 200-track target and no imports are authorized."
   ],
   "liberty_readme_metadata": {
     "27317249": {
@@ -7128,5 +7147,17 @@
       "155659048",
       "42498657"
     ]
+  },
+  "catalog_status": {
+    "owner_goal": "unbounded_full_source_catalogue; no target batch size; no import until explicit owner instruction",
+    "audio_backed_external_candidates": 67,
+    "audio_backed_candidates_overlap_canonical_or_last_63_imported": 0,
+    "audio_backed_candidates_live_checked": false,
+    "audio_backed_candidates_mp3_validated": false,
+    "metadata_enriched_shortlist": 13,
+    "manual_source_records": 323,
+    "manual_source_unique_track_ids": 201,
+    "importable_fully_validated": 0,
+    "note": "All source-backed candidates remain preliminary until live CELIKOM duplicate checks and real audio download/format/duration/hash validation are complete."
   }
 }
