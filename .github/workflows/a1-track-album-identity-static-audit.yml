@@ -57,13 +57,90 @@ jobs:
           python3 -B - <<'PY'
           import json
           import os
+          import re
           import sys
+          import tempfile
+          import zipfile
           from pathlib import Path
 
           sys.path.insert(0, "android/native-yandex-hooklab")
           import audit_native_selected_item_handoff as audit
 
-          report = audit.run(Path(os.environ["XAPK_PATH"]))
+          xapk = Path(os.environ["XAPK_PATH"])
+          report = audit.run(xapk)
+          # Separate signed-DEX census: find EVERY Track-owned Album field write,
+          # not only constructor stores. This tells us whether a real Album can
+          # appear after the observed scope-13 Track birth.
+          with tempfile.TemporaryDirectory(prefix="celikom-track-album-writers-") as tmp:
+              splits = audit.unbundle_candidate(xapk, Path(tmp))
+              if not 1 <= len(splits) <= 20:
+                  raise SystemExit("SIGNED_SPLIT_COUNT_OUT_OF_RANGE")
+              audit.verify_split_set(splits)
+              writer_fields = set()
+              writer_methods = set()
+              constructor_writers = set()
+              copy_writers = set()
+              other_writers = set()
+              album_parameter_writers = set()
+              write_count = 0
+              writes_on_this = 0
+              album_parameter_write_count = 0
+              for apk in splits:
+                  with zipfile.ZipFile(apk) as archive:
+                      for entry in archive.infolist():
+                          if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                              continue
+                          if entry.file_size > audit.DEX_MAX:
+                              raise SystemExit("SIGNED_DEX_LIMIT")
+                          dex = audit.Dex(archive.read(entry.filename))
+                          for method, flags, code_off in audit.method_definitions_with_flags(dex):
+                              if method[0] != audit.MODEL:
+                                  continue
+                              parameter_fields = set(audit.exact_parameter_field_store_refs(
+                                  dex, method, flags, code_off, audit.ALBUM_MODEL
+                              ))
+                              this_register = (
+                                  None if flags & 0x8
+                                  else dex.u16(code_off) - dex.u16(code_off + 2)
+                              )
+                              for _pc, opcode, words in audit.instructions(dex, code_off):
+                                  if opcode not in (0x5b, 0x69):  # iput-object / sput-object
+                                      continue
+                                  field = audit.field_id(dex, words[1])
+                                  if field[0] != audit.MODEL or field[2] != audit.ALBUM_MODEL:
+                                      continue
+                                  writer_fields.add(field)
+                                  writer_methods.add(method)
+                                  write_count += 1
+                                  if opcode == 0x5b and this_register is not None:
+                                      if ((words[0] >> 12) & 15) == this_register:
+                                          writes_on_this += 1
+                                  if field in parameter_fields:
+                                      album_parameter_writers.add(method)
+                                      album_parameter_write_count += 1
+                                  if method[1] == "<init>":
+                                      constructor_writers.add(method)
+                                  elif audit.is_native_track_album_copy_method(method):
+                                      copy_writers.add(method)
+                                  else:
+                                      other_writers.add(method)
+              writer_census = {
+                  "track_album_distinct_field_count": len(writer_fields),
+                  "track_album_field_write_instruction_count": write_count,
+                  "track_album_field_write_method_count": len(writer_methods),
+                  "track_album_field_write_on_this_count": writes_on_this,
+                  "track_album_field_write_constructor_method_count": len(constructor_writers),
+                  "track_album_field_write_copy_method_count": len(copy_writers),
+                  "track_album_field_write_other_method_count": len(other_writers),
+                  "track_album_field_write_methods_receiving_album_parameter_count": len(album_parameter_writers),
+                  "track_album_field_write_instructions_from_album_parameter_count": album_parameter_write_count,
+                  "verdict": (
+                      "NO_OTHER_TRACK_ALBUM_WRITERS_FOUND"
+                      if not other_writers
+                      else "OTHER_TRACK_ALBUM_WRITERS_PRESENT"
+                  ),
+                  "private_field_and_method_names_disclosed": False,
+              }
           album_type = report.get("native_album_model")
           fields = report.get("native_track_model_field_names_and_types", [])
           accessor_reads = report.get("native_track_model_accessor_field_reads", [])
@@ -92,6 +169,7 @@ jobs:
               "original_apk_modified_or_exported": report.get("original_apk_modified_or_exported", True),
           }
           print(json.dumps(summary, sort_keys=True))
+          print(json.dumps({"track_album_field_writer_census": writer_census}, sort_keys=True))
           if summary["original_apk_modified_or_exported"]:
               raise SystemExit("ORIGINAL_VENDOR_BINARY_MUST_REMAIN_UNMODIFIED")
           PY
