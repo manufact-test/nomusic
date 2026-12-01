@@ -7944,7 +7944,9 @@
     "fully_validated_importable": 0,
     "notes": "The 101-query scan is complete. The 229-query synthetic scan also completed successfully and yielded 226 validated MP3 candidates, but Yandex API returned HTTP 451 for all queries. Keep these files in MANUAL_RECOVERY until real Yandex Track IDs are recovered. Artifacts retained for 14 days.",
     "synthetic_audio_raw_results_persisted": true,
-    "manual_recovery_audio_merge_status": "completed"
+    "manual_recovery_audio_merge_status": "completed",
+    "external_audio_backed_candidates": 90,
+    "metadata_enriched_shortlist": 48
   },
   "full_scan_run": {
     "old_matcher_run": "https://github.com/manufact-test/nomusic/actions/runs/46691597587",
@@ -8088,5 +8090,39 @@
     "metadata_artifact_downloaded_id": 15519127770,
     "audio_candidates_csv": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv",
     "artifact_receipt": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json"
+  },
+  "ym_liberty_db": {
+    "generated_at_utc": "2026-12-01T19:00:35.471882+00:00",
+    "workflow_run_id": "46718727589",
+    "ym_liberty_db_repository_commit": "d4d206511a858dfa814cef188da7686fa633a842",
+    "hf_dataset_commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+    "hazzz_repository_commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+    "list_entries": 1508,
+    "huggingface_entries": 632,
+    "raw_github_entries": 876,
+    "hf_ids_not_in_hazzz_tree": 14,
+    "hf_ids_found_in_canonical_child_repositories": 7,
+    "hf_ids_absent_from_all_17_child_repositories_but_already_in_celikom": 7,
+    "raw_github_ids_not_in_hazzz_tree": 19,
+    "raw_github_ids_found_in_canonical_child_repositories": 5,
+    "raw_github_ids_not_found_in_hazzz_or_17_child_repositories": 14,
+    "readme_tracks": 15,
+    "readme_tracks_already_in_celikom": 7,
+    "new_celikom_candidates_added": 8,
+    "hf_audio_files_validated": 15,
+    "hf_audio_files_missing": 0,
+    "canonical_audio_files_validated": 8,
+    "canonical_audio_codec_counts": {
+      "mp3": 6,
+      "flac": 1,
+      "aac": 1
+    },
+    "full_decode_passed_for_all_downloaded_audio_files": true,
+    "synthetic_230_exact_artist_title_matches_from_readme": 0,
+    "potential_total_after_update": 90,
+    "candidate_total_after_update": 48,
+    "audio_ready_changed": false,
+    "importable": 0,
+    "production_db_changed": false
   }
 }

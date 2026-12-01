@@ -57,7 +57,16 @@
     "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-SEARCH-STATUS-20261201.csv",
     "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-SEARCH-SUMMARY-20261201.json",
     "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv",
-    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json"
+    "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json",
+    "docs/music/CELIKOM-MUSIC-YMLIBERTY-README-20261201.md",
+    "docs/music/CELIKOM-MUSIC-YMLIBERTY-LIST-20261201.json",
+    "docs/music/CELIKOM-MUSIC-YMLIBERTY-NORMALIZED-1508-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-YMLIBERTY-README-TRACKS-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-YMLIBERTY-VALIDATION-SUMMARY-20261201.json",
+    "docs/music/CELIKOM-MUSIC-CATALOG-POTENTIAL-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json",
+    "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -73,8 +82,8 @@
   ],
   "catalogue_state": {
     "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
-    "external_audio_backed_candidates": 82,
-    "metadata_enriched_shortlist": 40,
+    "external_audio_backed_candidates": 90,
+    "metadata_enriched_shortlist": 48,
     "manual_recovery_unique_track_ids": 346,
     "manual_recovery_source_records": 346,
     "fully_validated_importable_count": 0,
@@ -103,7 +112,13 @@
       "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SUMMARY-20261201.json",
       "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-20261201.md",
       "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-SUMMARY-20261201.json",
-      "docs/handoff/CELIKOM-MUSIC-NEXT-CHAT-STARTER-20261201.md"
+      "docs/handoff/CELIKOM-MUSIC-NEXT-CHAT-STARTER-20261201.md",
+      "docs/music/CELIKOM-MUSIC-YMLIBERTY-README-20261201.md",
+      "docs/music/CELIKOM-MUSIC-YMLIBERTY-LIST-20261201.json",
+      "docs/music/CELIKOM-MUSIC-YMLIBERTY-NORMALIZED-1508-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-YMLIBERTY-README-TRACKS-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-YMLIBERTY-VALIDATION-SUMMARY-20261201.json"
     ],
     "audio_validated_first_live_pass": 47,
     "audio_failed_first_live_pass": 26,
@@ -131,8 +146,8 @@
     "manual_recovery_without_artist_title": 94,
     "synthetic_audio_records": 230,
     "synthetic_unique_artist_title_queries": 229,
-    "potential_audio_backed_candidates": 82,
-    "metadata_enriched_candidates": 40,
+    "potential_audio_backed_candidates": 90,
+    "metadata_enriched_candidates": 48,
     "synthetic_queries_with_downloads": 212,
     "synthetic_valid_mp3_candidates": 226,
     "synthetic_audio_candidate_files": 226,
@@ -140,7 +155,18 @@
     "synthetic_audio_manifest_verified_files": 226,
     "synthetic_audio_raw_results_persisted": true,
     "manual_recovery_audio_merge_status": "completed",
-    "manual_recovery_rows": 346
+    "manual_recovery_rows": 346,
+    "ym_liberty_db_readme_tracks": 15,
+    "ym_liberty_db_new_candidates_added": 8,
+    "ym_liberty_db_hf_audio_files_validated": 15,
+    "ym_liberty_db_hf_audio_files_missing": 0,
+    "ym_liberty_db_audio_files_validated": 23,
+    "ym_liberty_db_canonical_audio_files_validated": 8,
+    "ym_liberty_db_canonical_audio_codec_counts": {
+      "mp3": 6,
+      "flac": 1,
+      "aac": 1
+    }
   },
   "external_source_discovery": {
     "fork_repositories_examined": 14,
@@ -187,6 +213,40 @@
         "full_scan_download_errors": 101,
         "full_scan_error_status": "HTTP 403 on all configured mirrors"
       }
+    },
+    "ym_liberty_db": {
+      "generated_at_utc": "2026-12-01T19:00:35.471882+00:00",
+      "workflow_run_id": "46718727589",
+      "ym_liberty_db_repository_commit": "d4d206511a858dfa814cef188da7686fa633a842",
+      "hf_dataset_commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+      "hazzz_repository_commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+      "list_entries": 1508,
+      "huggingface_entries": 632,
+      "raw_github_entries": 876,
+      "hf_ids_not_in_hazzz_tree": 14,
+      "hf_ids_found_in_canonical_child_repositories": 7,
+      "hf_ids_absent_from_all_17_child_repositories_but_already_in_celikom": 7,
+      "raw_github_ids_not_in_hazzz_tree": 19,
+      "raw_github_ids_found_in_canonical_child_repositories": 5,
+      "raw_github_ids_not_found_in_hazzz_or_17_child_repositories": 14,
+      "readme_tracks": 15,
+      "readme_tracks_already_in_celikom": 7,
+      "new_celikom_candidates_added": 8,
+      "hf_audio_files_validated": 15,
+      "hf_audio_files_missing": 0,
+      "canonical_audio_files_validated": 8,
+      "canonical_audio_codec_counts": {
+        "mp3": 6,
+        "flac": 1,
+        "aac": 1
+      },
+      "full_decode_passed_for_all_downloaded_audio_files": true,
+      "synthetic_230_exact_artist_title_matches_from_readme": 0,
+      "potential_total_after_update": 90,
+      "candidate_total_after_update": 48,
+      "audio_ready_changed": false,
+      "importable": 0,
+      "production_db_changed": false
     }
   },
   "dynamic_audio_sources": {

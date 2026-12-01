@@ -27,14 +27,26 @@
       "repository": "gagayhhad-tech/ym-liberty-db",
       "commit": "d4d206511a858dfa814cef188da7686fa633a842",
       "audio_dataset": "naloz/YMliberty",
-      "audio_dataset_commit": null
+      "audio_dataset_commit": "98e599c9fc7735b374557c275cc478c925f2ccc8"
     },
     {
       "repository": "S4YN3X/FkCensorData",
       "commit": "01ddf60b879d61fcac1498bff3073fb203e25da3"
+    },
+    {
+      "repository": "fcensor-data/FkCensorData_01",
+      "commit": "296283d56185757ba3b901343a38232457a271ad"
+    },
+    {
+      "repository": "fcensor-data/FkCensorData_12",
+      "commit": "8ac760e34349fb0bdf6b09483e959fb6f00d87e4"
+    },
+    {
+      "repository": "fcensor-data/FkCensorData_14",
+      "commit": "8155fb2e45684915a2e8576f1046cae0e3b5c201"
     }
   ],
-  "candidate_count": 40,
+  "candidate_count": 48,
   "candidates": [
     {
       "id": "107367770",
@@ -97,7 +109,8 @@
         }
       ],
       "metadata_sources": [
-        "list.json only"
+        "list.json only",
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
       ]
     },
     {
@@ -119,7 +132,8 @@
         }
       ],
       "metadata_sources": [
-        "list.json only"
+        "list.json only",
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
       ]
     },
     {
@@ -183,7 +197,8 @@
         }
       ],
       "metadata_sources": [
-        "list.json only"
+        "list.json only",
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
       ]
     },
     {
@@ -225,7 +240,8 @@
         }
       ],
       "metadata_sources": [
-        "list.json only"
+        "list.json only",
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
       ]
     },
     {
@@ -352,7 +368,8 @@
         }
       ],
       "metadata_sources": [
-        "list.json only"
+        "list.json only",
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
       ]
     },
     {
@@ -520,7 +537,8 @@
         }
       ],
       "metadata_sources": [
-        "list.json only"
+        "list.json only",
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
       ]
     },
     {
@@ -592,7 +610,8 @@
         }
       ],
       "metadata_sources": [
-        "list.json only"
+        "list.json only",
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
       ]
     },
     {
@@ -999,10 +1018,299 @@
         "fcensor-data/FkCensorData@cd2e40068ca9db60498dfde1128b6efe660aee02:README.md",
         "Hitmos.fm exact artist/title match"
       ]
+    },
+    {
+      "id": "120305632",
+      "artist": "Cupsize",
+      "title": "Клей",
+      "yandex_url": "https://music.yandex.ru/track/120305632",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "naloz/YMliberty",
+          "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+          "file_path": "tracks/120305632.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/98e599c9fc7735b374557c275cc478c925f2ccc8/tracks/120305632.mp3",
+          "size_bytes": 5891322,
+          "sha256": "66637ec9d78540d1e7b04ef2f4696e476b29a0deb1fb5c90bed2ea83b940b903",
+          "duration_ms": 145019,
+          "bitrate_kbps": 320,
+          "validation_status": "mp3_decoder_valid; sha256_verified"
+        },
+        {
+          "type": "github",
+          "repo": "Hazzz895/FckCensorData",
+          "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+          "file_path": "tracks/120305632",
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/10187b7af56f311fe141a3c9b75483798bf0f589/tracks/120305632",
+          "blob": "66362788000bee592e5d1e27d38f26c35f28939b",
+          "size_bytes": 3485615,
+          "sha256": "f4dc42fa6249b04c5f64fd67a2d584cc1e62187d8df7afca4c94cfe97e34b79e",
+          "duration_ms": 145063,
+          "bitrate_kbps": 192,
+          "validation_status": "audio_decoder_valid; git_blob_sha1_verified; sha256_verified"
+        }
+      ],
+      "metadata_sources": [
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
+      ]
+    },
+    {
+      "id": "153116884",
+      "artist": "Rocket",
+      "title": "Инкассатор",
+      "yandex_url": "https://music.yandex.ru/track/153116884",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "naloz/YMliberty",
+          "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+          "file_path": "tracks/153116884.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/98e599c9fc7735b374557c275cc478c925f2ccc8/tracks/153116884.mp3",
+          "size_bytes": 6757981,
+          "sha256": "da3a467b0280a802ba919b38b87f48e1ca353d9fe8a7fb458e4f6330c6068e0f",
+          "duration_ms": 165394,
+          "bitrate_kbps": 320,
+          "validation_status": "mp3_decoder_valid; sha256_verified"
+        },
+        {
+          "type": "github",
+          "repo": "fcensor-data/FkCensorData_12",
+          "commit": "8ac760e34349fb0bdf6b09483e959fb6f00d87e4",
+          "file_path": "tracks/153116884",
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/153116884",
+          "blob": "d9180d0711d4b42e96f00999ceedf32e471917da",
+          "size_bytes": 4009540,
+          "sha256": "7f9731882b407555be816e1a0dded6932e9ba0b5ca4b3a693672e61136ac746c",
+          "duration_ms": 165407,
+          "bitrate_kbps": 192,
+          "validation_status": "audio_decoder_valid; git_blob_sha1_verified; sha256_verified"
+        }
+      ],
+      "metadata_sources": [
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
+      ]
+    },
+    {
+      "id": "152973936",
+      "artist": "Rocket",
+      "title": "Monday",
+      "yandex_url": "https://music.yandex.ru/track/152973936",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "naloz/YMliberty",
+          "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+          "file_path": "tracks/152973936.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/98e599c9fc7735b374557c275cc478c925f2ccc8/tracks/152973936.mp3",
+          "size_bytes": 6860847,
+          "sha256": "f685d58f6e7601709dc3f53ac57b5fa4d0dfeb5f58884bc37946fcadbb234738",
+          "duration_ms": 168882,
+          "bitrate_kbps": 320,
+          "validation_status": "mp3_decoder_valid; sha256_verified"
+        },
+        {
+          "type": "github",
+          "repo": "fcensor-data/FkCensorData_12",
+          "commit": "8ac760e34349fb0bdf6b09483e959fb6f00d87e4",
+          "file_path": "tracks/152973936",
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/152973936",
+          "blob": "0b93d3ec83622a78806da9cde2fbe31a957badc5",
+          "size_bytes": 4055711,
+          "sha256": "4f5fba4d905103a76bd5807f2099225584e12415aee975ab7ec03025d19d6006",
+          "duration_ms": 168986,
+          "bitrate_kbps": 192,
+          "validation_status": "audio_decoder_valid; git_blob_sha1_verified; sha256_verified"
+        }
+      ],
+      "metadata_sources": [
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
+      ]
+    },
+    {
+      "id": "27323572",
+      "artist": "Гуф/ MARK",
+      "title": "Kalpak (feat. Mark)",
+      "yandex_url": "https://music.yandex.ru/track/27323572",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "naloz/YMliberty",
+          "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+          "file_path": "tracks/27323572.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/98e599c9fc7735b374557c275cc478c925f2ccc8/tracks/27323572.mp3",
+          "size_bytes": 5926462,
+          "sha256": "5f0394bc25d87c037dddcb5ad44a50eb95c0779632ceae51024604f58d8dd7ec",
+          "duration_ms": 145045,
+          "bitrate_kbps": 320,
+          "validation_status": "mp3_decoder_valid; sha256_verified"
+        },
+        {
+          "type": "github",
+          "repo": "fcensor-data/FkCensorData_12",
+          "commit": "8ac760e34349fb0bdf6b09483e959fb6f00d87e4",
+          "file_path": "tracks/27323572",
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/27323572",
+          "blob": "e8254e396ecc3e091598650a261ca9ac735a15af",
+          "size_bytes": 2630891,
+          "sha256": "3edd52dd661cb15953330e6900ee4430912bf281a3983781210d89b60fa82ace",
+          "duration_ms": 145013,
+          "bitrate_kbps": 320,
+          "validation_status": "audio_decoder_valid; git_blob_sha1_verified; sha256_verified"
+        }
+      ],
+      "metadata_sources": [
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
+      ]
+    },
+    {
+      "id": "68070362",
+      "artist": "Скриптонит/ Райда",
+      "title": "Baby mama",
+      "yandex_url": "https://music.yandex.ru/track/68070362",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "naloz/YMliberty",
+          "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+          "file_path": "tracks/68070362.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/98e599c9fc7735b374557c275cc478c925f2ccc8/tracks/68070362.mp3",
+          "size_bytes": 9403131,
+          "sha256": "9153500ac347c1e9a708fd9981316f50e3fc3010dc51da9daba9f0535f71fd4c",
+          "duration_ms": 231507,
+          "bitrate_kbps": 320,
+          "validation_status": "mp3_decoder_valid; sha256_verified"
+        },
+        {
+          "type": "github",
+          "repo": "fcensor-data/FkCensorData_12",
+          "commit": "8ac760e34349fb0bdf6b09483e959fb6f00d87e4",
+          "file_path": "tracks/68070362",
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/68070362",
+          "blob": "967cddfe2656e21a9f96538b000fdffabda21084",
+          "size_bytes": 5592400,
+          "sha256": "8503c9b12c62ded526c9d76406ab677702d1b35bb0759ff5fd0c1c1172f251a4",
+          "duration_ms": 231549,
+          "bitrate_kbps": 192,
+          "validation_status": "audio_decoder_valid; git_blob_sha1_verified; sha256_verified"
+        }
+      ],
+      "metadata_sources": [
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
+      ]
+    },
+    {
+      "id": "155807913",
+      "artist": "CUPSIZE",
+      "title": "семнадцать ножевых",
+      "yandex_url": "https://music.yandex.ru/track/155807913",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "naloz/YMliberty",
+          "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+          "file_path": "tracks/155807913.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/98e599c9fc7735b374557c275cc478c925f2ccc8/tracks/155807913.mp3",
+          "size_bytes": 5842396,
+          "sha256": "38db50657f4ac47668eb9cf43a230183455033d812ce0519e90f5a01e3c2d764",
+          "duration_ms": 144248,
+          "bitrate_kbps": 320,
+          "validation_status": "mp3_decoder_valid; sha256_verified"
+        },
+        {
+          "type": "github",
+          "repo": "fcensor-data/FkCensorData_01",
+          "commit": "296283d56185757ba3b901343a38232457a271ad",
+          "file_path": "tracks/155807913",
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/296283d56185757ba3b901343a38232457a271ad/tracks/155807913",
+          "blob": "de5ef901af6276658dd115449267f49044c00009",
+          "size_bytes": 34782748,
+          "sha256": "96f01c69a694d933ef0edf3ac3b1f4221719aae42587c8da42df434ade49d223",
+          "duration_ms": 144206,
+          "bitrate_kbps": 1930,
+          "validation_status": "audio_decoder_valid; git_blob_sha1_verified; sha256_verified"
+        }
+      ],
+      "metadata_sources": [
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
+      ]
+    },
+    {
+      "id": "146122668",
+      "artist": "урал гайсин, снялцепи",
+      "title": "ты в моих мыслях навсегда",
+      "yandex_url": "https://music.yandex.ru/track/146122668",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "naloz/YMliberty",
+          "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+          "file_path": "tracks/146122668.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/98e599c9fc7735b374557c275cc478c925f2ccc8/tracks/146122668.mp3",
+          "size_bytes": 4933522,
+          "sha256": "008d4d036dacb7da35abd922c44de377dbcc19be830da928fd38e3221d41ea30",
+          "duration_ms": 117708,
+          "bitrate_kbps": 320,
+          "validation_status": "mp3_decoder_valid; sha256_verified"
+        },
+        {
+          "type": "github",
+          "repo": "fcensor-data/FkCensorData_14",
+          "commit": "8155fb2e45684915a2e8576f1046cae0e3b5c201",
+          "file_path": "tracks/146122668",
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/146122668",
+          "blob": "6392ce009fa06c9b24071b4976e086ce6f4d764c",
+          "size_bytes": 3821881,
+          "sha256": "921fa2bbc08013e931240a05ffa9eecce283f993a32294df78b09beb10f98648",
+          "duration_ms": 117725,
+          "bitrate_kbps": 256,
+          "validation_status": "audio_decoder_valid; git_blob_sha1_verified; sha256_verified"
+        }
+      ],
+      "metadata_sources": [
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
+      ]
+    },
+    {
+      "id": "33790386",
+      "artist": "9 грамм",
+      "title": "Плановая",
+      "yandex_url": "https://music.yandex.ru/track/33790386",
+      "sources": [
+        {
+          "type": "huggingface",
+          "repo": "naloz/YMliberty",
+          "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+          "file_path": "tracks/33790386.mp3",
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/98e599c9fc7735b374557c275cc478c925f2ccc8/tracks/33790386.mp3",
+          "size_bytes": 9551324,
+          "sha256": "3ff41b480acd339fdc880c1e859b81b04aa4a3ccccf9a9cb057608694e72b3fc",
+          "duration_ms": 236029,
+          "bitrate_kbps": 320,
+          "validation_status": "mp3_decoder_valid; sha256_verified"
+        },
+        {
+          "type": "github",
+          "repo": "fcensor-data/FkCensorData_14",
+          "commit": "8155fb2e45684915a2e8576f1046cae0e3b5c201",
+          "file_path": "tracks/33790386",
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/8155fb2e45684915a2e8576f1046cae0e3b5c201/tracks/33790386",
+          "blob": "c44760a9fc5e626185e5430203f7c201ef4634e0",
+          "size_bytes": 9446966,
+          "sha256": "8e5d84df5a71b6d4ecb6268ff463563439678b81429176635836ffb5e8cdb2c8",
+          "duration_ms": 236000,
+          "bitrate_kbps": 320,
+          "validation_status": "audio_decoder_valid; git_blob_sha1_verified; sha256_verified"
+        }
+      ],
+      "metadata_sources": [
+        "gagayhhad-tech/ym-liberty-db@d4d206511a858dfa814cef188da7686fa633a842:README.md"
+      ]
     }
   ],
   "updated_on": "2026-12-01",
   "notes": [
-    "Nine additional real Yandex IDs were added from the latest FkCensorData README commit and matched to 12 validated Hitmos.fm MP3 files; these are audio-ready candidates pending final CELIKOM live duplicate/status check."
+    "Nine additional real Yandex IDs were added from the latest FkCensorData README commit and matched to 12 validated Hitmos.fm MP3 files; these are audio-ready candidates pending final CELIKOM live duplicate/status check.",
+    "YM Liberty README adds eight new CELIKOM potential tracks; 15 README Hugging Face URLs were checked, available files were decoded, missing URLs were recorded, and eight canonical FkCensorData files were independently verified."
   ]
 }

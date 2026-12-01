@@ -271,3 +271,22 @@ MP3 binaries are not committed to git (about 1.5 GB); direct provider URLs and c
 3. Continue other public catalogue and mirror discovery; do not repeat the 229 Yandex API calls or completed Hitmos/SoundCloud/YouTube scan without a new route or source.
 4. Then continue the 22 other named MANUAL_RECOVERY rows and recover artist/title for the 94 rows still missing metadata.
 5. Keep all records in MANUAL_RECOVERY until a real Yandex Track ID is independently verified. Do not promote synthetic IDs to AUDIO_READY and do not touch production DB, approvals or exceptions ledger.
+
+
+## YM Liberty DB source pass — completed (1 December 2026)
+
+Pinned YM Liberty DB commit: d4d206511a858dfa814cef188da7686fa633a842. Pinned HF dataset commit: 98e599c9fc7735b374557c275cc478c925f2ccc8. The list contains 1,508 Yandex IDs (632 HF URLs, 876 raw GitHub URLs), mostly mirrors of existing FkCensorData audio, not 1,508 new tracks. A 1,508-row normalized manifest with immutable source URLs is saved.
+
+The README lists 15 tracks. Seven were already in CELIKOM; eight new-to-CELIKOM tracks were validated and added to POTENTIAL and CANDIDATES:
+- Cupsize — Клей (ID 120305632)
+- Rocket — Инкассатор (ID 153116884)
+- Rocket — Monday (ID 152973936)
+- Гуф/ MARK — Kalpak (feat. Mark) (ID 27323572)
+- Скриптонит/ Райда — Baby mama (ID 68070362)
+- CUPSIZE — семнадцать ножевых (ID 155807913)
+- урал гайсин, снялцепи — ты в моих мыслях навсегда (ID 146122668)
+- 9 грамм — Плановая (ID 33790386)
+
+Of the 15 HF URLs, 15 returned valid MP3s and 0 returned HTTP 404/410 at the pinned dataset commit. All available HF files passed MP3 codec validation. The eight canonical files passed audio-stream validation, full decode, and exact pinned Git blob SHA-1 / byte-size checks; their actual codecs are recorded in the validation CSV. SHA-256, duration, bitrate, ID3 tags, HTTP status and source URLs are recorded in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. POTENTIAL is now 90; CANDIDATES is 48. AUDIO_READY remains 115 files / 106 IDs. Two existing MANUAL_RECOVERY candidate-ID rows were enriched but not promoted. No exact match was found against the 229 synthetic queries.
+
+Next: continue resolving the 63 FkCensorData album IDs into individual Yandex Track IDs; do not repeat the 229 HTTP 451 API queries or the completed 230-song Hitmos/SoundCloud scan. Keep all unverified candidates out of AUDIO_READY and IMPORTABLE. No production DB, approvals, requests or exceptions ledger changes.

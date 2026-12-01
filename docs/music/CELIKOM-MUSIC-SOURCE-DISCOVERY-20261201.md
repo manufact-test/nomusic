@@ -245,3 +245,28 @@ No production DB writes, imports, approvals, or exceptions-ledger changes.
 - Все 226 файлов были отмечены сканером как `downloaded_mp3_valid`. Независимая сверка с repack manifest подтвердила 226/226 файлов: размер и SHA-256 совпали, пропусков и расхождений нет. Общий объём — 1,507,152,652 байта.
 - Публичный Yandex API заблокировал все 229 запросов ответом HTTP 451 на обоих API-хостах. Результатов и новых реальных Yandex Track ID через этот API проход не получено.
 
+
+
+## YM Liberty DB / Hugging Face mirror — validated 1 December 2026
+
+Pinned sources:
+- gagayhhad-tech/ym-liberty-db commit d4d206511a858dfa814cef188da7686fa633a842
+- naloz/YMliberty dataset commit 98e599c9fc7735b374557c275cc478c925f2ccc8
+- Hazzz895/FckCensorData commit 10187b7af56f311fe141a3c9b75483798bf0f589
+
+The database list contains 1,508 Yandex Track IDs: 632 Hugging Face audio URLs and 876 raw GitHub URLs. This is a mirror index, not 1,508 new CELIKOM tracks. Of the 15 README Hugging Face URLs checked, 15 downloaded and decoded successfully and 0 returned HTTP 404/410 at the pinned dataset commit. Cross-check against the pinned Hazzz tree and all 17 official FkCensorData child repositories found:
+- 14 HF IDs absent from Hazzz; 7 are present in official child repositories and 7 are already represented in CELIKOM but absent from those 17 child repositories.
+- 19 raw GitHub URLs absent from Hazzz; 5 IDs are present in official child repositories, 14 were not found in Hazzz or the 17 child repositories at their pinned heads.
+- The YM Liberty README provides metadata for 15 tracks. Seven were already in CELIKOM; eight were new to CELIKOM and are now added to POTENTIAL and CANDIDATES.
+
+Validated all available Hugging Face MP3s among the 15 README links and eight canonical FkCensorData audio files. Every downloaded HF file passed ffprobe MP3 codec validation; canonical audio files passed ffprobe audio-stream validation and full ffmpeg decode. Canonical files also matched their pinned Git blob SHA-1 and expected byte size. SHA-256, durations, bitrates, ID3 tags, HTTP status and pinned URLs are saved in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. The eight new candidates are:
+- Cupsize — Клей (Yandex Track ID 120305632)
+- Rocket — Инкассатор (Yandex Track ID 153116884)
+- Rocket — Monday (Yandex Track ID 152973936)
+- Гуф/ MARK — Kalpak (feat. Mark) (Yandex Track ID 27323572)
+- Скриптонит/ Райда — Baby mama (Yandex Track ID 68070362)
+- CUPSIZE — семнадцать ножевых (Yandex Track ID 155807913)
+- урал гайсин, снялцепи — ты в моих мыслях навсегда (Yandex Track ID 146122668)
+- 9 грамм — Плановая (Yandex Track ID 33790386)
+
+Catalogue result: POTENTIAL is now 90; CANDIDATES is now 48. AUDIO_READY remains 115 files / 106 Yandex IDs. MANUAL_RECOVERY remains 346 rows; two existing candidate-ID rows (27317249 and 113714170) received the README/audio evidence but remain manual. No exact artist/title match was found between the 15 README tracks and the 229 synthetic queries. IMPORTABLE remains 0; no production DB or approval writes.
