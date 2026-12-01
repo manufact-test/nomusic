@@ -594,13 +594,13 @@ with open(fetch_path,"w",encoding="utf-8") as f:
  for c in batch: f.write("\t".join([str(c["id"]),str(c["repo"]),str(c["repo_commit"])])+"\n")
 print("CELIKOM_MUSIC_IMPORT_SUBBATCH_READY",subbatch,len(batch),"logical_batch",logical)
 PY
-PY
 
-while IFS=
+while IFS=$'\t' read -r id repo repo_commit; do
   [[ "$id" =~ ^[1-9][0-9]{0,19}$ && "$repo" =~ ^FkCensorData_(0[1-9]|1[0-7])$ && "$repo_commit" =~ ^[a-f0-9]{40}$ ]]
   fetch_raw "https://raw.githubusercontent.com/fcensor-data/$repo/$repo_commit/tracks/$id" "$stage/$id.mp3"
   [[ -f "$stage/$id.mp3" && ! -L "$stage/$id.mp3" ]]
 done < "$stage/fetch-list.tsv"
+
 
 python3 - "$stage/selected.json" "$stage" <<'PY'
 import json,sys,hashlib,os,re
