@@ -276,10 +276,82 @@
       "matches": 119,
       "matched_candidates": 23,
       "download_http_403": 119,
-      "latest_retry": "All configured mirrors returned HTTP 403, final reported host hitmo.me",
-      "status": "search works but direct downloads blocked in current Actions environment; keep as fallback, do not mark as empty",
+      "latest_retry": "2026-12-01 HitMoz v2: 17 base queries / 495 results / 58 exact metadata candidates; 22 targeted variants / 346 results / 1 additional exact candidate; 58 MP3 GETs + 9 preview GETs all HTTP 403.",
+      "status": "BLOCKED — named 22-row backlog pass completed; all tested direct MP3 and preview endpoints returned HTTP 403; retain metadata and URLs as fallback, do not mark songs absent.",
       "synthetic_230_queries": 229,
-      "synthetic_230_http_403": 229
+      "synthetic_230_http_403": 229,
+      "named_backlog_recovery_20261201": {
+        "status": "BLOCKED_CLOSED_FOR_CURRENT_SCOPE",
+        "named_manual_recovery_rows": 22,
+        "unique_artist_title_queries": 17,
+        "base_api_queries": 17,
+        "base_api_results": 495,
+        "base_api_success_queries": 10,
+        "base_api_404_queries": 7,
+        "base_exact_metadata_candidates": 58,
+        "base_possible_candidates": 62,
+        "variant_queries": 22,
+        "variant_results": 346,
+        "variant_404": 17,
+        "variant_search_errors": 0,
+        "additional_exact_candidate": {
+          "query_id": "q032",
+          "source_track_id": "990447539787",
+          "target_yandex_id": "67199729",
+          "hitmoz_track_id": "65721670",
+          "artist": "Иван Дорн",
+          "title": "Синими, жёлтыми, красными (Apolo Monkeys Version)",
+          "duration_seconds": 213,
+          "page_url": "https://ru.hitmox.com/song/65721670",
+          "download_url": "https://ru.hitmox.com/get/music/20190727/Ivan_Dorn_-_Sinimi_zheltymi_krasnymi_Apolo_Monkeys_Version_65721670.mp3",
+          "download_tested": false
+        },
+        "total_unique_exact_metadata_hitmoz_ids": 59,
+        "unresolved_query_ids": [
+          "q005",
+          "q006",
+          "q080",
+          "q091",
+          "q092",
+          "q097",
+          "q098"
+        ],
+        "direct_mp3_attempts": 58,
+        "direct_mp3_http_403": 58,
+        "preview_url_attempts": 9,
+        "preview_http_403": 9,
+        "validated_mp3_files": 0,
+        "proxy_configured": false,
+        "note": "All direct audio routes tested from GitHub Actions returned HTTP 403 HTML. q032's new variant candidate URL was preserved but not downloaded. No production data was changed.",
+        "runs": [
+          {
+            "id": 46735492928,
+            "artifact_id": 15534158031,
+            "purpose": "public API access probe"
+          },
+          {
+            "id": 46735915020,
+            "artifact_id": 15534018485,
+            "purpose": "HTTP/2 song-page session probe"
+          },
+          {
+            "id": 46736860375,
+            "artifact_id": 15536317335,
+            "purpose": "17-query named backlog recovery"
+          },
+          {
+            "id": 46737300682,
+            "artifact_id": 15536302847,
+            "purpose": "repeat HTTP/2 session probe"
+          },
+          {
+            "id": 46737816581,
+            "artifact_id": 15536632460,
+            "purpose": "22 targeted variants and 9 stream probes"
+          }
+        ],
+        "report": "docs/music/CELIKOM-MUSIC-HITMOZ-V2-RECOVERY-REPORT-20261201.md"
+      }
     },
     "hitmos_fm": {
       "search_url": "https://rus.hitmos.fm/search?q={artist+title}",
@@ -535,23 +607,34 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 5,
-    "active_source": "HitMoz — следующий пункт очереди; ещё не запускался",
+    "active_source_number": 6,
+    "active_source": "SoundCloud — следующий активный источник; HitMoz #5 закрыт как BLOCKED для текущего scope.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
-    "last_closed_source_number": 4,
-    "last_closed_source_status": "CLOSED",
-    "last_closed_source_summary": "Hitmos.fm closed for 22 named MANUAL_RECOVERY rows / 17 queries. Reused 5 previous validated MP3s covering 10 rows with ambiguous target mappings; searched remaining 12 queries with 101 phrases / 101 raw pages / 1,700 deduplicated results; 5 new exact MP3s, 1 review-only MP3, 6 unresolved; 0 search errors.",
+    "last_closed_source_number": 5,
+    "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW SCOPE",
+    "last_closed_source_summary": "HitMoz v2: 22 named MANUAL_RECOVERY rows / 17 queries. Base API: 495 results, 58 exact metadata candidates, 62 possible candidates; 7 base queries HTTP 404. Targeted variants: 22 queries / 346 rows / 1 additional exact candidate (q032, HitMoz ID 65721670). 58 direct MP3 GETs and 9 preview GETs all HTTP 403; 0 validated MP3. All results and failures persisted; next source #6 SoundCloud.",
     "last_recovery_run_id": 46725459465,
     "last_recovery_artifact_id": 15530061540,
     "last_recovery_manual_rows_updated": 71,
     "last_closed_source_run_ids": [
-      46730649572,
-      46731399172
+      46735492928,
+      46735915020,
+      46736860375,
+      46737300682,
+      46737816581
     ],
     "last_closed_source_artifact_ids": [
-      15532927867,
-      15531723662
+      15534158031,
+      15534018485,
+      15536317335,
+      15536302847,
+      15536632460
     ],
-    "last_closed_source_manual_recovery_rows": 22
-  }
+    "last_closed_source_manual_recovery_rows": 22,
+    "last_closed_source_query_count": 17,
+    "last_closed_source_exact_metadata_candidates": 59,
+    "last_closed_source_validated_mp3_files": 0,
+    "next_source_number": 6
+  },
+  "updated_on": "2026-12-01"
 }

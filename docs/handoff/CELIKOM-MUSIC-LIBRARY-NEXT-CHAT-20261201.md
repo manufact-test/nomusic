@@ -99,7 +99,7 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
 
 ## 3. Состояние поиска по другим динамическим источникам
 
-- **HitMoz / hitmoz-parser:** поиск ранее находил 119 прямых ссылок по 23 кандидатам, но текущие попытки скачать через все проверенные зеркала заканчиваются HTTP 403 (последняя ошибка от `hitmo.me`). Не считать источник пустым; оставить как fallback и продолжать только если появится рабочее зеркало/маршрут.
+- **HitMoz v2 / hitmoz-parser:** named backlog 22 rows / 17 queries завершён как BLOCKED. Получено 495 base results, 58 exact metadata candidates + 1 exact variant candidate; 58 MP3 GETs и 9 preview GETs вернули HTTP 403. Все URL/ошибки сохранены в CELIKOM-MUSIC-HITMOZ-V2-*; не повторять тот же маршрут. Текущий следующий источник — SoundCloud.
 - **SoundCloud:** 28 результатов в первом тестовом проходе по девяти ID. Сохранять найденные страницы и ссылки.
 - **YouTube:** 35 результатов в первом тестовом проходе по девяти ID. Сохранять найденные страницы и ссылки.
 - **Hitmos.fm:** основной приоритет для массового прохода, потому что прямые MP3 уже реально скачиваются и проходят проверку.
@@ -375,4 +375,27 @@ Artifacts:
 
 No HitMoz, SoundCloud, YouTube or Yandex API requests were made in these passes. Production DB, AUDIO_READY, IMPORTABLE, approvals and ledgers were not changed.
 
-The next queue item is #5 HitMoz. Use a new access route for the prior HTTP 403; do not repeat the same mirrors. SoundCloud and YouTube remain untouched until HitMoz is closed.
+HitMoz #5 has now been completed for the current 22 named rows and closed as BLOCKED: 58 direct MP3 attempts and 9 preview attempts returned HTTP 403; metadata, URLs and failures are saved. The next queue item is #6 SoundCloud. Do not start YouTube until SoundCloud is closed.
+
+
+## Update 2026-12-01 — HitMoz v2 named backlog (latest checkpoint)
+
+Source #5 HitMoz v2 is now **BLOCKED / CLOSED FOR CURRENT SCOPE**. The pass covered all 22 named MANUAL_RECOVERY rows grouped into 17 unique artist-title queries. The 94 rows without artist/title were not sent as blind searches.
+
+- Base API pass: 17 queries, 495 result rows, 58 exact metadata candidates (62 possible candidates), 7 queries with HTTP 404.
+- Targeted variant pass: 22 alternate query forms, 346 result rows, 17 HTTP 404 responses, no other search errors, and one additional exact metadata candidate: q032 / Иван Дорн — «Синими, жёлтыми, красными (Apolo Monkeys Version)» / HitMoz ID 65721670.
+- Total exact metadata candidates: 59 unique HitMoz Track IDs. These are metadata matches, not validated audio.
+- Direct audio access: 58/58 full MP3 GETs returned HTTP 403; 9/9 distinct preview /get/cuts/ GETs returned HTTP 403. Song-page requests through the tested HTTP/2 session also returned 403. No HITMOZ_PROXY secret was configured. No HitMoz MP3 passed validation.
+- q032's new variant candidate URL is preserved but was not separately downloaded. The same Yandex target already has a separately validated Hitmos.fm candidate; do not count the HitMoz metadata row as another AUDIO_READY file.
+- Unresolved exact-match queries: q005, q006, q080, q091, q092, q097, q098. Their raw results and 404/no-exact-match statuses are retained.
+- All 22 named MANUAL_RECOVERY rows now have HitMoz v2 query/status/candidate-ID/failure/evidence fields. Source-specific result, candidate, download, failure, variant and stream-probe CSV/JSON files are committed in docs/music/.
+- Report: docs/music/CELIKOM-MUSIC-HITMOZ-V2-RECOVERY-REPORT-20261201.md.
+
+Actions evidence (all technical jobs completed successfully; audio requests themselves remained blocked):
+- API probe: run 46735492928 / artifact 15534158031.
+- HTTP/2 session probe: run 46735915020 / artifact 15534018485.
+- Named backlog recovery: run 46736860375 / artifact 15536317335.
+- Repeat HTTP/2 probe: run 46737300682 / artifact 15536302847.
+- Variant + stream probe: run 46737816581 / artifact 15536632460.
+
+**Next active source is #6 SoundCloud.** Search the same named MANUAL_RECOVERY backlog as a SoundCloud-only pass; retain all results, URLs, alternatives and failures, validate every accessible audio file, and update the central catalogue. Do not start YouTube or another provider before SoundCloud is fully closed. No production DB writes/imports/approvals/ledger changes.
