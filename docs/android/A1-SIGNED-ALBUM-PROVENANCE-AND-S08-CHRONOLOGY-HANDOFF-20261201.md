@@ -1,6 +1,9 @@
 # CELIKOM Android A1 — подписанный Album provenance и S08 chronology handoff
 Дата: 01.12.2026
 
+> **Обновление приоритета 01.12.2026:** этот документ сохраняет результаты Track/Album/S02/S08 и не отменяется, но текущий главный маршрут разработки — восстановление и перенос ChromaSync Factory Proxy → DataSource Proxy. Следующий чат сначала читает [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md). Не возвращаться к прежней Album-гипотезе как к единственному плану и не повторять BETA74 диагностику без новой причины.
+
+
 ## 1. Точка сохранения
 
 Репозиторий: manufact-test/nomusic  
