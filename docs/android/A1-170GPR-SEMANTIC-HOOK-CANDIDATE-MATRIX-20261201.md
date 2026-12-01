@@ -4,6 +4,23 @@ Date: 01.12.2026 (exact ARM64 five-caller profile update)
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
+## Analyzer collection-gap correction (01.12.2026)
+
+Review of the retained one-time signed report [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813) exposed an important distinction: all five direct `Lnro.<init>` caller bodies were profiled, but their direct constructor invoke-register coordinates were not retained. The earlier report has method-body summaries and selected may-flow events only; it cannot be retroactively expanded into exact register coordinates.
+
+The analyzer was corrected in `c070a712b4203db1b37bccd55644f831a4e37ed7`:
+- `Lnro.<init>`, `Lcq7.D` and `Luiq.<init>` are now included in the bounded callsite windows.
+- Every captured invoke window records exact `argument_register_coordinates`.
+- The classifier extracts the `Le48` constructor argument register (explicit parameter index 1 → invoke word 2) separately for each direct caller and lists missing callers.
+- Alternate `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` windows are captured; their value-flow/identity remains unproven.
+- The `Lo4y.c` wrapper projection now records the sink argument register and invoke ordinal. A branch-crossing may-flow is still not a selected runtime call.
+
+Download-free CI [#46739788641](https://github.com/manufact-test/nomusic/actions/runs/46739788641) passed: 19 semantic candidate tests + 8 Factory/DataSource tests. These are analyzer tests, not signed-target results.
+
+No new #170gpr binary was downloaded. The exact signed acquisition in CI #46734993813 was one-time and is consumed; its artifact does not contain the new register coordinates, and the one-time workflow is disabled. A further exact signed input would require separate owner approval. No hook selection, Track/MediaItem identity, decoder prepare boundary or runtime source selection is proven. Keep Proxy dormant and BETA74 unchanged.
+
+---
+
 ## Scope and reuse of the exact signed target
 
 This continues the existing ChromaSync transfer investigation. It does not repeat the #120 comparison. The one-time exact ARM64 #170gpr re-fetch and its sanitized results are recorded below; BETA74 and the dormant Proxy runtime remain unchanged.
