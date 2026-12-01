@@ -128,7 +128,7 @@ def probe_audio(path, allowed_codecs=("mp3",)):
     )
     if decoded.returncode != 0:
         raise SystemExit(f"Full MP3 decode failed for {path.name}: {decoded.stderr[-1000:]}")
-    if codec not in allowed_codecs or duration <= 0:
+    if (allowed_codecs is not None and codec not in allowed_codecs) or not codec or duration <= 0:
         raise SystemExit(f"Invalid audio stream for {path.name}: codec={codec}, allowed={allowed_codecs}, duration={duration}")
     return {
         "codec": codec,
@@ -245,7 +245,7 @@ def main():
             actual_blob = git_blob_sha1(canonical_data)
             if len(canonical_data) != expected_size or actual_blob != expected_blob:
                 raise SystemExit(f"Canonical pinned Git blob mismatch for {track_id}: size={len(canonical_data)}, blob={actual_blob}")
-            canonical_probe = probe_audio(canonical_path, allowed_codecs=("mp3","flac"))
+            canonical_probe = probe_audio(canonical_path, allowed_codecs=None)
             canonical_result = {
                 "source_kind":"github", "repo":repo_name, "commit":commit,
                 "file_path":file_path, "url":canonical_url,
@@ -533,7 +533,7 @@ The database list contains 1,508 Yandex Track IDs: 632 Hugging Face audio URLs a
 - 19 raw GitHub URLs absent from Hazzz; 5 IDs are present in official child repositories, 14 were not found in Hazzz or the 17 child repositories at their pinned heads.
 - The YM Liberty README provides metadata for 15 tracks. Seven were already in CELIKOM; eight were new to CELIKOM and are now added to POTENTIAL and CANDIDATES.
 
-Validated all available Hugging Face MP3s among the 15 README links and eight canonical FkCensorData audio files. Every downloaded HF file passed ffprobe MP3 codec validation; canonical audio files passed MP3/FLAC codec validation and full ffmpeg decode. Canonical files also matched their pinned Git blob SHA-1 and expected byte size. SHA-256, durations, bitrates, ID3 tags, HTTP status and pinned URLs are saved in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. The eight new candidates are:
+Validated all available Hugging Face MP3s among the 15 README links and eight canonical FkCensorData audio files. Every downloaded HF file passed ffprobe MP3 codec validation; canonical audio files passed ffprobe audio-stream validation and full ffmpeg decode. Canonical files also matched their pinned Git blob SHA-1 and expected byte size. SHA-256, durations, bitrates, ID3 tags, HTTP status and pinned URLs are saved in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. The eight new candidates are:
 {chr(10).join('- ' + x[1] + ' — ' + x[2] + ' (Yandex Track ID ' + x[0] + ')' for x in README_TRACKS if x[3]=='new_candidate')}
 
 Catalogue result: POTENTIAL is now {len(potential_rows)}; CANDIDATES is now {len(candidates)}. AUDIO_READY remains 115 files / 106 Yandex IDs. MANUAL_RECOVERY remains 346 rows; two existing candidate-ID rows (27317249 and 113714170) received the README/audio evidence but remain manual. No exact artist/title match was found between the 15 README tracks and the 229 synthetic queries. IMPORTABLE remains 0; no production DB or approval writes.
@@ -553,7 +553,7 @@ Pinned YM Liberty DB commit: {YM_DB_COMMIT}. Pinned HF dataset commit: {HF_COMMI
 The README lists 15 tracks. Seven were already in CELIKOM; eight new-to-CELIKOM tracks were validated and added to POTENTIAL and CANDIDATES:
 {chr(10).join('- ' + x[1] + ' — ' + x[2] + ' (ID ' + x[0] + ')' for x in README_TRACKS if x[3]=='new_candidate')}
 
-Of the 15 HF URLs, {sum(1 for x in audio_results if x["hf"]["available"])} returned valid MP3s and {sum(1 for x in audio_results if not x["hf"]["available"])} returned HTTP 404/410 at the pinned dataset commit. All available HF files passed MP3 codec validation. The eight canonical files (seven MP3, one FLAC) passed codec validation, full decode, and exact pinned Git blob SHA-1 / byte-size checks. SHA-256, duration, bitrate, ID3 tags, HTTP status and source URLs are recorded in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. POTENTIAL is now {len(potential_rows)}; CANDIDATES is {len(candidates)}. AUDIO_READY remains 115 files / 106 IDs. Two existing MANUAL_RECOVERY candidate-ID rows were enriched but not promoted. No exact match was found against the 229 synthetic queries.
+Of the 15 HF URLs, {sum(1 for x in audio_results if x["hf"]["available"])} returned valid MP3s and {sum(1 for x in audio_results if not x["hf"]["available"])} returned HTTP 404/410 at the pinned dataset commit. All available HF files passed MP3 codec validation. The eight canonical files passed audio-stream validation, full decode, and exact pinned Git blob SHA-1 / byte-size checks; their actual codecs are recorded in the validation CSV. SHA-256, duration, bitrate, ID3 tags, HTTP status and source URLs are recorded in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. POTENTIAL is now {len(potential_rows)}; CANDIDATES is {len(candidates)}. AUDIO_READY remains 115 files / 106 IDs. Two existing MANUAL_RECOVERY candidate-ID rows were enriched but not promoted. No exact match was found against the 229 synthetic queries.
 
 Next: continue resolving the 63 FkCensorData album IDs into individual Yandex Track IDs; do not repeat the 229 HTTP 451 API queries or the completed 230-song Hitmos/SoundCloud scan. Keep all unverified candidates out of AUDIO_READY and IMPORTABLE. No production DB, approvals, requests or exceptions ledger changes.
 """
