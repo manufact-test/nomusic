@@ -1,10 +1,14 @@
-# CURRENT STATUS — CHROMASYNC SOURCE-FIRST TRANSFER TO YANDEX #170gpr (01.12.2026, вечер)
+# CURRENT STATUS — CHROMASYNC SOURCE-FIRST TRANSFER TO YANDEX #170gpr (02.12.2026)
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Latest source/analyzer checkpoint: `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`; latest test checkpoint: `c7bc694fe914f77f1097f372593de29f0f5cd769`. Latest owner-approved signed ARM64 register audit: CI `#46741896923`, sanitized artifact `#15538811922`. Always verify the live branch HEAD before work.
-- CELIKOM Android baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. No Android runtime, BETA74, main, stable, Windows, OTA or backend changes.
-- Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), then [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md) and [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
+- Branch HEAD before this documentation-only save: `8afb700891b8033123906ed09b4fe5139257d671`. Verify the live HEAD before work.
+- Latest Android source/runtime checkpoint: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`; no Android runtime code changed in the signed #170gpr analysis.
+- Latest source/analyzer checkpoint: `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`; latest test checkpoint: `c7bc694fe914f77f1097f372593de29f0f5cd769`. Owner-approved signed ARM64 register audit: CI `#46741896923`, sanitized artifact `#15538811922`; download-free follow-up CI `#46743675471` passed 20 semantic-candidate + 8 Factory/DataSource tests.
+- The one-time signed #170gpr workflow is disabled. No second download without separate owner approval.
+- Honor 50 BETA74 NAV94 phone result is documented in [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md): S01 and S03–S07 SAME_SELECTION; S02/S08 MISSING; SOURCE_FIRST=NOT_CONNECTED. Do not repeat that test or request another diagnostic APK for the same hypothesis.
+- Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), then [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md), [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md), and the BETA74 phone-result handoff above.
+- No new APK was built from the ChromaSync static audit; BETA74 remains the existing owner/runtime baseline. No main/stable, Windows, OTA, backend or production changes.
 
 ## Latest owner-approved signed ARM64 register audit (01.12.2026)
 
@@ -104,17 +108,21 @@ No hook callsite is selected. Current Track/MediaItem identity, selected queue i
 - One-time exact signed ARM64 audit [#46734993813](https://github.com/manufact-test/nomusic/actions/runs/46734993813) passed. It profiled all five direct `Lnro.<init>` callers, verified the five signed splits and exact base APK hash, and uploaded only the sanitized JSON report artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813).
 - No APK/XAPK/DEX bytes were uploaded or committed; owner phone and CELIKOM runtime were untouched.
 
-## Next work
+## Next work — one bounded source-first trace, no restart
 
-1. Trace the Lo4y.a → Lcq7.D return through the Le48 Factory contract and correlate its Lwzi input to the exact selected Track/MediaItem; use the retained register map and existing source-first identity evidence, not a new broad scan.
-2. Resolve the distinct Lo4y.b → Luiq constructor and Lo4y.c → Lcq7.i0 routes, plus the direct Lal8.c / Lmro.c callers, without assuming any is active or irrelevant.
-3. Identify the actual pre-decoder boundary and prove the same Factory instance flows into Lga4.d → Lha4 for the selected source.
-4. Only after the continuous hook → selected Track → Factory → DataSource → pre-prepare chain is proven, adapt the dormant Proxy, run JVM/Android gates, and prepare one meaningful owner APK.
-5. No further #170gpr download without separate owner approval. Keep BETA74 and all earlier positive results unchanged.
+1. Inspect the retained sanitized artifact #15538811922 and existing signed/source-first evidence. Do not repeat a broad DEX scan or download #170gpr again.
+2. Establish the exact type contract between the `Lkq7;` result of `Lcq7.D` and the `Le48;` Factory interface: inheritance/implementation and concrete call compatibility must be proven, not inferred from register may-flow.
+3. Trace the `Lwzi;` input to `Lo4y.a` to the exact selected Track/MediaItem/Descriptor/selection epoch using existing evidence and reference identity. Do not use title, last-seen objects or publisher ID alone.
+4. Determine whether `Lo4y.a` is actually the active `Lnro` construction path. Keep `Lo4y.b`, `Lo4y.c`, `Lal8.c` and `Lmro.c` separate; do not choose a hook from a single candidate.
+5. Prove the same Factory object continues into `Lga4.d → Lha4` / DataSource and locate the actual pre-decoder prepare boundary. If the identity chain breaks, record the exact break as UNKNOWN/NO-GO.
+6. Only after hook → selected Track/MediaItem → Factory → DataSource → pre-prepare is proven, adapt the dormant Proxy and run consolidated JVM + Android 13 ARM13 gates. Then, if needed, prepare one meaningful owner APK.
+7. No further #170gpr download without separate owner approval. Keep BETA74 and all earlier positive results unchanged.
 
 **Architecture remains fixed:** one штатный Yandex player; full source-first replacement before decoder preparation. No second player, PCM/AudioTrack, equalizer, late mixing or weakened Track/MediaItem identity checks.
 
 ---
+
+> **02.12.2026 handoff rule:** the sections below are historical owner-build/phone checkpoints, not the current engineering task. BETA74 NAV94 is the latest owner phone result and remains unchanged. The current task is the bounded static ChromaSync → #170gpr Factory/DataSource trace described above. Do not resume the old Album-only workstream or repeat its phone test unless new evidence specifically requires it.
 
 # BETA74 NAV94 — PRIVATE OWNER APK DELIVERY CHECKPOINT (01.12.2026; PHONE RESULT RECORDED ABOVE)
 
