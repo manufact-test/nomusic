@@ -95,6 +95,91 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
         self.assertTrue(result["all_candidate_method_instruction_bodies_identical"])
         self.assertTrue(result["candidate_field_reference_sets_identical"])
 
+    def test_semantic_trace_comparison_ignores_pc_but_detects_call_changes(self):
+        left = {
+            "trace_truncated": False,
+            "events": [
+                {"pc": 1, "kind": "invoke", "target": "LFactory;->for()V", "argument_word_count": 2},
+                {"pc": 5, "kind": "branch", "opcode": "0x28", "offset": 3},
+            ],
+        }
+        same_semantics = {
+            "trace_truncated": False,
+            "events": [
+                {"pc": 9, "kind": "invoke", "target": "LFactory;->for()V", "argument_word_count": 2},
+                {"pc": 15, "kind": "branch", "opcode": "0x28", "offset": 3},
+            ],
+        }
+        changed_call = {
+            "trace_truncated": False,
+            "events": [
+                {"pc": 9, "kind": "invoke", "target": "LFactory;->new()V", "argument_word_count": 2},
+                {"pc": 15, "kind": "branch", "opcode": "0x28", "offset": 3},
+            ],
+        }
+        result = crossref.compare_semantic_traces(left, same_semantics)
+        self.assertTrue(result["semantic_event_sequence_identical"])
+        self.assertTrue(result["call_and_field_sequence_identical"])
+        self.assertTrue(result["control_flow_and_constant_sequence_identical"])
+
+        changed = crossref.compare_semantic_traces(left, changed_call)
+        self.assertFalse(changed["semantic_event_sequence_identical"])
+        self.assertFalse(changed["call_and_field_sequence_identical"])
+        self.assertTrue(changed["control_flow_and_constant_sequence_identical"])
+
+    def test_semantic_trace_comparison_fails_closed_when_truncated(self):
+        trace = {"trace_truncated": True, "events": []}
+        result = crossref.compare_semantic_traces(trace, trace)
+        self.assertIsNone(result["semantic_event_sequence_identical"])
+        self.assertIsNone(result["call_and_field_sequence_identical"])
+        self.assertIsNone(result["control_flow_and_constant_sequence_identical"])
+        self.assertIsNone(result["type_reference_sequence_identical"])
+
+    def test_structural_contract_deltas_are_reported(self):
+        embedded = {
+            "method_signatures": set(),
+            "fixed_candidate_classes_found": [],
+            "exact_child_media_item_method_match": [],
+            "exact_factory_method_match": [],
+            "data_source_factory_contract_matches": False,
+            "candidate_class_profiles": [
+                {"class": "LCC2;", "access_flags": 1537, "superclass": "Ljava/lang/Object;", "interfaces": ["LvC2;"]}
+            ],
+            "candidate_declared_fields": {
+                "LCC2;": ["LCC2;->factory:LCC2$a;"]
+            },
+            "candidate_method_access_flags": {
+                "LCC2$a;->for()LCC2;": {"access_flags": 1025, "has_code": False, "dex": "classes.dex"}
+            },
+        }
+        publisher = {
+            "method_signatures": set(),
+            "fixed_candidate_classes_found": [],
+            "exact_child_media_item_method_match": [],
+            "exact_factory_method_match": [],
+            "data_source_factory_contract_matches": False,
+            "candidate_class_profiles": [
+                {"class": "LCC2;", "access_flags": 1537, "superclass": "Ljava/lang/Object;", "interfaces": ["LvC2;", "LExtra;"]}
+            ],
+            "candidate_declared_fields": {
+                "LCC2;": ["LCC2;->factory:LCC2$a;", "LCC2;->state:I"]
+            },
+            "candidate_method_access_flags": {
+                "LCC2$a;->for()LCC2;": {"access_flags": 1, "has_code": False, "dex": "classes.dex"}
+            },
+        }
+        result = crossref.compare_method_signatures(embedded, publisher)
+        self.assertFalse(result["candidate_class_profiles_identical"])
+        self.assertEqual(result["changed_candidate_class_profile_count"], 1)
+        self.assertFalse(result["candidate_declared_field_sets_identical"])
+        self.assertEqual(result["publisher_only_candidate_declared_field_count"], 1)
+        self.assertFalse(result["candidate_method_access_flags_identical"])
+        self.assertEqual(result["changed_candidate_method_access_flag_count"], 1)
+
+    def test_changed_method_trace_limit_is_enforced(self):
+        with self.assertRaisesRegex(ValueError, "CHANGED_METHOD_TRACE_LIMIT"):
+            crossref.trace_changed_candidate_methods([], [], [{"method": f"LTest;->m{i}()V"} for i in range(25)])
+
     def test_dex_hash_mismatch_is_not_reported_as_identical(self):
         embedded = {
             "method_signatures": set(),
