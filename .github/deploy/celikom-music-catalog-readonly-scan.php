@@ -229,7 +229,7 @@ function findTrackObject(mixed $node, string $id): ?array
     }
     return null;
 }
-function yandexTrackFromJson(string $path, string $id): ?array
+function yandexTrackFromJson(string $path, string $id, bool $allowMissingId = false): ?array
 {
     if (!is_file($path) || filesize($path) === 0 || filesize($path) > 8000000) {
         return null;
@@ -240,7 +240,19 @@ function yandexTrackFromJson(string $path, string $id): ?array
         return null;
     }
     $track = findTrackObject($data, $id);
+    if ($track === null && $allowMissingId && is_array($data['track'] ?? null)) {
+        $candidate = $data['track'];
+        $candidateId = (string) ($candidate['id'] ?? '');
+        if (isset($candidate['title']) &&
+            ($candidateId === '' || $candidateId === $id || str_starts_with($candidateId, $id . ':'))) {
+            $track = $candidate;
+        }
+    }
     if ($track === null) {
+        return null;
+    }
+    $returnedId = (string) ($track['id'] ?? '');
+    if ($returnedId !== '' && $returnedId !== $id && !str_starts_with($returnedId, $id . ':')) {
         return null;
     }
     $artists = [];
@@ -252,16 +264,19 @@ function yandexTrackFromJson(string $path, string $id): ?array
         }
     }
     $artistText = implode(', ', array_values(array_unique(array_filter($artists))));
+    $title = trim((string) ($track['title'] ?? ''));
     $duration = $track['durationMs'] ?? $track['duration_ms'] ?? null;
     return [
         'id_verified' => true,
-        'metadata_verified' => trim((string) $track['title']) !== '' && $artistText !== '',
+        'id_verification_method' => $returnedId !== '' ? 'yandex_response_track_id' : 'exact_yandex_track_handler_request',
+        'metadata_verified' => $title !== '' && $artistText !== '',
         'artist' => $artistText,
-        'title' => trim((string) $track['title']),
+        'title' => $title,
         'duration_ms' => is_numeric($duration) ? (int) $duration : null,
-        'method' => 'yandex_api_json',
+        'method' => $allowMissingId ? 'yandex_track_handler_json' : 'yandex_api_json',
     ];
 }
+
 function htmlMeta(string $html, string $property): string
 {
     $p = preg_quote($property, '/');
@@ -276,21 +291,35 @@ function htmlMeta(string $html, string $property): string
 function verifyYandexTrack(string $id, string $stage): array
 {
     $endpoints = [
-        ['https://api.music.yandex.net/tracks/' . rawurlencode($id), 'api'],
-        ['https://music.yandex.ru/handlers/track.jsx?track=' . rawurlencode($id), 'handler'],
+        ['https://api.music.yandex.net/tracks/' . rawurlencode($id), 'api', false],
+        ['https://music.yandex.ru/handlers/track.jsx?track=' . rawurlencode($id) . '&lang=ru&external-domain=music.yandex.ru&overembed=false', 'handler_ru', true],
+        ['https://music.yandex.com/handlers/track.jsx?track=' . rawurlencode($id) . '&lang=en&external-domain=music.yandex.com&overembed=false', 'handler_com', true],
+        ['https://music.yandex.kz/handlers/track.jsx?track=' . rawurlencode($id) . '&lang=ru&external-domain=music.yandex.kz&overembed=false', 'handler_kz', true],
     ];
     $attempts = [];
-    foreach ($endpoints as [$url, $kind]) {
+    $partial = null;
+    foreach ($endpoints as [$url, $kind, $allowMissingId]) {
         $path = $stage . '/yandex-' . $id . '-' . $kind . '.json';
         $r = curlFetch($url, $path, 18, false);
-        $attempts[] = ['kind' => $kind, 'http' => $r['http'], 'rc' => $r['rc']];
+        $contentType = '';
+        if (preg_match('/^content-type:\s*([^\r\n]+)/im', $r['headers'] ?? '', $m)) {
+            $contentType = trim($m[1]);
+        }
+        $attempts[] = ['kind' => $kind, 'http' => $r['http'], 'rc' => $r['rc'], 'content_type' => $contentType];
         if ($r['http'] === 200) {
-            $found = yandexTrackFromJson($path, $id);
+            $found = yandexTrackFromJson($path, $id, $allowMissingId);
             if ($found !== null) {
-                $found['attempts'] = $attempts;
-                return $found;
+                if (($found['metadata_verified'] ?? false) === true) {
+                    $found['attempts'] = $attempts;
+                    return $found;
+                }
+                $partial = $found;
             }
         }
+    }
+    if ($partial !== null) {
+        $partial['attempts'] = $attempts;
+        return $partial;
     }
     $pagePath = $stage . '/yandex-' . $id . '.html';
     $pageUrl = 'https://music.yandex.ru/track/' . rawurlencode($id);
@@ -307,7 +336,7 @@ function verifyYandexTrack(string $id, string $stage): array
     }
     $idNeedle = '/track/' . $id;
     $idVerified = $page['http'] === 200 &&
-        ((str_contains($ogUrl, $idNeedle)) || preg_match('~(?:music\.yandex\.(?:ru|com)|yandex\.(?:ru|com))/track/' . preg_quote($id, '~') . '(?:[/?#"\s]|$)~i', $html) === 1);
+        ((str_contains($ogUrl, $idNeedle)) || preg_match('~(?:music\.yandex\.(?:ru|com|kz)|yandex\.(?:ru|com|kz))/track/' . preg_quote($id, '~') . '(?:[/?#"\s]|$)~i', $html) === 1);
     $rawTitle = $ogTitle !== '' ? $ogTitle : $pageTitle;
     return [
         'id_verified' => $idVerified,
@@ -320,6 +349,7 @@ function verifyYandexTrack(string $id, string $stage): array
         'attempts' => $attempts,
     ];
 }
+
 function gitBlobSha1(string $path, int $size): ?string
 {
     $handle = @fopen($path, 'rb');
