@@ -1,6 +1,6 @@
 #!/bin/bash
 # Re-run with Yandex Web API, HitMoz mirrors, Hitmos.fm, and duration-matched audio sources.
-# Re-trigger after validation report and source inventory documentation were committed.
+# Pin scanner and manifest from the same immutable main commit; retry after prior pin mismatch.
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -11,7 +11,7 @@ APP="/srv/celikom/app/staging-20261122"
 DATA_DIR="/srv/celikom/data"
 LEDGER_DIR="$DATA_DIR/celikom-music-import-ledger"
 LOCK_DIR="/run/lock"
-SCAN_COMMIT="97bd43c5c3b24e8299c1e4723136636a5343902b"
+SCAN_COMMIT="ded0fc101bbad07c5ceb1f25791c978a52addddb"
 SCANNER_BLOB="5a56a3546857484975fffc9ad41387e20923e5a9"
 MANIFEST_BLOB="54b9ed3f08a87cc8aca5c104eb8b5532d89a617f"
 
