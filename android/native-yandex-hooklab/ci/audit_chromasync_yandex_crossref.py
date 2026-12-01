@@ -59,11 +59,15 @@ DATA_SOURCE_CONTRACT = {
     "LCC2;->else(LVJa;)V",
     "LCC2;->for()Ljava/util/Map;",
     "LCC2;->if(LUC2;)J",
+    "LCC2;->new()Landroid/net/Uri;",
+    "LvC2;->read([BII)I",
+    "LOr2$a;->for()LCC2;",
 }
 INTERFACE_OWNERS = {"LCC2;", "LCC2$a;", "LUC2;", "LvC2;", "LOr2$a;"}
+HOOK_TARGET_METHODS = {"LVN7;": {"if"}, "LOxa;": {"goto"}}
 
 MAX_TRACE_METHODS = 24
-MAX_TRACE_EVENTS_PER_METHOD = 96
+MAX_TRACE_EVENTS_PER_METHOD = 512
 
 
 def sha256(data: bytes) -> str:
@@ -361,6 +365,37 @@ def trace_changed_candidate_methods(
     return {"method_count": len(rows), "missing_methods": missing, "methods": rows}
 
 
+def has_datasource_factory_contract(
+    method_signatures: set[str],
+    class_profiles: list[dict],
+    method_rows: list[dict],
+) -> bool:
+    profiles = {row["class"]: row for row in class_profiles}
+
+    def is_interface(name: str) -> bool:
+        row = profiles.get(name)
+        return bool(row and row["access_flags"] & 0x200)
+
+    cc2 = profiles.get("LCC2;")
+    or2_factory = profiles.get("LOr2$a;")
+    concrete_factory_method = any(
+        row["owner"] == "LOr2$a;"
+        and row["name"] == "for"
+        and row["signature"] == "()LCC2;"
+        and row["has_code"]
+        for row in method_rows
+    )
+    return (
+        DATA_SOURCE_CONTRACT.issubset(method_signatures)
+        and is_interface("LCC2;")
+        and is_interface("LCC2$a;")
+        and is_interface("LvC2;")
+        and bool(cc2 and "LvC2;" in cc2["interfaces"])
+        and bool(or2_factory and "LCC2$a;" in or2_factory["interfaces"])
+        and concrete_factory_method
+    )
+
+
 def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> dict:
     defined_classes = set()
     profiles = {}
@@ -464,6 +499,17 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
         f'{row["owner"]}->{row["name"]}{row["signature"]}'
         for row in method_rows
     }
+    hook_target_method_rows = []
+    for row in method_rows:
+        if row["name"] not in HOOK_TARGET_METHODS.get(row["owner"], set()):
+            continue
+        signature = f'{row["owner"]}->{row["name"]}{row["signature"]}'
+        body = method_body_hashes.get(signature, {})
+        hook_target_method_rows.append({
+            **row,
+            "instruction_body_sha256": body.get("sha256"),
+            "instruction_body_dex": body.get("dex"),
+        })
     dex_hash_rows = sorted(
         [
             {"entry": dex_name.rsplit(":", 1)[-1], "sha256": sha256(dex_bytes)}
@@ -487,9 +533,14 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
         "candidate_method_rows": method_rows[:1200],
         "method_signatures": method_signatures,
         "interface_method_rows": [row for row in method_rows if row["owner"] in INTERFACE_OWNERS],
+        "hook_target_method_rows": hook_target_method_rows,
         "exact_child_media_item_method_match": exact_child,
         "exact_factory_method_match": exact_factory,
-        "data_source_factory_contract_matches": DATA_SOURCE_CONTRACT.issubset(method_signatures),
+        "data_source_factory_contract_matches": has_datasource_factory_contract(
+            method_signatures,
+            [profiles[key] for key in sorted(profiles)],
+            method_rows,
+        ),
     }
 
 
@@ -625,6 +676,18 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
         if embedded_access[name]["access_flags"] != publisher_access[name]["access_flags"]
         or embedded_access[name]["has_code"] != publisher_access[name]["has_code"]
     ]
+    embedded_hook_rows = {
+        row["signature"]: row for row in embedded.get("hook_target_method_rows", [])
+    }
+    publisher_hook_rows = {
+        row["signature"]: row for row in publisher.get("hook_target_method_rows", [])
+    }
+    common_hook_signatures = set(embedded_hook_rows) & set(publisher_hook_rows)
+    changed_hook_bodies = [
+        signature for signature in sorted(common_hook_signatures)
+        if embedded_hook_rows[signature].get("instruction_body_sha256")
+        != publisher_hook_rows[signature].get("instruction_body_sha256")
+    ]
     return {
         "common_method_signature_count": len(common),
         "embedded_only_method_signature_count": len(embedded_only),
@@ -703,6 +766,29 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
             embedded["data_source_factory_contract_matches"]
             and publisher["data_source_factory_contract_matches"]
         ),
+        "hook_target_method_signatures_present_in_both": (
+            bool(embedded_hook_rows)
+            and set(embedded_hook_rows) == set(publisher_hook_rows)
+        ),
+        "hook_target_method_signature_count": len(common_hook_signatures),
+        "hook_target_method_bodies_identical": (
+            bool(common_hook_signatures)
+            and set(embedded_hook_rows) == set(publisher_hook_rows)
+            and not changed_hook_bodies
+            and all(
+                embedded_hook_rows[name].get("instruction_body_sha256")
+                and publisher_hook_rows[name].get("instruction_body_sha256")
+                for name in common_hook_signatures
+            )
+        ),
+        "changed_hook_target_method_body_samples": [
+            {
+                "method": signature,
+                "embedded_instruction_sha256": embedded_hook_rows[signature].get("instruction_body_sha256"),
+                "publisher_instruction_sha256": publisher_hook_rows[signature].get("instruction_body_sha256"),
+            }
+            for signature in changed_hook_bodies[:40]
+        ],
     }
 
 
