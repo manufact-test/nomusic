@@ -1,4 +1,4 @@
-name: CELIKOM A1 — exact signed Yandex #170gpr five-caller evidence (ONE SHOT)
+name: CELIKOM A1 — exact signed Yandex #170gpr five-caller evidence (CONSUMED; DISABLED)
 
 on:
   push:
@@ -18,10 +18,11 @@ permissions:
 
 concurrency:
   group: a1-170gpr-five-caller-evidence-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   exact-signed-five-caller-audit:
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
