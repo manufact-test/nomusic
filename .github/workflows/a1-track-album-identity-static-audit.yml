@@ -85,6 +85,7 @@ jobs:
               write_count = 0
               writes_on_this = 0
               album_parameter_write_count = 0
+              dex_method_sets = []
               for apk in splits:
                   with zipfile.ZipFile(apk) as archive:
                       for entry in archive.infolist():
@@ -93,7 +94,9 @@ jobs:
                           if entry.file_size > audit.DEX_MAX:
                               raise SystemExit("SIGNED_DEX_LIMIT")
                           dex = audit.Dex(archive.read(entry.filename))
-                          for method, flags, code_off in audit.method_definitions_with_flags(dex):
+                          definitions = list(audit.method_definitions_with_flags(dex))
+                          dex_method_sets.append((dex, definitions))
+                          for method, flags, code_off in definitions:
                               if method[0] != audit.MODEL:
                                   continue
                               parameter_fields = set(audit.exact_parameter_field_store_refs(
@@ -141,6 +144,56 @@ jobs:
                   ),
                   "private_field_and_method_names_disclosed": False,
               }
+              child_refs = {
+                  method for _dex, definitions in dex_method_sets
+                  for method, _flags, _code_off in definitions
+                  if method[0] == "LlLb;" and method[1] == "if"
+                  and method[2].startswith("(LdA9;LQAa;LOf6;LgA9;)")
+              }
+              factory_refs = {
+                  method for _dex, definitions in dex_method_sets
+                  for method, _flags, _code_off in definitions
+                  if method[0] == "Lcom/yandex/music/shared/player/download2/exo/c;"
+                  and method[1] == "for"
+                  and method[2].startswith("(LdA9;LQAa;Lmu3;LgA9;)")
+              }
+              if len(child_refs) != 1 or len(factory_refs) != 1:
+                  raise SystemExit("EXACT_SIGNED_CHILD_FACTORY_METHOD_NOT_UNIQUE")
+              child_ref = next(iter(child_refs))
+              factory_ref = next(iter(factory_refs))
+              child_flags = next(
+                  flags for _dex, definitions in dex_method_sets
+                  for method, flags, _code_off in definitions if method == child_ref
+              )
+              factory_callsite_count = 0
+              child_to_factory_callsite_count = 0
+              factory_caller_methods = set()
+              for dex, definitions in dex_method_sets:
+                  for caller, _flags, code_off in definitions:
+                      for _pc, opcode, words in audit.instructions(dex, code_off):
+                          if opcode not in audit.INVOKES:
+                              continue
+                          if dex.method(words[1]) != factory_ref:
+                              continue
+                          factory_callsite_count += 1
+                          factory_caller_methods.add(caller)
+                          if caller == child_ref:
+                              child_to_factory_callsite_count += 1
+              factory_child_order = {
+                  "child_method_definition_count": len(child_refs),
+                  "factory_method_definition_count": len(factory_refs),
+                  "factory_direct_callsite_count": factory_callsite_count,
+                  "factory_direct_caller_method_count": len(factory_caller_methods),
+                  "child_method_direct_factory_callsite_count": child_to_factory_callsite_count,
+                  "child_method_is_static": bool(child_flags & 0x8),
+                  "child_hook_entry_precedes_its_direct_factory_call": child_to_factory_callsite_count > 0,
+                  "verdict": (
+                      "CHILD_METHOD_DIRECTLY_INVOKES_FACTORY"
+                      if child_to_factory_callsite_count > 0
+                      else "NO_DIRECT_CHILD_TO_FACTORY_CALL"
+                  ),
+                  "private_method_names_and_descriptors_disclosed": False,
+              }
           album_type = report.get("native_album_model")
           fields = report.get("native_track_model_field_names_and_types", [])
           accessor_reads = report.get("native_track_model_accessor_field_reads", [])
@@ -170,6 +223,7 @@ jobs:
           }
           print(json.dumps(summary, sort_keys=True))
           print(json.dumps({"track_album_field_writer_census": writer_census}, sort_keys=True))
+          print(json.dumps({"signed_child_factory_callsite_census": factory_child_order}, sort_keys=True))
           if summary["original_apk_modified_or_exported"]:
               raise SystemExit("ORIGINAL_VENDOR_BINARY_MUST_REMAIN_UNMODIFIED")
           PY
