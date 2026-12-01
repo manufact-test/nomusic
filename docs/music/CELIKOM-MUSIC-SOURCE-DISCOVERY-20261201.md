@@ -270,3 +270,19 @@ Validated all available Hugging Face MP3s among the 15 README links and eight ca
 - 9 грамм — Плановая (Yandex Track ID 33790386)
 
 Catalogue result: POTENTIAL is now 90; CANDIDATES is now 48. AUDIO_READY remains 115 files / 106 Yandex IDs. MANUAL_RECOVERY remains 346 rows; two existing candidate-ID rows (27317249 and 113714170) received the README/audio evidence but remain manual. No exact artist/title match was found between the 15 README tracks and the 229 synthetic queries. IMPORTABLE remains 0; no production DB or approval writes.
+
+---
+
+## Актуальный регламент обхода источников — 1 декабря 2026
+
+Владелец подтвердил, что работа должна идти **строго по одному источнику за раз**. Не переключаться между провайдерами и репозиториями до полного закрытия текущего источника.
+
+Единственная очередь и актуальный порядок:
+`docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md`
+
+Исторические «следующие шаги» выше описывают состояние на момент их составления и больше не задают порядок текущей работы. Использовать source queue.
+
+Текущая точка: artifacts run `46703879342` восстановлены; 226 MP3 независимо проверены; все 230 synthetic MANUAL_RECOVERY rows обогащены. Следующий активный источник — FkCensorData README mapping: получить tracklists всех 63 album IDs, проверить direct track-ID candidate и разобрать 16 title-only matches. До закрытия этой работы динамические провайдеры не запускать.
+
+Правило закрытия: полный охват источника, raw results, все доступные аудио, failure CSV по всем проблемам, merge в центральные каталоги, source report и точные счётчики. Новый источник добавлять в конец очереди.
+
