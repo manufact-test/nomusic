@@ -94,7 +94,8 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
 - сканер скачивает до пяти вариантов одного провайдера на один запрос, а не только первый вариант.
 
 Код: `.github/deploy/celikom-music-dynamic-provider-scan.py`  
-Коммит исправления: `56c4aba3cb249f7defc8c1bbb0c2ccfa126bc7fb`
+Коммит исправления matcher: `56c4aba3cb249f7defc8c1bbb0c2ccfa126bc7fb`  
+Последний коммит сканера: `ccac1c7ca1df2be7e7128796bfc05b129591e54f` — добавлен отдельный `exact_source_matches.csv` в будущие artifacts. Текущий run `46694760770` стартовал до этого последнего изменения, поэтому в нём может быть только `all_source_matches.csv`; exact rows можно отфильтровать по `status=match`.
 
 ## 3. Состояние поиска по другим динамическим источникам
 
