@@ -178,6 +178,7 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
                     "caller": "Lo4y;->b",
                     "callee": "Luiq;-><init>",
                     "kind": "CONSTRUCTOR_SIGNATURE_ACCEPTS_FACTORY",
+                    "callee_return_type": "V",
                     "factory_parameter_index": 2,
                     "callsite_register_windows": [],
                     "callsite_argument_registers_proven": False,
