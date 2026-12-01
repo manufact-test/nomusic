@@ -1,4 +1,3 @@
-#/usr/bin/env bash
 #!/usr/bin/env bash
 # Re-run trigger after the workflow's SSH key permission correction.
 set -Eeuo pipefail
