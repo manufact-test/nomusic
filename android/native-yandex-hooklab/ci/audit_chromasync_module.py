@@ -311,11 +311,11 @@ def safe_string(value: str) -> str | None:
     if not value or len(value) > 180:
         return None
     lowered = value.lower()
-    if any(term in lowered for term in SECRET_TERMS):
-        return "<redacted-secret-like-string>"
     if value.startswith(("http://", "https://")):
         host = urlparse(value).hostname
         return f"https://{host}/[path-redacted]" if host else "<redacted-url>"
+    if any(term in lowered for term in SECRET_TERMS):
+        return "<redacted-secret-like-string>"
     if not any(term in lowered for term in SAFE_TERMS):
         return None
     return value
