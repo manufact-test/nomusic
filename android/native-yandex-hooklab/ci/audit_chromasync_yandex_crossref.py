@@ -33,6 +33,9 @@ PINNED_XAPK_SHA256 = "8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0
 PUBLISHER_TARGET_VERSION = "2025.10.4 #120.1gpr"
 EXPECTED_PUBLISHER_SPLITS = 16
 EXPECTED_PUBLISHER_DEX_COUNT = 6
+CELIKOM_BETA74_TARGET_VERSION = "2026.10.3 #170gpr"
+CELIKOM_BETA74_TARGET_VERSION_CODE = 24026531
+MAX_PUBLISHER_APK_BYTES = 150 * 1024 * 1024
 
 FIXED_CANDIDATES = {
     "aC7", "yEa", "lLb", "dA9", "QAa", "QAa$a", "QAa$a$a", "QAa$b",
@@ -691,6 +694,52 @@ def read_publisher_target(yandex_xapk: Path) -> tuple[dict, list[tuple[str, byte
     }, dex_blobs
 
 
+def read_apk_dex_blobs(apk_path: Path) -> list[tuple[str, bytes]]:
+    with zipfile.ZipFile(apk_path) as archive:
+        dex_names = sorted(
+            entry.filename for entry in archive.infolist()
+            if re.fullmatch(r"classes[0-9]*\\.dex", entry.filename)
+        )
+        if not dex_names:
+            raise ValueError("PUBLISHER_APK_NO_DEX")
+        blobs = []
+        for name in dex_names:
+            info = archive.getinfo(name)
+            if info.file_size > DEX_MAX:
+                raise ValueError("PUBLISHER_APK_DEX_LIMIT")
+            blobs.append((f"{apk_path.name}:{name}", archive.read(name)))
+        return blobs
+
+
+def read_publisher_apk(yandex_apk: Path) -> tuple[dict, list[tuple[str, bytes]]]:
+    if not yandex_apk.is_file() or yandex_apk.stat().st_size > MAX_PUBLISHER_APK_BYTES:
+        raise ValueError("PUBLISHER_APK_SIZE_OR_PATH_INVALID")
+    from audit_gpr_aptoide_once import CODE, PKG, VERSION, verify
+    if (
+        VERSION != CELIKOM_BETA74_TARGET_VERSION
+        or CODE != CELIKOM_BETA74_TARGET_VERSION_CODE
+        or PKG != "ru.yandex.music"
+    ):
+        raise ValueError("BETA74_HOOKSPEC_TARGET_IDENTITY_MISMATCH")
+    verify(yandex_apk)
+    dex_blobs = read_apk_dex_blobs(yandex_apk)
+    digest = hashlib.sha256()
+    with yandex_apk.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return {
+        "publisher_artifact_kind": "APK",
+        "publisher_package": PKG,
+        "publisher_version": VERSION,
+        "publisher_version_code": CODE,
+        "publisher_apk_bytes": yandex_apk.stat().st_size,
+        "publisher_apk_sha256": digest.hexdigest(),
+        "signed_apk_count": 1,
+        "signed_dex_count": len(dex_blobs),
+        "publisher_signature_verified": True,
+    }, dex_blobs
+
+
 def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
     embedded_methods = embedded["method_signatures"]
     publisher_methods = publisher["method_signatures"]
@@ -854,7 +903,14 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
     }
 
 
-def run(module_report_path: Path, chromasync_apk: Path, yandex_xapk: Path) -> dict:
+def run(
+    module_report_path: Path,
+    chromasync_apk: Path,
+    yandex_xapk: Path | None = None,
+    yandex_apk: Path | None = None,
+) -> dict:
+    if (yandex_xapk is None) == (yandex_apk is None):
+        raise ValueError("SELECT_EXACTLY_ONE_PUBLISHER_CONTAINER")
     if not module_report_path.is_file():
         raise ValueError("MODULE_REPORT_MISSING")
     module_report = json.loads(module_report_path.read_text(encoding="utf-8"))
@@ -865,7 +921,10 @@ def run(module_report_path: Path, chromasync_apk: Path, yandex_xapk: Path) -> di
 
     embedded_meta, embedded_blobs = read_embedded_origin(chromasync_apk)
     embedded = inspect_dex_blobs(embedded_blobs, wanted)
-    publisher_meta, publisher_blobs = read_publisher_target(yandex_xapk)
+    if yandex_xapk is not None:
+        publisher_meta, publisher_blobs = read_publisher_target(yandex_xapk)
+    else:
+        publisher_meta, publisher_blobs = read_publisher_apk(yandex_apk)
     publisher = inspect_dex_blobs(publisher_blobs, wanted)
     cross_version = compare_method_signatures(embedded, publisher)
     cross_version["changed_candidate_method_semantic_traces"] = trace_changed_candidate_methods(
@@ -957,6 +1016,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--module-report", required=True, type=Path)
     parser.add_argument("--chromasync-apk", required=True, type=Path)
-    parser.add_argument("--yandex-xapk", required=True, type=Path)
+    publisher_group = parser.add_mutually_exclusive_group(required=True)
+    publisher_group.add_argument("--yandex-xapk", type=Path)
+    publisher_group.add_argument("--yandex-apk", type=Path)
     args = parser.parse_args()
-    print(json.dumps(run(args.module_report, args.chromasync_apk, args.yandex_xapk), sort_keys=True))
+    print(json.dumps(run(
+        args.module_report,
+        args.chromasync_apk,
+        yandex_xapk=args.yandex_xapk,
+        yandex_apk=args.yandex_apk,
+    ), sort_keys=True))
