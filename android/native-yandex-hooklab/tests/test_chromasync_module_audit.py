@@ -80,6 +80,30 @@ class ChromasyncModuleAuditTests(unittest.TestCase):
         with self.assertRaises(audit.DexError):
             audit.read_uleb(FakeDex(bytes([0x80])), 0)
 
+    def test_lsparanoid_string_round_trip(self):
+        seed = 0x12345678
+        original = "app.mywave.injector.MainHook"
+        mask64 = (1 << 64) - 1
+        state = audit.lsparanoid_seed(seed)
+        state = audit.lsparanoid_next(state)
+        mask = state & 0xffff00000000
+        state = audit.lsparanoid_next(state)
+        mask |= (state & 0xffff00000000) << 16
+        string_id = (seed | mask) & mask64
+        state = audit.lsparanoid_next(state)
+        encoded = [chr(((state >> 32) & 0xffff) ^ len(original))]
+        for char in original:
+            state = audit.lsparanoid_next(state)
+            encoded.append(chr(((state >> 32) & 0xffff) ^ ord(char)))
+        chunks = ["".join(encoded)]
+        self.assertEqual(audit.lsparanoid_decode(string_id, chunks), original)
+
+    def test_deobfuscated_url_redacts_path(self):
+        self.assertEqual(
+            audit.safe_deobfuscated_string("https://cdn.example.test/audio/private.mp3"),
+            "https://cdn.example.test/[path-redacted]",
+        )
+
     def test_hypothesis_rejects_unknown_status(self):
         with self.assertRaises(ValueError):
             audit.hypothesis("MAYBE", "point", "evidence", "next")
