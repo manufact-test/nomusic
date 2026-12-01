@@ -217,3 +217,7 @@ The README track table contains 2,288 catalog rows. Cross-referencing the 229 un
 - Among the 64 exact title + artist matches, 1 row links directly to a Yandex track ID and 63 rows link to Yandex album IDs.
 
 Album IDs are preserved separately and are not treated as track IDs. The 63 album candidates still need their tracklists resolved; the 16 title-only matches remain weak candidates. Full row-level results are in CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv. No production DB changes or approvals.
+
+## Run-control note for synthetic batch
+
+Initial unbounded Yandex lookup run 46702429237 was cancelled during the Yandex step before the HitMoz/Hitmos/SoundCloud/YouTube source scan. The bounded run 46703879342 is the active run; it uses short timeouts and a circuit breaker, then continues the source scan.
