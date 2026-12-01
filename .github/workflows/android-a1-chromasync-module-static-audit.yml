@@ -125,6 +125,7 @@ jobs:
                   "hooker_method_summaries": row["hooker_method_summaries"],
                   "invocation_handler_method_summaries": row["invocation_handler_method_summaries"],
                   "native_bridge_method_summaries": row["native_bridge_method_summaries"],
+                  "native_bridge_instruction_traces": row["native_bridge_instruction_traces"],
                   "core_loader_method_summaries": row["core_loader_method_summaries"],
                   "deobfuscator_method_summaries": row["deobfuscator_method_summaries"],
                   "loader_method_summaries": row["loader_method_summaries"],
