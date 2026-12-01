@@ -1,5 +1,5 @@
 # CELIKOM Android A1 — ChromaSync DataSource architecture handoff
-Дата обновления: 01.12.2026, вечер
+Дата обновления: 02.12.2026
 Repository: `manufact-test/nomusic`
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
@@ -337,3 +337,63 @@ The analyzer source now surfaces producer-return CFG may-flow separately from wr
 - The one-time signed workflow is disabled after the approved run. Do not fetch #170gpr again without separate owner approval.
 
 Next bounded task: trace the `Lo4y.a → Lcq7.D` return into the `Le48;` Factory contract and correlate the `Lo4y.a` `Lwzi;` input to the exact selected Track/MediaItem. Resolve `Lo4y.b`, `Lo4y.c`, `Lal8.c` and `Lmro.c` as distinct alternatives. Then establish whether `Lnro` is the active source-construction path and locate the actual pre-decoder boundary. Only after the continuous identity chain is proven should the dormant Proxy be adapted and one meaningful owner APK prepared.
+
+## 17. Точка сохранения и следующее продолжение (02.12.2026)
+
+### Актуальная контрольная точка
+
+- Branch HEAD перед этим документационным сохранением: `1ad831311e4b11aab43ab0d660e0bb4e0600e0b4`. Проверять live HEAD перед любыми дальнейшими действиями.
+- Последний source/analyzer commit: `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`.
+- Последний тестовый commit: `c7bc694fe914f77f1097f372593de29f0f5cd769`.
+- Последующие изменения — документация и отключение одноразового workflow; Android runtime/source BETA74 не менялся.
+- Текущий runtime/owner baseline: BETA74 NAV94, source `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`, Honor 50 / Android 13.
+- Результат BETA74 телефона: [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md). В двух целевых сессиях S01 и S03–S07 = SAME_SELECTION; S02 и S08 = MISSING; SOURCE_FIRST=NOT_CONNECTED. Setter Album оказался Wrapper token, а не настоящим Album. Этот результат уже разобран — не повторять тот же тест и не просить новую APK ради повторения.
+
+### Подписанный #170gpr: что теперь действительно доказано
+
+Owner-approved CI [#46741896923](https://github.com/manufact-test/nomusic/actions/runs/46741896923) успешно проверил точный Yandex Music 2026.10.3 #170gpr ARM64. Все пять signed splits прошли проверку официальной подписи; SHA-256 base APK совпал с закреплённым значением. Сохранён только обезличенный JSON artifact [#15538811922](https://github.com/manufact-test/nomusic/actions/runs/46741896923). Исходные XAPK/APK/DEX удалены, в репозиторий не добавлялись.
+
+Точные Factory-регистры в прямых вызовах `Lnro.<init>`:
+
+| Caller | Invoke ordinal | Factory argument word | Register |
+|---|---:|---:|---:|
+| `Lal8.c` | 212 | 2 | v13 |
+| `Lmro.c` | 12 | 2 | v3 |
+| `Lo4y.a` | 101 | 2 | v5 |
+| `Lo4y.b` | 153 | 2 | v5 |
+| `Lo4y.c` | 51 | 2 | v2 |
+
+Новый наиболее сильный статический кандидат:
+- В `Lo4y.a` вызов `Lcq7.D` имеет ordinal 12; его результат попадает в v14.
+- Внутри того же метода результат переносится из v14 в v5.
+- `Lnro.<init>` вызывается на ordinal 101, и его Factory argument word 2 — v5.
+- Bounded method-local CFG analysis фиксирует may-flow результата `Lcq7.D` в Factory-слот конструктора; поиск не был усечён.
+- При этом `Lcq7.D` возвращает `Lkq7;`. Полное отношение `Lkq7;` к контракту `Le48;` ещё не установлено. Это не доказательство одного и того же Factory object между методами, активного runtime-вызова, выбранного Track/MediaItem или использования до decoder prepare.
+
+Остальные кандидаты не смешивать:
+- `Lo4y.c`: branch-crossing wrapper-field may-flow через `Lcq7.i0` в Factory slot v2.
+- `Lo4y.b`: `Luiq.<init>` получает `Le48;` в v7, но передачи этого значения в последующий Factory slot v5 не доказано.
+- `Lal8.c` и `Lmro.c`: регистры v13 и v3 зафиксированы, происхождение неизвестно.
+- Внутренний вызов `Luiq.<init>` из `Lcq7.D` с `Le48;` в v13 — отдельный путь, не путать с вызовом из `Lo4y.b`.
+
+Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions/runs/46743675471) прошёл: 20 semantic-candidate tests + 8 Factory/DataSource tests. Одноразовый workflow повторного получения #170gpr отключён. Повторно скачивать target без отдельного разрешения владельца нельзя.
+
+### Следующая конкретная задача
+
+Не начинать новый широкий поиск и не переписывать анализатор ради очередной общей матрицы. Использовать сохранённый signed report и существующие source-first материалы.
+
+1. Проверить точный типовой контракт `Lkq7;` ↔ `Le48;`: интерфейсы/наследование/реализация и реальные вызовы. Не считать их совместимыми только из-за may-flow в регистре.
+2. Проследить вход `Lwzi;` в `Lo4y.a` до уже существующих доказательств выбранного Track/MediaItem/Descriptor/selection epoch. Требуется тот же конкретный объект и текущая selection/source epoch, а не совпадение по названию или ID.
+3. Установить, является ли `Lo4y.a` реальным путём создания активного `Lnro` для выбранного источника. Отдельно оценить `Lo4y.b`, `Lo4y.c`, `Lal8.c`, `Lmro.c`; ни один не выбирать по одному лишь наличию регистра.
+4. Проследить один и тот же Factory object дальше к `Lga4.d → Lha4` / DataSource и установить точную границу до decoder prepare. Если непрерывную цепочку доказать нельзя — зафиксировать конкретный разрыв как UNKNOWN/NO-GO.
+5. Только после доказанной цепочки hook → selected Track/MediaItem → Factory → DataSource → pre-prepare boundary разрешается адаптация dormant Proxy и полный JVM + Android 13 ARM13 gate. После успешных gates — одна осмысленная owner APK, не серия диагностических APK.
+
+### Жёсткие ограничения
+
+- Не скачивать #170gpr повторно без отдельного разрешения; не включать отключённый one-shot workflow.
+- Не выбирать hook и не подключать Proxy по одному method-local may-flow.
+- Не менять BETA74, не собирать APK на текущем статическом результате, не трогать Honor 50.
+- Не использовать второй player, PCM/AudioTrack, позднюю подмену, ручную синхронизацию или обход seek.
+- Не ослаблять Track/MediaItem/Descriptor/source identity и S02/S08.
+- BETA74 остаётся owner/runtime baseline; приватный phone TXT не коммитить.
+- Не трогать main/stable, Windows, OTA, backend, production и архив BETA48.
