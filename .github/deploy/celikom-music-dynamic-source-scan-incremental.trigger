@@ -1,2 +1,1 @@
-Search only the nine newly discovered canonical Yandex IDs from the latest FkCensorData commits; HitMoz mirrors, Hitmos.fm, SoundCloud and YouTube; no DB writes
-# rerun with corrected exact artist/title matching; download all matching Hitmos variants
+Read-only discovery for 230 canonical synthetic audio IDs grouped into 229 unique artist/title queries. First search the public Yandex Music catalog for real target track IDs, then search HitMoz, Hitmos.fm, SoundCloud and YouTube. Preserve every candidate ID, URL, raw result and valid MP3. Exclude all 101 positions from the completed scan. No production DB writes, imports, approvals or exceptions ledger changes.
