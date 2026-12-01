@@ -94,6 +94,9 @@ stage=$(mktemp -d /srv/celikom/data/.celikom-music-200.XXXXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
 chown www-data:www-data "$stage"
 chmod 700 "$stage"
+cp "$LEDGER_DIR/exceptions.json" "$stage/exceptions-snapshot.json"
+cp "$LEDGER_DIR/batches.json" "$stage/batches-snapshot.json"
+chmod 600 "$stage/exceptions-snapshot.json" "$stage/batches-snapshot.json"
 
 cat > "$stage/prepare.php" <<'CELIKOM_PREPARE'
 <?php
@@ -109,10 +112,26 @@ if(($cfg['environment']??'')!=='production'||($cfg['storage_driver']??'')!=='loc
  ||realpath((string)$cfg['storage_path'])!== '/srv/celikom/data/candidate-20261124/audio')
  throw new RuntimeException('unexpected_live_configuration');
 $manifest=json_decode(file_get_contents($stage.'/candidates.json'),true,512,JSON_THROW_ON_ERROR);
-if(($manifest['source_commit']??'')!=='4d6de8b9906773210bbbc84eb12701a3750698ca'
+if(($manifest['source_commit']??'')!=='1c5608202d490da1db90520e174d8d89d6117bde'
  ||($manifest['target_pending']??null)!==200||!is_array($manifest['candidates']??null)
  ||count($manifest['candidates'])<1||count($manifest['candidates'])>1000)
  throw new RuntimeException('invalid_pinned_candidate_manifest');
+$preExcluded=$manifest['pre_excluded']??[];
+if(!is_array($preExcluded))throw new RuntimeException('invalid_pre_excluded_manifest');
+$exceptionLedger=json_decode(file_get_contents($stage.'/exceptions-snapshot.json'),true,512,JSON_THROW_ON_ERROR);
+$batchLedger=json_decode(file_get_contents($stage.'/batches-snapshot.json'),true,512,JSON_THROW_ON_ERROR);
+if(!is_array($exceptionLedger['entries']??null)||!is_array($batchLedger))
+ throw new RuntimeException('invalid_existing_music_ledger_snapshot');
+$exceptionIds=[];$exceptionNames=[];$batchIds=[];
+foreach($exceptionLedger['entries'] as $entry){
+ $eid=(string)($entry['track_id']??'');
+ if($eid!=='')$exceptionIds[$eid]=true;
+ $ea=trim((string)($entry['artist']??''));$et=trim((string)($entry['title']??''));
+ if($ea!==''&&$et!==''){$en=mb_strtolower($ea.'|'.$et,'UTF-8');if(!isset($exceptionNames[$en]))$exceptionNames[$en]=$eid;}
+}
+foreach($batchLedger as $batch){
+ foreach(($batch['track_ids']??[]) as $tid)$batchIds[(string)$tid]=true;
+}
 $pdo=\Celikom\Database\Connection::open($cfg);
 $pdo->exec('START TRANSACTION READ ONLY');
 $candidateIds=[];$seenIds=[];
@@ -149,17 +168,20 @@ while($row=$q->fetch(PDO::FETCH_ASSOC)){
  $a=trim((string)$row['artist']);$t=trim((string)$row['title']);
  if($a!==''&&$t!==''){$n=mb_strtolower($a.'|'.$t,'UTF-8');if(!isset($tombstoneNames[$n]))$tombstoneNames[$n]=(string)$row['service_track_id'];}
 }
-$eligible=[];$rejected=[];
+$eligible=[];$rejected=$preExcluded;
 foreach($manifest['candidates'] as $c){
  $id=(string)$c['id'];$artist=(string)($c['artist']??'');$title=(string)($c['title']??'');
  $name=mb_strtolower(trim($artist).'|'.trim($title),'UTF-8');
  $why='';$other=null;
  if(isset($existingIds[$id]))$why='track_exists';
+ elseif(isset($batchIds[$id]))$why='previously_imported_in_batch_history';
  elseif(isset($requestIds[$id]))$why='request_exists';
  elseif(isset($tombstoneIds[$id]))$why='previously_removed';
+ elseif(isset($exceptionIds[$id]))$why='previously_in_exception_ledger';
  elseif(isset($catalogueNames[$name])){$why='matching_artist_title_in_catalogue';$other=(string)$catalogueNames[$name];}
  elseif(isset($requestNames[$name])){$why='matching_artist_title_in_request_queue';$other=(string)$requestNames[$name];}
  elseif(isset($tombstoneNames[$name])){$why='matching_artist_title_in_previous_removal';$other=(string)$tombstoneNames[$name];}
+ elseif(isset($exceptionNames[$name])){$why='matching_artist_title_in_exception_ledger';$other=(string)$exceptionNames[$name];}
  if($why!=='')$rejected[]=['id'=>$id,'artist'=>$artist,'title'=>$title,'reason'=>$why,'other_id'=>$other,'repo'=>(string)($c['repo']??'')];
  else{$eligible[]=$c;}
 }
@@ -243,7 +265,7 @@ try{
  $manifest=json_decode(file_get_contents($stage.'/selected.json'),true,512,JSON_THROW_ON_ERROR);
  $entries=$manifest['selected']??null;
  if(!is_array($entries)||count($entries)<1||count($entries)>100||($manifest['target_pending']??null)!==100
-  ||($manifest['source_commit']??'')!=='4d6de8b9906773210bbbc84eb12701a3750698ca')
+  ||($manifest['source_commit']??'')!=='1c5608202d490da1db90520e174d8d89d6117bde')
   throw new RuntimeException('invalid_exact_100_manifest');
  $pdo=\Celikom\Database\Connection::open($cfg);
  $lockId='celikom_music_pending_batch_v1';$lockQ=$pdo->prepare('SELECT GET_LOCK(?,15)');$lockQ->execute([$lockId]);
@@ -414,10 +436,10 @@ fetch_raw() {
   return 1
 }
 
-MANIFEST_COMMIT=6a3b92019d7c3a01376635a79b776fcd3acb1181
-MANIFEST_BLOB=ce7fb25b3c88732b4c1287b4eaa111fa7c48eaac
-MANIFEST_PATH=.github/deploy/celikom-music-candidates-20261202-fkcensor-01-10.json
-SOURCE_COMMIT=4d6de8b9906773210bbbc84eb12701a3750698ca
+MANIFEST_COMMIT=c3d189e59bbe57c174026b5bde42d7eb540a2c08
+MANIFEST_BLOB=936114c50f311abceb133b96b0d3e33960124934
+MANIFEST_PATH=.github/deploy/celikom-music-candidates-20261202-fkcensor-01-17.json
+SOURCE_COMMIT=1c5608202d490da1db90520e174d8d89d6117bde
 PREPARED_PATH="$LEDGER_DIR/prepared-20261202.json"
 
 if [[ "$MODE" == "PREPARE_ONLY" ]]; then
@@ -430,14 +452,16 @@ actual=hashlib.sha1(b"blob "+str(len(data)).encode("ascii")+b"\0"+data).hexdiges
 if actual!=expected: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_MANIFEST_BLOB_MISMATCH")
 m=json.loads(data.decode("utf-8"))
 cs=m.get("candidates")
-if m.get("schema")!=1 or m.get("source_commit")!=source or m.get("target_pending")!=200 or not isinstance(cs,list) or len(cs)!=248:
+pe=m.get("pre_excluded")
+if m.get("schema")!=1 or m.get("source_commit")!=source or m.get("target_pending")!=200 or not isinstance(cs,list) or len(cs)!=988 or m.get("candidate_count")!=988 or not isinstance(pe,list) or len(pe)!=41 or m.get("pre_excluded_count")!=41:
  raise SystemExit("CELIKOM_MUSIC_CANDIDATE_MANIFEST_INVALID")
 ids=set();names=set();blobs=set()
+repo_commits=m.get("source_repo_commits",{})
 for c in cs:
  tid=str(c.get("id",""));repo=str(c.get("repo",""))
  if not re.fullmatch(r"[1-9][0-9]{0,19}",tid) or tid in ids: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_ID_INVALID")
- if not re.fullmatch(r"FkCensorData_(0[1-9]|10)",repo): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_REPO_INVALID")
- if not re.fullmatch(r"[a-f0-9]{40}",str(c.get("repo_commit",""))) or not re.fullmatch(r"[a-f0-9]{40}",str(c.get("blob",""))): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_GIT_REF_INVALID")
+ if not re.fullmatch(r"FkCensorData_(0[1-9]|1[0-7])",repo): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_REPO_INVALID")
+ if not re.fullmatch(r"[a-f0-9]{40}",str(c.get("repo_commit",""))) or c.get("repo_commit")!=repo_commits.get(repo) or not re.fullmatch(r"[a-f0-9]{40}",str(c.get("blob",""))): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_GIT_REF_INVALID")
  if not isinstance(c.get("size"),int) or c["size"]<1024 or c["size"]>25000000: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_SIZE_INVALID")
  if not isinstance(c.get("duration_ms"),int) or c["duration_ms"]<1000 or c["duration_ms"]>1800000: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_DURATION_INVALID")
  if not isinstance(c.get("artist"),str) or not c["artist"].strip() or not isinstance(c.get("title"),str) or not c["title"].strip(): raise SystemExit("CELIKOM_MUSIC_CANDIDATE_LABEL_INVALID")
@@ -445,7 +469,13 @@ for c in cs:
  if name in names: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_NAME_DUPLICATE")
  if c["blob"] in blobs: raise SystemExit("CELIKOM_MUSIC_CANDIDATE_AUDIO_DUPLICATE")
  ids.add(tid);names.add(name);blobs.add(c["blob"])
-print("CELIKOM_MUSIC_CANDIDATE_MANIFEST_OK",len(cs),"unique tracks")
+pre_ids=set()
+for e in pe:
+ tid=str(e.get("id",""))
+ if not re.fullmatch(r"[1-9][0-9]{0,19}",tid) or tid in ids or tid in pre_ids or not str(e.get("reason","")).strip():
+  raise SystemExit("CELIKOM_MUSIC_PREEXCLUDED_ENTRY_INVALID")
+ pre_ids.add(tid)
+print("CELIKOM_MUSIC_CANDIDATE_MANIFEST_OK",len(cs),"unique tracks; pre-excluded",len(pe))
 PY
   [[ ! -e "$PREPARED_PATH" && ! -L "$PREPARED_PATH" ]] || { echo CELIKOM_MUSIC_PREPARED_BATCH_ALREADY_EXISTS; exit 66; }
   chown www-data:www-data "$stage/candidates.json"
