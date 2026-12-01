@@ -64,7 +64,7 @@ No hook callsite is selected. Current Track/MediaItem identity, selected queue i
 
 ## Next work
 
-1. Extend the bounded callsite analyzer to record the exact `Lnro.<init>` argument-register coordinates for each of the five callers and trace the `Le48` origin across `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. Keep every route separate until identity is proven.
+1. The analyzer correction is complete and download-free CI #46739788641 passed (19 semantic-candidate + 8 Factory/DataSource tests). The one-time signed artifact does not contain the exact callsite coordinates. A corrected signed pass can now capture all five `Lnro.<init>` argument registers and the alternate `Lo4y.a/b/c` routes, but the prior one-time fetch is consumed; do not download again without fresh owner approval.
 2. Resolve `Lal8.c` and `Lmro.c` as direct callers with no observed `i0` wrapper projection; do not assume they are irrelevant.
 3. Prove the same selected Track/MediaItem/queue identity through Factory → DataSource → source construction, then identify the actual pre-prepare boundary.
 4. The one-time exact #170gpr re-fetch has been consumed. Do not download again without separate owner approval; use the sanitized CI artifact and existing signed reports meanwhile.
