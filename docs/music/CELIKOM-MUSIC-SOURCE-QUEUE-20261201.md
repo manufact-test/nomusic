@@ -1,0 +1,150 @@
+# CELIKOM — единая очередь обхода музыкальных источников
+
+Дата фиксации: 1 декабря 2026  
+Репозиторий: `manufact-test/nomusic`  
+Ветка: `main`  
+Контрольный HEAD при составлении очереди: `df9815056e6e611e50472d12d5b598d8b40f7b6c`
+
+Этот файл — **единственная рабочая очередь источников**. Исторические отчёты описывают уже выполненные проходы; если их старые разделы предлагают другое следующее действие, приоритет у этой очереди и актуального handoff.
+
+## 1. Обязательный режим работы
+
+Работаем **строго по одному источнику за раз**, а не по одной песне через все источники.
+
+Для каждого источника:
+
+1. Зафиксировать его точные границы: репозиторий/домен, ветка или commit, каталоги, README, manifest, API, все относящиеся к нему файлы.
+2. Полностью пройти источник по всему релевантному набору CELIKOM, а не только по удобной небольшой выборке. Для динамического провайдера — обработать весь текущий backlog с доступными artist/title; не ограничиваться 100/200 позициями.
+3. Сразу сохранять **все** результаты: точные, спорные, слабые, повторные, нескачиваемые. Не отбрасывать строки только из-за низкого matcher score.
+4. Скачать всё, что источник реально отдаёт. Проверить формат, декодирование, длительность, размер и SHA-256; альтернативные версии не терять.
+5. Всё найденное внести в центральные каталоги. Для каждой недоступной записи сохранить source, URL, ID, HTTP/status/error и конкретную причину в отдельном CSV.
+6. Подготовить source-specific raw files, downloads/manifest, summary и короткий отчёт. Сверить, что ни одна строка из исходного набора не потерялась.
+7. Только после этого отметить источник **CLOSED** и перейти к следующему.
+
+**Запрещено:** переключаться на следующий источник, пока текущий не закрыт; возвращаться к уже закрытому источнику без новой причины; повторять тот же запрос/commit без нового маршрута; делать параллельные поиски по нескольким провайдерам «на всякий случай».
+
+Если источник заблокирован (403/451/429 и т. п.), это не означает, что песен там нет. Сохраняем все URL и ошибки, пробуем один новый технически обоснованный маршрут; если он тоже не работает — закрываем источник как BLOCKED и идём дальше. Не тратим весь день на бесконечные одинаковые повторы.
+
+Новый обнаруженный источник добавляется **в конец** очереди отдельной строкой. Порядок уже начатой очереди не меняется без согласования с владельцем.
+
+## 2. Текущее состояние каталога
+
+- Канонический архив: 2 457 аудиофайлов, 2 456 storage-manifest IDs, 230 synthetic IDs; один файл `108484223` не имеет storage metadata.
+- `AUDIO_READY`: 115 файлов / 106 реальных Yandex Track ID.
+- `POTENTIAL`: 90 audio-backed candidates; `CANDIDATES`: 48 записей с artist/title.
+- `MANUAL_RECOVERY`: 346 записей: 230 synthetic, 22 другие с artist/title, 94 без artist/title.
+- Synthetic batch: 230 source IDs / 229 запросов. Найдено 226 валидных MP3 для 212 запросов; 18 synthetic записей не имеют скачанного MP3 в этом проходе. Все 226 файлов совпали с manifest по size и SHA-256.
+- Эти 226 файлов и метаданные сохранены в репозитории как raw CSV/JSON, candidate CSV и artifact receipt. Сами MP3 (около 1.507 GB) не закоммичены в Git; они находятся в восьми GitHub Actions artifacts run `46703879342`, retention 14 дней. Ссылки, размеры, SHA-256 и artifact paths сохранены.
+- Yandex public API: 229/229 запросов получили HTTP 451. Реальные Yandex Track ID через этот маршрут не восстановлены.
+- HitMoz: текущие зеркала дали HTTP 403. Сохранены поисковые/аудиоссылки и ошибки.
+- `IMPORTABLE = 0`. Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger изменений не делать.
+
+## 3. Очередь — строго сверху вниз
+
+Статусы:
+- **OPEN** — источник ещё нужно полностью пройти.
+- **PARTIAL** — предыдущие проходы есть, но текущий backlog источника не закрыт.
+- **BLOCKED** — данные/ссылки найдены, но текущий маршрут доступа не сработал; ошибки сохранены.
+- **CLOSED** — проход по указанному snapshot и его границам завершён; не повторять без новой причины.
+
+| № | Источник / точная граница | Статус | Что уже известно | Что требуется |
+|---:|---|---|---|---|
+| 1 | `fcensor-data/FkCensorData` — README Yandex mapping, snapshot `552238465cbd51f39e95c6b8745cf1719c51c230` | **OPEN — СЛЕДУЮЩИЙ** | 2 288 строк README; 81 candidate row по 70 запросам: 64 exact title+artist, 1 artist-token overlap, 16 title-only. Среди 64 exact — 63 album IDs и 1 direct track ID. | Получить tracklist **каждого из 63 альбомов**, найти нужные песни по artist/title, проверить direct track-ID candidate, отдельно разобрать 16 title-only и token-overlap. Сохранить результат по каждому album ID, включая недоступные/пустые. Не записывать album ID как Track ID. |
+| 2 | `gagayhhad-tech/ym-liberty-db` — snapshot `d4d206511a858dfa814cef188da7686fa633a842` | **CLOSED — SNAPSHOT ПРОЙДЕН** | Проверены 1 508 list entries, 61 report IDs; связанный HF dataset закреплён на commit `98e599c9fc7735b374557c275cc478c925f2ccc8`. | Не повторять тот же snapshot. Новые commits — отдельный новый проход, только если HEAD изменился. |
+| 3 | Hugging Face `naloz/YMliberty` — commit `98e599c9fc7735b374557c275cc478c925f2ccc8` | **CLOSED — SNAPSHOT ПРОЙДЕН** | Проверены 632 HF entries; 15 HF audio files скачаны и полностью декодированы; отсутствующих среди этих 15 нет. Ещё 8 canonical audio files проверены отдельно (6 MP3, 1 FLAC, 1 AAC). | Не повторять тот же commit. Новую revision фиксировать отдельно и проходить целиком. |
+| 4 | `Hitmos.fm` — `rus.hitmos.fm`, прямые файлы `dwc1.hitmos.fm` | **PARTIAL** | Пройдено 101 именованное query и 230 synthetic IDs. В 101-pass: 2 450 результатов Hitmos, 82 валидных Hitmos MP3. В synthetic-pass: 6 656 результатов, 219 валидных Hitmos MP3. | После закрытия источника №1 пройти оставшиеся 22 именованные MANUAL_RECOVERY записи одним полным Hitmos-only проходом. Сохранить все результаты/версии/MP3. 94 записи без artist/title сначала не включать в поисковый запрос — им требуется metadata recovery. |
+| 5 | `HitMoz` — API `bakha.me/hitmoz/search`, parser `Shukurov777/hitmoz-parser`, зеркала | **BLOCKED / PARTIAL** | В раннем проходе найдено 23 точных metadata-кандидата и 119 аудиоссылок; скачивание всех ссылок упиралось в HTTP 403. Для 101 и 230 synthetic запросов текущий Actions-маршрут также дал 403. | После Hitmos пройти тот же остаток из 22 именованных записей. Использовать только новый обоснованный маршрут (другие headers/mirror/client); не повторять тот же 403-запрос. Сохранить все найденные URL и статусы. |
+| 6 | `SoundCloud` | **PARTIAL** | 101-pass: 358 результатов в исходном поиске / 11 валидных MP3 в corrected run. Synthetic-pass: 105 результатов / 7 валидных MP3. | После HitMoz пройти все 22 оставшиеся именованные записи отдельным SoundCloud-only проходом. Сохранить сырые результаты и все скачиваемые версии. |
+| 7 | `YouTube` | **PARTIAL** | 101-pass: 385 результатов в первоначальном поиске, валидных скачиваний нет. Synthetic-pass: 110 результатов, валидных MP3 нет. | После SoundCloud пройти все 22 оставшиеся именованные записи отдельным YouTube-only проходом. Сохранить видео/страницы/все пригодные аудиоссылки; если скачать нельзя — причина в failure CSV. |
+| 8 | Yandex public API route `api.music.yandex.ru` / `api.music.yandex.net` | **BLOCKED — ТЕКУЩИЙ МАРШРУТ ЗАКРЫТ** | 229 synthetic запросов дали HTTP 451. Старый route также был заблокирован. | Не повторять те же 229 запросов. Проверять только новый endpoint/client route или tracklist route с конкретным техническим основанием. |
+| 9 | Canonical archive `fcensor-data/FkCensorData`, root snapshot `1c5608202d490da1db90520e174d8d89d6117bde`; 17 child segments | **CLOSED — AUDIO INVENTORY / PREFLIGHT** | Полный inventory: 2 457 audio files; 2 456 storage IDs. 17 child segments и их commits перечислены ниже. 63 выбранных трека предыдущего preflight импортированы как replacements 2149–2211 и подтверждены approved. | Не повторять полный инвентарь. Synthetic 230 mapping остаётся открытым отдельной задачей №1; файл без storage metadata `108484223` остаётся отдельной ручной записью. |
+| 10 | Основные внешние FckCensorData mirrors/repos (см. раздел 4) | **CLOSED — SNAPSHOT ПРОЙДЕН** | Внешние деревья, README/list metadata и noncanonical IDs собраны; шесть новых ID пришли из S4YN3X. | Не сканировать повторно те же pinned commits. Только изменившийся commit или новая конкретная запись может открыть источник заново. |
+| 11 | Дополнительные форки FckCensorData (см. раздел 5) | **CLOSED — HEAD RECHECK ПРОЙДЕН** | 14 forks/mirrors исследованы; семь дополнительных HEAD rechecks не дали новых ID сверх существующего POTENTIAL. | Не повторять тот же snapshot. |
+| 12 | Дополнительный поиск новых публичных источников (GitHub/Hugging Face и другие открытые каталоги) | **NOT STARTED AS SEPARATE PASS** | Уже найденные источники перечислены в этой очереди. | Начать только после закрытия пунктов 1–7. Каждый новый репозиторий/dataset оформлять отдельным пунктом и закрывать до следующего. |
+
+## 4. Основные внешние каталоги, уже проверенные на закреплённых snapshot
+
+| Репозиторий | Закреплённый commit | Состав, зафиксированный в inventory |
+|---|---|---|
+| `Hazzz895/FckCensorData` | `10187b7af56f311fe141a3c9b75483798bf0f589` | 1 526 audio files; 1 523 README track IDs; 1 516 list IDs |
+| `Diramix/FckCensorData` | `0b427533dca3352201c36b854583e323a5365318` | 0 tree audio files; 1 447 list IDs |
+| `kotzillac/FckCensorData` | `7789d954c802727e98ae72f1c4929dec590e0d01` | 20 audio files |
+| `d1343243423234/FckCensorData` | `d897323eaba8fc77333b8f2368b47460f51a79cf` | 344 audio files |
+| `artikl95-source/FckCensorData` | `864a79b00f9a32743fc65b102142b09bc9765c7d` | 1 539 audio files; 1 536 README track IDs |
+| `seuyh/FckCensorDataAdditional` | `ee1a28a535db578ceba4fab2347fb0aafec7646b` | 21 audio files; 14 list IDs |
+| `Sup4ik-cmd/ymc-replacements` | `8935fe6e53a184371c51d7c148dd3ee262c6a061` | 73 audio files; manifest has 130 tracks |
+| `S4YN3X/FkCensorData` | `01ddf60b879d61fcac1498bff3073fb203e25da3` | 86 audio files; 45 README IDs; 86 list IDs; 6 new noncanonical audio IDs |
+
+## 5. Проверенные дополнительные форки / зеркала
+
+| Репозиторий | Snapshot / результат |
+|---|---|
+| `Palgogo/FckCensorData` | `bc4611fd6548d43ff89b48de1f56669d7f512c9a`; 1 000 tracks; no new IDs outside existing POTENTIAL |
+| `Soto4ka-37/FckCensorData` | `776bcd3afc49266bba716080ce13d79a9a08b918`; 1 000 tracks; no new IDs |
+| `supremum76/FckCensorData` | `c8c269b54324c731fdd13cfd986074f822134c2e`; 1 000 tracks; no new IDs |
+| `ink-fun/FckCensorData` | `3929c425b2e9b288fb5856aeb4be3c89d5ac759e`; 1 000 tracks; no new IDs |
+| `neohdx/FckCensorData` | `25445507eeb198e3016b2ca029f5e1ab46ad1c98`; 362 tracks; no new IDs |
+| `aeviww/FckCensorData` | `8c58ebcc3cc5e6e3f9fc527050ddd1695132f76c`; 1 000 tracks; no new IDs |
+| `ezerskijkosta33-ops/FckCensorData` | `c99d2cce5ab806cd9b62bd0f4fea3f95eb9286ed`; 1 000 tracks; no new IDs |
+
+Эти семь репозиториев повторно проверены по текущим HEAD. Ещё восемь pinned source heads из основного списка были сверены и не изменились. Общий список 14 проверенных forks находится в `CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json`.
+
+## 6. Canonical archive — 17 source segments
+
+Все 17 сегментов входят в canonical source inventory. Количество файлов — по текущему inventory CSV; commit SHA — из canonical preflight.
+
+| Segment | Commit | Audio records |
+|---|---|---:|
+| `FkCensorData_01` | `296283d56185757ba3b901343a38232457a271ad` | 134 |
+| `FkCensorData_02` | `024cf74bea857f2c26a8abc7de2d1945e5cd4c3b` | 156 |
+| `FkCensorData_03` | `899cd33e8590896cafca2fa6f37bf3f27fe9eac4` | 151 |
+| `FkCensorData_04` | `76799acd7949e5050b2d3a9cb2c4d0fa1f90bef2` | 157 |
+| `FkCensorData_05` | `d9fb032d8412d71999a2236ed44f26d61f3b98a5` | 160 |
+| `FkCensorData_06` | `a0dc372d9ac6cb86686b20966a83f81330ad76fc` | 151 |
+| `FkCensorData_07` | `31ab30518f5e7fcb307045c12b2010c1e3e4ec03` | 152 |
+| `FkCensorData_08` | `d18108c4cfa0a645070deedfe462bea67f645f76` | 138 |
+| `FkCensorData_09` | `1c416e42168b5af5324fae5effb45de6412ddd62` | 149 |
+| `FkCensorData_10` | `21a2ff5e9170af9f789a0124ffce4685592c9bfb` | 138 |
+| `FkCensorData_11` | `11d31d0ca2f3cf6a976266fe2624c3e421449d52` | 177 |
+| `FkCensorData_12` | `8ac760e34349fb0bdf6b09483e959fb6f00d87e4` | 151 |
+| `FkCensorData_13` | `457ede063be8d72143adf3dc1233d7f7e1326603` | 152 |
+| `FkCensorData_14` | `8155fb2e45684915a2e8576f1046cae0e3b5c201` | 142 |
+| `FkCensorData_15` | `22855d6c449cc9056edc9a8ab500b0aeb7aed2ec` | 157 |
+| `FkCensorData_16` | `97347d0c2f5ccd7e50e6205fa883977d4932178c` | 94 |
+| `FkCensorData_17` | `09b6bda2227a71548dfdc0f45a84be7a1e8c008d` | 98 |
+
+## 7. Репозитории-инструменты, не самостоятельные аудиокаталоги
+
+Эти проекты уже проверялись как технические references. Не считать их музыкальными источниками и не возвращаться к ним вместо активного пункта очереди:
+
+- `vvediteima/ym-local-override` — local override utility; test audio, не публичный каталог пользовательских треков.
+- `mrvokintos/YandexMusicMod`, `gagayhhad-tech/ym-liberty-android` — клиенты, использующие существующую базу.
+- `KROU4/yamusic-classic` — клиент/local-file override, не архив песен.
+- `S4YN3X/F_ckCensor`, `aeviww/yandex-music-client`, `Web-Next-Music/DDetector`, `qprots/station-max`, `KorenskoyR/YandexMusicLite`, `pixiemays/WinYandex` — клиенты/инструменты; отдельный независимый архив аудио не подтверждён.
+- `Georgy-Benelli/yajarvis-full-music` — самостоятельный каталог оригинальных треков не обнаружен.
+- Parser references: `Shukurov777/hitmoz-parser`, `justman-1/HomeMusic-public`, `qprots/station-max`. Это код для работы с провайдерами, а не аудиокаталоги.
+
+## 8. Файлы текущего этапа
+
+- Центральный список проблем и недостающих данных: `docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv`.
+- Synthetic 230 audio candidates: `docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv`.
+- FkCensorData README mapping: `docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv`.
+- YM Liberty validation: `docs/music/CELIKOM-MUSIC-YMLIBERTY-VALIDATION-SUMMARY-20261201.json`.
+- Full source inventory: `docs/music/CELIKOM-MUSIC-SOURCE-INVENTORY-20261201.json`.
+- External source scan: `docs/music/CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json`.
+- Full handoff: `docs/handoff/CELIKOM-MUSIC-LIBRARY-NEXT-CHAT-20261201.md`.
+
+## 9. Первый активный шаг следующего чата
+
+Работать только с пунктом №1: `fcensor-data/FkCensorData` README mapping.
+
+Скачать/прочитать все 63 album tracklists по найденным album IDs. Для каждого альбома сохранить полный tracklist (ID, artist, title, album ID, URL), затем exact-match с соответствующей песней. Отдельно разобрать прямой track-ID candidate, token-overlap candidate и все 16 title-only строк. Обновить MANUAL_RECOVERY и добавить все аудиоссылки/источники, если они обнаружатся.
+
+Результат должен включать:
+- raw tracklists по всем 63 album IDs;
+- CSV mapping «synthetic source ID → album ID → real Yandex Track ID / artist / title»;
+- failure CSV по каждому album ID, который не удалось получить;
+- source report с точными счётчиками;
+- обновлённый MANUAL_RECOVERY.
+
+**Не запускать Hitmos, HitMoz, SoundCloud или YouTube, пока пункт №1 не закрыт.**
