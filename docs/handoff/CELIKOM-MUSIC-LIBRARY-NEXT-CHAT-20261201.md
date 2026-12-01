@@ -290,3 +290,49 @@ The README lists 15 tracks. Seven were already in CELIKOM; eight new-to-CELIKOM 
 Of the 15 HF URLs, 15 returned valid MP3s and 0 returned HTTP 404/410 at the pinned dataset commit. All available HF files passed MP3 codec validation. The eight canonical files passed audio-stream validation, full decode, and exact pinned Git blob SHA-1 / byte-size checks; their actual codecs are recorded in the validation CSV. SHA-256, duration, bitrate, ID3 tags, HTTP status and source URLs are recorded in CELIKOM-MUSIC-YMLIBERTY-VALIDATED-AUDIO-20261201.csv. POTENTIAL is now 90; CANDIDATES is 48. AUDIO_READY remains 115 files / 106 IDs. Two existing MANUAL_RECOVERY candidate-ID rows were enriched but not promoted. No exact match was found against the 229 synthetic queries.
 
 Next: continue resolving the 63 FkCensorData album IDs into individual Yandex Track IDs; do not repeat the 229 HTTP 451 API queries or the completed 230-song Hitmos/SoundCloud scan. Keep all unverified candidates out of AUDIO_READY and IMPORTABLE. No production DB, approvals, requests or exceptions ledger changes.
+
+---
+
+## Owner correction — strict source-by-source workflow (1 December 2026)
+
+Владелец отдельно подтвердил рабочую договорённость: **обходить источники по одному, полностью закрывать каждый источник и только затем переходить к следующему.** Прыгать между Hitmos, HitMoz, SoundCloud, YouTube, репозиториями и отдельными песнями запрещено.
+
+Единственная очередь источников:
+`docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md`
+
+Это актуальный порядок работ. Если более ранние разделы handoff или старые отчёты предлагают иное следующее действие, использовать очередь выше.
+
+### Контрольная точка текущей передачи
+
+- Фактический `main` HEAD при проверке: `df9815056e6e611e50472d12d5b598d8b40f7b6c` (последний commit затрагивает `.github/deploy/celikom-ymliberty-8-validate.py`; новых изменений исходников музыки этим commit не внесено).
+- Run `46703879342` и его artifacts полностью восстановлены.
+- Все 9 raw metadata CSV/JSON сохранены в `docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-*`.
+- Все 226 MP3 независимо сверены с repack manifest: 226/226 совпадений по size и SHA-256, 0 missing, 0 mismatches.
+- `CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv` содержит 226 аудиокандидатов для 212 из 230 synthetic source records.
+- Все 230 synthetic строк центрального `MANUAL_RECOVERY` обогащены: 212 имеют аудиокандидаты, 18 не имеют скачанного MP3 в этом проходе. Ни одна synthetic запись не переведена в AUDIO_READY.
+- MP3 binaries (около 1.507 GB) не закоммичены в Git; они сохранены в восьми Actions artifacts run `46703879342` с retention 14 дней. В Git сохранены все raw results, URL, provider IDs, размеры, SHA-256 и artifact paths.
+- Yandex API: 229/229 HTTP 451. HitMoz: HTTP 403 на текущем маршруте. Эти результаты сохранены; одинаковые запросы повторять нельзя.
+- YM Liberty DB и HF dataset были отдельно обработаны в run `46718727589`: 1,508 list entries, 632 HF entries, 876 raw GitHub entries; 15 HF audio files и 8 canonical audio files прошли full decode. README дал 15 треков, 8 новых CELIKOM candidates; все материалы и summary сохранены. Этот snapshot закрыт.
+- Текущие числа каталога: AUDIO_READY 115 файлов / 106 Yandex IDs; POTENTIAL 90; CANDIDATES 48; MANUAL_RECOVERY 346 (230 synthetic, 22 other named, 94 без artist/title); IMPORTABLE 0.
+- Production DB, approvals, requests, tombstones и exceptions ledger не менялись.
+
+### Следующий чат начинает только с источника №1
+
+`fcensor-data/FkCensorData` README mapping, snapshot `552238465cbd51f39e95c6b8745cf1719c51c230`.
+
+Нужно получить tracklist каждого из 63 найденных album IDs, точно сопоставить artist/title, проверить direct track-ID candidate, отдельно разобрать token-overlap и все 16 title-only совпадений. Сохранить результат для каждого альбома, включая ошибки и недоступные ответы; обновить MANUAL_RECOVERY. **Не запускать Hitmos.fm, HitMoz, SoundCloud или YouTube до полного закрытия этого источника.**
+
+### Правило закрытия источника
+
+Источник нельзя считать закрытым, пока:
+1. проверен весь его релевантный набор данных;
+2. все raw results сохранены;
+3. все доступные аудио скачаны и проверены;
+4. все неудачи и недоступные записи внесены в source-specific failure CSV;
+5. данные сведены в центральные каталоги;
+6. опубликованы summary и отчёт с точными счётчиками.
+
+Новый источник добавляется в конец очереди отдельным пунктом. Закрытый источник не открывается заново без нового commit, нового URL или конкретного нового метода доступа. Никаких параллельных обходов провайдеров.
+
+Никаких imports, production writes, approvals или ledger changes без отдельной команды владельца.
+
