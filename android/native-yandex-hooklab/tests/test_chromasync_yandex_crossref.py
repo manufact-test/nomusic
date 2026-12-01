@@ -1,6 +1,8 @@
 import importlib.util
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "ci" / "audit_chromasync_yandex_crossref.py"
