@@ -176,6 +176,152 @@ AS2_CONSTRUCTOR = ("Las2;", "<init>", "(LOf6;LOr2$a;)V")
 EXACT_DIRECT_TARGETS = frozenset({LG_LB_BUILD, LL_LB_ADAPT, AS2_CONSTRUCTOR})
 
 
+def _exact_call_events(events, target):
+    return [
+        event for event in events
+        if event.get("kind") == "CALL_ARGUMENT_PROVENANCE"
+        and (
+            event.get("callee", {}).get("owner"),
+            event.get("callee", {}).get("method"),
+            event.get("callee", {}).get("signature"),
+        ) == target
+    ]
+
+
+def _reference_argument(event, position):
+    return next((
+        argument for argument in event.get("reference_arguments", ())
+        if argument.get("argument_position") == position
+    ), None)
+
+
+def _has_parameter_identity(argument, identity_type):
+    if not argument:
+        return False
+    return any(
+        row.get("identity_type") == identity_type
+        and "CALLER_TYPED_PARAMETER" in row.get("origins", ())
+        for row in argument.get("identity_origins", ())
+    )
+
+
+def _is_exact_call_producer(producer, target, ordinal):
+    return (
+        isinstance(producer, dict)
+        and producer.get("owner") == target[0]
+        and producer.get("method") == target[1]
+        and producer.get("signature") == target[2]
+        and producer.get("ordinal") == ordinal
+    )
+
+
+def source_adapter_entry_child_return_order(events):
+    """Prove the exact LlLb.if entry -> Las2 child -> LlLb.if return chain.
+
+    The inner c.for result must be the exact factory argument consumed by Las2,
+    the exact Of6 child parameter must reach that constructor, and the same
+    Las2 instance must be returned through the adapter's Ir8 result.
+    """
+    factory_calls = _exact_call_events(events, EXO_FACTORY)
+    child_constructors = _exact_call_events(events, AS2_CONSTRUCTOR)
+    if len(factory_calls) != 1 or len(child_constructors) != 1:
+        return {
+            "status": "EXACT_CALLSITE_COUNT_UNPROVEN",
+            "factory_call_count": len(factory_calls),
+            "child_constructor_count": len(child_constructors),
+        }
+
+    factory_call = factory_calls[0]
+    child_constructor = child_constructors[0]
+    factory_ordinal = factory_call.get("ordinal")
+    child_ordinal = child_constructor.get("ordinal")
+    if not isinstance(factory_ordinal, int) or not isinstance(child_ordinal, int):
+        return {"status": "CALLSITE_ORDINAL_MISSING"}
+    if factory_ordinal >= child_ordinal:
+        return {
+            "status": "INNER_FACTORY_NOT_BEFORE_CHILD",
+            "inner_factory_call_ordinal": factory_ordinal,
+            "child_constructor_call_ordinal": child_ordinal,
+        }
+
+    descriptor_argument = next((
+        argument for argument in factory_call.get("reference_arguments", ())
+        if argument.get("declared_argument_type") == "LQAa;"
+    ), None)
+    if not _has_parameter_identity(descriptor_argument, "EXTRA_OBJECT:LQAa;"):
+        return {
+            "status": "DESCRIPTOR_PARAMETER_IDENTITY_MISSING",
+            "inner_factory_call_ordinal": factory_ordinal,
+            "child_constructor_call_ordinal": child_ordinal,
+        }
+
+    child_receiver = _reference_argument(child_constructor, 0)
+    child_item = _reference_argument(child_constructor, 1)
+    child_factory = _reference_argument(child_constructor, 2)
+    if not _has_parameter_identity(child_item, "EXTRA_OBJECT:LOf6;"):
+        return {
+            "status": "CHILD_ITEM_PARAMETER_IDENTITY_MISSING",
+            "inner_factory_call_ordinal": factory_ordinal,
+            "child_constructor_call_ordinal": child_ordinal,
+        }
+
+    if not _is_exact_call_producer(
+        child_factory.get("producer") if child_factory else None,
+        EXO_FACTORY, factory_ordinal
+    ):
+        return {
+            "status": "EXACT_FACTORY_RESULT_NOT_PASSED_TO_CHILD",
+            "inner_factory_call_ordinal": factory_ordinal,
+            "child_constructor_call_ordinal": child_ordinal,
+        }
+
+    child_producer = child_receiver.get("producer") if child_receiver else None
+    if not (
+        isinstance(child_producer, dict)
+        and child_producer.get("kind") == "NEW_INSTANCE"
+        and child_producer.get("type") == "Las2;"
+        and isinstance(child_producer.get("ordinal"), int)
+        and child_producer.get("ordinal") < child_ordinal
+    ):
+        return {
+            "status": "EXACT_CHILD_INSTANCE_NOT_PROVEN",
+            "inner_factory_call_ordinal": factory_ordinal,
+            "child_constructor_call_ordinal": child_ordinal,
+        }
+
+    matching_returns = [
+        event for event in events
+        if event.get("kind") == "RETURN_TYPED_IDENTITY"
+        and event.get("identity_type") in {
+            "EXTRA_OBJECT:LIr8;", "EXTRA_OBJECT:Las2;"
+        }
+        and event.get("producer") == child_producer
+        and isinstance(event.get("ordinal"), int)
+        and event.get("ordinal") > child_ordinal
+    ]
+    if not matching_returns:
+        return {
+            "status": "EXACT_CHILD_NOT_RETURNED_BY_ADAPTER",
+            "inner_factory_call_ordinal": factory_ordinal,
+            "child_constructor_call_ordinal": child_ordinal,
+        }
+
+    return {
+        "status": "ENTRY_CHILD_RETURN",
+        "outer_adapter_method": "LlLb.if",
+        "outer_adapter_entry_before_body": True,
+        "inner_factory_call_ordinal": factory_ordinal,
+        "child_constructor_call_ordinal": child_ordinal,
+        "outer_adapter_return_ordinal": min(
+            event["ordinal"] for event in matching_returns
+        ),
+        "same_descriptor_parameter_reaches_inner_factory": True,
+        "same_child_item_parameter_reaches_constructor": True,
+        "same_inner_factory_result_reaches_child_constructor": True,
+        "same_constructed_child_instance_returned": True,
+    }
+
+
 def inspect_exact_source_adapter(apks):
     """One already-grounded Exo->Las2/LIr8 junction and exact callers only."""
     target_defs = {}
@@ -235,7 +381,7 @@ def inspect_exact_source_adapter(apks):
         try:
             trace = audit.trace_identity_method(
                 dex, target, flags, code_off,
-                extra_identity_types=("LOr2$a;", "LOf6;", "Las2;", "LQAa;"),
+                extra_identity_types=("LOr2$a;", "LOf6;", "Las2;", "LQAa;", "LIr8;"),
                 capture_argument_provenance_targets={
                     EXO_FACTORY, AS2_CONSTRUCTOR,
                 },
@@ -252,9 +398,12 @@ def inspect_exact_source_adapter(apks):
                     ev.get("kind") in {
                         "MOVE_RESULT_TYPED_IDENTITY", "FIELD_STORE_TYPED_IDENTITY",
                         "FIELD_READ_TYPED_IDENTITY", "CONSTRUCTOR_TYPED_IDENTITY",
+                        "NEW_INSTANCE_TYPED_IDENTITY", "RETURN_TYPED_IDENTITY",
                     }
                     and ("EXTRA_OBJECT:LOr2$a;" in str(ev)
-                         or "EXTRA_OBJECT:LOf6;" in str(ev))
+                         or "EXTRA_OBJECT:LOf6;" in str(ev)
+                         or "EXTRA_OBJECT:Las2;" in str(ev)
+                         or "EXTRA_OBJECT:LIr8;" in str(ev))
                 )
             ]
             focused_traces.append({
@@ -262,8 +411,12 @@ def inspect_exact_source_adapter(apks):
                 "body_found": True,
                 "branch_seen_aliases_cleared": trace.get(
                     "branch_seen_aliases_cleared"),
-                "selected_events": selected_events[:36],
-                "selected_events_truncated": len(selected_events) > 36,
+                "outer_source_adapter_chain": (
+                    source_adapter_entry_child_return_order(trace.get("events", ()))
+                    if target == LL_LB_ADAPT else None
+                ),
+                "selected_events": selected_events[:48],
+                "selected_events_truncated": len(selected_events) > 48,
             })
         except (audit.DexError, ValueError) as exc:
             code = str(exc)
@@ -278,6 +431,13 @@ def inspect_exact_source_adapter(apks):
         "exact_adapter_direct_calls": direct_calls,
         "exact_adapter_callers_truncated": call_count > len(direct_calls),
         "exact_adapter_method_traces": focused_traces,
+        "outer_source_adapter_entry_child_return": next((
+            row["outer_source_adapter_chain"]
+            for row in focused_traces
+            if row.get("owner") == LL_LB_ADAPT[0]
+            and row.get("method") == LL_LB_ADAPT[1]
+            and row.get("outer_source_adapter_chain") is not None
+        ), {"status": "ADAPTER_TRACE_NOT_AVAILABLE"}),
         "runtime_owner_selection_or_decoder_proven": False,
     }
 
