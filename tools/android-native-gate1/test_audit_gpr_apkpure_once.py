@@ -55,6 +55,48 @@ class ApkPureExactTargetTests(unittest.TestCase):
                 ):
                     gpr.apk_entry_basenames(archive)
 
+    def test_signer_parser_ignores_separate_source_stamp_certificate(self):
+        output = (
+            "Signer #1 certificate SHA-256 digest: "
+            + gpr.OFFICIAL_CERT_SHA256
+            + "\nSigner #1 certificate SHA-1 digest: "
+            + gpr.OFFICIAL_CERT_SHA1
+            + "\nSource Stamp Signer certificate SHA-256 digest: "
+            + "0" * 64
+            + "\nSource Stamp Signer certificate SHA-1 digest: "
+            + "1" * 40
+            + "\n"
+        )
+        sha256_values, sha1_values = gpr.parse_signer_digests(output)
+        self.assertEqual(sha256_values, {gpr.OFFICIAL_CERT_SHA256})
+        self.assertEqual(sha1_values, {gpr.OFFICIAL_CERT_SHA1})
+
+    def test_signer_parser_rejects_multiple_apk_signers(self):
+        output = (
+            "Signer #1 certificate SHA-256 digest: " + gpr.OFFICIAL_CERT_SHA256
+            + "\nSigner #2 certificate SHA-256 digest: " + "0" * 64
+            + "\nSigner #1 certificate SHA-1 digest: " + gpr.OFFICIAL_CERT_SHA1
+            + "\nSigner #2 certificate SHA-1 digest: " + "1" * 40
+            + "\n"
+        )
+        with self.assertRaisesRegex(ValueError, "APK_SIGNER_SET_NOT_SINGLE"):
+            gpr.parse_signer_digests(output)
+
+    def test_modern_apksigner_parser_uses_v3_signer_not_source_stamp(self):
+        output = (
+            "Number of signers: 1\n"
+            "V3.0 Signer: certificate SHA-256 digest: "
+            + gpr.OFFICIAL_CERT_SHA256
+            + "\nV3.0 Signer: certificate SHA-1 digest: "
+            + gpr.OFFICIAL_CERT_SHA1
+            + "\nSource Stamp Signer certificate SHA-256 digest: "
+            + "0" * 64
+            + "\n"
+        )
+        sha256_values, sha1_values = gpr.parse_signer_digests(output)
+        self.assertEqual(sha256_values, {gpr.OFFICIAL_CERT_SHA256})
+        self.assertEqual(sha1_values, {gpr.OFFICIAL_CERT_SHA1})
+
     def test_manifest_parser_returns_exact_identity_fields(self):
         parsed = gpr.parse_manifest_output(
             "package: name='ru.yandex.music' versionCode='24026531' "

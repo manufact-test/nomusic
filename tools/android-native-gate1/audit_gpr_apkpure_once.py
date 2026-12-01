@@ -162,6 +162,38 @@ def normalize_digest(value: str) -> str:
     return value.replace(":", "").strip().lower()
 
 
+def parse_signer_digests(signer_text: str) -> tuple[set[str], set[str]]:
+    """Read only the APK signer, never the independent Source Stamp signer."""
+    def collect(algorithm: str) -> set[str]:
+        numbered = re.findall(
+            rf"Signer #(\d+) certificate {algorithm} digest:\s*([A-Fa-f0-9:]+)",
+            signer_text,
+            flags=re.I,
+        )
+        if numbered:
+            if {number for number, _ in numbered} != {"1"}:
+                raise ValueError("APK_SIGNER_SET_NOT_SINGLE")
+            return {normalize_digest(value) for _, value in numbered}
+
+        # Newer apksigner versions emit a V3.0 Signer block and separately
+        # print Source Stamp Signer. The latter is not the APK publisher.
+        counts = re.findall(
+            r"^Number of signers:\s*(\d+)\s*$",
+            signer_text,
+            flags=re.I | re.M,
+        )
+        modern = re.findall(
+            rf"^V3(?:\.\d+)? Signer:\s*certificate {algorithm} digest:\s*([A-Fa-f0-9:]+)\s*$",
+            signer_text,
+            flags=re.I | re.M,
+        )
+        if counts != ["1"] or not modern:
+            raise ValueError("APK_SIGNER_CERTIFICATE_DIGEST_MISSING")
+        return {normalize_digest(value) for value in modern}
+
+    return collect("SHA-256"), collect("SHA-1")
+
+
 def verify_signature(apk: Path) -> dict:
     result = subprocess.run(
         [
@@ -177,22 +209,13 @@ def verify_signature(apk: Path) -> dict:
     )
     if result.returncode:
         raise ValueError("Yandex APK signature verification failed")
-    sha256_values = {
-        normalize_digest(value)
-        for value in re.findall(
-            r"certificate SHA-256 digest:\s*([a-fA-F0-9:]+)", result.stdout
-        )
-    }
-    sha1_values = {
-        normalize_digest(value)
-        for value in re.findall(
-            r"certificate SHA-1 digest:\s*([a-fA-F0-9:]+)", result.stdout
-        )
-    }
+    sha256_values, sha1_values = parse_signer_digests(result.stdout)
     if sha256_values != {OFFICIAL_CERT_SHA256}:
-        raise ValueError("Yandex APK signer SHA-256 mismatch")
+        observed = ",".join(sorted(sha256_values)) or "MISSING"
+        raise ValueError("Yandex APK signer SHA-256 mismatch; observed=" + observed)
     if sha1_values != {OFFICIAL_CERT_SHA1}:
-        raise ValueError("Yandex APK signer SHA-1 mismatch")
+        observed = ",".join(sorted(sha1_values)) or "MISSING"
+        raise ValueError("Yandex APK signer SHA-1 mismatch; observed=" + observed)
     if not (
         "Verified using v2 scheme (APK Signature Scheme v2): true" in result.stdout
         or "Verified using v3 scheme (APK Signature Scheme v3): true" in result.stdout
@@ -202,7 +225,6 @@ def verify_signature(apk: Path) -> dict:
         "certificate_sha256": OFFICIAL_CERT_SHA256,
         "certificate_sha1": OFFICIAL_CERT_SHA1,
     }
-
 
 def parse_manifest_output(output: str) -> dict:
     match = re.search(
