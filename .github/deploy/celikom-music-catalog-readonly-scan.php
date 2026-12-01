@@ -351,7 +351,7 @@ function allowedSourceUrl(string $url): bool
     $host = (string) parse_url($url, PHP_URL_HOST);
     return in_array($host, ['raw.githubusercontent.com', 'huggingface.co'], true);
 }
-function verifyAudioSources(array $candidate, string $stage, \Celicom\Application\Mp3Inspector $inspector, array &$hfCache, array &$ghCache): array
+function verifyAudioSources(array $candidate, string $stage, $inspector, array &$hfCache, array &$ghCache): array
 {
     $attempts = [];
     $fallback = null;
