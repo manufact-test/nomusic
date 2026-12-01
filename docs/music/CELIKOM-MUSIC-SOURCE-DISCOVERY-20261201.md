@@ -151,3 +151,12 @@ SoundCloud имеет динамический поиск и progressive MP3 str
 4. Остальные оставить в MANUAL_RECOVERY со всеми найденными ссылками и точной причиной.
 
 Импорт и одобрение по-прежнему запрещены.
+
+
+## Обновление от 1 декабря 2026 — Hitmos.fm подтверждён как рабочий источник
+
+Этот раздел supersedes старые предварительные цифры выше. В контрольном поиске по девяти новым Yandex Track ID Hitmos.fm вернул 154 результата; после исправления matcher скачано 12 точных MP3-кандидатов для девяти песен. Все 12 прошли MP3 decoder; сохранены duration, bitrate, size и SHA-256. Три песни имеют альтернативные варианты. Подробности и список Yandex/Hitmos ID: `docs/music/CELIKOM-MUSIC-HITMOS-DYNAMIC-SCAN-20261201.md` и `docs/music/CELIKOM-MUSIC-HITMOS-EXACT-MATCHES-NEW-9-20261201.csv`.
+
+Скрипт ранее ошибочно сравнивал artist вместе с title; исправление в commit `56c4aba3cb249f7defc8c1bbb0c2ccfa126bc7fb`. Общий AUDIO_READY теперь содержит 27 файлов для 24 Yandex ID; MANUAL_RECOVERY — 423 записи; POTENTIAL — 82 кандидата; CANDIDATES — 40 с метаданными. IMPORTABLE остаётся 0 до финальной read-only проверки CELIKOM.
+
+Полный поиск по 101 кандидату: run `46691597587` (старый matcher, на момент передачи in progress) и run `46694760770` (исправленный matcher, queued). Исправленный точечный поиск 9 новых ID завершён: run `46693266122`. Все действия read-only; production DB не менялась.
