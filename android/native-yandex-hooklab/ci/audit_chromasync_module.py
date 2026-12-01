@@ -149,6 +149,34 @@ def method_label(method: tuple[str, str, str]) -> str:
     return f"{method[0]}->{method[1]}{method[2]}"
 
 
+def const_literal(op: int, words: list[int]):
+    if op == 0x12:
+        value = (words[0] >> 12) & 0x0f
+        return value - 16 if value & 0x08 else value
+    if op == 0x13:
+        value = words[1] & 0xffff
+        return value - 0x10000 if value & 0x8000 else value
+    if op == 0x14:
+        value = words[1] | (words[2] << 16)
+        return value - 0x100000000 if value & 0x80000000 else value
+    if op == 0x15:
+        value = (words[1] << 16) & 0xffffffff
+        return value - 0x100000000 if value & 0x80000000 else value
+    if op == 0x16:
+        value = words[1] & 0xffff
+        return value - 0x10000 if value & 0x8000 else value
+    if op == 0x17:
+        value = words[1] | (words[2] << 16)
+        return value - 0x100000000 if value & 0x80000000 else value
+    if op == 0x18:
+        value = sum(words[j] << (16 * (j - 1)) for j in range(1, 5))
+        return value - (1 << 64) if value & (1 << 63) else value
+    if op == 0x19:
+        value = words[1] << 48
+        return value - (1 << 64) if value & (1 << 63) else value
+    return None
+
+
 def entry_descriptor(name: str) -> str:
     name = name.strip()
     if not name:
@@ -287,9 +315,12 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         strings = []
         types = []
         fields = []
+        constants = []
         complete = True
         try:
             for _pc, op, words in instructions(dex, code_off):
+                if 0x12 <= op <= 0x19:
+                    constants.append(const_literal(op, words))
                 if op == 0x1a:
                     strings.append(dex.string(words[1]))
                 elif op == 0x1b:
@@ -305,7 +336,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
             body_errors.append({"method": method_label(method), "reason": type(error).__name__})
         defined[method] = {
             "calls": calls, "strings": strings, "types": types,
-            "fields": fields, "complete": complete
+            "fields": fields, "constants": constants, "complete": complete
         }
 
     entry_classes = {entry_descriptor(x) for x in entrypoints}
@@ -426,9 +457,11 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         return {
             "method": method_label(method),
             "calls": selected_calls,
+            "calls_all": [method_label(c) for c in row["calls"]][:100],
             "strings": selected_strings,
             "types": sorted(set(row["types"]))[:32],
             "fields": sorted({f"{x[0]}->{x[1]}:{x[2]}" for x in row["fields"]})[:48],
+            "numeric_constants": row["constants"][:100],
             "body_complete": row["complete"],
         }
 
@@ -463,13 +496,68 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "Lapp/mywave/injector/distribution/ModuleInstallReceiver;",
         "Lapp/mywave/injector/distribution/ModuleUpdateActivity;",
         "Lapp/mywave/injector/service/MediaSessionSyncService;",
+        "Lorg/lsposed/lsparanoid/Deobfuscator$MyWaveInjector$app;",
+        "Lc/mx;",
         "Lc/zn;", "Lc/sv;", "Lc/vs;", "Lc/t1;",
     }
     focus_owners.update(row["class"] for row in core_api_implementors)
     focus_method_summaries = [
         method_summary(method, row) for method, row in defined.items()
         if method[0] in focus_owners
-    ][:240]
+    ][:320]
+    deobfuscator_methods = [
+        method_summary(method, row) for method, row in defined.items()
+        if "lsparanoid" in method[0].lower() or method[0] == "Lc/mx;"
+    ][:120]
+    loader_method_summaries = [
+        method_summary(method, row) for method, row in defined.items()
+        if any(
+            ("ClassLoader;" in c[0] and c[1] == "loadClass")
+            or (c[0] == "Ljava/lang/Class;" and c[1] == "forName")
+            or (c[0] == "Ljava/lang/Class;" and c[1] == "getResourceAsStream")
+            or (c[0] == "Ljava/lang/ClassLoader;" and c[1] == "getResourceAsStream")
+            for c in row["calls"]
+        )
+    ][:160]
+    deobfuscator_instruction_traces = []
+    trace_owners = {
+        "Lorg/lsposed/lsparanoid/Deobfuscator$MyWaveInjector$app;",
+        "Lc/mx;",
+    }
+    trace_methods = [
+        method for method in defined
+        if method[0] in trace_owners
+        or (method[0] == "Lapp/mywave/injector/MainHook;" and method[1] == "O")
+    ][:40]
+    for method in trace_methods:
+        code_off = next(
+            off for candidate, _flags, off in method_definitions(dex)
+            if candidate == method
+        )
+        events = []
+        for pc, op, words in instructions(dex, code_off):
+            event = {"pc": pc, "opcode": f"0x{op:02x}", "words": words}
+            if op == 0x1a:
+                event["string"] = safe_string(dex.string(words[1]))
+            elif op == 0x1b:
+                event["string"] = safe_string(dex.string(words[1] | (words[2] << 16)))
+            elif op in INVOKE_OPS:
+                event["invoke"] = method_label(dex.method(words[1]))
+            elif op in FIELD_OPS:
+                ref = field_ref(dex, words[1])
+                event["field"] = f"{ref[0]}->{ref[1]}:{ref[2]}"
+            elif op in TYPE_OPS:
+                event["type"] = dex.descriptor(words[1])
+            elif 0x12 <= op <= 0x19:
+                event["literal"] = const_literal(op, words)
+            events.append(event)
+            if len(events) >= 300:
+                break
+        deobfuscator_instruction_traces.append({
+            "method": method_label(method),
+            "instructions": events,
+            "truncated": len(events) >= 300,
+        })
 
     reachable_families = sorted({
         family for callee in reachable_calls
@@ -553,6 +641,9 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "core_api_contract_strings": core_api_contract_strings,
         "core_api_implementors": core_api_implementors,
         "focus_method_summaries": focus_method_summaries,
+        "deobfuscator_method_summaries": deobfuscator_methods,
+        "loader_method_summaries": loader_method_summaries,
+        "deobfuscator_instruction_traces": deobfuscator_instruction_traces,
         "hook_registration_method_count": len(hook_registration_methods),
         "hook_registration_method_summaries": hook_registration_summaries,
         "hook_delegate_caller_count": len(hook_delegate_callers),
