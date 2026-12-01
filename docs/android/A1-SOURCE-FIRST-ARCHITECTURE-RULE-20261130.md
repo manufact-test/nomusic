@@ -2,7 +2,7 @@
 
 Текущая доказательная задача после BETA74: не пытаться получить Album из Track с FLOW_NO_ALBUM_13 и не путать Wrapper token с настоящим Album. Проверить независимый provenance по подписанному пути Child MediaItem → Factory → Descriptor → original Source.
 
-Подписанный DEX census доказал, что точный Child method напрямую вызывает точную Factory один раз. Поэтому правильный порядок наблюдений — CHILD_ENTRY → FACTORY_ENTRY → FACTORY_RETURN → CHILD_RETURN; S08 chronology исправлена, остальные strict identity gates не ослаблены. В том же census не найдено других Track-owned Album-field writers; это DEX-вывод для закреплённой версии Yandex, не утверждение о любых возможных runtime-механизмах.
+Подписанный DEX census доказал, что точный Child method напрямую вызывает точную Factory один раз. Поэтому правильный порядок наблюдений — CHILD_ENTRY → FACTORY_ENTRY → FACTORY_RETURN → CHILD_RETURN; S08 chronology исправлена, остальные strict identity gates не ослаблены. В том же census в методах самого Track model не найдено других Album-field writers; это DEX-вывод для закреплённой версии Yandex, не утверждение о любых возможных внешних/reflective runtime-механизмах.
 
 **Метод работы владельца:** широкая пакетная доказательная атака. Сначала сформировать матрицу 8–20 независимых проверяемых гипотез по Track/Album/edition, Descriptor lifecycle, Child/Factory/MediaItem/Source, DataSpec/Range/seek, active Period/Renderer и Next/Previous/repeat/cancel. Проверять read-only signed DEX + существующими bounded hooks + JVM regressions одним пакетом. Для каждого пункта — PASS/FAIL/UNKNOWN и точный reference join. Не делать серию APK по одной случайной строке и не повторять старые гипотезы без новой улики.
 

@@ -32,7 +32,7 @@
 
 Ключевые числа:
 - Track model: 54 поля; одно поле типа Album; два accessor field-read.
-- В Track-owned Album-field writer census найдено одно Album-typed write instruction внутри constructor method, но 0 записей на this, 0 записей из Album-параметра, 0 copy-method writers и 0 other writers.
+- В методах, определённых внутри Track model, найдено одно Album-typed write instruction внутри constructor method, но 0 записей на this, 0 записей из Album-параметра, 0 copy-method writers и 0 other writers. Этот census не доказывает отсутствие внешних reflective writes.
 - Verdict: NO_OTHER_TRACK_ALBUM_WRITERS_FOUND.
 - Отдельный статический анализ copy-path: метод-кандидат читает Album field исходного Track и передаёт Album-типизированный аргумент в Track constructor, но не найдено записи Album argument/source Track Album в поле нового Track. Не считать это доказанным способом заполнения Album.
 - Это вывод только по подписанному DEX и конкретному классу/полю. Не делать более широкого утверждения о невозможности runtime reflection или внешней сериализации без отдельного доказательства.
