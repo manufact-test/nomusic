@@ -68,13 +68,13 @@
     "manual_recovery_source_records": 346,
     "fully_validated_importable_count": 0,
     "checks_still_required": [
-      "final read-only CELIKOM duplicate/status check for each AUDIO_READY Yandex ID",
-      "verify every target Yandex ID against current Yandex metadata and the canonical README before any import",
-      "keep all alternate audio versions for manual choice",
-      "continue the active 229-query / 230-synthetic-ID batch; do not repeat the completed 101-position scan",
-      "merge Yandex API track-ID candidates with FkCensorData README album-ID candidates and the Hitmos/provider results; never treat an album ID as a track ID",
-      "continue metadata recovery for the remaining MANUAL_RECOVERY rows that still lack artist/title",
-      "keep HitMoz, SoundCloud and YouTube raw results and exact failure reasons"
+      "download and preserve all metadata and eight audio artifacts from run 46703879342 before the 14-day artifact retention expires",
+      "merge the 226 validated MP3 candidates and all provider metadata/URLs into the 230 synthetic MANUAL_RECOVERY records; keep every alternative",
+      "recover real Yandex Track IDs for the 230 synthetic records; Yandex public API returned HTTP 451 for all 229 queries, so use README references, album tracklists and other public sources",
+      "resolve the 63 FkCensorData album ID candidates into individual track IDs; do not treat album IDs as track IDs",
+      "continue audio/metadata search for the 22 other named MANUAL_RECOVERY rows and recover artist/title for 94 rows currently missing metadata",
+      "perform final read-only CELIKOM duplicate/status check for each AUDIO_READY Yandex ID before any separately authorized import",
+      "keep IMPORTABLE at zero and do not write production DB, approvals, requests, tombstones or exceptions ledger"
     ],
     "files": [
       "docs/music/CELIKOM-MUSIC-CATALOG-IMPORTABLE-20261201.csv",
@@ -91,7 +91,10 @@
       "docs/music/CELIKOM-MUSIC-PLAYID-MAPPING-AMBIGUOUS-20261201.csv",
       "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-SYNTHETIC-230-20261201.json",
       "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv",
-      "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SUMMARY-20261201.json"
+      "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SUMMARY-20261201.json",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-20261201.md",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-SUMMARY-20261201.json",
+      "docs/handoff/CELIKOM-MUSIC-NEXT-CHAT-STARTER-20261201.md"
     ],
     "audio_validated_first_live_pass": 47,
     "audio_failed_first_live_pass": 26,
@@ -367,6 +370,9 @@
       15520435561,
       15520020981
     ],
-    "next_action": "Persist raw metadata artifacts to docs/music and merge 226 validated MP3 candidates into 230 synthetic MANUAL_RECOVERY records; no AUDIO_READY promotion until real Yandex Track IDs are recovered."
+    "next_action": "Persist raw metadata artifacts to docs/music and merge 226 validated MP3 candidates into 230 synthetic MANUAL_RECOVERY records; no AUDIO_READY promotion until real Yandex Track IDs are recovered.",
+    "raw_results_persisted_in_repository": false,
+    "raw_results_retention_days": 14,
+    "manual_recovery_audio_merge_status": "pending_next_chat"
   }
 }
