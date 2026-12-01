@@ -101,7 +101,7 @@ function collectBatchIds(array $batches): array
     }
     return $ids;
 }
-function curlFetch(string $url, string $destination, int $timeout = 90, bool $failOnHttpError = true): array
+function curlFetch(string $url, string $destination, int $timeout = 90, bool $failOnHttpError = true, ?string $referer = null): array
 {
     $headersPath = $destination . '.headers';
     $stderrPath = $destination . '.stderr';
@@ -117,12 +117,17 @@ function curlFetch(string $url, string $destination, int $timeout = 90, bool $fa
         $cmd = '/usr/bin/curl --silent --show-error --location --max-redirs 8'
             . ' --connect-timeout 12 --max-time ' . max(5, min(180, $timeout)) . ' --max-filesize 30000000'
             . ' --proto =https --proto-redir =https'
-            . ' --user-agent ' . escapeshellarg('Mozilla/5.0 CELIKOM-ReadOnly-Catalog-Scanner/1.0')
+            . ' --user-agent ' . escapeshellarg('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
+            . ' --header ' . escapeshellarg('Accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.8')
+            . ' --header ' . escapeshellarg('Accept-Language: ru-RU,ru;q=0.9,en;q=0.8')
             . ' --dump-header ' . escapeshellarg($headersPath)
             . ' --output ' . escapeshellarg($destination)
             . ' --write-out ' . escapeshellarg("%{http_code}\t%{url_effective}");
         if ($failOnHttpError) {
             $cmd .= ' --fail';
+        }
+        if ($referer !== null && str_starts_with($referer, 'https://')) {
+            $cmd .= ' --referer ' . escapeshellarg($referer);
         }
         if ($ip !== null) {
             $cmd .= ' --resolve ' . escapeshellarg('raw.githubusercontent.com:443:' . $ip);
@@ -480,6 +485,8 @@ function allowedSourceUrl(string $url): bool
         'rus.hitmotop.com',
         'rus.hitmoz.org',
         'rus.hitmos.fm',
+        'dwc1.hitmos.fm',
+        'plc1.hitmos.fm',
     ], true);
 }
 
