@@ -99,12 +99,12 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
         embedded = [
             {"signature": "LVN7;->if(LaC7;)LAA4$d;", "instruction_body_sha256": "player-hook"},
             {"signature": "LOxa;->goto(LyEa;)Ljava/lang/Object;", "instruction_body_sha256": "shared-hook"},
-            {"signature": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;", "instruction_body_sha256": "child-rur"},
+            {"method": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;", "instruction_body_sha256": "child-rur"},
         ]
         publisher = [
             {"signature": "LVN7;->if(LaC7;)LAA4$d;", "instruction_body_sha256": "player-hook"},
             {"signature": "LOxa;->goto(LyEa;)Ljava/lang/Object;", "instruction_body_sha256": "shared-hook"},
-            {"signature": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;", "instruction_body_sha256": "child-gpr"},
+            {"method": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;", "instruction_body_sha256": "child-gpr"},
         ]
         traces = {
             "methods": [{
@@ -179,15 +179,15 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
             "exact_factory_method_match": [],
             "data_source_factory_contract_matches": True,
             "hook_target_method_rows": [
-                {"signature": "LVN7;->if()V", "instruction_body_sha256": "body-a"},
-                {"signature": "LOxa;->goto()V", "instruction_body_sha256": "body-b"},
+                {"method": "LVN7;->if()V", "instruction_body_sha256": "body-a"},
+                {"method": "LOxa;->goto()V", "instruction_body_sha256": "body-b"},
             ],
         }
         publisher = {
             **embedded,
             "hook_target_method_rows": [
-                {"signature": "LVN7;->if()V", "instruction_body_sha256": "body-a"},
-                {"signature": "LOxa;->goto()V", "instruction_body_sha256": "body-b"},
+                {"method": "LVN7;->if()V", "instruction_body_sha256": "body-a"},
+                {"method": "LOxa;->goto()V", "instruction_body_sha256": "body-b"},
             ],
         }
         result = crossref.compare_method_signatures(embedded, publisher)
