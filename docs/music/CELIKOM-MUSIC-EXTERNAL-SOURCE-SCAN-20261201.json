@@ -7435,7 +7435,12 @@
     "New fork found: S4YN3X/FkCensorData at 01ddf60b879d61fcac1498bff3073fb203e25da3. It contains 86 audio files; 79 IDs overlap the canonical inventory, 7 are non-canonical, one (38559822) was already a candidate, and six new IDs were added.",
     "Metadata was recovered from the manually-added README tables in artikl95-source/FckCensorData and Hazzz895/FckCensorData. Twelve existing candidates gained artist/title metadata; two already-enriched candidates received additional README corroboration.",
     "Seven additional FckCensorData forks were rechecked at current main heads. Their non-canonical audio IDs were already in the existing potential catalogue; no further unique IDs were found.",
-    "No additional relevant Hugging Face audio dataset was found beyond naloz/YMliberty. Client repositories and local-override utilities were classified as consumers/tools, not independent audio archives."
+    "No additional relevant Hugging Face audio dataset was found beyond naloz/YMliberty. Client repositories and local-override utilities were classified as consumers/tools, not independent audio archives.",
+    "Read-only live validation of all 73 preliminary candidates completed. 47 pinned MP3 files passed format/decoder/duration/hash checks; 26 failed audio validation.",
+    "After removing candidates already present by Yandex track ID or duplicate SHA-256, 26 candidates retain unique validated audio; 15 have artist/title metadata. All remain MANUAL_RECOVERY because the old Yandex .net endpoint returned HTTP 451 and retired handler endpoints returned HTML rather than track JSON.",
+    "HitMoz dynamic search returned exact artist/title results for 23 candidates (119 result URLs). Direct MP3 downloads returned HTTP 403 in the initial pass; next scan retries browser-like headers and mirror hosts.",
+    "New dynamic source Hitmos.fm identified: rus.hitmos.fm search pages embed direct MP3 links on dwc1.hitmos.fm. Added to next read-only scanner pass.",
+    "SoundCloud is a dynamic search/reupload channel, not a static archive. Yandex modern web API POST /tracks was identified and added for the current ID metadata verification pass."
   ],
   "liberty_readme_metadata": {
     "27317249": {
@@ -7525,6 +7530,39 @@
     "manual_source_records": 323,
     "manual_source_unique_track_ids": 201,
     "importable_fully_validated": 0,
-    "note": "73 source-backed candidates are preliminary. 31 have artist/title metadata; 42 still need metadata recovery. None has yet passed the live CELIKOM duplicate check or individual audio download/format/duration/hash validation."
+    "note": "73 source-backed candidates are preliminary. 31 have artist/title metadata; 42 still need metadata recovery. None has yet passed the live CELIKOM duplicate check or individual audio download/format/duration/hash validation.",
+    "audio_validated_first_live_pass": 47,
+    "audio_failed_first_live_pass": 26,
+    "unique_audio_valid_after_live_id_and_hash_dedup": 26,
+    "unique_audio_valid_with_metadata": 15,
+    "hitmoz_candidates_with_exact_metadata_matches": 23,
+    "hitmoz_exact_match_urls": 119
+  },
+  "dynamic_source_discovery": {
+    "hitmoz": {
+      "search_api": "https://bakha.me/hitmoz/search",
+      "parser_repository": "https://github.com/Shukurov777/hitmoz-parser",
+      "candidates_with_exact_artist_title_matches": 23,
+      "exact_match_urls": 119,
+      "direct_download_http_403_attempts": 119,
+      "status": "search_successful; direct_download_blocked_in_initial_pass; mirror_and_browser_header_retry_queued"
+    },
+    "hitmos_fm": {
+      "search_url": "https://rus.hitmos.fm/search?q={artist+title}",
+      "direct_mp3_host": "dwc1.hitmos.fm",
+      "parser_reference": "https://github.com/justman-1/HomeMusic-public/blob/master/hub/app/providers/hitmos_fm.py",
+      "status": "new_dynamic_source_added_to_next_read_only_scan"
+    },
+    "soundcloud": {
+      "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
+      "api_reference": "https://github.com/qprots/station-max/blob/main/quasar-bridge-patches/internal/bridge/soundcloud.go",
+      "status": "dynamic_manual_search_channel; not a static audio archive"
+    },
+    "yandex_modern_api": {
+      "endpoint": "https://api.music.yandex.ru/tracks",
+      "method": "POST multipart/form-data field trackIds",
+      "reference": "https://github.com/fgsfds1/yt-dlp-yandex-music-plugin/blob/master/research/api-notes.md",
+      "status": "new metadata verification route added to current read-only scan"
+    }
   }
 }

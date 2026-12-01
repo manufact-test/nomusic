@@ -108,3 +108,46 @@ README `Hazzz895/FckCensorData` и `artikl95-source/FckCensorData` также п
 5. Перенести полностью проверенные позиции в IMPORTABLE; остальные оставить в MANUAL_RECOVERY с точной причиной и всеми ссылками.
 
 **Импорт, одобрение, изменения БД и изменения журнала исключений запрещены на этом этапе.**
+
+
+## Live validation and dynamic providers — 1 December 2026
+
+### Первый read-only проход по 73 кандидатам
+
+- 73 кандидата проверены против боевой БД, очереди, tombstones, журнала исключений и истории batch-import.
+- 47 закреплённых MP3 прошли скачивание, MIME `audio/mpeg`, MP3 decoder, длительность и SHA-256.
+- 26 файлов не прошли аудиопроверку.
+- После исключения ID, уже присутствующих в CELIKOM, и SHA-256-дубликатов остаётся 26 уникальных аудиокандидатов; у 15 уже есть исполнитель и название.
+- IMPORTABLE остаётся 0: Yandex Track ID пока не прошёл независимую проверку. Старый `api.music.yandex.net` вернул HTTP 451, а `handlers/track.jsx` на .ru/.com/.kz вернул HTML вместо JSON.
+- Боевая БД, 2165 записей exceptions ledger, очередь и approvals не изменялись.
+
+Полный результат с каждым ID, источниками, HTTP-ответами, Git blob SHA-1, SHA-256 и причинами сохранён в `docs/music/CELIKOM-MUSIC-CATALOG-VALIDATION-20261201.json`.
+
+### HitMoz
+
+- API поиска: https://bakha.me/hitmoz/search
+- MIT parser / mirror discovery: https://github.com/Shukurov777/hitmoz-parser
+- Совпадения по точному исполнителю и названию: 23 кандидата, 119 аудиоссылок.
+- Первые прямые скачивания с `ru.hitmox.com` вернули HTTP 403. В следующем проходе включены браузерные заголовки и зеркала `eu.hitmoz.com`, `ru.hitmox.com`, `hitmoz.com`, `hitmo.me`.
+- Для выбора ссылки используется совпадение длительности с ранее проверенным MP3 или длительностью из Yandex API; все остальные найденные ссылки остаются в отчёте.
+
+### Hitmos.fm
+
+Найден независимый динамический поиск: https://rus.hitmos.fm/search?q={artist+title}. Страница содержит RSC-данные треков с прямыми MP3 URL на `dwc1.hitmos.fm`. Техническая ссылка на реализацию провайдера: https://github.com/justman-1/HomeMusic-public/blob/master/hub/app/providers/hitmos_fm.py. Добавлен в следующий read-only проход.
+
+### SoundCloud
+
+SoundCloud имеет динамический поиск и progressive MP3 stream resolution; пример реализации: https://github.com/qprots/station-max/blob/main/quasar-bridge-patches/internal/bridge/soundcloud.go. Это поисковый канал, а не статический архив, поэтому пока сохраняется как ручной recovery-источник.
+
+### Современная проверка Yandex Track ID
+
+Обнаружена актуальная схема веб-клиента: `POST https://api.music.yandex.ru/tracks` с multipart-полем `trackIds`, а также поиск `GET /search?text=...&type=track&page=0`. Технические заметки: https://github.com/fgsfds1/yt-dlp-yandex-music-plugin/blob/master/research/api-notes.md. Новый маршрут включён в текущий read-only проход.
+
+### Точка продолжения
+
+1. Дождаться завершения современного Yandex API-прохода.
+2. Выполнить повторный скан с HitMoz mirror fallback и Hitmos.fm.
+3. Проверить результаты по каждому ID; только полностью подтверждённые позиции переводить в IMPORTABLE.
+4. Остальные оставить в MANUAL_RECOVERY со всеми найденными ссылками и точной причиной.
+
+Импорт и одобрение по-прежнему запрещены.

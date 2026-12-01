@@ -80,7 +80,13 @@
       "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json",
       "docs/music/CELIKOM-MUSIC-CATALOG-SCAN-REQUEST-20261201.json",
       "docs/music/CELIKOM-MUSIC-SOURCE-DISCOVERY-20261201.md"
-    ]
+    ],
+    "audio_validated_first_live_pass": 47,
+    "audio_failed_first_live_pass": 26,
+    "unique_audio_valid_after_live_id_and_hash_dedup": 26,
+    "unique_audio_valid_with_metadata": 15,
+    "hitmoz_candidates_with_exact_metadata_matches": 23,
+    "hitmoz_exact_match_urls": 119
   },
   "external_source_discovery": {
     "fork_repositories_examined": 14,
@@ -100,5 +106,28 @@
     "metadata_enriched_shortlist": 31,
     "current_head_rechecks_completed": 15,
     "live_celikom_check_pending": true
+  },
+  "dynamic_audio_sources": {
+    "hitmoz": {
+      "search_api": "https://bakha.me/hitmoz/search",
+      "matches": 119,
+      "matched_candidates": 23,
+      "download_http_403": 119,
+      "status": "retrying with browser headers and mirror fallback"
+    },
+    "hitmos_fm": {
+      "search_url": "https://rus.hitmos.fm/search?q={artist+title}",
+      "direct_mp3_host": "dwc1.hitmos.fm",
+      "status": "added to read-only scan"
+    },
+    "soundcloud": {
+      "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
+      "status": "manual/dynamic channel; no static archive"
+    },
+    "yandex_metadata": {
+      "endpoint": "https://api.music.yandex.ru/tracks",
+      "method": "POST multipart trackIds",
+      "status": "current read-only verification"
+    }
   }
 }
