@@ -88,6 +88,10 @@ for ledger_file in exceptions.json batches.json remaining.json initialized.flag;
     exit 65
   }
 done
+stage=$(mktemp -d /srv/celikom/data/.celikom-music-200.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+chown www-data:www-data "$stage"
+chmod 700 "$stage"
 candidate_manifest_commit="12716dfbf86d3581fe45f1822af0e89eb5612fd7"
 candidate_manifest_base="https://raw.githubusercontent.com/manufact-test/nomusic/${candidate_manifest_commit}/.github/deploy"
 fetch_candidate_manifest() {
@@ -462,7 +466,7 @@ try{
 }catch(Throwable $e){if($pdo instanceof PDO&&$pdo->inTransaction())$pdo->rollBack();fwrite(STDERR,'LIVE100_AUDIT_REFUSED: '.$e->getMessage().PHP_EOL);exit(2);}
 CELIKOM_VERIFY
 chown -R www-data:www-data "$stage"
-chmod 600 "$stage/candidates.json" "$stage/seed-candidates.json" "$stage/extension-part1.json" "$stage/extension-part2.json" "$stage/extension-part3.json" "$stage/prepare.php" "$stage/import.php" "$stage/verify.php"
+chmod 600 "$stage/candidates.json" "$stage/extension-part1.json" "$stage/extension-part2.json" "$stage/extension-part3.json" "$stage/prepare.php" "$stage/import.php" "$stage/verify.php"
 python3 - "$stage/candidates.json" <<'PY'
 import json,sys
 m=json.load(open(sys.argv[1],encoding="utf-8"))
