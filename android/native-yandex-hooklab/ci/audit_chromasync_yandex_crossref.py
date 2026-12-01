@@ -374,11 +374,15 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
 
     for _dex_name, dex_bytes in dex_blobs:
         dex = Dex(dex_bytes)
-        defined_classes.update(dex.defined_classes())
+        dex_defined_classes = set(dex.defined_classes())
+        defined_classes.update(dex_defined_classes)
         dex_label = _dex_name.rsplit(":", 1)[-1]
         for index in range(dex.class_count):
             profile = class_profile(dex, index)
             if profile["class"] in wanted:
+                previous_dex = class_dex_map.get(profile["class"])
+                if previous_dex is not None and previous_dex != dex_label:
+                    raise ValueError("DUPLICATE_CANDIDATE_CLASS_DEFINITION")
                 profiles[profile["class"]] = profile
                 class_dex_map[profile["class"]] = dex_label
         field_count, field_offset = dex.u32(80), dex.u32(84)
@@ -397,7 +401,7 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
             method = dex.method(index)
             if method[0] in wanted and method[1] in METHOD_NAMES:
                 method_refs.add(method)
-        for owner in sorted(defined_classes & wanted):
+        for owner in sorted(dex_defined_classes & wanted):
             rows = [
                 f"{field_owner}->{field_name}:{field_type}"
                 for field_owner, field_name, field_type
