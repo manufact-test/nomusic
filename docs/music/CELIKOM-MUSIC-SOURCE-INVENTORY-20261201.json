@@ -69,11 +69,12 @@
     "fully_validated_importable_count": 0,
     "checks_still_required": [
       "final read-only CELIKOM duplicate/status check for each AUDIO_READY Yandex ID",
-      "verify each target Yandex ID against current Yandex metadata and canonical README",
+      "verify every target Yandex ID against current Yandex metadata and the canonical README before any import",
       "keep all alternate audio versions for manual choice",
-      "continue Hitmos.fm search across all 101 named candidates and then expand the input",
-      "continue manual mapping of 230 synthetic canonical IDs; their audio already exists but their IDs are not Yandex IDs",
-      "keep HitMoz/SoundCloud/YouTube results and exact failure reasons"
+      "continue the active 229-query / 230-synthetic-ID batch; do not repeat the completed 101-position scan",
+      "merge Yandex API track-ID candidates with FkCensorData README album-ID candidates and the Hitmos/provider results; never treat an album ID as a track ID",
+      "continue metadata recovery for the remaining MANUAL_RECOVERY rows that still lack artist/title",
+      "keep HitMoz, SoundCloud and YouTube raw results and exact failure reasons"
     ],
     "files": [
       "docs/music/CELIKOM-MUSIC-CATALOG-IMPORTABLE-20261201.csv",
@@ -87,7 +88,10 @@
       "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json",
       "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-20261201.json",
       "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-NEW-9-20261201.json",
-      "docs/music/CELIKOM-MUSIC-PLAYID-MAPPING-AMBIGUOUS-20261201.csv"
+      "docs/music/CELIKOM-MUSIC-PLAYID-MAPPING-AMBIGUOUS-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-SYNTHETIC-230-20261201.json",
+      "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SUMMARY-20261201.json"
     ],
     "audio_validated_first_live_pass": 47,
     "audio_failed_first_live_pass": 26,
