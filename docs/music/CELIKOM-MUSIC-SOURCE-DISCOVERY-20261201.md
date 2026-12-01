@@ -180,3 +180,6 @@ SoundCloud имеет динамический поиск и progressive MP3 str
 3. неоднозначные/несколько target ID — оставить в MANUAL_RECOVERY с прямыми MP3 URL и всеми данными.
 
 Вся работа read-only; production DB и exceptions ledger не менялись.
+
+
+В сканер добавлен отдельный компактный файл `exact_source_matches.csv` (commit `ccac1c7ca1df2be7e7128796bfc05b129591e54f`): он собирает строки `match` / `match_link_only` и реально скачанные варианты. Текущий run `46694760770` стартовал до этого коммита, поэтому его exact matches при необходимости фильтровать из `all_source_matches.csv` по `status=match`.
