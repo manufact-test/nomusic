@@ -10,7 +10,7 @@ on:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
 
 concurrency:
   group: celikom-music-artifact-recovery
@@ -22,6 +22,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Checkout CELIKOM main for catalogue reconciliation
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install MP3 decoder for independent verification
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
       - name: Download the completed 101-candidate scan artifact
         uses: actions/download-artifact@v4
         with:
@@ -132,6 +144,21 @@ jobs:
               "summary": summary,
           }, ensure_ascii=False))
           PY
+
+      - name: Reconcile AUDIO_READY and MANUAL_RECOVERY from the saved artifact
+        shell: bash
+        env:
+          RECOVERY_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-music-reconcile-dynamic-scan.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/music docs/handoff
+          if ! git diff --cached --quiet; then
+            git commit -m "Reconcile corrected CELIKOM dynamic music scan"
+            git push origin HEAD:main
+          fi
 
       - name: Upload scan metadata and raw search results
         uses: actions/upload-artifact@v4
