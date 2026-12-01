@@ -327,6 +327,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
                 queue.append((callee, depth + 1))
 
     all_method_refs = [dex.method(i) for i in range(dex.method_count)]
+    all_strings = [dex.string(i) for i in range(dex.string_count)]
     core_api_classes = [
         {"class": owner, **profile}
         for owner, profile in sorted(profiles.items())
@@ -359,7 +360,6 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
     reachable_calls = [callee for row in reachable.values() for callee in row["calls"]]
     reachable_strings = [value for row in reachable.values() for value in row["strings"]]
     reachable_types = [value for row in reachable.values() for value in row["types"]]
-    all_strings = [dex.string(i) for i in range(dex.string_count)]
     relevant_strings = sorted({
         cleaned for value in (all_strings + reachable_strings)
         if (cleaned := safe_string(value)) is not None
