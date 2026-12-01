@@ -14,7 +14,6 @@ PKG="ru.yandex.music"
 VERSION="2026.10.3 #170gpr"
 CODE=24026531
 MAX=150*1024*1024
-META="https://ws75.aptoide.com/api/7/app/get/package_name=ru.yandex.music"
 ALLOWED=("aptoide.com","aptoide.net","aptoidecdn.com")
 
 def guarded(url):
@@ -33,41 +32,25 @@ class StrictRedirect(urllib.request.HTTPRedirectHandler):
 OPENER=urllib.request.build_opener(StrictRedirect())
 
 def metadata():
-    with OPENER.open(urllib.request.Request(META,headers={
+    # Query the exact versionCode directly. The generic /app/get endpoint
+    # can return 404 or a newer release and is not acceptable for this audit.
+    api = "https://ws2.aptoide.com/api/7/app/getMeta/package_name=" + PKG + "/vercode=" + str(CODE)
+    with OPENER.open(urllib.request.Request(guarded(api),headers={
             "Accept":"application/json","User-Agent":"CELIKOM-static-research/1.0"}),timeout=30) as r:
-        if r.status!=200:raise ValueError("Mirror metadata HTTP "+str(r.status))
-        blob=r.read(1024*1024+1)
-    if len(blob)>1024*1024:raise ValueError("Too large mirror metadata")
-    data=json.loads(blob)
-    if (data.get("info") or {}).get("status") != "OK":
-        raise ValueError("Mirror metadata non-OK")
-    d=(((data.get("nodes") or {}).get("meta") or {}).get("data") or {})
-    if d.get("package")!=PKG:raise ValueError("Mirror package differs")
-    f=d.get("file") or {}
-    version=f.get("vername");code=f.get("vercode")
-    # Never assume mirror timestamps or names establish byte provenance.
-    print("MIRROR_METADATA: package="+PKG+" version="+str(version)[:80]+
-          " code="+str(code)[:20])
-    if version!=VERSION or code!=CODE:
-        # Public version-pin endpoint is distinct from unpinned /app/get.
-        # It must identify the exact version independently; never fall back to an older APK.
-        api = "https://ws2.aptoide.com/api/7/app/getMeta/package_name=" + PKG + "/vercode=" + str(CODE)
-        with OPENER.open(urllib.request.Request(guarded(api),headers={
-                "Accept":"application/json","User-Agent":"CELIKOM-static-research/1.0"}),timeout=30) as r:
-            if r.status!=200:raise ValueError("Version-pinned mirror HTTP "+str(r.status))
-            payload=r.read(1024*1024+1)
-        if len(payload)>1024*1024:raise ValueError("Version metadata too large")
-        pin=json.loads(payload)
-        if (pin.get("info") or {}).get("status")!="OK":
-            raise ValueError("Mirror version-specific endpoint not available")
-        d=pin.get("data") or {}
-        f=d.get("file") or {}
-        version,code=f.get("vername"),f.get("vercode")
-        print("MIRROR_PINNED_METADATA: package="+str(d.get("package"))+
-              " version="+str(version)[:80]+" code="+str(code)[:20])
-        if d.get("package")!=PKG or version!=VERSION or code!=CODE:
-            raise ValueError("Exact #170gpr not present in public version-specific mirror API")
-    url=f.get("path")
+        if r.status!=200:raise ValueError("Version-pinned mirror HTTP "+str(r.status))
+        payload=r.read(1024*1024+1)
+    if len(payload)>1024*1024:raise ValueError("Version metadata too large")
+    pin=json.loads(payload)
+    if (pin.get("info") or {}).get("status")!="OK":
+        raise ValueError("Mirror version-specific endpoint not available")
+    data=pin.get("data") or {}
+    file=data.get("file") or {}
+    version,code=file.get("vername"),file.get("vercode")
+    print("MIRROR_PINNED_METADATA: package="+str(data.get("package"))+
+          " version="+str(version)[:80]+" code="+str(code)[:20])
+    if data.get("package")!=PKG or version!=VERSION or code!=CODE:
+        raise ValueError("Exact #170gpr not present in public version-specific mirror API")
+    url=file.get("path")
     if not isinstance(url,str):raise ValueError("Missing archive path")
     return guarded(url)
 
