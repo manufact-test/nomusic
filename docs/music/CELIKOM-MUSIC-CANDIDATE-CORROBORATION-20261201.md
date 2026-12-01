@@ -87,3 +87,17 @@ HitMoz дополнительно подтвердил:
 - ID3 metadata extraction + HitMoz cross-check: https://github.com/manufact-test/nomusic/actions/runs/46687776135
 - 15 README-backed candidates: `docs/music/CELIKOM-MUSIC-CATALOG-CORROBORATED-20261201.csv`
 - 4 ID3 recoveries: `docs/music/CELIKOM-MUSIC-ID3-METADATA-RECOVERY-20261201.csv`
+
+
+## 6. Финальная проверка тегов ID3v1 / APE
+
+После восстановления четырёх ID3v2-записей дополнительно проверены все 11 файлов на legacy ID3v1 и APEv2.
+
+Новых пар artist/title не найдено:
+- 4 подтверждённых записи остаются теми же.
+- 7 файлов не содержат полезных встроенных метаданных.
+- У `106476833` обнаружено только поле year=`0`; оно не используется как метаданные трека.
+
+Итого восстановление метаданных из самих файлов завершено: **4 из 11**, оставшиеся 7 требуют аудиофингерпринта или другого внешнего сопоставления.
+
+Последний read-only запуск: https://github.com/manufact-test/nomusic/actions/runs/46688674908
