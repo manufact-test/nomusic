@@ -50,14 +50,14 @@ jobs:
           def text_score(value):
               score=0
               for ch in value:
-                  if ch.isalpha() or ch.isdigit():
+                  if "\u2e80" <= ch <= "\u9fff":
+                      score -= 12
+                  elif ch.isalpha() or ch.isdigit():
                       score += 3
                   elif ch.isspace() or ch in ".,!?()-'&":
                       score += 1
                   elif ord(ch) < 32 or ch in "�":
                       score -= 5
-                  elif "\u2e80" <= ch <= "\u9fff":
-                      score -= 3
               return score
 
           def decode_text(payload):
