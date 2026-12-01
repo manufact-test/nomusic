@@ -7988,5 +7988,14 @@
     "production_db_changed": false,
     "imports_or_approvals_performed": false,
     "exceptions_ledger_changed": false
+  },
+  "synthetic_audio_id_discovery": {
+    "source_track_ids": 230,
+    "unique_artist_title_queries": 229,
+    "input_file": "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-SYNTHETIC-230-20261201.json",
+    "workflow_run_id": 46702429237,
+    "workflow_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46702429237",
+    "status": "in_progress",
+    "read_only": true
   }
 }
