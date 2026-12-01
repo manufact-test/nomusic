@@ -71,6 +71,9 @@ function addIndex(array &$idIndex, array &$nameIndex, string $id, string $artist
 }
 function collectBatchIds(array $batches): array
 {
+    if (isset($batches['batches']) && is_array($batches['batches'])) {
+        $batches = $batches['batches'];
+    }
     $ids = [];
     foreach ($batches as $batch) {
         if (!is_array($batch)) {
@@ -702,7 +705,7 @@ try {
         'no_imports' => true,
         'no_approvals' => true,
         'exceptions_total' => count($exceptionEntries),
-        'batches_total' => is_array($batches) ? count($batches) : 0,
+        'batches_total' => isset($batches['batches']) && is_array($batches['batches']) ? count($batches['batches']) : count($batches),
         'batch_track_ids_indexed' => count($batchIds),
         'remaining_candidates_in_legacy_ledger' => count($remaining['candidates'] ?? []),
         'live_yandex_tracks' => count($tracksRows),
