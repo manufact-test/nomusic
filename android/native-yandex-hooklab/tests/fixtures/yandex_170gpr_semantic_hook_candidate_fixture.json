@@ -1,0 +1,233 @@
+{
+  "provenance": {
+    "publisher_version": "2026.10.3 #170gpr",
+    "publisher_version_code": 24026531,
+    "publisher_package": "ru.yandex.music",
+    "publisher_apk_sha256": "5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e",
+    "ci_run": 46721380472,
+    "arm64_armv7_dex_entry_count": 6,
+    "arm64_armv7_identical_dex_count": 6,
+    "all_dex_bytes_identical": true,
+    "source": "Sanitized method/callsite metadata from the prior signed #170gpr static audits; no APK or DEX bytes."
+  },
+  "method_profiles": [
+    {
+      "method": {
+        "owner": "Lcq7;",
+        "method": "i0",
+        "param_types": [
+          "Lxfs;",
+          "Ljgv;",
+          "Lacb;"
+        ],
+        "return_type": "other-object"
+      },
+      "direct_typed_source_calls": [
+        {
+          "called": {
+            "owner": "Lcq7;",
+            "method": "A",
+            "return_type": "Luiq;"
+          }
+        },
+        {
+          "called": {
+            "owner": "Lga4;",
+            "method": "<init>",
+            "return_type": "V"
+          }
+        },
+        {
+          "called": {
+            "owner": "Lga4;",
+            "method": "h",
+            "return_type": "V"
+          }
+        }
+      ]
+    },
+    {
+      "method": {
+        "owner": "Lnro;",
+        "method": "<init>",
+        "param_types": [
+          "Lwzi;",
+          "Le48;",
+          "Lkyi;",
+          "Lftb;",
+          "Lioh;",
+          "I",
+          "Loxd;"
+        ],
+        "return_type": "V"
+      },
+      "class_hierarchy": {
+        "direct_parents": [
+          "Le93;"
+        ]
+      }
+    },
+    {
+      "method": {
+        "owner": "Lo4y;",
+        "method": "c",
+        "param_types": [
+          "Lxfs;",
+          "Ljgv;",
+          "Lwzi;"
+        ],
+        "return_type": "Lnro;"
+      },
+      "direct_typed_source_calls": [
+        {
+          "called": {
+            "owner": "Lcq7;",
+            "method": "i0",
+            "return_type": "other-object"
+          }
+        }
+      ],
+      "wrapper_field_projection": [
+        {
+          "projected_field_may_flow_events": [
+            {
+              "callee": "Lnro;-><init>",
+              "argument_word": 2,
+              "conditional_branch_crossed": true,
+              "actual_runtime_call_proven": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": {
+        "owner": "Locv;",
+        "method": "i0",
+        "param_types": [],
+        "return_type": "V"
+      },
+      "direct_typed_source_calls": [
+        {
+          "called": {
+            "owner": "Lcq7;",
+            "method": "i0",
+            "return_type": "other-object"
+          }
+        }
+      ],
+      "wrapper_field_projection": [
+        {
+          "projected_field_may_flow_events": [
+            {
+              "callee": "Lero;-><init>",
+              "argument_word": 2,
+              "conditional_branch_crossed": true,
+              "actual_runtime_call_proven": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": {
+        "owner": "Lero;",
+        "method": "<init>",
+        "param_types": [
+          "Lwzi;",
+          "Lga4;",
+          "other-object"
+        ],
+        "return_type": "V"
+      },
+      "direct_typed_source_calls": [
+        {
+          "called": {
+            "owner": "Lga4;",
+            "method": "c",
+            "return_type": "Lha4;"
+          }
+        }
+      ],
+      "class_hierarchy": {
+        "direct_parents": [
+          "Lemb;"
+        ]
+      }
+    },
+    {
+      "method": {
+        "owner": "Lga4;",
+        "method": "d",
+        "param_types": [
+          "Lm48;",
+          "I",
+          "I"
+        ],
+        "return_type": "Lha4;"
+      },
+      "direct_typed_source_calls": [
+        {
+          "called": {
+            "owner": "Le48;",
+            "method": "a",
+            "return_type": "Lm48;"
+          }
+        },
+        {
+          "called": {
+            "owner": "Lha4;",
+            "method": "<init>",
+            "return_type": "V"
+          }
+        }
+      ],
+      "class_hierarchy": {
+        "direct_parents": [
+          "Le48;"
+        ]
+      }
+    }
+  ],
+  "factory_handoff": {
+    "verdict": "SIGNED_NATIVE_BASIC_BLOCK_SOURCE_FACTORY_AND_OBFUSCATED_OPEN_WITNESSES",
+    "exact_source_factory_basic_block_witness": true,
+    "exact_source_interface_return_to_wrapper_constructor_witness": true,
+    "pre_decoder_prepare_binding_proven": false,
+    "actual_audio_source_for_active_track_identified": false,
+    "source_local_flow": {
+      "same_current_track_identity_not_proven": true,
+      "method_witnesses": [
+        {
+          "method": {
+            "owner": "Lcq7;",
+            "method": "i0"
+          },
+          "source_factory_result_to_primary_field": [
+            {
+              "basic_block_register_link_observed": true,
+              "across_coroutine_and_decoder_proven": false
+            }
+          ]
+        },
+        {
+          "method": {
+            "owner": "Lga4;",
+            "method": "d"
+          },
+          "primary_factory_result_to_source_constructor": [
+            {
+              "same_basic_block_construction_argument_sites": [
+                {
+                  "callee": "Lha4;-><init>",
+                  "constructor_argument_word": 3
+                }
+              ],
+              "polymorphic_receiver_class_proven": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

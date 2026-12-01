@@ -1,10 +1,13 @@
 import sys
+import json
+import copy
 import unittest
 from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit_native_source_real_callers import (relevant,invocation_windows,
-    class_ancestry,source_wrapper_field_projections,model_input_to_i0_windows)
+    class_ancestry,source_wrapper_field_projections,model_input_to_i0_windows,
+    classify_semantic_hook_candidates)
 
 
 class FakeDex:
@@ -106,6 +109,113 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
                          ["runtime_player_instance_proven"])
         self.assertEqual(class_ancestry({"Lmir;":(17,("Lbase;",))},"Lmir;")
                          ["direct_parents"],["Lbase;"])
+
+
+    def _signed_170_fixture(self):
+        fixture_path = (
+            Path(__file__).resolve().parent
+            / "fixtures"
+            / "yandex_170gpr_semantic_hook_candidate_fixture.json"
+        )
+        return json.loads(fixture_path.read_text(encoding="utf-8"))
+
+    def test_signed_170_fixture_confirms_only_bounded_candidate_roles(self):
+        fixture = self._signed_170_fixture()
+        self.assertTrue(fixture["provenance"]["all_dex_bytes_identical"])
+        matrix = classify_semantic_hook_candidates(
+            fixture["method_profiles"], fixture["factory_handoff"]
+        )
+        roles = matrix["role_mapping"]
+        self.assertEqual(
+            roles["factory_construction"]["status"],
+            "LOCAL_REGISTER_FLOW_CONFIRMED"
+        )
+        self.assertEqual(
+            roles["factory_to_datasource"]["status"],
+            "LOCAL_REGISTER_FLOW_CONFIRMED"
+        )
+        self.assertEqual(
+            roles["chain_factory_argument_replacement"]["candidate_target"],
+            "Lnro;-><init>"
+        )
+        self.assertEqual(
+            roles["chain_factory_argument_replacement"]["candidate_callsite"],
+            "Lo4y;->c"
+        )
+        self.assertEqual(
+            roles["chain_factory_argument_replacement"]["status"],
+            "MAY_FLOW_CANDIDATE_NOT_HOOK_PROOF"
+        )
+        self.assertTrue(
+            roles["chain_factory_argument_replacement"]["conditional_branch_crossed"]
+        )
+        self.assertFalse(
+            roles["chain_factory_argument_replacement"]["actual_runtime_call_proven"]
+        )
+        self.assertEqual(
+            roles["child_player_preparation_callsite"]["secondary_lifecycle_callsite"],
+            "Locv;->i0"
+        )
+        self.assertFalse(matrix["proof_limits"]["selected_track_or_mediaitem_identity_proven"])
+        self.assertFalse(matrix["proof_limits"]["pre_decoder_prepare_binding_proven"])
+        self.assertFalse(matrix["proof_limits"]["continuous_hook_to_decoder_chain_proven"])
+
+    def test_missing_le48_constructor_parameter_removes_primary_candidate(self):
+        fixture = self._signed_170_fixture()
+        profiles = copy.deepcopy(fixture["method_profiles"])
+        sink = next(
+            row for row in profiles
+            if row["method"]["owner"] == "Lnro;"
+            and row["method"]["method"] == "<init>"
+        )
+        sink["method"]["param_types"] = ["Lwzi;", "Lkyi;", "Lftb;", "Lioh;", "I", "Loxd;"]
+        matrix = classify_semantic_hook_candidates(
+            profiles, fixture["factory_handoff"]
+        )
+        candidate = matrix["role_mapping"]["chain_factory_argument_replacement"]
+        self.assertIsNone(candidate["candidate_target"])
+        self.assertEqual(candidate["status"], "NOT_FOUND")
+
+    def test_wrong_constructor_sink_does_not_promote_may_flow(self):
+        fixture = self._signed_170_fixture()
+        profiles = copy.deepcopy(fixture["method_profiles"])
+        source = next(
+            row for row in profiles
+            if row["method"]["owner"] == "Lo4y;"
+            and row["method"]["method"] == "c"
+        )
+        source["wrapper_field_projection"][0]["projected_field_may_flow_events"][0]["callee"] = "Lother;-><init>"
+        matrix = classify_semantic_hook_candidates(
+            profiles, fixture["factory_handoff"]
+        )
+        candidate = matrix["role_mapping"]["chain_factory_argument_replacement"]
+        self.assertIsNone(candidate["candidate_target"])
+        self.assertEqual(candidate["status"], "NOT_FOUND")
+
+    def test_without_register_report_call_names_are_not_local_flow_proof(self):
+        fixture = self._signed_170_fixture()
+        matrix = classify_semantic_hook_candidates(fixture["method_profiles"])
+        roles = matrix["role_mapping"]
+        self.assertEqual(
+            roles["factory_construction"]["status"],
+            "FACTORY_CONSTRUCTION_CANDIDATE_ONLY"
+        )
+        self.assertEqual(
+            roles["factory_to_datasource"]["status"],
+            "API_CALLS_OBSERVED_ONLY"
+        )
+        self.assertFalse(matrix["proof_limits"]["pre_decoder_prepare_binding_proven"])
+
+    def test_registration_role_is_not_fabricated_in_yandex_host(self):
+        fixture = self._signed_170_fixture()
+        matrix = classify_semantic_hook_candidates(
+            fixture["method_profiles"], fixture["factory_handoff"]
+        )
+        registration = matrix["role_mapping"]["target_registration_preparation"]
+        self.assertIsNone(registration["yandex_host_equivalent"])
+        self.assertEqual(registration["status"], "NO_DIRECT_HOST_REGISTRATION_ANALOG")
+        self.assertFalse(matrix["proof_limits"]["host_hook_registration_proven"])
+
 
 
 if __name__=="__main__":

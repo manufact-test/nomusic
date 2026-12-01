@@ -30,6 +30,7 @@ from audit_native_ga4_field2_value_origins import safe_operand_metadata
 from audit_native_media_implementors import relations
 from trace_native_model_to_decoder import bounded_obfuscated
 import clone_native_splits_ephemeral as exact
+import audit_native_source_factory_register_handoff as factory_register_audit
 
 FOCUS={
  ("Lcq7;","D"),("Lcq7;","T"),
@@ -218,6 +219,268 @@ def class_ancestry(rel,owner):
     }
 
 
+
+def _profile_key(row):
+    method = row.get("method", {})
+    return method.get("owner"), method.get("method")
+
+
+def _has_direct_call(row, owner, name):
+    if not row:
+        return False
+    for call in row.get("direct_typed_source_calls", []):
+        called = call.get("called", {})
+        if called.get("owner") == owner and called.get("method") == name:
+            return True
+    for call in row.get("callee_windows", []):
+        called = call.get("called")
+        if isinstance(called, dict):
+            if called.get("owner") == owner and called.get("method") == name:
+                return True
+        elif isinstance(called, str) and (
+            called == f"{owner}->{name}" or called.startswith(f"{owner}->{name}(")
+        ):
+            return True
+    return False
+
+
+def _projection_events(row, callee, argument_word):
+    events = []
+    if not row:
+        return events
+    for projection in row.get("wrapper_field_projection", []):
+        for event in projection.get("projected_field_may_flow_events", []):
+            if (
+                event.get("callee") == callee
+                and event.get("argument_word") == argument_word
+            ):
+                events.append(event)
+    return events
+
+
+def _factory_method_witness(report, owner, name):
+    if not report:
+        return None
+    local = report.get("source_local_flow", {})
+    for witness in local.get("method_witnesses", []):
+        method = witness.get("method", {})
+        if method.get("owner") == owner and method.get("method") == name:
+            return witness
+    return None
+
+
+def classify_semantic_hook_candidates(method_profiles, factory_report=None):
+    """Classify bounded #170 source/factory candidates without promoting may-flow to hook proof."""
+    by_key = {_profile_key(row): row for row in method_profiles}
+    builder = by_key.get(("Lcq7;", "i0"))
+    primary_sink = by_key.get(("Lnro;", "<init>"))
+    primary_callsite = by_key.get(("Lo4y;", "c"))
+    lifecycle_callsite = by_key.get(("Locv;", "i0"))
+    lifecycle_sink = by_key.get(("Lero;", "<init>"))
+    factory_wrapper = by_key.get(("Lga4;", "d"))
+
+    builder_calls_primary = _has_direct_call(builder, "Lcq7;", "A")
+    builder_calls_wrapper = _has_direct_call(builder, "Lga4;", "<init>")
+    builder_witness = _factory_method_witness(factory_report, "Lcq7;", "i0")
+    builder_stores_primary_factory = any(
+        item.get("basic_block_register_link_observed") is True
+        for item in (builder_witness or {}).get(
+            "source_factory_result_to_primary_field", []
+        )
+    )
+    builder_local_flow = (
+        factory_report is not None
+        and factory_report.get("exact_source_factory_basic_block_witness") is True
+        and builder_stores_primary_factory
+    )
+
+    sink_params = (primary_sink or {}).get("method", {}).get("param_types", [])
+    factory_parameter_index = next(
+        (index for index, descriptor in enumerate(sink_params)
+         if descriptor == "Le48;"),
+        None,
+    )
+    primary_events = _projection_events(
+        primary_callsite, "Lnro;-><init>", 2
+    )
+    primary_may_flow = bool(
+        primary_sink
+        and factory_parameter_index is not None
+        and primary_events
+    )
+    primary_branch_crossed = any(
+        event.get("conditional_branch_crossed") is True
+        for event in primary_events
+    )
+    primary_runtime_call = any(
+        event.get("actual_runtime_call_proven") is True
+        for event in primary_events
+    )
+
+    lifecycle_events = _projection_events(
+        lifecycle_callsite, "Lero;-><init>", 2
+    )
+    lifecycle_may_flow = bool(lifecycle_events)
+
+    wrapper_calls_factory = _has_direct_call(factory_wrapper, "Le48;", "a")
+    wrapper_calls_datasource_constructor = _has_direct_call(
+        factory_wrapper, "Lha4;", "<init>"
+    )
+    wrapper_witness = _factory_method_witness(
+        factory_report, "Lga4;", "d"
+    )
+    wrapper_result_sites = []
+    for item in (wrapper_witness or {}).get(
+        "primary_factory_result_to_source_constructor", []
+    ):
+        wrapper_result_sites.extend(
+            item.get("same_basic_block_construction_argument_sites", [])
+        )
+    factory_to_datasource_local_flow = (
+        factory_report is not None
+        and factory_report.get(
+            "exact_source_interface_return_to_wrapper_constructor_witness"
+        ) is True
+        and bool(wrapper_result_sites)
+    )
+
+    if builder_local_flow:
+        builder_status = "LOCAL_REGISTER_FLOW_CONFIRMED"
+    elif builder and builder_calls_primary and builder_calls_wrapper:
+        builder_status = "FACTORY_CONSTRUCTION_CANDIDATE_ONLY"
+    else:
+        builder_status = "NOT_FOUND"
+
+    if factory_to_datasource_local_flow:
+        factory_bridge_status = "LOCAL_REGISTER_FLOW_CONFIRMED"
+    elif factory_wrapper and wrapper_calls_factory and wrapper_calls_datasource_constructor:
+        factory_bridge_status = "API_CALLS_OBSERVED_ONLY"
+    else:
+        factory_bridge_status = "NOT_FOUND"
+
+    if primary_may_flow:
+        primary_status = "MAY_FLOW_CANDIDATE_NOT_HOOK_PROOF"
+    else:
+        primary_status = "NOT_FOUND"
+
+    if lifecycle_may_flow:
+        lifecycle_status = "SECONDARY_MAY_FLOW_CANDIDATE"
+    else:
+        lifecycle_status = "NOT_FOUND"
+
+    return {
+        "verdict": "SEMANTIC_HOOK_CANDIDATE_MATRIX_ONLY",
+        "role_mapping": {
+            "target_registration_preparation": {
+                "chromasync_module_methods": [
+                    "Lc/pr;-><init>",
+                    "Lc/rr;->b",
+                ],
+                "yandex_host_equivalent": None,
+                "host_factory_setup_candidate": (
+                    "Lcq7;->i0" if builder else None
+                ),
+                "status": "NO_DIRECT_HOST_REGISTRATION_ANALOG",
+            },
+            "factory_construction": {
+                "builder": "Lcq7;->i0" if builder else None,
+                "primary_factory_producer": (
+                    "Lcq7;->A" if builder_calls_primary else None
+                ),
+                "same_basic_block_primary_le48_field_store": (
+                    builder_local_flow
+                ),
+                "status": builder_status,
+            },
+            "chain_factory_argument_replacement": {
+                "chromasync_module_handler": "Lc/mr;->b",
+                "candidate_target": (
+                    "Lnro;-><init>" if primary_may_flow else None
+                ),
+                "candidate_callsite": (
+                    "Lo4y;->c" if primary_may_flow else None
+                ),
+                "factory_parameter_descriptor": (
+                    "Le48;" if factory_parameter_index is not None else None
+                ),
+                "factory_parameter_index": factory_parameter_index,
+                "callsite_argument_word": (
+                    2 if primary_may_flow else None
+                ),
+                "conditional_branch_crossed": primary_branch_crossed,
+                "actual_runtime_call_proven": primary_runtime_call,
+                "status": primary_status,
+            },
+            "child_player_preparation_callsite": {
+                "candidate_callsite": (
+                    "Lo4y;->c" if primary_may_flow else None
+                ),
+                "candidate_source_constructor": (
+                    "Lnro;-><init>" if primary_may_flow else None
+                ),
+                "secondary_lifecycle_callsite": (
+                    "Locv;->i0" if lifecycle_may_flow else None
+                ),
+                "secondary_lifecycle_constructor": (
+                    "Lero;-><init>" if lifecycle_may_flow else None
+                ),
+                "status": (
+                    "SOURCE_CONSTRUCTION_CANDIDATES_ONLY"
+                    if primary_may_flow or lifecycle_may_flow
+                    else "NOT_FOUND"
+                ),
+            },
+            "factory_to_datasource": {
+                "factory_wrapper_method": (
+                    "Lga4;->d" if factory_wrapper else None
+                ),
+                "factory_create_method": (
+                    "Le48;->a" if wrapper_calls_factory else None
+                ),
+                "datasource_constructor": (
+                    "Lha4;-><init>"
+                    if wrapper_calls_datasource_constructor else None
+                ),
+                "same_basic_block_result_to_constructor": (
+                    factory_to_datasource_local_flow
+                ),
+                "status": factory_bridge_status,
+            },
+            "secondary_lifecycle_path": {
+                "callsite": (
+                    "Locv;->i0" if lifecycle_may_flow else None
+                ),
+                "sink": (
+                    "Lero;-><init>" if lifecycle_may_flow else None
+                ),
+                "conditional_branch_crossed": any(
+                    event.get("conditional_branch_crossed") is True
+                    for event in lifecycle_events
+                ),
+                "status": lifecycle_status,
+            },
+        },
+        "proof_limits": {
+            "host_hook_registration_proven": False,
+            "hook_argument_identity_proven": False,
+            "selected_track_or_mediaitem_identity_proven": False,
+            "pre_decoder_prepare_binding_proven": bool(
+                factory_report
+                and factory_report.get("pre_decoder_prepare_binding_proven") is True
+            ),
+            "decoder_prepare_boundary_proven": False,
+            "runtime_source_selection_proven": False,
+            "continuous_hook_to_decoder_chain_proven": False,
+        },
+        "next_focus": (
+            "Lo4y;->c -> Lnro;-><init>"
+            if primary_may_flow
+            else "Find methods that accept Le48; and construct the selected source"
+        ),
+    }
+
+
+
 def inspect_targets(apks):
     definitions={}
     matching=set()
@@ -283,6 +546,7 @@ def inspect_targets(apks):
         "original_signed_apks":5,"original_signed_dex":6,
         "focused_defined_methods":len(definitions),
         "source_factory_direct_caller_method_profiles":profiles,
+        "semantic_hook_candidate_matrix":classify_semantic_hook_candidates(profiles),
         "no_source_selection_or_active_decoder_proven":True,
     }
 
@@ -299,6 +563,22 @@ def run():
         if len(splits)!=5:raise ValueError("ORIGINAL_SPLITS_FAILED")
         exact.gpr.inspect_publisher(splits)
         data=inspect_targets(splits)
+        factory_report=factory_register_audit.scan_signed(splits)
+        local=factory_report.get("source_local_flow",{})
+        data["factory_register_audit"]={
+            "exact_source_factory_basic_block_witness":
+                factory_report.get("exact_source_factory_basic_block_witness",False),
+            "exact_source_interface_return_to_wrapper_constructor_witness":
+                factory_report.get("exact_source_interface_return_to_wrapper_constructor_witness",False),
+            "pre_decoder_prepare_binding_proven":
+                factory_report.get("pre_decoder_prepare_binding_proven",False),
+            "same_current_track_identity_not_proven":
+                local.get("same_current_track_identity_not_proven",True),
+            "focused_source_methods":local.get("focused_source_methods",0),
+        }
+        data["semantic_hook_candidate_matrix"]=classify_semantic_hook_candidates(
+            data["source_factory_direct_caller_method_profiles"],factory_report
+        )
     return {
         "verdict":"SIGNED_LCQ7_I0_CALLERS_AND_SOURCE_CONSUMER_REGISTERS_ONLY",
         **data,

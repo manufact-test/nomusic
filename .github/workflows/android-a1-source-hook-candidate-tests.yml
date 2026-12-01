@@ -1,0 +1,47 @@
+name: CELIKOM A1 — semantic hook candidate tests (NO APK DOWNLOAD)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-source-hook-candidate-tests.yml
+      - android/native-yandex-hooklab/audit_native_source_real_callers.py
+      - android/native-yandex-hooklab/audit_native_source_factory_register_handoff.py
+      - android/native-yandex-hooklab/tests/test_native_source_real_callers.py
+      - android/native-yandex-hooklab/tests/fixtures/yandex_170gpr_semantic_hook_candidate_fixture.json
+
+permissions:
+  contents: read
+
+jobs:
+  semantic-hook-candidate-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout audit source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Compile and run bounded semantic-candidate tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            android/native-yandex-hooklab/audit_native_source_real_callers.py \
+            android/native-yandex-hooklab/audit_native_source_factory_register_handoff.py \
+            android/native-yandex-hooklab/tests/test_native_source_real_callers.py
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_real_callers.py -v
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_factory_register_handoff.py -v
+          echo '{"publisher_apk_downloaded":false,"publisher_dex_exported":false,"owner_phone_touched":false}'
