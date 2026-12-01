@@ -1,0 +1,105 @@
+name: CELIKOM A1 — signed Track/Album identity static audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/audit_native_selected_item_handoff.py
+      - .github/workflows/a1-track-album-identity-static-audit.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-track-album-identity-static-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  signed-track-album-identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout current A1 branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Download and verify the exact publisher-signed Yandex XAPK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' \
+            | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-track-album-audit"
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/celikom-track-album-audit" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-track-album-audit/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+          echo "XAPK_PATH=$f" >> "$GITHUB_ENV"
+
+      - name: Audit exact Track-to-Album model structure and identity paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, "android/native-yandex-hooklab")
+          import audit_native_selected_item_handoff as audit
+
+          report = audit.run(Path(os.environ["XAPK_PATH"]))
+          album_type = report.get("native_album_model")
+          fields = report.get("native_track_model_field_names_and_types", [])
+          accessor_reads = report.get("native_track_model_accessor_field_reads", [])
+          next_hops = report.get("next_identity_hop_method_traces", {})
+          summary = {
+              "verdict": report.get("verdict"),
+              "publisher_version": report.get("publisher_version"),
+              "signed_split_count": report.get("signed_split_count"),
+              "track_model_field_count": len(fields),
+              "track_direct_album_field_count": sum(1 for row in fields if row.get("type") == album_type),
+              "track_collection_field_count": sum(1 for row in fields if row.get("type") in {
+                  "Ljava/util/List;", "Ljava/util/Collection;", "Ljava/util/Set;", "Ljava/util/Map;"
+              }),
+              "track_accessor_album_field_read_count": sum(1 for row in accessor_reads if row.get("field_type") == album_type),
+              "track_album_copy_method_static": report.get("native_track_album_copy_method_static", {}),
+              "track_album_shared_owner_candidate_count": len(report.get("track_album_shared_owner_candidates", [])),
+              "track_shared_owner_method_census_count": len(report.get("track_shared_owner_method_census", [])),
+              "candidate_identity_focus_method_trace_count": len(report.get("candidate_identity_focus_method_traces", [])),
+              "next_identity_hop_trace_count": len(next_hops.get("traces", [])) if isinstance(next_hops, dict) else len(next_hops),
+              "same_basic_block_model_parameter_flow_count": len(report.get("same_basic_block_model_parameter_flows", [])),
+              "active_selected_item_proven": report.get("active_selected_item_proven", False),
+              "same_native_item_to_decoder_proven": report.get("same_native_item_to_decoder_proven", False),
+              "no_login_no_user_media_no_decoder_mutation": report.get("no_login_no_user_media_no_decoder_mutation", False),
+              "original_apk_modified_or_exported": report.get("original_apk_modified_or_exported", True),
+          }
+          print(json.dumps(summary, sort_keys=True))
+          if summary["original_apk_modified_or_exported"]:
+              raise SystemExit("ORIGINAL_VENDOR_BINARY_MUST_REMAIN_UNMODIFIED")
+          PY
+
+      - name: Verify no APK or patched vendor binary was produced
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -d android/native-yandex-hooklab/release
+          test ! -d android/native-yandex-hooklab/patched
+          rm -rf -- "$RUNNER_TEMP/celikom-track-album-audit"
+          echo 'STATIC_ONLY_NO_PHONE_NO_AUDIO_ROUTE_CHANGE_NO_VENDOR_BINARY_EXPORT'
