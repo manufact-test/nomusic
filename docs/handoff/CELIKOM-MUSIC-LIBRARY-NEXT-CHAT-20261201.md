@@ -42,7 +42,7 @@ Hitmos.fm действительно содержит нужные аудиоз�
 
 Первый run завершился успешно, но работал со старым matcher:
 - Hitmos.fm вернул 2 450 результатов.
-- Повторная независимая проверка сырых строк нашла **86 точных artist/title совпадений по 80 Yandex target ID**.
+- Повторная независимая проверка сырых строк нашла **86 точных artist/title совпадений по 80 запросам/позициям; в источнике 85 target ID-кандидатов, поскольку у пяти записей неоднозначный play_id mapping**.
 - SoundCloud вернул 358 результатов; YouTube — 385.
 - Старый matcher скачал только 21 Hitmos MP3 и 3 SoundCloud MP3 (всего 24 валидных файла), хотя точных Hitmos совпадений было намного больше.
 - Artifact содержит все 2 456 строк поиска и 24 проверенных MP3.
@@ -150,7 +150,7 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
 
 1. **Полный проход по 101 именованному кандидату со старым matcher** завершён успешно:  
    https://github.com/manufact-test/nomusic/actions/runs/46691597587  
-   Результат: 2 450 Hitmos rows, 86 exact rows / 80 Yandex IDs, 358 SoundCloud, 385 YouTube; 24 MP3 скачаны и проверены (21 Hitmos + 3 SoundCloud). В сыром артефакте все 2 456 результатов.
+   Результат: 2 450 Hitmos rows, 86 exact rows / 80 track queries / 85 target ID candidates (5 ambiguous mappings), 358 SoundCloud, 385 YouTube; 24 MP3 скачаны и проверены (21 Hitmos + 3 SoundCloud). В сыром артефакте все 2 456 результатов.
 
 2. **Повторный полный проход по тем же 101 кандидатам с исправленным matcher** запущен:  
    https://github.com/manufact-test/nomusic/actions/runs/46694760770  
