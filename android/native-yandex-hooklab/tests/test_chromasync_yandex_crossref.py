@@ -1,0 +1,56 @@
+import importlib.util
+import sys
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "ci" / "audit_chromasync_yandex_crossref.py"
+SPEC = importlib.util.spec_from_file_location("audit_chromasync_yandex_crossref", SCRIPT)
+crossref = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = crossref
+SPEC.loader.exec_module(crossref)
+
+
+class ChromasyncEmbeddedYandexCrossrefTests(unittest.TestCase):
+    def valid_module_report(self):
+        return {
+            "verdict": "CHROMASYNC_MODULE_STATIC_AUDIT_COMPLETE",
+            "outer_artifact": {"sha256": crossref.PINNED_OUTER_SHA256},
+            "module_metadata": {
+                "scope": ["app.chromasync.yamclone"],
+                "entrypoints": ["app.mywave.injector.MainHook"],
+            },
+            "dex_reports": [{
+                "lsparanoid_decoded_strings": [
+                    "lLb", "dA9", "QAa", "Of6", "gA9", "if",
+                    "mediaItem", "dataSourceFactory", "uS9",
+                ]
+            }],
+        }
+
+    def test_module_report_is_bound_to_exact_competitor_binary(self):
+        crossref.validate_module_report(self.valid_module_report())
+
+    def test_module_report_rejects_different_outer_binary(self):
+        report = self.valid_module_report()
+        report["outer_artifact"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "MODULE_REPORT_OUTER_APK_MISMATCH"):
+            crossref.validate_module_report(report)
+
+    def test_module_report_rejects_wrong_scope(self):
+        report = self.valid_module_report()
+        report["module_metadata"]["scope"] = ["ru.yandex.music"]
+        with self.assertRaisesRegex(ValueError, "MODULE_SCOPE_MISMATCH"):
+            crossref.validate_module_report(report)
+
+    def test_candidate_extraction_excludes_plain_words(self):
+        names = crossref.module_candidate_names(self.valid_module_report())
+        self.assertIn("lLb", names)
+        self.assertIn("dA9", names)
+        self.assertIn("uS9", names)
+        self.assertNotIn("if", names)
+        self.assertNotIn("mediaItem", names)
+        self.assertIn("QAa", names)
+
+
+if __name__ == "__main__":
+    unittest.main()
