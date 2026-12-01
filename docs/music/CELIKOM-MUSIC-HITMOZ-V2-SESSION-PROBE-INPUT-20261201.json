@@ -1,0 +1,14 @@
+{
+  "source": "HitMoz v2",
+  "test": "HTTP/2 client + visit song page to establish cookies/session before direct MP3 GET",
+  "query_id": "q027",
+  "yandex_track_ids": [
+    "64740133",
+    "79162829"
+  ],
+  "artist": "Валентин Стрыкало",
+  "title": "Ты Не Такая",
+  "hitmoz_track_id": "79474251",
+  "page_url": "https://ru.hitmox.com/song/79474251",
+  "download_url": "https://ru.hitmox.com/get/music/20250817/Valentin_Strykalo_-_Ty_ne_takaya_79474251.mp3"
+}
