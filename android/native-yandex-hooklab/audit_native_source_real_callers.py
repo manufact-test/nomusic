@@ -289,6 +289,45 @@ def _constructor_caller_census(factory_report):
     return {}
 
 
+def _alternate_factory_path_observations(method_profiles, direct_callers):
+    """Expose alternate Factory-shaped calls without treating signatures as value flow."""
+    observations = []
+    direct = set(direct_callers)
+    for row in method_profiles:
+        owner, name = _profile_key(row)
+        caller = f"{owner}->{name}"
+        if caller not in direct:
+            continue
+        for call in row.get("direct_typed_source_calls", []):
+            called = call.get("called", {})
+            callee_owner = called.get("owner")
+            callee_name = called.get("method")
+            if (callee_owner, callee_name) == ("Lcq7;", "D"):
+                observations.append({
+                    "caller": caller,
+                    "callee": "Lcq7;->D",
+                    "kind": "ALTERNATE_FACTORY_BUILDER_CALL",
+                    "callee_return_type": called.get("return_type"),
+                    "factory_parameter_index": None,
+                    "callsite_argument_registers_proven": False,
+                    "flow_to_lnro_argument_proven": False,
+                    "selected_track_identity_proven": False,
+                })
+            elif (callee_owner, callee_name) == ("Luiq;", "<init>"):
+                params = called.get("param_types", [])
+                if "Le48;" in params:
+                    observations.append({
+                        "caller": caller,
+                        "callee": "Luiq;-><init>",
+                        "kind": "CONSTRUCTOR_SIGNATURE_ACCEPTS_FACTORY",
+                        "factory_parameter_index": params.index("Le48;"),
+                        "callsite_argument_registers_proven": False,
+                        "flow_to_lnro_argument_proven": False,
+                        "selected_track_identity_proven": False,
+                    })
+    return sorted(observations, key=lambda item: (item["caller"], item["callee"]))
+
+
 def classify_semantic_hook_candidates(method_profiles, factory_report=None):
     """Classify all direct Factory-constructor callers; never select a may-flow hook."""
     by_key = {_profile_key(row): row for row in method_profiles}
@@ -337,6 +376,9 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
         expected_callers == len(direct_callers)
         and not unprofiled_callers
         and len(profiled_callers) == len(direct_callers)
+    )
+    alternate_factory_paths = _alternate_factory_path_observations(
+        method_profiles, direct_callers
     )
 
     observed_may_flow_callsites = []
@@ -450,6 +492,7 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                 ),
                 "candidate_callsite_selected": None,
                 "observed_may_flow_callsites": observed_may_flow_callsites,
+                "alternate_factory_path_observations": alternate_factory_paths,
                 "direct_constructor_callers": direct_callers,
                 "profiled_direct_constructor_callers": profiled_callers,
                 "unprofiled_direct_constructor_callers": unprofiled_callers,
@@ -519,12 +562,13 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
             "decoder_prepare_boundary_proven": False,
             "runtime_source_selection_proven": False,
             "continuous_hook_to_decoder_chain_proven": False,
+            "alternate_factory_path_argument_identity_proven": False,
         },
         "next_focus": (
             "Profile every direct Lnro.<init> caller before selecting a hook callsite: "
             + ", ".join(unprofiled_callers)
             if unprofiled_callers
-            else "Prove selected Track/MediaItem identity and pre-decoder binding for the remaining may-flow candidates"
+            else "Capture direct Lnro.<init> argument registers and trace the alternate Factory-shaped paths before proving selected Track/MediaItem identity and pre-decoder binding"
         ),
     }
 

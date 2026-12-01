@@ -1,12 +1,12 @@
 # CELIKOM Android A1 — Yandex #170gpr semantic hook candidate matrix
 
-Date: 01.12.2026  
+Date: 01.12.2026 (exact ARM64 five-caller profile update)  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## Scope and reuse of the exact signed target
 
-This continues the existing ChromaSync transfer investigation. It does not repeat the #120 comparison, does not download #170gpr again, and does not change BETA74 or the dormant Proxy runtime.
+This continues the existing ChromaSync transfer investigation. It does not repeat the #120 comparison. The one-time exact ARM64 #170gpr re-fetch and its sanitized results are recorded below; BETA74 and the dormant Proxy runtime remain unchanged.
 
 CI #59 verified the publisher-signed Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, APK SHA-256:
 
@@ -44,12 +44,12 @@ The signed #170gpr evidence has three distinct levels:
    - `Lha4;` is the concrete `Lm48;` DataSource implementation; `Lv38;` is the inherited Reader role.
    - This proves the local Factory-to-DataSource construction edge, not which Track or player instance uses it.
 
-3. **Potential Factory argument sink — all five callers now enumerated**
-   - `Lnro;-><init>` has an explicit `Le48;` parameter (zero-based explicit parameter index 1).
-   - The already completed signed six-DEX direct-call census found exactly five callers: `Lal8;->c`, `Lmro;->c`, `Lo4y;->a`, `Lo4y;->b`, and `Lo4y;->c`.
-   - The retained focused method-body report contains a wrapper-field may-flow only for `Lo4y;->c`, crossing a conditional branch to constructor argument word 2. The other four caller bodies were not in that old report.
-   - Therefore the current classification is **INCOMPLETE_CALLER_CENSUS_NOT_SELECTED**. `Lo4y;->c` is an observed may-flow candidate, not a selected callsite or confirmed hook point.
-   - The no-download analyzer/test update now includes all five caller methods in its focus set and refuses to select any callsite until all five method bodies are profiled. A synthetic full-census test then still requires selected Track/MediaItem identity proof.
+3. **Potential Factory argument sink — five direct caller bodies profiled in exact signed ARM64 run**
+   - `Lnro;-><init>` has an explicit `Le48;` parameter (zero-based explicit parameter index 1); the exact five callers are `Lal8;->c`, `Lmro;->c`, `Lo4y;->a`, `Lo4y;->b`, and `Lo4y;->c`.
+   - The one-time signed ARM64 run #46734993813 profiled all five method bodies. `Lo4y;->c` remains the only observed `Lcq7.i0` wrapper-field may-flow to `Lnro;-><init>` argument word 2, crossing a conditional branch.
+   - The other bodies reveal additional paths not covered by the `i0` projection: `Lo4y;->a` calls `Lcq7;->D`; `Lo4y;->b` calls `Luiq;-><init>`, whose signature accepts `Le48;` at explicit parameter index 2. The exact callsite argument registers and any flow from these calls into `Lnro;-><init>` remain unproven.
+   - `Lal8;->c` and `Lmro;->c` are also direct callers but show no `Lcq7.i0` wrapper-field projection in the retained focused profiles.
+   - Current classification is **MAY_FLOW_CANDIDATES_REQUIRE_IDENTITY_PROOF**. No callsite is selected; none is a confirmed hook point.
 
 A separate lifecycle route exists:
 - `Locv;->i0` also calls `Lcq7;->i0`.
@@ -62,8 +62,8 @@ A separate lifecycle route exists:
 | ChromaSync role | #170gpr candidate | Evidence status |
 |---|---|---|
 | Registration / target preparation | No direct Yandex-host registration analogue. Host-side factory setup begins around `Lcq7;->i0` / `Lcq7;->A`. | Module registration is confirmed; host equivalence is not |
-| Chain handler replacing the Factory argument | `Lnro;-><init>`; five direct callers, only `Lo4y;->c` has a retained may-flow profile | Incomplete caller-body census; no callsite selected |
-| Child / player source-construction callsite | `Lal8.c`, `Lmro.c`, `Lo4y.a/b/c` → `Lnro.<init>`; secondary `Locv.i0 → Lero.<init>` | Five callers enumerated; four bodies still unprofiled |
+| Chain handler replacing the Factory argument | `Lnro;-><init>`; five bodies profiled. `Lo4y.c` has an `i0` may-flow; `Lo4y.a/b` expose alternate Factory-shaped calls | May-flow only; exact argument-register identity and active Track path unproven |
+| Child / player source-construction callsite | `Lal8.c`, `Lmro.c`, `Lo4y.a/b/c` → `Lnro.<init>`; `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, `Lo4y.c → Lcq7.i0` | All five bodies profiled; callsite/Track identity still unproven |
 
 The host-side method names above are semantic candidates, not a one-to-one mapping to the old #120 descriptors.
 
@@ -80,23 +80,25 @@ The new `classify_semantic_hook_candidates` analyzer keeps these proof limits ex
 
 ## Next investigation
 
-1. The direct-caller census is already complete: five callers of `Lnro.<init>` are recorded. The next required evidence is the four missing caller bodies: `Lal8.c`, `Lmro.c`, `Lo4y.a`, and `Lo4y.b`. The no-download analyzer now targets all five, but the prior signed CI report did not retain those four bodies.
-2. Do not select `Lo4y.c` merely because it is the only retained may-flow. Profile all five and then trace the caller path back to the selected queue item.
+1. All five direct caller bodies are now profiled in exact signed ARM64 CI #46734993813. Extend the bounded analyzer to record the exact `Lnro.<init>` argument-register coordinates and trace the Factory origin across `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`.
+2. Resolve `Lal8.c` and `Lmro.c` as direct callers without an observed `i0` wrapper projection. Do not dismiss them.
+3. Do not select `Lo4y.c` merely because it is the only observed `i0` wrapper-field may-flow; the alternate Factory-shaped paths remain unmodeled.
 3. Resolve the semantic class/API ancestry of `Lnro;` / `Le93;` and `Lwzi;` without assuming they are Media3 types from obfuscated names.
 4. Identify the actual prepare boundary and prove the same Track/MediaItem/queue identity across the complete source chain.
 5. Keep the two-level Proxy dormant until those checks pass. No APK, phone test, PCM/AudioTrack, second player, or production branch change for this static mapping step.
 
 
-## Caller-census checkpoint (01.12.2026)
+## 13. Previous download-free checkpoint (historical; superseded)
 
-The signed six-DEX scan in run #42819113120 already found the complete direct caller list for `Lnro.<init>`:
+The earlier download-free checkpoint had only the Lo4y.c focused may-flow profile and a complete five-caller census, but not the other four caller bodies. That state is superseded by the exact signed ARM64 five-caller profile in section 14 below. The earlier CI #46732542844 remains a successful no-download unit-test run.
 
-- `Lal8;->c`
-- `Lmro;->c`
-- `Lo4y;->a`
-- `Lo4y;->b`
-- `Lo4y;->c`
 
-Only `Lo4y;->c` was included in the focused method-body profiles retained in the previous CI log. Its Factory-field projection may reach `Lnro.<init>` argument word 2 across a branch. The other four bodies are not available in the retained report. The repository update therefore expands the method focus to all five and makes the classifier fail closed while any caller remains unprofiled. The unit test also verifies that even a complete synthetic five-caller profile does not select a hook without identity proof. Download-free CI [#46732542844](https://github.com/manufact-test/nomusic/actions/runs/46732542844) passed: 16 caller-candidate tests and 8 Factory/DataSource tests.
+## Exact signed ARM64 five-caller profile — CI #46734993813
 
-**No new #170gpr download was performed for this update.** The signed source bodies for the four missing methods remain the sole blocker to a real callsite decision. The old run retained no APK/DEX artifact. Further inspection requires either explicit owner authorization for one exact-hash re-fetch or the already-verified package supplied as an input. No runtime, Proxy wiring or APK was changed.
+- Exact Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, ABI `arm64-v8a`.
+- Five signed splits verified against official signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`.
+- XAPK SHA-256 `90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3`; base APK SHA-256 `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`.
+- All five `Lnro.<init>` caller bodies were profiled. The sanitized JSON report is GitHub Actions artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813), retained 30 days. No publisher APK/XAPK/DEX bytes were uploaded or committed.
+- The report confirms only the `Lo4y.c` → `Lcq7.i0` wrapper-field may-flow into `Lnro.<init>` argument word 2. It also exposes `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` as alternate Factory-shaped paths; their argument-register identity and relation to the `Lnro` constructor remain unproven.
+
+**Important limitation:** the one-time re-fetch is consumed. The retained report does not include exact direct `Lnro.<init>` invoke-register coordinates for all five callers. Do not re-download #170gpr without separate owner approval. Keep the two-level Proxy dormant.

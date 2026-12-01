@@ -15,35 +15,45 @@ From the existing module audit in [CI #59](https://github.com/manufact-test/nomu
 - `Lc/mr;->b` is the Factory-argument Chain handler; decoded strings include `dataSourceFactory` and `mediaItem`. It reads Chain args, resolves a source binding and calls `Chain.proceed(args)`.
 - `Lc/pr;->a` creates the dynamic Proxy; `Lc/nr` handles the Factory Proxy; `Lc/or` handles DataSource/file operations through `RandomAccessFile`.
 
-## Reuse the exact signed #170gpr evidence — no new download
+## One-time exact signed ARM64 #170gpr re-fetch — completed
 
-CI #59 verified Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, APK SHA-256 `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`.
+CI #46734993813 fetched the exact pinned ARM64 XAPK once, verified all five splits against the official Yandex signer, and checked the base APK SHA-256 against the previously verified target.
 
-The same run compared the signed ARM64 and ARMv7 base APK DEX maps: **all 6/6 DEX entries are byte-identical**. The earlier detailed ARMv7 source/caller/register audit therefore applies to this exact ARM64 target. Do not download #170gpr again and do not restart #120 research.
+- Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, ABI `arm64-v8a`.
+- XAPK: 34,825,939 bytes; SHA-256 `90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3`; SHA-1 `6da70ea0e4810a795b347b08071dd63cefff0c78`.
+- Base APK: 30,377,222 bytes; SHA-256 `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`.
+- All 5 splits verified with signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`; 6 DEX entries scanned.
+- The XAPK/APK/DEX bytes were deleted at the end of the run. Only the sanitized JSON audit report was retained as GitHub Actions artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813), 30-day retention. The repository is public, so no third-party binary was uploaded or committed.
+
+Do not re-fetch #170gpr again without separate owner approval.
 
 ## Current #170gpr semantic mapping
 
-- `Lcq7.i0` / `Lcq7.A`: Factory wrapper construction; the primary `Le48` field store has a same-basic-block register witness.
+- `Lcq7.i0` / `Lcq7.A`: Factory wrapper construction; the primary `Le48` field store on `Lga4` has a same-basic-block register witness.
 - `Lga4.d`: `Le48.a()` returns `Lm48`, passed to `Lha4.<init>`; the local result-to-constructor link is confirmed.
-- The signed six-DEX census found five direct callers of `Lnro.<init>`: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`, `Lo4y.c`. Only `Lo4y.c` has a retained may-flow profile; the other four bodies were not retained. The classifier now refuses callsite selection until all five are profiled.
-- `Locv.i0` → `Lero.<init>`: separate secondary lifecycle candidate.
+- `Lnro.<init>` accepts `Le48` at explicit parameter index 1 and has exactly five direct callers: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`, `Lo4y.c`. All five bodies were profiled in CI #46734993813.
+- `Lo4y.c` remains the only observed `Lcq7.i0` wrapper-field may-flow to `Lnro.<init>` argument word 2. It crosses a conditional branch; actual runtime call and identity are not proven.
+- The other caller bodies exposed additional, distinct routes: `Lo4y.a` calls `Lcq7.D`; `Lo4y.b` calls `Luiq.<init>`, whose signature accepts `Le48` at explicit parameter index 2. Neither callsite's argument-register identity nor a flow into `Lnro.<init>` is proven. These are separate candidates, not a reason to select `Lo4y.c`.
+- `Lal8.c` and `Lmro.c` are also direct callers; their focused profiles do not show an `Lcq7.i0` wrapper projection.
+- `Locv.i0 → Lero.<init>` remains a separate secondary lifecycle candidate.
 
-The new classifier keeps these evidence levels separate. The primary candidate is not yet a confirmed hook point. Current Track/MediaItem identity, selected queue item, pre-decoder binding and runtime source selection remain unproven. The two-level Proxy remains dormant.
+No hook callsite is selected. Current Track/MediaItem identity, selected queue item, pre-decoder binding, decoder prepare boundary and runtime source selection remain unproven. The two-level Proxy remains dormant.
 
 ## Code and CI checkpoint
 
 - Added `classify_semantic_hook_candidates` to `android/native-yandex-hooklab/audit_native_source_real_callers.py`.
-- Added a sanitized #170gpr metadata fixture; it contains no APK/DEX bytes.
-- Added negative tests for missing Factory parameter, wrong constructor sink, branch-crossing may-flow and false host-registration claims.
-- Added [test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356): **SUCCESS**, 13 source-caller tests total (5 new candidate tests) + 8 Factory/DataSource register-flow tests. After adding all five direct constructor callers, [CI #46732542844](https://github.com/manufact-test/nomusic/actions/runs/46732542844) also passed: 16 caller-candidate tests + 8 Factory/DataSource tests. Both workflows explicitly did not download publisher APKs, export DEX or touch the owner phone.
-- Do not trigger `.github/workflows/android-a1-chromasync-module-static-audit.yml` for this continuation: it downloads #120 and #170gpr binaries again. The new test workflow is safe and download-free.
+- The sanitized fixture now records all five caller-body profiles and exposes the alternate `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` paths without promoting them to proven Factory argument flows.
+- Download-free CI [#46732542844](https://github.com/manufact-test/nomusic/actions/runs/46732542844) passed: 16 caller-candidate tests + 8 Factory/DataSource tests.
+- One-time exact signed ARM64 audit [#46734993813](https://github.com/manufact-test/nomusic/actions/runs/46734993813) passed. It profiled all five direct `Lnro.<init>` callers, verified the five signed splits and exact base APK hash, and uploaded only the sanitized JSON report artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813).
+- No APK/XAPK/DEX bytes were uploaded or committed; owner phone and CELIKOM runtime were untouched.
 
 ## Next work
 
-1. The signed caller census is complete (five direct callers), but four method bodies are missing from the retained report: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`. The analyzer now targets all five and fails closed until their profiles exist. The no-download CI #46732542844 passes 16 caller-candidate tests and 8 Factory/DataSource tests.
-2. Find all signed #170 methods that accept `Le48` and all source constructors that consume it. Do not assume obfuscated names are Media3 classes.
+1. Extend the bounded callsite analyzer to record the exact `Lnro.<init>` argument-register coordinates for each of the five callers and trace the `Le48` origin across `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. Keep every route separate until identity is proven.
+2. Resolve `Lal8.c` and `Lmro.c` as direct callers with no observed `i0` wrapper projection; do not assume they are irrelevant.
 3. Prove the same selected Track/MediaItem/queue identity through Factory → DataSource → source construction, then identify the actual pre-prepare boundary.
-4. Do not wire Proxy or create a new APK until the continuous chain is proven. Keep BETA74 and all earlier positive results unchanged.
+4. The one-time exact #170gpr re-fetch has been consumed. Do not download again without separate owner approval; use the sanitized CI artifact and existing signed reports meanwhile.
+5. Do not wire Proxy or create a new APK until the continuous chain is proven. Keep BETA74 and all earlier positive results unchanged.
 
 **Architecture remains fixed:** one штатный Yandex player; full source-first replacement before decoder preparation. No second player, PCM/AudioTrack, equalizer, late mixing or weakened Track/MediaItem identity checks.
 

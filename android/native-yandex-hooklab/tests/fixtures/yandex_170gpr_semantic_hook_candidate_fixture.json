@@ -8,9 +8,15 @@
     "arm64_armv7_dex_entry_count": 6,
     "arm64_armv7_identical_dex_count": 6,
     "all_dex_bytes_identical": true,
-    "source": "Sanitized method/callsite metadata from the prior signed #170gpr static audits; no APK or DEX bytes.",
-    "direct_constructor_caller_census_run": 42819113120,
-    "direct_constructor_caller_census_note": "Five direct callers of Lnro.<init> were found in the prior signed six-DEX scan. Only Lo4y.c is present in the focused method-body profiles retained in the old CI report; the other four caller bodies remain unprofiled."
+    "source": "Sanitized method/callsite metadata from exact publisher-signed ARM64 #170gpr CI run 46734993813; no APK/XAPK/DEX bytes.",
+    "direct_constructor_caller_census_run": 46734993813,
+    "direct_constructor_caller_census_note": "All five direct Lnro.<init> callers were enumerated and all five method bodies were profiled. Lo4y.c has the only observed Lcq7.i0 wrapper-field may-flow; Lo4y.a and Lo4y.b expose separate Factory-shaped calls that are not yet tied by argument-register identity to Lnro.<init>.",
+    "exact_signed_arm64_profile_run": 46734993813,
+    "exact_signed_arm64_xapk_sha256": "90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3",
+    "exact_signed_arm64_xapk_sha1": "6da70ea0e4810a795b347b08071dd63cefff0c78",
+    "official_signer_sha256": "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba",
+    "signed_split_count": 5,
+    "all_five_lnro_direct_caller_bodies_profiled": true
   },
   "method_profiles": [
     {
@@ -194,6 +200,105 @@
           "Le48;"
         ]
       },
+      "method_body_profiled": true
+    },
+    {
+      "method": {
+        "owner": "Lal8;",
+        "method": "c",
+        "param_types": [
+          "Lwzi;"
+        ],
+        "return_type": "Lt9j;"
+      },
+      "instruction_count": 295,
+      "branch_count": 22,
+      "direct_typed_source_calls": [],
+      "wrapper_field_projection": [],
+      "method_body_profiled": true
+    },
+    {
+      "method": {
+        "owner": "Lmro;",
+        "method": "c",
+        "param_types": [
+          "Lwzi;"
+        ],
+        "return_type": "Lt9j;"
+      },
+      "instruction_count": 14,
+      "branch_count": 0,
+      "direct_typed_source_calls": [],
+      "wrapper_field_projection": [],
+      "method_body_profiled": true
+    },
+    {
+      "method": {
+        "owner": "Lo4y;",
+        "method": "a",
+        "param_types": [
+          "Lxfs;",
+          "Ljgv;",
+          "Lwzi;",
+          "Lbgs;"
+        ],
+        "return_type": "Lnro;"
+      },
+      "instruction_count": 107,
+      "branch_count": 5,
+      "direct_typed_source_calls": [
+        {
+          "called": {
+            "owner": "Lcq7;",
+            "method": "D",
+            "param_types": [
+              "Lxfs;",
+              "Ljgv;",
+              "Lacb;",
+              "Lbgs;"
+            ],
+            "return_type": "Lkq7;"
+          },
+          "invoke_ordinal": 12
+        }
+      ],
+      "wrapper_field_projection": [],
+      "method_body_profiled": true
+    },
+    {
+      "method": {
+        "owner": "Lo4y;",
+        "method": "b",
+        "param_types": [
+          "Lxfs;",
+          "Ljgv;",
+          "Lwzi;",
+          "Lbgs;"
+        ],
+        "return_type": "Lnro;"
+      },
+      "instruction_count": 159,
+      "branch_count": 5,
+      "direct_typed_source_calls": [
+        {
+          "called": {
+            "owner": "Luiq;",
+            "method": "<init>",
+            "param_types": [
+              "Lqiq;",
+              "Lbgs;",
+              "Le48;",
+              "Lqhq;",
+              "other-object",
+              "Lwdw;",
+              "La4f;"
+            ],
+            "return_type": "V"
+          },
+          "invoke_ordinal": 62
+        }
+      ],
+      "wrapper_field_projection": [],
       "method_body_profiled": true
     }
   ],

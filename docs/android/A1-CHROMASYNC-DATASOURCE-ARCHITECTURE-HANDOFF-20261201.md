@@ -5,7 +5,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## 1. Точка сохранения
 
-- Source/audit code commit: `e38d614cdb683104e15e9299a1ed5a49f0d200c2` (five-caller focus + fail-closed classifier). Test correction commit: `49f2a7b2d1441cdcac0a0dcbfd94115284c50cc3`. This document update is documentation-only.
+- Source/audit code commit: `d6b1fd2f2aca31bbdf785c8d325e2d926223dfe3` (one-time exact signed ARM64 five-caller audit workflow). The five-caller classifier and its test corrections are recorded in the preceding commits. This document update is documentation-only.
 - BETA74 owner/runtime baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - Текущая работа — read-only анализ подписанного Yandex #170gpr и отдельный dormant JVM Proxy scaffold.
 - Никакой новый APK не выпускался, CELIKOM audio runtime не подключался, ChromaSync не устанавливался и не запускался, владелец телефон не тестировал.
@@ -191,9 +191,9 @@ Target #170:
 
 ## 12. Semantic hook-candidate mapping after exact #170 ABI parity
 
-### Reuse the already verified binary; do not download again
+### Exact binary reuse and one-time re-fetch
 
-CI #59 compared the exact signed #170gpr ARM64 base APK against the previously signed ARMv7 base APK. All six DEX entry names and all six DEX byte hashes matched. The prior detailed ARMv7 static source/caller reports therefore apply to the ARM64 target. No new #170 download is needed for this continuation.
+CI #59 compared the signed #170gpr ARM64 base APK against the previously signed ARMv7 base APK; all six DEX entry names and hashes matched. The one-time exact ARM64 re-fetch in CI #46734993813 then verified the same base APK SHA-256 and all five official split signatures. The XAPK/APK/DEX bytes were deleted after profiling; only the sanitized report artifact was retained. No further #170gpr download is authorized without separate owner approval.
 
 ### ChromaSync's three relevant module-side roles
 
@@ -212,24 +212,29 @@ The registration/target-preparation code is in the ChromaSync module, not in the
 
 1. **Factory construction:** `Lcq7.i0` calls `Lcq7.A`; the exact signed audit confirms the primary `Le48` field store on `Lga4` within one basic block.
 2. **Factory → DataSource:** `Lga4.d` calls `Le48.a()`; the returned `Lm48` reaches `Lha4.<init>` in one same-basic-block argument witness.
-3. **Primary Factory argument candidate:** `Lnro.<init>` has a `Le48` parameter at explicit parameter index 1. In `Lo4y.c`, a wrapper-field value may flow to constructor argument word 2. This flow crosses a conditional branch; the audit does not prove the actual runtime call or cross-method object identity.
-4. **Secondary lifecycle candidate:** `Locv.i0` has a separate may-flow to `Lero.<init>` argument word 2. Keep it separate from the `Lo4y/Lnro` path.
+3. **Primary `Lnro.<init>` candidate:** the constructor accepts `Le48` at explicit parameter index 1 and has five direct callers. All five method bodies were profiled in exact signed ARM64 CI #46734993813.
+4. **`Lo4y.c` route:** `Lcq7.i0` returns a wrapper whose projected field may flow to `Lnro.<init>` argument word 2 across a conditional branch. Actual call and object identity remain unproven.
+5. **Alternate `Lo4y.a` route:** calls `Lcq7.D` (return type `Lkq7;`). `Lcq7.D` itself calls `Luiq.<init>` with a signature accepting `Le48` at explicit parameter index 2 and calls `Lcq7.A` twice. This is a separate builder-shaped route, not a proven handoff into `Lnro`.
+6. **Alternate `Lo4y.b` route:** calls `Luiq.<init>`, whose signature accepts `Le48` at explicit parameter index 2. The actual register supplied and any relation to the `Lnro` constructor argument are unproven.
+7. **Other direct callers:** `Lal8.c` and `Lmro.c` are direct `Lnro.<init>` callers but have no observed `Lcq7.i0` wrapper-field projection in the retained focused profiles.
+8. **Secondary lifecycle candidate:** `Locv.i0 → Lero.<init>` has a separate may-flow to `Lero.<init>` argument word 2. Keep it separate from the `Lo4y/Lnro` path.
 
 ### Role mapping and status
 
 | ChromaSync role | #170gpr candidate | Status |
 |---|---|---|
 | Registration / target preparation | No direct host equivalent; `Lcq7.i0/Lcq7.A` are factory setup only | Host registration analogue not found |
-| Chain handler replacing Factory arg | `Lnro.<init>`, possible value flow from `Lo4y.c` | Candidate only; branch-crossing may-flow |
-| Child / player source construction | `Lo4y.c → Lnro.<init>`; secondary `Locv.i0 → Lero.<init>` | Candidate source-construction paths only |
+| Chain handler replacing Factory arg | `Lnro.<init>`; five direct callers, with `Lo4y.c` i0 may-flow and alternate `Lo4y.a/b` Factory-shaped calls | Candidate paths only; no callsite selected |
+| Child / player source construction | `Lo4y.a/b/c → Lnro.<init>`; secondary `Locv.i0 → Lero.<init>` | All five direct callers profiled; Track/argument identity unproven |
 | Factory → DataSource | `Lga4.d → Le48.a → Lha4.<init>` | Local register flow confirmed |
 
-The new `classify_semantic_hook_candidates` helper in `audit_native_source_real_callers.py` emits this bounded matrix. Its sanitized fixture and negative tests prevent a may-flow from being promoted to a hook proof. [Test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356) passed: 13 source-caller tests total (5 new candidate-classification tests) and 8 Factory/DataSource register-flow tests. That workflow did not download publisher binaries or touch the phone.
+The classifier now reports the `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` paths separately. A constructor signature accepting `Le48` is not proof that the same object reaches `Lnro.<init>`.
 
 ### Still not proven
 
 - `Lwzi` is the selected current Track/MediaItem/queue item.
 - `Lnro` is the active player source rather than a secondary/unused path.
+- The exact `Le48` argument register and its origin at each direct `Lnro.<init>` callsite, especially the alternate `Lo4y.a/b` routes.
 - The Factory argument is the same instance whose DataSource is later opened.
 - The candidate runs before decoder preparation.
 - The full hook argument → Factory → DataSource → selected item → decoder chain.
@@ -237,16 +242,38 @@ The new `classify_semantic_hook_candidates` helper in `audit_native_source_real_
 
 ### Next bounded investigation
 
-Continue from `Lo4y.c → Lnro.<init>`: inspect callers above `Lo4y.c`, resolve `Lnro/Le93` and `Lwzi` semantics, and scan every method that accepts `Le48` or constructs a source from it. Keep the Proxy dormant. Do not trigger the existing module static-audit workflow or the signed analyzer's `run()` path for this step, because those paths download #170gpr again. Reuse the existing CI #59 parity result and prior signed reports.
+1. Extend the analyzer to capture direct `Lnro.<init>` invoke-register coordinates for each of the five callers.
+2. Trace the exact `Le48` value and its origin through `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`; keep the paths distinct until identity is proven.
+3. Resolve `Lal8.c` and `Lmro.c` as direct callers with no observed `i0` wrapper-field projection.
+4. Prove the selected Track/MediaItem/queue identity and actual pre-decoder prepare boundary.
+5. Keep Proxy dormant. The one-time #170gpr re-fetch has been consumed; do not download again without separate owner approval.
 
 
-**Точка передачи:** source/audit code commit `5396a168a9bf13898accaaf169b2d3ba49ca6a0e`; CI #59, Proxy JVM CI #2 and test-only semantic hook CI #46728312356 are green. The signed six-DEX census found five direct callers of `Lnro.<init>`: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`, `Lo4y.c`. Only `Lo4y.c` has a retained may-flow profile; the other four bodies were not retained. The analyzer now targets all five and refuses to select a callsite while the census is incomplete. Current-track identity and pre-decoder binding remain unproven. Continue from this candidate mapping; do not redownload #170gpr.
+**Точка передачи:** latest source/audit update includes the exact ARM64 one-time acquisition workflow and alternate Factory-path classifier; always check the live branch HEAD. CI #46734993813 verified the signed target and profiled all five direct `Lnro.<init>` callers. `Lo4y.c` has the branch-crossing `Lcq7.i0` wrapper-field may-flow; `Lo4y.a/b` expose separate Factory-shaped paths (`Lcq7.D` and `Luiq.<init>`). Exact callsite argument registers, current Track identity and pre-decoder binding remain unproven. Sanitized report artifact #15536305411 is attached to CI #46734993813. The one-time download is consumed; do not redownload #170gpr without separate owner approval.
 
 
-## 13. Caller-census correction — five direct Lnro constructor callers
+## 13. Previous caller-census correction (historical; superseded)
 
-The prior signed six-DEX census (run #42819113120) found five direct callers of `Lnro.<init>`: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`, and `Lo4y.c`. Only the last one appears in the retained focused method-body report. Its projected Factory field may reach constructor argument word 2 across a branch; this is not runtime identity or an actual-call proof.
+The earlier no-download update enumerated the five direct `Lnro.<init>` callers and expanded the analyzer focus, but the retained report still lacked four method bodies. That checkpoint is superseded by the exact signed ARM64 profile in section 14 below. Do not treat the old incomplete-profile status as current.
 
-The no-download analyzer update now includes all five caller methods in its focus set, computes wrapper-field projections and input-register windows for all five, records whether each method body was actually profiled, requires the signed direct-caller census to match the profiled method set, and never selects a callsite from may-flow alone.
 
-The unit tests cover the incomplete real fixture, a complete synthetic five-caller profile, and a census-count mismatch. Download-free CI [#46732542844](https://github.com/manufact-test/nomusic/actions/runs/46732542844) passed: 16 caller-candidate tests + 8 Factory/DataSource tests. **No #170gpr binary was downloaded again.** The old run retained no APK/DEX artifact, so the four missing method bodies remain unavailable without an explicit new signed-binary analysis. Do not start that re-fetch without owner approval. Keep BETA74 and the dormant Proxy unchanged.
+## 14. Exact signed ARM64 five-caller profile — CI #46734993813
+
+The one-time exact ARM64 acquisition verified Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, base APK SHA-256 `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`, XAPK SHA-256 `90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3`, and all five split signatures against official signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`.
+
+All five direct callers of `Lnro.<init>` were profiled:
+- `Lal8.c(Lwzi;)Lt9j;`
+- `Lmro.c(Lwzi;)Lt9j;`
+- `Lo4y.a(Lxfs;,Ljgv;,Lwzi;,Lbgs;)Lnro;`
+- `Lo4y.b(Lxfs;,Ljgv;,Lwzi;,Lbgs;)Lnro;`
+- `Lo4y.c(Lxfs;,Ljgv;,Lwzi;)Lnro;`
+
+Findings:
+- `Lo4y.c` retains the branch-crossing `Lcq7.i0` wrapper-field may-flow to `Lnro.<init>` argument word 2. Actual runtime call, Factory object identity and selected Track remain unproven.
+- `Lo4y.a` calls `Lcq7.D` (return type `Lkq7;`). `Lcq7.D` has a separate `Luiq.<init>` call whose signature accepts `Le48` at explicit parameter index 2 and calls `Lcq7.A` twice. This is a separate builder-shaped route, not a proven `Lnro` Factory handoff.
+- `Lo4y.b` calls `Luiq.<init>` whose signature accepts `Le48` at explicit parameter index 2. The actual register passed at that call and its relation to `Lnro.<init>` are not proven.
+- `Lal8.c` and `Lmro.c` are direct callers but have no observed `Lcq7.i0` wrapper-field projection in the retained profile.
+
+The full sanitized JSON report is artifact `celikom-a1-yandex-170gpr-arm64-five-caller-audit` (ID `15536305411`) attached to [workflow run #46734993813](https://github.com/manufact-test/nomusic/actions/runs/46734993813), retained until 31.12.2026. No third-party APK/XAPK/DEX bytes were uploaded or committed; this public repository retains only sanitized structural metadata. The downloaded package was deleted after analysis.
+
+**Next exact task:** extend the analyzer to capture direct `Lnro.<init>` invoke-register coordinates and trace `Le48` origins for all five caller methods, especially `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. The one-time download permission has been used; do not fetch again without separate owner approval. No hook selection, Proxy wiring, APK build or phone test is authorized by this static result.

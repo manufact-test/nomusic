@@ -144,7 +144,7 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         )
         self.assertEqual(
             roles["chain_factory_argument_replacement"]["status"],
-            "INCOMPLETE_CALLER_CENSUS_NOT_SELECTED"
+            "MAY_FLOW_CANDIDATES_REQUIRE_IDENTITY_PROOF"
         )
         self.assertEqual(
             roles["chain_factory_argument_replacement"]["observed_may_flow_callsites"],
@@ -152,10 +152,34 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         )
         self.assertEqual(
             roles["chain_factory_argument_replacement"]["unprofiled_direct_constructor_callers"],
-            ["Lal8;->c", "Lmro;->c", "Lo4y;->a", "Lo4y;->b"]
+            []
         )
-        self.assertFalse(
+        self.assertTrue(
             roles["chain_factory_argument_replacement"]["all_direct_constructor_callers_profiled"]
+        )
+        self.assertEqual(
+            roles["chain_factory_argument_replacement"]["alternate_factory_path_observations"],
+            [
+                {
+                    "caller": "Lo4y;->a",
+                    "callee": "Lcq7;->D",
+                    "kind": "ALTERNATE_FACTORY_BUILDER_CALL",
+                    "callee_return_type": "Lkq7;",
+                    "factory_parameter_index": None,
+                    "callsite_argument_registers_proven": False,
+                    "flow_to_lnro_argument_proven": False,
+                    "selected_track_identity_proven": False
+                },
+                {
+                    "caller": "Lo4y;->b",
+                    "callee": "Luiq;-><init>",
+                    "kind": "CONSTRUCTOR_SIGNATURE_ACCEPTS_FACTORY",
+                    "factory_parameter_index": 2,
+                    "callsite_argument_registers_proven": False,
+                    "flow_to_lnro_argument_proven": False,
+                    "selected_track_identity_proven": False
+                }
+            ]
         )
         self.assertTrue(
             roles["chain_factory_argument_replacement"]["conditional_branch_crossed"]
@@ -201,7 +225,7 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         )
         candidate = matrix["role_mapping"]["chain_factory_argument_replacement"]
         self.assertIsNone(candidate["candidate_target"])
-        self.assertEqual(candidate["status"], "INCOMPLETE_CALLER_CENSUS_NOT_SELECTED")
+        self.assertEqual(candidate["status"], "NO_FACTORY_ARGUMENT_MAY_FLOW_OBSERVED")
         self.assertIsNone(candidate["candidate_callsite_selected"])
 
     def test_without_register_report_call_names_are_not_local_flow_proof(self):
@@ -232,6 +256,11 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
 
     def test_all_five_direct_constructor_callers_are_required_before_selection(self):
         fixture = self._signed_170_fixture()
+        missing = {"Lal8;->c", "Lmro;->c", "Lo4y;->a", "Lo4y;->b"}
+        fixture["method_profiles"] = [
+            row for row in fixture["method_profiles"]
+            if row["method"]["owner"] + "->" + row["method"]["method"] not in missing
+        ]
         matrix = classify_semantic_hook_candidates(
             fixture["method_profiles"], fixture["factory_handoff"]
         )
@@ -251,22 +280,6 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
     def test_complete_five_caller_profiles_still_require_track_identity_proof(self):
         fixture = self._signed_170_fixture()
         profiles = copy.deepcopy(fixture["method_profiles"])
-        for owner, name in [
-            ("Lal8;", "c"), ("Lmro;", "c"),
-            ("Lo4y;", "a"), ("Lo4y;", "b")
-        ]:
-            profiles.append({
-                "method_body_profiled": True,
-                "method": {
-                    "owner": owner,
-                    "method": name,
-                    "param_types": [],
-                    "return_type": "other-object"
-                },
-                "instruction_count": 1,
-                "wrapper_field_projection": [],
-                "direct_typed_source_calls": []
-            })
         matrix = classify_semantic_hook_candidates(
             profiles, fixture["factory_handoff"]
         )
@@ -297,6 +310,24 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         candidate = matrix["role_mapping"]["chain_factory_argument_replacement"]
         self.assertEqual(candidate["status"], "INCOMPLETE_CALLER_CENSUS_NOT_SELECTED")
         self.assertIsNone(candidate["candidate_callsite_selected"])
+
+
+
+    def test_alternate_factory_shaped_calls_are_exposed_but_never_promoted(self):
+        fixture = self._signed_170_fixture()
+        matrix = classify_semantic_hook_candidates(
+            fixture["method_profiles"], fixture["factory_handoff"]
+        )
+        candidate = matrix["role_mapping"]["chain_factory_argument_replacement"]
+        paths = candidate["alternate_factory_path_observations"]
+        self.assertEqual(
+            [(row["caller"], row["callee"]) for row in paths],
+            [("Lo4y;->a", "Lcq7;->D"), ("Lo4y;->b", "Luiq;-><init>")]
+        )
+        self.assertFalse(any(row["callsite_argument_registers_proven"] for row in paths))
+        self.assertFalse(any(row["flow_to_lnro_argument_proven"] for row in paths))
+        self.assertIsNone(candidate["candidate_callsite_selected"])
+        self.assertFalse(matrix["proof_limits"]["alternate_factory_path_argument_identity_proven"])
 
 
 
