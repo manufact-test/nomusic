@@ -1,0 +1,15 @@
+# CELIKOM — новый поиск источников, 2 декабря 2026
+
+Owner order: (1) discover new sources, (2) recover unknown metadata, (3) consolidate and deduplicate existing audio, (4) produce final ready/manual lists. This pass is step 1 only.
+
+Base main: 2036e4db5a35104f94f116da7be33dfefcd66e9a.
+
+## Results
+- GitHub repository searches: FckCensorData (13), FkCensorData (20), ym-liberty-db (3), yandex music replacement tracks (2). All known except pankshaman/ym-liberty-db, whose main is identical to already processed gagayhhad-tech/ym-liberty-db commit d4d206511a858dfa814cef188da7686fa633a842; no new snapshot. backundotapbut/FckCensorAndVocal root contains addon script, README and vocal processor, not an independent audio catalog.
+- Hugging Face web discovery: no new relevant audio archive identified; yandex/yambda is anonymized interaction/embedding data, not audio files or title/artist mappings.
+- Qobuz: new purchase/download catalog candidate. Exact named backlog matches observed: CUPSIZE — ты уебалась головой (explicit listing), https://www.qobuz.com/be-nl/album/-cupsize/ir55hlb14quwm ; Guf — Три нити, https://www.qobuz.com/us-en/album/-guf/hs1e0xxm5nkxa . Full named backlog not yet checked. No audio acquired, no purchase, no rights clearance. Commercial redistribution requires separate permission from rightsholders.
+- Other discovery leads, not scanned: Bandcamp artist/label stores; https://amplitone.ru/ ; https://www.navimusic.ru/ . No exact matches established for these leads.
+- Metadata-only leads for step 2: https://www.shahboz.ru/track/157428962 (example of Yandex-linked track page), https://www.shahboz.ru/album/42285953 ; MusicBrainz public metadata API https://musicbrainz.org/doc/MusicBrainz_API/Search . No 94-row recovery pass executed here.
+
+## State
+No new validated audio. Existing counters unchanged. No production writes or imports. New source discovery remains OPEN. Yandex public API prior routes remain blocked, not repeated. Suggested next single source: Qobuz, check availability of named backlog without purchase or access-control bypass; record exact matches and absence separately. Do not start unknown metadata recovery until step 1 is closed.
