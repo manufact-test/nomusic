@@ -1,11 +1,11 @@
-name: CELIKOM A1 — owner-approved exact signed Yandex #170gpr register audit (ONE SHOT)
+name: "CELIKOM A1 — owner-approved exact signed Yandex #170gpr register audit (CONSUMED; DISABLED)"
 
 on:
   push:
     branches:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
-      - .github/workflows/android-a1-170gpr-five-caller-register-audit-once.yml
+      - .github/workflows/THIS_ONE_SHOT_HAS_BEEN_CONSUMED
 
 permissions:
   contents: read
@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   exact-signed-five-caller-register-audit:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
