@@ -1,0 +1,167 @@
+name: CELIKOM A1 — ChromaSync protected-core runtime log witness (ARM13)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-chromasync-module-runtime-witness.yml
+      - android/native-yandex-hooklab/ci/chromasync_extended_lifecycle_arm13.py
+      - android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh
+
+permissions:
+  contents: write
+
+concurrency:
+  group: a1-chromasync-module-runtime-witness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  module-runtime-witness:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CELIKOM_CLEAN_ANDROID_NATIVE_REDDROID: '1'
+    steps:
+      - name: Checkout audit source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download exact unpublished ChromaSync draft and verify provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442025909 and .draft == true and .tag_name == "a1-chromasync-301-unpublished-test") | .id' \
+            | grep -qx 442025909
+          mkdir -p "$RUNNER_TEMP/celikom-chromasync-runtime-witness"
+          gh release download a1-chromasync-301-unpublished-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern ChromaSync-Clone-3.0.1.apk \
+            --dir "$RUNNER_TEMP/celikom-chromasync-runtime-witness" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-chromasync-runtime-witness/ChromaSync-Clone-3.0.1.apk"
+          test "$(stat -c %s "$f")" = 102572843
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = \
+            4e6edb1c471f6b3715eae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1638b53d
+          python3 -m py_compile android/native-yandex-hooklab/ci/chromasync_extended_lifecycle_arm13.py
+
+      - name: Boot genuine clean ARM Android13 guest
+        id: boot
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh
+          test "$(docker exec celikom-native-arm-android13 getprop ro.build.version.sdk)" = 33
+          docker exec celikom-native-arm-android13 getprop ro.product.cpu.abilist | grep -F 'arm64-v8a'
+          test "$(docker exec celikom-native-arm-android13 getprop sys.boot_completed)" = 1
+          ! docker exec celikom-native-arm-android13 pm list packages | grep -F 'app.chromasync.yamclone'
+          ! docker exec celikom-native-arm-android13 pm list packages | grep -F 'ru.yandex.music'
+          docker exec celikom-native-arm-android13 logcat -c
+
+      - name: Run exact full competitor for 75 seconds — no login and no audio
+        id: runtime
+        if: steps.boot.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 android/native-yandex-hooklab/ci/chromasync_extended_lifecycle_arm13.py \
+            --outer "$RUNNER_TEMP/celikom-chromasync-runtime-witness/ChromaSync-Clone-3.0.1.apk" \
+            --variant full --seconds 75 \
+            > "$RUNNER_TEMP/celikom-chromasync-runtime-witness/runtime.json" 2>&1
+          status="$?"
+          cat "$RUNNER_TEMP/celikom-chromasync-runtime-witness/runtime.json"
+          set -e
+          echo "$status" > "$RUNNER_TEMP/celikom-chromasync-runtime-witness/runtime.exit"
+          echo "runtime_exit_code=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Capture only sanitized MyWave, Xposed and protected-core log markers
+        if: always() && steps.boot.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec celikom-native-arm-android13 logcat -d -v threadtime -t 10000 \
+            > "$RUNNER_TEMP/celikom-chromasync-runtime-witness/logcat.raw" || true
+          python3 - "$RUNNER_TEMP/celikom-chromasync-runtime-witness/logcat.raw" \
+            "$RUNNER_TEMP/celikom-chromasync-runtime-witness/logcat.selected" <<'PY'
+          import json, re, sys
+          from pathlib import Path
+          source, target = map(Path, sys.argv[1:3])
+          text = source.read_text(encoding="utf-8", errors="replace")
+          patterns = re.compile(
+              r"MyWaveInjector|ProtectedCore|CoreAudio|CoreHook|"
+              r"HookedTarget|HookBuilder|Xposed|libxposed|"
+              r"MediaSessionSyncService|materializeRuntimeAudio|"
+              r"installedHookCount|ModuleLoaded|PackageReady",
+              re.I,
+          )
+          secret = re.compile(
+              r"(?i)(authorization|access_token|refresh_token|password|cookie|secret)"
+              r"(\s*[:=]\s*)[^\s,;]+"
+          )
+          url = re.compile(r"https?://[^\s\"'<>]+", re.I)
+          selected = []
+          tags = {}
+          markers = {
+              "module_tag": 0, "xposed": 0, "protected_core": 0,
+              "audio_materialization": 0, "hook_count": 0,
+              "errors": 0,
+          }
+          for line in text.splitlines():
+              if not patterns.search(line):
+                  continue
+              line = secret.sub(r"\1\2<redacted>", line)
+              line = url.sub("<url-redacted>", line)
+              line = line[:420]
+              selected.append(line)
+              if "MyWaveInjector" in line:
+                  markers["module_tag"] += 1
+              if re.search(r"xposed|hookedtarget|hookbuilder", line, re.I):
+                  markers["xposed"] += 1
+              if re.search(r"protectedcore|corehook", line, re.I):
+                  markers["protected_core"] += 1
+              if re.search(r"materializeruntimeaudio|coreaudio", line, re.I):
+                  markers["audio_materialization"] += 1
+              if re.search(r"installedhookcount", line, re.I):
+                  markers["hook_count"] += 1
+              if re.search(r"exception|fatal|error|failed", line, re.I):
+                  markers["errors"] += 1
+              tag_match = re.search(r"\s([A-Z])\s+([^:]+):", line)
+              if tag_match:
+                  tag = tag_match.group(2).strip()
+                  tags[tag] = tags.get(tag, 0) + 1
+          target.write_text("\n".join(selected[:250]) + ("\n" if selected else ""), encoding="utf-8")
+          print(json.dumps({
+              "matched_log_lines": len(selected),
+              "marker_counts": markers,
+              "tag_counts": dict(sorted(tags.items())[:40]),
+              "sample": selected[:100],
+              "raw_logcat_exported": False,
+              "account_or_audio_data_collected": False,
+          }, sort_keys=True))
+          PY
+
+      - name: Enforce runtime gate and record limits
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(cat "$RUNNER_TEMP/celikom-chromasync-runtime-witness/runtime.exit" 2>/dev/null || echo 99)"
+          echo "{\"runtime_exit_code\":$status,\"audio_tested\":false,\"login_tested\":false,\"owner_phone_touched\":false,\"third_party_apk_exported\":false}"
+          test "$status" = 0
+
+      - name: Destroy guest and delete all competitor APK and log bytes
+        if: always()
+        shell: bash
+        run: |
+          docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
+          sudo umount /dev/binderfs >/dev/null 2>&1 || true
+          sudo modprobe -r binder_linux >/dev/null 2>&1 || true
+          sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data"
+          rm -rf -- "$RUNNER_TEMP/celikom-chromasync-runtime-witness"
+          echo '{"temporary_guest_destroyed":true,"third_party_apk_exported":false,"raw_logcat_exported":false}'
