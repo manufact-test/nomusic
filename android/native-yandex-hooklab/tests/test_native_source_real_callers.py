@@ -201,7 +201,8 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         )
         candidate = matrix["role_mapping"]["chain_factory_argument_replacement"]
         self.assertIsNone(candidate["candidate_target"])
-        self.assertEqual(candidate["status"], "NOT_FOUND")
+        self.assertEqual(candidate["status"], "INCOMPLETE_CALLER_CENSUS_NOT_SELECTED")
+        self.assertIsNone(candidate["candidate_callsite_selected"])
 
     def test_without_register_report_call_names_are_not_local_flow_proof(self):
         fixture = self._signed_170_fixture()
