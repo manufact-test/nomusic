@@ -5,7 +5,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## 1. Точка сохранения
 
-- Source/audit code commit: `d6b1fd2f2aca31bbdf785c8d325e2d926223dfe3` (one-time exact signed ARM64 five-caller audit workflow). The five-caller classifier and its test corrections are recorded in the preceding commits. This document update is documentation-only.
+- Exact signed five-caller audit source commit: `d6b1fd2f2aca31bbdf785c8d325e2d926223dfe3` (one-time ARM64 acquisition). Latest analyzer correction: `c070a712b4203db1b37bccd55644f831a4e37ed7`; latest tests/current branch HEAD at this update: `d95c8210c566a6b8676170a481a74246ead02043`. The correction is analyzer/tests only; no signed APK was re-fetched.
 - BETA74 owner/runtime baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - Текущая работа — read-only анализ подписанного Yandex #170gpr и отдельный dormant JVM Proxy scaffold.
 - Никакой новый APK не выпускался, CELIKOM audio runtime не подключался, ChromaSync не устанавливался и не запускался, владелец телефон не тестировал.
@@ -277,3 +277,14 @@ Findings:
 The full sanitized JSON report is artifact `celikom-a1-yandex-170gpr-arm64-five-caller-audit` (ID `15536305411`) attached to [workflow run #46734993813](https://github.com/manufact-test/nomusic/actions/runs/46734993813), retained until 31.12.2026. No third-party APK/XAPK/DEX bytes were uploaded or committed; this public repository retains only sanitized structural metadata. The downloaded package was deleted after analysis.
 
 **Next exact task:** extend the analyzer to capture direct `Lnro.<init>` invoke-register coordinates and trace `Le48` origins for all five caller methods, especially `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. The one-time download permission has been used; do not fetch again without separate owner approval. No hook selection, Proxy wiring, APK build or phone test is authorized by this static result.
+
+
+## 15. Exact constructor register capture correction (01.12.2026)
+
+A review of the one-time signed report [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813) found that the five direct caller bodies were profiled but their `Lnro.<init>` invoke-register coordinates were not retained. The earlier analyzer only retained method summaries and selected bounded may-flow events; its `PRODUCERS` set omitted `Lnro.<init>`, `Lcq7.D` and `Luiq.<init>`.
+
+The analyzer was corrected at `c070a712b4203db1b37bccd55644f831a4e37ed7` to capture exact invoke argument-register coordinates for the five direct `Lnro.<init>` callers, plus the alternate `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` paths. The `Lo4y.c` wrapper-field may-flow now carries its sink register and invoke ordinal. The classifier reports missing register coverage and remains fail-closed; register coordinates alone do not prove the same Factory object, selected Track, runtime call, or pre-decoder binding.
+
+Download-free CI [#46739788641](https://github.com/manufact-test/nomusic/actions/runs/46739788641) passed (19 semantic-candidate + 8 Factory/DataSource tests). No APK download, Android runtime change, owner phone test or Proxy wiring occurred.
+
+The exact signed ARM64 #170gpr acquisition in CI #46734993813 is consumed; its retained artifact lacks these coordinates and the one-time workflow is disabled. A further signed acquisition requires separate owner approval. Until then, no hook is selected, source-first remains NOT_CONNECTED, and BETA74 remains the baseline.
