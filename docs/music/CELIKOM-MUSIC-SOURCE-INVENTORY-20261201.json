@@ -51,6 +51,31 @@
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
     "230 extra files use synthetic FkCensorData IDs in the 600000001... range; they require a real Yandex target-ID mapping before they can be considered importable.",
-    "One file, 108484223, exists in a child-repository tree but is absent from list_v2 storage metadata."
-  ]
+    "One file, 108484223, exists in a child-repository tree but is absent from list_v2 storage metadata.",
+    "The owner changed the task: no 200-track target. Continue unbounded source discovery and maintain separate IMPORTABLE and MANUAL_RECOVERY lists.",
+    "The current external scan found 67 audio-backed candidates and 201 unique manual-recovery IDs (323 evidence records). None of the 67 has yet been live-checked against CELIKOM and MP3-validated; IMPORTABLE is intentionally empty.",
+    "See CELIKOM-MUSIC-LIBRARY-NEXT-CHAT-20261201.md for the exact checkpoint and next actions."
+  ],
+  "catalogue_state": {
+    "owner_goal": "Find and catalogue every usable external source; do not count toward a batch target and do not import.",
+    "external_audio_backed_candidates": 67,
+    "metadata_enriched_shortlist": 13,
+    "manual_recovery_unique_track_ids": 201,
+    "manual_recovery_source_records": 323,
+    "fully_validated_importable_count": 0,
+    "checks_still_required": [
+      "live CELIKOM track ID/artist/title/request/tombstone/exception duplicate check",
+      "download each source audio file",
+      "verify MIME/MP3 decoder and duration",
+      "verify source blob/hash/size where available",
+      "retain all source URLs and failure reason"
+    ],
+    "files": [
+      "docs/music/CELIKOM-MUSIC-CATALOG-IMPORTABLE-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-CATALOG-POTENTIAL-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json",
+      "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json"
+    ]
+  }
 }
