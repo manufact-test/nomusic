@@ -97,13 +97,13 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
 
     def test_hook_target_semantics_accepts_child_trace_when_instruction_hash_differs(self):
         embedded = [
-            {"signature": "LVN7;->if(LaC7;)LAA4$d;", "instruction_body_sha256": "player-hook"},
-            {"signature": "LOxa;->goto(LyEa;)Ljava/lang/Object;", "instruction_body_sha256": "shared-hook"},
+            {"method": "LVN7;->if(LaC7;)LAA4$d;", "instruction_body_sha256": "player-hook"},
+            {"method": "LOxa;->goto(LyEa;)Ljava/lang/Object;", "instruction_body_sha256": "shared-hook"},
             {"method": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;", "instruction_body_sha256": "child-rur"},
         ]
         publisher = [
-            {"signature": "LVN7;->if(LaC7;)LAA4$d;", "instruction_body_sha256": "player-hook"},
-            {"signature": "LOxa;->goto(LyEa;)Ljava/lang/Object;", "instruction_body_sha256": "shared-hook"},
+            {"method": "LVN7;->if(LaC7;)LAA4$d;", "instruction_body_sha256": "player-hook"},
+            {"method": "LOxa;->goto(LyEa;)Ljava/lang/Object;", "instruction_body_sha256": "shared-hook"},
             {"method": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;", "instruction_body_sha256": "child-gpr"},
         ]
         traces = {
@@ -126,11 +126,11 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
 
     def test_hook_target_semantics_fails_when_child_trace_differs(self):
         embedded = [
-            {"signature": sig, "instruction_body_sha256": "same"}
+            {"method": sig, "instruction_body_sha256": "same"}
             for sig in crossref.EXPECTED_HOOK_TARGET_SIGNATURES
         ]
         publisher = [
-            {"signature": sig, "instruction_body_sha256": "changed" if sig.startswith("LlLb;") else "same"}
+            {"method": sig, "instruction_body_sha256": "changed" if sig.startswith("LlLb;") else "same"}
             for sig in crossref.EXPECTED_HOOK_TARGET_SIGNATURES
         ]
         traces = {
