@@ -5,7 +5,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## 1. Точка сохранения
 
-- Exact signed five-caller audit source commit: `d6b1fd2f2aca31bbdf785c8d325e2d926223dfe3` (one-time ARM64 acquisition). Latest analyzer correction: `c070a712b4203db1b37bccd55644f831a4e37ed7`; latest code/test checkpoint: `d95c8210c566a6b8676170a481a74246ead02043`; latest documentation-only HEAD: `6a697b409bd9a86fc1e7cfb20f09fe13334941e9`. The correction is analyzer/tests only; no signed APK was re-fetched.
+- Exact signed five-caller audit source commit: `d6b1fd2f2aca31bbdf785c8d325e2d926223dfe3` (one-time ARM64 acquisition). Latest analyzer correction: `c070a712b4203db1b37bccd55644f831a4e37ed7`; latest code/test checkpoint: `d95c8210c566a6b8676170a481a74246ead02043`; subsequent commits after the code/test checkpoint are documentation-only. The correction is analyzer/tests only; no signed APK was re-fetched.
 - BETA74 owner/runtime baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - Текущая работа — read-only анализ подписанного Yandex #170gpr и отдельный dormant JVM Proxy scaffold.
 - Никакой новый APK не выпускался, CELIKOM audio runtime не подключался, ChromaSync не устанавливался и не запускался, владелец телефон не тестировал.
