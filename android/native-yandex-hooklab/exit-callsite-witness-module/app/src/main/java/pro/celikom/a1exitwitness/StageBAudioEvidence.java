@@ -365,7 +365,8 @@ final class StageBAudioEvidence {
         originalMediaSourceItems = new ArrayList<>();
     private static final class OriginalChildCoroutineCapture {
         final WeakReference<Object> coroutine,source;
-        boolean conflict;
+        WeakReference<Object> childItem,childWrapper,childDescriptor;
+        boolean conflict,childIdentityConflicted;
         OriginalChildCoroutineCapture(Object coroutine,Object source) {
             this.coroutine=new WeakReference<>(coroutine);
             this.source=new WeakReference<>(source);
@@ -1868,6 +1869,48 @@ final class StageBAudioEvidence {
         return unique==null?null:originalCreatorFromAnchor(unique);
     }
 
+    /**
+     * Pin the exact derived MediaItem delivered by the active original Child
+     * callback. The original Source anchor may own a different parent item;
+     * identity is checked against this Child callback, never against that
+     * parent item. Weak refs and a single immutable identity tuple fail closed.
+     */
+    private boolean recordExactOriginalChildMediaItem(Object item,Object wrapper,
+            Object descriptor,Object source) {
+        ArrayList<OriginalChildCoroutineCapture> stack=activeOriginalChildSourceScopes.get();
+        if(stack==null || stack.isEmpty() || item==null || wrapper==null
+                || descriptor==null || source==null)return false;
+        OriginalChildCoroutineCapture witness=stack.get(stack.size()-1);
+        if(witness==null || witness.conflict || witness.childIdentityConflicted
+                || witness.coroutine.get()==null || witness.source.get()!=source)return false;
+        if(witness.childItem==null && witness.childWrapper==null
+                && witness.childDescriptor==null) {
+            witness.childItem=new WeakReference<>(item);
+            witness.childWrapper=new WeakReference<>(wrapper);
+            witness.childDescriptor=new WeakReference<>(descriptor);
+            return true;
+        }
+        Object priorItem=witness.childItem==null?null:witness.childItem.get();
+        Object priorWrapper=witness.childWrapper==null?null:witness.childWrapper.get();
+        Object priorDescriptor=witness.childDescriptor==null?null:witness.childDescriptor.get();
+        if(priorItem==item && priorWrapper==wrapper && priorDescriptor==descriptor)return true;
+        witness.childIdentityConflicted=true;
+        return false;
+    }
+
+    private boolean hasExactOriginalChildMediaItem(Object item,Object wrapper,
+            Object descriptor,Object source) {
+        ArrayList<OriginalChildCoroutineCapture> stack=activeOriginalChildSourceScopes.get();
+        if(stack==null || stack.isEmpty() || item==null || wrapper==null
+                || descriptor==null || source==null)return false;
+        OriginalChildCoroutineCapture witness=stack.get(stack.size()-1);
+        return witness!=null && !witness.conflict && !witness.childIdentityConflicted
+            && witness.coroutine.get()!=null && witness.source.get()==source
+            && witness.childItem!=null && witness.childItem.get()==item
+            && witness.childWrapper!=null && witness.childWrapper.get()==wrapper
+            && witness.childDescriptor!=null && witness.childDescriptor.get()==descriptor;
+    }
+
     synchronized boolean onOriginalChildCoroutineDescriptor(Object item,
             Object wrapper,Object descriptor) {
         Object[] creator=exactOriginalChildCoroutineCreator(item);
@@ -1884,6 +1927,7 @@ final class StageBAudioEvidence {
                 || descriptor==null || playerSource==null || creator[3]!=playerSource)
             return false;
         if(!bindOriginalDescriptor(wrapper,descriptor,playerSource))return false;
+        if(!recordExactOriginalChildMediaItem(item,wrapper,descriptor,playerSource))return false;
         noteExactChildContract(item,wrapper,descriptor,playerSource,creator[2]);
         mark(childCoroutineDescriptorLinks);
         return true;
@@ -1924,15 +1968,19 @@ final class StageBAudioEvidence {
             if(unique!=null)return false;
             unique=candidate;
         }
+        // The Source anchor owns the original parent MediaItem. The Child
+        // callback may carry a distinct derived MediaItem, pinned separately
+        // in the active coroutine witness below.
         if(unique==null || unique.conflicted || unique.wrapper.get()!=wrapper ||
                 unique.owner.get()!=owner || unique.configuration.get()!=configuration ||
-                unique.item.get()!=item)return false;
+                unique.item.get()==null)return false;
         NativeTrackSourceLink link=findByWrapper(wrapper);
         if(link==null || link.track==null || link.track.get()!=track)return false;
         Object[] creator=exactCreatorTrackAlbumOrBetaBeforeSourceSet(wrapper);
         if(creator==null || creator.length!=2 || creator[0]!=track ||
                 creator[1]!=childAlbumOrBeta)return false;
         if(!bindOriginalDescriptor(wrapper,descriptor,source))return false;
+        if(!recordExactOriginalChildMediaItem(item,wrapper,descriptor,source))return false;
         noteExactChildContract(item,wrapper,descriptor,source,childAlbumOrBeta);
         mark(childCoroutineDescriptorLinks);
         return true;
@@ -1947,29 +1995,39 @@ final class StageBAudioEvidence {
             Object owner,Object configuration,Object item,Object source,
             Object wrapper,Object track,Object childAlbumOrBeta,Object descriptor,
             Object setterWrapper,Object setterTrack,Object setterAlbum,Object setterSource) {
-        if(sourceBatchTrace==null || owner==null || configuration==null ||
-                item==null || source==null || source!=exactOriginalChildCoroutineSource() ||
-                wrapper==null || track==null || childAlbumOrBeta==null || descriptor==null ||
-                setterWrapper!=wrapper || setterTrack!=track || setterAlbum==null ||
-                setterSource!=source)return null;
+        if(sourceBatchTrace==null)return "SOURCE_BATCH_TRACE_UNAVAILABLE";
+        if(owner==null || configuration==null)return "CHILD_OWNER_CONFIG_UNAVAILABLE";
+        if(item==null || source==null || wrapper==null || track==null ||
+                childAlbumOrBeta==null || descriptor==null)
+            return "CHILD_CONTEXT_UNAVAILABLE";
+        if(source!=exactOriginalChildCoroutineSource())return "CHILD_SOURCE_SCOPE_MISMATCH";
+        if(setterWrapper!=wrapper || setterTrack!=track || setterAlbum==null ||
+                setterSource!=source)return "SETTER_TUPLE_ARGUMENT_MISMATCH";
         Object[] childCreator=exactOriginalChildCoroutineCreator(item);
-        if(childCreator==null || childCreator.length<4 || childCreator[0]!=wrapper ||
-                childCreator[1]!=track || childCreator[2]!=childAlbumOrBeta ||
-                childCreator[3]!=source)return null;
+        if(childCreator==null || childCreator.length<4)return "CHILD_CREATOR_UNAVAILABLE";
+        if(childCreator[0]!=wrapper || childCreator[1]!=track ||
+                childCreator[2]!=childAlbumOrBeta || childCreator[3]!=source)
+            return "CHILD_CREATOR_IDENTITY_MISMATCH";
         OriginalMediaSourceItemLink unique=null;
         for(OriginalMediaSourceItemLink candidate:originalMediaSourceItems) {
             if(candidate.source.get()!=source)continue;
-            if(unique!=null)return null;
+            if(unique!=null)return "SOURCE_ANCHOR_AMBIGUOUS";
             unique=candidate;
         }
-        if(unique==null || unique.conflicted || unique.wrapper.get()!=wrapper ||
-                unique.owner.get()!=owner || unique.configuration.get()!=configuration ||
-                unique.item.get()!=item)return null;
+        if(unique==null)return "SOURCE_ANCHOR_UNAVAILABLE";
+        if(unique.conflicted)return "SOURCE_ANCHOR_CONFLICT";
+        if(unique.wrapper.get()!=wrapper)return "SOURCE_ANCHOR_WRAPPER_MISMATCH";
+        if(unique.owner.get()!=owner)return "SOURCE_ANCHOR_OWNER_MISMATCH";
+        if(unique.configuration.get()!=configuration)
+            return "SOURCE_ANCHOR_CONFIGURATION_MISMATCH";
+        if(unique.item.get()==null)return "SOURCE_ANCHOR_ITEM_WEAK_LOST";
+        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
+            return "CHILD_MEDIAITEM_IDENTITY_MISMATCH";
         NativeTrackSourceLink link=findByWrapper(wrapper);
         if(link==null || link.track==null || link.track.get()!=track ||
                 link.playerSourceConflicted || link.playerSource==null ||
                 link.playerSource.get()!=source || findByDescriptor(descriptor)!=link)
-            return null;
+            return "TRACK_SOURCE_DESCRIPTOR_LINK_MISMATCH";
         return sourceBatchTrace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,
             exactAlbumForLink(link),childAlbumOrBeta,setterWrapper,setterAlbum);
     }
