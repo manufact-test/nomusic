@@ -2,9 +2,24 @@
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Latest source/audit code commit: `e38d614cdb683104e15e9299a1ed5a49f0d200c2` (five-caller focus + fail-closed classifier). Latest test correction: `49f2a7b2d1441cdcac0a0dcbfd94115284c50cc3`. Documentation-only follow-up is separate; always check the live branch HEAD before work.
+- Current branch HEAD: `d95c8210c566a6b8676170a481a74246ead02043`. Latest analyzer correction: `c070a712b4203db1b37bccd55644f831a4e37ed7` (direct Factory callsite register capture); latest test correction: `d95c8210c566a6b8676170a481a74246ead02043`. No signed APK re-fetch was performed after the consumed one-time run. Always verify the live branch HEAD before work.
 - CELIKOM Android baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. No Android runtime, BETA74, main, stable, Windows, OTA or backend changes.
 - Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), then [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md) and [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
+
+## Analyzer correction after the one-time signed audit (01.12.2026)
+
+A second review of artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813) and the exact audit source found a collection gap: the run profiled all five direct `Lnro.<init>` caller bodies, but the analyzer did **not** retain their direct constructor invoke-register coordinates. `direct_typed_source_calls` retained method summaries/ordinals only; `invocation_windows` filtered by `PRODUCERS`, which omitted `Lnro.<init>`, `Lcq7.D` and `Luiq.<init>`. The existing sanitized artifact therefore cannot be used to reconstruct those missing register coordinates.
+
+Corrected offline analyzer:
+- Audit commit: `c070a712b4203db1b37bccd55644f831a4e37ed7`.
+- Captures exact argument-register coordinates for `Lnro.<init>` callsites across all five direct callers.
+- Captures callsite coordinates for alternate `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` paths; `Luiq.<init>` is now profiled as a focused method.
+- Wrapper-field may-flow events now retain the exact argument register and invoke ordinal, so a later report can compare coordinates without treating a branch-crossing may-flow as runtime identity.
+- Classifier reports per-caller register coverage and remains fail-closed; it never selects a hook solely from register coordinates.
+
+Download-free CI [#46739788641](https://github.com/manufact-test/nomusic/actions/runs/46739788641) — SUCCESS: 19 semantic-candidate tests + 8 Factory/DataSource register-flow tests. No APK was downloaded; no owner phone or Android runtime was touched.
+
+**Important:** this is an analyzer capability fix, not a new signed-Yandex result. The only exact signed ARM64 #170gpr acquisition remains CI #46734993813 and its report still lacks the newly required coordinates. That one-time acquisition is consumed; its workflow is disabled. A fresh exact #170gpr source acquisition requires separate owner approval. Until then: no selected hook, no selected Track/MediaItem identity, no decoder-prepare boundary, Proxy dormant, BETA74 unchanged.
 
 ## Confirmed ChromaSync implementation
 
