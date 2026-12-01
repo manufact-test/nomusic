@@ -242,7 +242,7 @@ The classifier now reports the `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` 
 
 ### Next bounded investigation
 
-1. Extend the analyzer to capture direct `Lnro.<init>` invoke-register coordinates for each of the five callers.
+1. The analyzer now captures direct `Lnro.<init>` invoke-register coordinates for each caller, plus the alternate `Lo4y.a/b` callsite windows. Download-free CI #46739788641 passes. Populate these coordinates from the signed target only after separate owner approval for a new exact fetch.
 2. Trace the exact `Le48` value and its origin through `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`; keep the paths distinct until identity is proven.
 3. Resolve `Lal8.c` and `Lmro.c` as direct callers with no observed `i0` wrapper-field projection.
 4. Prove the selected Track/MediaItem/queue identity and actual pre-decoder prepare boundary.
@@ -276,7 +276,7 @@ Findings:
 
 The full sanitized JSON report is artifact `celikom-a1-yandex-170gpr-arm64-five-caller-audit` (ID `15536305411`) attached to [workflow run #46734993813](https://github.com/manufact-test/nomusic/actions/runs/46734993813), retained until 31.12.2026. No third-party APK/XAPK/DEX bytes were uploaded or committed; this public repository retains only sanitized structural metadata. The downloaded package was deleted after analysis.
 
-**Next exact task:** extend the analyzer to capture direct `Lnro.<init>` invoke-register coordinates and trace `Le48` origins for all five caller methods, especially `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. The one-time download permission has been used; do not fetch again without separate owner approval. No hook selection, Proxy wiring, APK build or phone test is authorized by this static result.
+**Next exact task:** use the corrected analyzer on the exact signed #170gpr source to capture all five `Lnro.<init>` argument-register coordinates and trace `Le48` origins through `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. The one-time download permission has been used; do not fetch again without separate owner approval. No hook selection, Proxy wiring, APK build or phone test is authorized by this static result.
 
 
 ## 15. Exact constructor register capture correction (01.12.2026)
