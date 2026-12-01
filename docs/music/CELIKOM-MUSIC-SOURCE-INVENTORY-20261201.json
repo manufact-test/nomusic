@@ -59,34 +59,45 @@
     "The current 17 canonical repositories remain at their pinned commits. Fourteen FckCensorData/FkCensorData forks and mirrors have been examined; no further new IDs were found in the seven additional fork-head rechecks."
   ],
   "catalogue_state": {
-    "owner_goal": "Find and catalogue every usable external source; do not count toward a batch target and do not import.",
+    "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
     "external_audio_backed_candidates": 73,
     "metadata_enriched_shortlist": 31,
-    "manual_recovery_unique_track_ids": 201,
-    "manual_recovery_source_records": 323,
+    "manual_recovery_unique_track_ids": 423,
+    "manual_recovery_source_records": 423,
     "fully_validated_importable_count": 0,
     "checks_still_required": [
-      "live CELIKOM track ID/artist/title/request/tombstone/exception duplicate check",
-      "download each source audio file",
-      "verify MIME/MP3 decoder and duration",
-      "verify source blob/hash/size where available",
-      "retain all source URLs and failure reason"
+      "final read-only CELIKOM duplicate/status check for each AUDIO_READY Yandex ID",
+      "verify each target Yandex ID against current Yandex metadata and canonical README",
+      "keep all alternate audio versions for manual choice",
+      "continue Hitmos.fm search across all 101 named candidates and then expand the input",
+      "continue manual mapping of 230 synthetic canonical IDs; their audio already exists but their IDs are not Yandex IDs",
+      "keep HitMoz/SoundCloud/YouTube results and exact failure reasons"
     ],
     "files": [
       "docs/music/CELIKOM-MUSIC-CATALOG-IMPORTABLE-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-CATALOG-READY-TO-UPLOAD-20261201.csv",
       "docs/music/CELIKOM-MUSIC-CATALOG-POTENTIAL-20261201.csv",
       "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-CATALOG-SYNTHETIC-AUDIO-READY-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-HITMOS-EXACT-MATCHES-NEW-9-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-HITMOS-DYNAMIC-SCAN-20261201.md",
       "docs/music/CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json",
       "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json",
-      "docs/music/CELIKOM-MUSIC-CATALOG-SCAN-REQUEST-20261201.json",
-      "docs/music/CELIKOM-MUSIC-SOURCE-DISCOVERY-20261201.md"
+      "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-20261201.json",
+      "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-NEW-9-20261201.json"
     ],
     "audio_validated_first_live_pass": 47,
     "audio_failed_first_live_pass": 26,
     "unique_audio_valid_after_live_id_and_hash_dedup": 26,
-    "unique_audio_valid_with_metadata": 15,
+    "unique_audio_valid_with_metadata": 24,
     "hitmoz_candidates_with_exact_metadata_matches": 23,
-    "hitmoz_exact_match_urls": 119
+    "hitmoz_exact_match_urls": 119,
+    "audio_ready_files": 27,
+    "audio_ready_distinct_yandex_ids": 24,
+    "hitmos_fm_search_queries_completed": 9,
+    "hitmos_fm_raw_search_results": 154,
+    "hitmos_fm_exact_mp3_files_downloaded": 12,
+    "hitmos_fm_distinct_yandex_ids_found": 9
   },
   "external_source_discovery": {
     "fork_repositories_examined": 14,
@@ -110,24 +121,90 @@
   "dynamic_audio_sources": {
     "hitmoz": {
       "search_api": "https://bakha.me/hitmoz/search",
+      "parser_repository": "https://github.com/Shukurov777/hitmoz-parser",
       "matches": 119,
       "matched_candidates": 23,
       "download_http_403": 119,
-      "status": "retrying with browser headers and mirror fallback"
+      "latest_retry": "All configured mirrors returned HTTP 403, final reported host hitmo.me",
+      "status": "search works but direct downloads blocked in current Actions environment; keep as fallback, do not mark as empty"
     },
     "hitmos_fm": {
       "search_url": "https://rus.hitmos.fm/search?q={artist+title}",
       "direct_mp3_host": "dwc1.hitmos.fm",
-      "status": "added to read-only scan"
+      "parser_reference": "https://github.com/justman-1/HomeMusic-public/blob/master/hub/app/providers/hitmos_fm.py",
+      "test_queries": 9,
+      "search_results": 154,
+      "exact_audio_files_downloaded": 12,
+      "distinct_yandex_track_ids_found": 9,
+      "quality_bps": [
+        192000,
+        320000
+      ],
+      "status": "working; 12 MP3s passed decoder, duration and SHA-256 validation; all nine test Yandex IDs matched"
     },
     "soundcloud": {
       "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
-      "status": "manual/dynamic channel; no static archive"
+      "first_test_results": 28,
+      "status": "dynamic search fallback; retain all results for manual review"
     },
-    "yandex_metadata": {
-      "endpoint": "https://api.music.yandex.ru/tracks",
-      "method": "POST multipart trackIds",
-      "status": "current read-only verification"
+    "youtube": {
+      "search_url": "https://www.youtube.com/results?search_query={artist+title}",
+      "first_test_results": 35,
+      "status": "dynamic re-upload search fallback; retain all results for manual review"
     }
+  },
+  "latest_canonical_metadata_update": {
+    "repository": "fcensor-data/FkCensorData",
+    "commit": "cd2e40068ca9db60498dfde1128b6efe660aee02",
+    "previous_pinned_commit": "1c5608202d490da1db90520e174d8d89d6117bde",
+    "new_commits_after_previous_pin": 9,
+    "new_yandex_track_ids": [
+      {
+        "id": "106555086",
+        "artist": "M()eSTRo, ChipaChip",
+        "title": "Анна Шой"
+      },
+      {
+        "id": "24629098",
+        "artist": "Anacondaz",
+        "title": "Поколение"
+      },
+      {
+        "id": "58978662",
+        "artist": "МУККА",
+        "title": "Мама, я пьян"
+      },
+      {
+        "id": "118789629",
+        "artist": "Маленький ярче",
+        "title": "BESTIE"
+      },
+      {
+        "id": "80585505",
+        "artist": "УННВ",
+        "title": "Активация"
+      },
+      {
+        "id": "34110860",
+        "artist": "Элджей",
+        "title": "Bounce"
+      },
+      {
+        "id": "63607808",
+        "artist": "4К",
+        "title": "Делаем дела"
+      },
+      {
+        "id": "47548139",
+        "artist": "Пика",
+        "title": "Ультрафиолет"
+      },
+      {
+        "id": "53839015",
+        "artist": "YUNG TRAPPA, i61, Thomas Mraz",
+        "title": "Soul (Remix)"
+      }
+    ],
+    "audio_files_in_latest_root_commit": "tracks/<ID> files were absent; alternate audio was recovered through Hitmos.fm"
   }
 }
