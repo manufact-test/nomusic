@@ -1,0 +1,116 @@
+name: CELIKOM A1 — ChromaSync MyWave module static audit (READ ONLY)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-chromasync-module-static-audit.yml
+      - android/native-yandex-hooklab/ci/audit_chromasync_module.py
+      - android/native-yandex-hooklab/tests/test_chromasync_module_audit.py
+
+permissions:
+  # Required only to download the already-existing unpublished draft asset.
+  contents: write
+
+concurrency:
+  group: a1-chromasync-module-static-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  module-static-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout audit source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate bounded DEX parser and redaction tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            android/native-yandex-hooklab/ci/audit_chromasync_module.py \
+            android/native-yandex-hooklab/tests/test_chromasync_module_audit.py
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_chromasync_module_audit.py -v
+
+      - name: Download exact unpublished ChromaSync draft and verify provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442025909 and .draft == true and .tag_name == "a1-chromasync-301-unpublished-test") | .id' \
+            | grep -qx 442025909
+          mkdir -p "$RUNNER_TEMP/celikom-chromasync-module-audit"
+          gh release download a1-chromasync-301-unpublished-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern ChromaSync-Clone-3.0.1.apk \
+            --dir "$RUNNER_TEMP/celikom-chromasync-module-audit" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-chromasync-module-audit/ChromaSync-Clone-3.0.1.apk"
+          actual_size="$(stat -c %s "$f")"
+          actual_sha="$(sha256sum "$f" | cut -d' ' -f1)"
+          echo "Verified competitor APK bytes: $actual_size"
+          echo "Verified competitor APK SHA-256: $actual_sha"
+          test "$actual_size" = 102572843
+          test "$actual_sha" = 4e6edb1c471f6b3715eae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1638b53d
+
+      - name: Inspect embedded MyWave module DEX and emit hypothesis matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/celikom-chromasync-module-audit/ChromaSync-Clone-3.0.1.apk"
+          report="$RUNNER_TEMP/chromasync-module-static-report.json"
+          python3 android/native-yandex-hooklab/ci/audit_chromasync_module.py \
+            --apk "$f" > "$report"
+          python3 - "$report" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          if report.get("verdict") != "CHROMASYNC_MODULE_STATIC_AUDIT_COMPLETE":
+              raise SystemExit("MODULE_STATIC_AUDIT_NOT_COMPLETE")
+          summary = {
+              "verdict": report["verdict"],
+              "outer_sha256": report["outer_artifact"]["sha256"],
+              "module_sha256": report["outer_artifact"]["module_sha256"],
+              "metadata": report["module_metadata"],
+              "dex": [{
+                  "dex_name": row["dex_name"],
+                  "class_count": row["class_count"],
+                  "method_reference_count": row["method_reference_count"],
+                  "defined_code_method_count": row["defined_code_method_count"],
+                  "method_body_scan_complete": row["method_body_scan_complete"],
+                  "entrypoint_classes": row["entrypoint_classes"],
+                  "entrypoint_method_count": row["entrypoint_method_count"],
+                  "entrypoint_call_reachable_method_count": row["entrypoint_call_reachable_method_count"],
+                  "api_reference_families_entry_reachable": row["api_reference_families_entry_reachable"],
+                  "yandex_or_obfuscated_target_candidates": row["yandex_or_obfuscated_target_candidates"],
+                  "audio_pipeline_method_references": row["audio_pipeline_method_references"],
+                  "source_boundary_method_references": row["source_boundary_method_references"],
+                  "network_domains": row["network_domains"],
+                  "entry_reachable_method_summaries": row["entry_reachable_method_summaries"],
+              } for row in report["dex_reports"]],
+              "hypothesis_matrix": report["hypothesis_matrix"],
+              "limits": report["limits"],
+          }
+          print(json.dumps(summary, sort_keys=True))
+          PY
+
+      - name: Delete all temporary third-party APK bytes and reports
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/celikom-chromasync-module-audit"
+          rm -f -- "$RUNNER_TEMP/chromasync-module-static-report.json"
+          echo '{"third_party_apk_exported":false,"third_party_binary_modified":false,"owner_phone_touched":false,"module_installed_or_executed":false}'
