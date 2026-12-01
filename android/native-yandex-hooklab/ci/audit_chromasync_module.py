@@ -121,6 +121,78 @@ def field_ref(dex: Dex, index: int) -> tuple[str, str, str]:
     )
 
 
+def extract_lsparanoid_chunks(dex: Dex, defined: dict) -> list[str]:
+    owner = "Lorg/lsposed/lsparanoid/Deobfuscator$MyWaveInjector$app;"
+    target = next((method for method in defined if method[0] == owner and method[1] == "<clinit>"), None)
+    if target is None:
+        return []
+    code_off = defined[target]["code_off"]
+    registers = {}
+    chunks = None
+    for _pc, op, words in instructions(dex, code_off):
+        if 0x12 <= op <= 0x19:
+            dest = (words[0] >> 8) & (0x0f if op == 0x12 else 0xff)
+            registers[dest] = const_literal(op, words)
+        elif op == 0x1a:
+            registers[(words[0] >> 8) & 0xff] = dex.string(words[1])
+        elif op == 0x1b:
+            registers[(words[0] >> 8) & 0xff] = dex.string(words[1] | (words[2] << 16))
+        elif op in (0x01, 0x07):
+            registers[(words[0] >> 8) & 0x0f] = registers.get((words[0] >> 12) & 0x0f)
+        elif op in (0x02, 0x08):
+            registers[(words[0] >> 8) & 0xff] = registers.get(words[1])
+        elif op in (0x03, 0x09):
+            registers[words[1]] = registers.get(words[2])
+        elif op == 0x23:  # new-array
+            dest = (words[0] >> 8) & 0x0f
+            size_reg = (words[0] >> 12) & 0x0f
+            size = registers.get(size_reg)
+            if isinstance(size, int) and 0 <= size <= 4096:
+                registers[dest] = [None] * size
+        elif op == 0x4d:  # aput-object
+            value_reg = (words[0] >> 8) & 0xff
+            array_reg = words[1] & 0xff
+            index_reg = (words[1] >> 8) & 0xff
+            array = registers.get(array_reg)
+            index_value = registers.get(index_reg)
+            if isinstance(array, list) and isinstance(index_value, int) and 0 <= index_value < len(array):
+                array[index_value] = registers.get(value_reg)
+        elif op == 0x69:  # sput-object
+            source_reg = (words[0] >> 8) & 0xff
+            ref = field_ref(dex, words[1])
+            if ref[0] == owner and ref[1] == "chunks":
+                candidate = registers.get(source_reg)
+                if isinstance(candidate, list):
+                    chunks = candidate
+    if not chunks or any(not isinstance(value, str) for value in chunks):
+        return []
+    return chunks
+
+
+def decode_lsparanoid_module_strings(dex: Dex, defined: dict) -> tuple[list[str], list[str], int]:
+    chunks = extract_lsparanoid_chunks(dex, defined)
+    if not chunks:
+        return [], [], 0
+    helper_owner = "Lorg/lsposed/lsparanoid/Deobfuscator$MyWaveInjector$app;"
+    ids = set()
+    for _method, row in defined.items():
+        if any(c[0] == helper_owner and c[1] == "getString" for c in row["calls"]):
+            ids.update(row.get("long_constants", []))
+    decoded = []
+    for string_id in sorted(ids):
+        try:
+            value = lsparanoid_decode(string_id, chunks)
+        except (ValueError, IndexError):
+            value = None
+        if value is not None:
+            decoded.append(value)
+    safe = sorted({
+        cleaned for value in decoded
+        if (cleaned := safe_deobfuscated_string(value)) is not None
+    })
+    return safe[:500], decoded, len(chunks)
+
+
 def class_profiles(dex: Dex) -> dict:
     result = {}
     for i in range(dex.class_count):
@@ -411,11 +483,14 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         types = []
         fields = []
         constants = []
+        long_constants = []
         complete = True
         try:
             for _pc, op, words in instructions(dex, code_off):
                 if 0x12 <= op <= 0x19:
                     constants.append(const_literal(op, words))
+                if 0x16 <= op <= 0x19:
+                    long_constants.append(const_literal(op, words))
                 if op == 0x1a:
                     strings.append(dex.string(words[1]))
                 elif op == 0x1b:
@@ -431,7 +506,9 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
             body_errors.append({"method": method_label(method), "reason": type(error).__name__})
         defined[method] = {
             "calls": calls, "strings": strings, "types": types,
-            "fields": fields, "constants": constants, "complete": complete
+            "fields": fields, "constants": constants,
+            "long_constants": long_constants, "code_off": code_off,
+            "complete": complete
         }
 
     entry_classes = {entry_descriptor(x) for x in entrypoints}
