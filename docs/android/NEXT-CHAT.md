@@ -35,7 +35,7 @@ The new classifier keeps these evidence levels separate. The primary candidate i
 - Added `classify_semantic_hook_candidates` to `android/native-yandex-hooklab/audit_native_source_real_callers.py`.
 - Added a sanitized #170gpr metadata fixture; it contains no APK/DEX bytes.
 - Added negative tests for missing Factory parameter, wrong constructor sink, branch-crossing may-flow and false host-registration claims.
-- Added [test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356): **SUCCESS**, 13 semantic-candidate tests + 8 Factory/DataSource register-flow tests. The workflow explicitly did not download publisher APKs, export DEX or touch the owner phone.
+- Added [test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356): **SUCCESS**, 13 source-caller tests total (5 new candidate tests) + 8 Factory/DataSource register-flow tests. The workflow explicitly did not download publisher APKs, export DEX or touch the owner phone.
 - Do not trigger `.github/workflows/android-a1-chromasync-module-static-audit.yml` for this continuation: it downloads #120 and #170gpr binaries again. The new test workflow is safe and download-free.
 
 ## Next work

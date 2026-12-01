@@ -224,7 +224,7 @@ The registration/target-preparation code is in the ChromaSync module, not in the
 | Child / player source construction | `Lo4y.c → Lnro.<init>`; secondary `Locv.i0 → Lero.<init>` | Candidate source-construction paths only |
 | Factory → DataSource | `Lga4.d → Le48.a → Lha4.<init>` | Local register flow confirmed |
 
-The new `classify_semantic_hook_candidates` helper in `audit_native_source_real_callers.py` emits this bounded matrix. Its sanitized fixture and negative tests prevent a may-flow from being promoted to a hook proof. [Test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356) passed: 13 new tests and 8 existing Factory/DataSource register-flow tests. That workflow did not download publisher binaries or touch the phone.
+The new `classify_semantic_hook_candidates` helper in `audit_native_source_real_callers.py` emits this bounded matrix. Its sanitized fixture and negative tests prevent a may-flow from being promoted to a hook proof. [Test-only CI #46728312356](https://github.com/manufact-test/nomusic/actions/runs/46728312356) passed: 13 source-caller tests total (5 new candidate-classification tests) and 8 Factory/DataSource register-flow tests. That workflow did not download publisher binaries or touch the phone.
 
 ### Still not proven
 
