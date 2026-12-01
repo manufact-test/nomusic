@@ -79,7 +79,14 @@
       "metadata_sources": [
         "track tree",
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 149290,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "sha256": "9637e307bd79fdbf3927dfb5ecbcf8222ff673ffae14783b35a724cff0461a13"
+      }
     },
     {
       "id": "105628871",
@@ -99,7 +106,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 144901,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "c3cd649bfd2f64e8ee6e72808359db8bac0970367c98e2d9ea1a696fc089b8e1"
+      }
     },
     {
       "id": "106476833",
@@ -119,7 +133,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 216007,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "73cf466874e108285f48a10ed9f0d271657acf89e0eebc8ac0edf8026859533c"
+      }
     },
     {
       "id": "106844308",
@@ -139,7 +160,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 153260,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "f30708a34c8fbd4b16711f8a4e38ed333d5e58839277f2f48a5addedb1992e01"
+      }
     },
     {
       "id": "107367770",
@@ -160,7 +188,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 173035,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "4d89820a15385ab4d473d2d23cc37a4d7307a1f72bd1269c04eb720807d2ce07"
+      }
     },
     {
       "id": "107482028",
@@ -180,7 +215,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 158093,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "4f22829e1ae1af893094ad4c2f996adcad7e9a4d230a90bcf308fa760d1d94d8"
+      }
     },
     {
       "id": "107827233",
@@ -200,7 +242,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 157309,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "629ab7fd77f521831d4deb34c181107ed7b81437f2d72fb98b408d830e538a80"
+      }
     },
     {
       "id": "107972749",
@@ -282,7 +331,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 155742,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "2f02a097616f635869c27c0c04c1a6e235da8cf133bbbcc6b65d556d3228c18f"
+      }
     },
     {
       "id": "111948550",
@@ -303,7 +359,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 208771,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "2d97c981a6f2d6f29bae6ff25cb3baaea61a9e7a553ab908ffaf5eae490959b3"
+      }
     },
     {
       "id": "112873872",
@@ -323,7 +386,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 162560,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "392f0be27eaf8a3e4aa97da98f62fa21c7a19bd7e8b062c735a6403912e27f5c"
+      }
     },
     {
       "id": "112996869",
@@ -513,7 +583,14 @@
       ],
       "metadata_sources": [
         "list.json only"
-      ]
+      ],
+      "reference_duration_ms": 237375,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "naloz/YMliberty",
+        "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+        "sha256": "4bd40e81abf7f880b84891311535e6316c81d92c7042f53f86a68d27493bd11d"
+      }
     },
     {
       "id": "113714170",
@@ -535,7 +612,14 @@
       ],
       "metadata_sources": [
         "list.json only"
-      ]
+      ],
+      "reference_duration_ms": 244376,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "naloz/YMliberty",
+        "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+        "sha256": "8052eaf4826c74fac18b5bb68112caf097d173e4abbcea418e8d185f82bb0de3"
+      }
     },
     {
       "id": "113903143",
@@ -555,7 +639,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 144144,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "90e5d1278df163a287637278759b48a51fa9138bfcba29c8240c9c496d871bf3"
+      }
     },
     {
       "id": "116665949",
@@ -575,7 +666,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 123402,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "1208121f416e0e69fa3cd5a830707a22770b1580fb52e53e937fb1202118563c"
+      }
     },
     {
       "id": "118851341",
@@ -596,7 +694,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 137430,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "1571da7c7bec22d42c66987d9d01e3e3c734e072ab42520801e47df48996c7c0"
+      }
     },
     {
       "id": "121004904",
@@ -617,7 +722,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 148056,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "a1efe694894e2858210763acca82860f3a0b144cb55f35eae3048202ba791fee"
+      }
     },
     {
       "id": "124085087",
@@ -637,7 +749,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 133878,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "0132319dfcd9140aada1ec8b8aef313c5da84c9820478b291cf19e7568edaadb"
+      }
     },
     {
       "id": "126054904",
@@ -667,7 +786,14 @@
       "metadata_sources": [
         "track tree",
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 174315,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "sha256": "7bc78bae1507fba256ece290482beea4303ee9caf6a90390dbbb45210b9845ab"
+      }
     },
     {
       "id": "127212989",
@@ -687,7 +813,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 173166,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "e8cb283e273f9c12a139539bf04d6b22dcdda7d8a35e489e0a27f03d2f2733f5"
+      }
     },
     {
       "id": "130966246",
@@ -709,7 +842,14 @@
       ],
       "metadata_sources": [
         "list.json only"
-      ]
+      ],
+      "reference_duration_ms": 143073,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "naloz/YMliberty",
+        "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+        "sha256": "2c9a9329e7d5927a6eb9f6f7153781fdbd5bc8a227352b85f8d33783a04611e7"
+      }
     },
     {
       "id": "131210884",
@@ -750,7 +890,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 102818,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "8faa5b3e08386ccc62fc4aa0531ff7781e63ed0bf8241491f1d23a227e931a22"
+      }
     },
     {
       "id": "132521805",
@@ -770,7 +917,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 81136,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "d1343243423234/FckCensorData",
+        "commit": "d897323eaba8fc77333b8f2368b47460f51a79cf",
+        "sha256": "fc62d8df2e1a313e2bd5d1e2fefb9211ce6cdcb2df57a70163ee52c1aef05928"
+      }
     },
     {
       "id": "134223797",
@@ -853,7 +1007,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 165042,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "b3991b6fa4f3773c9e40f9f40302b6f27f0d3cfebfdc7073e44e36647a35a86f"
+      }
     },
     {
       "id": "144998587",
@@ -955,7 +1116,14 @@
       ],
       "metadata_sources": [
         "list.json only"
-      ]
+      ],
+      "reference_duration_ms": 162534,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "naloz/YMliberty",
+        "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+        "sha256": "1d4d495d0a4804e87640ec6e065d2e75a6e3791fcfad0efa66935f2d8e201b3d"
+      }
     },
     {
       "id": "149311878",
@@ -1080,7 +1248,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 183902,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "4731b03f6db953591de96789aaa04960b97f759bb505695236810e4792088159"
+      }
     },
     {
       "id": "25785339",
@@ -1101,7 +1276,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 236513,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "13b7e29b8ad58d000ce697c33d99b39f8e2d4507a0b0a163a268e1a6d37acd0b"
+      }
     },
     {
       "id": "27317249",
@@ -1123,7 +1305,14 @@
       ],
       "metadata_sources": [
         "list.json only"
-      ]
+      ],
+      "reference_duration_ms": 207752,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "naloz/YMliberty",
+        "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+        "sha256": "c27d1d836c3e5e0385a7f1d2222079c0fb41562e8d10a7a47414887ca48be6ca"
+      }
     },
     {
       "id": "38559822",
@@ -1163,7 +1352,14 @@
         "track tree",
         "track tree",
         "S4YN3X/FkCensorData@01ddf60b879d61fcac1498bff3073fb203e25da3:README.md"
-      ]
+      ],
+      "reference_duration_ms": 265509,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "sha256": "ee9f5c9c41a2f635ed8bb898489a643402cd155822de7f8896626ae340046d21"
+      }
     },
     {
       "id": "40498611",
@@ -1193,7 +1389,14 @@
       "metadata_sources": [
         "track tree",
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 173061,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "sha256": "e8663fe2d329dfb1c933a0df032f9726f53e1b8391e257e6cd40b8c1877ca039"
+      }
     },
     {
       "id": "42498657",
@@ -1257,7 +1460,14 @@
         "list.json only",
         "Hazzz895/FckCensorData@10187b7af56f311fe141a3c9b75483798bf0f589:README.md",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 159138,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "sha256": "1baba9e88bca7a39df1d5a1982078ea851eed2e710521d05c449391fa1e24fc2"
+      }
     },
     {
       "id": "51039987",
@@ -1278,7 +1488,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 244454,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "c9b31517f9640851d96cdc6db8a1746c3e69a70b93d23f921a194cc0a1242a05"
+      }
     },
     {
       "id": "51040068",
@@ -1299,7 +1516,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 222537,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "259b3f9ee3828d7aebfea7e4995de7abe95036a6979d46593f197813b51d7100"
+      }
     },
     {
       "id": "57340475",
@@ -1329,7 +1553,14 @@
       "metadata_sources": [
         "track tree",
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 199445,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "Hazzz895/FckCensorData",
+        "commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+        "sha256": "db83f896b567352caacdfb41b989e6fd5521891b4d76074e9db5c0259c4a7943"
+      }
     },
     {
       "id": "63607785",
@@ -1351,7 +1582,14 @@
       ],
       "metadata_sources": [
         "list.json only"
-      ]
+      ],
+      "reference_duration_ms": 323840,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "naloz/YMliberty",
+        "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+        "sha256": "8731505e59fbe65fda3262fb5da64604030dfe8a3912826bf69103733cfd45de"
+      }
     },
     {
       "id": "71139099",
@@ -1392,7 +1630,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 338782,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "2464014b5bf7fcdf302441b165d80992d519bc8b7ea8720b2ae5f1959c265b30"
+      }
     },
     {
       "id": "72676433",
@@ -1412,7 +1657,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 152973,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "8613fb817939b80b451f4926a361a1e69e281d58278bb97b4fd57c502fe68cff"
+      }
     },
     {
       "id": "77226183",
@@ -1432,7 +1684,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 135367,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "9c7032bb1fa68fa794b7efdfb3c3a1560fc17330bec8d0ea25d0fe54a0e73af9"
+      }
     },
     {
       "id": "77381045",
@@ -1505,7 +1764,14 @@
       ],
       "metadata_sources": [
         "list.json only"
-      ]
+      ],
+      "reference_duration_ms": 218070,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "naloz/YMliberty",
+        "commit": "98e599c9fc7735b374557c275cc478c925f2ccc8",
+        "sha256": "590f90d52a9481878c14ae4c55c65b3b0d250de89cca02fca49d4a699e171acc"
+      }
     },
     {
       "id": "81537226",
@@ -1547,7 +1813,14 @@
       "metadata_sources": [
         "README",
         "artikl95-source/FckCensorData@864a79b00f9a32743fc65b102142b09bc9765c7d:README.md"
-      ]
+      ],
+      "reference_duration_ms": 187925,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "artikl95-source/FckCensorData",
+        "commit": "864a79b00f9a32743fc65b102142b09bc9765c7d",
+        "sha256": "cdec29e331cb12999ee9d15ab83b89d095286226906896486efb45fe23a85e3a"
+      }
     },
     {
       "id": "99697486",
@@ -1567,7 +1840,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 142028,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "da1839e1f32f27d6409f7854350d5f9d4e016d7f4a5f51828e91a15ace2d1226"
+      }
     },
     {
       "id": "99697494",
@@ -1587,7 +1867,14 @@
       ],
       "metadata_sources": [
         "track tree"
-      ]
+      ],
+      "reference_duration_ms": 123193,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "seuyh/FckCensorDataAdditional",
+        "commit": "ee1a28a535db578ceba4fab2347fb0aafec7646b",
+        "sha256": "866769be586a193e8c2cd60bd73b1177c220cfd760c255af5b7520ed9888bf64"
+      }
     },
     {
       "id": "41152828",
@@ -1607,7 +1894,14 @@
       ],
       "metadata_sources": [
         "S4YN3X/FkCensorData@01ddf60b879d61fcac1498bff3073fb203e25da3:README.md"
-      ]
+      ],
+      "reference_duration_ms": 205322,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "S4YN3X/FkCensorData",
+        "commit": "01ddf60b879d61fcac1498bff3073fb203e25da3",
+        "sha256": "d031b53d872bf06d6b93b2cc7d5d3175fdfd8d0a3d1ae8d7b73da047e73fe16c"
+      }
     },
     {
       "id": "50534118",
@@ -1627,7 +1921,14 @@
       ],
       "metadata_sources": [
         "S4YN3X/FkCensorData@01ddf60b879d61fcac1498bff3073fb203e25da3:README.md"
-      ]
+      ],
+      "reference_duration_ms": 226612,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "S4YN3X/FkCensorData",
+        "commit": "01ddf60b879d61fcac1498bff3073fb203e25da3",
+        "sha256": "cf17cf1bd94d8c811dea59c3f0f1957b79d24a5adafd6ca5f2ccbc29d3d2cd54"
+      }
     },
     {
       "id": "67304889",
@@ -1647,7 +1948,14 @@
       ],
       "metadata_sources": [
         "S4YN3X/FkCensorData@01ddf60b879d61fcac1498bff3073fb203e25da3:README.md"
-      ]
+      ],
+      "reference_duration_ms": 119197,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "S4YN3X/FkCensorData",
+        "commit": "01ddf60b879d61fcac1498bff3073fb203e25da3",
+        "sha256": "aad50088ac04c920e6753fdb95e5393b3dd3bc4ecd65c2532976fb6a61072456"
+      }
     },
     {
       "id": "111001123",
@@ -1667,7 +1975,14 @@
       ],
       "metadata_sources": [
         "S4YN3X/FkCensorData@01ddf60b879d61fcac1498bff3073fb203e25da3:README.md"
-      ]
+      ],
+      "reference_duration_ms": 132598,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "S4YN3X/FkCensorData",
+        "commit": "01ddf60b879d61fcac1498bff3073fb203e25da3",
+        "sha256": "0340fa2fd012d485f64e453bad1e6f9baeaeaa615a030fffc797be8ec05f46e1"
+      }
     },
     {
       "id": "113268472",
@@ -1687,7 +2002,14 @@
       ],
       "metadata_sources": [
         "S4YN3X/FkCensorData@01ddf60b879d61fcac1498bff3073fb203e25da3:README.md"
-      ]
+      ],
+      "reference_duration_ms": 110655,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "S4YN3X/FkCensorData",
+        "commit": "01ddf60b879d61fcac1498bff3073fb203e25da3",
+        "sha256": "6168f727f7458d8dbd904ea75d617fb59e8fc1e222aeccf96f69b543ca5a13b1"
+      }
     },
     {
       "id": "145467517",
@@ -1707,7 +2029,51 @@
       ],
       "metadata_sources": [
         "S4YN3X/FkCensorData@01ddf60b879d61fcac1498bff3073fb203e25da3:README.md"
-      ]
+      ],
+      "reference_duration_ms": 141845,
+      "reference_duration_source": {
+        "type": "previously_validated_pinned_audio",
+        "repo": "S4YN3X/FkCensorData",
+        "commit": "01ddf60b879d61fcac1498bff3073fb203e25da3",
+        "sha256": "da55795c271bdd496eb27f2af438bcf005884c8144a1055a43a30dd7ac36ecda"
+      }
     }
-  ]
+  ],
+  "dynamic_discovery_sources": [
+    {
+      "provider": "HitMoz",
+      "search_url": "https://bakha.me/hitmoz/search?q={artist+title}&limit=48",
+      "mirror_hosts": [
+        "eu.hitmoz.com",
+        "ru.hitmox.com",
+        "hitmoz.com",
+        "hitmo.me"
+      ],
+      "status": "search_verified; direct_download_http_403_in_previous_pass; retry_with_browser_headers_and_mirrors"
+    },
+    {
+      "provider": "Hitmos.fm",
+      "search_url": "https://rus.hitmos.fm/search?q={artist+title}",
+      "audio_host": "dwc1.hitmos.fm",
+      "status": "new_dynamic_provider_pending_individual_validation"
+    },
+    {
+      "provider": "SoundCloud",
+      "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
+      "status": "manual_search_provider; no static archive"
+    }
+  ],
+  "catalog_validation_baseline": {
+    "source_run_id": 46677203560,
+    "source_job_id": 142748252662,
+    "candidate_count": 73,
+    "pinned_audio_validated": 47,
+    "hitmoz_candidates_with_matches": 23,
+    "hitmoz_total_matches": 119,
+    "reference_durations_added": 47,
+    "no_import": true,
+    "no_database_writes": true,
+    "no_ledger_writes": true,
+    "no_approvals": true
+  }
 }
