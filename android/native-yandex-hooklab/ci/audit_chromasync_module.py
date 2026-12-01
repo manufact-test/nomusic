@@ -717,6 +717,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "Lc/pr;", "Lc/rr;", "Lc/w9;", "Lc/mr;", "Lc/am;", "Lc/cg;",
         "Lc/nr;", "Lc/qr;", "Lc/ly;", "Lc/aq;", "Lc/sr;", "Lc/kr;",
         "Lc/tm;", "Lc/q8;", "Lc/yn;", "Lc/pt;", "Lc/nt;", "Lc/zn;",
+        "Lc/g1;", "Lc/or;", "Lc/wp;", "Lc/lc;", "Lc/lr;",
     }
     native_bridge_class_profiles = [
         {"class": owner, **profiles[owner]}
@@ -800,7 +801,10 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         ("Lc/zn;", "executeRuntimeRequest"),
         ("Lc/zn;", "registerHook"),
     }
-    native_trace_owners = {"Lc/nr;", "Lc/qr;", "Lc/ly;", "Lc/tm;"}
+    native_trace_owners = {
+        "Lc/pr;", "Lc/nr;", "Lc/qr;", "Lc/ly;", "Lc/tm;",
+        "Lc/g1;", "Lc/or;", "Lc/wp;", "Lc/lc;", "Lc/lr;",
+    }
     for method, row in defined.items():
         if (method[0], method[1]) not in native_trace_targets and method[0] not in native_trace_owners:
             continue
