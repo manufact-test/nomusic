@@ -50,7 +50,7 @@ async def main():
     q=qmap[qid]
     try:
      r=await api.get(API,params={"q":term,"limit":400})
-     (RAW/f"{safe(qid)}-{safe(term)}.json").write_text(r.text,encoding="utf-8",errors="replace")
+     (RAW/f"{safe(qid)}-{hashlib.sha1(term.encode('utf-8')).hexdigest()[:8]}.json").write_text(r.text,encoding="utf-8",errors="replace")
      if r.status_code==404:return {"query_id":qid,"term":term,"status":404,"songs":[],"error":"Nothing found"}
      if r.status_code!=200:return {"query_id":qid,"term":term,"status":r.status_code,"songs":[],"error":f"HTTP_{r.status_code}"}
      payload=r.json()
@@ -121,7 +121,6 @@ async def main():
   "proxy_configured":bool(PROXY),"production_db_touched":False,"other_providers_started":False,
   "query_variant_status":[{"query_id":x["query_id"],"term":x["term"],"status":x["status"],"songs":len(x["songs"]),"error":x["error"]} for x in results],
   "stream_results":stream_rows}
- writecsv=writecsv
  writecsv(OUT/"variant-results.csv",rows);writecsv(OUT/"stream-probe-results.csv",stream_rows)
  (OUT/"summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  print("HITMOZ_PASS2 "+json.dumps(summary,ensure_ascii=False))
