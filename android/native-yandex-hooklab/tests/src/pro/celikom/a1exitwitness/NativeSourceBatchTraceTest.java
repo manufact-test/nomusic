@@ -1303,7 +1303,7 @@ public final class NativeSourceBatchTraceTest {
         }
     }
 
-    private static void testB72ExactSetterAlbumBridgeIsReadOnlyAndFailClosed() {
+    private static void testB73ExactSetterAlbumBridgeRequiresSelectedChildAndSetterTuple() {
         Object track=new Object(),album=new Object(),source=new Object(),
             wrapper=new Object(),descriptor=new Object();
         NativeSourceBatchTrace exact=new NativeSourceBatchTrace();
@@ -1311,15 +1311,15 @@ public final class NativeSourceBatchTraceTest {
         exact.identified(1,"132465315");exact.completed(1,true);
         exact.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
-            exact.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_exact_successful_setter_album_same_wrapper_source_descriptor");
+            exact.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_exact_successful_setter_album_same_wrapper_source_descriptor");
         String out=export(exact);
         verify(out.contains("SESSION_1_SOURCE_CHILD_SETTER_ALBUM_BRIDGE;error=EXACT_SUCCESSFUL_SETTER_ALBUM"),
-            "b72_exact_setter_album_is_exported_separately");
+            "b73_exact_setter_album_is_exported_separately");
         verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
-            "b72_readonly_album_bridge_does_not_promote_s02");
+            "b73_readonly_album_bridge_does_not_promote_s02");
         verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
-            "b72_readonly_album_bridge_does_not_promote_s08");
+            "b73_readonly_album_bridge_does_not_promote_s08");
 
         NativeSourceBatchTrace reusedTrack=new NativeSourceBatchTrace();
         Object oldSource=new Object(),oldAlbum=new Object(),oldWrapper=new Object();
@@ -1329,8 +1329,8 @@ public final class NativeSourceBatchTraceTest {
         reusedTrack.completed(2,true);
         reusedTrack.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
-            reusedTrack.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_different_source_and_album_on_reused_track_do_not_steal_exact_epoch");
+            reusedTrack.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_different_source_and_album_on_reused_track_do_not_steal_exact_epoch");
 
         NativeSourceBatchTrace expiredPrior=new NativeSourceBatchTrace();
         expiredPrior.begin(1);expiredPrior.pending(1,oldWrapper,track,oldAlbum,oldSource);
@@ -1340,8 +1340,8 @@ public final class NativeSourceBatchTraceTest {
         expiredPrior.completed(2,true);
         expiredPrior.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
-            expiredPrior.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_expired_different_source_prior_does_not_mask_live_exact_source");
+            expiredPrior.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_expired_different_source_prior_does_not_mask_live_exact_source");
 
         NativeSourceBatchTrace duplicate=new NativeSourceBatchTrace();
         duplicate.begin(1);duplicate.pending(1,wrapper,track,album,source);
@@ -1349,16 +1349,16 @@ public final class NativeSourceBatchTraceTest {
         duplicate.begin(2);duplicate.pending(2,wrapper,track,new Object(),source);
         duplicate.completed(2,true);
         verify("AMBIGUOUS_TRACK_SOURCE_EPOCH".equals(
-            duplicate.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_duplicate_track_source_epochs_rejected");
+            duplicate.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_duplicate_track_source_epochs_rejected");
 
         NativeSourceBatchTrace token=new NativeSourceBatchTrace();
         token.begin(1);token.pending(1,wrapper,track,wrapper,source);
         token.completed(1,true);
         token.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("SETTER_ALBUM_WRAPPER_TOKEN_ONLY".equals(
-            token.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_wrapper_token_never_masquerades_as_album");
+            token.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_wrapper_token_never_masquerades_as_album");
 
         NativeSourceBatchTrace lostAlbum=new NativeSourceBatchTrace();
         lostAlbum.begin(1);lostAlbum.pending(1,wrapper,track,album,source);
@@ -1366,8 +1366,8 @@ public final class NativeSourceBatchTraceTest {
         clearWeakFieldForTest(lostAlbum,0,"album");
         lostAlbum.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("SETTER_ALBUM_WEAK_LOST".equals(
-            lostAlbum.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_lost_album_reference_rejected");
+            lostAlbum.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_lost_album_reference_rejected");
 
         NativeSourceBatchTrace lostWrapper=new NativeSourceBatchTrace();
         lostWrapper.begin(1);lostWrapper.pending(1,wrapper,track,album,source);
@@ -1375,8 +1375,8 @@ public final class NativeSourceBatchTraceTest {
         clearWeakFieldForTest(lostWrapper,0,"setterWrapper");
         lostWrapper.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("SETTER_WRAPPER_WEAK_LOST".equals(
-            lostWrapper.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_lost_setter_wrapper_reference_rejected");
+            lostWrapper.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_lost_setter_wrapper_reference_rejected");
 
         NativeSourceBatchTrace wrongWrapper=new NativeSourceBatchTrace();
         Object childWrapper=new Object();
@@ -1384,23 +1384,23 @@ public final class NativeSourceBatchTraceTest {
         wrongWrapper.completed(1,true);
         wrongWrapper.sourceScopedChild(track,source,null,childWrapper,childWrapper,false,descriptor);
         verify("SETTER_WRAPPER_DIFFERENT".equals(
-            wrongWrapper.sourceSetterAlbumBridge(track,source,childWrapper,descriptor,null,childWrapper)),
-            "b72_different_child_wrapper_rejected");
+            wrongWrapper.sourceSetterAlbumBridge(track,source,childWrapper,descriptor,null,childWrapper,wrapper,album)),
+            "b73_different_child_wrapper_rejected");
 
         verify("NO_EXACT_SUCCESSFUL_SOURCE_EPOCH".equals(
-            exact.sourceSetterAlbumBridge(new Object(),source,wrapper,descriptor,null,wrapper)),
-            "b72_wrong_track_rejected");
+            exact.sourceSetterAlbumBridge(new Object(),source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_wrong_track_rejected");
         verify("NO_EXACT_SUCCESSFUL_SOURCE_EPOCH".equals(
-            exact.sourceSetterAlbumBridge(track,new Object(),wrapper,descriptor,null,wrapper)),
-            "b72_wrong_source_rejected");
+            exact.sourceSetterAlbumBridge(track,new Object(),wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_wrong_source_rejected");
 
         NativeSourceBatchTrace wrongDescriptor=new NativeSourceBatchTrace();
         wrongDescriptor.begin(1);wrongDescriptor.pending(1,wrapper,track,album,source);
         wrongDescriptor.completed(1,true);
         wrongDescriptor.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("CHILD_DESCRIPTOR_DIFFERENT".equals(
-            wrongDescriptor.sourceSetterAlbumBridge(track,source,wrapper,new Object(),null,wrapper)),
-            "b72_conflicting_child_descriptor_rejected");
+            wrongDescriptor.sourceSetterAlbumBridge(track,source,wrapper,new Object(),null,wrapper,wrapper,album)),
+            "b73_conflicting_child_descriptor_rejected");
 
         NativeSourceBatchTrace conflictDescriptor=new NativeSourceBatchTrace();
         conflictDescriptor.begin(1);conflictDescriptor.pending(1,wrapper,track,album,source);
@@ -1409,16 +1409,16 @@ public final class NativeSourceBatchTraceTest {
         conflictDescriptor.descriptorConstructed(descriptor,new Object());
         conflictDescriptor.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("DESCRIPTOR_CONFLICT".equals(
-            conflictDescriptor.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_descriptor_constructor_conflict_rejected");
+            conflictDescriptor.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_descriptor_constructor_conflict_rejected");
 
         NativeSourceBatchTrace wrongLinkAlbum=new NativeSourceBatchTrace();
         wrongLinkAlbum.begin(1);wrongLinkAlbum.pending(1,wrapper,track,album,source);
         wrongLinkAlbum.completed(1,true);
         wrongLinkAlbum.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("CHILD_LINK_ALBUM_DIFFERENT".equals(
-            wrongLinkAlbum.sourceSetterAlbumBridge(track,source,wrapper,descriptor,new Object(),wrapper)),
-            "b72_conflicting_explicit_child_link_album_rejected");
+            wrongLinkAlbum.sourceSetterAlbumBridge(track,source,wrapper,descriptor,new Object(),wrapper,wrapper,album)),
+            "b73_conflicting_explicit_child_link_album_rejected");
 
         NativeSourceBatchTrace wrongInputAlbum=new NativeSourceBatchTrace();
         wrongInputAlbum.begin(1);wrongInputAlbum.pending(1,wrapper,track,album,source);
@@ -1426,8 +1426,8 @@ public final class NativeSourceBatchTraceTest {
         Object wrongChildAlbum=new Object();
         wrongInputAlbum.sourceScopedChild(track,source,null,wrongChildAlbum,wrapper,false,descriptor);
         verify("CHILD_INPUT_ALBUM_DIFFERENT".equals(
-            wrongInputAlbum.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrongChildAlbum)),
-            "b72_conflicting_child_album_argument_rejected");
+            wrongInputAlbum.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrongChildAlbum,wrapper,album)),
+            "b73_conflicting_child_album_argument_rejected");
 
         NativeSourceBatchTrace duplicateChild=new NativeSourceBatchTrace();
         duplicateChild.begin(1);duplicateChild.pending(1,wrapper,track,album,source);
@@ -1435,8 +1435,8 @@ public final class NativeSourceBatchTraceTest {
         duplicateChild.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         duplicateChild.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("CHILD_CALLBACKS_NOT_UNIQUE".equals(
-            duplicateChild.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_duplicate_child_callback_rejected");
+            duplicateChild.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_duplicate_child_callback_rejected");
 
         NativeSourceBatchTrace lostChildDescriptor=new NativeSourceBatchTrace();
         lostChildDescriptor.begin(1);lostChildDescriptor.pending(1,wrapper,track,album,source);
@@ -1444,18 +1444,63 @@ public final class NativeSourceBatchTraceTest {
         lostChildDescriptor.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         clearWeakFieldForTest(lostChildDescriptor,0,"sourceChildDescriptor");
         verify("CHILD_DESCRIPTOR_WEAK_LOST".equals(
-            lostChildDescriptor.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_lost_child_descriptor_rejected");
+            lostChildDescriptor.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_lost_child_descriptor_rejected");
 
         NativeSourceBatchTrace failedSetter=new NativeSourceBatchTrace();
         failedSetter.begin(1);failedSetter.pending(1,wrapper,track,album,source);
         failedSetter.completed(1,false);
         verify("NO_EXACT_SUCCESSFUL_SOURCE_EPOCH".equals(
-            failedSetter.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_failed_setter_never_supplies_album");
+            failedSetter.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_failed_setter_never_supplies_album");
+
+        NativeSourceBatchTrace wrongExpectedWrapper=new NativeSourceBatchTrace();
+        wrongExpectedWrapper.begin(1);wrongExpectedWrapper.pending(1,wrapper,track,album,source);
+        wrongExpectedWrapper.identified(1,"132465315");wrongExpectedWrapper.completed(1,true);
+        wrongExpectedWrapper.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
+        verify("SETTER_WRAPPER_EPOCH_DIFFERENT".equals(
+            wrongExpectedWrapper.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,
+                new Object(),album)),
+            "b73_native_setter_wrapper_must_match_source_trace");
+
+        NativeSourceBatchTrace wrongExpectedAlbum=new NativeSourceBatchTrace();
+        wrongExpectedAlbum.begin(1);wrongExpectedAlbum.pending(1,wrapper,track,album,source);
+        wrongExpectedAlbum.identified(1,"132465315");wrongExpectedAlbum.completed(1,true);
+        wrongExpectedAlbum.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
+        verify("SETTER_ALBUM_DIFFERENT".equals(
+            wrongExpectedAlbum.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,
+                wrapper,new Object())),
+            "b73_native_setter_album_must_match_source_trace");
+
+        NativeSourceBatchTrace missingExpectedAlbum=new NativeSourceBatchTrace();
+        missingExpectedAlbum.begin(1);missingExpectedAlbum.pending(1,wrapper,track,album,source);
+        missingExpectedAlbum.identified(1,"132465315");missingExpectedAlbum.completed(1,true);
+        missingExpectedAlbum.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
+        verify("EXPECTED_SETTER_ALBUM_UNAVAILABLE".equals(
+            missingExpectedAlbum.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,
+                wrapper,null)),
+            "b73_missing_expected_setter_album_rejected");
+
+        NativeSourceBatchTrace unidentified=new NativeSourceBatchTrace();
+        unidentified.begin(1);unidentified.pending(1,wrapper,track,album,source);
+        unidentified.completed(1,true);
+        unidentified.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
+        verify("SETTER_NOT_TARGET_TRACK".equals(
+            unidentified.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,
+                wrapper,album)),
+            "b73_non_target_setter_never_supplies_album");
+
+        NativeSourceBatchTrace missingChildToken=new NativeSourceBatchTrace();
+        missingChildToken.begin(1);missingChildToken.pending(1,wrapper,track,album,source);
+        missingChildToken.identified(1,"132465315");missingChildToken.completed(1,true);
+        missingChildToken.sourceScopedChild(track,source,null,null,wrapper,false,descriptor);
+        verify("CHILD_INPUT_ALBUM_UNAVAILABLE".equals(
+            missingChildToken.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,null,
+                wrapper,album)),
+            "b73_missing_child_album_token_rejected");
     }
 
-    private static void testB72ObserverCarriesExactSetterWrapper() {
+    private static void testB73ObserverCarriesExactSetterWrapper() {
         Object track=new Object(),album=new Object(),source=new Object(),wrapper=new Object();
         NativeRendererStreamEvidence renderer=new NativeRendererStreamEvidence();
         NativeEarlySourceLifecycleBridge bridge=new NativeEarlySourceLifecycleBridge(
@@ -1467,15 +1512,16 @@ public final class NativeSourceBatchTraceTest {
             renderer.enterTrackPlayerSource(wrapper);
         NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
             renderer.beginEarlyOriginalSourceSet(source);
-        verify(frame!=null,"b72_original_setter_frame_created");
+        verify(frame!=null,"b73_original_setter_frame_created");
+        bridge.originalPublisherTrackIdCandidate(frame.generation,"132465315");
         renderer.finishEarlyOriginalSourceSet(frame,true);
         renderer.exitTrackPlayerSource(scope);
         NativeSourceBatchTrace trace=bridge.sourceBatchTrace();
         Object descriptor=new Object();
         trace.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
-            trace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper)),
-            "b72_production_observer_passes_exact_setter_wrapper_to_trace");
+            trace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
+            "b73_production_observer_passes_exact_setter_wrapper_to_trace");
     }
 
     public static void main(String[] args) {
@@ -1523,11 +1569,11 @@ public final class NativeSourceBatchTraceTest {
         testB70CompleteConstructorDescriptorOpenReadRendererChain();
         testB71ExactChildBirthBridgesMissingConstructorTrackAlbum();
         testB71SourceTupleHelperRejectsAmbiguousAndWrongEpochs();
-        testB72ExactSetterAlbumBridgeIsReadOnlyAndFailClosed();
-        testB72ObserverCarriesExactSetterWrapper();
+        testB73ExactSetterAlbumBridgeRequiresSelectedChildAndSetterTuple();
+        testB73ObserverCarriesExactSetterWrapper();
         testB70WrongConstructorAlbumAndDescriptorFailClosed();
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();
-        System.out.println("BETA72_EXACT_SUCCESSFUL_SETTER_ALBUM_BRIDGE_READONLY_PASS");
+        System.out.println("BETA73_EXACT_CHILD_SETTER_ALBUM_BRIDGE_INTEGRATION_READONLY_PASS");
     }
 }

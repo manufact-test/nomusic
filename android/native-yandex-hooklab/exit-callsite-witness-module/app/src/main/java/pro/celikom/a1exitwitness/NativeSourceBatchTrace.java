@@ -486,9 +486,16 @@ final class NativeSourceBatchTrace {
      * selected Child Descriptor. A wrapper token is never treated as Album.
      * This observation does not alter S02/S08 or playback/admission state.
      */
+    /**
+     * Read-only BETA73 join of the exact Child callback and successful
+     * original Player setter. The Child creator token (Album or wrapper token)
+     * is independent from the real Album in the selected setter tuple.
+     * This observation never promotes S02/S08 or changes playback/admission.
+     */
     synchronized String sourceSetterAlbumBridge(Object track,Object source,
             Object childWrapper,Object descriptor,Object childLinkAlbum,
-            Object childAlbumOrToken) {
+            Object childAlbumOrToken,Object expectedSetterWrapper,
+            Object expectedSetterAlbum) {
         int matches=0;
         Frame candidate=null;
         for(Frame f:frames) {
@@ -509,10 +516,19 @@ final class NativeSourceBatchTrace {
             Object childDescriptor=candidate.sourceChildDescriptor==null
                 ?null:candidate.sourceChildDescriptor.get();
             DescriptorObservation descriptorBirth=descriptorObservation(descriptor,false);
-            if(setterWrapper==null)result="SETTER_WRAPPER_WEAK_LOST";
+            if(!candidate.identified || !candidate.target)
+                result="SETTER_NOT_TARGET_TRACK";
+            else if(setterWrapper==null)result="SETTER_WRAPPER_WEAK_LOST";
+            else if(expectedSetterWrapper==null)
+                result="EXPECTED_SETTER_WRAPPER_UNAVAILABLE";
+            else if(setterWrapper!=expectedSetterWrapper)
+                result="SETTER_WRAPPER_EPOCH_DIFFERENT";
             else if(setterWrapper!=childWrapper)result="SETTER_WRAPPER_DIFFERENT";
             else if(setterAlbum==null)result="SETTER_ALBUM_WEAK_LOST";
             else if(setterAlbum==setterWrapper)result="SETTER_ALBUM_WRAPPER_TOKEN_ONLY";
+            else if(expectedSetterAlbum==null || expectedSetterAlbum==childWrapper)
+                result="EXPECTED_SETTER_ALBUM_UNAVAILABLE";
+            else if(setterAlbum!=expectedSetterAlbum)result="SETTER_ALBUM_DIFFERENT";
             else if(candidate.sourceQualifiedChildCount!=1)
                 result="CHILD_CALLBACKS_NOT_UNIQUE";
             else if(childDescriptor==null)result="CHILD_DESCRIPTOR_WEAK_LOST";
@@ -522,8 +538,9 @@ final class NativeSourceBatchTrace {
                 result="DESCRIPTOR_CONFLICT";
             else if(childLinkAlbum!=null && childLinkAlbum!=setterAlbum)
                 result="CHILD_LINK_ALBUM_DIFFERENT";
-            else if(childAlbumOrToken!=null && childAlbumOrToken!=childWrapper
-                    && childAlbumOrToken!=setterAlbum)
+            else if(childAlbumOrToken==null)
+                result="CHILD_INPUT_ALBUM_UNAVAILABLE";
+            else if(childAlbumOrToken!=childWrapper && childAlbumOrToken!=setterAlbum)
                 result="CHILD_INPUT_ALBUM_DIFFERENT";
             else result="EXACT_SUCCESSFUL_SETTER_ALBUM";
         }

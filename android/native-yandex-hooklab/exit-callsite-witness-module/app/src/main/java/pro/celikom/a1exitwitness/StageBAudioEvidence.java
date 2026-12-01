@@ -1907,11 +1907,17 @@ final class StageBAudioEvidence {
      */
     synchronized boolean onOriginalChildSelectedSetterDescriptor(
             Object owner,Object configuration,Object item,Object source,
-            Object wrapper,Object track,Object albumOrBeta,Object descriptor) {
+            Object wrapper,Object track,Object childAlbumOrBeta,Object descriptor,
+            Object setterWrapper,Object setterTrack,Object setterAlbum,Object setterSource) {
         if(owner==null || configuration==null || item==null || source==null ||
                 source!=exactOriginalChildCoroutineSource() ||
-                wrapper==null || track==null || albumOrBeta==null ||
-                descriptor==null)return false;
+                wrapper==null || track==null || childAlbumOrBeta==null ||
+                descriptor==null || setterWrapper!=wrapper || setterTrack!=track ||
+                setterAlbum==null || setterSource!=source)return false;
+        Object[] childCreator=exactOriginalChildCoroutineCreator(item);
+        if(childCreator==null || childCreator.length<4 || childCreator[0]!=wrapper ||
+                childCreator[1]!=track || childCreator[2]!=childAlbumOrBeta ||
+                childCreator[3]!=source)return false;
         OriginalMediaSourceItemLink unique=null;
         for(OriginalMediaSourceItemLink candidate:originalMediaSourceItems) {
             if(candidate.source.get()!=source)continue;
@@ -1919,23 +1925,53 @@ final class StageBAudioEvidence {
             unique=candidate;
         }
         if(unique==null || unique.conflicted || unique.wrapper.get()!=wrapper ||
-                unique.owner.get()!=owner ||
-                unique.configuration.get()!=configuration ||
-                unique.item.get()==null)return false;
+                unique.owner.get()!=owner || unique.configuration.get()!=configuration ||
+                unique.item.get()!=item)return false;
         NativeTrackSourceLink link=findByWrapper(wrapper);
         if(link==null || link.track==null || link.track.get()!=track)return false;
         Object[] creator=exactCreatorTrackAlbumOrBetaBeforeSourceSet(wrapper);
         if(creator==null || creator.length!=2 || creator[0]!=track ||
-                creator[1]!=albumOrBeta)return false;
+                creator[1]!=childAlbumOrBeta)return false;
         if(!bindOriginalDescriptor(wrapper,descriptor,source))return false;
-        noteExactChildContract(item,wrapper,descriptor,source,albumOrBeta);
-        // Only this callback has independently matched the selected Child's
-        // exact owner + configuration + MediaItem + source + wrapper tuple.
-        if(sourceBatchTrace!=null)
-            sourceBatchTrace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,
-                exactAlbumForLink(link),albumOrBeta);
+        noteExactChildContract(item,wrapper,descriptor,source,childAlbumOrBeta);
         mark(childCoroutineDescriptorLinks);
         return true;
+    }
+
+    /**
+     * Run after either direct Child Descriptor binding or the selected-setter
+     * fallback. It joins the exact child creator token to the separate real
+     * Album from the successful original setter tuple. Read-only only.
+     */
+    synchronized String onOriginalChildSetterAlbumBridge(
+            Object owner,Object configuration,Object item,Object source,
+            Object wrapper,Object track,Object childAlbumOrBeta,Object descriptor,
+            Object setterWrapper,Object setterTrack,Object setterAlbum,Object setterSource) {
+        if(sourceBatchTrace==null || owner==null || configuration==null ||
+                item==null || source==null || source!=exactOriginalChildCoroutineSource() ||
+                wrapper==null || track==null || childAlbumOrBeta==null || descriptor==null ||
+                setterWrapper!=wrapper || setterTrack!=track || setterAlbum==null ||
+                setterSource!=source)return null;
+        Object[] childCreator=exactOriginalChildCoroutineCreator(item);
+        if(childCreator==null || childCreator.length<4 || childCreator[0]!=wrapper ||
+                childCreator[1]!=track || childCreator[2]!=childAlbumOrBeta ||
+                childCreator[3]!=source)return null;
+        OriginalMediaSourceItemLink unique=null;
+        for(OriginalMediaSourceItemLink candidate:originalMediaSourceItems) {
+            if(candidate.source.get()!=source)continue;
+            if(unique!=null)return null;
+            unique=candidate;
+        }
+        if(unique==null || unique.conflicted || unique.wrapper.get()!=wrapper ||
+                unique.owner.get()!=owner || unique.configuration.get()!=configuration ||
+                unique.item.get()!=item)return null;
+        NativeTrackSourceLink link=findByWrapper(wrapper);
+        if(link==null || link.track==null || link.track.get()!=track ||
+                link.playerSourceConflicted || link.playerSource==null ||
+                link.playerSource.get()!=source || findByDescriptor(descriptor)!=link)
+            return null;
+        return sourceBatchTrace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,
+            exactAlbumForLink(link),childAlbumOrBeta,setterWrapper,setterAlbum);
     }
 
     synchronized void onOriginalChildHookRegistered() {

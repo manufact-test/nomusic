@@ -1,3 +1,14 @@
+## BETA72 NAV92 phone result and BETA73 NAV93 integration update (01.12.2026)
+
+BETA72 owner workflow #46529075377 passed both JVM and native Android13 ARM13 gates; its owner-only draft release 464042823 remains unpublished and preserved. The private Honor 50 TXT (186,820 bytes; SHA256 d543a49bbc661faeeab04dd1e968c51f7f48fae8de2d85140612a8cd3b403903) contains three target sessions. Each has S01 and S03–S07 SAME_SELECTION, S02/S08 MISSING, one source-qualified Child callback, child Album UNAVAILABLE/WRAPPER_TOKEN_ONLY and child Track/Album birth UNATTESTED. Descriptor is same-ref Child→Factory→first Open, but constructor wrapper differs. At capture there is one exact Track+Source setter epoch, one other Source epoch and one live setter Album. The setter Album bridge field is MISSING in all three sessions.
+
+**BETA72 integration cause:** `sourceSetterAlbumBridge` was called only from the fallback selected-setter descriptor path. A successful direct Child Descriptor path returned `childDescriptorLinked=true` and skipped that fallback, so the Album bridge was not invoked. The fallback also passed the setter Album where the Child's Album-or-wrapper token was expected; an albumless creator returns the wrapper token, so that comparison could not pass. The fallback anchor additionally checked only that an item reference was live, not that it was the exact callback item.
+
+**BETA73 correction:** run the read-only bridge after either direct or fallback descriptor binding; keep `childCreator[2]` separate from the selected setter's real Album; validate exact owner/configuration/MediaItem/source/wrapper/Track/Descriptor; compare both setter Wrapper and Album references against the independent source trace; accept only one successful, identified target Track+Source epoch. Duplicate, weak-lost, mismatched and non-target cases fail closed. Exact item identity is required.
+
+This remains evidence-only. The bridge does not promote S02 or S08, does not admit a grant, and does not change Yandex audio routing, prepare/decode, codec, Range or seek. SOURCE_FIRST remains NOT_CONNECTED and SEEK remains NOT_VERIFIED until separate evidence and owner-phone verification. Raw phone TXT is private and not committed. Preserve all prior owner drafts; do not touch main/stable, Windows, OTA, backend, production or archives.
+
+Full phone findings and H151–H159 matrix: `A1-BETA72-HONOR50-PHONE-RESULT-BETA73-HANDOFF-20261201.md`.
 # CELIKOM Android A1 — НЕИЗМЕННОЕ ПРАВИЛО АРХИТЕКТУРЫ (30.11.2026)
 
 ## BETA71 NAV91 update — exact creator-birth bridge, read-only (30.11.2026)
