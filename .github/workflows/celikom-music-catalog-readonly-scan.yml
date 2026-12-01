@@ -66,6 +66,7 @@ jobs:
           unset FLOKI_DEPLOY_CONNECTION
           head -n 1 "$tmp/bundle" > "$tmp/known_hosts"
           tail -n +2 "$tmp/bundle" > "$tmp/key"
+          chmod 600 "$tmp/key"
           rm -f "$tmp/bundle"
           grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$tmp/known_hosts"
           ssh-keygen -y -P '' -f "$tmp/key" >/dev/null
