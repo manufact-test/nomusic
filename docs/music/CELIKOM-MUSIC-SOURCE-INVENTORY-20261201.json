@@ -66,7 +66,16 @@
     "docs/music/CELIKOM-MUSIC-YMLIBERTY-VALIDATION-SUMMARY-20261201.json",
     "docs/music/CELIKOM-MUSIC-CATALOG-POTENTIAL-20261201.csv",
     "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json",
-    "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+    "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-FAILURES-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-MAPPING-RESULTS-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-TRACKLISTS-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-TRACK-ID-VERIFICATION-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-TRACK-ID-FAILURES-20261201.csv",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-TRACKLISTS-20261201.json",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-SUMMARY-20261201.json",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md",
+    "docs/music/CELIKOM-MUSIC-FKCENSORDATA-RAW-ARTIFACT-RECEIPT-20261201.json"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -80,7 +89,8 @@
     "Hitmos.fm full search across 101 named candidates returned 2,450 rows; raw-result audit found 86 exact artist/title rows across 80 Yandex target IDs. Corrected download run 46694760770 is in progress.",
     "Corrected 101-position dynamic scan completed: 93 MP3 files validated (82 Hitmos.fm, 11 SoundCloud); 82 single-target queries moved to AUDIO_READY, five ambiguous mappings retained in MANUAL_RECOVERY, 14 queries had no valid MP3. All raw matches are archived; no production writes.",
     "Updated 1 Dec 2026: synthetic 230 artifacts were recovered; all 9 raw metadata files are preserved, 226/226 MP3s independently matched size and SHA-256, and all 230 MANUAL_RECOVERY rows were enriched (212 with audio candidates, 18 without downloaded audio).",
-    "Updated 1 Dec 2026: use CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md as the only ordered source queue. Work one source at a time and do not switch until its raw results, downloads, failures, central catalogue merge and report are complete."
+    "Updated 1 Dec 2026: use CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md as the only ordered source queue. Work one source at a time and do not switch until its raw results, downloads, failures, central catalogue merge and report are complete.",
+    "2026-12-01: FkCensorData README album-tracklist pass closed as BLOCKED after new Yandex API/page route; see CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md."
   ],
   "catalogue_state": {
     "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
@@ -495,8 +505,14 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 1,
-    "active_source": "fcensor-data/FkCensorData README Yandex mapping; recover 63 album tracklists, verify direct track candidate, review 16 title-only matches and token-overlap candidate",
-    "do_not_start_dynamic_providers_before_active_source_closed": true
+    "active_source_number": 4,
+    "active_source": "Hitmos.fm — следующий OPEN/PARTIAL источник после закрытия FkCensorData README mapping как BLOCKED",
+    "do_not_start_dynamic_providers_before_active_source_closed": true,
+    "last_closed_source_number": 1,
+    "last_closed_source_status": "BLOCKED",
+    "last_closed_source_summary": "63 album references / 18 unique Yandex Album IDs; all album API routes HTTP 451; album pages region-restricted; 18 candidate Track IDs unverified; failure CSV and raw artifact saved.",
+    "last_recovery_run_id": 46725459465,
+    "last_recovery_artifact_id": 15530061540,
+    "last_recovery_manual_rows_updated": 71
   }
 }

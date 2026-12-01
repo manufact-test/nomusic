@@ -336,3 +336,18 @@ Next: continue resolving the 63 FkCensorData album IDs into individual Yandex Tr
 
 Никаких imports, production writes, approvals или ledger changes без отдельной команды владельца.
 
+
+
+## Update 2026-12-01 — FkCensorData album tracklist recovery
+
+Source #1 `fcensor-data/FkCensorData` README mapping was processed and closed as **BLOCKED** after one new read-only Yandex route:
+- 63 album references were deduplicated to 18 unique Album IDs.
+- `GET /albums/{id}/with-tracks` returned HTTP 451 on both API hosts for all 18 albums.
+- Both public page hosts returned HTTP 200 but region-blocked content; RSC payload contained `preloadedAlbum=$undefined`.
+- `POST /tracks` returned HTTP 451 for all 18 candidate Track IDs (1 direct exact, 1 artist-token overlap, 16 title-only rows).
+- No Track ID was verified and no tracklist was retrieved. This is an access block, not evidence that the songs are absent.
+- MANUAL_RECOVERY was updated for 71 source IDs. Failure CSVs, mapping results, summary, report and raw artifact receipt are in `docs/music/`.
+- GitHub Actions run: `46725459465`; artifact: `15530061540` (81 files, 643,427 bytes, SHA-256 `41c914f0429651a153fb68bd96da0b651cd726b91f23aaeda8d4de933b67c460`; retention 14 days).
+- Production DB and ledgers were untouched. Previously completed 101/230 scans were not repeated. Hitmos.fm, HitMoz, SoundCloud and YouTube were not started.
+
+The next queue item is #4 Hitmos.fm; no work on it has started in this pass.

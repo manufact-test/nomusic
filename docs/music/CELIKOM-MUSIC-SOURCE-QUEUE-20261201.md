@@ -39,6 +39,7 @@
 - HitMoz: текущие зеркала дали HTTP 403. Сохранены поисковые/аудиоссылки и ошибки.
 - `IMPORTABLE = 0`. Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger изменений не делать.
 
+- FkCensorData README Yandex mapping pass: 63 album references / 18 unique albums; all 18 albums blocked by HTTP 451 / region gate; 18 candidate Track IDs remain unverified. Source #1 closed as BLOCKED; MANUAL_RECOVERY updated for 71 mapped source IDs.
 ## 3. Очередь — строго сверху вниз
 
 Статусы:
@@ -49,14 +50,14 @@
 
 | № | Источник / точная граница | Статус | Что уже известно | Что требуется |
 |---:|---|---|---|---|
-| 1 | `fcensor-data/FkCensorData` — README Yandex mapping, snapshot `552238465cbd51f39e95c6b8745cf1719c51c230` | **OPEN — СЛЕДУЮЩИЙ** | 2 288 строк README; 81 candidate row по 70 запросам: 64 exact title+artist, 1 artist-token overlap, 16 title-only. Среди 64 exact — 63 album IDs и 1 direct track ID. | Получить tracklist **каждого из 63 альбомов**, найти нужные песни по artist/title, проверить direct track-ID candidate, отдельно разобрать 16 title-only и token-overlap. Сохранить результат по каждому album ID, включая недоступные/пустые. Не записывать album ID как Track ID. |
+| 1 | `fcensor-data/FkCensorData` — README Yandex mapping, snapshot `552238465cbd51f39e95c6b8745cf1719c51c230` | **BLOCKED — ЗАКРЫТ ПОСЛЕ НОВОГО МАРШРУТА** | 81 mapping rows / 70 queries; 63 album references across 18 unique Album IDs; 1 direct Track ID, 1 artist-token overlap, 16 title-only rows. New album API and page routes attempted. | 18/18 API album requests returned HTTP 451; 18/18 album pages returned HTTP 200 but region restriction and `preloadedAlbum=$undefined`; 18 candidate Track IDs via `/tracks` also HTTP 451. All failures and raw evidence saved. Do not repeat without a materially new access route. Track IDs remain unverified; source closed as BLOCKED. |
 | 2 | `gagayhhad-tech/ym-liberty-db` — snapshot `d4d206511a858dfa814cef188da7686fa633a842` | **CLOSED — SNAPSHOT ПРОЙДЕН** | Проверены 1 508 list entries, 61 report IDs; связанный HF dataset закреплён на commit `98e599c9fc7735b374557c275cc478c925f2ccc8`. | Не повторять тот же snapshot. Новые commits — отдельный новый проход, только если HEAD изменился. |
 | 3 | Hugging Face `naloz/YMliberty` — commit `98e599c9fc7735b374557c275cc478c925f2ccc8` | **CLOSED — SNAPSHOT ПРОЙДЕН** | Проверены 632 HF entries; 15 HF audio files скачаны и полностью декодированы; отсутствующих среди этих 15 нет. Ещё 8 canonical audio files проверены отдельно (6 MP3, 1 FLAC, 1 AAC). | Не повторять тот же commit. Новую revision фиксировать отдельно и проходить целиком. |
 | 4 | `Hitmos.fm` — `rus.hitmos.fm`, прямые файлы `dwc1.hitmos.fm` | **PARTIAL** | Пройдено 101 именованное query и 230 synthetic IDs. В 101-pass: 2 450 результатов Hitmos, 82 валидных Hitmos MP3. В synthetic-pass: 6 656 результатов, 219 валидных Hitmos MP3. | После закрытия источника №1 пройти оставшиеся 22 именованные MANUAL_RECOVERY записи одним полным Hitmos-only проходом. Сохранить все результаты/версии/MP3. 94 записи без artist/title сначала не включать в поисковый запрос — им требуется metadata recovery. |
 | 5 | `HitMoz` — API `bakha.me/hitmoz/search`, parser `Shukurov777/hitmoz-parser`, зеркала | **BLOCKED / PARTIAL** | В раннем проходе найдено 23 точных metadata-кандидата и 119 аудиоссылок; скачивание всех ссылок упиралось в HTTP 403. Для 101 и 230 synthetic запросов текущий Actions-маршрут также дал 403. | После Hitmos пройти тот же остаток из 22 именованных записей. Использовать только новый обоснованный маршрут (другие headers/mirror/client); не повторять тот же 403-запрос. Сохранить все найденные URL и статусы. |
 | 6 | `SoundCloud` | **PARTIAL** | 101-pass: 358 результатов в исходном поиске / 11 валидных MP3 в corrected run. Synthetic-pass: 105 результатов / 7 валидных MP3. | После HitMoz пройти все 22 оставшиеся именованные записи отдельным SoundCloud-only проходом. Сохранить сырые результаты и все скачиваемые версии. |
 | 7 | `YouTube` | **PARTIAL** | 101-pass: 385 результатов в первоначальном поиске, валидных скачиваний нет. Synthetic-pass: 110 результатов, валидных MP3 нет. | После SoundCloud пройти все 22 оставшиеся именованные записи отдельным YouTube-only проходом. Сохранить видео/страницы/все пригодные аудиоссылки; если скачать нельзя — причина в failure CSV. |
-| 8 | Yandex public API route `api.music.yandex.ru` / `api.music.yandex.net` | **BLOCKED — ТЕКУЩИЙ МАРШРУТ ЗАКРЫТ** | 229 synthetic запросов дали HTTP 451. Старый route также был заблокирован. | Не повторять те же 229 запросов. Проверять только новый endpoint/client route или tracklist route с конкретным техническим основанием. |
+| 8 | Yandex public API route `api.music.yandex.ru` / `api.music.yandex.net` | **BLOCKED — CONFIRMED FOR CURRENT REGION/ROUTE** | 229 synthetic search requests previously returned HTTP 451. New album route: 18/18 `GET /albums/{id}/with-tracks` HTTP 451; 18/18 `/tracks` batch metadata requests HTTP 451. Both web page hosts returned HTTP 200 with region-blocked page and `preloadedAlbum=$undefined`. | Do not repeat these requests. Reopen only with a materially new access path (e.g. authenticated session through an accessible region); keep all 63 album mappings and 18 candidate IDs in MANUAL_RECOVERY. |
 | 9 | Canonical archive `fcensor-data/FkCensorData`, root snapshot `1c5608202d490da1db90520e174d8d89d6117bde`; 17 child segments | **CLOSED — AUDIO INVENTORY / PREFLIGHT** | Полный inventory: 2 457 audio files; 2 456 storage IDs. 17 child segments и их commits перечислены ниже. 63 выбранных трека предыдущего preflight импортированы как replacements 2149–2211 и подтверждены approved. | Не повторять полный инвентарь. Synthetic 230 mapping остаётся открытым отдельной задачей №1; файл без storage metadata `108484223` остаётся отдельной ручной записью. |
 | 10 | Основные внешние FckCensorData mirrors/repos (см. раздел 4) | **CLOSED — SNAPSHOT ПРОЙДЕН** | Внешние деревья, README/list metadata и noncanonical IDs собраны; шесть новых ID пришли из S4YN3X. | Не сканировать повторно те же pinned commits. Только изменившийся commit или новая конкретная запись может открыть источник заново. |
 | 11 | Дополнительные форки FckCensorData (см. раздел 5) | **CLOSED — HEAD RECHECK ПРОЙДЕН** | 14 forks/mirrors исследованы; семь дополнительных HEAD rechecks не дали новых ID сверх существующего POTENTIAL. | Не повторять тот же snapshot. |
@@ -134,17 +135,15 @@
 - External source scan: `docs/music/CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json`.
 - Full handoff: `docs/handoff/CELIKOM-MUSIC-LIBRARY-NEXT-CHAT-20261201.md`.
 
+- FkCensorData album failures: `docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-FAILURES-20261201.csv`.
+- FkCensorData album mapping results: `docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-MAPPING-RESULTS-20261201.csv`.
+- FkCensorData tracklist output (empty because access was blocked): `docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-TRACKLISTS-20261201.csv`.
+- FkCensorData candidate Track ID verification/failures: `docs/music/CELIKOM-MUSIC-FKCENSORDATA-TRACK-ID-VERIFICATION-20261201.csv`, `docs/music/CELIKOM-MUSIC-FKCENSORDATA-TRACK-ID-FAILURES-20261201.csv`.
+- FkCensorData full structured attempt log: `docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-TRACKLISTS-20261201.json`.
+- FkCensorData source report and artifact receipt: `docs/music/CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md`, `docs/music/CELIKOM-MUSIC-FKCENSORDATA-RAW-ARTIFACT-RECEIPT-20261201.json`.
+
 ## 9. Первый активный шаг следующего чата
 
-Работать только с пунктом №1: `fcensor-data/FkCensorData` README mapping.
+Источник №1 `fcensor-data/FkCensorData` закрыт со статусом **BLOCKED** после одного нового технического маршрута. Не повторять те же API/page-запросы без нового доступа.
 
-Скачать/прочитать все 63 album tracklists по найденным album IDs. Для каждого альбома сохранить полный tracklist (ID, artist, title, album ID, URL), затем exact-match с соответствующей песней. Отдельно разобрать прямой track-ID candidate, token-overlap candidate и все 16 title-only строк. Обновить MANUAL_RECOVERY и добавить все аудиоссылки/источники, если они обнаружатся.
-
-Результат должен включать:
-- raw tracklists по всем 63 album IDs;
-- CSV mapping «synthetic source ID → album ID → real Yandex Track ID / artist / title»;
-- failure CSV по каждому album ID, который не удалось получить;
-- source report с точными счётчиками;
-- обновлённый MANUAL_RECOVERY.
-
-**Не запускать Hitmos, HitMoz, SoundCloud или YouTube, пока пункт №1 не закрыт.**
+Следующий пункт очереди — **№4 Hitmos.fm** (пункты №2 и №3 уже CLOSED). В этом проходе Hitmos.fm и остальные динамические провайдеры не запускались. Следующий чат начинает только с пункта №4 и обрабатывает его полностью до закрытия.
