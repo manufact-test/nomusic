@@ -48,7 +48,11 @@
 | H156 | Descriptor lineage | Same ref Child→Factory→first Open; constructor wrapper DIFFERENT_REF | PARTIAL — insufficient for S02 |
 | H157 | Setter Album bridge | MISSING in all 3 sessions | FAIL — BETA72 invocation path skipped it |
 | H158 | Actual substitution and seek | SOURCE_FIRST NOT_CONNECTED; SEEK NOT_VERIFIED; no alternate I/O | NO-GO — original Yandex remains untouched |
-| H159 | BETA73 code correction | Direct + fallback bridge invocation; separate Child token/setter Album; exact target epoch gate | CI pending at this handoff |
+| H159 | BETA73 code correction | Direct + fallback bridge invocation; separate Child token/setter Album; exact target epoch gate | Initial CI failed on two test fixtures missing target identification; corrected in follow-up, rerun pending |
+
+## CI correction and current status
+
+The first BETA73 run (#46602311828 and #46602311852) reached the JVM tests but failed because the reused-Track and expired-prior fixtures had successful setter frames without the required target publisher-ID observation. The production guard is intentional. The fixtures now add `identified(2,"132465315")` before completion; the owner workflow's source assertions are also updated to the BETA73 test names. Both CI workflows must be rerun and pass before creating or handing over an APK. No BETA73 APK has been issued.
 
 ## Owner test after verified BETA73 APK
 

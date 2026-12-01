@@ -1326,7 +1326,7 @@ public final class NativeSourceBatchTraceTest {
         reusedTrack.begin(1);reusedTrack.pending(1,oldWrapper,track,oldAlbum,oldSource);
         reusedTrack.completed(1,true);
         reusedTrack.begin(2);reusedTrack.pending(2,wrapper,track,album,source);
-        reusedTrack.completed(2,true);
+        reusedTrack.identified(2,"132465315");reusedTrack.completed(2,true);
         reusedTrack.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
             reusedTrack.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),
@@ -1337,7 +1337,7 @@ public final class NativeSourceBatchTraceTest {
         expiredPrior.completed(1,true);
         clearWeakFieldForTest(expiredPrior,0,"source");
         expiredPrior.begin(2);expiredPrior.pending(2,wrapper,track,album,source);
-        expiredPrior.completed(2,true);
+        expiredPrior.identified(2,"132465315");expiredPrior.completed(2,true);
         expiredPrior.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
             expiredPrior.sourceSetterAlbumBridge(track,source,wrapper,descriptor,null,wrapper,wrapper,album)),

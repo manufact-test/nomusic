@@ -124,8 +124,8 @@ jobs:
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoAlternateByteRouteTest.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java
           grep -q 'testB70PreSetterRequiresExactAlbumTuple' android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java
-          grep -q 'testB72ExactSetterAlbumBridgeIsReadOnlyAndFailClosed' android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java
-          grep -q 'testB72ObserverCarriesExactSetterWrapper' android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java
+          grep -q 'testB73ExactSetterAlbumBridgeRequiresSelectedChildAndSetterTuple' android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java
+          grep -q 'testB73ObserverCarriesExactSetterWrapper' android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java
           java -cp "$d" pro.celikom.a1exitwitness.NativeSourceBatchTraceTest
           java -cp "$d" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
           java -cp "$d" pro.celikom.a1exitwitness.NativeExoAlternateByteRouteTest
