@@ -78,7 +78,9 @@
     "The current 17 canonical repositories remain at their pinned commits. Fourteen FckCensorData/FkCensorData forks and mirrors have been examined; no further new IDs were found in the seven additional fork-head rechecks.",
     "Updated 1 Dec 2026: the external audio-backed catalogue now contains 82 candidates, including nine new Yandex IDs with 12 validated Hitmos.fm MP3 variants; 40 candidates have artist/title metadata.",
     "Hitmos.fm full search across 101 named candidates returned 2,450 rows; raw-result audit found 86 exact artist/title rows across 80 Yandex target IDs. Corrected download run 46694760770 is in progress.",
-    "Corrected 101-position dynamic scan completed: 93 MP3 files validated (82 Hitmos.fm, 11 SoundCloud); 82 single-target queries moved to AUDIO_READY, five ambiguous mappings retained in MANUAL_RECOVERY, 14 queries had no valid MP3. All raw matches are archived; no production writes."
+    "Corrected 101-position dynamic scan completed: 93 MP3 files validated (82 Hitmos.fm, 11 SoundCloud); 82 single-target queries moved to AUDIO_READY, five ambiguous mappings retained in MANUAL_RECOVERY, 14 queries had no valid MP3. All raw matches are archived; no production writes.",
+    "Updated 1 Dec 2026: synthetic 230 artifacts were recovered; all 9 raw metadata files are preserved, 226/226 MP3s independently matched size and SHA-256, and all 230 MANUAL_RECOVERY rows were enriched (212 with audio candidates, 18 without downloaded audio).",
+    "Updated 1 Dec 2026: use CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md as the only ordered source queue. Work one source at a time and do not switch until its raw results, downloads, failures, central catalogue merge and report are complete."
   ],
   "catalogue_state": {
     "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
@@ -88,9 +90,9 @@
     "manual_recovery_source_records": 346,
     "fully_validated_importable_count": 0,
     "checks_still_required": [
-      "recover real Yandex Track IDs for the 230 synthetic records; Yandex public API returned HTTP 451 for all 229 queries, so use README references, album tracklists and other public sources",
-      "resolve the 63 FkCensorData album ID candidates into individual track IDs; do not treat album IDs as track IDs",
-      "continue audio/metadata search for the 22 other named MANUAL_RECOVERY rows and recover artist/title for 94 rows currently missing metadata",
+      "complete FkCensorData README mapping: retrieve all 63 album tracklists and map exact artist/title to real Yandex Track IDs; verify the direct track candidate and review 16 title-only matches",
+      "after source queue item 1 is closed, run one source-only pass at a time through the remaining 22 named MANUAL_RECOVERY records: Hitmos.fm, HitMoz, SoundCloud, YouTube",
+      "recover artist/title for 94 MANUAL_RECOVERY rows that still lack metadata, preserving the source and failure reason for each row",
       "perform final read-only CELIKOM duplicate/status check for each AUDIO_READY Yandex ID before any separately authorized import",
       "keep IMPORTABLE at zero and do not write production DB, approvals, requests, tombstones or exceptions ledger"
     ],
@@ -257,7 +259,9 @@
       "matched_candidates": 23,
       "download_http_403": 119,
       "latest_retry": "All configured mirrors returned HTTP 403, final reported host hitmo.me",
-      "status": "search works but direct downloads blocked in current Actions environment; keep as fallback, do not mark as empty"
+      "status": "search works but direct downloads blocked in current Actions environment; keep as fallback, do not mark as empty",
+      "synthetic_230_queries": 229,
+      "synthetic_230_http_403": 229
     },
     "hitmos_fm": {
       "search_url": "https://rus.hitmos.fm/search?q={artist+title}",
@@ -277,26 +281,35 @@
       "full_scan_exact_metadata_rows": 82,
       "full_scan_distinct_yandex_ids_with_exact_match": 80,
       "full_scan_first_pass_valid_downloads": 21,
-      "full_scan_corrected_download_run": "in_progress",
+      "full_scan_corrected_download_run": "completed",
       "full_scan_corrected_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46694760770",
       "full_scan_raw_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46691597587",
       "full_scan_corrected_run_status": "success",
       "full_scan_corrected_valid_downloads": 82,
       "full_scan_exact_queries": 76,
-      "full_scan_exact_target_id_candidates": 81
+      "full_scan_exact_target_id_candidates": 81,
+      "remaining_named_manual_recovery_rows": 22,
+      "synthetic_230_search_results": 6656,
+      "synthetic_230_valid_downloads": 219
     },
     "soundcloud": {
       "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
       "first_test_results": 28,
       "status": "dynamic search fallback; retain all results for manual review",
       "full_scan_results": 358,
-      "full_scan_first_pass_valid_downloads": 3
+      "full_scan_first_pass_valid_downloads": 3,
+      "synthetic_230_search_results": 105,
+      "synthetic_230_valid_downloads": 7,
+      "remaining_named_manual_recovery_rows": 22
     },
     "youtube": {
       "search_url": "https://www.youtube.com/results?search_query={artist+title}",
       "first_test_results": 35,
       "status": "dynamic re-upload search fallback; retain all results for manual review",
-      "full_scan_results": 385
+      "full_scan_results": 385,
+      "synthetic_230_search_results": 110,
+      "synthetic_230_valid_downloads": 0,
+      "remaining_named_manual_recovery_rows": 22
     }
   },
   "latest_canonical_metadata_update": {
@@ -364,7 +377,7 @@
     "old_matcher_soundcloud_downloads": 3,
     "corrected_run_id": 46694760770,
     "corrected_run_status": "success",
-    "note": "Raw result audit independently identified 86 exact Hitmos artist/title rows across 80 Yandex target IDs. Old matcher downloaded only 21 Hitmos + 3 SoundCloud files. Corrected matcher full pass is running.",
+    "note": "101-query corrected pass is complete: 93 valid MP3 files (82 Hitmos.fm + 11 SoundCloud), all size/SHA-256 checks passed. Do not repeat this pass.",
     "hitmos_exact_queries": 80,
     "hitmos_target_id_candidates": 85,
     "ambiguous_target_mapping_queries": 5,
@@ -445,9 +458,45 @@
       15520435561,
       15520020981
     ],
-    "next_action": "Persist raw metadata artifacts to docs/music and merge 226 validated MP3 candidates into 230 synthetic MANUAL_RECOVERY records; no AUDIO_READY promotion until real Yandex Track IDs are recovered.",
-    "raw_results_persisted_in_repository": false,
+    "next_action": "Close source queue item 1: fetch all 63 FkCensorData README album tracklists, verify the direct track-ID candidate and review all 16 title-only matches; do not start dynamic providers before this source is closed.",
+    "raw_results_persisted_in_repository": true,
     "raw_results_retention_days": 14,
-    "manual_recovery_audio_merge_status": "pending_next_chat"
+    "manual_recovery_audio_merge_status": "completed",
+    "audio_candidates_csv": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv",
+    "artifact_receipt": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json",
+    "manual_recovery_rows_enriched": 230,
+    "manual_recovery_rows_with_audio_candidates": 212,
+    "manual_recovery_rows_without_downloaded_audio": 18,
+    "audio_candidate_files": 226,
+    "audio_artifact_downloaded_ids": [
+      15518942867,
+      15519846033,
+      15518658268,
+      15520195760,
+      15518848165,
+      15518538432,
+      15520435561,
+      15520020981
+    ],
+    "metadata_artifact_downloaded_id": 15519127770,
+    "mp3_binaries_committed_to_git": false,
+    "mp3_storage_note": "About 1.507 GB of MP3 binaries remain in the eight GitHub Actions artifacts for run 46703879342 (14-day retention); raw metadata, URLs, sizes, SHA-256 and artifact paths are preserved in docs/music."
+  },
+  "source_queue": "docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md",
+  "source_by_source_protocol": {
+    "active_queue_file": "docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md",
+    "mode": "strict_one_source_at_a_time",
+    "no_switching_before_source_closed": true,
+    "new_sources_append_to_queue": true,
+    "close_requirements": [
+      "complete all relevant records for the source",
+      "persist all raw results and every failure",
+      "download and validate every accessible audio candidate",
+      "merge findings into central catalogue",
+      "publish source-specific report and counters"
+    ],
+    "active_source_number": 1,
+    "active_source": "fcensor-data/FkCensorData README Yandex mapping; recover 63 album tracklists, verify direct track candidate, review 16 title-only matches and token-overlap candidate",
+    "do_not_start_dynamic_providers_before_active_source_closed": true
   }
 }
