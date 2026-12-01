@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import re
+import struct
 import tempfile
 import zipfile
 from pathlib import Path
@@ -118,20 +119,54 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
     profiles = {}
     defined_methods = {}
     method_refs = set()
+    method_body_hashes = {}
+    field_references = set()
+    class_dex_map = {}
 
     for _dex_name, dex_bytes in dex_blobs:
         dex = Dex(dex_bytes)
         defined_classes.update(dex.defined_classes())
+        dex_label = _dex_name.rsplit(":", 1)[-1]
         for index in range(dex.class_count):
             profile = class_profile(dex, index)
             if profile["class"] in wanted:
                 profiles[profile["class"]] = profile
+                class_dex_map[profile["class"]] = dex_label
+        field_count, field_offset = dex.u32(80), dex.u32(84)
+        if field_count:
+            dex.bounds(field_offset, field_count * 8)
+        for field_index in range(field_count):
+            class_idx, type_idx, name_idx = struct.unpack_from(
+                "<HHI", dex.data, field_offset + field_index * 8
+            )
+            owner = dex.descriptor(class_idx)
+            if owner in wanted:
+                field_references.add(
+                    f"{owner}->{dex.string(name_idx)}:{dex.descriptor(type_idx)}"
+                )
         for index in range(dex.method_count):
             method = dex.method(index)
             if method[0] in wanted and method[1] in METHOD_NAMES:
                 method_refs.add(method)
         for method, flags, code_off in yandex.method_definitions_with_flags(dex):
             if method[0] in wanted:
+                body_hash = None
+                if code_off:
+                    dex.bounds(code_off, 16)
+                    instruction_count = dex.u32(code_off + 12)
+                    if instruction_count > 3_000_000:
+                        raise ValueError("CANDIDATE_METHOD_INSTRUCTION_LIMIT")
+                    dex.bounds(code_off + 16, instruction_count * 2)
+                    instruction_bytes = dex.data[
+                        code_off + 16:code_off + 16 + instruction_count * 2
+                    ].tobytes()
+                    body_hash = sha256(instruction_bytes)
+                signature = f"{method[0]}->{method[1]}{method[2]}"
+                previous = method_body_hashes.get(signature)
+                current = {"sha256": body_hash, "dex": dex_label}
+                if previous and previous["sha256"] != body_hash:
+                    raise ValueError("DUPLICATE_CANDIDATE_METHOD_BODY_CONFLICT")
+                method_body_hashes.setdefault(signature, current)
                 defined_methods.setdefault(method, {
                     "access_flags": flags,
                     "has_code": bool(code_off),
@@ -174,6 +209,9 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
         "dex_count": len(dex_blobs),
         "dex_hash_rows": dex_hash_rows,
         "candidate_class_count": len(class_found),
+        "candidate_class_dex_map": class_dex_map,
+        "candidate_field_references": sorted(field_references),
+        "method_body_hashes": method_body_hashes,
         "candidate_classes_found": class_found,
         "candidate_class_profiles": [profiles[key] for key in sorted(profiles)],
         "fixed_candidate_classes_found": sorted(defined_classes & fixed_descriptors),
@@ -287,6 +325,15 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
     ) & set(
         (row["entry"], row["sha256"]) for row in publisher_dex_rows
     ))
+    embedded_bodies = embedded.get("method_body_hashes", {})
+    publisher_bodies = publisher.get("method_body_hashes", {})
+    common_bodies = set(embedded_bodies) & set(publisher_bodies)
+    changed_bodies = [
+        signature for signature in sorted(common_bodies)
+        if embedded_bodies[signature]["sha256"] != publisher_bodies[signature]["sha256"]
+    ]
+    embedded_fields = set(embedded.get("candidate_field_references", []))
+    publisher_fields = set(publisher.get("candidate_field_references", []))
     return {
         "common_method_signature_count": len(common),
         "embedded_only_method_signature_count": len(embedded_only),
@@ -303,6 +350,29 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
             and embedded_dex_entries == publisher_dex_entries
             and embedded_dex_rows == publisher_dex_rows
         ),
+        "common_candidate_method_body_count": len(common_bodies),
+        "identical_candidate_method_body_count": len(common_bodies) - len(changed_bodies),
+        "changed_candidate_method_body_count": len(changed_bodies),
+        "changed_candidate_method_body_samples": [
+            {
+                "method": signature,
+                "embedded_dex": embedded_bodies[signature]["dex"],
+                "publisher_dex": publisher_bodies[signature]["dex"],
+                "embedded_instruction_sha256": embedded_bodies[signature]["sha256"],
+                "publisher_instruction_sha256": publisher_bodies[signature]["sha256"],
+            }
+            for signature in changed_bodies[:120]
+        ],
+        "all_candidate_method_instruction_bodies_identical": (
+            bool(common_bodies)
+            and not changed_bodies
+            and set(embedded_bodies) == set(publisher_bodies)
+        ),
+        "candidate_field_reference_sets_identical": embedded_fields == publisher_fields,
+        "embedded_only_candidate_field_count": len(embedded_fields - publisher_fields),
+        "publisher_only_candidate_field_count": len(publisher_fields - embedded_fields),
+        "embedded_only_candidate_field_samples": sorted(embedded_fields - publisher_fields)[:80],
+        "publisher_only_candidate_field_samples": sorted(publisher_fields - embedded_fields)[:80],
         "fixed_candidate_class_presence_matches": (
             set(embedded["fixed_candidate_classes_found"])
             == set(publisher["fixed_candidate_classes_found"])
@@ -350,12 +420,12 @@ def run(module_report_path: Path, chromasync_apk: Path, yandex_xapk: Path) -> di
         "embedded_host": {
             "version": EMBEDDED_HOST_VERSION,
             **embedded_meta,
-            **{k: v for k, v in embedded.items() if k != "method_signatures"},
+            **{k: v for k, v in embedded.items() if k not in {"method_signatures", "method_body_hashes"}},
             "publisher_signature_verified": False,
         },
         "publisher_target": {
             **publisher_meta,
-            **{k: v for k, v in publisher.items() if k != "method_signatures"},
+            **{k: v for k, v in publisher.items() if k not in {"method_signatures", "method_body_hashes"}},
         },
         "cross_version": cross_version,
         "module_decoded_class_candidate_count": len(names),
