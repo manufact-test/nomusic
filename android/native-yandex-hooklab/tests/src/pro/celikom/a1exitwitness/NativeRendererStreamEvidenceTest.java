@@ -3806,16 +3806,17 @@ public final class NativeRendererStreamEvidenceTest {
             "NAV71_DUPLICATE_EXACT_SOURCE_EPOCH_NO_PAIR");
     }
 
-    private static void testB73ExactChildSetterAlbumBridgeDirectAndFallbackPaths() {
-        // Fallback path: the child's creator token is the wrapper itself,
-        // while the successful original setter carries a separate real Album.
+    private static void testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths() {
+        // Fallback path: the Child MediaItem is derived from the original
+        // Source anchor; the creator token is the wrapper, not the real Album.
         {
             StageBAudioEvidence stage=new StageBAudioEvidence();
             NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
             stage.setSourceBatchTrace(trace);
             Object owner=new Object(),configuration=new Object();
             Object track=new Object(),wrapper=new Object(),album=new Object();
-            Object source=new Object(),item=new Object(),descriptor=new Object();
+            Object source=new Object(),sourceItem=new Object(),childItem=new Object(),
+                descriptor=new Object();
             Object coroutine=new Object();
             stage.onNativeTrackFlowEmission(track);
             stage.enterNativeTcaCreatorOwner(owner);
@@ -3825,52 +3826,56 @@ public final class NativeRendererStreamEvidenceTest {
             stage.exitNativeTcaCreatorOwner();
             stage.enterNativePlayerSourceSelection(wrapper,source);
             stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
-            stage.onOriginalMediaSourceConstructed(source,item,owner,configuration);
+            stage.onOriginalMediaSourceConstructed(source,sourceItem,owner,configuration);
             stage.exitNativePlayerSourceSelection();
             stage.onOriginalChildCoroutineConstructed(coroutine,source,source);
             stage.enterOriginalChildCoroutineResume(coroutine,source);
-            Object[] child=stage.exactOriginalChildCoroutineCreator(item);
+            check(sourceItem!=childItem,"BETA74_FALLBACK_CHILD_ITEM_IS_DERIVED");
+            Object[] child=stage.exactOriginalChildCoroutineCreator(childItem);
             check(child!=null && child.length==4 && child[0]==wrapper &&
                 child[1]==track && child[2]==wrapper && child[3]==source,
-                "BETA73_FALLBACK_CHILD_CREATOR_TOKEN_IS_WRAPPER");
+                "BETA74_FALLBACK_CHILD_CREATOR_TOKEN_IS_WRAPPER");
 
             trace.begin(1);
             trace.pending(1,wrapper,track,album,source);
             trace.identified(1,"132465315");
             trace.completed(1,true);
             boolean linked=stage.onOriginalChildSelectedSetterDescriptor(
-                owner,configuration,item,source,wrapper,track,child[2],descriptor,
+                owner,configuration,childItem,source,wrapper,track,child[2],descriptor,
                 wrapper,track,album,source);
-            check(linked,"BETA73_FALLBACK_CHILD_DESCRIPTOR_BOUND");
+            check(linked,"BETA74_FALLBACK_CHILD_DESCRIPTOR_BOUND");
             String bridge=stage.onOriginalChildSetterAlbumBridge(
-                owner,configuration,item,source,wrapper,track,child[2],descriptor,
+                owner,configuration,childItem,source,wrapper,track,child[2],descriptor,
                 wrapper,track,album,source);
             check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(bridge),
-                "BETA73_FALLBACK_CHILD_TOKEN_AND_REAL_SETTER_ALBUM_JOINED");
-            check(stage.onOriginalChildSetterAlbumBridge(
-                owner,configuration,new Object(),source,wrapper,track,child[2],descriptor,
-                wrapper,track,album,source)==null,
-                "BETA73_FALLBACK_WRONG_MEDIAITEM_REJECTED");
+                "BETA74_FALLBACK_DERIVED_CHILD_AND_REAL_SETTER_ALBUM_JOINED");
+            check("CHILD_MEDIAITEM_IDENTITY_MISMATCH".equals(
+                stage.onOriginalChildSetterAlbumBridge(
+                    owner,configuration,new Object(),source,wrapper,track,child[2],descriptor,
+                    wrapper,track,album,source)),
+                "BETA74_FALLBACK_WRONG_CHILD_MEDIAITEM_REJECTED");
             String out=String.join("\n",trace.exportLines());
             check(out.contains("SESSION_1_SOURCE_CHILD_SETTER_ALBUM_BRIDGE;error=EXACT_SUCCESSFUL_SETTER_ALBUM"),
-                "BETA73_FALLBACK_BRIDGE_EXPORTED");
+                "BETA74_FALLBACK_BRIDGE_EXPORTED");
             check(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
-                "BETA73_FALLBACK_DOES_NOT_PROMOTE_S02");
+                "BETA74_FALLBACK_DOES_NOT_PROMOTE_S02");
             check(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
-                "BETA73_FALLBACK_DOES_NOT_PROMOTE_S08");
+                "BETA74_FALLBACK_DOES_NOT_PROMOTE_S08");
             check(out.contains("SOURCE_FIRST;error=NOT_CONNECTED"),
-                "BETA73_FALLBACK_DOES_NOT_CONNECT_SOURCE_FIRST");
+                "BETA74_FALLBACK_DOES_NOT_CONNECT_SOURCE_FIRST");
             stage.exitOriginalChildCoroutineResume();
         }
 
-        // Direct Child Descriptor path must run the same Album bridge.
+        // Direct Child Descriptor path must pin and reuse the exact derived
+        // Child MediaItem identity through the same read-only Album bridge.
         {
             StageBAudioEvidence stage=new StageBAudioEvidence();
             NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
             stage.setSourceBatchTrace(trace);
             Object owner=new Object(),configuration=new Object();
             Object track=new Object(),album=new Object(),wrapper=new Object();
-            Object source=new Object(),item=new Object(),descriptor=new Object();
+            Object source=new Object(),sourceItem=new Object(),childItem=new Object(),
+                descriptor=new Object();
             Object coroutine=new Object();
             stage.onNativeTrackAlbumConstructed(track,album);
             stage.onNativeTrackFlowEmission(track);
@@ -3881,39 +3886,45 @@ public final class NativeRendererStreamEvidenceTest {
             stage.exitNativeTcaCreatorOwner();
             stage.enterNativePlayerSourceSelection(wrapper,source);
             stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
-            stage.onOriginalMediaSourceConstructed(source,item,owner,configuration);
+            stage.onOriginalMediaSourceConstructed(source,sourceItem,owner,configuration);
             stage.exitNativePlayerSourceSelection();
             stage.onOriginalChildCoroutineConstructed(coroutine,source,source);
             stage.enterOriginalChildCoroutineResume(coroutine,source);
-            Object[] child=stage.exactOriginalChildCoroutineCreator(item);
+            check(sourceItem!=childItem,"BETA74_DIRECT_CHILD_ITEM_IS_DERIVED");
+            Object[] child=stage.exactOriginalChildCoroutineCreator(childItem);
             check(child!=null && child.length==4 && child[0]==wrapper &&
                 child[1]==track && child[2]==album && child[3]==source,
-                "BETA73_DIRECT_CHILD_CREATOR_HAS_ALBUM");
+                "BETA74_DIRECT_CHILD_CREATOR_HAS_ALBUM");
 
             trace.begin(2);
             trace.pending(2,wrapper,track,album,source);
             trace.identified(2,"132465315");
             trace.completed(2,true);
-            check(stage.onOriginalChildCoroutineDescriptor(item,wrapper,descriptor,source),
-                "BETA73_DIRECT_CHILD_DESCRIPTOR_BOUND");
+            check(stage.onOriginalChildCoroutineDescriptor(childItem,wrapper,descriptor,source),
+                "BETA74_DIRECT_DERIVED_CHILD_DESCRIPTOR_BOUND");
             String bridge=stage.onOriginalChildSetterAlbumBridge(
-                owner,configuration,item,source,wrapper,track,child[2],descriptor,
+                owner,configuration,childItem,source,wrapper,track,child[2],descriptor,
                 wrapper,track,album,source);
             check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(bridge),
-                "BETA73_DIRECT_DESCRIPTOR_PATH_ALSO_RUNS_ALBUM_BRIDGE");
+                "BETA74_DIRECT_DERIVED_CHILD_ALBUM_BRIDGE");
+            check("CHILD_MEDIAITEM_IDENTITY_MISMATCH".equals(
+                stage.onOriginalChildSetterAlbumBridge(
+                    owner,configuration,new Object(),source,wrapper,track,child[2],descriptor,
+                    wrapper,track,album,source)),
+                "BETA74_DIRECT_WRONG_CHILD_MEDIAITEM_REJECTED");
             String out=String.join("\n",trace.exportLines());
             check(out.contains("SESSION_1_SOURCE_CHILD_SETTER_ALBUM_BRIDGE;error=EXACT_SUCCESSFUL_SETTER_ALBUM"),
-                "BETA73_DIRECT_BRIDGE_EXPORTED");
+                "BETA74_DIRECT_BRIDGE_EXPORTED");
             check(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
-                "BETA73_DIRECT_BRIDGE_DOES_NOT_PROMOTE_S02");
+                "BETA74_DIRECT_BRIDGE_DOES_NOT_PROMOTE_S02");
             check(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
-                "BETA73_DIRECT_BRIDGE_DOES_NOT_PROMOTE_S08");
+                "BETA74_DIRECT_BRIDGE_DOES_NOT_PROMOTE_S08");
             stage.exitOriginalChildCoroutineResume();
         }
     }
 
     public static void main(String[] args) throws java.io.IOException {
-        testB73ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
+        testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
         testAttachmentAndRealReadAlias();
         testDetachesAndReattachmentAcrossNext();
         testUnscopedAndPoisonedStack();
