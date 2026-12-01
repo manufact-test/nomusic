@@ -43,7 +43,8 @@ from audit_native_selected_item_handoff import (
     trace_exact_object_method_body, trace_track_identity_method_cfg,
     inspect_exact_track_wrapper_handoff, inspect_exact_lqj8_service_route,
     inspect_exact_lvj8_continuation_route, inspect_exact_lxj8_for_route,
-    inspect_exact_lft2_continuation_route
+    inspect_exact_lft2_continuation_route,
+    summarize_signed_album_path_trace
 )
 
 class SelectedItemAuditTests(unittest.TestCase):
@@ -4683,6 +4684,60 @@ class SelectedItemAuditTests(unittest.TestCase):
         self.assertTrue(result["same_media_item_to_player_api_proven"])
         self.assertTrue(result["complete_for_bounded_continuation_claim"])
         self.assertEqual(trace.call_count, 3)
+
+
+    def test_signed_album_path_trace_summary_keeps_receiver_identity_separate(self):
+        trace = {
+            "events": [
+                {
+                    "kind": "FIELD_READ_TYPED_IDENTITY",
+                    "identity_type": "ALBUM",
+                    "receiver_register_type": "LOf6;",
+                    "receiver_identity_origins": [
+                        {"identity_type": "EXTRA_OBJECT:LOf6;",
+                         "origins": ["CALLER_TYPED_PARAMETER"]}
+                    ],
+                },
+                {
+                    "kind": "FIELD_READ_TYPED_IDENTITY",
+                    "identity_type": "ALBUM",
+                    "receiver_register_type": "LQAa;",
+                    "receiver_identity_origins": [
+                        {"identity_type": "EXTRA_OBJECT:LQAa;",
+                         "origins": ["CALLER_TYPED_PARAMETER"]}
+                    ],
+                },
+                {
+                    "kind": "CALL_WITH_TYPED_IDENTITY",
+                    "identity_arguments": [{"identity_type": "ALBUM"}],
+                },
+                {
+                    "kind": "MOVE_RESULT_TYPED_IDENTITY",
+                    "identity_type": "ALBUM",
+                },
+                {
+                    "kind": "CALL_TARGET_ROLE_WITHOUT_IDENTITY",
+                    "target_accepts_album_parameter": True,
+                },
+                {
+                    "kind": "CALL_WITH_TYPED_IDENTITY",
+                    "identity_arguments": [
+                        {"identity_type": "EXTRA_OBJECT:LOf6;"}
+                    ],
+                },
+            ],
+        }
+        result = summarize_signed_album_path_trace(trace)
+        self.assertEqual(result["album_field_read_count"], 2)
+        self.assertEqual(result["album_field_reads_from_media_item_receiver_count"], 1)
+        self.assertEqual(result["album_field_reads_from_descriptor_receiver_count"], 1)
+        self.assertEqual(result["album_identity_call_argument_count"], 1)
+        self.assertEqual(result["album_identity_return_count"], 1)
+        self.assertEqual(result["album_parameter_target_call_count"], 1)
+        self.assertEqual(result["media_item_identity_call_argument_count"], 1)
+        self.assertFalse(result["trace_failed"])
+        self.assertFalse(result["field_names_or_values_disclosed"])
+
 
 
 

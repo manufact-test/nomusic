@@ -797,10 +797,14 @@ final class NativeSourceBatchTrace {
         if(!"SAME_REF".equals(f.sourceOpenFactoryRelation))return "OUTER_FACTORY_OPEN_MISMATCH";
         if(!"SAME_REF".equals(f.sourceOpenInstanceRelation))return "OPEN_INSTANCE_MISMATCH";
         String order=sourceFactoryInvocationOrder(f);
-        // S08 is the complete original construction chain: the exact outer
-        // factory must be entered, create the selected child, then return.
-        // Any other chronology is diagnostic evidence only, never a renderer grant.
-        if(!"ENTRY_CHILD_RETURN".equals(order))return "FACTORY_ORDER_"+order;
+        // The pinned signed Child method directly invokes the exact Factory.
+        // The Child hook records sourceScopedChild at method entry, before its
+        // unchanged chain.proceed(); the Factory hook records Entry before its
+        // chain.proceed() and Return after it. Therefore the only valid nested
+        // order is Child Entry -> Factory Entry -> Factory Return -> Child Return.
+        // This is a chronology correction only; all Album/Source/Read/Renderer
+        // identity gates below and above remain mandatory.
+        if(!"CHILD_ENTRY_RETURN".equals(order))return "FACTORY_ORDER_"+order;
         return "PASS";
     }
     private void noteBeforeSetter(Stage stage,Object track,Object source) {

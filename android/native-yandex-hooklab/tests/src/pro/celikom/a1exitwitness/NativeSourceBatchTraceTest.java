@@ -1087,8 +1087,8 @@ public final class NativeSourceBatchTraceTest {
             nestedFactory=new Object(),dataSource=new Object();
         t.begin(1);t.pending(1,track,album,source);t.identified(1,"132465315");t.completed(1,true);
         t.descriptorConstructed(descriptor,ctorWrapper,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
-        t.sourceScopedFactoryEntry(track,source,descriptor,album);
         t.sourceScopedChild(track,source,album,album,childWrapper,false,descriptor);
+        t.sourceScopedFactoryEntry(track,source,descriptor,album);
         t.sourceScopedFactory(track,source,descriptor,album,outerFactory);
         t.sourceScopedNestedFactoryBirth(track,album,source,outerFactory,nestedFactory,dataSource,true);
         t.originalOpen(track,album,source,dataSource,0L,-1L,100L);
@@ -1098,7 +1098,7 @@ public final class NativeSourceBatchTraceTest {
         t.originalPositiveRead(track,album,source,dataSource);
         t.observeRendererCurrent(track,album,source);
         String out=export(t);
-        verify(out.contains("SESSION_1_SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=ENTRY_CHILD_RETURN"),"b70_complete_factory_order");
+        verify(out.contains("SESSION_1_SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=CHILD_ENTRY_RETURN"),"b70_signed_nested_factory_order");
         verify(out.contains("SESSION_1_S02_CONSTRUCTOR_TRACK_ALBUM_LINEAGE;error=PASS"),"b70_s02_constructor_and_tuple_proof");
         verify(out.contains("SESSION_1_SOURCE_NESTED_FACTORY_BIRTH;error=EXACT_BIRTH"),"b70_nested_factory_data_source_birth");
         verify(out.contains("SESSION_1_SOURCE_NESTED_FACTORY_OPEN;error=SAME_REF"),"b70_nested_factory_same_at_open");
@@ -1142,53 +1142,74 @@ public final class NativeSourceBatchTraceTest {
     }
 
     private static void testB70S08RejectsWrongFactoryChronology() {
-        NativeSourceBatchTrace childBefore=new NativeSourceBatchTrace();
+        NativeSourceBatchTrace signedNested=new NativeSourceBatchTrace();
         Object t1=new Object(),a1=new Object(),s1=new Object(),d1=new Object(),
             c1=new Object(),w1=new Object(),o1=new Object(),n1=new Object(),ds1=new Object();
-        childBefore.begin(1);childBefore.pending(1,t1,a1,s1);
-        childBefore.identified(1,"132465315");childBefore.completed(1,true);
-        childBefore.descriptorConstructed(d1,c1,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",t1,a1);
-        childBefore.sourceScopedChild(t1,s1,a1,a1,w1,false,d1);
-        childBefore.sourceScopedFactoryEntry(t1,s1,d1,a1);
-        childBefore.sourceScopedFactory(t1,s1,d1,a1,o1);
-        childBefore.sourceScopedNestedFactoryBirth(t1,a1,s1,o1,n1,ds1,true);
-        childBefore.originalOpen(t1,a1,s1,ds1,0L,-1L,100L);
-        childBefore.sourceScopedFirstOpenDescriptor(t1,a1,s1,d1,o1,n1,"SAME_REF",ds1,true);
-        childBefore.observePeriod(1,t1,a1,s1);
-        childBefore.currentCreator(t1,a1,s1,20);
-        childBefore.originalPositiveRead(t1,a1,s1,ds1);
-        childBefore.observeRendererCurrent(t1,a1,s1);
-        String out=export(childBefore);
-        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),
-            "b70_s02_identity_proof_independent_of_factory_chronology");
-        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=FACTORY_ORDER_CHILD_ENTRY_RETURN"),
-            "b70_s08_rejects_child_before_factory_entry");
-        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
-            "b70_s08_no_renderer_promotion_child_before_entry");
+        signedNested.begin(1);signedNested.pending(1,t1,a1,s1);
+        signedNested.identified(1,"132465315");signedNested.completed(1,true);
+        signedNested.descriptorConstructed(d1,c1,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",t1,a1);
+        // Exact signed lLb.if enters first and directly invokes c.for inside chain.proceed().
+        signedNested.sourceScopedChild(t1,s1,a1,a1,w1,false,d1);
+        signedNested.sourceScopedFactoryEntry(t1,s1,d1,a1);
+        signedNested.sourceScopedFactory(t1,s1,d1,a1,o1);
+        signedNested.sourceScopedNestedFactoryBirth(t1,a1,s1,o1,n1,ds1,true);
+        signedNested.originalOpen(t1,a1,s1,ds1,0L,-1L,100L);
+        signedNested.sourceScopedFirstOpenDescriptor(t1,a1,s1,d1,o1,n1,"SAME_REF",ds1,true);
+        signedNested.observePeriod(1,t1,a1,s1);
+        signedNested.currentCreator(t1,a1,s1,20);
+        signedNested.originalPositiveRead(t1,a1,s1,ds1);
+        signedNested.observeRendererCurrent(t1,a1,s1);
+        String out=export(signedNested);
+        verify(out.contains("SESSION_1_SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=CHILD_ENTRY_RETURN"),
+            "b70_signed_child_factory_nested_order");
+        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=PASS"),
+            "b70_signed_nested_order_all_other_s08_gates_pass");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=SAME_SELECTION"),
+            "b70_signed_nested_order_renderer_requires_full_live_chain");
 
-        NativeSourceBatchTrace childAfter=new NativeSourceBatchTrace();
+        NativeSourceBatchTrace factoryThenChild=new NativeSourceBatchTrace();
         Object t2=new Object(),a2=new Object(),s2=new Object(),d2=new Object(),
             c2=new Object(),w2=new Object(),o2=new Object(),n2=new Object(),ds2=new Object();
-        childAfter.begin(1);childAfter.pending(1,t2,a2,s2);
-        childAfter.identified(1,"132465315");childAfter.completed(1,true);
-        childAfter.descriptorConstructed(d2,c2,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",t2,a2);
-        childAfter.sourceScopedFactoryEntry(t2,s2,d2,a2);
-        childAfter.sourceScopedFactory(t2,s2,d2,a2,o2);
-        childAfter.sourceScopedChild(t2,s2,a2,a2,w2,false,d2);
-        childAfter.sourceScopedNestedFactoryBirth(t2,a2,s2,o2,n2,ds2,true);
-        childAfter.originalOpen(t2,a2,s2,ds2,0L,-1L,100L);
-        childAfter.sourceScopedFirstOpenDescriptor(t2,a2,s2,d2,o2,n2,"SAME_REF",ds2,true);
-        childAfter.observePeriod(1,t2,a2,s2);
-        childAfter.currentCreator(t2,a2,s2,20);
-        childAfter.originalPositiveRead(t2,a2,s2,ds2);
-        childAfter.observeRendererCurrent(t2,a2,s2);
-        out=export(childAfter);
-        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),
-            "b70_s02_identity_proof_independent_of_child_return_order");
-        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=FACTORY_ORDER_ENTRY_RETURN_CHILD"),
-            "b70_s08_rejects_child_after_factory_return");
+        factoryThenChild.begin(1);factoryThenChild.pending(1,t2,a2,s2);
+        factoryThenChild.identified(1,"132465315");factoryThenChild.completed(1,true);
+        factoryThenChild.descriptorConstructed(d2,c2,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",t2,a2);
+        factoryThenChild.sourceScopedFactoryEntry(t2,s2,d2,a2);
+        factoryThenChild.sourceScopedChild(t2,s2,a2,a2,w2,false,d2);
+        factoryThenChild.sourceScopedFactory(t2,s2,d2,a2,o2);
+        factoryThenChild.sourceScopedNestedFactoryBirth(t2,a2,s2,o2,n2,ds2,true);
+        factoryThenChild.originalOpen(t2,s2,ds2,0L,-1L,100L);
+        factoryThenChild.sourceScopedFirstOpenDescriptor(t2,a2,s2,d2,o2,n2,"SAME_REF",ds2,true);
+        factoryThenChild.observePeriod(1,t2,a2,s2);
+        factoryThenChild.currentCreator(t2,a2,s2,20);
+        factoryThenChild.originalPositiveRead(t2,a2,s2,ds2);
+        factoryThenChild.observeRendererCurrent(t2,a2,s2);
+        out=export(factoryThenChild);
+        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=FACTORY_ORDER_ENTRY_CHILD_RETURN"),
+            "b70_factory_entry_child_return_rejected");
         verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
-            "b70_s08_no_renderer_promotion_child_after_return");
+            "b70_no_renderer_promotion_for_impossible_nested_order");
+
+        NativeSourceBatchTrace childAfter=new NativeSourceBatchTrace();
+        Object t3=new Object(),a3=new Object(),s3=new Object(),d3=new Object(),
+            c3=new Object(),w3=new Object(),o3=new Object(),n3=new Object(),ds3=new Object();
+        childAfter.begin(1);childAfter.pending(1,t3,a3,s3);
+        childAfter.identified(1,"132465315");childAfter.completed(1,true);
+        childAfter.descriptorConstructed(d3,c3,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",t3,a3);
+        childAfter.sourceScopedFactoryEntry(t3,s3,d3,a3);
+        childAfter.sourceScopedFactory(t3,s3,d3,a3,o3);
+        childAfter.sourceScopedChild(t3,s3,a3,a3,w3,false,d3);
+        childAfter.sourceScopedNestedFactoryBirth(t3,a3,s3,o3,n3,ds3,true);
+        childAfter.originalOpen(t3,s3,ds3,0L,-1L,100L);
+        childAfter.sourceScopedFirstOpenDescriptor(t3,a3,s3,d3,o3,n3,"SAME_REF",ds3,true);
+        childAfter.observePeriod(1,t3,a3,s3);
+        childAfter.currentCreator(t3,a3,s3,20);
+        childAfter.originalPositiveRead(t3,a3,s3,ds3);
+        childAfter.observeRendererCurrent(t3,a3,s3);
+        out=export(childAfter);
+        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=FACTORY_ORDER_ENTRY_RETURN_CHILD"),
+            "b70_child_after_factory_return_rejected");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
+            "b70_no_renderer_promotion_child_after_factory_return");
     }
 
     private static void testB70S08NeedsNestedFactoryAndPositiveRead() {
@@ -1197,8 +1218,8 @@ public final class NativeSourceBatchTraceTest {
             ctor=new Object(),child=new Object(),outer=new Object(),nested=new Object(),ds=new Object();
         t.begin(1);t.pending(1,track,album,source);t.identified(1,"132465315");t.completed(1,true);
         t.descriptorConstructed(descriptor,ctor,11,"HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
-        t.sourceScopedFactoryEntry(track,source,descriptor,album);
         t.sourceScopedChild(track,source,album,album,child,false,descriptor);
+        t.sourceScopedFactoryEntry(track,source,descriptor,album);
         t.sourceScopedFactory(track,source,descriptor,album,outer);
         t.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,ds,true);
         t.originalOpen(track,album,source,ds,0L,-1L,100L);
@@ -1220,8 +1241,8 @@ public final class NativeSourceBatchTraceTest {
         t.begin(1);t.pending(1,track,album,source);t.identified(1,"132465315");t.completed(1,true);
         t.descriptorConstructed(descriptor,ctorWrapper,11,
             "NO_TRACK_SCOPE","OTHER_CREATOR_SCOPE",null,null);
-        t.sourceScopedFactoryEntry(track,source,descriptor,album);
         t.sourceScopedChild(track,source,album,childWrapper,childWrapper,false,descriptor,true);
+        t.sourceScopedFactoryEntry(track,source,descriptor,album);
         t.sourceScopedFactory(track,source,descriptor,album,outer);
         t.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,ds,true);
         t.originalOpen(track,album,source,ds,0L,-1L,100L);

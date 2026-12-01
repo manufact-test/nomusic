@@ -7,6 +7,9 @@ on:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
       - android/native-yandex-hooklab/audit_native_selected_item_handoff.py
+      - android/native-yandex-hooklab/tests/test_audit_native_selected_item_handoff.py
+      - android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeSourceBatchTrace.java
+      - android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeSourceBatchTraceTest.java
       - .github/workflows/a1-track-album-identity-static-audit.yml
 
 permissions:
@@ -207,6 +210,11 @@ jobs:
                   ),
                   "private_method_names_and_descriptors_disclosed": False,
               }
+              if child_to_factory_callsite_count != 1:
+                  raise SystemExit("SIGNED_CHILD_DIRECT_FACTORY_EDGE_REQUIRED")
+              album_path = audit.inspect_signed_child_factory_album_path(splits)
+              if album_path["child_direct_factory_callsite_count"] != 1:
+                  raise SystemExit("SIGNED_ALBUM_PATH_CHILD_FACTORY_EDGE_DRIFT")
           album_type = report.get("native_album_model")
           fields = report.get("native_track_model_field_names_and_types", [])
           accessor_reads = report.get("native_track_model_accessor_field_reads", [])
@@ -237,6 +245,7 @@ jobs:
           print(json.dumps(summary, sort_keys=True))
           print(json.dumps({"track_album_field_writer_census": writer_census}, sort_keys=True))
           print(json.dumps({"signed_child_factory_callsite_census": factory_child_order}, sort_keys=True))
+          print(json.dumps({"signed_child_factory_album_path": album_path}, sort_keys=True))
           if summary["original_apk_modified_or_exported"]:
               raise SystemExit("ORIGINAL_VENDOR_BINARY_MUST_REMAIN_UNMODIFIED")
           PY

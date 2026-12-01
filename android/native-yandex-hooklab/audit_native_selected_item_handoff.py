@@ -12796,6 +12796,269 @@ def inspect_exact_lft2_continuation_route(apks):
     }
 
 
+
+def summarize_signed_album_path_trace(trace):
+    """Count Album identity evidence without exposing vendor member names or values."""
+    events = list(trace.get("events", ()))
+
+    def receiver_has(event, identity_type, descriptor):
+        if event.get("receiver_register_type") == descriptor:
+            return True
+        return any(
+            row.get("identity_type") == identity_type
+            for row in event.get("receiver_identity_origins", ())
+        )
+
+    album_reads = [
+        event for event in events
+        if event.get("kind") == "FIELD_READ_TYPED_IDENTITY"
+        and event.get("identity_type") == "ALBUM"
+    ]
+    album_calls = [
+        event for event in events
+        if event.get("kind") == "CALL_WITH_TYPED_IDENTITY"
+        and any(arg.get("identity_type") == "ALBUM"
+                for arg in event.get("identity_arguments", ()))
+    ]
+    album_returns = [
+        event for event in events
+        if event.get("kind") in ("MOVE_RESULT_TYPED_IDENTITY", "RETURN_TYPED_IDENTITY")
+        and event.get("identity_type") == "ALBUM"
+    ]
+    album_parameter_targets = [
+        event for event in events
+        if event.get("kind") == "CALL_TARGET_ROLE_WITHOUT_IDENTITY"
+        and event.get("target_accepts_album_parameter")
+    ]
+    media_item_calls = [
+        event for event in events
+        if event.get("kind") == "CALL_WITH_TYPED_IDENTITY"
+        and any(arg.get("identity_type") == "EXTRA_OBJECT:LOf6;"
+                for arg in event.get("identity_arguments", ()))
+    ]
+    return {
+        "album_field_read_count": len(album_reads),
+        "album_field_reads_from_media_item_receiver_count": sum(
+            receiver_has(event, "EXTRA_OBJECT:LOf6;", "LOf6;")
+            for event in album_reads
+        ),
+        "album_field_reads_from_descriptor_receiver_count": sum(
+            receiver_has(event, "EXTRA_OBJECT:LQAa;", "LQAa;")
+            for event in album_reads
+        ),
+        "album_field_reads_from_factory_argument_receiver_count": sum(
+            receiver_has(event, "EXTRA_OBJECT:Lmu3;", "Lmu3;")
+            for event in album_reads
+        ),
+        "album_field_reads_from_track_receiver_count": sum(
+            receiver_has(event, "TRACK", MODEL)
+            for event in album_reads
+        ),
+        "album_field_reads_from_wrapper_receiver_count": sum(
+            receiver_has(event, "TRACK_WRAPPER", WRAPPER)
+            for event in album_reads
+        ),
+        "album_identity_call_argument_count": len(album_calls),
+        "album_identity_return_count": len(album_returns),
+        "album_parameter_target_call_count": len(album_parameter_targets),
+        "media_item_identity_call_argument_count": len(media_item_calls),
+        "trace_failed": bool(trace.get("trace_failed", False)),
+        "field_names_or_values_disclosed": False,
+    }
+
+
+def inspect_signed_child_factory_album_path(apks):
+    """Bounded, read-only signed-DEX trace of Album candidates around Child/Factory/Descriptor."""
+    profile_owners = {
+        "LOf6;", "LQAa;", "Lmu3;", "LtCa;", "Lf6a;",
+        "LQBa;", "Ln26;", "LdA9;", "LgA9;",
+    }
+    child_prefix = ("LlLb;", "if", "(LdA9;LQAa;LOf6;LgA9;)")
+    factory_prefix = (
+        "Lcom/yandex/music/shared/player/download2/exo/c;",
+        "for", "(LdA9;LQAa;Lmu3;LgA9;)"
+    )
+    builder_prefix = (
+        DESCRIPTOR_BUILDER[0], DESCRIPTOR_BUILDER[1],
+        "(LQBa;Lf6a;Ln26;)LQAa;"
+    )
+    child_defs, factory_defs, builder_defs, constructor_defs = [], [], [], []
+    class_profiles = {}
+    dex_count = 0
+
+    for apk in apks:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                    continue
+                if entry.file_size > DEX_MAX:
+                    raise ValueError("SIGNED_ALBUM_PATH_DEX_LIMIT")
+                dex = Dex(archive.read(entry.filename))
+                dex_count += 1
+                for owner, profile in declared_field_inventory(dex).items():
+                    if owner not in profile_owners:
+                        continue
+                    if owner in class_profiles:
+                        raise DexError("SIGNED_ALBUM_PATH_DUPLICATE_OWNER")
+                    class_profiles[owner] = profile
+                for method, flags, code_off in method_definitions_with_flags(dex):
+                    row = (method, flags, code_off, dex)
+                    if method[0] == child_prefix[0] and method[1] == child_prefix[1] and method[2].startswith(child_prefix[2]):
+                        child_defs.append(row)
+                    if method[0] == factory_prefix[0] and method[1] == factory_prefix[1] and method[2].startswith(factory_prefix[2]):
+                        factory_defs.append(row)
+                    if method[0] == builder_prefix[0] and method[1] == builder_prefix[1] and method[2].startswith(builder_prefix[2]):
+                        builder_defs.append(row)
+                    if method[0] == "LQAa;" and method[1] == "<init>":
+                        params = parse_types(method[2])
+                        if (len(params) == 6 and params[0] == "LtCa;"
+                                and params[2] == "Lf6a;"
+                                and method[2].split(")", 1)[1] == "V"):
+                            constructor_defs.append(row)
+
+    if dex_count != 6:
+        raise ValueError("SIGNED_ALBUM_PATH_SIX_DEX_REQUIRED")
+    if len(child_defs) != 1 or len(factory_defs) != 1:
+        raise ValueError("SIGNED_ALBUM_PATH_CHILD_FACTORY_NOT_UNIQUE")
+    if len(builder_defs) != 1 or len(constructor_defs) != 1:
+        raise ValueError("SIGNED_ALBUM_PATH_DESCRIPTOR_METHODS_NOT_UNIQUE")
+
+    targets = {
+        "CHILD": child_defs[0],
+        "FACTORY": factory_defs[0],
+        "DESCRIPTOR_BUILDER": builder_defs[0],
+        "DESCRIPTOR_CONSTRUCTOR": constructor_defs[0],
+    }
+    child_ref = child_defs[0][0]
+    factory_ref = factory_defs[0][0]
+    builder_ref = builder_defs[0][0]
+    constructor_ref = constructor_defs[0][0]
+    child_callsite_count = 0
+    for _method, _flags, code_off, dex in child_defs:
+        for _pc, opcode, words in instructions(dex, code_off):
+            if opcode in INVOKES and dex.method(words[1]) == factory_ref:
+                child_callsite_count += 1
+
+    candidate_owners = {
+        row["owner"] for row in candidate_owner_descriptors(class_profiles)
+    } if class_profiles else set()
+    extra_types = (
+        "LOf6;", "LQAa;", "LdA9;", "LgA9;", "Lmu3;",
+        "LtCa;", "Lf6a;", "LQBa;", "Ln26;",
+    )
+    focus_targets = {factory_ref, builder_ref, constructor_ref}
+    trace_rows = {}
+    for label, (method, flags, code_off, dex) in targets.items():
+        provenance_targets = (
+            {factory_ref} if label == "CHILD"
+            else {constructor_ref} if label == "DESCRIPTOR_BUILDER"
+            else set()
+        )
+        trace = trace_identity_method(
+            dex, method, flags, code_off,
+            candidate_owners=candidate_owners,
+            capture_unproven_calls=True,
+            extra_identity_types=extra_types,
+            track_fields_from_any_receiver=True,
+            capture_argument_provenance_targets=provenance_targets,
+        )
+        trace_rows[label] = summarize_signed_album_path_trace(trace)
+
+    child_trace = trace_identity_method(
+        child_defs[0][3], child_ref, child_defs[0][1], child_defs[0][2],
+        candidate_owners=candidate_owners,
+        capture_unproven_calls=True,
+        extra_identity_types=extra_types,
+        track_fields_from_any_receiver=True,
+        capture_argument_provenance_targets={factory_ref},
+    )
+    factory_argument_events = [
+        event for event in child_trace.get("events", ())
+        if event.get("kind") == "CALL_ARGUMENT_PROVENANCE"
+        and event.get("callee", {}).get("owner") == factory_ref[0]
+        and event.get("callee", {}).get("method") == factory_ref[1]
+        and event.get("callee", {}).get("signature") == factory_ref[2]
+    ]
+    mu3_arguments = [
+        argument
+        for event in factory_argument_events
+        for argument in event.get("reference_arguments", ())
+        if argument.get("declared_argument_type") == "Lmu3;"
+    ]
+    mu3_from_media_item = False
+    mu3_producer_kinds = set()
+    for argument in mu3_arguments:
+        if any(origin.get("identity_type") == "EXTRA_OBJECT:LOf6;"
+               for origin in argument.get("identity_origins", ())):
+            mu3_from_media_item = True
+        producer = argument.get("producer") or {}
+        producer_kind = producer.get("kind")
+        if producer_kind == "INSTANCE_FIELD" and producer.get("receiver_type") == "LOf6;":
+            mu3_from_media_item = True
+            mu3_producer_kinds.add("MEDIA_ITEM_FIELD")
+        elif producer_kind == "STATIC_FIELD":
+            mu3_producer_kinds.add("STATIC_FIELD")
+        elif producer_kind == "NEW_INSTANCE":
+            mu3_producer_kinds.add("NEW_INSTANCE")
+        elif producer.get("owner"):
+            mu3_producer_kinds.add("METHOD_RETURN")
+        elif producer_kind == "INSTANCE_FIELD":
+            mu3_producer_kinds.add("OTHER_INSTANCE_FIELD")
+        else:
+            mu3_producer_kinds.add("UNKNOWN")
+
+    owner_rows = []
+    for owner, label in (
+        ("LOf6;", "CHILD_MEDIA_ITEM"),
+        ("LQAa;", "NATIVE_DESCRIPTOR"),
+        ("Lmu3;", "FACTORY_THIRD_ARGUMENT"),
+        ("LtCa;", "DESCRIPTOR_WRAPPER_ARGUMENT"),
+        ("Lf6a;", "DESCRIPTOR_ITEM_ARGUMENT"),
+        ("LQBa;", "DESCRIPTOR_BUILDER_INPUT"),
+        ("Ln26;", "DESCRIPTOR_BUILDER_CONTEXT"),
+        ("LdA9;", "CHILD_OWNER_ARGUMENT"),
+        ("LgA9;", "CHILD_CONFIG_ARGUMENT"),
+    ):
+        profile = class_profiles.get(owner)
+        instance = set(profile.get("instance_types", ())) if profile else set()
+        static = set(profile.get("static_types", ())) if profile else set()
+        owner_rows.append({
+            "category": label,
+            "class_defined": profile is not None,
+            "instance_field_count": len(instance),
+            "album_instance_field_count": sum(t == ALBUM_MODEL for t in instance),
+            "album_static_field_count": sum(t == ALBUM_MODEL for t in static),
+            "track_instance_field_count": sum(t == MODEL for t in instance),
+            "wrapper_instance_field_count": sum(t == WRAPPER for t in instance),
+            "media_item_instance_field_count": sum(t == "LOf6;" for t in instance),
+            "descriptor_instance_field_count": sum(t == "LQAa;" for t in instance),
+        })
+
+    total_album_reads = sum(row["album_field_read_count"] for row in trace_rows.values())
+    separate_candidate = (
+        any(row["album_instance_field_count"] or row["album_static_field_count"]
+            for row in owner_rows)
+        or total_album_reads > 0
+        or sum(row["album_identity_call_argument_count"] for row in trace_rows.values()) > 0
+        or sum(row["album_identity_return_count"] for row in trace_rows.values()) > 0
+    )
+    return {
+        "signed_dex_count": dex_count,
+        "child_method_definition_count": len(child_defs),
+        "factory_method_definition_count": len(factory_defs),
+        "descriptor_builder_method_definition_count": len(builder_defs),
+        "descriptor_constructor_definition_count": len(constructor_defs),
+        "child_direct_factory_callsite_count": child_callsite_count,
+        "factory_third_argument_media_item_origin_candidate": mu3_from_media_item,
+        "factory_third_argument_producer_categories": sorted(mu3_producer_kinds),
+        "owner_field_type_census": owner_rows,
+        "method_album_identity_census": trace_rows,
+        "separate_album_reference_candidate_found": bool(separate_candidate),
+        "runtime_selected_item_proven": False,
+        "same_native_item_to_decoder_proven": False,
+        "field_names_values_media_ids_urls_dataspec_tokens_account_or_audio_read": False,
+    }
+
 def inspect_signed(apks):
     dex_count = 0
     model_defined = False
