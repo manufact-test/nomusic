@@ -1,0 +1,58 @@
+name: CELIKOM SoundCloud direct API fallback (read-only)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/deploy/celikom-music-soundcloud-api-fallback.trigger'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-soundcloud-api-fallback
+  cancel-in-progress: false
+
+jobs:
+  fallback:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout pinned SoundCloud candidate IDs
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install API and audio inspection tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --disable-pip-version-check --quiet mutagen==1.47.0 yt-dlp
+
+      - name: Resolve previously found SoundCloud IDs through direct API only
+        shell: bash
+        env:
+          CELIKOM_SOUNDCLOUD_API_INPUT: 'docs/music/CELIKOM-MUSIC-SOUNDCLOUD-API-FALLBACK-INPUT-20261201.json'
+          PYTHONUNBUFFERED: '1'
+        run: |
+          set -Eeuo pipefail
+          python .github/deploy/celikom-music-soundcloud-api-fallback.py
+
+      - name: Upload direct API evidence and validated audio
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-soundcloud-api-fallback
+          path: soundcloud-api-fallback/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
