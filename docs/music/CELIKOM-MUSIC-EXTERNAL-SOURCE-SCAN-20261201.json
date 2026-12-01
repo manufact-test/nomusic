@@ -7835,18 +7835,26 @@
       "search_url": "https://rus.hitmos.fm/search?q={artist+title}",
       "direct_mp3_host": "dwc1.hitmos.fm",
       "parser_reference": "https://github.com/justman-1/HomeMusic-public/blob/master/hub/app/providers/hitmos_fm.py",
-      "status": "confirmed_working; continue broad scan across 101 named candidates",
+      "status": "confirmed_working; 2,450 search rows; raw-result audit found 86 exact rows across 80 target IDs; corrected download pass running",
       "test_queries": 9,
       "search_results": 154,
       "exact_mp3_files_downloaded": 12,
       "distinct_yandex_track_ids_found": 9,
-      "validation": "all 12 files passed MP3 decoder; duration, bitrate, size and SHA-256 recorded"
+      "validation": "all 12 files passed MP3 decoder; duration, bitrate, size and SHA-256 recorded",
+      "full_scan_queries": 101,
+      "full_scan_results": 2450,
+      "full_scan_exact_artist_title_rows": 86,
+      "full_scan_distinct_yandex_target_ids": 80,
+      "first_pass_valid_downloads": 21,
+      "corrected_full_scan_run": "https://github.com/manufact-test/nomusic/actions/runs/46694760770"
     },
     "soundcloud": {
       "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
       "api_reference": "https://github.com/qprots/station-max/blob/main/quasar-bridge-patches/internal/bridge/soundcloud.go",
       "status": "dynamic fallback returned 28 results during initial nine-track pass",
-      "first_test_results": 28
+      "first_test_results": 28,
+      "full_scan_results": 358,
+      "first_pass_valid_downloads": 3
     },
     "yandex_modern_api": {
       "endpoint": "https://api.music.yandex.ru/tracks",
@@ -7857,7 +7865,8 @@
     "youtube": {
       "search_url": "https://www.youtube.com/results?search_query={artist+title}",
       "first_test_results": 35,
-      "status": "dynamic fallback returned 35 results during initial nine-track pass"
+      "status": "dynamic fallback returned 35 results during initial nine-track pass",
+      "full_scan_results": 385
     }
   },
   "latest_canonical_metadata_update": {
@@ -7922,5 +7931,20 @@
     "hitmos_yandex_ids": 9,
     "fully_validated_importable": 0,
     "notes": "Nine metadata-only canonical Yandex IDs now have exact Hitmos.fm audio; moved from MANUAL_RECOVERY to AUDIO_READY. Final live CELIKOM check still required."
+  },
+  "full_scan_run": {
+    "old_matcher_run": "https://github.com/manufact-test/nomusic/actions/runs/46691597587",
+    "old_matcher_status": "success",
+    "corrected_matcher_run": "https://github.com/manufact-test/nomusic/actions/runs/46694760770",
+    "corrected_matcher_status": "in_progress",
+    "query_count": 101,
+    "hitmos_search_results": 2450,
+    "exact_hitmos_rows": 86,
+    "exact_hitmos_yandex_ids": 80,
+    "soundcloud_results": 358,
+    "youtube_results": 385,
+    "old_matcher_valid_downloads": 24,
+    "old_matcher_valid_hitmos_downloads": 21,
+    "old_matcher_valid_soundcloud_downloads": 3
   }
 }
