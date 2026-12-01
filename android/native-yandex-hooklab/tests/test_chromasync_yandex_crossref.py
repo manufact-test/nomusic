@@ -95,6 +95,12 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
         self.assertTrue(result["all_candidate_method_instruction_bodies_identical"])
         self.assertTrue(result["candidate_field_reference_sets_identical"])
 
+    def test_branch_offset_decodes_if_and_if_zero_formats(self):
+        self.assertEqual(crossref.branch_offset(0x32, (0x0032, 0xfffc)), -4)
+        self.assertEqual(crossref.branch_offset(0x38, (0x0038, 0x0005)), 5)
+        self.assertEqual(crossref.branch_offset(0x28, (0xf928,)), -7)
+        self.assertEqual(crossref.branch_offset(0x2a, (0x002a, 0xfffe, 0xffff)), -2)
+
     def test_semantic_trace_comparison_ignores_pc_but_detects_call_changes(self):
         left = {
             "trace_truncated": False,
