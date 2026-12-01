@@ -1,3 +1,13 @@
+## BETA73 NAV93 private owner APK delivery (01.12.2026)
+
+BETA73 NAV93 completed both JVM and native Android 13 ARM13 gates in [workflow #46604712886](https://github.com/manufact-test/nomusic/actions/runs/46604712886). The private owner-only draft release is [464465520](https://github.com/manufact-test/nomusic/releases/tag/untagged-67c0a612cdb33e779016), `draft=true`, `prerelease=false`; its APK is [CELIKOM-A1-2010-BETA73-NAV93-HONOR50-20261201.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-67c0a612cdb33e779016/CELIKOM-A1-2010-BETA73-NAV93-HONOR50-20261201.apk), 71,667,692 bytes, SHA256 `7e7e436e9fb9e8d45da6f700888cb919acc42329fc6f321230d81ecce9b2d1d9`. Persistent signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` matches the installed owner app certificate. Install mode is UPDATE_EXISTING only; fresh install is not authorized.
+
+The native diagnostic verdict is `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. Original publisher was stable for 75 seconds; the isolated clone had 25/25 stable observations. No fatal suppression was observed. This does not prove audio replacement: Stage A remains NO_GO, SOURCE_FIRST remains NOT_CONNECTED, S02/S08 are not promoted, and PCM/AudioTrack/audio routing remain prohibited. The owner handset was not touched during CI. BETA72 draft release 464042823 remains preserved and unpublished.
+
+Next phone check: update existing BETA72 installation only; do not clear app data or fresh-install. Play “Как в 2010” for about 20 seconds, expect original Yandex playback, export one private diagnostic TXT and review the exact Child/Setter Album bridge. Do not promote S02/S08 without phone evidence.
+
+---
+
 ## BETA72 NAV92 phone result and BETA73 NAV93 integration update (01.12.2026)
 
 BETA72 owner workflow #46529075377 passed both JVM and native Android13 ARM13 gates; its owner-only draft release 464042823 remains unpublished and preserved. The private Honor 50 TXT (186,820 bytes; SHA256 d543a49bbc661faeeab04dd1e968c51f7f48fae8de2d85140612a8cd3b403903) contains three target sessions. Each has S01 and S03–S07 SAME_SELECTION, S02/S08 MISSING, one source-qualified Child callback, child Album UNAVAILABLE/WRAPPER_TOKEN_ONLY and child Track/Album birth UNATTESTED. Descriptor is same-ref Child→Factory→first Open, but constructor wrapper differs. At capture there is one exact Track+Source setter epoch, one other Source epoch and one live setter Album. The setter Album bridge field is MISSING in all three sessions.
