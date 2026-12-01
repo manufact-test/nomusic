@@ -359,6 +359,89 @@ def _alternate_factory_path_observations(method_profiles, direct_callers):
     return sorted(observations, key=lambda item: (item["caller"], item["callee"]))
 
 
+def _producer_return_mayflow_observations(
+    method_profiles, direct_callers, sink, factory_argument_word,
+    direct_constructor_callsite_registers
+):
+    """Expose method-local CFG may-flow from producer returns into the Factory slot.
+
+    This is register provenance within one caller only. It is not proof of
+    cross-method object identity, selected Track, runtime call or decoder use.
+    """
+    observations = []
+    direct = set(direct_callers)
+    sink_by_caller = {}
+    for item in direct_constructor_callsite_registers:
+        sink_by_caller.setdefault(item["caller"], []).append(item)
+
+    for row in method_profiles:
+        owner, name = _profile_key(row)
+        caller = f"{owner}->{name}"
+        if caller not in direct:
+            continue
+        for flow in row.get("producer_result_mayflow", []):
+            producer = flow.get("producer")
+            if not isinstance(producer, str) or "->" not in producer:
+                continue
+            producer_owner, producer_name = producer.split("->", 1)
+            producer_windows = _callee_callsite_windows(
+                row, producer_owner, producer_name
+            )
+            producer_sites = []
+            for window in producer_windows:
+                result_registers = [
+                    item.get("result_register")
+                    for item in window.get("opcode_window", [])
+                    if item.get("kind") == "move_result_object"
+                    and item.get("result_register") is not None
+                ]
+                producer_sites.append({
+                    "invoke_ordinal": window.get("invoke_ordinal"),
+                    "argument_register_coordinates": window.get(
+                        "argument_register_coordinates", []
+                    ),
+                    "result_registers": result_registers,
+                })
+            for event in flow.get("events", []):
+                if (
+                    event.get("action") not in ("invoke", "invoke_interface")
+                    or event.get("target") != sink
+                    or event.get("arg_word") != factory_argument_word
+                ):
+                    continue
+                sink_sites = sink_by_caller.get(caller, [])
+                observations.append({
+                    "caller": caller,
+                    "producer": producer,
+                    "sink": sink,
+                    "factory_argument_word": factory_argument_word,
+                    "producer_callsite_windows": producer_sites,
+                    "sink_callsite_windows": [
+                        {
+                            "invoke_ordinal": item.get("invoke_ordinal"),
+                            "factory_argument_register": item.get(
+                                "factory_argument_register"
+                            ),
+                            "argument_register_coordinates": item.get(
+                                "argument_register_coordinates", []
+                            ),
+                        }
+                        for item in sink_sites
+                    ],
+                    "bounded_search_truncated": flow.get(
+                        "bounded_search_truncated", True
+                    ),
+                    "method_local_cfg_may_flow_observed": True,
+                    "same_factory_object_across_methods_proven": False,
+                    "selected_track_identity_proven": False,
+                    "actual_runtime_call_proven": False,
+                })
+    return sorted(
+        observations,
+        key=lambda item: (item["caller"], item["producer"], item["sink"])
+    )
+
+
 def classify_semantic_hook_candidates(method_profiles, factory_report=None):
     """Classify all direct Factory-constructor callers; never select a may-flow hook."""
     by_key = {_profile_key(row): row for row in method_profiles}
@@ -449,18 +532,33 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
         and bool(direct_constructor_callsite_registers)
     )
 
-    observed_may_flow_callsites = []
+    observed_wrapper_field_may_flow_callsites = []
     primary_events = []
     for row in method_profiles:
         owner, name = _profile_key(row)
         caller_name = f"{owner}->{name}"
         if caller_name not in direct_callers:
             continue
-        events = _projection_events(row, "Lnro;-><init>", 2)
+        events = _projection_events(
+            row, "Lnro;-><init>", factory_argument_word
+        )
         if events:
-            observed_may_flow_callsites.append(caller_name)
+            observed_wrapper_field_may_flow_callsites.append(caller_name)
             primary_events.extend(events)
-    observed_may_flow_callsites = sorted(set(observed_may_flow_callsites))
+    observed_wrapper_field_may_flow_callsites = sorted(
+        set(observed_wrapper_field_may_flow_callsites)
+    )
+    producer_return_may_flow_observations = _producer_return_mayflow_observations(
+        method_profiles, direct_callers, "Lnro;-><init>",
+        factory_argument_word, direct_constructor_callsite_registers
+    )
+    producer_return_may_flow_callsites = sorted({
+        item["caller"] for item in producer_return_may_flow_observations
+    })
+    observed_may_flow_callsites = sorted(
+        set(observed_wrapper_field_may_flow_callsites)
+        | set(producer_return_may_flow_callsites)
+    )
     primary_may_flow = bool(
         primary_sink
         and factory_parameter_index is not None
@@ -563,6 +661,9 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                 "all_direct_constructor_callsite_registers_captured": all_direct_constructor_callsite_registers_captured,
                 "missing_constructor_register_callers": missing_constructor_register_callers,
                 "observed_may_flow_callsites": observed_may_flow_callsites,
+                "observed_wrapper_field_may_flow_callsites": observed_wrapper_field_may_flow_callsites,
+                "producer_return_may_flow_callsites": producer_return_may_flow_callsites,
+                "producer_return_may_flow_observations": producer_return_may_flow_observations,
                 "alternate_factory_path_observations": alternate_factory_paths,
                 "direct_constructor_callers": direct_callers,
                 "profiled_direct_constructor_callers": profiled_callers,
@@ -636,6 +737,7 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
             "alternate_factory_path_argument_identity_proven": False,
             "direct_constructor_callsite_registers_captured": all_direct_constructor_callsite_registers_captured,
             "factory_argument_origin_traced": False,
+            "factory_producer_return_mayflow_to_constructor_observed": bool(producer_return_may_flow_observations),
         },
         "next_focus": (
             "Profile every direct Lnro.<init> caller before selecting a hook callsite: "
@@ -645,7 +747,11 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                 "Capture direct Lnro.<init> argument-register coordinates for: "
                 + ", ".join(missing_constructor_register_callers)
                 if missing_constructor_register_callers
-                else "Trace the captured Le48 argument registers through the alternate Factory-shaped paths, then prove selected Track/MediaItem identity and pre-decoder binding"
+                else (
+                    "Prove the observed producer-return Factory may-flow reaches the same selected Track/MediaItem and pre-decoder source"
+                    if producer_return_may_flow_observations
+                    else "Trace the captured Le48 argument registers through the alternate Factory-shaped paths, then prove selected Track/MediaItem identity and pre-decoder binding"
+                )
             )
         ),
     }
