@@ -1,10 +1,12 @@
-## PRIORITY UPDATE — CHROMASYNC DATASOURCE ARCHITECTURE (01.12.2026)
+## PRIORITY UPDATE — CHROMASYNC DATASOURCE ARCHITECTURE (01.12.2026, latest signed register audit)
 
-Основной исследовательский маршрут CELIKOM A1 теперь — восстановление и перенос статически подтверждённой архитектуры ChromaSync: LibXposed Chain → Factory Proxy → DataSource Proxy → локальный File/RandomAccessFile внутри штатной цепочки Yandex ExoPlayer.
+Основной исследовательский маршрут CELIKOM A1 — перенос архитектуры ChromaSync: LibXposed Chain → Factory Proxy → DataSource Proxy → локальный File/RandomAccessFile внутри штатной цепочки Yandex ExoPlayer.
 
-Подробная точка сохранения, точные CI-результаты, ограничения и следующие действия: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md).
+Подписанный ARM64 Yandex #170gpr static cross-reference и точная карта всех пяти вызовов Lnro.<init> уже выполнены в owner-approved CI #46741896923. Новый важный результат: в Lo4y.a обнаружен method-local CFG may-flow результата Lcq7.D в Factory-аргумент Lnro.<init>; отдельный branch-crossing may-flow остаётся в Lo4y.c. Все пять Factory-регистров зафиксированы. Это сильнее прежнего анализа, но ещё НЕ доказывает активный Track/MediaItem, runtime call, pre-decoder prepare или фактическую подмену.
 
-Это изменение приоритета исследования, а не разрешение на отдельный плеер или позднюю подмену PCM. Реальная подмена через перенесённый механизм пока не доказана. Точный target Yandex #170gpr ещё должен пройти подписанный static cross-reference. Track/Album/S02/S08 evidence ниже сохраняется как supporting research, но не должен уводить следующий чат от ChromaSync Factory/DataSource пути.
+Подробная точка сохранения, доказательства, ограничения и следующий ограниченный шаг: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md).
+
+Никакого отдельного плеера или поздней PCM-подмены. Proxy остаётся dormant; BETA74 — неизменённая рабочая база. До доказательства непрерывной identity-цепочки и pre-decoder boundary APK не собирать. Track/Album/S02/S08 evidence ниже сохраняется как supporting research, но не должен уводить следующий чат от ChromaSync Factory/DataSource пути.
 
 ---
 
