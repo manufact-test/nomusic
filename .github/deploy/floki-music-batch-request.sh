@@ -5,8 +5,8 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 [[ "$(id -u)" == 0 ]] || { echo CELIKOM_MUSIC_REQUEST_ROOT_REQUIRED; exit 64; }
 
 MODE=IMPORT_AVAILABLE
-ENGINE_COMMIT=a30ef03a982b04bc9390141305cb7585cec5e999
-ENGINE_BLOB=a9b625e9bcfe5e46b4b0f56239d1057dd6a12c6e
+ENGINE_COMMIT=2942a6c4af57a33a1b82651e32d174996481d912
+ENGINE_BLOB=6d11755442992fc3ee28b210a5ac0c07f49e7977
 ENGINE_PATH=.github/deploy/celikom-music-batch-engine-20261202.sh
 ENGINE_URL="https://raw.githubusercontent.com/manufact-test/nomusic/$ENGINE_COMMIT/$ENGINE_PATH"
 tmp=$(mktemp -d)
