@@ -163,8 +163,16 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
         f'{row["owner"]}->{row["name"]}{row["signature"]}'
         for row in method_rows
     }
+    dex_hash_rows = sorted(
+        [
+            {"entry": dex_name.rsplit(":", 1)[-1], "sha256": sha256(dex_bytes)}
+            for dex_name, dex_bytes in dex_blobs
+        ],
+        key=lambda row: (row["entry"], row["sha256"]),
+    )
     return {
         "dex_count": len(dex_blobs),
+        "dex_hash_rows": dex_hash_rows,
         "candidate_class_count": len(class_found),
         "candidate_classes_found": class_found,
         "candidate_class_profiles": [profiles[key] for key in sorted(profiles)],
@@ -270,6 +278,15 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
     common = embedded_methods & publisher_methods
     embedded_only = embedded_methods - publisher_methods
     publisher_only = publisher_methods - embedded_methods
+    embedded_dex_rows = embedded.get("dex_hash_rows", [])
+    publisher_dex_rows = publisher.get("dex_hash_rows", [])
+    embedded_dex_entries = sorted(row["entry"] for row in embedded_dex_rows)
+    publisher_dex_entries = sorted(row["entry"] for row in publisher_dex_rows)
+    dex_hash_match_count = len(set(
+        (row["entry"], row["sha256"]) for row in embedded_dex_rows
+    ) & set(
+        (row["entry"], row["sha256"]) for row in publisher_dex_rows
+    ))
     return {
         "common_method_signature_count": len(common),
         "embedded_only_method_signature_count": len(embedded_only),
@@ -277,6 +294,15 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
         "common_method_signature_samples": sorted(common)[:160],
         "embedded_only_method_signature_samples": sorted(embedded_only)[:120],
         "publisher_only_method_signature_samples": sorted(publisher_only)[:120],
+        "embedded_dex_sha256": embedded_dex_rows,
+        "publisher_dex_sha256": publisher_dex_rows,
+        "dex_entry_names_identical": embedded_dex_entries == publisher_dex_entries,
+        "dex_hash_match_count": dex_hash_match_count,
+        "all_dex_byte_identical": (
+            bool(embedded_dex_rows)
+            and embedded_dex_entries == publisher_dex_entries
+            and embedded_dex_rows == publisher_dex_rows
+        ),
         "fixed_candidate_class_presence_matches": (
             set(embedded["fixed_candidate_classes_found"])
             == set(publisher["fixed_candidate_classes_found"])

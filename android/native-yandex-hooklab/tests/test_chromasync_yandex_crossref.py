@@ -62,6 +62,7 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
             "exact_child_media_item_method_match": [{"name": "if"}],
             "exact_factory_method_match": [{"name": "for"}],
             "data_source_factory_contract_matches": True,
+            "dex_hash_rows": [{"entry": "classes.dex", "sha256": "same"}],
         }
         publisher = {
             "method_signatures": {
@@ -73,12 +74,35 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
             "exact_child_media_item_method_match": [{"name": "if"}],
             "exact_factory_method_match": [{"name": "for"}],
             "data_source_factory_contract_matches": True,
+            "dex_hash_rows": [{"entry": "classes.dex", "sha256": "same"}],
         }
         result = crossref.compare_method_signatures(embedded, publisher)
         self.assertEqual(result["common_method_signature_count"], 2)
         self.assertEqual(result["embedded_only_method_signature_count"], 1)
         self.assertEqual(result["publisher_only_method_signature_count"], 1)
         self.assertTrue(result["data_source_factory_contract_present_in_both"])
+        self.assertTrue(result["all_dex_byte_identical"])
+
+    def test_dex_hash_mismatch_is_not_reported_as_identical(self):
+        embedded = {
+            "method_signatures": set(),
+            "fixed_candidate_classes_found": [],
+            "exact_child_media_item_method_match": [],
+            "exact_factory_method_match": [],
+            "data_source_factory_contract_matches": False,
+            "dex_hash_rows": [{"entry": "classes.dex", "sha256": "aaa"}],
+        }
+        publisher = {
+            "method_signatures": set(),
+            "fixed_candidate_classes_found": [],
+            "exact_child_media_item_method_match": [],
+            "exact_factory_method_match": [],
+            "data_source_factory_contract_matches": False,
+            "dex_hash_rows": [{"entry": "classes.dex", "sha256": "bbb"}],
+        }
+        result = crossref.compare_method_signatures(embedded, publisher)
+        self.assertFalse(result["all_dex_byte_identical"])
+        self.assertEqual(result["dex_hash_match_count"], 0)
 
 
 if __name__ == "__main__":
