@@ -28,8 +28,9 @@ EXPECTED_ORIGIN_DEX_COUNT = 6
 EMBEDDED_HOST_VERSION = "2025.10.4 #120.1rur"
 
 FIXED_CANDIDATES = {
-    "aC7", "yEa", "lLb", "dA9", "QAa", "Of6", "gA9", "UC2",
-    "lx9$d", "fCa", "VN7", "Cq1", "bz8", "tCa", "f6a", "EDa",
+    "aC7", "yEa", "lLb", "dA9", "QAa", "QAa$a", "QAa$a$a", "QAa$b",
+    "Of6", "gA9", "UC2", "lx9$d", "fCa", "VN7", "Cq1", "bz8", "tCa",
+    "f6a", "EDa", "uS9", "xf6", "zA9", "Hd6",
     "CC2", "CC2$a", "tK2", "lC2", "PF3", "NP5", "Ir8", "Sr4",
     "Oxa", "AA4$d", "UAa", "TAa",
 }
@@ -68,7 +69,7 @@ def module_candidate_names(module_report: dict) -> set[str]:
     for row in module_report.get("dex_reports", []):
         for value in row.get("lsparanoid_decoded_strings", []):
             if isinstance(value, str) and re.fullmatch(
-                r"(?=.*[A-Z0-9$])[A-Za-z0-9_$]{2,12}", value
+                r"(?=.*[a-z])(?=.*[A-Z0-9])[A-Za-z0-9]{2,3}(?:\\$[A-Za-z0-9]{1,3})*", value
             ):
                 names.add(value)
     return names
