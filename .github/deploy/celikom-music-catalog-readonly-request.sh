@@ -1,5 +1,5 @@
 #!/bin/bash
-# Re-run trigger after expanding read-only Yandex and HitMoz source validation.
+# Re-run with current Yandex Web API metadata lookup and HitMoz audio search.
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -10,8 +10,8 @@ APP="/srv/celikom/app/staging-20261122"
 DATA_DIR="/srv/celikom/data"
 LEDGER_DIR="$DATA_DIR/celikom-music-import-ledger"
 LOCK_DIR="/run/lock"
-SCAN_COMMIT="b2cc2c01d93fac1b1fdbea8abbb125a0fb028861"
-SCANNER_BLOB="2fa50ec23cb65cec9903987df14cc4d7e34bf98d"
+SCAN_COMMIT="9e365bef6a84c726a3f0ef8627c541efe1e5d900"
+SCANNER_BLOB="f31f98716a06dc29d590316ceda7513d69725915"
 MANIFEST_BLOB="e5e3577ebfcccc0eec6a0ad71bb04941739c043d"
 
 mkdir -p "$LOCK_DIR"
