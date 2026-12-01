@@ -62,47 +62,42 @@ def extract_items(payload):
 
 def request_search(session, text):
     errors = []
-    saw_empty_200 = False
+    statuses = []
     last_endpoint = ""
+    response_seen = False
     for endpoint, headers in ENDPOINTS:
         last_endpoint = endpoint
-        for attempt in range(3):
+        try:
+            response = session.get(
+                endpoint,
+                params={
+                    "text": text,
+                    "type": "track",
+                    "page": 0,
+                    "nocorrect": "true",
+                    "playlist-in-best": "false",
+                },
+                headers=headers,
+                timeout=(5, 9),
+            )
+            response_seen = True
+            statuses.append(response.status_code)
+            if response.status_code != 200:
+                errors.append(f"{endpoint}:HTTP_{response.status_code}")
+                continue
             try:
-                response = session.get(
-                    endpoint,
-                    params={
-                        "text": text,
-                        "type": "track",
-                        "page": 0,
-                        "nocorrect": "true",
-                        "playlist-in-best": "false",
-                    },
-                    headers=headers,
-                    timeout=22,
-                )
-                if response.status_code == 429:
-                    errors.append(f"{endpoint}:HTTP_429")
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
-                if response.status_code != 200:
-                    errors.append(f"{endpoint}:HTTP_{response.status_code}")
-                    break
-                try:
-                    payload = response.json()
-                except Exception as exc:
-                    errors.append(f"{endpoint}:invalid_json:{type(exc).__name__}")
-                    break
-                items = extract_items(payload)
-                if items:
-                    return items, endpoint, response.status_code, ""
-                saw_empty_200 = True
-                break
+                payload = response.json()
             except Exception as exc:
-                errors.append(f"{endpoint}:{type(exc).__name__}:{str(exc)[:120]}")
-                break
-    if saw_empty_200 and not errors:
-        return [], last_endpoint, 200, ""
-    return [], "", 0, ";".join(errors)
+                errors.append(f"{endpoint}:invalid_json:{type(exc).__name__}")
+                continue
+            items = extract_items(payload)
+            if items:
+                return items, endpoint, response.status_code, "", response_seen, statuses
+        except Exception as exc:
+            errors.append(f"{endpoint}:{type(exc).__name__}:{str(exc)[:120]}")
+    if 200 in statuses:
+        return [], last_endpoint, 200, "", response_seen, statuses
+    return [], "", (statuses[-1] if statuses else 0), ";".join(errors), response_seen, statuses
 
 def normalize_item(item, query, variant, endpoint, status):
     if isinstance(item.get("data"), dict):
@@ -176,10 +171,42 @@ def main():
     multiple_exact_count = 0
     zero_exact_count = 0
     error_count = 0
+    blocked_streak = 0
+    network_failure_streak = 0
+    circuit_breaker_triggered = False
 
     for index, query in enumerate(queries, 1):
+        if circuit_breaker_triggered:
+            enriched = dict(query)
+            enriched["target_yandex_ids"] = []
+            enriched["yandex_urls"] = []
+            enriched_queries.append(enriched)
+            status_rows.append({
+                "query_id": query["query_id"],
+                "artist": query.get("artist", ""),
+                "title": query.get("title", ""),
+                "primary_result_count": 0,
+                "exact_candidate_count": 0,
+                "exact_yandex_ids": "",
+                "endpoint": "",
+                "http_status": 0,
+                "error": "Yandex search circuit breaker opened after repeated endpoint failures; raw query retained",
+            })
+            error_count += 1
+            continue
+
         primary_text = " ".join(x for x in [query.get("artist", ""), query.get("title", "")] if x).strip()
-        items, endpoint, http_status, error = request_search(session, primary_text)
+        items, endpoint, http_status, error, response_seen, response_statuses = request_search(session, primary_text)
+        if response_seen:
+            network_failure_streak = 0
+        else:
+            network_failure_streak += 1
+        if response_statuses and all(status in (401, 403, 404, 429) for status in response_statuses):
+            blocked_streak += 1
+        else:
+            blocked_streak = 0
+        if blocked_streak >= 3 or network_failure_streak >= 3:
+            circuit_breaker_triggered = True
         endpoint_counts[endpoint or "unavailable"] = endpoint_counts.get(endpoint or "unavailable", 0) + 1
         query_rows = [
             normalize_item(item, query, "artist_title", endpoint, http_status)
@@ -189,8 +216,8 @@ def main():
 
         # If the combined search did not return an exact artist/title candidate, retry by title alone.
         fallback_error = ""
-        if not exact_rows and query.get("title"):
-            fallback_items, fallback_endpoint, fallback_status, fallback_error = request_search(session, query["title"])
+        if not exact_rows and query.get("title") and http_status == 200 and not error:
+            fallback_items, fallback_endpoint, fallback_status, fallback_error, fallback_seen, fallback_statuses = request_search(session, query["title"])
             endpoint_counts[fallback_endpoint or "unavailable"] = endpoint_counts.get(fallback_endpoint or "unavailable", 0) + 1
             fallback_rows = [
                 normalize_item(item, query, "title_only_fallback", fallback_endpoint, fallback_status)
@@ -203,6 +230,16 @@ def main():
             )
             if fallback_error and not error:
                 error = fallback_error
+            if fallback_seen:
+                network_failure_streak = 0
+            elif not response_seen:
+                network_failure_streak += 1
+            if fallback_statuses and all(status in (401, 403, 404, 429) for status in fallback_statuses):
+                blocked_streak += 1
+            elif fallback_statuses:
+                blocked_streak = 0
+            if blocked_streak >= 3 or network_failure_streak >= 3:
+                circuit_breaker_triggered = True
 
         # Preserve every result row, deduplicated only by Yandex track ID within this query.
         by_id = {}
@@ -258,7 +295,7 @@ def main():
                 "queries_without_exact_id_candidates": zero_exact_count,
                 "errors": error_count,
             }, ensure_ascii=False))
-        time.sleep(0.18)
+        time.sleep(0.10)
 
     all_fields = list(dict.fromkeys(k for row in all_rows for k in row.keys()))
     status_fields = list(status_rows[0].keys()) if status_rows else []
@@ -296,6 +333,7 @@ def main():
         "endpoint_counts": endpoint_counts,
         "auth_token_used": False,
         "read_only": True,
+        "circuit_breaker_triggered": circuit_breaker_triggered,
     }
     (OUT / "yandex-search-summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
