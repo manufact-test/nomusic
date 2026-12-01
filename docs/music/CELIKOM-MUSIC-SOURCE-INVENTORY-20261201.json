@@ -140,17 +140,28 @@
         192000,
         320000
       ],
-      "status": "working; 12 MP3s passed decoder, duration and SHA-256 validation; all nine test Yandex IDs matched"
+      "status": "working; 12 MP3s passed decoder, duration and SHA-256 validation; all nine test Yandex IDs matched",
+      "full_scan_queries": 101,
+      "full_scan_search_results": 2450,
+      "full_scan_exact_metadata_rows": 86,
+      "full_scan_distinct_yandex_ids_with_exact_match": 80,
+      "full_scan_first_pass_valid_downloads": 21,
+      "full_scan_corrected_download_run": "in_progress",
+      "full_scan_corrected_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46694760770",
+      "full_scan_raw_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46691597587"
     },
     "soundcloud": {
       "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
       "first_test_results": 28,
-      "status": "dynamic search fallback; retain all results for manual review"
+      "status": "dynamic search fallback; retain all results for manual review",
+      "full_scan_results": 358,
+      "full_scan_first_pass_valid_downloads": 3
     },
     "youtube": {
       "search_url": "https://www.youtube.com/results?search_query={artist+title}",
       "first_test_results": 35,
-      "status": "dynamic re-upload search fallback; retain all results for manual review"
+      "status": "dynamic re-upload search fallback; retain all results for manual review",
+      "full_scan_results": 385
     }
   },
   "latest_canonical_metadata_update": {
@@ -206,5 +217,19 @@
       }
     ],
     "audio_files_in_latest_root_commit": "tracks/<ID> files were absent; alternate audio was recovered through Hitmos.fm"
+  },
+  "latest_full_dynamic_search": {
+    "input_queries": 101,
+    "hitmos_search_results": 2450,
+    "hitmos_exact_rows": 86,
+    "hitmos_exact_yandex_ids": 80,
+    "soundcloud_results": 358,
+    "youtube_results": 385,
+    "old_matcher_valid_downloads": 24,
+    "old_matcher_hitmos_downloads": 21,
+    "old_matcher_soundcloud_downloads": 3,
+    "corrected_run_id": 46694760770,
+    "corrected_run_status": "in_progress",
+    "note": "Raw result audit independently identified 86 exact Hitmos artist/title rows across 80 Yandex target IDs. Old matcher downloaded only 21 Hitmos + 3 SoundCloud files. Corrected matcher full pass is running."
   }
 }
