@@ -1,4 +1,18 @@
-# CURRENT STATUS — BETA74 NAV94 PRIVATE OWNER APK READY (01.12.2026)
+# CURRENT STATUS — BETA74 NAV94 PHONE RESULT REVIEWED; BETA75 ENGINEERING HANDOFF (01.12.2026)
+
+- Owner Honor 50 test of BETA74 NAV94 is complete. Private diagnostic `CELIKOM-A1-Diagnostics-1796119480164.txt` was reviewed; keep it private and do not commit it.
+- Two target sessions for “Как в 2010”: S01 and S03–S07 = SAME_SELECTION; S02 and S08 = MISSING. Both have one source-qualified Child callback and MANY source-qualified Open/positive Read callbacks.
+- BETA74 fixed the old parent-vs-derived-Child MediaItem identity assumption. The current bridge reaches the setter Album comparison but both target sessions return `SETTER_ALBUM_WRAPPER_TOKEN_ONLY`: the captured setter Album reference is identical to the Wrapper token, not a proven real Album.
+- Separate S02 blocker: `CONSTRUCTOR_TRACK_ALBUM_UNAVAILABLE`; exact Child Track/Album birth remains `UNATTESTED`. Separate S08 blocker: current creator exact tuple is MISSING and Factory chronology is `CHILD_ENTRY_RETURN`, while the S08 chain requires `ENTRY_CHILD_RETURN`. Do not loosen either gate.
+- `SOURCE_FIRST=NOT_CONNECTED`. No audio substitution or seek success was demonstrated. No audio/runtime source change has been made after the BETA74 checkpoint.
+- Detailed evidence, source audit and the single consolidated next task: [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md).
+- Next: audit the exact original Player setter callsite and the source of the Album argument passed to `NativeSourceBatchTrace.pending(epoch, wrapper, track, album, source)`; prove whether the argument is genuinely the Wrapper token or a hook/argument-mapping error. In parallel, trace exact creator/flow Album birth and the Factory Entry hook chronology. Keep all work read-only until exact identity is proven. Then make one consolidated change with negative JVM cases and full JVM + native Android 13 ARM13 CI.
+- Source baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`; branch before documentation handoff: `1b7263ecb166b65fc15e02c172152b0624824162`. New commits in this handoff are documentation-only.
+- No new owner APK is needed now. Do not uninstall or clear app data. Preserve private drafts and all branch/production boundaries below.
+
+---
+
+# BETA74 NAV94 — PRIVATE OWNER APK DELIVERY CHECKPOINT (01.12.2026; PHONE RESULT RECORDED ABOVE)
 
 - BETA73 Honor 50 diagnostic captured one session for “Как в 2010”. S01 and S03–S07 were observed; S02 Descriptor and S08 Renderer remained missing. The Child/Setter Album bridge was missing. The Child input carried only a wrapper token; the Setter Album reference was live and joined to one exact successful source epoch, but its relation had not been attested.
 - Root cause: the Source anchor retains the original parent MediaItem, while the Child callback can receive a distinct derived MediaItem. BETA73 incorrectly required those two different objects to be reference-equal. Its JVM fixtures used the same object for both and missed the real derived-child case.
@@ -8,7 +22,7 @@
 - Private owner-only draft release [464547390](https://github.com/manufact-test/nomusic/releases/tag/untagged-f2992942a72da569422b) is `draft=true`, `prerelease=false`, tag `celikom-a1-owner-46616813744-1`. It is a delivery envelope on main only; Android source remains on the A1 experiment branch. Do not publish.
 - APK: [CELIKOM-A1-2010-BETA74-NAV94-HONOR50-20261201.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-f2992942a72da569422b/CELIKOM-A1-2010-BETA74-NAV94-HONOR50-20261201.apk), 71,667,692 bytes. GitHub release asset SHA256: `e4ba176e4aa5efcfd28a8d24be7a918b816beb273a1e749448fac5238caefa7f`. Persistent signer SHA256: `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`, matches the installed Honor 50 certificate. Install mode is strictly `UPDATE_EXISTING`; fresh install is not authorized.
 - Preserve BETA72 draft `464042823` and BETA73 draft `464465520`; do not publish either. No source merge to main.
-- Next Honor 50 action: update existing BETA73 with BETA74 only; do not uninstall or clear app data. Play “Как в 2010” for about 20 seconds, expect original Yandex playback, export one private diagnostic TXT, then inspect `SESSION_1_SOURCE_CHILD_SETTER_ALBUM_BRIDGE` and `AUDIO_ORIGINAL_CHILD_SETTER_ALBUM_BRIDGE`.
+- Phone test completed: BETA74 NAV94 was installed over BETA73 and the private diagnostic was reviewed. Do not repeat this same test or request another APK for a single hypothesis. See [BETA74 Honor 50 result / BETA75 handoff](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md).
 - S02/S08 remain fail-closed. `SOURCE_FIRST=NOT_CONNECTED`; `stage_b_current_player_album_edition_attested=false`; seek not verified. No separate player, PCM/AudioTrack, audio routing, grant, prepare/decode, main, Windows, OTA, backend or production changes.
 
 ---
