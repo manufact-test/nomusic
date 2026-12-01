@@ -30,10 +30,11 @@ Actions run: https://github.com/manufact-test/nomusic/actions/runs/46703879342
 
 - 230 synthetic source IDs сгруппированы в **229 уникальных artist/title запросов**.
 - Предыдущий unbounded run `46702429237` был отменён на этапе Yandex lookup. Не возобновлять его.
-- В run `46703879342` шаг Yandex ID discovery завершился; provider scan через HitMoz, Hitmos.fm, SoundCloud и YouTube был в работе при последней проверке.
-- Сначала проверь статус run и его artifacts. Если run завершился — скачай metadata и все audio batches, разбери raw CSV/JSON, проверь MP3 и SHA-256, сохрани новые результаты в каталоги.
-- Если run всё ещё работает — не запускай дубликат. Дождись завершения.
-- Если run завершился ошибкой/timeout и artifacts отсутствуют — сначала сохрани уже доступные результаты/логи и только затем организуй продолжение небольшими партиями, не теряя исходные запросы.
+- Run `46703879342` завершился успешно. Provider scan обработал 229 запросов: 6 686 source-match rows, 241 exact rows, 226 валидных MP3 для 212 запросов (219 Hitmos.fm + 7 SoundCloud). 17 запросов без скачанного MP3.
+- Все 226 MP3 независимо сверены с repack manifest: размер и SHA-256 совпали, пропусков нет.
+- Yandex API вернул HTTP 451 для всех 229 запросов; реальных Yandex Track ID этим API не найдено. HitMoz дал HTTP 403.
+- Сначала скачай все 9 artifacts (metadata + 8 audio batches), сохрани raw CSV/JSON в репозитории и обогати 230 synthetic строк MANUAL_RECOVERY. Artifacts хранятся 14 дней.
+- Не переносить новые MP3 в AUDIO_READY: без реального Yandex Track ID они остаются MANUAL_RECOVERY.
 
 ## 4. Важная находка FkCensorData
 
@@ -51,8 +52,8 @@ README каталога `fcensor-data/FkCensorData` содержит 2 288 ст�
 
 ## 5. Как продолжать
 
-1. Закончить и разобрать run `46703879342`; не повторять 101-query scan `46694760770`.
-2. Добавить все новые проверенные MP3 в `AUDIO_READY`; все нескачанные/неоднозначные результаты и ссылки сохранить в `MANUAL_RECOVERY`.
+1. Сохранить и разобрать artifacts run `46703879342`; не повторять 101-query scan `46694760770` и 229 synthetic queries `46703879342`.
+2. Добавить 226 новых MP3 и все provider metadata в 230 synthetic строк `MANUAL_RECOVERY`; не переносить их в `AUDIO_READY`, пока не восстановлен реальный Yandex Track ID.
 3. Сопоставить synthetic IDs с реальными Yandex Track ID по результатам Yandex search, FkCensorData, Hitmos и другим источникам. Сохранять все варианты, не выдумывать ID.
 4. После synthetic batch продолжить поиск по оставшимся 22 именованным несинтетическим записям, затем восстанавливать метаданные для 94 строк без artist/title.
 5. Продолжать искать новые каталоги, зеркала и репозитории. HitMoz HTTP 403 — это блокировка текущего маршрута, а не доказательство отсутствия песен.
