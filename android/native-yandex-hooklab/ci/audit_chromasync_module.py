@@ -584,7 +584,7 @@ def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str
             "Map each registration call to its callback class/method",
         )},
         {"id": "M04", "group": "HOOK", **hypothesis(
-            "PASS" if reachable_reflection else "UNKNOWN",
+            "PASS" if has_yandex_targets else ("UNKNOWN" if reachable_reflection else found(False)),
             "Reflection resolves Yandex or obfuscated host targets",
             f"reflection={reachable_reflection}; target_candidates={has_yandex_targets}; reflective/obfuscated target names may not appear as direct strings",
             "Resolve candidate class/method strings against the exact embedded host version",
