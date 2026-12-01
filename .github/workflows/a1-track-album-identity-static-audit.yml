@@ -246,6 +246,141 @@ jobs:
           print(json.dumps({"track_album_field_writer_census": writer_census}, sort_keys=True))
           print(json.dumps({"signed_child_factory_callsite_census": factory_child_order}, sort_keys=True))
           print(json.dumps({"signed_child_factory_album_path": album_path}, sort_keys=True))
+          selected_state = report.get("selected_state_static_summary", {})
+          album_rows = album_path.get("method_album_identity_census", {})
+          owner_rows = album_path.get("owner_field_type_census", [])
+          album_trace_complete = bool(album_rows) and all(
+              isinstance(row, dict) and row.get("trace_failed") is False
+              for row in album_rows.values()
+          )
+          owner_inventory_complete = (
+              len(owner_rows) == 9 and all(row.get("class_defined") for row in owner_rows)
+          )
+          album_path_complete = album_trace_complete and owner_inventory_complete
+          album_field_slots = sum(
+              row.get("album_instance_field_count", 0) + row.get("album_static_field_count", 0)
+              for row in owner_rows
+          )
+          album_field_reads = sum(row.get("album_field_read_count", 0) for row in album_rows.values())
+          album_call_arguments = sum(
+              row.get("album_identity_call_argument_count", 0) for row in album_rows.values()
+          )
+          album_returns = sum(
+              row.get("album_identity_return_count", 0) for row in album_rows.values()
+          )
+          has_separate_album_path = bool(
+              album_field_slots or album_field_reads or album_call_arguments or album_returns
+          )
+          edition_generation_keys = (
+              "edition_type_descriptor_count",
+              "generation_type_descriptor_count",
+              "track_model_edition_typed_field_count",
+              "album_model_edition_typed_field_count",
+              "track_model_edition_named_field_count",
+              "album_model_edition_named_field_count",
+              "track_model_generation_named_field_count",
+              "album_model_generation_named_field_count",
+          )
+          edition_generation_counts = {
+              key: selected_state.get(key) for key in edition_generation_keys
+          }
+          edition_generation_complete = bool(selected_state)
+          edition_generation_present = any(
+              int(value or 0) > 0 for value in edition_generation_counts.values()
+          )
+          copy_static = report.get("native_track_album_copy_method_static", {})
+          copy_static_complete = "copy_methods_with_track_and_album_inputs_and_track_result" in copy_static
+          copy_store_count = (
+              int(copy_static.get("copy_methods_storing_album_argument_on_new_track", 0))
+              + int(copy_static.get("copy_methods_storing_source_track_album_on_new_track", 0))
+          )
+          matrix = [
+              {
+                  "id": "H160", "group": "A",
+                  "point": "Track Album writers outside constructor/copy",
+                  "status": (
+                      "FAIL" if writer_census.get("verdict") == "NO_OTHER_TRACK_ALBUM_WRITERS_FOUND"
+                      else "PASS" if writer_census.get("track_album_field_write_other_method_count", 0) > 0
+                      else "UNKNOWN"
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "complete Track-owned Album field-write census",
+                  "next": "Do not search Track writers again without a new signed/runtime witness",
+              },
+              {
+                  "id": "H161", "group": "A/C",
+                  "point": "Separate Album reference on exact Child→Factory→Builder→Descriptor path",
+                  "status": (
+                      "PASS" if has_separate_album_path and album_path_complete
+                      else "FAIL" if album_path_complete
+                      else "UNKNOWN"
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "typed Album field/read/call/return census across four exact methods and nine owner classes",
+                  "next": "If FAIL, inspect metadata/holder paths rather than relabelling Wrapper",
+              },
+              {
+                  "id": "H162", "group": "C",
+                  "point": "Factory third argument originates from selected Child MediaItem",
+                  "status": (
+                      "PASS" if album_path.get("factory_third_argument_media_item_origin_candidate") is True
+                      else "FAIL" if album_trace_complete
+                      else "UNKNOWN"
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "typed Factory argument producer provenance",
+                  "next": "Trace its static-field owner and consumers; do not infer MediaItem origin",
+              },
+              {
+                  "id": "H163", "group": "A",
+                  "point": "Track/Album models expose explicit edition or generation markers",
+                  "status": (
+                      "PASS" if edition_generation_present
+                      else "FAIL" if edition_generation_complete
+                      else "UNKNOWN"
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "bounded Track/Album type and field-marker census",
+                  "next": "If FAIL, inspect selected MediaItem metadata separately; do not infer edition from title",
+              },
+              {
+                  "id": "H164", "group": "C",
+                  "point": "Exact Child method directly invokes the exact Factory once",
+                  "status": (
+                      "PASS" if factory_child_order.get("child_method_definition_count") == 1
+                      and factory_child_order.get("factory_method_definition_count") == 1
+                      and factory_child_order.get("child_method_direct_factory_callsite_count") == 1
+                      else "FAIL" if factory_child_order.get("child_method_definition_count") == 1
+                      and factory_child_order.get("factory_method_definition_count") == 1
+                      else "UNKNOWN"
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "unique signed Child/Factory definitions and direct callsite census",
+                  "next": "Keep CHILD_ENTRY→FACTORY_ENTRY→FACTORY_RETURN→CHILD_RETURN chronology",
+              },
+              {
+                  "id": "H165", "group": "A",
+                  "point": "Track copy path stores the Album argument into the returned Track",
+                  "status": (
+                      "PASS" if copy_store_count > 0
+                      else "FAIL" if copy_static_complete
+                      else "UNKNOWN"
+                  ),
+                  "evidence_class": "SIGNED_DEX_STATIC",
+                  "evidence": "Track copy-method constructor-argument and field-store flow",
+                  "next": "Do not use the copy path as an Album recovery bridge unless a real store is proven",
+              },
+          ]
+          print(json.dumps({"edition_generation_static": edition_generation_counts}, sort_keys=True))
+          print(json.dumps({"hypothesis_matrix": matrix}, sort_keys=True))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
+              output.write("\n### Album provenance hypothesis matrix (signed DEX only)\n\n")
+              output.write("| ID | Group | Status | Point | Evidence | Next |\n|---|---|---|---|---|---|\n")
+              for row in matrix:
+                  output.write(
+                      f"| {row['id']} | {row['group']} | {row['status']} | {row['point']} | "
+                      f"{row['evidence']} | {row['next']} |\n"
+                  )
           if summary["original_apk_modified_or_exported"]:
               raise SystemExit("ORIGINAL_VENDOR_BINARY_MUST_REMAIN_UNMODIFIED")
           PY
