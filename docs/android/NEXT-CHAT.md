@@ -1,14 +1,14 @@
-# CURRENT STATUS — BETA74 NAV94 PHONE RESULT REVIEWED; BETA75 ENGINEERING HANDOFF (01.12.2026)
+# CURRENT STATUS — BETA74 NAV94 PHONE RESULT; ALBUM PROVENANCE AUDIT (01.12.2026)
 
-- Owner Honor 50 test of BETA74 NAV94 is complete. Private diagnostic `CELIKOM-A1-Diagnostics-1796119480164.txt` was reviewed; keep it private and do not commit it.
+- Owner Honor 50 BETA74 NAV94 test is complete. Private diagnostic `CELIKOM-A1-Diagnostics-1796119480164.txt` was reviewed; keep it private and do not commit it.
 - Two target sessions for “Как в 2010”: S01 and S03–S07 = SAME_SELECTION; S02 and S08 = MISSING. Both have one source-qualified Child callback and MANY source-qualified Open/positive Read callbacks.
-- BETA74 fixed the old parent-vs-derived-Child MediaItem identity assumption. The current bridge reaches the setter Album comparison but both target sessions return `SETTER_ALBUM_WRAPPER_TOKEN_ONLY`: the captured setter Album reference is identical to the Wrapper token, not a proven real Album.
-- Separate S02 blocker: `CONSTRUCTOR_TRACK_ALBUM_UNAVAILABLE`; exact Child Track/Album birth remains `UNATTESTED`. Separate S08 blocker: current creator exact tuple is MISSING and Factory chronology is `CHILD_ENTRY_RETURN`, while the S08 chain requires `ENTRY_CHILD_RETURN`. Do not loosen either gate.
-- `SOURCE_FIRST=NOT_CONNECTED`. No audio substitution or seek success was demonstrated. No audio/runtime source change has been made after the BETA74 checkpoint.
-- Detailed evidence, source audit and the single consolidated next task: [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md).
-- Next: audit the exact original Player setter callsite and the source of the Album argument passed to `NativeSourceBatchTrace.pending(epoch, wrapper, track, album, source)`; prove whether the argument is genuinely the Wrapper token or a hook/argument-mapping error. In parallel, trace exact creator/flow Album birth and the Factory Entry hook chronology. Keep all work read-only until exact identity is proven. Then make one consolidated change with negative JVM cases and full JVM + native Android 13 ARM13 CI.
-- Source baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`; branch before documentation handoff: `1b7263ecb166b65fc15e02c172152b0624824162`. New commits in this handoff are documentation-only.
-- No new owner APK is needed now. Do not uninstall or clear app data. Preserve private drafts and all branch/production boundaries below.
+- **Confirmed source of `SETTER_ALBUM_WRAPPER_TOKEN_ONLY`:** the original signed Media3 setter `androidx.media3.exoplayer.d.e(Sl6,long)` receives Source + start position, not Album. CELIKOM separately resolves Track/Album from the active Wrapper scope. The resolver is `exactCreatorTrackAlbumOrBetaBeforeSourceSet`; its intentional Beta fallback returns `{Track, Wrapper}` as a token, which is forwarded in the field named `album`. This is not a Yandex argument-mapping error.
+- Both target sessions have exact creator scope, same selected Track reference, `scopeAtBirth=13` / `FLOW_NO_ALBUM_13`, and no later Flow witness. Thus `albumAtBirth` is null; the strict creator and Flow-birth helpers correctly reject it. Do not relabel the Wrapper token as a real Album.
+- **Next:** read the new signed-DEX writer census to determine whether any non-constructor/non-copy method writes an Album-typed field on Track. If yes, trace its exact method/argument lineage; if no, stop trying to recover Album from this Track and inspect the exact selected Descriptor/MediaItem/source path for a separate real Album. Also explain the existing `CHILD_ENTRY_RETURN` Factory chronology. Do not loosen S02/S08.
+- Read-only workflow: [CELIKOM A1 Track/Album identity audit](https://github.com/manufact-test/nomusic/actions/workflows/a1-track-album-identity-static-audit.yml). It verifies the pinned publisher-signed XAPK in ephemeral CI, prints counts only, and exports no APK. Its latest run result has not yet been confirmed in this chat; use the Actions page for the run state.
+- Detailed evidence and next task: [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md).
+- Android runtime/source baseline remains `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. New branch commits after it are read-only audit workflow/documentation only; no runtime source change, no source-first audio substitution, no seek proof. `SOURCE_FIRST=NOT_CONNECTED`.
+- No new owner APK or phone action is needed now. Do not uninstall or clear app data. Preserve private drafts and all branch/production boundaries below.
 
 ---
 
