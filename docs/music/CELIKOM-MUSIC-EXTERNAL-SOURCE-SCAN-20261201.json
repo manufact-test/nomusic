@@ -511,8 +511,8 @@
           "size_bytes": null
         }
       ],
-      "artist": "",
-      "title": "",
+      "artist": "OG Buda/Гуф",
+      "title": "1709",
       "metadata_sources": [
         "list.json only"
       ],
@@ -531,8 +531,8 @@
           "size_bytes": null
         }
       ],
-      "artist": "",
-      "title": "",
+      "artist": "Смоки Мо/ Гуф",
+      "title": "Coco Chanel",
       "metadata_sources": [
         "list.json only"
       ],
@@ -701,8 +701,8 @@
           "size_bytes": null
         }
       ],
-      "artist": "",
-      "title": "",
+      "artist": "2hug",
+      "title": "Время",
       "metadata_sources": [
         "list.json only"
       ],
@@ -942,8 +942,8 @@
           "size_bytes": null
         }
       ],
-      "artist": "",
-      "title": "",
+      "artist": "Платина",
+      "title": "Бритни Спирс",
       "metadata_sources": [
         "list.json only"
       ],
@@ -1104,8 +1104,8 @@
           "size_bytes": null
         }
       ],
-      "artist": "",
-      "title": "",
+      "artist": "Гуф",
+      "title": "Ballada",
       "metadata_sources": [
         "list.json only"
       ],
@@ -1315,8 +1315,8 @@
           "size_bytes": null
         }
       ],
-      "artist": "",
-      "title": "",
+      "artist": "4К, Лакоста, Kima",
+      "title": "Навали-ка",
       "metadata_sources": [
         "list.json only"
       ],
@@ -7051,7 +7051,68 @@
     "Sup4ik ymc-replacements uses a custom manifest with play_id for deleted/synthetic IDs; those entries are kept in manual_sources until the true target Yandex ID and audio format are verified.",
     "FckCensorDataAdditional exposes 21 audio files but only 14 IDs in list.json; new files without artist/title metadata are kept in manual_sources."
   ],
-  "liberty_readme_metadata": {},
+  "liberty_readme_metadata": {
+    "27317249": {
+      "artist": "Гуф",
+      "title": "Ballada"
+    },
+    "27323572": {
+      "artist": "Гуф/ MARK",
+      "title": "Kalpak (feat. Mark)"
+    },
+    "33790386": {
+      "artist": "9 грамм",
+      "title": "Плановая"
+    },
+    "63607785": {
+      "artist": "4К, Лакоста, Kima",
+      "title": "Навали-ка"
+    },
+    "68070362": {
+      "artist": "Скриптонит/ Райда",
+      "title": "Baby mama"
+    },
+    "78803018": {
+      "artist": "Каникулы Бонифация",
+      "title": "Тили-бом"
+    },
+    "113140426": {
+      "artist": "OG Buda/Гуф",
+      "title": "1709"
+    },
+    "113714170": {
+      "artist": "Смоки Мо/ Гуф",
+      "title": "Coco Chanel"
+    },
+    "120305632": {
+      "artist": "Cupsize",
+      "title": "Клей"
+    },
+    "130966246": {
+      "artist": "2hug",
+      "title": "Время"
+    },
+    "146122668": {
+      "artist": "урал гайсин, снялцепи",
+      "title": "ты в моих мыслях навсегда"
+    },
+    "148716121": {
+      "artist": "Платина",
+      "title": "Бритни Спирс"
+    },
+    "152973936": {
+      "artist": "Rocket",
+      "title": "Monday"
+    },
+    "153116884": {
+      "artist": "Rocket",
+      "title": "Инкассатор"
+    },
+    "155807913": {
+      "artist": "CUPSIZE",
+      "title": "семнадцать ножевых"
+    }
+  },
   "liberty_list_count": 1508,
   "sup4ik_summary": {
     "manifest_tracks": 130,
