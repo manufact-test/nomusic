@@ -412,8 +412,20 @@ async def main():
 
     write_csv(OUT / "downloadable_audio.csv", unique_files)
     write_csv(OUT / "all_source_matches.csv", manual)
+    # Keep a compact exact-match ledger alongside the noisy raw search results.
+    exact_by_provider_id = {}
+    for row in manual:
+        if row.get("status") in ("match", "match_link_only"):
+            exact_by_provider_id[(row.get("provider"), row.get("provider_track_id"))] = row
+    for row in downloadable:
+        exact_by_provider_id[(row.get("provider"), row.get("provider_track_id"))] = row
+    exact_rows = list(exact_by_provider_id.values())
+    write_csv(OUT / "exact_source_matches.csv", exact_rows)
     summary = {
         "query_count": len(queries),
+        "exact_match_rows": len(exact_rows),
+        "exact_match_queries": len({row.get("query_id") for row in exact_rows}),
+        "exact_match_target_ids": len({row.get("target_yandex_ids") for row in exact_rows}),
         "provider_result_counts": provider_counts,
         "downloaded_valid_audio_copies": len(downloadable),
         "unique_downloaded_audio_files": len(unique_files),
