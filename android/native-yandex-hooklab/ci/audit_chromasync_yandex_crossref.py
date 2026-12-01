@@ -408,8 +408,8 @@ def evaluate_hook_target_method_semantics(
     publisher_rows: list[dict],
     trace_report: dict,
 ) -> dict:
-    embedded = {row["signature"]: row for row in embedded_rows}
-    publisher = {row["signature"]: row for row in publisher_rows}
+    embedded = {row["method"]: row for row in embedded_rows}
+    publisher = {row["method"]: row for row in publisher_rows}
     traces = {row["method"]: row for row in trace_report.get("methods", [])}
     statuses = []
     for signature in sorted(EXPECTED_HOOK_TARGET_SIGNATURES):
@@ -568,6 +568,7 @@ def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> d
         body = method_body_hashes.get(signature, {})
         hook_target_method_rows.append({
             **row,
+            "method": signature,
             "instruction_body_sha256": body.get("sha256"),
             "instruction_body_dex": body.get("dex"),
         })
@@ -738,10 +739,10 @@ def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
         or embedded_access[name]["has_code"] != publisher_access[name]["has_code"]
     ]
     embedded_hook_rows = {
-        row["signature"]: row for row in embedded.get("hook_target_method_rows", [])
+        row["method"]: row for row in embedded.get("hook_target_method_rows", [])
     }
     publisher_hook_rows = {
-        row["signature"]: row for row in publisher.get("hook_target_method_rows", [])
+        row["method"]: row for row in publisher.get("hook_target_method_rows", [])
     }
     common_hook_signatures = set(embedded_hook_rows) & set(publisher_hook_rows)
     changed_hook_bodies = [
