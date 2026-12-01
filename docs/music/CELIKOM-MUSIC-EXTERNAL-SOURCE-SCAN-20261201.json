@@ -7545,24 +7545,100 @@
       "candidates_with_exact_artist_title_matches": 23,
       "exact_match_urls": 119,
       "direct_download_http_403_attempts": 119,
-      "status": "search_successful; direct_download_blocked_in_initial_pass; mirror_and_browser_header_retry_queued"
+      "status": "search successful; current Actions mirror attempts still blocked by HTTP 403; keep as fallback",
+      "mirror_retry_attempts": 9,
+      "download_http_403": 119
     },
     "hitmos_fm": {
       "search_url": "https://rus.hitmos.fm/search?q={artist+title}",
       "direct_mp3_host": "dwc1.hitmos.fm",
       "parser_reference": "https://github.com/justman-1/HomeMusic-public/blob/master/hub/app/providers/hitmos_fm.py",
-      "status": "new_dynamic_source_added_to_next_read_only_scan"
+      "status": "confirmed_working; continue broad scan across 101 named candidates",
+      "test_queries": 9,
+      "search_results": 154,
+      "exact_mp3_files_downloaded": 12,
+      "distinct_yandex_track_ids_found": 9,
+      "validation": "all 12 files passed MP3 decoder; duration, bitrate, size and SHA-256 recorded"
     },
     "soundcloud": {
       "search_url": "https://soundcloud.com/search/sounds?q={artist+title}",
       "api_reference": "https://github.com/qprots/station-max/blob/main/quasar-bridge-patches/internal/bridge/soundcloud.go",
-      "status": "dynamic_manual_search_channel; not a static audio archive"
+      "status": "dynamic fallback returned 28 results during initial nine-track pass",
+      "first_test_results": 28
     },
     "yandex_modern_api": {
       "endpoint": "https://api.music.yandex.ru/tracks",
       "method": "POST multipart/form-data field trackIds",
       "reference": "https://github.com/fgsfds1/yt-dlp-yandex-music-plugin/blob/master/research/api-notes.md",
       "status": "new metadata verification route added to current read-only scan"
+    },
+    "youtube": {
+      "search_url": "https://www.youtube.com/results?search_query={artist+title}",
+      "first_test_results": 35,
+      "status": "dynamic fallback returned 35 results during initial nine-track pass"
     }
+  },
+  "latest_canonical_metadata_update": {
+    "repository": "fcensor-data/FkCensorData",
+    "commit": "cd2e40068ca9db60498dfde1128b6efe660aee02",
+    "previous_pinned_commit": "1c5608202d490da1db90520e174d8d89d6117bde",
+    "new_commits_after_previous_pin": 9,
+    "new_yandex_track_ids": [
+      {
+        "id": "106555086",
+        "artist": "M()eSTRo, ChipaChip",
+        "title": "Анна Шой"
+      },
+      {
+        "id": "24629098",
+        "artist": "Anacondaz",
+        "title": "Поколение"
+      },
+      {
+        "id": "58978662",
+        "artist": "МУККА",
+        "title": "Мама, я пьян"
+      },
+      {
+        "id": "118789629",
+        "artist": "Маленький ярче",
+        "title": "BESTIE"
+      },
+      {
+        "id": "80585505",
+        "artist": "УННВ",
+        "title": "Активация"
+      },
+      {
+        "id": "34110860",
+        "artist": "Элджей",
+        "title": "Bounce"
+      },
+      {
+        "id": "63607808",
+        "artist": "4К",
+        "title": "Делаем дела"
+      },
+      {
+        "id": "47548139",
+        "artist": "Пика",
+        "title": "Ультрафиолет"
+      },
+      {
+        "id": "53839015",
+        "artist": "YUNG TRAPPA, i61, Thomas Mraz",
+        "title": "Soul (Remix)"
+      }
+    ],
+    "audio_files_in_latest_root_commit": "tracks/<ID> files were absent; alternate audio was recovered through Hitmos.fm"
+  },
+  "current_catalogue_state": {
+    "manual_recovery_rows": 423,
+    "audio_ready_files": 27,
+    "audio_ready_distinct_yandex_ids": 24,
+    "hitmos_exact_files": 12,
+    "hitmos_yandex_ids": 9,
+    "fully_validated_importable": 0,
+    "notes": "Nine metadata-only canonical Yandex IDs now have exact Hitmos.fm audio; moved from MANUAL_RECOVERY to AUDIO_READY. Final live CELIKOM check still required."
   }
 }
