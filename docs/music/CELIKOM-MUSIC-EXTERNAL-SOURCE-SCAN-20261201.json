@@ -7809,8 +7809,8 @@
     "audio_backed_candidates_live_checked": false,
     "audio_backed_candidates_mp3_validated": false,
     "metadata_enriched_shortlist": 40,
-    "manual_source_records": 323,
-    "manual_source_unique_track_ids": 201,
+    "manual_source_records": 346,
+    "manual_source_unique_track_ids": 346,
     "importable_fully_validated": 0,
     "note": "Static external candidates plus nine new metadata-only Yandex IDs recovered through Hitmos.fm. All 12 Hitmos MP3 variants passed decoder validation; none is approved for import until final live CELIKOM checks.",
     "audio_validated_first_live_pass": 47,
@@ -7818,7 +7818,9 @@
     "unique_audio_valid_after_live_id_and_hash_dedup": 26,
     "unique_audio_valid_with_metadata": 15,
     "hitmoz_candidates_with_exact_metadata_matches": 23,
-    "hitmoz_exact_match_urls": 119
+    "hitmoz_exact_match_urls": 119,
+    "audio_ready_files": 115,
+    "audio_ready_distinct_yandex_ids": 106
   },
   "dynamic_source_discovery": {
     "hitmoz": {
@@ -7924,13 +7926,18 @@
     "audio_files_in_latest_root_commit": "tracks/<ID> files were absent; alternate audio was recovered through Hitmos.fm"
   },
   "current_catalogue_state": {
-    "manual_recovery_rows": 423,
-    "audio_ready_files": 27,
-    "audio_ready_distinct_yandex_ids": 24,
-    "hitmos_exact_files": 12,
-    "hitmos_yandex_ids": 9,
+    "manual_recovery_rows": 346,
+    "manual_recovery_with_artist_title": 252,
+    "manual_recovery_without_artist_title": 94,
+    "synthetic_audio_records": 230,
+    "synthetic_unique_artist_title_queries": 229,
+    "audio_ready_files": 115,
+    "audio_ready_distinct_yandex_ids": 106,
+    "potential_audio_backed_candidates": 82,
+    "metadata_enriched_candidates": 40,
+    "hitmos_full_scan_valid_files": 93,
     "fully_validated_importable": 0,
-    "notes": "Nine metadata-only canonical Yandex IDs now have exact Hitmos.fm audio; moved from MANUAL_RECOVERY to AUDIO_READY. Final live CELIKOM check still required."
+    "notes": "The corrected 101-query scan is complete. A separate 230-synthetic-ID / 229-query scan is active; Yandex ID discovery completed and provider scan was in progress at last check. No production writes."
   },
   "full_scan_run": {
     "old_matcher_run": "https://github.com/manufact-test/nomusic/actions/runs/46691597587",
@@ -7995,7 +8002,7 @@
     "input_file": "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-SYNTHETIC-230-20261201.json",
     "workflow_run_id": 46703879342,
     "workflow_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46703879342",
-    "status": "in_progress_bounded_retry",
+    "status": "provider_scan_in_progress",
     "read_only": true,
     "fk_censordata_readme_commit": "552238465cbd51f39e95c6b8745cf1719c51c230",
     "fk_censordata_readme_track_rows": 2288,
@@ -8005,7 +8012,17 @@
     "fk_censordata_album_id_queries": 63,
     "fk_censordata_title_only_matches": 16,
     "mapping_csv": "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv",
+    "fk_censordata_manual_recovery_rows_updated": 65,
+    "fk_censordata_manual_rows_with_track_id_candidates": 2,
+    "fk_censordata_manual_rows_with_album_id_candidates": 64,
+    "fk_censordata_album_ids_not_treated_as_track_ids": true,
     "previous_unbounded_run_id": 46702429237,
-    "previous_unbounded_run_status": "cancelled_before_source_scan"
+    "previous_unbounded_run_status": "cancelled_before_source_scan",
+    "yandex_discovery_step_status": "completed",
+    "provider_scan_step_status": "in_progress_at_last_check",
+    "fk_censordata_match_rows": 81,
+    "fk_censordata_artist_token_overlap_matches": 1,
+    "fk_censordata_exact_direct_track_id_queries": 1,
+    "fk_censordata_exact_album_id_queries": 63
   }
 }
