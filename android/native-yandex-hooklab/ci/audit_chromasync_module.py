@@ -1,0 +1,676 @@
+#!/usr/bin/env python3
+"""Read-only static audit of the exact embedded ChromaSync MyWave module.
+
+The workflow downloads the pinned owner-provided APK. This script extracts
+only the embedded module into memory, parses its DEX, and emits a sanitized
+hypothesis matrix. It never executes, installs, patches, or exports binaries.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+import zipfile
+from collections import deque
+from pathlib import Path
+from urllib.parse import urlparse
+
+HERE = Path(__file__).resolve().parent
+HOOKLAB = HERE.parent
+REPO_ROOT = HERE.parents[2]
+sys.path.insert(0, str(REPO_ROOT / "tools" / "android-native-gate1"))
+sys.path.insert(0, str(HOOKLAB))
+from inspect_android_host import Dex, DexError
+from audit_native_register_bridge import instructions
+
+EXPECTED_OUTER_BYTES = 102572843
+EXPECTED_OUTER_SHA256 = "4e6edb1c471f6b3715eae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1638b53d"
+MODULE_PATH = "assets/lspatch/modules/app.mywave.injector.apk"
+MAX_OUTER_BYTES = 120 * 1024 * 1024
+MAX_MODULE_BYTES = 32 * 1024 * 1024
+MAX_DEX_BYTES = 16 * 1024 * 1024
+MAX_DEX_COUNT = 4
+MAX_METHODS = 100000
+INVOKE_OPS = set(range(0x6e, 0x73)) | set(range(0x74, 0x79)) | {0xfa, 0xfb}
+FIELD_OPS = set(range(0x52, 0x6e))
+TYPE_OPS = {0x1c, 0x1f, 0x20, 0x22, 0x23}
+
+SAFE_TERMS = (
+    "yandex", "music", "player", "source", "datasource", "mediasource",
+    "mediaitem", "dataspec", "audio", "track", "album", "edition",
+    "codec", "fileinfo", "seek", "pause", "resume", "next", "previous",
+    "playlist", "queue", "http", "https", "ed25519", "signature",
+    "update", "release", "mywave", "injector", "quality", "bitrate",
+    "duration", "exoplayer", "media3", "xposed", "hook", "interceptor",
+)
+SECRET_TERMS = (
+    "password", "passwd", "access_token", "refresh_token", "oauth",
+    "authorization", "cookie", "private_key", "client_secret", "bearer ",
+)
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_uleb(dex: Dex, offset: int) -> tuple[int, int]:
+    result = 0
+    for shift in range(0, 35, 7):
+        dex.bounds(offset, 1)
+        value = int(dex.data[offset])
+        offset += 1
+        result |= (value & 0x7f) << shift
+        if value < 0x80:
+            return result, offset
+    raise DexError("ULEB128_OVERFLOW")
+
+
+def method_definitions(dex: Dex):
+    """Yield every code-bearing method defined by the DEX class_data tables."""
+    seen = 0
+    for class_index in range(dex.class_count):
+        base = dex.class_offset + class_index * 32
+        owner = dex.descriptor(dex.u32(base))
+        data_off = dex.u32(base + 24)
+        if not data_off:
+            continue
+        static_fields, pos = read_uleb(dex, data_off)
+        instance_fields, pos = read_uleb(dex, pos)
+        direct_methods, pos = read_uleb(dex, pos)
+        virtual_methods, pos = read_uleb(dex, pos)
+        if max(static_fields, instance_fields, direct_methods, virtual_methods) > MAX_METHODS:
+            raise DexError("CLASS_DATA_LIMIT")
+        for count in (static_fields, instance_fields):
+            previous = 0
+            for _ in range(count):
+                delta, pos = read_uleb(dex, pos)
+                previous += delta
+                _, pos = read_uleb(dex, pos)
+        for count in (direct_methods, virtual_methods):
+            previous = 0
+            for _ in range(count):
+                delta, pos = read_uleb(dex, pos)
+                previous += delta
+                flags, pos = read_uleb(dex, pos)
+                code_off, pos = read_uleb(dex, pos)
+                if previous >= dex.method_count:
+                    raise DexError("METHOD_INDEX_OOB")
+                method = dex.method(previous)
+                if method[0] != owner:
+                    raise DexError("METHOD_OWNER_MISMATCH")
+                if code_off:
+                    seen += 1
+                    if seen > MAX_METHODS:
+                        raise DexError("METHOD_DEFINITION_LIMIT")
+                    yield method, flags, code_off
+
+
+def field_ref(dex: Dex, index: int) -> tuple[str, str, str]:
+    count, table = dex.table(80, 8)
+    if index < 0 or index >= count:
+        raise DexError("FIELD_INDEX_OOB")
+    pos = table + index * 8
+    return (
+        dex.descriptor(dex.u16(pos)),
+        dex.string(dex.u32(pos + 4)),
+        dex.descriptor(dex.u16(pos + 2)),
+    )
+
+
+def class_profiles(dex: Dex) -> dict:
+    result = {}
+    for i in range(dex.class_count):
+        base = dex.class_offset + i * 32
+        owner = dex.descriptor(dex.u32(base))
+        super_index = dex.u32(base + 8)
+        superclass = None if super_index == 0xffffffff else dex.descriptor(super_index)
+        interfaces_off = dex.u32(base + 12)
+        interfaces = []
+        if interfaces_off:
+            count = dex.u32(interfaces_off)
+            if count > 256:
+                raise DexError("INTERFACE_COUNT_LIMIT")
+            dex.bounds(interfaces_off + 4, count * 2)
+            interfaces = [dex.descriptor(dex.u16(interfaces_off + 4 + j * 2))
+                          for j in range(count)]
+        result[owner] = {"superclass": superclass, "interfaces": interfaces}
+    return result
+
+
+def method_label(method: tuple[str, str, str]) -> str:
+    return f"{method[0]}->{method[1]}{method[2]}"
+
+
+def entry_descriptor(name: str) -> str:
+    name = name.strip()
+    if not name:
+        return ""
+    if name.startswith("L") and name.endswith(";"):
+        return name
+    return "L" + name.replace(".", "/") + ";"
+
+
+def method_family(method: tuple[str, str, str]) -> str | None:
+    owner, name, _sig = method
+    lowered = owner.lower()
+    if "io/github/libxposed/" in lowered or "de/robv/android/xposed/" in lowered:
+        return "xposed"
+    if any(x in lowered for x in (
+        "androidx/media3", "google/android/exoplayer", "android/media/",
+        "audiotrack", "mediacodec", "mediaextractor", "mediasource",
+        "datasource", "mediaitem", "dataspec", "mediaplayer",
+    )):
+        return "audio"
+    if any(x in lowered for x in (
+        "ru/yandex/", "com/yandex/", "app/chromasync/", "app/mywave/"
+    )):
+        return "yandex_or_module"
+    if "java/lang/reflect/" in lowered or name in {
+        "forName", "getDeclaredMethod", "getDeclaredField",
+        "getMethod", "getConstructor", "setAccessible"
+    }:
+        return "reflection"
+    if any(x in lowered for x in (
+        "okhttp", "retrofit", "okio", "java/net/", "org/apache/http/",
+        "ktor", "websocket", "httpurlconnection"
+    )):
+        return "network"
+    if any(x in lowered for x in (
+        "java/security/", "javax/crypto/", "x509encodedkeyspec",
+        "android/util/base64"
+    )):
+        return "crypto"
+    return None
+
+
+def safe_string(value: str) -> str | None:
+    value = value.strip()
+    if not value or len(value) > 180:
+        return None
+    lowered = value.lower()
+    if any(term in lowered for term in SECRET_TERMS):
+        return "<redacted-secret-like-string>"
+    if value.startswith(("http://", "https://")):
+        host = urlparse(value).hostname
+        return f"https://{host}/[path-redacted]" if host else "<redacted-url>"
+    if not any(term in lowered for term in SAFE_TERMS):
+        return None
+    return value
+
+
+def domains_from_strings(strings: list[str]) -> list[str]:
+    hosts = set()
+    for value in strings:
+        for match in re.findall(r"https?://[^\s\"'<>]+", value):
+            host = urlparse(match).hostname
+            if host:
+                hosts.add(host.lower())
+    return sorted(hosts)
+
+
+def read_metadata(z: zipfile.ZipFile) -> dict:
+    metadata_files = []
+    properties = {}
+    entrypoints = []
+    scopes = []
+    candidates = [
+        "META-INF/xposed/module.prop",
+        "META-INF/xposed/java_init.list",
+        "META-INF/xposed/native_init.list",
+        "META-INF/xposed/scope.list",
+        "assets/xposed_init",
+        "assets/xposed_scope",
+        "assets/xposed_init.txt",
+        "assets/xposed_scope.txt",
+    ]
+    names = set(z.namelist())
+    for name in candidates:
+        if name not in names:
+            continue
+        info = z.getinfo(name)
+        if info.file_size > 256 * 1024:
+            raise ValueError("MODULE_METADATA_SIZE_LIMIT")
+        text = z.read(name).decode("utf-8", errors="replace")
+        metadata_files.append(name)
+        if name.endswith("module.prop"):
+            for line in text.splitlines():
+                if "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                key, value = key.strip(), value.strip()
+                lowered = key.lower()
+                if any(term in lowered for term in ("key", "secret", "token", "url", "feed")):
+                    properties[key] = "<present>" if value else "<empty>"
+                else:
+                    cleaned = safe_string(value)
+                    if cleaned is not None or key.lower() in {
+                        "minapiversion", "targetapiversion", "staticScope".lower()
+                    }:
+                        properties[key] = cleaned if cleaned is not None else value[:80]
+        if "init" in name:
+            entrypoints.extend(
+                line.strip() for line in text.splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+        if "scope" in name:
+            scopes.extend(
+                line.strip() for line in text.splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+    return {
+        "metadata_files": sorted(metadata_files),
+        "properties": properties,
+        "entrypoints": sorted(set(entrypoints)),
+        "scope": sorted(set(scopes)),
+    }
+
+
+def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict:
+    if len(dex_bytes) > MAX_DEX_BYTES:
+        raise ValueError("MODULE_DEX_SIZE_LIMIT")
+    dex = Dex(dex_bytes)
+    profiles = class_profiles(dex)
+    defined = {}
+    body_errors = []
+    for method, _flags, code_off in method_definitions(dex):
+        calls = []
+        strings = []
+        types = []
+        complete = True
+        try:
+            for _pc, op, words in instructions(dex, code_off):
+                if op == 0x1a:
+                    strings.append(dex.string(words[1]))
+                elif op == 0x1b:
+                    strings.append(dex.string(words[1] | (words[2] << 16)))
+                elif op in TYPE_OPS:
+                    types.append(dex.descriptor(words[1]))
+                elif op in INVOKE_OPS:
+                    calls.append(dex.method(words[1]))
+        except (DexError, IndexError, ValueError) as error:
+            complete = False
+            body_errors.append({"method": method_label(method), "reason": type(error).__name__})
+        defined[method] = {"calls": calls, "strings": strings, "types": types, "complete": complete}
+
+    entry_classes = {entry_descriptor(x) for x in entrypoints}
+    entry_classes.update(owner for owner in profiles if owner.endswith("/MainHook;"))
+    entry_methods = [method for method in defined if method[0] in entry_classes]
+
+    queue = deque((method, 0) for method in entry_methods)
+    reachable = {}
+    while queue and len(reachable) < 400:
+        method, depth = queue.popleft()
+        if method in reachable or depth > 8:
+            continue
+        row = defined.get(method)
+        if row is None:
+            continue
+        reachable[method] = row
+        for callee in row["calls"]:
+            if callee in defined and callee not in reachable:
+                queue.append((callee, depth + 1))
+
+    all_method_refs = [dex.method(i) for i in range(dex.method_count)]
+    families = {
+        family: sorted({method_label(m) for m in all_method_refs
+                        if method_family(m) == family})[:120]
+        for family in ("xposed", "audio", "yandex_or_module", "reflection", "network", "crypto")
+    }
+    reachable_calls = [callee for row in reachable.values() for callee in row["calls"]]
+    reachable_strings = [value for row in reachable.values() for value in row["strings"]]
+    reachable_types = [value for row in reachable.values() for value in row["types"]]
+    all_strings = [dex.string(i) for i in range(dex.string_count)]
+    relevant_strings = sorted({
+        cleaned for value in (all_strings + reachable_strings)
+        if (cleaned := safe_string(value)) is not None
+    })[:180]
+    all_domains = domains_from_strings(all_strings + reachable_strings)
+
+    xposed_classes = [
+        {"class": owner, **profile}
+        for owner, profile in sorted(profiles.items())
+        if ("xposed" in owner.lower() or "hook" in owner.lower())
+        or any("libxposed" in x.lower() for x in profile["interfaces"])
+        or (profile["superclass"] and "libxposed" in profile["superclass"].lower())
+    ][:100]
+
+    method_summaries = []
+    for method, row in sorted(reachable.items(), key=lambda item: method_label(item[0])):
+        selected_calls = [
+            method_label(c) for c in row["calls"]
+            if method_family(c) in {"xposed", "audio", "yandex_or_module",
+                                    "reflection", "network", "crypto"}
+        ][:32]
+        selected_strings = sorted({
+            cleaned for value in row["strings"]
+            if (cleaned := safe_string(value)) is not None
+        })[:24]
+        if selected_calls or selected_strings or any(
+            term in method[0].lower() for term in ("hook", "player", "audio", "source")
+        ):
+            method_summaries.append({
+                "method": method_label(method),
+                "calls": selected_calls,
+                "strings": selected_strings,
+                "types": sorted(set(row["types"]))[:24],
+                "body_complete": row["complete"],
+            })
+    method_summaries = method_summaries[:160]
+
+    reachable_families = sorted({
+        family for callee in reachable_calls
+        if (family := method_family(callee)) is not None
+    })
+    reachable_owner_methods = sorted({
+        method_label(callee) for callee in reachable_calls
+        if method_family(callee) in {"xposed", "audio", "yandex_or_module",
+                                     "reflection", "network", "crypto"}
+    })
+    reachable_text = " ".join(reachable_strings).lower()
+    reachable_reflection = "reflection" in reachable_families
+    reachable_audio = "audio" in reachable_families
+    reachable_xposed = "xposed" in reachable_families
+    yandex_targets = [
+        value for value in sorted(set(reachable_strings + reachable_types))
+        if ("yandex" in value.lower() or "com/yandex/" in value.lower()
+            or re.fullmatch(r"L[A-Za-z0-9_$]{2,12};", value))
+    ][:120]
+    audio_refs = [
+        value for value in reachable_owner_methods
+        if any(term in value.lower() for term in (
+            "media3", "exoplayer", "mediasource", "datasource",
+            "mediaitem", "dataspec", "audiotrack", "mediacodec",
+            "mediaextractor", "mediaplayer"
+        ))
+    ][:120]
+    source_boundary_refs = [
+        value for value in audio_refs
+        if any(term in value.lower() for term in (
+            "mediasource", "datasource", "mediaitem", "dataspec"
+        ))
+    ]
+    player_control = any(
+        term in value.lower() for value in reachable_owner_methods
+        for term in ("seekto", "pause", "play", "setmediaitem", "setmediasource",
+                     "getcurrentmediaitem", "prepare")
+    ) or any(term in reachable_text for term in ("seek", "pause", "next", "previous"))
+
+    complete = not body_errors and all(row["complete"] for row in defined.values())
+    return {
+        "dex_name": dex_name,
+        "dex_bytes": len(dex_bytes),
+        "class_count": dex.class_count,
+        "method_reference_count": dex.method_count,
+        "string_count": dex.string_count,
+        "defined_code_method_count": len(defined),
+        "method_body_scan_complete": complete,
+        "method_body_scan_errors": body_errors[:40],
+        "entrypoint_classes": sorted(entry_classes),
+        "entrypoint_method_count": len(entry_methods),
+        "entrypoint_call_reachable_method_count": len(reachable),
+        "reachable_method_scan_complete": all(row["complete"] for row in reachable.values()),
+        "api_reference_families_all_dex": families,
+        "api_reference_families_entry_reachable": reachable_families,
+        "entry_reachable_method_summaries": method_summaries,
+        "xposed_related_classes": xposed_classes,
+        "yandex_or_obfuscated_target_candidates": yandex_targets,
+        "audio_pipeline_method_references": audio_refs,
+        "source_boundary_method_references": source_boundary_refs,
+        "player_control_candidate_found": player_control,
+        "network_domains": all_domains,
+        "interesting_strings": relevant_strings,
+        "reflection_reachable": reachable_reflection,
+        "xposed_reachable": reachable_xposed,
+        "audio_api_reachable": reachable_audio,
+        "network_api_reachable": "network" in reachable_families,
+        "crypto_api_reachable": "crypto" in reachable_families,
+        "identity_marker_reachable": any(
+            term in reachable_text for term in (
+                "trackid", "track_id", "albumid", "album_id",
+                "edition", "generation", "duration", "bitrate", "quality"
+            )
+        ),
+        "update_marker_reachable": any(
+            term in reachable_text for term in (
+                "update", "version", "release", "feed", "ed25519"
+            )
+        ),
+        "dynamic_loader_reachable": any(
+            "dexclassloader" in value.lower()
+            or "pathclassloader" in value.lower()
+            for value in reachable_owner_methods
+        ),
+    }
+
+
+def hypothesis(status: str, point: str, evidence: str, next_step: str) -> dict:
+    if status not in {"PASS", "FAIL", "UNKNOWN"}:
+        raise ValueError("INVALID_HYPOTHESIS_STATUS")
+    return {"status": status, "point": point, "evidence": evidence, "next": next_step}
+
+
+def build_matrix(metadata: dict, dex_reports: list[dict], module_files: list[str]) -> list[dict]:
+    complete = bool(dex_reports) and all(row["method_body_scan_complete"] for row in dex_reports)
+    reachable_xposed = any(row["xposed_reachable"] for row in dex_reports)
+    reachable_audio = any(row["audio_api_reachable"] for row in dex_reports)
+    reachable_network = any(row["network_api_reachable"] for row in dex_reports)
+    reachable_identity = any(row["identity_marker_reachable"] for row in dex_reports)
+    reachable_update = any(row["update_marker_reachable"] for row in dex_reports)
+    reachable_crypto = any(row["crypto_api_reachable"] for row in dex_reports)
+    reachable_reflection = any(row["reflection_reachable"] for row in dex_reports)
+    has_scope = bool(metadata.get("scope"))
+    has_entrypoint = bool(metadata.get("entrypoints"))
+    has_audio_boundary = any(row["source_boundary_method_references"] for row in dex_reports)
+    has_player_control = any(row["player_control_candidate_found"] for row in dex_reports)
+    has_yandex_targets = any(row["yandex_or_obfuscated_target_candidates"] for row in dex_reports)
+    has_domains = any(row["network_domains"] for row in dex_reports)
+    has_dynamic_loader = any(row["dynamic_loader_reachable"] for row in dex_reports)
+    has_native = any(name.endswith(".so") for name in module_files)
+    has_assets = any("assets/" in name.lower() for name in module_files)
+
+    def found(value: bool) -> str:
+        return "PASS" if value else ("FAIL" if complete else "UNKNOWN")
+
+    return [
+        {"id": "M01", "group": "ENTRY", **hypothesis(
+            "PASS" if has_entrypoint else found(False),
+            "LibXposed Java entrypoint declared",
+            f"entrypoints={metadata.get('entrypoints', [])}",
+            "Trace the declared entry class and lifecycle callbacks",
+        )},
+        {"id": "M02", "group": "ENTRY", **hypothesis(
+            "PASS" if has_scope else found(False),
+            "Module package scope declared",
+            f"scope={metadata.get('scope', [])}",
+            "Keep scope isolated; do not transplant loader or signer configuration",
+        )},
+        {"id": "M03", "group": "HOOK", **hypothesis(
+            found(reachable_xposed),
+            "Entry-reachable code calls LibXposed/Xposed hook APIs",
+            f"entry_reachable_xposed={reachable_xposed}",
+            "Map each registration call to its callback class/method",
+        )},
+        {"id": "M04", "group": "HOOK", **hypothesis(
+            found(reachable_reflection and has_yandex_targets),
+            "Reflection resolves Yandex or obfuscated host targets",
+            f"reflection={reachable_reflection}; target_candidates={has_yandex_targets}",
+            "Resolve candidate class/method strings against the exact embedded host version",
+        )},
+        {"id": "M05", "group": "PLAYER", **hypothesis(
+            found(reachable_audio),
+            "Entry-reachable code references native player/audio APIs",
+            f"audio_api_reachable={reachable_audio}",
+            "Identify whether the target is Player, MediaItem, MediaSource, DataSource, or decoder",
+        )},
+        {"id": "M06", "group": "SOURCE", **hypothesis(
+            found(has_audio_boundary),
+            "MediaItem/MediaSource/DataSource/DataSpec boundary is referenced",
+            f"source_boundary_refs={sum(len(r['source_boundary_method_references']) for r in dex_reports)}",
+            "Trace the exact source object and its pre-prepare handoff",
+        )},
+        {"id": "M07", "group": "DECODER", **hypothesis(
+            found(any(any(x in value.lower() for x in ("audiotrack", "mediacodec", "mediaextractor", "mediaplayer"))
+                      for r in dex_reports for value in r["audio_pipeline_method_references"])),
+            "Direct decoder/AudioTrack/MediaCodec APIs are referenced",
+            "Counts are from entry-reachable method references only",
+            "Distinguish source selection from forbidden late PCM/AudioTrack mixing",
+        )},
+        {"id": "M08", "group": "PLAYER", **hypothesis(
+            found(has_player_control),
+            "Player lifecycle controls include pause/seek/Next/prepare candidates",
+            f"player_control_candidate={has_player_control}",
+            "Map callbacks to the same player and selected-item generation",
+        )},
+        {"id": "M09", "group": "IDENTITY", **hypothesis(
+            found(reachable_identity),
+            "Track/Album/edition/generation identity markers are reachable",
+            f"identity_marker_reachable={reachable_identity}",
+            "Require exact identity and fail-open to the original source",
+        )},
+        {"id": "M10", "group": "NETWORK", **hypothesis(
+            found(reachable_network and has_domains),
+            "Entry-reachable network code and remote hostnames are present",
+            f"network_api_reachable={reachable_network}; hostnames_present={has_domains}",
+            "Separate update traffic from audio/source resolution traffic",
+        )},
+        {"id": "M11", "group": "UPDATE", **hypothesis(
+            "PASS" if reachable_update and reachable_crypto and has_domains else ("UNKNOWN" if not complete else "FAIL"),
+            "Remote update/feed and cryptographic verification path",
+            f"update_markers={reachable_update}; crypto_api={reachable_crypto}; hostnames_present={has_domains}",
+            "Verify signature-check call order and pinned public-key provenance",
+        )},
+        {"id": "M12", "group": "LOADER", **hypothesis(
+            found(has_dynamic_loader),
+            "Module dynamically loads additional DEX/code",
+            f"dynamic_loader_reachable={has_dynamic_loader}",
+            "If present, identify loaded code source and integrity gate",
+        )},
+        {"id": "M13", "group": "PACKAGING", **hypothesis(
+            "PASS" if has_native or has_assets else "FAIL",
+            "Module packages native libraries or auxiliary assets",
+            f"native_libraries={has_native}; auxiliary_assets={has_assets}",
+            "Inspect only assets that participate in the verified hook path",
+        )},
+        {"id": "M14", "group": "ORDER", **hypothesis(
+            "UNKNOWN",
+            "Source replacement occurs before native decoder prepare",
+            "Static DEX cannot prove runtime ordering or the active selected item",
+            "Correlate callback order with the exact native prepare event in an isolated runtime",
+        )},
+        {"id": "M15", "group": "RUNTIME", **hypothesis(
+            "UNKNOWN",
+            "Competitor actually plays substituted audio with native pause/seek/Next",
+            "The existing 75-second test measured process/Activity stability only; no audio was played",
+            "Only a controlled acoustic test can promote this to PASS",
+        )},
+    ]
+
+
+def audit(apk_path: Path) -> dict:
+    if not apk_path.is_file():
+        raise ValueError("OUTER_APK_MISSING")
+    if apk_path.stat().st_size != EXPECTED_OUTER_BYTES or apk_path.stat().st_size > MAX_OUTER_BYTES:
+        raise ValueError("OUTER_APK_SIZE_MISMATCH")
+    outer_bytes = apk_path.read_bytes()
+    outer_sha = sha256(outer_bytes)
+    if outer_sha != EXPECTED_OUTER_SHA256:
+        raise ValueError("OUTER_APK_SHA256_MISMATCH")
+
+    with zipfile.ZipFile(io.BytesIO(outer_bytes)) as outer:
+        if outer.testzip() is not None:
+            raise ValueError("OUTER_APK_ZIP_CORRUPT")
+        if MODULE_PATH not in outer.namelist():
+            raise ValueError("EMBEDDED_MODULE_NOT_FOUND")
+        module_bytes = outer.read(MODULE_PATH)
+    if len(module_bytes) > MAX_MODULE_BYTES:
+        raise ValueError("MODULE_APK_SIZE_LIMIT")
+    module_sha = sha256(module_bytes)
+
+    with zipfile.ZipFile(io.BytesIO(module_bytes)) as module:
+        if module.testzip() is not None:
+            raise ValueError("MODULE_APK_ZIP_CORRUPT")
+        names = sorted(module.namelist())
+        dex_names = sorted(name for name in names if re.fullmatch(r"classes[0-9]*\.dex", name))
+        if not 1 <= len(dex_names) <= MAX_DEX_COUNT:
+            raise ValueError("MODULE_DEX_COUNT_OUT_OF_RANGE")
+        metadata = read_metadata(module)
+        dex_reports = [
+            analyze_dex(module.read(name), name, metadata["entrypoints"])
+            for name in dex_names
+        ]
+        matrix = build_matrix(metadata, dex_reports, names)
+
+    result = {
+        "verdict": "CHROMASYNC_MODULE_STATIC_AUDIT_COMPLETE",
+        "outer_artifact": {
+            "bytes": len(outer_bytes),
+            "sha256": outer_sha,
+            "module_path": MODULE_PATH,
+            "module_bytes": len(module_bytes),
+            "module_sha256": module_sha,
+        },
+        "module_metadata": {
+            "metadata_files": metadata["metadata_files"],
+            "properties": metadata["properties"],
+            "entrypoints": metadata["entrypoints"],
+            "scope": metadata["scope"],
+            "module_zip_entry_count": len(names),
+            "module_zip_entries": names,
+        },
+        "dex_reports": dex_reports,
+        "hypothesis_matrix": matrix,
+        "limits": {
+            "read_only": True,
+            "third_party_binary_modified": False,
+            "third_party_binary_exported": False,
+            "module_code_copied_to_repository": False,
+            "module_installed_or_executed": False,
+            "user_account_or_credentials_accessed": False,
+            "audio_or_network_runtime_tested": False,
+            "raw_urls_or_secret_like_strings_logged": False,
+        },
+    }
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as out:
+            out.write("\n### ChromaSync MyWave module — static hypothesis matrix\n\n")
+            out.write("| ID | Group | Status | Point | Evidence | Next |\n|---|---|---|---|---|---|\n")
+            for row in matrix:
+                out.write(
+                    f"| {row['id']} | {row['group']} | {row['status']} | {row['point']} | "
+                    f"{row['evidence']} | {row['next']} |\n"
+                )
+            out.write("\n### Entry-reachable API families\n\n")
+            for dex_row in dex_reports:
+                out.write(
+                    f"- {dex_row['dex_name']}: "
+                    f"{', '.join(dex_row['api_reference_families_entry_reachable']) or 'none identified'}\n"
+                )
+            out.write("\nNo binary, raw URL, account data, or audio was exported.\n")
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apk", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        report = audit(args.apk)
+        print(json.dumps(report, sort_keys=True))
+        return 0
+    except (OSError, ValueError, zipfile.BadZipFile, DexError) as error:
+        print(json.dumps({
+            "verdict": "CHROMASYNC_MODULE_STATIC_AUDIT_FAILED",
+            "reason": str(error) if isinstance(error, ValueError) else type(error).__name__,
+            "third_party_binary_modified": False,
+            "third_party_binary_exported": False,
+        }, sort_keys=True))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
