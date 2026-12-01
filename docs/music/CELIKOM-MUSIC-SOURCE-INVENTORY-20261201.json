@@ -279,9 +279,9 @@
     "source_track_ids": 230,
     "unique_artist_title_queries": 229,
     "input_file": "docs/music/CELIKOM-MUSIC-DYNAMIC-SOURCE-SEARCH-INPUT-SYNTHETIC-230-20261201.json",
-    "workflow_run_id": 46702429237,
-    "workflow_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46702429237",
-    "status": "in_progress",
+    "workflow_run_id": 46703879342,
+    "workflow_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46703879342",
+    "status": "in_progress_bounded_retry",
     "read_only": true
   }
 }
