@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only cross-reference of ChromaSync hook targets to its exact embedded Yandex host."""
+"""Read-only dual cross-reference: exact ChromaSync host and CELIKOM publisher target."""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import re
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -16,7 +17,7 @@ sys.path.insert(0, str(MODULE_DIR.parents[1] / "tools" / "android-native-gate1")
 sys.path.insert(0, str(MODULE_DIR))
 sys.path.insert(0, str(MODULE_DIR / "ci"))
 
-from audit_native_selected_item_handoff import method_definitions_with_flags
+import audit_native_selected_item_handoff as yandex
 from inspect_android_host import Dex, DEX_MAX
 
 PINNED_OUTER_BYTES = 102572843
@@ -24,15 +25,20 @@ PINNED_OUTER_SHA256 = "4e6edb1c471f6b3715eae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1
 ORIGIN_APK_PATH = "assets/lspatch/origin.apk"
 ORIGIN_APK_MAX_BYTES = 110 * 1024 * 1024
 EXPECTED_ORIGIN_DEX_COUNT = 6
-# The pinned outer APK's exact binary manifest was already inspected offline.
 EMBEDDED_HOST_VERSION = "2025.10.4 #120.1rur"
+
+PINNED_XAPK_BYTES = 45961661
+PINNED_XAPK_SHA256 = "8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053"
+PUBLISHER_TARGET_VERSION = "2025.10.4 #120.1gpr"
+EXPECTED_PUBLISHER_SPLITS = 16
+EXPECTED_PUBLISHER_DEX_COUNT = 6
 
 FIXED_CANDIDATES = {
     "aC7", "yEa", "lLb", "dA9", "QAa", "QAa$a", "QAa$a$a", "QAa$b",
     "Of6", "gA9", "UC2", "lx9$d", "fCa", "VN7", "Cq1", "bz8", "tCa",
-    "f6a", "EDa", "uS9", "xf6", "zA9", "Hd6",
-    "CC2", "CC2$a", "tK2", "lC2", "PF3", "NP5", "Ir8", "Sr4",
-    "Oxa", "AA4$d", "UAa", "TAa",
+    "f6a", "EDa", "uS9", "xf6", "zA9", "Hd6", "CC2", "CC2$a",
+    "tK2", "lC2", "PF3", "NP5", "Ir8", "Sr4", "Oxa", "AA4$d",
+    "UAa", "TAa",
 }
 TARGET_OWNERS = {
     "LaC7;", "LyEa;", "LlLb;", "LdA9;", "LQAa;", "LOf6;", "LgA9;",
@@ -45,6 +51,14 @@ METHOD_NAMES = {
     "if", "for", "goto", "else", "while", "final",
     "createDataSource", "open", "read", "close",
 }
+DATA_SOURCE_CONTRACT = {
+    "LCC2$a;->for()LCC2;",
+    "LCC2;->close()V",
+    "LCC2;->else(LVJa;)V",
+    "LCC2;->for()Ljava/util/Map;",
+    "LCC2;->if(LUC2;)J",
+}
+INTERFACE_OWNERS = {"LCC2;", "LCC2$a;", "LUC2;"}
 
 
 def sha256(data: bytes) -> str:
@@ -69,7 +83,7 @@ def module_candidate_names(module_report: dict) -> set[str]:
     for row in module_report.get("dex_reports", []):
         for value in row.get("lsparanoid_decoded_strings", []):
             if isinstance(value, str) and re.fullmatch(
-                r"(?=.*[a-z])(?=.*[A-Z0-9])[A-Za-z0-9]{2,3}(?:\\$[A-Za-z0-9]{1,3})*", value
+                r"(?=.*[a-z])(?=.*[A-Z0-9])[A-Za-z0-9]{2,3}(?:\$[A-Za-z0-9]{1,3})*", value
             ):
                 names.add(value)
     return names
@@ -96,6 +110,72 @@ def class_profile(dex: Dex, class_index: int) -> dict:
         "access_flags": flags,
         "superclass": superclass,
         "interfaces": interfaces,
+    }
+
+
+def inspect_dex_blobs(dex_blobs: list[tuple[str, bytes]], wanted: set[str]) -> dict:
+    defined_classes = set()
+    profiles = {}
+    defined_methods = {}
+    method_refs = set()
+
+    for _dex_name, dex_bytes in dex_blobs:
+        dex = Dex(dex_bytes)
+        defined_classes.update(dex.defined_classes())
+        for index in range(dex.class_count):
+            profile = class_profile(dex, index)
+            if profile["class"] in wanted:
+                profiles[profile["class"]] = profile
+        for index in range(dex.method_count):
+            method = dex.method(index)
+            if method[0] in wanted and method[1] in METHOD_NAMES:
+                method_refs.add(method)
+        for method, flags, code_off in yandex.method_definitions_with_flags(dex):
+            if method[0] in wanted:
+                defined_methods.setdefault(method, {
+                    "access_flags": flags,
+                    "has_code": bool(code_off),
+                })
+
+    method_rows = [
+        {
+            "owner": method[0],
+            "name": method[1],
+            "signature": method[2],
+            **defined_methods.get(method, {"access_flags": None, "has_code": False}),
+        }
+        for method in sorted(method_refs | set(defined_methods))
+    ]
+    class_found = sorted(defined_classes & wanted)
+    fixed_descriptors = {f"L{name};" for name in FIXED_CANDIDATES}
+    exact_child = [
+        row for row in method_rows
+        if row["owner"] == "LlLb;" and row["name"] == "if"
+        and row["signature"].startswith("(LdA9;LQAa;LOf6;LgA9;)")
+    ]
+    exact_factory = [
+        row for row in method_rows
+        if row["owner"] == "Lcom/yandex/music/shared/player/download2/exo/c;"
+        and row["name"] == "for"
+        and row["signature"].startswith("(LdA9;LQAa;Lmu3;LgA9;)")
+    ]
+    method_signatures = {
+        f'{row["owner"]}->{row["name"]}{row["signature"]}'
+        for row in method_rows
+    }
+    return {
+        "dex_count": len(dex_blobs),
+        "candidate_class_count": len(class_found),
+        "candidate_classes_found": class_found,
+        "candidate_class_profiles": [profiles[key] for key in sorted(profiles)],
+        "fixed_candidate_classes_found": sorted(defined_classes & fixed_descriptors),
+        "fixed_candidate_classes_missing": sorted(fixed_descriptors - defined_classes),
+        "candidate_method_rows": method_rows[:1200],
+        "method_signatures": method_signatures,
+        "interface_method_rows": [row for row in method_rows if row["owner"] in INTERFACE_OWNERS],
+        "exact_child_media_item_method_match": exact_child,
+        "exact_factory_method_match": exact_factory,
+        "data_source_factory_contract_matches": DATA_SOURCE_CONTRACT.issubset(method_signatures),
     }
 
 
@@ -143,83 +223,128 @@ def read_embedded_origin(chromasync_apk: Path) -> tuple[dict, list[tuple[str, by
     }, dex_blobs
 
 
-def run(module_report_path: Path, chromasync_apk: Path) -> dict:
+def read_publisher_target(yandex_xapk: Path) -> tuple[dict, list[tuple[str, bytes]]]:
+    if not yandex_xapk.is_file() or yandex_xapk.stat().st_size != PINNED_XAPK_BYTES:
+        raise ValueError("PINNED_YANDEX_XAPK_SIZE_MISMATCH")
+    xapk_bytes = yandex_xapk.read_bytes()
+    xapk_sha = sha256(xapk_bytes)
+    if xapk_sha != PINNED_XAPK_SHA256:
+        raise ValueError("PINNED_YANDEX_XAPK_SHA256_MISMATCH")
+
+    with tempfile.TemporaryDirectory(prefix="celikom-chromasync-publisher-crossref-") as temp:
+        splits = yandex.unbundle_candidate(yandex_xapk, Path(temp))
+        if len(splits) != EXPECTED_PUBLISHER_SPLITS:
+            raise ValueError("SIGNED_YANDEX_SPLIT_COUNT_MISMATCH")
+        publisher_verification = yandex.verify_split_set(splits)
+        dex_blobs = []
+        for apk in splits:
+            with zipfile.ZipFile(apk) as archive:
+                for entry in archive.infolist():
+                    if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                        continue
+                    if entry.file_size > DEX_MAX:
+                        raise ValueError("SIGNED_YANDEX_DEX_LIMIT")
+                    dex_blobs.append((f"{apk.name}:{entry.filename}", archive.read(entry.filename)))
+
+    if len(dex_blobs) != EXPECTED_PUBLISHER_DEX_COUNT:
+        raise ValueError("SIGNED_YANDEX_DEX_COUNT_MISMATCH")
+    if not publisher_verification.get("all_apks_cryptographically_signed"):
+        raise ValueError("PUBLISHER_SIGNATURE_VERIFICATION_FAILED")
+    if not publisher_verification.get("all_apks_have_exact_2025_gpr_identity"):
+        raise ValueError("PUBLISHER_VERSION_VERIFICATION_FAILED")
+
+    return {
+        "xapk_bytes": len(xapk_bytes),
+        "xapk_sha256": xapk_sha,
+        "publisher_version": PUBLISHER_TARGET_VERSION,
+        "signed_split_count": len(splits),
+        "signed_dex_count": len(dex_blobs),
+        "publisher_signature_verified": True,
+        "publisher_verification": publisher_verification,
+    }, dex_blobs
+
+
+def compare_method_signatures(embedded: dict, publisher: dict) -> dict:
+    embedded_methods = embedded["method_signatures"]
+    publisher_methods = publisher["method_signatures"]
+    common = embedded_methods & publisher_methods
+    embedded_only = embedded_methods - publisher_methods
+    publisher_only = publisher_methods - embedded_methods
+    return {
+        "common_method_signature_count": len(common),
+        "embedded_only_method_signature_count": len(embedded_only),
+        "publisher_only_method_signature_count": len(publisher_only),
+        "common_method_signature_samples": sorted(common)[:160],
+        "embedded_only_method_signature_samples": sorted(embedded_only)[:120],
+        "publisher_only_method_signature_samples": sorted(publisher_only)[:120],
+        "fixed_candidate_class_presence_matches": (
+            set(embedded["fixed_candidate_classes_found"])
+            == set(publisher["fixed_candidate_classes_found"])
+        ),
+        "child_method_signature_present_in_both": (
+            bool(embedded["exact_child_media_item_method_match"])
+            and bool(publisher["exact_child_media_item_method_match"])
+        ),
+        "factory_method_signature_present_in_both": (
+            bool(embedded["exact_factory_method_match"])
+            and bool(publisher["exact_factory_method_match"])
+        ),
+        "data_source_factory_contract_present_in_both": (
+            embedded["data_source_factory_contract_matches"]
+            and publisher["data_source_factory_contract_matches"]
+        ),
+    }
+
+
+def run(module_report_path: Path, chromasync_apk: Path, yandex_xapk: Path) -> dict:
     if not module_report_path.is_file():
         raise ValueError("MODULE_REPORT_MISSING")
     module_report = json.loads(module_report_path.read_text(encoding="utf-8"))
     validate_module_report(module_report)
-    origin_meta, dex_blobs = read_embedded_origin(chromasync_apk)
 
     names = module_candidate_names(module_report)
     wanted = {f"L{name};" for name in names} | TARGET_OWNERS
-    defined_classes = set()
-    profiles = {}
-    defined_methods = {}
-    method_refs = set()
 
-    for dex_name, dex_bytes in dex_blobs:
-        dex = Dex(dex_bytes)
-        defined_classes.update(dex.defined_classes())
-        for index in range(dex.class_count):
-            profile = class_profile(dex, index)
-            if profile["class"] in wanted:
-                profiles[profile["class"]] = profile
-        for index in range(dex.method_count):
-            method = dex.method(index)
-            if method[0] in wanted and method[1] in METHOD_NAMES:
-                method_refs.add(method)
-        for method, flags, code_off in method_definitions_with_flags(dex):
-            if method[0] in wanted:
-                defined_methods.setdefault(method, {
-                    "access_flags": flags,
-                    "has_code": bool(code_off),
-                })
+    embedded_meta, embedded_blobs = read_embedded_origin(chromasync_apk)
+    embedded = inspect_dex_blobs(embedded_blobs, wanted)
+    publisher_meta, publisher_blobs = read_publisher_target(yandex_xapk)
+    publisher = inspect_dex_blobs(publisher_blobs, wanted)
+    cross_version = compare_method_signatures(embedded, publisher)
 
-    method_rows = [
-        {
-            "owner": method[0],
-            "name": method[1],
-            "signature": method[2],
-            **defined_methods.get(method, {"access_flags": None, "has_code": False}),
-        }
-        for method in sorted(method_refs | set(defined_methods))
-    ]
-    class_found = sorted(defined_classes & wanted)
-    fixed_descriptors = {f"L{name};" for name in FIXED_CANDIDATES}
-    fixed_found = sorted(defined_classes & fixed_descriptors)
-
-    exact_child = [
-        row for row in method_rows
-        if row["owner"] == "LlLb;" and row["name"] == "if"
-        and row["signature"].startswith("(LdA9;LQAa;LOf6;LgA9;)")
-    ]
-    exact_factory = [
-        row for row in method_rows
-        if row["owner"] == "Lcom/yandex/music/shared/player/download2/exo/c;"
-        and row["name"] == "for"
-        and row["signature"].startswith("(LdA9;LQAa;Lmu3;LgA9;)")
-    ]
-
+    fixed_count = len(FIXED_CANDIDATES)
+    transferability = (
+        "HOOK_TARGETS_AND_DATASOURCE_FACTORY_CONTRACT_PRESENT_IN_BOTH_2025_BUILDS"
+        if cross_version["child_method_signature_present_in_both"]
+        and cross_version["factory_method_signature_present_in_both"]
+        and cross_version["data_source_factory_contract_present_in_both"]
+        else "VERSION_SPECIFIC_MAPPING_REQUIRED"
+    )
     return {
-        "verdict": "CHROMASYNC_EMBEDDED_YANDEX_CROSSREF_COMPLETE",
-        "embedded_host_version": EMBEDDED_HOST_VERSION,
-        "embedded_host_version_basis": "prior binary-manifest audit of the same pinned outer APK SHA-256",
-        **origin_meta,
-        "publisher_signature_verified": False,
+        "verdict": "CHROMASYNC_DUAL_HOST_CROSSREF_COMPLETE",
+        "embedded_host": {
+            "version": EMBEDDED_HOST_VERSION,
+            **embedded_meta,
+            **{k: v for k, v in embedded.items() if k != "method_signatures"},
+            "publisher_signature_verified": False,
+        },
+        "publisher_target": {
+            **publisher_meta,
+            **{k: v for k, v in publisher.items() if k != "method_signatures"},
+        },
+        "cross_version": cross_version,
         "module_decoded_class_candidate_count": len(names),
-        "fixed_candidate_class_count": len(FIXED_CANDIDATES),
-        "fixed_candidate_classes_found": fixed_found,
-        "fixed_candidate_classes_missing": sorted(fixed_descriptors - defined_classes),
-        "embedded_yandex_candidate_class_count": len(class_found),
-        "candidate_classes_found": class_found,
-        "candidate_class_profiles": [profiles[key] for key in sorted(profiles)],
-        "candidate_method_rows": method_rows[:600],
-        "exact_child_media_item_method_match": exact_child,
-        "exact_factory_method_match": exact_factory,
+        "fixed_candidate_class_count": fixed_count,
+        "transferability_status": transferability,
+        "interface_method_rows": {
+            "embedded_host": embedded["interface_method_rows"],
+            "publisher_target": publisher["interface_method_rows"],
+        },
         "same_embedded_yandex_build_cross_referenced": True,
+        "same_publisher_signed_yandex_build_cross_referenced": True,
         "third_party_binary_exported": False,
         "third_party_binary_modified": False,
         "account_or_audio_data_accessed": False,
+        "runtime_playback_verified": False,
         "read_only": True,
     }
 
@@ -228,5 +353,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--module-report", required=True, type=Path)
     parser.add_argument("--chromasync-apk", required=True, type=Path)
+    parser.add_argument("--yandex-xapk", required=True, type=Path)
     args = parser.parse_args()
-    print(json.dumps(run(args.module_report, args.chromasync_apk), sort_keys=True))
+    print(json.dumps(run(args.module_report, args.chromasync_apk, args.yandex_xapk), sort_keys=True))

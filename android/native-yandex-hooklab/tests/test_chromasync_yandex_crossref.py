@@ -10,7 +10,7 @@ sys.modules[SPEC.name] = crossref
 SPEC.loader.exec_module(crossref)
 
 
-class ChromasyncEmbeddedYandexCrossrefTests(unittest.TestCase):
+class ChromasyncDualHostCrossrefTests(unittest.TestCase):
     def valid_module_report(self):
         return {
             "verdict": "CHROMASYNC_MODULE_STATIC_AUDIT_COMPLETE",
@@ -49,7 +49,36 @@ class ChromasyncEmbeddedYandexCrossrefTests(unittest.TestCase):
         self.assertIn("uS9", names)
         self.assertNotIn("if", names)
         self.assertNotIn("mediaItem", names)
-        self.assertIn("QAa", names)
+        self.assertIn("QAa$a", names)
+
+    def test_method_signature_comparison_reports_common_and_deltas(self):
+        embedded = {
+            "method_signatures": {
+                "LCC2$a;->for()LCC2;",
+                "LCC2;->close()V",
+                "LlLb;->if()V",
+            },
+            "fixed_candidate_classes_found": ["LCC2;", "LCC2$a;", "LlLb;"],
+            "exact_child_media_item_method_match": [{"name": "if"}],
+            "exact_factory_method_match": [{"name": "for"}],
+            "data_source_factory_contract_matches": True,
+        }
+        publisher = {
+            "method_signatures": {
+                "LCC2$a;->for()LCC2;",
+                "LCC2;->close()V",
+                "LlLb;->if(Ljava/lang/Object;)V",
+            },
+            "fixed_candidate_classes_found": ["LCC2;", "LCC2$a;", "LlLb;"],
+            "exact_child_media_item_method_match": [{"name": "if"}],
+            "exact_factory_method_match": [{"name": "for"}],
+            "data_source_factory_contract_matches": True,
+        }
+        result = crossref.compare_method_signatures(embedded, publisher)
+        self.assertEqual(result["common_method_signature_count"], 2)
+        self.assertEqual(result["embedded_only_method_signature_count"], 1)
+        self.assertEqual(result["publisher_only_method_signature_count"], 1)
+        self.assertTrue(result["data_source_factory_contract_present_in_both"])
 
 
 if __name__ == "__main__":

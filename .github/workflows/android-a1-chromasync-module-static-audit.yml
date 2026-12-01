@@ -35,6 +35,13 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install publisher signature verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+
       - name: Validate bounded DEX parser and redaction tests
         shell: bash
         run: |
@@ -72,6 +79,23 @@ jobs:
           echo "Verified competitor APK SHA-256: $actual_sha"
           test "$actual_size" = 102572843
           test "$actual_sha" = 4e6edb1c471f6b3715eae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1638b53d
+
+      - name: Download exact private publisher-signed Yandex GPR XAPK and verify provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' \
+            | grep -qx 442137464
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/celikom-chromasync-module-audit" --clobber >/dev/null
+          x="$RUNNER_TEMP/celikom-chromasync-module-audit/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$x")" = 45961661
+          test "$(sha256sum "$x" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
 
       - name: Inspect embedded MyWave module DEX and emit hypothesis matrix
         shell: bash
@@ -153,28 +177,49 @@ jobs:
           set -euo pipefail
           f="$RUNNER_TEMP/celikom-chromasync-module-audit/ChromaSync-Clone-3.0.1.apk"
           module_report="$RUNNER_TEMP/chromasync-module-static-report.json"
-          crossref_report="$RUNNER_TEMP/chromasync-embedded-yandex-crossref.json"
+          x="$RUNNER_TEMP/celikom-chromasync-module-audit/yandex-music-2025-10-4-120-1gpr.xapk"
+          crossref_report="$RUNNER_TEMP/chromasync-dual-host-crossref.json"
           python3 android/native-yandex-hooklab/ci/audit_chromasync_yandex_crossref.py \
             --module-report "$module_report" \
-            --chromasync-apk "$f" > "$crossref_report"
+            --chromasync-apk "$f" \
+            --yandex-xapk "$x" > "$crossref_report"
           python3 - "$crossref_report" <<'PY'
           import json, sys
           report = json.load(open(sys.argv[1], encoding="utf-8"))
-          if report.get("verdict") != "CHROMASYNC_EMBEDDED_YANDEX_CROSSREF_COMPLETE":
-              raise SystemExit("EMBEDDED_YANDEX_CROSSREF_NOT_COMPLETE")
+          if report.get("verdict") != "CHROMASYNC_DUAL_HOST_CROSSREF_COMPLETE":
+              raise SystemExit("DUAL_HOST_CROSSREF_NOT_COMPLETE")
+          embedded = report["embedded_host"]
+          publisher = report["publisher_target"]
           summary = {
               "verdict": report["verdict"],
-              "embedded_host_version": report["embedded_host_version"],
-              "origin_apk_sha256": report["origin_apk_sha256"],
-              "origin_dex_count": report["origin_dex_count"],
-              "fixed_candidate_class_count": report["fixed_candidate_class_count"],
-              "fixed_candidate_classes_found": report["fixed_candidate_classes_found"],
-              "fixed_candidate_classes_missing": report["fixed_candidate_classes_missing"],
-              "candidate_method_rows": report["candidate_method_rows"],
-              "exact_child_media_item_method_match": report["exact_child_media_item_method_match"],
-              "exact_factory_method_match": report["exact_factory_method_match"],
-              "publisher_signature_verified": report["publisher_signature_verified"],
+              "transferability_status": report["transferability_status"],
+              "embedded_host": {
+                  "version": embedded["version"],
+                  "origin_apk_sha256": embedded["origin_apk_sha256"],
+                  "origin_dex_count": embedded["origin_dex_count"],
+                  "fixed_candidate_classes_found": embedded["fixed_candidate_classes_found"],
+                  "fixed_candidate_classes_missing": embedded["fixed_candidate_classes_missing"],
+                  "exact_child_media_item_method_match": embedded["exact_child_media_item_method_match"],
+                  "exact_factory_method_match": embedded["exact_factory_method_match"],
+                  "data_source_factory_contract_matches": embedded["data_source_factory_contract_matches"],
+                  "interface_method_rows": embedded["interface_method_rows"],
+              },
+              "publisher_target": {
+                  "version": publisher["publisher_version"],
+                  "xapk_sha256": publisher["xapk_sha256"],
+                  "signed_split_count": publisher["signed_split_count"],
+                  "signed_dex_count": publisher["signed_dex_count"],
+                  "publisher_signature_verified": publisher["publisher_signature_verified"],
+                  "fixed_candidate_classes_found": publisher["fixed_candidate_classes_found"],
+                  "fixed_candidate_classes_missing": publisher["fixed_candidate_classes_missing"],
+                  "exact_child_media_item_method_match": publisher["exact_child_media_item_method_match"],
+                  "exact_factory_method_match": publisher["exact_factory_method_match"],
+                  "data_source_factory_contract_matches": publisher["data_source_factory_contract_matches"],
+                  "interface_method_rows": publisher["interface_method_rows"],
+              },
+              "cross_version": report["cross_version"],
               "read_only": report["read_only"],
+              "runtime_playback_verified": report["runtime_playback_verified"],
           }
           print(json.dumps(summary, sort_keys=True))
           PY
@@ -187,4 +232,5 @@ jobs:
           rm -rf -- "$RUNNER_TEMP/celikom-chromasync-module-audit"
           rm -f -- "$RUNNER_TEMP/chromasync-module-static-report.json"
           rm -f -- "$RUNNER_TEMP/chromasync-embedded-yandex-crossref.json"
+          rm -f -- "$RUNNER_TEMP/chromasync-dual-host-crossref.json"
           echo '{"third_party_apk_exported":false,"third_party_binary_modified":false,"owner_phone_touched":false,"module_installed_or_executed":false}'
