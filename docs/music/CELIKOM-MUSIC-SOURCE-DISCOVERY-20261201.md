@@ -234,3 +234,14 @@ FkCensorData README cross-reference (2,288 catalogue rows): 81 candidate rows ac
 
 No production DB writes, imports, approvals, or exceptions-ledger changes.
 
+## Synthetic 230 dynamic scan — completed
+
+- Обработано 230 synthetic source IDs, объединённых в 229 уникальных artist/title запросов.
+- Hitmos.fm: 6 656 результатов; SoundCloud: 105; YouTube: 110.
+- HitMoz: все 229 запросов получили HTTP 403 на настроенных зеркалах.
+- Сохранено 6 686 source-match rows; 241 exact-match row по 218 запросам.
+- Скачано **226 валидных MP3 для 212 запросов**: 219 файлов Hitmos.fm и 7 SoundCloud.
+- 13 запросов имеют альтернативные версии; 17 запросов не получили скачанного MP3.
+- Все 226 файлов были отмечены сканером как `downloaded_mp3_valid`. Независимая сверка с repack manifest подтвердила 226/226 файлов: размер и SHA-256 совпали, пропусков и расхождений нет. Общий объём — 1,507,152,652 байта.
+- Публичный Yandex API заблокировал все 229 запросов ответом HTTP 451 на обоих API-хостах. Результатов и новых реальных Yandex Track ID через этот API проход не получено.
+
