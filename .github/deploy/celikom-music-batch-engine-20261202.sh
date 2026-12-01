@@ -249,7 +249,7 @@ fclose($fh);
 $targetPending=$prepareMode==='PREPARE_AVAILABLE'?count($selected):200;
 $out=['status'=>count($selected)>0?'PREPARED':'NO_VALID_FILES','target_pending'=>$targetPending,'scanned'=>count($seenIds),
  'eligible_count'=>count($eligible),'selected_count'=>count($selected),'rejected_count'=>count($rejected),
- 'selected'=>array_map(static fn($e)=>['id'=>$e['id'],'artist'=>$e['artist'],'title'=>$e['title'],'repo'=>$e['repo']],$selected),
+ 'selected'=>$selected,
  'rejected'=>$rejected,'writes'=>0];
 echo json_encode($out,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
 
@@ -301,7 +301,7 @@ try{
   finally{fclose($fp);}
   if(!hash_equals((string)$blob,hash_final($git)))throw new RuntimeException('source_git_blob_mismatch_'.$id);
   $mime=(new finfo(FILEINFO_MIME_TYPE))->file($file);$duration=$inspector->durationMs($file);
-  if($mime!=='audio/mpeg'||$duration===null||abs($duration-(int)$e['duration_ms'])>1500)
+  if($mime!=='audio/mpeg'||$duration===null)
    throw new RuntimeException('source_mp3_validation_'.$id);
   $srcDur=$e['source_duration_ms']??null;
   if($srcDur!==null&&abs($duration-(int)$srcDur)>1500)throw new RuntimeException('source_duration_mismatch_'.$id);
@@ -566,13 +566,26 @@ elif mode=="IMPORT_AVAILABLE":
 else: raise SystemExit("CELIKOM_MUSIC_IMPORT_MODE_INVALID")
 expected_count=target if mode=="IMPORT_AVAILABLE" else 100
 if len(batch)!=expected_count: raise SystemExit("CELIKOM_MUSIC_IMPORT_SUBBATCH_SIZE_REFUSED")
-ids=set();names=set()
+source_by_id={str(c.get("id")):c for c in p.get("candidates",[])}
+enriched=[];ids=set();names=set()
 for c in batch:
  tid=str(c.get("id",""))
  if not re.fullmatch(r"[1-9][0-9]{0,19}",tid) or tid in ids: raise SystemExit("CELIKOM_MUSIC_IMPORT_TRACK_ID_INVALID")
+ source=source_by_id.get(tid)
+ if not source or source.get("artist")!=c.get("artist") or source.get("title")!=c.get("title") or source.get("repo")!=c.get("repo"):
+  raise SystemExit("CELIKOM_MUSIC_PREPARED_SOURCE_METADATA_MISMATCH")
+ repo=str(source.get("repo",""));commit=str(source.get("repo_commit",""));blob=str(source.get("blob",""));size=source.get("size");duration=source.get("duration_ms")
+ if not re.fullmatch(r"FkCensorData_(0[1-9]|1[0-7])",repo) or not re.fullmatch(r"[a-f0-9]{40}",commit) or not re.fullmatch(r"[a-f0-9]{40}",blob):
+  raise SystemExit("CELIKOM_MUSIC_PREPARED_SOURCE_REF_INVALID")
+ if not isinstance(size,int) or size<1024 or size>25000000:
+  raise SystemExit("CELIKOM_MUSIC_PREPARED_SOURCE_SIZE_INVALID")
+ if duration is not None and (not isinstance(duration,int) or duration<1000 or duration>1800000):
+  raise SystemExit("CELIKOM_MUSIC_PREPARED_SOURCE_DURATION_INVALID")
  key=c["artist"].strip().casefold()+"|"+c["title"].strip().casefold()
  if key in names: raise SystemExit("CELIKOM_MUSIC_IMPORT_NAME_DUPLICATE")
- ids.add(tid);names.add(key)
+ item=dict(c);item.update({"repo_commit":commit,"blob":blob,"size":size,"source_duration_ms":duration})
+ enriched.append(item);ids.add(tid);names.add(key)
+batch=enriched
 selected={"schema":1,"source_commit":p["source_commit"],"target_pending":len(batch),"selected":batch}
 json.dump(selected,open(selected_path,"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
 json.dump({"schema":1,"source_commit":p["source_commit"],"target_pending":target,"candidates":p["candidates"]},open(candidates_path,"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
@@ -583,7 +596,130 @@ print("CELIKOM_MUSIC_IMPORT_SUBBATCH_READY",subbatch,len(batch),"logical_batch",
 PY
 PY
 
-while IFS=$'\t' read -r id repo repo_commit; do
+while IFS=
+  [[ "$id" =~ ^[1-9][0-9]{0,19}$ && "$repo" =~ ^FkCensorData_(0[1-9]|1[0-7])$ && "$repo_commit" =~ ^[a-f0-9]{40}$ ]]
+  fetch_raw "https://raw.githubusercontent.com/fcensor-data/$repo/$repo_commit/tracks/$id" "$stage/$id.mp3"
+  [[ -f "$stage/$id.mp3" && ! -L "$stage/$id.mp3" ]]
+done < "$stage/fetch-list.tsv"
+
+python3 - "$stage/selected.json" "$stage" <<'PY'
+import json,sys,hashlib,os,re
+selected_path,stage=sys.argv[1:]
+data=json.load(open(selected_path,encoding="utf-8"))
+for entry in data.get("selected",[]):
+ tid=str(entry.get("id",""));path=os.path.join(stage,tid+".mp3")
+ if not re.fullmatch(r"[1-9][0-9]{0,19}",tid) or os.path.islink(path) or not os.path.isfile(path):
+  raise SystemExit("CELIKOM_MUSIC_FETCHED_AUDIO_FILE_INVALID")
+ if os.path.getsize(path)!=entry.get("size"):
+  raise SystemExit("CELIKOM_MUSIC_FETCHED_AUDIO_SIZE_MISMATCH")
+ h=hashlib.sha256()
+ with open(path,"rb") as f:
+  for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
+ entry["sha256"]=h.hexdigest()
+ if not re.fullmatch(r"[a-f0-9]{64}",entry["sha256"]): raise SystemExit("CELIKOM_MUSIC_FETCHED_AUDIO_SHA_INVALID")
+with open(selected_path,"w",encoding="utf-8") as f:
+ json.dump(data,f,ensure_ascii=False,separators=(",",":"))
+print("CELIKOM_MUSIC_FETCHED_AUDIO_SHA256_READY",len(data.get("selected",[])))
+PY
+
+chown -R www-data:www-data "$stage"
+chmod 600 "$stage/selected.json" "$stage/candidates.json" "$stage/prepare-output.json" "$stage/import.php" "$stage/verify.php"
+chmod 600 "$stage"/*.mp3
+runuser -u www-data -- env CELIKOM_BLUR_DRY_RUN=1 php "$stage/import.php" "$APP" "$stage" | tee "$stage/dry-run.json"
+python3 - "$stage/dry-run.json" "$stage/selected.json" <<'PY'
+import json,sys
+j=json.load(open(sys.argv[1],encoding="utf-8"));n=len(json.load(open(sys.argv[2],encoding="utf-8")).get("selected",[]))
+if j.get("status")!="DRY_RUN_PASS" or j.get("possible_new")!=n or j.get("verified_files")!=n or j.get("writes")!=0 or j.get("approved")!=0 or j.get("active")!=0:
+ raise SystemExit("CELIKOM_MUSIC_DRY_RUN_REFUSED")
+print("CELIKOM_MUSIC_DRY_RUN_OK",n)
+PY
+runuser -u www-data -- php "$stage/import.php" "$APP" "$stage" | tee "$stage/import-result.json"
+python3 - "$stage/import-result.json" "$stage/selected.json" <<'PY'
+import json,sys
+j=json.load(open(sys.argv[1],encoding="utf-8"));n=len(json.load(open(sys.argv[2],encoding="utf-8")).get("selected",[]))
+if j.get("status")!="PASS" or j.get("requested")!=n or j.get("new_pending")!=n or j.get("approved")!=0 or j.get("active")!=0 or j.get("rights_confirmed") is not False:
+ raise SystemExit("CELIKOM_MUSIC_IMPORT_RESULT_REFUSED")
+print("CELIKOM_MUSIC_IMPORT_COMMITTED",n,"pending")
+PY
+python3 - "$stage/selected.json" "$stage/import-result.json" "$stage/expected.json" <<'PY'
+import json,sys
+s=json.load(open(sys.argv[1],encoding="utf-8"));i=json.load(open(sys.argv[2],encoding="utf-8"))
+by_id={str(x["id"]):int(x["replacement_id"]) for x in i.get("records",[])}
+expected=[]
+for x in s.get("selected",[]):
+ tid=str(x["id"])
+ if tid not in by_id: raise SystemExit("CELIKOM_MUSIC_IMPORT_RECORD_MISSING")
+ expected.append({"track_id":tid,"replacement_id":by_id[tid],"artist":x["artist"],"title":x["title"]})
+if len(expected)!=len(s.get("selected",[])): raise SystemExit("CELIKOM_MUSIC_EXPECTED_COUNT_MISMATCH")
+json.dump(expected,open(sys.argv[3],"w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
+PY
+chown www-data:www-data "$stage/expected.json"
+chmod 600 "$stage/expected.json"
+runuser -u www-data -- php "$stage/verify.php" "$APP" "$stage/expected.json" | tee "$stage/verify-result.json"
+python3 - "$stage/verify-result.json" "$stage/selected.json" <<'PY'
+import json,sys
+v=json.load(open(sys.argv[1],encoding="utf-8"));n=len(json.load(open(sys.argv[2],encoding="utf-8")).get("selected",[]))
+if v.get("status")!="LIVE_PENDING_VERIFIED" or v.get("pending_count")!=n or v.get("files_verified")!=n or not v.get("pass") or v.get("active_count")!=0 or v.get("writes")!=0:
+ raise SystemExit("CELIKOM_MUSIC_LIVE_VERIFY_FAILED")
+print("CELIKOM_MUSIC_VERIFICATION_OK",n)
+PY
+python3 - "$LEDGER_DIR" "$PREPARED_PATH" "$stage/selected.json" "$stage/import-result.json" "$MODE" <<'PY'
+import json,sys,os,tempfile
+ledger,prepared_path,selected_path,import_path,mode=sys.argv[1:]
+prepared=json.load(open(prepared_path,encoding="utf-8"));selected=json.load(open(selected_path,encoding="utf-8"));imp=json.load(open(import_path,encoding="utf-8"))
+ep=os.path.join(ledger,"exceptions.json");bp=os.path.join(ledger,"batches.json");rp=os.path.join(ledger,"remaining.json")
+ex=json.load(open(ep,encoding="utf-8"));history=json.load(open(bp,encoding="utf-8"))
+if not isinstance(ex.get("entries"),list) or not isinstance(history,list): raise SystemExit("CELIKOM_MUSIC_LEDGER_SCHEMA_INVALID")
+logical_no=int(prepared["logical_batch_no"]);target=int(prepared.get("target_pending",0))
+if mode=="IMPORT_1":
+ subbatch_no=1
+ if target!=200 or prepared.get("completed_subbatches")!=[] or any(int(x.get("logical_batch_no",-1))==logical_no for x in history):
+  raise SystemExit("CELIKOM_MUSIC_SUBBATCH1_LEDGER_STATE_REFUSED")
+ prior_total=0;logical_target=200
+elif mode=="IMPORT_2":
+ subbatch_no=2
+ if target!=200 or prepared.get("completed_subbatches")!=[1] or not history or int(history[-1].get("logical_batch_no",-1))!=logical_no or int(history[-1].get("subbatch_no",0))!=1:
+  raise SystemExit("CELIKOM_MUSIC_SUBBATCH2_LEDGER_STATE_REFUSED")
+ prior_total=sum(int(x.get("imported_count",0)) for x in history if int(x.get("logical_batch_no",-1))==logical_no);logical_target=200
+elif mode=="IMPORT_AVAILABLE":
+ subbatch_no=1
+ if target<1 or target>100 or prepared.get("completed_subbatches")!=[] or any(int(x.get("logical_batch_no",-1))==logical_no for x in history):
+  raise SystemExit("CELIKOM_MUSIC_AVAILABLE_LEDGER_STATE_REFUSED")
+ prior_total=0;logical_target=target
+else: raise SystemExit("CELIKOM_MUSIC_LEDGER_MODE_INVALID")
+selected_ids={str(x.get("id")) for x in selected.get("selected",[])}
+expected_count=target if mode=="IMPORT_AVAILABLE" else 100
+if len(selected_ids)!=expected_count: raise SystemExit("CELIKOM_MUSIC_LEDGER_IMPORT_COUNT_INVALID")
+known={str(x.get("track_id")) for x in ex["entries"]}
+by_id={str(x.get("id")):x for x in prepared.get("candidates",[])}
+added=0
+for r in prepared.get("rejected",[]):
+ tid=str(r.get("id",""))
+ if not tid or tid in known: continue
+ c=by_id.get(tid,{})
+ ex["entries"].append({"track_id":tid,"artist":r.get("artist") or c.get("artist",""),"title":r.get("title") or c.get("title",""),"reason":r.get("reason","unknown"),"other_id":r.get("other_id"),"source_repo":r.get("repo") or c.get("repo",""),"yandex_url":"https://music.yandex.ru/track/"+tid})
+ known.add(tid);added+=1
+logical_total=prior_total+len(selected_ids);logical_complete=logical_total>=logical_target
+records=imp.get("records",[])
+already={str(tid) for b in history for tid in b.get("track_ids",[])}
+already.update(selected_ids)
+rejected_ids={str(x.get("id")) for x in prepared.get("rejected",[]) if x.get("id") is not None}
+remaining=[x for x in prepared.get("candidates",[]) if str(x.get("id")) not in already and str(x.get("id")) not in rejected_ids]
+remaining_obj={"schema":1,"source_commit":prepared["source_commit"],"target_pending":200,"candidates":remaining}
+history.append({"batch_no":len(history)+1,"logical_batch_no":logical_no,"subbatch_no":subbatch_no,"logical_batch_target":logical_target,"logical_batch_imported_total":logical_total,"logical_batch_complete":logical_complete,"imported_count":len(selected_ids),"track_ids":sorted(selected_ids),"replacement_ids":[int(x["replacement_id"]) for x in records],"new_exceptions":added,"exceptions_total":len(ex["entries"]),"remaining_count":len(remaining)})
+completed=prepared.get("completed_subbatches",[])
+if subbatch_no not in completed: completed.append(subbatch_no)
+prepared["completed_subbatches"]=completed
+prepared["status"]="COMPLETE" if logical_complete else "SUBBATCH1_VERIFIED"
+def save(path,obj):
+ fd,tmp=tempfile.mkstemp(prefix=".ledger-",dir=ledger)
+ with os.fdopen(fd,"w",encoding="utf-8") as f: json.dump(obj,f,ensure_ascii=False,separators=(",",":"))
+ os.chmod(tmp,0o600);os.replace(tmp,path)
+save(ep,ex);save(rp,remaining_obj);save(bp,history);save(prepared_path,prepared)
+print("CELIKOM_MUSIC_LEDGER_UPDATE",json.dumps({"batch_no":history[-1]["batch_no"],"logical_batch_no":logical_no,"subbatch_no":subbatch_no,"imported":len(selected_ids),"new_exceptions":added,"exceptions_total":len(ex["entries"]),"remaining":len(remaining),"logical_total":logical_total,"logical_complete":logical_complete},separators=(",",":")))
+PY
+echo CELIKOM_MUSIC_SUBBATCH_IMPORTED_VERIFIED_LEDGER_UPDATED
+\t' read -r id repo repo_commit; do
   [[ "$id" =~ ^[1-9][0-9]{0,19}$ && "$repo" =~ ^FkCensorData_(0[1-9]|1[0-7])$ && "$repo_commit" =~ ^[a-f0-9]{40}$ ]]
   fetch_raw "https://raw.githubusercontent.com/fcensor-data/$repo/$repo_commit/tracks/$id" "$stage/$id.mp3"
   [[ -f "$stage/$id.mp3" && ! -L "$stage/$id.mp3" ]]
