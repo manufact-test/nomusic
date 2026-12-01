@@ -76,6 +76,9 @@ jobs:
             -s android/native-yandex-hooklab/tests \
             -p test_chromasync_yandex_crossref.py -v
           python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_factory_register_handoff.py -v
+          python3 -m unittest discover \
             -s tools/android-native-gate1 \
             -p test_audit_gpr_apkpure_arm64_once.py -v
           python3 -m unittest discover \

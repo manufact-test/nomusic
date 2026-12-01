@@ -4,7 +4,8 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit_native_source_factory_register_handoff import (
-    concrete_invoke_result_to_field,source_constructor_argument_flow
+    concrete_invoke_result_to_field,source_constructor_argument_flow,
+    factory_wrapper_constructor_handoff
 )
 
 
@@ -68,6 +69,40 @@ class SourceFactoryRegisterHandoffTests(unittest.TestCase):
             result=concrete_invoke_result_to_field(FakeDex(code,methods),0,
                                                    "Lcq7;","A",key)
         self.assertFalse(result[0]["basic_block_register_link_observed"])
+
+    def test_lga4_factory_wrapper_passed_to_interface_constructor(self):
+        methods=[
+            ("Lga4;","<init>","()V"),
+            ("Lchild;","<init>","(Le48;)V"),
+        ]
+        # new-instance v0,Lga4; invoke-direct {v0},Lga4.<init>;
+        # invoke-direct {v1,v0},Lchild.<init>(Le48;)
+        code=[
+            0x0022,1,
+            0x1070,0,0x0000,
+            0x2070,1,0x0001,
+            0x000e,
+        ]
+        result=factory_wrapper_constructor_handoff(FakeDex(code,methods),0)
+        self.assertEqual(len(result),1)
+        self.assertEqual(result[0]["constructor_parameter_descriptor"],"Le48;")
+        self.assertTrue(result[0]["constructor_accepts_factory_interface"])
+        self.assertTrue(result[0]["same_basic_block_register_link"])
+
+    def test_factory_wrapper_handoff_fails_closed_across_branch(self):
+        methods=[
+            ("Lga4;","<init>","()V"),
+            ("Lchild;","<init>","(Le48;)V"),
+        ]
+        code=[
+            0x0022,1,
+            0x1070,0,0x0000,
+            0x0028,0,
+            0x2070,1,0x0001,
+            0x000e,
+        ]
+        result=factory_wrapper_constructor_handoff(FakeDex(code,methods),0)
+        self.assertFalse(result)
 
     def test_source_return_to_lha4_ctor_argument_position(self):
         methods=[("Le48;","a","()Lm48;"),

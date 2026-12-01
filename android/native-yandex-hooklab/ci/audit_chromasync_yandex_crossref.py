@@ -581,6 +581,9 @@ def summarize_target_factory_handoff(factory_report: dict) -> dict:
             bool(row.get("basic_block_register_link_observed"))
             for row in factory_links
         ),
+        "factory_wrapper_constructor_handoffs": builder.get(
+            "factory_wrapper_constructor_handoffs", []
+        ),
         "source_constructor_argument_link_count": sum(
             len(row.get("same_basic_block_construction_argument_sites", []))
             for row in source_links

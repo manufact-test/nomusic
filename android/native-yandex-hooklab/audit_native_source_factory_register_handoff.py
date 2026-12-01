@@ -99,6 +99,84 @@ def concrete_invoke_result_to_field(dex, code_off, producer_owner, producer_name
     return witness[:MAX_RESULT_ROWS]
 
 
+
+def _method_parameter_at_word(proto, word_index):
+    """Return a parameter descriptor at a DEX invoke word index (receiver excluded)."""
+    if not proto.startswith("(") or ")" not in proto:
+        return None
+    body=proto[1:proto.index(")")]
+    params=[]
+    i=0
+    while i<len(body):
+        start=i
+        while i<len(body) and body[i]=="[":
+            i+=1
+        if i>=len(body):return None
+        if body[i]=="L":
+            end=body.find(";",i)
+            if end<0:return None
+            i=end+1
+        else:
+            i+=1
+        descriptor=body[start:i]
+        params.append((descriptor,2 if descriptor in ("J","D") else 1))
+    current=0
+    for descriptor,width in params:
+        if current==word_index:return descriptor
+        if current<word_index<current+width:return descriptor
+        current+=width
+    return None
+
+
+def factory_wrapper_constructor_handoff(dex, code_off, factory_type="Lga4;"):
+    """Trace a concrete Le48 factory wrapper into a same-block constructor argument."""
+    ins=list(instructions(dex,code_off))
+    aliases=set()
+    handoffs=[]
+    for i,(_,op,w) in enumerate(ins):
+        if op in (0x27,0x28,0x29,0x2a,0x2b,0x2c) or 0x32<=op<=0x3d or op in (0x0e,0x0f,0x10,0x11):
+            break
+        if op==0x22:
+            destination=(w[0]>>8)&0xff
+            aliases.discard(destination)
+            if dex.descriptor(w[1])==factory_type:
+                aliases.add(destination)
+            continue
+        if op in INVOKES:
+            callee=dex.method(w[1])
+            registers=invoke_registers(op,w)
+            if callee[1]=="<init>" and callee[0]!=factory_type:
+                for word_index,register in enumerate(registers):
+                    if register not in aliases or word_index==0:
+                        continue
+                    explicit_word=word_index-1
+                    parameter_descriptor=_method_parameter_at_word(
+                        callee[2],explicit_word
+                    )
+                    handoffs.append({
+                        "factory_type":factory_type,
+                        "constructor":bounded_obfuscated(callee),
+                        "constructor_signature":callee[0]+"->"+callee[1]+callee[2],
+                        "constructor_argument_word":word_index,
+                        "constructor_parameter_word":explicit_word,
+                        "constructor_parameter_descriptor":parameter_descriptor,
+                        "constructor_accepts_factory_interface":parameter_descriptor=="Le48;",
+                        "same_basic_block_register_link":True,
+                    })
+            continue
+        move=move_object_registers(op,w)
+        if move:
+            destination,source=move
+            was_factory=source in aliases
+            aliases.discard(destination)
+            if was_factory:aliases.add(destination)
+            continue
+        if op in (0x0a,0x0b,0x0c,0x12,0x13,0x14,0x15,0x16,0x17,0x18,
+                  0x19,0x1a,0x1b,0x1c,0x20,0x21,0x22,0x23,0x54,0x62):
+            aliases.discard((w[0]>>8)&0xff)
+    return handoffs[:MAX_RESULT_ROWS]
+
+
 def source_constructor_argument_flow(dex, code_off):
     """Trace the Lm48 returned by primary Le48.a into Lha4.<init> argument.
 
@@ -216,6 +294,7 @@ def source_local_witness(apks,primary):
                         "exact_current_track_or_decoder_proven":False,
                     }
                     if method[0]=="Lcq7;" and method[1]=="i0":
+                        rec["factory_wrapper_constructor_handoffs"] = factory_wrapper_constructor_handoff(d,off)
                         # Every matching (DEX-private) field slot has SAME
                         # logical key across splits, unlike raw field index.
                         rec["source_factory_result_to_primary_field"] = concrete_invoke_result_to_field(
