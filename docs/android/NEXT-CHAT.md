@@ -2,13 +2,14 @@
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Branch HEAD before this documentation-only save: `8afb700891b8033123906ed09b4fe5139257d671`. Verify the live HEAD before work.
+- Branch HEAD before this bounded analysis/documentation-only continuation: `c162756d2958c904e7e554caad055d21878baa77`. Verify the live HEAD before work. Verify the live HEAD before work.
 - Latest Android source/runtime checkpoint: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`; no Android runtime code changed in the signed #170gpr analysis.
 - Latest source/analyzer checkpoint: `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`; latest test checkpoint: `c7bc694fe914f77f1097f372593de29f0f5cd769`. Owner-approved signed ARM64 register audit: CI `#46741896923`, sanitized artifact `#15538811922`; download-free follow-up CI `#46743675471` passed 20 semantic-candidate + 8 Factory/DataSource tests.
 - The one-time signed #170gpr workflow is disabled. No second download without separate owner approval.
 - Honor 50 BETA74 NAV94 phone result is documented in [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md): S01 and S03–S07 SAME_SELECTION; S02/S08 MISSING; SOURCE_FIRST=NOT_CONNECTED. Do not repeat that test or request another diagnostic APK for the same hypothesis.
 - Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), then [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md), [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md), and the BETA74 phone-result handoff above.
 - No new APK was built from the ChromaSync static audit; BETA74 remains the existing owner/runtime baseline. No main/stable, Windows, OTA, backend or production changes.
+- 02.12 bounded trace from retained artifact #15538811922: `Lo4y.a → Lcq7.D` result `Lkq7` may-flows to `Lnro` Factory slot `v5`, but `Lkq7 ↔ Le48` and selected `Lwzi` identity remain UNKNOWN. Separate `Lo4y.c` wrapper-field candidate casts to `Lga4`; local `Lga4.b/c → d → Lha4` DataSource chain is confirmed, but wrapper-field identity and runtime use are not. No active `Lnro`, selected-item or pre-decoder chain is proven. See section 18 of the architecture handoff and the updated candidate matrix.
 
 ## Latest owner-approved signed ARM64 register audit (01.12.2026)
 
