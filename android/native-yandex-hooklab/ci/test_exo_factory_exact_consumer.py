@@ -125,7 +125,9 @@ class ExoFactoryExactConsumerTests(unittest.TestCase):
     def test_different_child_return_object_is_rejected(self):
         from exo_factory_exact_consumer import source_adapter_entry_child_return_order
         events = self._valid_adapter_events()
-        events[2]["producer"]["ordinal"] = 19
+        events[2]["producer"] = {
+            "kind": "NEW_INSTANCE", "type": "Las2;", "ordinal": 19,
+        }
         result = source_adapter_entry_child_return_order(events)
         self.assertEqual(result["status"], "EXACT_CHILD_NOT_RETURNED_BY_ADAPTER")
 
