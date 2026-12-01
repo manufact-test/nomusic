@@ -52,7 +52,7 @@
 
 ## CI correction and current status
 
-The first BETA73 run (#46602311828 and #46602311852) reached the JVM tests but failed because the reused-Track and expired-prior fixtures had successful setter frames without the required target publisher-ID observation. The production guard is intentional. The fixtures now add `identified(2,"132465315")` before completion; the owner workflow's source assertions are also updated to the BETA73 test names. Both CI workflows must be rerun and pass before creating or handing over an APK. No BETA73 APK has been issued.
+Two initial BETA73 CI attempts (#46602311828/#46602311852 and #46602608751/#46602608727) reached the JVM tests but failed because positive trace fixtures still lacked the required target publisher-ID observation. The production guard is intentional. All positive fixtures now explicitly identify the target publisher ID; the deliberately unidentified fixture remains negative. The owner workflow's source assertions now use BETA73 test names. Both CI workflows must be rerun and pass before creating or handing over an APK. No BETA73 APK has been issued.
 
 ## Owner test after verified BETA73 APK
 

@@ -1345,6 +1345,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace duplicate=new NativeSourceBatchTrace();
         duplicate.begin(1);duplicate.pending(1,wrapper,track,album,source);
+        duplicate.identified(1,"132465315");
         duplicate.completed(1,true);
         duplicate.begin(2);duplicate.pending(2,wrapper,track,new Object(),source);
         duplicate.completed(2,true);
@@ -1354,6 +1355,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace token=new NativeSourceBatchTrace();
         token.begin(1);token.pending(1,wrapper,track,wrapper,source);
+        token.identified(1,"132465315");
         token.completed(1,true);
         token.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("SETTER_ALBUM_WRAPPER_TOKEN_ONLY".equals(
@@ -1362,6 +1364,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace lostAlbum=new NativeSourceBatchTrace();
         lostAlbum.begin(1);lostAlbum.pending(1,wrapper,track,album,source);
+        lostAlbum.identified(1,"132465315");
         lostAlbum.completed(1,true);
         clearWeakFieldForTest(lostAlbum,0,"album");
         lostAlbum.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
@@ -1371,6 +1374,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace lostWrapper=new NativeSourceBatchTrace();
         lostWrapper.begin(1);lostWrapper.pending(1,wrapper,track,album,source);
+        lostWrapper.identified(1,"132465315");
         lostWrapper.completed(1,true);
         clearWeakFieldForTest(lostWrapper,0,"setterWrapper");
         lostWrapper.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
@@ -1381,6 +1385,7 @@ public final class NativeSourceBatchTraceTest {
         NativeSourceBatchTrace wrongWrapper=new NativeSourceBatchTrace();
         Object childWrapper=new Object();
         wrongWrapper.begin(1);wrongWrapper.pending(1,wrapper,track,album,source);
+        wrongWrapper.identified(1,"132465315");
         wrongWrapper.completed(1,true);
         wrongWrapper.sourceScopedChild(track,source,null,childWrapper,childWrapper,false,descriptor);
         verify("SETTER_WRAPPER_DIFFERENT".equals(
@@ -1396,6 +1401,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace wrongDescriptor=new NativeSourceBatchTrace();
         wrongDescriptor.begin(1);wrongDescriptor.pending(1,wrapper,track,album,source);
+        wrongDescriptor.identified(1,"132465315");
         wrongDescriptor.completed(1,true);
         wrongDescriptor.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("CHILD_DESCRIPTOR_DIFFERENT".equals(
@@ -1404,6 +1410,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace conflictDescriptor=new NativeSourceBatchTrace();
         conflictDescriptor.begin(1);conflictDescriptor.pending(1,wrapper,track,album,source);
+        conflictDescriptor.identified(1,"132465315");
         conflictDescriptor.completed(1,true);
         conflictDescriptor.descriptorConstructed(descriptor,wrapper);
         conflictDescriptor.descriptorConstructed(descriptor,new Object());
@@ -1414,6 +1421,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace wrongLinkAlbum=new NativeSourceBatchTrace();
         wrongLinkAlbum.begin(1);wrongLinkAlbum.pending(1,wrapper,track,album,source);
+        wrongLinkAlbum.identified(1,"132465315");
         wrongLinkAlbum.completed(1,true);
         wrongLinkAlbum.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         verify("CHILD_LINK_ALBUM_DIFFERENT".equals(
@@ -1422,6 +1430,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace wrongInputAlbum=new NativeSourceBatchTrace();
         wrongInputAlbum.begin(1);wrongInputAlbum.pending(1,wrapper,track,album,source);
+        wrongInputAlbum.identified(1,"132465315");
         wrongInputAlbum.completed(1,true);
         Object wrongChildAlbum=new Object();
         wrongInputAlbum.sourceScopedChild(track,source,null,wrongChildAlbum,wrapper,false,descriptor);
@@ -1431,6 +1440,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace duplicateChild=new NativeSourceBatchTrace();
         duplicateChild.begin(1);duplicateChild.pending(1,wrapper,track,album,source);
+        duplicateChild.identified(1,"132465315");
         duplicateChild.completed(1,true);
         duplicateChild.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         duplicateChild.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
@@ -1440,6 +1450,7 @@ public final class NativeSourceBatchTraceTest {
 
         NativeSourceBatchTrace lostChildDescriptor=new NativeSourceBatchTrace();
         lostChildDescriptor.begin(1);lostChildDescriptor.pending(1,wrapper,track,album,source);
+        lostChildDescriptor.identified(1,"132465315");
         lostChildDescriptor.completed(1,true);
         lostChildDescriptor.sourceScopedChild(track,source,null,wrapper,wrapper,false,descriptor);
         clearWeakFieldForTest(lostChildDescriptor,0,"sourceChildDescriptor");

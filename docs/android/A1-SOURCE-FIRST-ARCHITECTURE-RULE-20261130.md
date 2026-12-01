@@ -10,7 +10,7 @@ This remains evidence-only. The bridge does not promote S02 or S08, does not adm
 
 Full phone findings and H151–H159 matrix: `A1-BETA72-HONOR50-PHONE-RESULT-BETA73-HANDOFF-20261201.md`.
 
-Initial BETA73 CI on commit a2a65e60b13172f2bb41cda8064ab46407a2833b ran the new trace tests and correctly rejected two reused-track fixtures that had not marked the selected epoch with the exact target publisher ID. The production guard is intentional; the fixture setup is corrected in the follow-up commit by adding `identified(2,"132465315")` before successful completion. The BETA73 owner build is NOT green yet; rerun both JVM and ARM13 gates after this commit.
+The next BETA73 CI attempt found more fail-closed trace fixtures that still lacked the target publisher-ID observation. These are test setup omissions, not relaxed production behavior: the bridge intentionally rejects any successful setter epoch unless its exact publisher ID identifies the target track. The remaining positive/negative identity fixtures now explicitly call `identified(1,"132465315")`; the intentionally unidentified fixture remains without it. Rerun JVM and ARM13 gates; no APK has been issued.
 # CELIKOM Android A1 — НЕИЗМЕННОЕ ПРАВИЛО АРХИТЕКТУРЫ (30.11.2026)
 
 ## BETA71 NAV91 update — exact creator-birth bridge, read-only (30.11.2026)
