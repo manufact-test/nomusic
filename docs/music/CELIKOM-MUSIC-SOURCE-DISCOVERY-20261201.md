@@ -202,6 +202,6 @@ The corrected full scan is complete: https://github.com/manufact-test/nomusic/ac
 
 Подготовлено 229 уникальных artist/title запросов для 230 synthetic source IDs. Все source IDs из завершённого 101-position scan исключены.
 
-Workflow: https://github.com/manufact-test/nomusic/actions/runs/46702429237
+Workflow: https://github.com/manufact-test/nomusic/actions/runs/46703879342
 
 Сначала идёт read-only поиск Yandex track ID candidates, затем dynamic source scan через HitMoz, Hitmos.fm, SoundCloud и YouTube. Результаты будут сохранены отдельно; ambiguous IDs останутся кандидатами до проверки.
