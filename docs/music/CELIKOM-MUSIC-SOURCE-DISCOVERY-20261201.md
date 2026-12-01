@@ -1,0 +1,110 @@
+# CELIKOM — внешний поиск источников и новые кандидаты
+
+Дата: 2026-12-01  
+Репозиторий: `manufact-test/nomusic`  
+Рабочая ветка: `main`  
+Исходная контрольная точка: `037db88777b47c5109e30e3aa3c5cc230ab71230`
+
+## Результат нового прохода
+
+- Предварительный аудиокаталог расширен с 67 до **73 кандидатов**.
+- Shortlist с установленными исполнителем и названием вырос с 13 до **31 позиции**.
+- 12 ранее известных кандидатов получили недостающие artist/title из README-таблиц источников.
+- 6 новых ID найдены в дополнительном форке `S4YN3X/FkCensorData`.
+- **Ни один из 73 пока не объявлен IMPORTABLE:** live CELIKOM check и индивидуальная проверка скачанного аудио ещё не выполнены.
+- Журнал ручного восстановления остаётся 201 уникальный ID / 323 исходные записи. Счётчик исключений боевого ledger не менялся.
+
+## Новый источник: S4YN3X/FkCensorData
+
+- Репозиторий: https://github.com/S4YN3X/FkCensorData
+- Закреплённый commit: [01ddf60b879d61fcac1498bff3073fb203e25da3](https://github.com/S4YN3X/FkCensorData/commit/01ddf60b879d61fcac1498bff3073fb203e25da3)
+- Аудиофайлов в `tracks/`: 86.
+- Уникальных ID в storage metadata: 86.
+- Track metadata entries в `list_v2.json`: 57.
+- Ссылок на Yandex Track в README: 45.
+- 79 ID пересекаются с каноническим инвентарём.
+- 7 ID отсутствуют в каноническом инвентаре; один (`38559822`) уже находился в предварительном каталоге и ручном списке. Шесть ID добавлены впервые.
+
+### Шесть новых аудиокандидатов
+
+| Yandex Track ID | Исполнитель | Название | Размер, байт | Git blob SHA-1 |
+|---|---|---|---:|---|
+| 41152828 | RASA, kavabanga Depo kolibri | Витамин | 4 961 563 | `20c041430817895131f318dd083f5615b594d728` |
+| 50534118 | УННВ | С особым настроением | 9 068 713 | `e13b3b72895c6c60fdf56cba5c7fa1116dc89c36` |
+| 67304889 | Natan, Ганвест | Ананасовый сироп | 2 948 185 | `87b6b88378920210321e91527e96fed4808502d9` |
+| 111001123 | две тысячи ярдов | Невменоз | 5 390 045 | `98d4e26bb26f017276a4a5f1f764e07f60685225` |
+| 113268472 | две тысячи ярдов | стимуляторы | 4 637 048 | `d318031c9dd846862f95cc5a7907b04541d27328` |
+| 145467517 | KURT GUETTO, TRAKOV | Uno dos tres | 5 678 020 | `2476ab07944554d064ddd752c00220186d5ded97` |
+
+Все шесть файлов находятся по шаблону:
+
+`https://raw.githubusercontent.com/S4YN3X/FkCensorData/01ddf60b879d61fcac1498bff3073fb203e25da3/tracks/{ID}`
+
+Отдельно существующий кандидат `38559822` теперь имеет третий источник и метаданные из того же README:
+
+- GONE.Fludd, Lottery Billz — Wacky-Backy.
+- Blob: `0fc0a599c19fc8cc82f29f90108045a35d13f2b8`.
+- Размер: 10 620 342 байта.
+
+## Восстановленные метаданные существующих кандидатов
+
+Из README `artikl95-source/FckCensorData` извлечены:
+
+| ID | Исполнитель | Название |
+|---|---|---|
+| 107367770 | Lida, Слава КПСС | Смокиш |
+| 111948550 | Экспайн | Кики |
+| 118851341 | лучнадежды | Толер (До предела) |
+| 121004904 | BOOKER | Новогодняя |
+| 25785332 | Loc-Dog | Дисконнект |
+| 25785337 | Loc-Dog | Присел и пиздец |
+| 25785339 | Loc-Dog | Подгрузило |
+| 51039987 | 1.Kla$ | Я сошёл с ума |
+| 51040068 | 1.Kla$, CZAR | Я хочу |
+| 72521790 | Loc-Dog х Koala х the First Station | Любит небо |
+| 94960284 | Loc-Dog, GUF | Есть че вспомнить |
+
+README `Hazzz895/FckCensorData` и `artikl95-source/FckCensorData` также подтверждают метаданные двух уже обогащённых кандидатов:
+
+- 50941920 — кис-кис, Подруга.
+- 151855585 — CUPSIZE, ты уебалась головой.
+
+Метаданные — это подтверждение связи названия и Yandex ID в источнике, а не доказательство отсутствия песни в CELIKOM или пригодности аудиофайла.
+
+## Повторная проверка форков
+
+Семь ранее исследованных форков дополнительно проверены по текущим HEAD и деревьям `tracks/`. Все найденные у них неканонические ID уже присутствовали в существующем списке 67 кандидатов.
+
+| Репозиторий | Текущий main commit | Файлов tracks | Новых ID сверх каталога |
+|---|---|---:|---:|
+| Palgogo/FckCensorData | `bc4611fd6548d43ff89b48de1f56669d7f512c9a` | 1000 | 0 |
+| Soto4ka-37/FckCensorData | `776bcd3afc49266bba716080ce13d79a9a08b918` | 1000 | 0 |
+| supremum76/FckCensorData | `c8c269b54324c731fdd13cfd986074f822134c2e` | 1000 | 0 |
+| ink-fun/FckCensorData | `3929c425b2e9b288fb5856aeb4be3c89d5ac759e` | 1000 | 0 |
+| neohdx/FckCensorData | `25445507eeb198e3016b2ca029f5e1ab46ad1c98` | 362 | 0 |
+| aeviww/FckCensorData | `8c58ebcc3cc5e6e3f9fc527050ddd1695132f76c` | 1000 | 0 |
+| ezerskijkosta33-ops/FckCensorData | `c99d2cce5ab806cd9b62bd0f4fea3f95eb9286ed` | 1000 | 0 |
+
+Закреплённые HEAD восьми основных внешних источников также повторно проверены и не изменились. Все 17 канонических репозиториев `FkCensorData` и дочерних репозиториев остались на закреплённых commit SHA.
+
+## Дополнительные поисковые результаты: не аудиоисточники
+
+Следующие репозитории проверены как возможные источники, но не дают независимого каталога оригинальных аудиофайлов:
+
+- [vvediteima/ym-local-override](https://github.com/vvediteima/ym-local-override) — утилита локальных замен; в дереве есть тестовый аудиофайл, пользовательские загрузки не являются общедоступным каталогом.
+- [mrvokintos/YandexMusicMod](https://github.com/mrvokintos/YandexMusicMod) и [gagayhhad-tech/ym-liberty-android](https://github.com/gagayhhad-tech/ym-liberty-android) — клиенты экосистемы YM Liberty, использующие уже учтённую базу.
+- [KROU4/yamusic-classic](https://github.com/KROU4/yamusic-classic) — клиент с возможностью локальной подмены файла, не архив аудиокандидатов.
+- [S4YN3X/F_ckCensor](https://github.com/S4YN3X/F_ckCensor), [aeviww/yandex-music-client](https://github.com/aeviww/yandex-music-client), [Web-Next-Music/DDetector](https://github.com/Web-Next-Music/DDetector), [qprots/station-max](https://github.com/qprots/station-max), [KorenskoyR/YandexMusicLite](https://github.com/KorenskoyR/YandexMusicLite), [pixiemays/WinYandex](https://github.com/pixiemays/WinYandex) — клиенты/потребители существующих источников; DDetector публикует данные в Hazzz895/FckCensorData.
+- [Georgy-Benelli/yajarvis-full-music](https://github.com/Georgy-Benelli/yajarvis-full-music) — не обнаружен как каталог оригинальных треков.
+
+Поиск Hugging Face не выявил другого релевантного аудиодатасета помимо [naloz/YMliberty](https://huggingface.co/datasets/naloz/YMliberty). Его commit SHA для аудиодатасета нужно разрешить отдельно перед проверкой; ссылки `resolve/main` пока считаются неприкреплёнными к версии.
+
+## Следующий этап
+
+1. Запустить отдельный read-only scanner для всех 73 кандидатов.
+2. Для каждого ID сверить live CELIKOM: каталог, очередь заявок, tombstones, историю импортов и exceptions ledger.
+3. Скачать все доступные альтернативные источники, проверить формат, декодирование, размер, длительность, Git blob SHA-1 (где есть) и SHA-256.
+4. Подтвердить реальный Yandex Track ID и artist/title.
+5. Перенести полностью проверенные позиции в IMPORTABLE; остальные оставить в MANUAL_RECOVERY с точной причиной и всеми ссылками.
+
+**Импорт, одобрение, изменения БД и изменения журнала исключений запрещены на этом этапе.**

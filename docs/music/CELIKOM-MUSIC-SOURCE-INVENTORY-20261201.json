@@ -53,13 +53,15 @@
     "230 extra files use synthetic FkCensorData IDs in the 600000001... range; they require a real Yandex target-ID mapping before they can be considered importable.",
     "One file, 108484223, exists in a child-repository tree but is absent from list_v2 storage metadata.",
     "The owner changed the task: no 200-track target. Continue unbounded source discovery and maintain separate IMPORTABLE and MANUAL_RECOVERY lists.",
-    "The current external scan found 67 audio-backed candidates and 201 unique manual-recovery IDs (323 evidence records). None of the 67 has yet been live-checked against CELIKOM and MP3-validated; IMPORTABLE is intentionally empty.",
-    "See CELIKOM-MUSIC-LIBRARY-NEXT-CHAT-20261201.md for the exact checkpoint and next actions."
+    "See CELIKOM-MUSIC-LIBRARY-NEXT-CHAT-20261201.md for the exact checkpoint and next actions.",
+    "The external source catalogue now contains 73 audio-backed candidates; 31 have artist/title metadata. Six new candidates were added from S4YN3X/FkCensorData. None is live-checked or MP3-validated yet.",
+    "Twelve existing candidates gained artist/title metadata from source README tables; the manual recovery journal retains them pending live duplicate and audio validation.",
+    "The current 17 canonical repositories remain at their pinned commits. Fourteen FckCensorData/FkCensorData forks and mirrors have been examined; no further new IDs were found in the seven additional fork-head rechecks."
   ],
   "catalogue_state": {
     "owner_goal": "Find and catalogue every usable external source; do not count toward a batch target and do not import.",
-    "external_audio_backed_candidates": 67,
-    "metadata_enriched_shortlist": 13,
+    "external_audio_backed_candidates": 73,
+    "metadata_enriched_shortlist": 31,
     "manual_recovery_unique_track_ids": 201,
     "manual_recovery_source_records": 323,
     "fully_validated_importable_count": 0,
@@ -75,7 +77,28 @@
       "docs/music/CELIKOM-MUSIC-CATALOG-POTENTIAL-20261201.csv",
       "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv",
       "docs/music/CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json",
-      "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json"
+      "docs/music/CELIKOM-MUSIC-CATALOG-CANDIDATES-20261201.json",
+      "docs/music/CELIKOM-MUSIC-CATALOG-SCAN-REQUEST-20261201.json",
+      "docs/music/CELIKOM-MUSIC-SOURCE-DISCOVERY-20261201.md"
     ]
+  },
+  "external_source_discovery": {
+    "fork_repositories_examined": 14,
+    "additional_fork_repository": "S4YN3X/FkCensorData",
+    "additional_fork_commit": "01ddf60b879d61fcac1498bff3073fb203e25da3",
+    "additional_fork_audio_files": 86,
+    "additional_noncanonical_ids": 7,
+    "new_external_candidate_ids": [
+      "41152828",
+      "50534118",
+      "67304889",
+      "111001123",
+      "113268472",
+      "145467517"
+    ],
+    "metadata_recovered_for_existing_candidates": 12,
+    "metadata_enriched_shortlist": 31,
+    "current_head_rechecks_completed": 15,
+    "live_celikom_check_pending": true
   }
 }
