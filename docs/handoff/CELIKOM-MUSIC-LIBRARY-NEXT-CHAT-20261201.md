@@ -49,10 +49,10 @@ Hitmos.fm действительно содержит нужные аудиоз�
 
 Run старого matcher: https://github.com/manufact-test/nomusic/actions/runs/46691597587
 
-Повторный полный run с исправленным matcher уже запущен:
+Повторный полный run с исправленным matcher завершился успешно:
 https://github.com/manufact-test/nomusic/actions/runs/46694760770
 
-Не считать 86 точных совпадений уже скачанными: это 86 найденных прямых MP3-кандидатов из сырых результатов; исправленный run должен скачать и проверить их.
+В corrected run получено 2 450 результатов Hitmos.fm, 82 строки со статусом match по 76 запросам; все 82 Hitmos MP3 скачаны и проверены. Дополнительно скачано 11 MP3 с SoundCloud. Всего 93 валидных файла. Первоначальные 86 exact rows относились к независимому аудиту сырых результатов старого прохода; это не количество скачанных файлов.
 
 | Yandex ID | Исполнитель | Название | Hitmos IDs | Файлов |
 |---|---|---|---|---:|
@@ -153,30 +153,25 @@ https://github.com/manufact-test/nomusic/actions/runs/46693266122
    https://github.com/manufact-test/nomusic/actions/runs/46691597587  
    Результат: 2 450 Hitmos rows, 86 exact rows / 80 track queries / 85 target ID candidates (5 ambiguous mappings), 358 SoundCloud, 385 YouTube; 24 MP3 скачаны и проверены (21 Hitmos + 3 SoundCloud). В сыром артефакте все 2 456 результатов.
 
-2. **Повторный полный проход по тем же 101 кандидатам с исправленным matcher** запущен:  
+2. **Повторный полный проход по 101 кандидату с исправленным matcher** завершён успешно:  
    https://github.com/manufact-test/nomusic/actions/runs/46694760770  
-   Последний известный статус: `in_progress`. Он должен скачать все точные варианты Hitmos и проверить MP3.
+   Результат: 93 валидных MP3, включая 82 Hitmos.fm и 11 SoundCloud; все файлы прошли ffprobe и SHA-256/size verification.
 
 3. **Исправленный контрольный проход по девяти новым Yandex ID** завершён успешно:  
    https://github.com/manufact-test/nomusic/actions/runs/46693266122
 
-Не запускать ещё один такой же полный проход, пока не завершится run `46694760770`. После завершения:
-- скачать artifact;
-- разобрать все Hitmos exact matches;
-- добавить проверенные MP3 в AUDIO_READY;
-- убрать найденные аудио из MANUAL_RECOVERY;
-- слабые/неподтверждённые результаты оставить в отдельном ручном списке.
+Не повторять те же 101 поисковых запроса: corrected run завершён, результаты скачаны и каталогизированы. Исходный artifact разделён на три аудио-части и metadata-часть в recovery run https://github.com/manufact-test/nomusic/actions/runs/46700680766. Следующий поиск вести только по оставшимся, ещё не просканированным позициям.
 
 ## 7. Что делать следующему чату
 
-1. Прочитать этот handoff, `CELIKOM-MUSIC-SOURCE-INVENTORY-20261201.json`, `CELIKOM-MUSIC-EXTERNAL-SOURCE-SCAN-20261201.json`, `CELIKOM-MUSIC-HITMOS-DYNAMIC-SCAN-20261201.md` и CSV из раздела 4.
-2. Проверить статусы Actions `46691597587` и `46694760770`; не повторять поиск по девяти ID из run `46693266122`, он завершён.
-3. Разобрать полный Hitmos-проход по 101 кандидатам. Для каждого точного совпадения сохранить все прямые MP3 URL, ID, длительность, размер, битрейт и SHA-256.
-4. Продолжить Hitmos по всем оставшимся именованным кандидатам. Не ограничиваться 101, если после этого в MANUAL_RECOVERY остаются строки с artist/title.
-5. Отдельно работать с 230 synthetic audio files: аудио уже есть, нужна привязка к настоящему Yandex ID. Все ID/названия/исполнителей сохранять в ручном CSV.
-6. Продолжать искать новые источники и зеркала; HitMoz 403 — это блокировка текущего маршрута, не отсутствие песен.
-7. Поддерживать три понятных результата: AUDIO_READY, MANUAL_RECOVERY, IMPORTABLE. Не делать сложный скоринг ради скоринга и не терять сырые результаты.
-8. **Не импортировать, не менять production DB, approvals, requests, tombstones или exceptions ledger.** Импорт только после отдельного решения владельца.
+1. Использовать актуальные каталоги и отчёты, включая corrected scan summary, raw matches, downloaded audio ledger и ambiguous play_id mapping.
+2. Не повторять те же 101 поисковых запроса и не скачивать повторно run `46694760770`.
+3. Продолжить Hitmos.fm по оставшимся записям MANUAL_RECOVERY с artist/title, исключив все позиции из уже завершённого 101-query input.
+4. Все новые MP3 проверять и добавлять в AUDIO_READY; если аудио не найдено или target Yandex ID отсутствует/неоднозначен — сохранять в MANUAL_RECOVERY со всеми ID и ссылками.
+5. Отдельно продолжать сопоставление 230 synthetic audio files с настоящими Yandex ID.
+6. Продолжать искать новые каталоги, зеркала и репозитории. HitMoz HTTP 403 считать блокировкой маршрута, не отсутствием каталога.
+7. IMPORTABLE остаётся 0 до независимой проверки Yandex ID и read-only duplicate/status check в CELIKOM.
+8. Не импортировать, не менять production DB, approvals, requests, tombstones или exceptions ledger без отдельной команды владельца.
 
 ## Актуальное состояние после corrected 101-position scan — 1 декабря 2026
 
