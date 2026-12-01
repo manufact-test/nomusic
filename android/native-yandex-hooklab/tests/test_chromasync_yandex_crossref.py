@@ -95,6 +95,61 @@ class ChromasyncDualHostCrossrefTests(unittest.TestCase):
         self.assertTrue(result["all_candidate_method_instruction_bodies_identical"])
         self.assertTrue(result["candidate_field_reference_sets_identical"])
 
+    def test_hook_target_semantics_accepts_child_trace_when_instruction_hash_differs(self):
+        embedded = [
+            {"signature": "LVN7;->if(LaC7;)LAA4$d;", "instruction_body_sha256": "player-hook"},
+            {"signature": "LOxa;->goto(LyEa;)Ljava/lang/Object;", "instruction_body_sha256": "shared-hook"},
+            {"signature": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;", "instruction_body_sha256": "child-rur"},
+        ]
+        publisher = [
+            {"signature": "LVN7;->if(LaC7;)LAA4$d;", "instruction_body_sha256": "player-hook"},
+            {"signature": "LOxa;->goto(LyEa;)Ljava/lang/Object;", "instruction_body_sha256": "shared-hook"},
+            {"signature": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;", "instruction_body_sha256": "child-gpr"},
+        ]
+        traces = {
+            "methods": [{
+                "method": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;",
+                "status": "TRACED",
+                "code_shape_identical": True,
+                "embedded_trace_truncated": False,
+                "publisher_trace_truncated": False,
+                "semantic_event_sequence_identical": True,
+            }]
+        }
+        result = crossref.evaluate_hook_target_method_semantics(embedded, publisher, traces)
+        self.assertTrue(result["expected_hook_target_method_signatures_present_in_both"])
+        self.assertTrue(result["hook_target_method_semantics_identical"])
+        self.assertEqual(
+            [row["status"] for row in result["hook_target_method_semantic_statuses"]],
+            ["PASS_BYTE_IDENTICAL", "PASS_BYTE_IDENTICAL", "PASS_SEMANTICALLY_IDENTICAL"],
+        )
+
+    def test_hook_target_semantics_fails_when_child_trace_differs(self):
+        embedded = [
+            {"signature": sig, "instruction_body_sha256": "same"}
+            for sig in crossref.EXPECTED_HOOK_TARGET_SIGNATURES
+        ]
+        publisher = [
+            {"signature": sig, "instruction_body_sha256": "changed" if sig.startswith("LlLb;") else "same"}
+            for sig in crossref.EXPECTED_HOOK_TARGET_SIGNATURES
+        ]
+        traces = {
+            "methods": [{
+                "method": "LlLb;->if(LdA9;LQAa;LOf6;LgA9;)LIr8;",
+                "status": "TRACED",
+                "code_shape_identical": True,
+                "embedded_trace_truncated": False,
+                "publisher_trace_truncated": False,
+                "semantic_event_sequence_identical": False,
+            }]
+        }
+        result = crossref.evaluate_hook_target_method_semantics(embedded, publisher, traces)
+        self.assertFalse(result["hook_target_method_semantics_identical"])
+        self.assertEqual(
+            result["hook_target_method_semantic_statuses"][-1]["status"],
+            "FAIL_SEMANTIC_DIFFERENCE",
+        )
+
     def test_full_datasource_factory_contract_requires_inherited_read_and_uri(self):
         signatures = set(crossref.DATA_SOURCE_CONTRACT)
         profiles = [
