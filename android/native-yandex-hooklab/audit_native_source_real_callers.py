@@ -33,7 +33,7 @@ import clone_native_splits_ephemeral as exact
 import audit_native_source_factory_register_handoff as factory_register_audit
 
 FOCUS={
- ("Lcq7;","D"),("Lcq7;","T"),
+ ("Lcq7;","D"),("Lcq7;","T"),("Luiq;","<init>"),
  ("Lcq7;","i0"),("Lal8;","c"),("Lmro;","c"),
  ("Lo4y;","a"),("Lo4y;","b"),("Lo4y;","c"),("Locv;","i0"),
  ("Lga4;","b"),("Lga4;","c"),("Lga4;","d"),
@@ -50,7 +50,8 @@ FOCUS={
  ("Lxq7;","<init>"),("Lxq7;","t"),("Lxq7;","remove")
 }
 PRODUCERS={
- ("Lcq7;","A"),("Lcq7;","i0"),
+ ("Lcq7;","A"),("Lcq7;","D"),("Lcq7;","i0"),
+ ("Luiq;","<init>"),("Lnro;","<init>"),
  ("Lga4;","a"),("Lga4;","b"),("Lga4;","c"),("Lga4;","d"),
  ("Le48;","a"),("Luiq;","a"),
  ("Lz3f;","a"),("Lz3f;","b"),
@@ -89,6 +90,7 @@ def invocation_windows(d,ins,producer):
         windows.append({
             "called":bounded_obfuscated(d.method(w[1])),
             "invoke_ordinal":i,
+            "argument_register_coordinates":invoke_registers(op,w),
             "opcode_window":reg_roles,
             "may_cross_branch_or_async_execution":True,
         })
@@ -149,7 +151,7 @@ def source_wrapper_field_projections(d,code_off):
                             "Lero;","Lnro;","Lmir;","Lga4;","Le48;"
                         } or method[0].startswith("Landroidx/media3/")):
                             events.add((
-                                bounded_obfuscated(method),word_idx,
+                                bounded_obfuscated(method),word_idx,reg,k,
                                 crossed_branch))
                 move=move_object_registers(opcode,params)
                 if move:
@@ -186,9 +188,10 @@ def source_wrapper_field_projections(d,code_off):
                 "distinct_object_identity_from_wrapper":True,
                 "projected_field_may_flow_events":[{
                     "callee":callee,"argument_word":arg,
+                    "argument_register":reg,"invoke_ordinal":invoke_ordinal,
                     "conditional_branch_crossed":branched,
                     "actual_runtime_call_proven":False
-                } for callee,arg,branched in sorted(events)[:MAX_EVENTS]],
+                } for callee,arg,reg,invoke_ordinal,branched in sorted(events)[:MAX_EVENTS]],
                 "bounded_cfg_truncated":truncated,
                 "runtime_active_track_proven":False,
             })
@@ -234,6 +237,23 @@ def _profile_key(row):
     return method.get("owner"), method.get("method")
 
 
+def _called_method_matches(called, owner, name):
+    if isinstance(called, dict):
+        return called.get("owner") == owner and called.get("method") == name
+    return isinstance(called, str) and (
+        called == f"{owner}->{name}" or called.startswith(f"{owner}->{name}(")
+    )
+
+
+def _callee_callsite_windows(row, owner, name):
+    if not row:
+        return []
+    return [
+        call for call in row.get("callee_windows", [])
+        if _called_method_matches(call.get("called"), owner, name)
+    ]
+
+
 def _has_direct_call(row, owner, name):
     if not row:
         return False
@@ -241,16 +261,7 @@ def _has_direct_call(row, owner, name):
         called = call.get("called", {})
         if called.get("owner") == owner and called.get("method") == name:
             return True
-    for call in row.get("callee_windows", []):
-        called = call.get("called")
-        if isinstance(called, dict):
-            if called.get("owner") == owner and called.get("method") == name:
-                return True
-        elif isinstance(called, str) and (
-            called == f"{owner}->{name}" or called.startswith(f"{owner}->{name}(")
-        ):
-            return True
-    return False
+    return bool(_callee_callsite_windows(row, owner, name))
 
 
 def _projection_events(row, callee, argument_word):
@@ -290,7 +301,7 @@ def _constructor_caller_census(factory_report):
 
 
 def _alternate_factory_path_observations(method_profiles, direct_callers):
-    """Expose alternate Factory-shaped calls without treating signatures as value flow."""
+    """Expose alternate Factory-shaped calls with exact local argument coordinates."""
     observations = []
     direct = set(direct_callers)
     for row in method_profiles:
@@ -302,29 +313,49 @@ def _alternate_factory_path_observations(method_profiles, direct_callers):
             called = call.get("called", {})
             callee_owner = called.get("owner")
             callee_name = called.get("method")
-            if (callee_owner, callee_name) == ("Lcq7;", "D"):
-                observations.append({
-                    "caller": caller,
-                    "callee": "Lcq7;->D",
-                    "kind": "ALTERNATE_FACTORY_BUILDER_CALL",
-                    "callee_return_type": called.get("return_type"),
-                    "factory_parameter_index": None,
-                    "callsite_argument_registers_proven": False,
-                    "flow_to_lnro_argument_proven": False,
-                    "selected_track_identity_proven": False,
+            if (callee_owner, callee_name) not in {
+                ("Lcq7;", "D"), ("Luiq;", "<init>")
+            }:
+                continue
+            windows = _callee_callsite_windows(row, callee_owner, callee_name)
+            register_windows = []
+            for window in windows:
+                registers = window.get("argument_register_coordinates", [])
+                register_windows.append({
+                    "invoke_ordinal": window.get("invoke_ordinal"),
+                    "argument_register_coordinates": registers,
                 })
-            elif (callee_owner, callee_name) == ("Luiq;", "<init>"):
-                params = called.get("param_types", [])
-                if "Le48;" in params:
-                    observations.append({
-                        "caller": caller,
-                        "callee": "Luiq;-><init>",
-                        "kind": "CONSTRUCTOR_SIGNATURE_ACCEPTS_FACTORY",
-                        "factory_parameter_index": params.index("Le48;"),
-                        "callsite_argument_registers_proven": False,
-                        "flow_to_lnro_argument_proven": False,
-                        "selected_track_identity_proven": False,
-                    })
+            params = called.get("param_types", [])
+            factory_index = params.index("Le48;") if "Le48;" in params else None
+            factory_word = factory_index + 1 if factory_index is not None else None
+            observations.append({
+                "caller": caller,
+                "callee": f"{callee_owner}->{callee_name}",
+                "kind": (
+                    "ALTERNATE_FACTORY_BUILDER_CALL"
+                    if (callee_owner, callee_name) == ("Lcq7;", "D")
+                    else "CONSTRUCTOR_SIGNATURE_ACCEPTS_FACTORY"
+                ),
+                "callee_return_type": called.get("return_type"),
+                "factory_parameter_index": factory_index,
+                "callsite_register_windows": register_windows,
+                "callsite_argument_registers_proven": bool(
+                    register_windows and all(
+                        isinstance(item["argument_register_coordinates"], list)
+                        and len(item["argument_register_coordinates"]) > 0
+                        for item in register_windows
+                    )
+                ),
+                "factory_argument_word": factory_word,
+                "factory_argument_registers": [
+                    item["argument_register_coordinates"][factory_word]
+                    for item in register_windows
+                    if factory_word is not None
+                    and len(item["argument_register_coordinates"]) > factory_word
+                ],
+                "flow_to_lnro_argument_proven": False,
+                "selected_track_identity_proven": False,
+            })
     return sorted(observations, key=lambda item: (item["caller"], item["callee"]))
 
 
@@ -379,6 +410,43 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
     )
     alternate_factory_paths = _alternate_factory_path_observations(
         method_profiles, direct_callers
+    )
+
+    # The explicit Le48 parameter index is zero-based among constructor
+    # parameters; invoke register word zero is the receiver.
+    factory_argument_word = (
+        factory_parameter_index + 1 if factory_parameter_index is not None else None
+    )
+    direct_constructor_callsite_registers = []
+    callers_with_constructor_registers = set()
+    for caller in direct_callers:
+        owner, name = caller.split("->", 1)
+        row = by_key.get((owner, name))
+        for window in _callee_callsite_windows(row, "Lnro;", "<init>"):
+            registers = window.get("argument_register_coordinates", [])
+            factory_register = (
+                registers[factory_argument_word]
+                if factory_argument_word is not None
+                and len(registers) > factory_argument_word
+                else None
+            )
+            if factory_register is not None:
+                callers_with_constructor_registers.add(caller)
+            direct_constructor_callsite_registers.append({
+                "caller": caller,
+                "invoke_ordinal": window.get("invoke_ordinal"),
+                "argument_register_coordinates": registers,
+                "factory_argument_word": factory_argument_word,
+                "factory_argument_register": factory_register,
+                "factory_argument_register_captured": factory_register is not None,
+            })
+    missing_constructor_register_callers = sorted(
+        set(direct_callers) - callers_with_constructor_registers
+    )
+    all_direct_constructor_callsite_registers_captured = (
+        all_direct_callers_profiled
+        and not missing_constructor_register_callers
+        and bool(direct_constructor_callsite_registers)
     )
 
     observed_may_flow_callsites = []
@@ -491,6 +559,9 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                     "Lnro;-><init>" if primary_may_flow else None
                 ),
                 "candidate_callsite_selected": None,
+                "direct_constructor_callsite_registers": direct_constructor_callsite_registers,
+                "all_direct_constructor_callsite_registers_captured": all_direct_constructor_callsite_registers_captured,
+                "missing_constructor_register_callers": missing_constructor_register_callers,
                 "observed_may_flow_callsites": observed_may_flow_callsites,
                 "alternate_factory_path_observations": alternate_factory_paths,
                 "direct_constructor_callers": direct_callers,
@@ -563,12 +634,19 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
             "runtime_source_selection_proven": False,
             "continuous_hook_to_decoder_chain_proven": False,
             "alternate_factory_path_argument_identity_proven": False,
+            "direct_constructor_callsite_registers_captured": all_direct_constructor_callsite_registers_captured,
+            "factory_argument_origin_traced": False,
         },
         "next_focus": (
             "Profile every direct Lnro.<init> caller before selecting a hook callsite: "
             + ", ".join(unprofiled_callers)
             if unprofiled_callers
-            else "Capture direct Lnro.<init> argument registers and trace the alternate Factory-shaped paths before proving selected Track/MediaItem identity and pre-decoder binding"
+            else (
+                "Capture direct Lnro.<init> argument-register coordinates for: "
+                + ", ".join(missing_constructor_register_callers)
+                if missing_constructor_register_callers
+                else "Trace the captured Le48 argument registers through the alternate Factory-shaped paths, then prove selected Track/MediaItem identity and pre-decoder binding"
+            )
         ),
     }
 
