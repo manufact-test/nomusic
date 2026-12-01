@@ -1,18 +1,47 @@
 # CELIKOM — музыкальная библиотека: актуальная передача следующему чату
 
-Дата обновления: 2026-12-01  
+Дата обновления: 2026-12-02  
 Репозиторий: `manufact-test/nomusic`  
 Рабочая ветка: `main`
 
-## Актуальная контрольная точка — 1 декабря 2026
+## Актуальная контрольная точка — 2 декабря 2026
 
-**Текущий активный источник:** №6 SoundCloud. Источник №5 HitMoz пройден по текущим 22 именованным MANUAL_RECOVERY строкам и закрыт как **BLOCKED**. Не повторять старые HitMoz API, HTTP/2 session и preview запросы.
+**Следующий активный источник: №7 YouTube.** Источники №1–6 закрыты для текущих границ. Не повторять FkCensorData/Hitmos.fm/HitMoz/SoundCloud и завершённые 101/230 scans без нового snapshot или действительно нового маршрута доступа.
 
-HitMoz v2: 17 основных запросов / 495 результатов / 58 точных metadata-кандидатов; 22 targeted variants / 346 результатов / ещё один точный metadata-кандидат q032 (HitMoz ID 65721670). Всего 59 уникальных точных HitMoz ID. Все 58 прямых MP3 GET и 9 preview GET дали HTTP 403; ни одного нового валидированного HitMoz MP3. Результаты, URLs, IDs и failures сохранены. Для всех 22 именованных строк добавлены HitMoz v2 поля в центральный MANUAL_RECOVERY.
+### SoundCloud #6 — CLOSED для текущего named backlog
 
-Полный отчёт: docs/music/CELIKOM-MUSIC-HITMOZ-V2-RECOVERY-REPORT-20261201.md. Главная очередь: docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md. Inventory: docs/music/CELIKOM-MUSIC-SOURCE-INVENTORY-20261201.json.
+Пройден весь текущий именованный backlog: **22 MANUAL_RECOVERY строк / 17 уникальных artist-title запросов**.
 
-Следующая задача — **только SoundCloud**, весь текущий именованный backlog MANUAL_RECOVERY; не запускать YouTube и другие источники до закрытия SoundCloud. 94 строки без artist/title остаются отдельной задачей восстановления метаданных. IMPORTABLE остаётся 0; никаких production DB writes, imports, approvals или ledger changes.
+- SoundCloud search: 635 результатов; 19 exact/strong metadata-кандидатов, 4 possible, 612 nonmatch.
+- Основной маршрут: 490 HTTP 403, 3 DRM-protected, 139 обычных несовпадений.
+- Direct SoundCloud API fallback выполнен только по 22 ранее найденным candidate IDs; новых поисковых запросов не было. 8 IDs оказались DRM-protected.
+- Получено **15 новых валидированных MP3**: 3 из search pass и 12 из direct API fallback. Разбивка: 3 × 9mice «imya2», 3 × CUPSIZE «ты уебалась головой»/альтернативы, 9 × Валентин Стрыкало (пять песен с альтернативными версиями).
+- Все 15 файлов независимо перепроверены по MP3 codec, ffprobe metadata/duration, полному ffmpeg decode, size и SHA-256. Общий размер 64,157,870 bytes; все SHA-256 уникальны.
+- SHA-256 не совпадает с текущими 115 AUDIO_READY файлами и 230 synthetic audio files.
+- Четыре версии Валентина Стрыкало имеют совпадающие artist/title и разницу длительности 48–64 ms с synthetic archive. Вероятные re-encode/duplicate candidates; до сравнения аудио не сливать и не удалять.
+- Для всех 22 именованных строк добавлены SoundCloud-specific поля в MANUAL_RECOVERY. 94 unnamed rows без artist/title не трогались.
+- Создан отдельный каталог из 15 MP3-кандидатов. Они остаются `MANUAL_RECOVERY_AUDIO_CANDIDATE`, а не AUDIO_READY: SoundCloud IDs не являются Yandex IDs; для части записей target mapping неоднозначен.
+- `AUDIO_READY = 115 files / 106 Yandex IDs`; `IMPORTABLE = 0`.
+
+### Документы и evidence SoundCloud
+
+- Отчёт: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md`.
+- Artifact receipt: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json`.
+- 15 validated audio candidates: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-VALIDATED-AUDIO-CANDIDATES-20261202.csv`.
+- Обновлённый центральный список: `docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv`.
+- Единственная рабочая очередь: `docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md`.
+- Inventory: `docs/music/CELIKOM-MUSIC-SOURCE-INVENTORY-20261201.json`.
+
+Actions evidence:
+- Search run [46742039732](https://github.com/manufact-test/nomusic/actions/runs/46742039732), artifact `15538408016`.
+- Direct API fallback run [46745349099](https://github.com/manufact-test/nomusic/actions/runs/46745349099), artifact `15538534933`.
+- Оба workflow завершились успешно; artifact ZIP SHA-256 и состав файлов сохранены в receipt. Retention artifacts — 14 дней.
+
+### Следующая задача — только YouTube (#7)
+
+Выполнить YouTube-only проход по тем же 22 именованным MANUAL_RECOVERY строкам (17 запросов). Использовать уже существующие результаты YouTube 101/230 как evidence, но **не повторять полные 101/230 scans**. Сохранять все новые страницы, IDs, варианты, audio URLs, доступные аудио и причины отказов. Не запускать другие провайдеры параллельно.
+
+94 MANUAL_RECOVERY строк без artist/title — отдельная задача восстановления метаданных; не отправлять их в слепой поиск. Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger изменений. Не менять `IMPORTABLE = 0`.
 
 ## 1. Главное поручение владельца — не менять смысл задачи
 
@@ -409,3 +438,8 @@ Actions evidence (all technical jobs completed successfully; audio requests them
 - Variant + stream probe: run 46737816581 / artifact 15536632460.
 
 **Next active source is #6 SoundCloud.** Search the same named MANUAL_RECOVERY backlog as a SoundCloud-only pass; retain all results, URLs, alternatives and failures, validate every accessible audio file, and update the central catalogue. Do not start YouTube or another provider before SoundCloud is fully closed. No production DB writes/imports/approvals/ledger changes.
+
+
+## Update 2026-12-02 — SoundCloud evidence and handoff status
+
+Source #6 is closed for the 22-row named scope. The 15 validated files are preserved in the candidate catalogue and Actions artifacts; their exact SHA-256, durations, byte sizes and source URLs are recorded in the CSV and receipt. No new file was promoted to AUDIO_READY because target Yandex IDs are not verified and four Strikalo tracks require duplicate comparison against synthetic audio. Manual Recovery rows retain all candidate IDs and failure notes. The next chat must start at source #7 YouTube only, after checking the actual main HEAD and the queue/inventory/report/receipt. Do not repeat SoundCloud or the completed 101/230 scans.
