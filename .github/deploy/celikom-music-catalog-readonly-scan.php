@@ -112,7 +112,7 @@ function curlFetch(string $url, string $destination, int $timeout = 90, bool $fa
         @unlink($headersPath);
         @unlink($stderrPath);
         $cmd = '/usr/bin/curl --silent --show-error --location --max-redirs 8'
-            . ' --connect-timeout 12 --max-time ' . max(5, min(180, $timeout))
+            . ' --connect-timeout 12 --max-time ' . max(5, min(180, $timeout)) . ' --max-filesize 30000000'
             . ' --proto =https --proto-redir =https'
             . ' --user-agent ' . escapeshellarg('Mozilla/5.0 CELIKOM-ReadOnly-Catalog-Scanner/1.0')
             . ' --dump-header ' . escapeshellarg($headersPath)
@@ -475,7 +475,6 @@ function verifyAudioSources(array $candidate, string $stage, \Celicom\Applicatio
             'duration_ms' => $duration,
             'git_blob_sha1' => $actualBlob,
             'sha256' => $sha256,
-            'private_temp_file' => $destination,
         ];
         if ($pinned) {
             return ['audio' => $valid, 'attempts' => $attempts];
@@ -639,6 +638,17 @@ try {
         if (($audio['valid'] ?? false) !== true) {
             $reasons[] = 'no_source_audio_passed_validation';
         } else {
+            $yandexDuration = $yandex['duration_ms'] ?? null;
+            if (is_numeric($yandexDuration)) {
+                $audio['yandex_duration_ms'] = (int) $yandexDuration;
+                $audio['duration_matches_yandex'] = abs((int) $audio['duration_ms'] - (int) $yandexDuration) <= 1500;
+                if (!$audio['duration_matches_yandex']) {
+                    $reasons[] = 'audio_duration_mismatch_yandex';
+                }
+            } else {
+                $audio['yandex_duration_ms'] = null;
+                $audio['duration_matches_yandex'] = null;
+            }
             if (($audio['source_pinned'] ?? false) !== true) {
                 $reasons[] = 'validated_audio_source_not_commit_pinned';
             }
