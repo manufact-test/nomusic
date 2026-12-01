@@ -350,6 +350,7 @@ jobs:
                   "data_source_factory_contract_matches": publisher["data_source_factory_contract_matches"],
                   "interface_method_rows": publisher["interface_method_rows"],
               },
+              "publisher_source_role_audit": report.get("publisher_source_role_audit"),
               "cross_version": report["cross_version"],
               "read_only": report["read_only"],
               "runtime_playback_verified": report["runtime_playback_verified"],
