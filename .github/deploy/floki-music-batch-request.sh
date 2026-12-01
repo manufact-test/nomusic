@@ -4,7 +4,7 @@ umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 [[ "$(id -u)" == 0 ]] || { echo CELIKOM_MUSIC_REQUEST_ROOT_REQUIRED; exit 64; }
 
-MODE=IMPORT_AVAILABLE
+MODE=AUDIT_ONLY
 ENGINE_COMMIT=2942a6c4af57a33a1b82651e32d174996481d912
 ENGINE_BLOB=6d11755442992fc3ee28b210a5ac0c07f49e7977
 ENGINE_PATH=.github/deploy/celikom-music-batch-engine-20261202.sh
@@ -31,4 +31,4 @@ PY
 chmod 700 "$tmp/engine.sh"
 bash -n "$tmp/engine.sh"
 echo CELIKOM_MUSIC_ENGINE_SYNTAX_OK
-bash "$tmp/engine.sh" "$MODE" 63
+bash "$tmp/engine.sh" "$MODE"
