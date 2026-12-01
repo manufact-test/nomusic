@@ -82,3 +82,8 @@ Run: https://github.com/manufact-test/nomusic/actions/runs/46694760770
 - Raw results and downloaded-audio metadata are stored in CELIKOM-MUSIC-DYNAMIC-SOURCE-MATCHES-101-20261201.csv, CELIKOM-MUSIC-DYNAMIC-AUDIO-DOWNLOADS-101-20261201.csv, and CELIKOM-MUSIC-DYNAMIC-EXACT-SOURCE-MATCHES-101-20261201.csv.
 - The original artifact was split into three audio artifacts and one metadata artifact in recovery run https://github.com/manufact-test/nomusic/actions/runs/46700680766. No source search was repeated.
 - No production DB, imports, approvals, or exceptions ledger changes.
+
+## Synthetic 230 follow-up
+
+Run `46703879342` продолжил Hitmos.fm по 230 synthetic source IDs (229 artist/title запросов). Hitmos.fm вернул 6 656 результатов; скачано 219 валидных MP3, ещё 7 файлов получено с SoundCloud. Всего 226 MP3 для 212 запросов; все файлы прошли scanner MP3 validation и независимую проверку manifest SHA-256/size. Yandex public API вернул HTTP 451 по всем 229 запросам, поэтому новые Yandex Track ID не получены. Эти MP3 остаются кандидатами MANUAL_RECOVERY до восстановления реальных Yandex ID. Подробности: `docs/music/CELIKOM-MUSIC-SYNTHETIC-230-DYNAMIC-SCAN-20261201.md`.
+
