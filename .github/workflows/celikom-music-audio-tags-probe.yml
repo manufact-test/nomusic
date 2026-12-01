@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - '.github/deploy/celikom-music-audio-tags-probe.trigger'
+      - '.github/deploy/celikom-music-audio-tags-probe-v2.trigger'
 
 permissions:
   contents: read
@@ -26,9 +26,9 @@ jobs:
           set -Eeuo pipefail
           python3 -m pip install --disable-pip-version-check --quiet mutagen==1.47.0
           python3 - <<'PY'
-          import hashlib, json, pathlib, urllib.request
+          import hashlib, json, pathlib, tempfile, urllib.request
           from mutagen.mp3 import MP3
-          from mutagen.id3 import ID3
+
           candidates = [
             ("105628871","c3cd649bfd2f64e8ee6e72808359db8bac0970367c98e2d9ea1a696fc089b8e1",144901),
             ("106476833","73cf466874e108285f48a10ed9f0d271657acf89e0eebc8ac0edf8026859533c",216007),
@@ -43,41 +43,103 @@ jobs:
             ("99697494","866769be586a193e8c2cd60bd73b1177c220cfd760c255af5b7520ed9888bf64",123193),
           ]
           base="https://raw.githubusercontent.com/seuyh/FckCensorDataAdditional/ee1a28a535db578ceba4fab2347fb0aafec7646b/tracks/"
+
+          def syncsafe(value):
+              return ((value[0] & 0x7f) << 21) | ((value[1] & 0x7f) << 14) | ((value[2] & 0x7f) << 7) | (value[3] & 0x7f)
+
+          def text_score(value):
+              score=0
+              for ch in value:
+                  if ch.isalpha() or ch.isdigit():
+                      score += 3
+                  elif ch.isspace() or ch in ".,!?()-'&":
+                      score += 1
+                  elif ord(ch) < 32 or ch in "�":
+                      score -= 5
+                  elif "\u2e80" <= ch <= "\u9fff":
+                      score -= 3
+              return score
+
+          def decode_text(payload):
+              if not payload:
+                  return ""
+              enc=payload[0]
+              body=payload[1:]
+              if enc == 0:
+                  return body.decode("latin1","replace").rstrip("\x00")
+              if enc == 3:
+                  return body.decode("utf-8","replace").rstrip("\x00")
+              if enc == 2:
+                  return body.decode("utf-16-be","replace").rstrip("\x00")
+              if enc == 1:
+                  if body.startswith(b"\xff\xfe") or body.startswith(b"\xfe\xff"):
+                      body=body[2:]
+                  options=[]
+                  for codec in ("utf-16-be","utf-16-le"):
+                      try:
+                          value=body.decode(codec,"replace").rstrip("\x00")
+                          options.append((text_score(value),value,codec))
+                      except Exception:
+                          pass
+                  if options:
+                      return max(options,key=lambda item:item[0])[1]
+              return body.decode("utf-8","replace").rstrip("\x00")
+
+          def parse_id3(path):
+              raw=path.read_bytes()
+              if len(raw)<10 or raw[:3] != b"ID3":
+                  return {}
+              version=raw[3]
+              tag_end=min(len(raw),10+syncsafe(raw[6:10]))
+              pos=10
+              result={}
+              wanted={"TIT2":"title","TPE1":"artist","TALB":"album","TPE2":"album_artist","TCON":"genre","TRCK":"track"}
+              while pos+10<=tag_end:
+                  header=raw[pos:pos+10]
+                  frame_id=header[:4].decode("ascii","ignore")
+                  if not frame_id.strip("\x00"):
+                      break
+                  frame_size=syncsafe(header[4:8]) if version>=4 else int.from_bytes(header[4:8],"big")
+                  if frame_size<=0 or pos+10+frame_size>tag_end:
+                      break
+                  payload=raw[pos+10:pos+10+frame_size]
+                  if frame_id in wanted and payload:
+                      value=decode_text(payload).strip()
+                      if value:
+                          result[wanted[frame_id]]=value
+                  pos += 10+frame_size
+              return result
+
           out=[]
-          pathlib.Path("audio-tags-probe").mkdir(exist_ok=True)
-          for track_id, expected_sha, expected_duration in candidates:
-              req=urllib.request.Request(base+track_id,headers={"User-Agent":"CELIKOM-read-only-audio-inspector/1.0"})
-              with urllib.request.urlopen(req,timeout=60) as response:
-                  data=response.read()
-                  status=response.status
-              actual_sha=hashlib.sha256(data).hexdigest()
-              path=pathlib.Path("audio-tags-probe")/(track_id+".mp3")
-              path.write_bytes(data)
-              audio=MP3(path)
-              tags=ID3(path) if path.exists() else None
-              values={}
-              if tags:
-                  for key in ("TIT2","TPE1","TALB","TPE2","TRCK","TDRC","COMM"):
-                      if key in tags:
-                          values[key]=str(tags[key])
-              result={
-                  "track_id":track_id,"http":status,"bytes":len(data),
-                  "sha256":actual_sha,"sha256_matches_scanner":actual_sha==expected_sha,
-                  "duration_ms":round(audio.info.length*1000),
-                  "duration_matches_scanner":abs(round(audio.info.length*1000)-expected_duration)<=1000,
-                  "id3_tags":values,"has_id3_tags":bool(values)
-              }
-              out.append(result)
-              print(json.dumps(result,ensure_ascii=False))
-          pathlib.Path("audio-tags-probe/report.json").write_text(json.dumps(out,ensure_ascii=False,indent=2))
-          if any(not x["sha256_matches_scanner"] for x in out):
-              raise SystemExit("AUDIO_TAGS_PROBE_HASH_MISMATCH")
+          with tempfile.TemporaryDirectory(prefix="celikom-audio-tags-") as temp:
+              for track_id, expected_sha, expected_duration in candidates:
+                  req=urllib.request.Request(base+track_id,headers={"User-Agent":"CELIKOM-read-only-audio-inspector/1.0"})
+                  with urllib.request.urlopen(req,timeout=60) as response:
+                      data=response.read()
+                      status=response.status
+                  actual_sha=hashlib.sha256(data).hexdigest()
+                  path=pathlib.Path(temp)/(track_id+".mp3")
+                  path.write_bytes(data)
+                  audio=MP3(path)
+                  tags=parse_id3(path)
+                  result={
+                      "track_id":track_id,"http":status,"bytes":len(data),
+                      "sha256":actual_sha,"sha256_matches_scanner":actual_sha==expected_sha,
+                      "duration_ms":round(audio.info.length*1000),
+                      "duration_matches_scanner":abs(round(audio.info.length*1000)-expected_duration)<=1000,
+                      "id3_tags":tags,"has_id3_tags":bool(tags)
+                  }
+                  out.append(result)
+                  print(json.dumps(result,ensure_ascii=False))
+          pathlib.Path("audio-tags-probe-report.json").write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          if any(not x["sha256_matches_scanner"] or not x["duration_matches_scanner"] for x in out):
+              raise SystemExit("AUDIO_TAGS_PROBE_INTEGRITY_MISMATCH")
           PY
       - name: Upload tag inspection report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: celikom-music-audio-tags-${{ github.run_id }}
-          path: audio-tags-probe/
+          path: audio-tags-probe-report.json
           if-no-files-found: warn
           retention-days: 14
