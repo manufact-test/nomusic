@@ -3902,11 +3902,11 @@ public final class NativeRendererStreamEvidenceTest {
             check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(bridge),
                 "BETA73_DIRECT_DESCRIPTOR_PATH_ALSO_RUNS_ALBUM_BRIDGE");
             String out=String.join("\n",trace.exportLines());
-            check(out.contains("SESSION_2_SOURCE_CHILD_SETTER_ALBUM_BRIDGE;error=EXACT_SUCCESSFUL_SETTER_ALBUM"),
+            check(out.contains("SESSION_1_SOURCE_CHILD_SETTER_ALBUM_BRIDGE;error=EXACT_SUCCESSFUL_SETTER_ALBUM"),
                 "BETA73_DIRECT_BRIDGE_EXPORTED");
-            check(out.contains("SESSION_2_S02_DESCRIPTOR;error=MISSING"),
+            check(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
                 "BETA73_DIRECT_BRIDGE_DOES_NOT_PROMOTE_S02");
-            check(out.contains("SESSION_2_S08_RENDERER;error=MISSING"),
+            check(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
                 "BETA73_DIRECT_BRIDGE_DOES_NOT_PROMOTE_S08");
             stage.exitOriginalChildCoroutineResume();
         }

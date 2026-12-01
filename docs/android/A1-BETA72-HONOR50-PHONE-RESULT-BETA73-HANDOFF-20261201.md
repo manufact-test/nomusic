@@ -52,7 +52,7 @@
 
 ## CI correction and current status
 
-Two initial BETA73 CI attempts (#46602311828/#46602311852 and #46602608751/#46602608727) reached the JVM tests but failed because positive trace fixtures still lacked the required target publisher-ID observation. The production guard is intentional. All positive fixtures now explicitly identify the target publisher ID; the deliberately unidentified fixture remains negative. The owner workflow's source assertions now use BETA73 test names. Both CI workflows must be rerun and pass before creating or handing over an APK. No BETA73 APK has been issued.
+Initial BETA73 CI attempts first exposed missing target publisher-ID setup in positive trace fixtures; those fixtures were corrected. The next attempt passed the trace/JVM suite and Stage-B static checks, then exposed a test-only session-label assumption: each StageBAudioEvidence fixture owns a fresh NativeSourceBatchTrace, so its first export is `SESSION_1` even when the internal epoch is 2. The direct-path assertions now check `SESSION_1`; production code is unchanged by this correction. Both CI workflows must be rerun and pass before creating or handing over an APK. No BETA73 APK has been issued.
 
 ## Owner test after verified BETA73 APK
 

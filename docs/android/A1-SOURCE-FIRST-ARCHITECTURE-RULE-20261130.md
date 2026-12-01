@@ -10,7 +10,7 @@ This remains evidence-only. The bridge does not promote S02 or S08, does not adm
 
 Full phone findings and H151–H159 matrix: `A1-BETA72-HONOR50-PHONE-RESULT-BETA73-HANDOFF-20261201.md`.
 
-The next BETA73 CI attempt found more fail-closed trace fixtures that still lacked the target publisher-ID observation. These are test setup omissions, not relaxed production behavior: the bridge intentionally rejects any successful setter epoch unless its exact publisher ID identifies the target track. The remaining positive/negative identity fixtures now explicitly call `identified(1,"132465315")`; the intentionally unidentified fixture remains without it. Rerun JVM and ARM13 gates; no APK has been issued.
+After adding the missing target publisher-ID observations, the trace/JVM suite and Stage-B static checks pass. The next run reached the new StageBAudioEvidence integration fixture and exposed a test-only session-label assumption: each fixture creates its own NativeSourceBatchTrace, so its first export is `SESSION_1` even when its internal epoch number is 2. The direct-path assertions now check `SESSION_1`; production code is unchanged by this correction. Rerun both JVM and ARM13 gates. No APK has been issued.
 # CELIKOM Android A1 — НЕИЗМЕННОЕ ПРАВИЛО АРХИТЕКТУРЫ (30.11.2026)
 
 ## BETA71 NAV91 update — exact creator-birth bridge, read-only (30.11.2026)
