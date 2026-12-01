@@ -1,16 +1,14 @@
-# CURRENT STATUS — SIGNED ALBUM PROVENANCE / S08 CHRONOLOGY HANDOFF (01.12.2026)
+# CURRENT STATUS — CHROMASYNC DATASOURCE ARCHITECTURE (01.12.2026)
 
-- Current detailed handoff: [A1-SIGNED-ALBUM-PROVENANCE-AND-S08-CHRONOLOGY-HANDOFF-20261201.md](A1-SIGNED-ALBUM-PROVENANCE-AND-S08-CHRONOLOGY-HANDOFF-20261201.md). Read this first for the latest evidence, method, constraints and next actions.
-- Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112. Android runtime/source baseline remains 1fab69ed64c83f393879b4d0fb94bf1b0eb79604 (BETA74). Audit/test-only commits after it: ffbbae469381e5da6b2099d6ce67d4a4d2e55bb7, 49dc93a16b2089f634c42d20426c3843e419a5b9, b3c8c1ba4314295a8f28b35d78b94fd8a9b605aa; no runtime source behavior changed.
-- Confirmed: pinned signed DEX shows the exact Child method directly calls the exact Factory once. Correct hook order is CHILD_ENTRY → FACTORY_ENTRY → FACTORY_RETURN → CHILD_RETURN. S08 chronology was corrected without weakening any identity gate.
-- Confirmed: in methods defined inside the Track model, no additional Album-field writers were found in the pinned signed DEX. The target creator birth is FLOW_NO_ALBUM_13; the Wrapper token must never be treated as a real Album.
-- Green regression: [renderer JVM #46669566002](https://github.com/manufact-test/nomusic/actions/runs/46669566002) SUCCESS. Previous census: [#46663309471](https://github.com/manufact-test/nomusic/actions/runs/46663309471) SUCCESS.
-- Current audit runs at the checkpoint: [expanded signed Album-path audit #46669740070](https://github.com/manufact-test/nomusic/actions/runs/46669740070) and [signed selected-item → Exo descriptor audit #46669740016](https://github.com/manufact-test/nomusic/actions/runs/46669740016). Check final statuses before further changes; use newer run IDs if a rerun exists.
-- Main unresolved question: is a genuine Album/edition reference carried independently through Child MediaItem → Factory → Descriptor → original Source? Do not try to recover it from the album-less Track.
-- S02/S08 remain MISSING/fail-closed. SOURCE_FIRST=NOT_CONNECTED; SEEK=NOT_VERIFIED; same native item to decoder not proven. No new APK/phone action is needed now.
-- Preserve all constraints and owner-only drafts described in the handoff below.
-
----
+- **Read this first:** [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md). This is the current primary direction, exact evidence, CI state and next actions.
+- Repository: `manufact-test/nomusic`; branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`; current HEAD: `12a4f70f3138e155cfcd087e42e057814135f0ee`.
+- CELIKOM BETA74 source baseline remains `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. Post-BETA74 work is audit/test/diagnostic infrastructure; the only Java lab change is read-only `NativeSourceBatchTrace` chronology plus its JVM tests. No ChromaSync source replacement has been implemented in CELIKOM.
+- Primary finding: ChromaSync statically uses LibXposed Chain to replace the штатный `DataSource.Factory` argument with a dynamic Proxy; that Factory Proxy returns a second Proxy for `DataSource`, backed by local File/RandomAccessFile. It stays inside the Yandex player pipeline — no late PCM/audio-sink injection.
+- [CI #50](https://github.com/manufact-test/nomusic/actions/runs/46702347448) SUCCESS: full static RUR ↔ signed #120.1gpr cross-reference. 35/35 candidate classes, 327 matching method signatures, 18 changed method bodies semantically identical, DataSource.Factory/DataSource contract present; three hook targets match semantically (two byte-identical, Child semantically identical).
+- Current BETA74 target #170gpr (versionCode 24026531) is **not yet cross-referenced**. [CI #51](https://github.com/manufact-test/nomusic/actions/runs/46702791268) and [CI #52](https://github.com/manufact-test/nomusic/actions/runs/46703222298) stop at the exact pinned Aptoide metadata endpoint with HTTP 404. Do not treat this as an architecture mismatch and do not substitute #120.1gpr for #170gpr.
+- Next: obtain the exact official-signed #170gpr APK, verify package/version/versionCode/signer/SHA-256, rerun the current ChromaSync static workflow, then port the verified Factory Proxy → DataSource Proxy mechanism into the existing CELIKOM Native Hook Lab.
+- Keep the Yandex player as the only player. No separate player, PCM/AudioTrack, equalizer, late mixing, audio-routing changes or weakened Track/MediaItem identity checks. No main/stable, Windows, OTA, backend or production changes. No owner-phone action/new APK during this static stage.
+- The previous [signed Album provenance / S08 chronology handoff](A1-SIGNED-ALBUM-PROVENANCE-AND-S08-CHRONOLOGY-HANDOFF-20261201.md) remains preserved as supporting evidence, but it is no longer the primary implementation route. BETA74/owner-draft history below is retained.
 
 ---
 
