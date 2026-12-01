@@ -131,7 +131,7 @@ if(($manifest['source_commit']??'')!=='4d6de8b9906773210bbbc84eb12701a3750698ca'
  ||($manifest['target_pending']??null)!==100||!is_array($manifest['candidates']??null)
  ||count($manifest['candidates'])<1||count($manifest['candidates'])>500)
  throw new RuntimeException('invalid_pinned_candidate_manifest');
-$pdo=\\Celikom\\Database\\Connection::open($cfg);
+$pdo=\Celikom\Database\Connection::open($cfg);
 $pdo->exec('START TRANSACTION READ ONLY');
 $candidateIds=[];$seenIds=[];
 foreach($manifest['candidates'] as $c){
