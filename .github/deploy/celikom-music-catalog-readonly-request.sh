@@ -1,5 +1,6 @@
 #!/bin/bash
 # Re-run with Yandex Web API, HitMoz mirrors, Hitmos.fm, and duration-matched audio sources.
+# Re-trigger after validation report and source inventory documentation were committed.
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
