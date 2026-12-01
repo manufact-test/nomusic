@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 MODE="$1"
-case "$MODE" in PREPARE_ONLY|IMPORT_1|IMPORT_2) ;; *) echo CELIKOM_MUSIC_MODE_INVALID; exit 64 ;; esac
+case "$MODE" in AUDIT_ONLY|PREPARE_ONLY|IMPORT_1|IMPORT_2) ;; *) echo CELIKOM_MUSIC_MODE_INVALID; exit 64 ;; esac
 [[ "$(id -u)" == 0 ]] || { echo CELIKOM_MUSIC_PREFLIGHT_ROOT_REQUIRED; exit 64; }
 
 APP=/srv/celikom/app/staging-20261122
@@ -46,11 +46,23 @@ $queries = [
 foreach ($queries as $name => $sql) $counts[$name] = (int) $pdo->query($sql)->fetchColumn();
 $free = disk_free_space($resolved);
 if ($free === false || $free < 1000000000) { fwrite(STDERR, "private_storage_space_low\n"); exit(25); }
+$statusCounts = [];
+$q = $pdo->query("SELECT status,COUNT(*) AS n FROM track_replacements GROUP BY status");
+while ($row = $q->fetch(PDO::FETCH_ASSOC)) $statusCounts[(string)$row["status"]] = (int)$row["n"];
+$batch = $pdo->query("SELECT COUNT(*) AS total,MIN(id) AS min_id,MAX(id) AS max_id,SUM(status=\"pending\") AS pending,SUM(status=\"approved\") AS approved,SUM(is_active=1) AS active,SUM(approved_at IS NOT NULL) AS approved_at_count,SUM(approved_by_admin_id IS NOT NULL) AS approved_by_admin_count,MIN(approved_at) AS min_approved_at,MAX(approved_at) AS max_approved_at FROM track_replacements WHERE id BETWEEN 1976 AND 2148")->fetch(PDO::FETCH_ASSOC);
+$batchStatusCounts = [];
+$q = $pdo->query("SELECT status,COUNT(*) AS n FROM track_replacements WHERE id BETWEEN 1976 AND 2148 GROUP BY status");
+while ($row = $q->fetch(PDO::FETCH_ASSOC)) $batchStatusCounts[(string)$row["status"]] = (int)$row["n"];
+$latest = $pdo->query("SELECT r.id,t.service_track_id,r.status,r.is_active,(r.approved_at IS NOT NULL) AS has_approved_at,(r.approved_by_admin_id IS NOT NULL) AS has_approver,r.approved_at FROM track_replacements r JOIN tracks t ON t.id=r.track_id WHERE r.id BETWEEN 2139 AND 2148 ORDER BY r.id")->fetchAll(PDO::FETCH_ASSOC);
 echo "CELIKOM_MUSIC_PREFLIGHT ", json_encode([
     "database" => $db,
     "storage_path" => $resolved,
     "storage_free_bytes" => $free,
-    "counts" => $counts
+    "counts" => $counts,
+    "status_counts" => $statusCounts,
+    "replacement_1976_2148" => $batch,
+    "replacement_1976_2148_status_counts" => $batchStatusCounts,
+    "replacement_2139_2148_latest" => $latest
 ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
 ' "$APP"
 echo CELIKOM_MUSIC_READ_ONLY_PREFLIGHT_OK
@@ -64,6 +76,19 @@ for ledger_file in exceptions.json batches.json remaining.json initialized.flag;
     exit 65
   }
 done
+
+if [[ "$MODE" == "AUDIT_ONLY" ]]; then
+  python3 - "$LEDGER_DIR" <<'PY'
+import json,sys,os
+ledger=sys.argv[1]
+ex=json.load(open(os.path.join(ledger,"exceptions.json"),encoding="utf-8"))
+b=json.load(open(os.path.join(ledger,"batches.json"),encoding="utf-8"))
+r=json.load(open(os.path.join(ledger,"remaining.json"),encoding="utf-8"))
+print("CELIKOM_MUSIC_LEDGER_AUDIT",json.dumps({"exceptions_total":len(ex.get("entries",[])),"batches":len(b),"last_batch":b[-1] if b else None,"remaining_count":len(r.get("candidates",[]))},ensure_ascii=False,separators=(",",":")))
+PY
+  echo CELIKOM_MUSIC_AUDIT_ONLY_COMPLETE_NO_WRITES
+  exit 0
+fi
 
 stage=$(mktemp -d /srv/celikom/data/.celikom-music-200.XXXXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
@@ -389,8 +414,8 @@ fetch_raw() {
   return 1
 }
 
-MANIFEST_COMMIT=9e0ab0693dd0552ef4a8374c20c15ed267a1cccb
-MANIFEST_BLOB=0c4ee74a558c4670eaa2e7de2937c36b884cc0d1
+MANIFEST_COMMIT=6a3b92019d7c3a01376635a79b776fcd3acb1181
+MANIFEST_BLOB=ce7fb25b3c88732b4c1287b4eaa111fa7c48eaac
 MANIFEST_PATH=.github/deploy/celikom-music-candidates-20261202-fkcensor-01-10.json
 SOURCE_COMMIT=4d6de8b9906773210bbbc84eb12701a3750698ca
 PREPARED_PATH="$LEDGER_DIR/prepared-20261202.json"
