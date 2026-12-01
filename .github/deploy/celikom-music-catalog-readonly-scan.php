@@ -288,39 +288,129 @@ function htmlMeta(string $html, string $property): string
     }
     return '';
 }
-function verifyYandexTrack(string $id, string $stage): array
+function yandexRequestId(): string
 {
-    $endpoints = [
-        ['https://api.music.yandex.net/tracks/' . rawurlencode($id), 'api', false],
-        ['https://music.yandex.ru/handlers/track.jsx?track=' . rawurlencode($id) . '&lang=ru&external-domain=music.yandex.ru&overembed=false', 'handler_ru', true],
-        ['https://music.yandex.com/handlers/track.jsx?track=' . rawurlencode($id) . '&lang=en&external-domain=music.yandex.com&overembed=false', 'handler_com', true],
-        ['https://music.yandex.kz/handlers/track.jsx?track=' . rawurlencode($id) . '&lang=ru&external-domain=music.yandex.kz&overembed=false', 'handler_kz', true],
+    $bytes = random_bytes(16);
+    $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+    $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+    $hex = bin2hex($bytes);
+    return substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' .
+        substr($hex, 12, 4) . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20, 12);
+}
+
+function curlYandexPostTrack(string $id, string $destination): array
+{
+    $headersPath = $destination . '.headers';
+    $stderrPath = $destination . '.stderr';
+    @unlink($destination);
+    @unlink($headersPath);
+    @unlink($stderrPath);
+    $cmd = '/usr/bin/curl --silent --show-error --location --max-redirs 5'
+        . ' --connect-timeout 12 --max-time 25 --max-filesize 8000000'
+        . ' --proto =https --proto-redir =https'
+        . ' --user-agent ' . escapeshellarg('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36')
+        . ' --header ' . escapeshellarg('Accept: application/json')
+        . ' --header ' . escapeshellarg('Origin: https://music.yandex.ru')
+        . ' --header ' . escapeshellarg('Referer: https://music.yandex.ru/')
+        . ' --header ' . escapeshellarg('X-Requested-With: XMLHttpRequest')
+        . ' --header ' . escapeshellarg('X-Retpath-Y: https://music.yandex.ru/')
+        . ' --header ' . escapeshellarg('x-request-id: ' . yandexRequestId())
+        . ' --header ' . escapeshellarg('x-yandex-music-client: YandexMusicWebNext/1.0.0')
+        . ' --header ' . escapeshellarg('x-yandex-music-without-invocation-info: 1')
+        . ' --header ' . escapeshellarg('accept-language: en')
+        . ' --form-string ' . escapeshellarg('trackIds=' . $id)
+        . ' --dump-header ' . escapeshellarg($headersPath)
+        . ' --output ' . escapeshellarg($destination)
+        . ' --write-out ' . escapeshellarg("%{http_code}\t%{url_effective}")
+        . ' ' . escapeshellarg('https://api.music.yandex.ru/tracks')
+        . ' 2>' . escapeshellarg($stderrPath);
+    $output = [];
+    $rc = 0;
+    exec($cmd, $output, $rc);
+    $lastLine = $output ? (string) end($output) : '';
+    $parts = explode("\t", $lastLine, 2);
+    $http = isset($parts[0]) ? (int) $parts[0] : 0;
+    $effective = $parts[1] ?? 'https://api.music.yandex.ru/tracks';
+    return [
+        'ok' => $rc === 0 && $http >= 200 && $http < 300 && is_file($destination),
+        'http' => $http,
+        'rc' => $rc,
+        'effective_url' => $effective,
+        'headers' => is_file($headersPath) ? (string) file_get_contents($headersPath) : '',
     ];
+}
+
+function curlYandexSearch(string $query, string $destination): array
+{
+    $headersPath = $destination . '.headers';
+    $stderrPath = $destination . '.stderr';
+    @unlink($destination);
+    @unlink($headersPath);
+    @unlink($stderrPath);
+    $url = 'https://api.music.yandex.ru/search?text=' . rawurlencode($query) . '&type=track&page=0';
+    $cmd = '/usr/bin/curl --silent --show-error --location --max-redirs 5'
+        . ' --connect-timeout 12 --max-time 25 --max-filesize 8000000'
+        . ' --proto =https --proto-redir =https'
+        . ' --user-agent ' . escapeshellarg('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36')
+        . ' --header ' . escapeshellarg('Accept: application/json')
+        . ' --header ' . escapeshellarg('Origin: https://music.yandex.ru')
+        . ' --header ' . escapeshellarg('Referer: https://music.yandex.ru/')
+        . ' --header ' . escapeshellarg('X-Requested-With: XMLHttpRequest')
+        . ' --header ' . escapeshellarg('X-Retpath-Y: https://music.yandex.ru/')
+        . ' --header ' . escapeshellarg('x-request-id: ' . yandexRequestId())
+        . ' --header ' . escapeshellarg('x-yandex-music-client: YandexMusicWebNext/1.0.0')
+        . ' --header ' . escapeshellarg('x-yandex-music-without-invocation-info: 1')
+        . ' --header ' . escapeshellarg('accept-language: en')
+        . ' --dump-header ' . escapeshellarg($headersPath)
+        . ' --output ' . escapeshellarg($destination)
+        . ' --write-out ' . escapeshellarg("%{http_code}\t%{url_effective}")
+        . ' ' . escapeshellarg($url)
+        . ' 2>' . escapeshellarg($stderrPath);
+    $output = [];
+    $rc = 0;
+    exec($cmd, $output, $rc);
+    $lastLine = $output ? (string) end($output) : '';
+    $parts = explode("\t", $lastLine, 2);
+    $http = isset($parts[0]) ? (int) $parts[0] : 0;
+    return [
+        'ok' => $rc === 0 && $http >= 200 && $http < 300 && is_file($destination),
+        'http' => $http,
+        'rc' => $rc,
+        'effective_url' => $parts[1] ?? $url,
+        'headers' => is_file($headersPath) ? (string) file_get_contents($headersPath) : '',
+    ];
+}
+
+function verifyYandexTrack(string $id, string $artist, string $title, string $stage): array
+{
     $attempts = [];
-    $partial = null;
-    foreach ($endpoints as [$url, $kind, $allowMissingId]) {
-        $path = $stage . '/yandex-' . $id . '-' . $kind . '.json';
-        $r = curlFetch($url, $path, 18, false);
-        $contentType = '';
-        if (preg_match('/^content-type:\s*([^\r\n]+)/im', $r['headers'] ?? '', $m)) {
-            $contentType = trim($m[1]);
+    $metaPath = $stage . '/yandex-' . $id . '-modern-post.json';
+    $meta = curlYandexPostTrack($id, $metaPath);
+    $attempts[] = ['kind' => 'modern_post_tracks', 'http' => $meta['http'], 'rc' => $meta['rc']];
+    if ($meta['http'] === 200) {
+        $found = yandexTrackFromJson($metaPath, $id, false);
+        if ($found !== null) {
+            $found['method'] = 'yandex_modern_post_tracks';
+            $found['attempts'] = $attempts;
+            return $found;
         }
-        $attempts[] = ['kind' => $kind, 'http' => $r['http'], 'rc' => $r['rc'], 'content_type' => $contentType];
-        if ($r['http'] === 200) {
-            $found = yandexTrackFromJson($path, $id, $allowMissingId);
+    }
+
+    if ($artist !== '' && $title !== '') {
+        $query = trim($artist . ' ' . $title);
+        $searchPath = $stage . '/yandex-' . $id . '-modern-search.json';
+        $search = curlYandexSearch($query, $searchPath);
+        $attempts[] = ['kind' => 'modern_search', 'http' => $search['http'], 'rc' => $search['rc']];
+        if ($search['http'] === 200) {
+            $found = yandexTrackFromJson($searchPath, $id, false);
             if ($found !== null) {
-                if (($found['metadata_verified'] ?? false) === true) {
-                    $found['attempts'] = $attempts;
-                    return $found;
-                }
-                $partial = $found;
+                $found['method'] = 'yandex_modern_search';
+                $found['attempts'] = $attempts;
+                return $found;
             }
         }
     }
-    if ($partial !== null) {
-        $partial['attempts'] = $attempts;
-        return $partial;
-    }
+
     $pagePath = $stage . '/yandex-' . $id . '.html';
     $pageUrl = 'https://music.yandex.ru/track/' . rawurlencode($id);
     $page = curlFetch($pageUrl, $pagePath, 20, false);
@@ -761,7 +851,7 @@ try {
         $id = (string) $candidate['id'];
         $artist = trim((string) ($candidate['artist'] ?? ''));
         $title = trim((string) ($candidate['title'] ?? ''));
-        $yandex = verifyYandexTrack($id, $stage);
+        $yandex = verifyYandexTrack($id, $artist, $title, $stage);
         if ($artist === '' && ($yandex['artist'] ?? '') !== '') {
             $artist = trim((string) $yandex['artist']);
         }
