@@ -141,9 +141,16 @@ public final class NativeProxyDataSourceFactoryTest {
         zero.close();
 
         current[0]=false;
-        SyntheticDataSource stale=factory.a();
         try {
-            stale.b(new SyntheticDataSpec(0,-1));
+            factory.a();
+            throw new AssertionError("factory created a source for a stale binding");
+        } catch(IllegalStateException expected) { tests++; }
+
+        current[0]=true;
+        SyntheticDataSource staleBeforeOpen=factory.a();
+        current[0]=false;
+        try {
+            staleBeforeOpen.b(new SyntheticDataSpec(0,-1));
             throw new AssertionError("stale binding unexpectedly opened");
         } catch(IOException expected) { tests++; }
 
