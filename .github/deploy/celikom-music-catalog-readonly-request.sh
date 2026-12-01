@@ -1,8 +1,8 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Re-run trigger after the workflow's SSH key permission correction.
 set -Eeuo pipefail
 umask 077
-export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 [[ "$(id -u)" == "0" ]] || { echo CELIKOM_CATALOG_SCAN_ROOT_REQUIRED; exit 70; }
 
