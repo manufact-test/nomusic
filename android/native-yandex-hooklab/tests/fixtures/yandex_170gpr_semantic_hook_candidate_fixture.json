@@ -8,7 +8,9 @@
     "arm64_armv7_dex_entry_count": 6,
     "arm64_armv7_identical_dex_count": 6,
     "all_dex_bytes_identical": true,
-    "source": "Sanitized method/callsite metadata from the prior signed #170gpr static audits; no APK or DEX bytes."
+    "source": "Sanitized method/callsite metadata from the prior signed #170gpr static audits; no APK or DEX bytes.",
+    "direct_constructor_caller_census_run": 42819113120,
+    "direct_constructor_caller_census_note": "Five direct callers of Lnro.<init> were found in the prior signed six-DEX scan. Only Lo4y.c is present in the focused method-body profiles retained in the old CI report; the other four caller bodies remain unprofiled."
   },
   "method_profiles": [
     {
@@ -44,7 +46,8 @@
             "return_type": "V"
           }
         }
-      ]
+      ],
+      "method_body_profiled": true
     },
     {
       "method": {
@@ -65,7 +68,8 @@
         "direct_parents": [
           "Le93;"
         ]
-      }
+      },
+      "method_body_profiled": true
     },
     {
       "method": {
@@ -98,7 +102,8 @@
             }
           ]
         }
-      ]
+      ],
+      "method_body_profiled": true
     },
     {
       "method": {
@@ -127,7 +132,8 @@
             }
           ]
         }
-      ]
+      ],
+      "method_body_profiled": true
     },
     {
       "method": {
@@ -153,7 +159,8 @@
         "direct_parents": [
           "Lemb;"
         ]
-      }
+      },
+      "method_body_profiled": true
     },
     {
       "method": {
@@ -186,7 +193,8 @@
         "direct_parents": [
           "Le48;"
         ]
-      }
+      },
+      "method_body_profiled": true
     }
   ],
   "factory_handoff": {
@@ -228,6 +236,37 @@
           ]
         }
       ]
+    },
+    "six_dex_callers": {
+      "candidate_direct_callers": [
+        {
+          "method": {
+            "owner": "Lnro;",
+            "method": "<init>",
+            "param_count": 7,
+            "param_types": [
+              "Lwzi;",
+              "Le48;",
+              "Lkyi;",
+              "Lftb;",
+              "Lioh;",
+              "I",
+              "Loxd;"
+            ],
+            "return_type": "V"
+          },
+          "callers": 5,
+          "caller_hints": [
+            "Lal8;->c",
+            "Lmro;->c",
+            "Lo4y;->a",
+            "Lo4y;->b",
+            "Lo4y;->c"
+          ],
+          "runtime_same_track_proven": false
+        }
+      ],
+      "callback_dispatch_and_coroutine_resumption_not_modelled": true
     }
   }
 }

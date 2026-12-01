@@ -25,7 +25,7 @@ The same run compared the signed ARM64 and ARMv7 base APK DEX maps: **all 6/6 DE
 
 - `Lcq7.i0` / `Lcq7.A`: Factory wrapper construction; the primary `Le48` field store has a same-basic-block register witness.
 - `Lga4.d`: `Le48.a()` returns `Lm48`, passed to `Lha4.<init>`; the local result-to-constructor link is confirmed.
-- `Lo4y.c` → `Lnro.<init>`: strongest Factory-argument candidate. `Lnro.<init>` accepts `Le48`; the projected wrapper value may flow to constructor argument word 2, but the flow crosses a conditional branch and is not an actual runtime-call proof.
+- The signed six-DEX census found five direct callers of `Lnro.<init>`: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`, `Lo4y.c`. Only `Lo4y.c` has a retained may-flow profile; the other four bodies were not retained. The classifier now refuses callsite selection until all five are profiled.
 - `Locv.i0` → `Lero.<init>`: separate secondary lifecycle candidate.
 
 The new classifier keeps these evidence levels separate. The primary candidate is not yet a confirmed hook point. Current Track/MediaItem identity, selected queue item, pre-decoder binding and runtime source selection remain unproven. The two-level Proxy remains dormant.
@@ -40,7 +40,7 @@ The new classifier keeps these evidence levels separate. The primary candidate i
 
 ## Next work
 
-1. Continue from `Lo4y.c → Lnro.<init>`; inspect callers above `Lo4y.c`, the `Lnro/Le93` ancestry and the semantics of `Lwzi`.
+1. The signed caller census is complete (five direct callers), but four method bodies are missing from the retained report: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`. The analyzer now targets all five and fails closed until their profiles exist.
 2. Find all signed #170 methods that accept `Le48` and all source constructors that consume it. Do not assume obfuscated names are Media3 classes.
 3. Prove the same selected Track/MediaItem/queue identity through Factory → DataSource → source construction, then identify the actual pre-prepare boundary.
 4. Do not wire Proxy or create a new APK until the continuous chain is proven. Keep BETA74 and all earlier positive results unchanged.

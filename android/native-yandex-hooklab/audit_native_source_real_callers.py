@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Signed native audio candidate: exact callers and bounded result propagation.
 
-Investigate the only two direct Lcq7.i0 callers and the only Lha4
-constructor caller, then classify the resulting models without inferring
+Profile the Factory builder, every direct Lnro constructor caller and the
+separate lifecycle path; classify candidates without inferring
 the runtime-selected audio player. No bytecode/URL/strings/users exported.
 """
 from __future__ import annotations
@@ -34,7 +34,8 @@ import audit_native_source_factory_register_handoff as factory_register_audit
 
 FOCUS={
  ("Lcq7;","D"),("Lcq7;","T"),
- ("Lcq7;","i0"),("Lo4y;","c"),("Locv;","i0"),
+ ("Lcq7;","i0"),("Lal8;","c"),("Lmro;","c"),
+ ("Lo4y;","a"),("Lo4y;","b"),("Lo4y;","c"),("Locv;","i0"),
  ("Lga4;","b"),("Lga4;","c"),("Lga4;","d"),
  ("Lmir;","t"),("Lmir;","remove"),
  ("Lero;","<init>"),("Lnro;","<init>"),("Lmb4;","a"),
@@ -60,6 +61,14 @@ MAX_OUTLINE=60
 MAX_CALLS=32
 MAX_EVENTS=24
 MAX_TARGET_WINDOW=38
+
+FACTORY_ARGUMENT_CALLERS = {
+    ("Lal8;", "c"),
+    ("Lmro;", "c"),
+    ("Lo4y;", "a"),
+    ("Lo4y;", "b"),
+    ("Lo4y;", "c"),
+}
 
 
 def relevant(m):
@@ -269,14 +278,23 @@ def _factory_method_witness(report, owner, name):
     return None
 
 
+def _constructor_caller_census(factory_report):
+    if not factory_report:
+        return {}
+    census = factory_report.get("six_dex_callers", {})
+    for row in census.get("candidate_direct_callers", []):
+        method = row.get("method", {})
+        if method.get("owner") == "Lnro;" and method.get("method") == "<init>":
+            return row
+    return {}
+
+
 def classify_semantic_hook_candidates(method_profiles, factory_report=None):
-    """Classify bounded #170 source/factory candidates without promoting may-flow to hook proof."""
+    """Classify all direct Factory-constructor callers; never select a may-flow hook."""
     by_key = {_profile_key(row): row for row in method_profiles}
     builder = by_key.get(("Lcq7;", "i0"))
     primary_sink = by_key.get(("Lnro;", "<init>"))
-    primary_callsite = by_key.get(("Lo4y;", "c"))
     lifecycle_callsite = by_key.get(("Locv;", "i0"))
-    lifecycle_sink = by_key.get(("Lero;", "<init>"))
     factory_wrapper = by_key.get(("Lga4;", "d"))
 
     builder_calls_primary = _has_direct_call(builder, "Lcq7;", "A")
@@ -300,13 +318,43 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
          if descriptor == "Le48;"),
         None,
     )
-    primary_events = _projection_events(
-        primary_callsite, "Lnro;-><init>", 2
+
+    census_row = _constructor_caller_census(factory_report)
+    direct_callers = sorted(set(census_row.get("caller_hints", [])))
+    expected_callers = census_row.get("callers", 0)
+    profiled_callers = sorted({
+        f"{owner}->{name}"
+        for row in method_profiles
+        for owner, name in [_profile_key(row)]
+        if row.get("method_body_profiled") is True
+        and f"{owner}->{name}" in direct_callers
+    })
+    profiled_set = set(profiled_callers)
+    unprofiled_callers = [
+        caller for caller in direct_callers if caller not in profiled_set
+    ]
+    all_direct_callers_profiled = bool(direct_callers) and (
+        expected_callers == len(direct_callers)
+        and not unprofiled_callers
+        and len(profiled_callers) == len(direct_callers)
     )
+
+    observed_may_flow_callsites = []
+    primary_events = []
+    for row in method_profiles:
+        owner, name = _profile_key(row)
+        caller_name = f"{owner}->{name}"
+        if caller_name not in direct_callers:
+            continue
+        events = _projection_events(row, "Lnro;-><init>", 2)
+        if events:
+            observed_may_flow_callsites.append(caller_name)
+            primary_events.extend(events)
+    observed_may_flow_callsites = sorted(set(observed_may_flow_callsites))
     primary_may_flow = bool(
         primary_sink
         and factory_parameter_index is not None
-        and primary_events
+        and observed_may_flow_callsites
     )
     primary_branch_crossed = any(
         event.get("conditional_branch_crossed") is True
@@ -358,15 +406,20 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
     else:
         factory_bridge_status = "NOT_FOUND"
 
-    if primary_may_flow:
-        primary_status = "MAY_FLOW_CANDIDATE_NOT_HOOK_PROOF"
-    else:
+    if factory_parameter_index is None:
         primary_status = "NOT_FOUND"
-
-    if lifecycle_may_flow:
-        lifecycle_status = "SECONDARY_MAY_FLOW_CANDIDATE"
+    elif not direct_callers:
+        primary_status = "CALLER_CENSUS_MISSING_NOT_SELECTED"
+    elif expected_callers != len(direct_callers) or unprofiled_callers:
+        primary_status = "INCOMPLETE_CALLER_CENSUS_NOT_SELECTED"
+    elif primary_may_flow:
+        primary_status = "MAY_FLOW_CANDIDATES_REQUIRE_IDENTITY_PROOF"
     else:
-        lifecycle_status = "NOT_FOUND"
+        primary_status = "NO_FACTORY_ARGUMENT_MAY_FLOW_OBSERVED"
+
+    lifecycle_status = (
+        "SECONDARY_MAY_FLOW_CANDIDATE" if lifecycle_may_flow else "NOT_FOUND"
+    )
 
     return {
         "verdict": "SEMANTIC_HOOK_CANDIDATE_MATRIX_ONLY",
@@ -387,9 +440,7 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                 "primary_factory_producer": (
                     "Lcq7;->A" if builder_calls_primary else None
                 ),
-                "same_basic_block_primary_le48_field_store": (
-                    builder_local_flow
-                ),
+                "same_basic_block_primary_le48_field_store": builder_local_flow,
                 "status": builder_status,
             },
             "chain_factory_argument_replacement": {
@@ -397,27 +448,30 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                 "candidate_target": (
                     "Lnro;-><init>" if primary_may_flow else None
                 ),
-                "candidate_callsite": (
-                    "Lo4y;->c" if primary_may_flow else None
-                ),
+                "candidate_callsite_selected": None,
+                "observed_may_flow_callsites": observed_may_flow_callsites,
+                "direct_constructor_callers": direct_callers,
+                "profiled_direct_constructor_callers": profiled_callers,
+                "unprofiled_direct_constructor_callers": unprofiled_callers,
+                "expected_direct_constructor_callers": expected_callers,
                 "factory_parameter_descriptor": (
                     "Le48;" if factory_parameter_index is not None else None
                 ),
                 "factory_parameter_index": factory_parameter_index,
-                "callsite_argument_word": (
-                    2 if primary_may_flow else None
-                ),
+                "callsite_argument_word": 2 if primary_may_flow else None,
                 "conditional_branch_crossed": primary_branch_crossed,
                 "actual_runtime_call_proven": primary_runtime_call,
+                "all_direct_constructor_callers_profiled": all_direct_callers_profiled,
                 "status": primary_status,
             },
             "child_player_preparation_callsite": {
-                "candidate_callsite": (
-                    "Lo4y;->c" if primary_may_flow else None
-                ),
+                "candidate_callsite_selected": None,
+                "observed_may_flow_callsites": observed_may_flow_callsites,
                 "candidate_source_constructor": (
                     "Lnro;-><init>" if primary_may_flow else None
                 ),
+                "direct_constructor_callers": direct_callers,
+                "unprofiled_direct_constructor_callers": unprofiled_callers,
                 "secondary_lifecycle_callsite": (
                     "Locv;->i0" if lifecycle_may_flow else None
                 ),
@@ -425,7 +479,7 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                     "Lero;-><init>" if lifecycle_may_flow else None
                 ),
                 "status": (
-                    "SOURCE_CONSTRUCTION_CANDIDATES_ONLY"
+                    "SOURCE_CONSTRUCTION_CANDIDATES_NOT_SELECTED"
                     if primary_may_flow or lifecycle_may_flow
                     else "NOT_FOUND"
                 ),
@@ -438,21 +492,14 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                     "Le48;->a" if wrapper_calls_factory else None
                 ),
                 "datasource_constructor": (
-                    "Lha4;-><init>"
-                    if wrapper_calls_datasource_constructor else None
+                    "Lha4;-><init>" if wrapper_calls_datasource_constructor else None
                 ),
-                "same_basic_block_result_to_constructor": (
-                    factory_to_datasource_local_flow
-                ),
+                "same_basic_block_result_to_constructor": factory_to_datasource_local_flow,
                 "status": factory_bridge_status,
             },
             "secondary_lifecycle_path": {
-                "callsite": (
-                    "Locv;->i0" if lifecycle_may_flow else None
-                ),
-                "sink": (
-                    "Lero;-><init>" if lifecycle_may_flow else None
-                ),
+                "callsite": "Locv;->i0" if lifecycle_may_flow else None,
+                "sink": "Lero;-><init>" if lifecycle_may_flow else None,
                 "conditional_branch_crossed": any(
                     event.get("conditional_branch_crossed") is True
                     for event in lifecycle_events
@@ -464,6 +511,7 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
             "host_hook_registration_proven": False,
             "hook_argument_identity_proven": False,
             "selected_track_or_mediaitem_identity_proven": False,
+            "all_direct_constructor_callers_profiled": all_direct_callers_profiled,
             "pre_decoder_prepare_binding_proven": bool(
                 factory_report
                 and factory_report.get("pre_decoder_prepare_binding_proven") is True
@@ -473,12 +521,12 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
             "continuous_hook_to_decoder_chain_proven": False,
         },
         "next_focus": (
-            "Lo4y;->c -> Lnro;-><init>"
-            if primary_may_flow
-            else "Find methods that accept Le48; and construct the selected source"
+            "Profile every direct Lnro.<init> caller before selecting a hook callsite: "
+            + ", ".join(unprofiled_callers)
+            if unprofiled_callers
+            else "Prove selected Track/MediaItem identity and pre-decoder binding for the remaining may-flow candidates"
         ),
     }
-
 
 
 def inspect_targets(apks):
@@ -514,6 +562,7 @@ def inspect_targets(apks):
                          "Lro7;","Lfxc;","Lwxc;","Lyzt;","Lemb;","Lchg;"
                         } or "Landroidx/media3/" in d.method(w[1])[0])]
                     record={
+                        "method_body_profiled":True,
                         "method":method_profile(m),
                         "instruction_count":len(ins),
                         "branch_count":sum(op in (0x2b,0x2c) or 0x32<=op<=0x3d for _,op,_ in ins),
@@ -524,10 +573,10 @@ def inspect_targets(apks):
                         "direct_typed_source_calls":profiles[:MAX_OUTLINE],
                         "producer_result_mayflow":result_flow[:MAX_OUTLINE],
                         "wrapper_field_projection":source_wrapper_field_projections(d,off)
-                        if m[0] in ("Lo4y;","Locv;") else [],
+                        if (m[0],m[1]) in FACTORY_ARGUMENT_CALLERS or (m[0]=="Locv;" and m[1]=="i0") else [],
                         "callee_windows":invocation_windows(d,ins,PRODUCERS),
                         "exact_i0_model_input_windows":model_input_to_i0_windows(d,ins)
-                        if m[0] in ("Lo4y;","Locv;") else [],
+                        if (m[0],m[1]) in FACTORY_ARGUMENT_CALLERS or (m[0]=="Locv;" and m[1]=="i0") else [],
                         "named_exoplayer_owner_direct_invoked":any(
                           d.method(w[1])[0] in {"Lro7;","Lfxc;","Lwxc;","Lyzt;"}
                           for _,op,w in ins if op in INVOKES),
@@ -536,8 +585,8 @@ def inspect_targets(apks):
                     definitions[m]=record
                     matching.add((m[0],m[1]))
     if dex_count!=6:raise ValueError("SIGNED_SIX_DEX_REQUIRED")
-    if not {("Lo4y;","c"),("Locv;","i0")}.issubset(matching):
-        raise ValueError("EXPECTED_I0_CALLERS_MISSING")
+    if not FACTORY_ARGUMENT_CALLERS.issubset(matching) or ("Locv;","i0") not in matching:
+        raise ValueError("EXPECTED_LNRO_DIRECT_CALLERS_AND_LIFECYCLE_CALLER_MISSING")
     profiles=[{
         **row,
         "class_hierarchy":class_ancestry(rel,m[0])

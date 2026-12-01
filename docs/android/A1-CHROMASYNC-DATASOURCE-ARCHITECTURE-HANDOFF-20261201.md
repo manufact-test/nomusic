@@ -240,4 +240,13 @@ The new `classify_semantic_hook_candidates` helper in `audit_native_source_real_
 Continue from `Lo4y.c → Lnro.<init>`: inspect callers above `Lo4y.c`, resolve `Lnro/Le93` and `Lwzi` semantics, and scan every method that accepts `Le48` or constructs a source from it. Keep the Proxy dormant. Do not trigger the existing module static-audit workflow or the signed analyzer's `run()` path for this step, because those paths download #170gpr again. Reuse the existing CI #59 parity result and prior signed reports.
 
 
-**Точка передачи:** source/audit code commit `5396a168a9bf13898accaaf169b2d3ba49ca6a0e`; CI #59, Proxy JVM CI #2 and test-only semantic hook CI #46728312356 are green. The best current Factory-argument candidate is `Lo4y.c → Lnro.<init>`, but it is still a branch-crossing may-flow, not a confirmed hook point. Current-track identity and pre-decoder binding remain unproven. Continue from this candidate mapping; do not redownload #170gpr.
+**Точка передачи:** source/audit code commit `5396a168a9bf13898accaaf169b2d3ba49ca6a0e`; CI #59, Proxy JVM CI #2 and test-only semantic hook CI #46728312356 are green. The signed six-DEX census found five direct callers of `Lnro.<init>`: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`, `Lo4y.c`. Only `Lo4y.c` has a retained may-flow profile; the other four bodies were not retained. The analyzer now targets all five and refuses to select a callsite while the census is incomplete. Current-track identity and pre-decoder binding remain unproven. Continue from this candidate mapping; do not redownload #170gpr.
+
+
+## 13. Caller-census correction — five direct Lnro constructor callers
+
+The prior signed six-DEX census (run #42819113120) found five direct callers of `Lnro.<init>`: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`, and `Lo4y.c`. Only the last one appears in the retained focused method-body report. Its projected Factory field may reach constructor argument word 2 across a branch; this is not runtime identity or an actual-call proof.
+
+The no-download analyzer update now includes all five caller methods in its focus set, computes wrapper-field projections and input-register windows for all five, records whether each method body was actually profiled, requires the signed direct-caller census to match the profiled method set, and never selects a callsite from may-flow alone.
+
+The unit tests cover the incomplete real fixture, a complete synthetic five-caller profile, and a census-count mismatch. **No #170gpr binary was downloaded again.** The old run retained no APK/DEX artifact, so the four missing method bodies remain unavailable without an explicit new signed-binary analysis. Keep BETA74 and the dormant Proxy unchanged.
