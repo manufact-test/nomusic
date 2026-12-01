@@ -8004,6 +8004,8 @@
     "fk_censordata_direct_track_id_queries": 1,
     "fk_censordata_album_id_queries": 63,
     "fk_censordata_title_only_matches": 16,
-    "mapping_csv": "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv"
+    "mapping_csv": "docs/music/CELIKOM-MUSIC-FKCENSORDATA-README-MAPPING-SYNTHETIC-230-20261201.csv",
+    "previous_unbounded_run_id": 46702429237,
+    "previous_unbounded_run_status": "cancelled_before_source_scan"
   }
 }
