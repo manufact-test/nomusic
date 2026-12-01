@@ -2,11 +2,53 @@
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Current branch HEAD: `d95c8210c566a6b8676170a481a74246ead02043`. Latest analyzer correction: `c070a712b4203db1b37bccd55644f831a4e37ed7` (direct Factory callsite register capture); latest test correction: `d95c8210c566a6b8676170a481a74246ead02043`. No signed APK re-fetch was performed after the consumed one-time run. Always verify the live branch HEAD before work.
+- Latest source/analyzer checkpoint: `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`; latest test checkpoint: `c7bc694fe914f77f1097f372593de29f0f5cd769`. Latest owner-approved signed ARM64 register audit: CI `#46741896923`, sanitized artifact `#15538811922`. Always verify the live branch HEAD before work.
 - CELIKOM Android baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. No Android runtime, BETA74, main, stable, Windows, OTA or backend changes.
 - Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), then [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md) and [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
 
-## Analyzer correction after the one-time signed audit (01.12.2026)
+## Latest owner-approved signed ARM64 register audit (01.12.2026)
+
+Owner approved one further exact acquisition. CI [#46741896923](https://github.com/manufact-test/nomusic/actions/runs/46741896923) completed **SUCCESS** using the corrected analyzer.
+
+- Exact Yandex Music 2026.10.3 #170gpr, versionCode 24026531, package ru.yandex.music, ABI arm64-v8a.
+- All five signed splits verified against official signer SHA-256 aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba.
+- Base APK SHA-256 exactly matches the pinned value: 5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e.
+- All five direct Lnro constructor caller bodies and argument-register coordinates were captured:
+
+| Caller | Factory argument register | Lnro invoke ordinal |
+|---|---:|---:|
+| Lal8.c | v13 | 212 |
+| Lmro.c | v3 | 12 |
+| Lo4y.a | v5 | 101 |
+| Lo4y.b | v5 | 153 |
+| Lo4y.c | v2 | 51 |
+
+### Important new path: Lo4y.a → Lcq7.D → Lnro constructor
+
+The sanitized signed report contains a method-local CFG may-flow from the return of Lcq7.D into Lnro constructor argument word 2:
+- Lcq7.D call in Lo4y.a: ordinal 12, arguments [v11,v12,v0,v14]; returned object is placed in v14.
+- The signed method profile shows a later move from v14 to v5.
+- Lnro constructor call: ordinal 101, arguments [v3,v4,v5,v6,v7,v8,v9,v10]; the Factory slot is v5.
+- The bounded producer-result analysis reports Lcq7.D return may-flow to Lnro constructor argument word 2 (and a separate Leyc.a argument). Search was not truncated.
+
+This is stronger than the earlier builder-shaped-call-only observation. It is still method-local CFG may-flow, not proof of the active runtime call, the same Factory object across methods, selected Track/MediaItem identity, or decoder use. Lcq7.D returns Lkq7; its complete type/identity relation to the Le48 Factory contract has not been independently established.
+
+Other routes remain separate:
+- Lo4y.c: Lcq7.i0 wrapper-field projection may-flow reaches Lnro argument word 2, register v2, across a conditional branch.
+- Lo4y.b: Luiq constructor receives a Le48 parameter in argument word 3, register v7; no flow from that value to the later Lnro Factory slot v5 is proven.
+- Lal8.c and Lmro.c: exact Factory-slot registers are known (v13 and v3), but their origins remain unknown.
+- Within Lcq7.D, a Luiq constructor call receives its own Le48 argument in register v13. Do not conflate this with the Lo4y.b call.
+
+The analyzer now surfaces producer-return may-flow separately from wrapper-field projection. Source commit d5ae707b1e15f62f7ffc97921274ad3fbcf4a169; test commit c7bc694fe914f77f1097f372593de29f0f5cd769. Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions/runs/46743675471) — SUCCESS: 20 semantic-candidate tests + 8 Factory/DataSource tests.
+
+Only sanitized JSON was retained as artifact [#15538811922](https://github.com/manufact-test/nomusic/actions/runs/46741896923), 30-day retention. Original XAPK/APK/DEX bytes were deleted; no publisher binaries were uploaded or committed. Owner phone and CELIKOM runtime were untouched. The one-time workflow is now disabled. Do not download #170gpr again without separate owner approval.
+
+**Current decision:** no hook callsite selected; no active Track/MediaItem identity; no pre-decoder prepare boundary; no continuous hook → Factory → DataSource → selected source chain. Proxy remains dormant; no APK was built. BETA74 remains unchanged.
+
+## Historical checkpoint: analyzer collection-gap correction before approved rerun (superseded)
+
+The following was true before the owner-approved rerun documented above. Its statement that the first signed artifact lacked register coordinates is historical; CI #46741896923 now contains the corrected signed register report.
+
 
 A second review of artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813) and the exact audit source found a collection gap: the run profiled all five direct `Lnro.<init>` caller bodies, but the analyzer did **not** retain their direct constructor invoke-register coordinates. `direct_typed_source_calls` retained method summaries/ordinals only; `invocation_windows` filtered by `PRODUCERS`, which omitted `Lnro.<init>`, `Lcq7.D` and `Luiq.<init>`. The existing sanitized artifact therefore cannot be used to reconstruct those missing register coordinates.
 
@@ -47,8 +89,8 @@ Do not re-fetch #170gpr again without separate owner approval.
 - `Lcq7.i0` / `Lcq7.A`: Factory wrapper construction; the primary `Le48` field store on `Lga4` has a same-basic-block register witness.
 - `Lga4.d`: `Le48.a()` returns `Lm48`, passed to `Lha4.<init>`; the local result-to-constructor link is confirmed.
 - `Lnro.<init>` accepts `Le48` at explicit parameter index 1 and has exactly five direct callers: `Lal8.c`, `Lmro.c`, `Lo4y.a`, `Lo4y.b`, `Lo4y.c`. All five bodies were profiled in CI #46734993813.
-- `Lo4y.c` remains the only observed `Lcq7.i0` wrapper-field may-flow to `Lnro.<init>` argument word 2. It crosses a conditional branch; actual runtime call and identity are not proven.
-- The other caller bodies exposed additional, distinct routes: `Lo4y.a` calls `Lcq7.D`; `Lo4y.b` calls `Luiq.<init>`, whose signature accepts `Le48` at explicit parameter index 2. Neither callsite's argument-register identity nor a flow into `Lnro.<init>` is proven. These are separate candidates, not a reason to select `Lo4y.c`.
+- `Lo4y.c` has a branch-crossing `Lcq7.i0` wrapper-field may-flow to `Lnro.<init>` argument word 2 (register v2); actual runtime call and identity are not proven. `Lo4y.a` also has a bounded producer-return may-flow from `Lcq7.D` into the same Factory slot (register v5); this is a separate route and still requires identity/active-track proof.
+- `Lo4y.a` calls `Lcq7.D`; its return is now shown by bounded method-local CFG may-flow to `Lnro.<init>` argument word 2 (Factory register v5). `Lo4y.b` calls `Luiq.<init>`, whose `Le48` parameter is register v7 at that call, but no flow to the later `Lnro` Factory register v5 is proven. Keep the routes separate.
 - `Lal8.c` and `Lmro.c` are also direct callers; their focused profiles do not show an `Lcq7.i0` wrapper projection.
 - `Locv.i0 → Lero.<init>` remains a separate secondary lifecycle candidate.
 
@@ -64,11 +106,11 @@ No hook callsite is selected. Current Track/MediaItem identity, selected queue i
 
 ## Next work
 
-1. The analyzer correction is complete and download-free CI #46739788641 passed (19 semantic-candidate + 8 Factory/DataSource tests). The one-time signed artifact does not contain the exact callsite coordinates. A corrected signed pass can now capture all five `Lnro.<init>` argument registers and the alternate `Lo4y.a/b/c` routes, but the prior one-time fetch is consumed; do not download again without fresh owner approval.
-2. Resolve `Lal8.c` and `Lmro.c` as direct callers with no observed `i0` wrapper projection; do not assume they are irrelevant.
-3. Prove the same selected Track/MediaItem/queue identity through Factory → DataSource → source construction, then identify the actual pre-prepare boundary.
-4. The one-time exact #170gpr re-fetch has been consumed. Do not download again without separate owner approval; use the sanitized CI artifact and existing signed reports meanwhile.
-5. Do not wire Proxy or create a new APK until the continuous chain is proven. Keep BETA74 and all earlier positive results unchanged.
+1. Trace the Lo4y.a → Lcq7.D return through the Le48 Factory contract and correlate its Lwzi input to the exact selected Track/MediaItem; use the retained register map and existing source-first identity evidence, not a new broad scan.
+2. Resolve the distinct Lo4y.b → Luiq constructor and Lo4y.c → Lcq7.i0 routes, plus the direct Lal8.c / Lmro.c callers, without assuming any is active or irrelevant.
+3. Identify the actual pre-decoder boundary and prove the same Factory instance flows into Lga4.d → Lha4 for the selected source.
+4. Only after the continuous hook → selected Track → Factory → DataSource → pre-prepare chain is proven, adapt the dormant Proxy, run JVM/Android gates, and prepare one meaningful owner APK.
+5. No further #170gpr download without separate owner approval. Keep BETA74 and all earlier positive results unchanged.
 
 **Architecture remains fixed:** one штатный Yandex player; full source-first replacement before decoder preparation. No second player, PCM/AudioTrack, equalizer, late mixing or weakened Track/MediaItem identity checks.
 
