@@ -738,6 +738,9 @@ function searchHitmosFm(string $candidateId, string $artist, string $title, stri
 
 function selectDynamicMatch(array $matches, ?int $referenceDurationMs): ?array
 {
+    if ($referenceDurationMs === null) {
+        return null;
+    }
     $eligible = [];
     foreach ($matches as $match) {
         $duration = $match['duration_ms'] ?? null;
@@ -759,30 +762,76 @@ function selectDynamicMatch(array $matches, ?int $referenceDurationMs): ?array
     return $eligible[0];
 }
 
-function verifyAudioSources(array $candidate, string $stage, $inspector, array &$hfCache, array &$ghCache): array
+function verifyAudioSources(array $candidate, string $stage, $inspector, array &$hfCache, array &$ghCache, ?int $yandexDuration = null): array
 {
     $attempts = [];
     $best = null;
     $sources = $candidate['sources'] ?? [];
     $candidateArtist = trim((string) ($candidate['artist'] ?? ''));
     $candidateTitle = trim((string) ($candidate['title'] ?? ''));
+    $referenceDuration = is_numeric($candidate['reference_duration_ms'] ?? null)
+        ? (int) $candidate['reference_duration_ms']
+        : $yandexDuration;
 
     $hitmoz = searchHitmoz((string) $candidate['id'], $candidateArtist, $candidateTitle, $stage);
-    $attempts[] = $hitmoz['attempt'];
-    foreach ($hitmoz['matches'] as $match) {
+    $hitmozSelected = selectDynamicMatch($hitmoz['matches'], $referenceDuration);
+    $hitmoz['attempt']['duration_reference_ms'] = $referenceDuration;
+    $hitmoz['attempt']['download_selected_id'] = $hitmozSelected['id'] ?? null;
+    foreach ($hitmoz['attempt']['matches'] as &$match) {
+        $match['duration_matches_reference'] = $referenceDuration !== null &&
+            is_numeric($match['duration_ms'] ?? null) &&
+            abs((int) $match['duration_ms'] - $referenceDuration) <= 5000;
+        $match['selected_for_download'] = $hitmozSelected !== null &&
+            (string) ($match['id'] ?? '') === (string) ($hitmozSelected['id'] ?? '');
+    }
+    unset($match);
+    if ($hitmozSelected !== null) {
         $sources[] = [
             'type' => 'hitmoz_download',
             'repo' => 'HitMoz',
             'commit' => null,
             'file_path' => '',
-            'url' => $match['download'],
-            'hitmoz_id' => $match['id'],
-            'hitmoz_artist' => $match['artist'],
-            'hitmoz_title' => $match['title'],
-            'hitmoz_duration_ms' => $match['duration_ms'],
-            'hitmoz_link' => $match['link'],
+            'url' => $hitmozSelected['download'],
+            'hitmoz_id' => $hitmozSelected['id'],
+            'hitmoz_artist' => $hitmozSelected['artist'],
+            'hitmoz_title' => $hitmozSelected['title'],
+            'hitmoz_duration_ms' => $hitmozSelected['duration_ms'],
+            'hitmoz_link' => $hitmozSelected['link'],
         ];
+    } elseif (!empty($hitmoz['matches'])) {
+        $hitmoz['attempt']['download_skipped_reason'] = 'no_reference_duration_or_no_duration_match';
     }
+    $attempts[] = $hitmoz['attempt'];
+
+    $hitmosFm = searchHitmosFm((string) $candidate['id'], $candidateArtist, $candidateTitle, $stage);
+    $hitmosSelected = selectDynamicMatch($hitmosFm['matches'], $referenceDuration);
+    $hitmosFm['attempt']['duration_reference_ms'] = $referenceDuration;
+    $hitmosFm['attempt']['download_selected_id'] = $hitmosSelected['id'] ?? null;
+    foreach ($hitmosFm['attempt']['matches'] as &$match) {
+        $match['duration_matches_reference'] = $referenceDuration !== null &&
+            is_numeric($match['duration_ms'] ?? null) &&
+            abs((int) $match['duration_ms'] - $referenceDuration) <= 5000;
+        $match['selected_for_download'] = $hitmosSelected !== null &&
+            (string) ($match['id'] ?? '') === (string) ($hitmosSelected['id'] ?? '');
+    }
+    unset($match);
+    if ($hitmosSelected !== null) {
+        $sources[] = [
+            'type' => 'hitmos_fm_download',
+            'repo' => 'Hitmos.fm',
+            'commit' => null,
+            'file_path' => '',
+            'url' => $hitmosSelected['download'],
+            'hitmos_fm_id' => $hitmosSelected['id'],
+            'hitmos_fm_artist' => $hitmosSelected['artist'],
+            'hitmos_fm_title' => $hitmosSelected['title'],
+            'hitmos_fm_duration_ms' => $hitmosSelected['duration_ms'],
+            'hitmos_fm_link' => $hitmosSelected['link'],
+        ];
+    } elseif (!empty($hitmosFm['matches'])) {
+        $hitmosFm['attempt']['download_skipped_reason'] = 'no_reference_duration_or_no_duration_match';
+    }
+    $attempts[] = $hitmosFm['attempt'];
 
     foreach ($sources as $index => $source) {
         if (!is_array($source)) {
@@ -798,7 +847,7 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
         $commit = (string) ($source['commit'] ?? '');
         $filePath = (string) ($source['file_path'] ?? '');
         $pinned = false;
-        if ($type === 'hitmoz_download') {
+        if ($type === 'hitmoz_download' || $type === 'hitmos_fm_download') {
             $pinned = false;
         } elseif ($type === 'huggingface') {
             if (!preg_match('/^[a-f0-9]{40}$/D', $commit)) {
@@ -822,7 +871,19 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
         }
 
         $destination = $stage . '/audio-' . (string) $candidate['id'] . '-' . $index . '.bin';
-        $fetch = curlFetch($url, $destination, 150, true);
+        if ($type === 'hitmoz_download') {
+            $fetch = curlExternalAudioFetch(
+                $url,
+                $destination,
+                (string) ($source['hitmoz_link'] ?? ''),
+                150,
+                ['eu.hitmoz.com', 'ru.hitmox.com', 'hitmoz.com', 'hitmo.me']
+            );
+        } elseif ($type === 'hitmos_fm_download') {
+            $fetch = curlFetch($url, $destination, 150, true, (string) ($source['hitmos_fm_link'] ?? ''));
+        } else {
+            $fetch = curlFetch($url, $destination, 150, true);
+        }
         $attempt = [
             'source_index' => $index,
             'repo' => $repo,
@@ -831,10 +892,14 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
             'http' => $fetch['http'],
             'rc' => $fetch['rc'],
             'effective_url' => $fetch['effective_url'],
+            'requested_url' => $fetch['requested_url'] ?? $fetch['effective_url'],
             'pinned' => $pinned,
             'ok' => false,
         ];
-        foreach (['hitmoz_id', 'hitmoz_artist', 'hitmoz_title', 'hitmoz_duration_ms', 'hitmoz_link'] as $key) {
+        foreach ([
+            'hitmoz_id', 'hitmoz_artist', 'hitmoz_title', 'hitmoz_duration_ms', 'hitmoz_link',
+            'hitmos_fm_id', 'hitmos_fm_artist', 'hitmos_fm_title', 'hitmos_fm_duration_ms', 'hitmos_fm_link',
+        ] as $key) {
             if (array_key_exists($key, $source)) {
                 $attempt[$key] = $source[$key];
             }
@@ -878,11 +943,11 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
             @unlink($destination);
             continue;
         }
-        $hitmozDuration = $source['hitmoz_duration_ms'] ?? null;
-        if ($type === 'hitmoz_download' && is_numeric($hitmozDuration) &&
-            abs((int) $duration - (int) $hitmozDuration) > 5000) {
-            $attempt['reason'] = 'hitmoz_audio_duration_mismatch';
-            $attempt['expected_duration_ms'] = (int) $hitmozDuration;
+        $dynamicDuration = $source['hitmoz_duration_ms'] ?? $source['hitmos_fm_duration_ms'] ?? null;
+        if (($type === 'hitmoz_download' || $type === 'hitmos_fm_download') &&
+            is_numeric($dynamicDuration) && abs((int) $duration - (int) $dynamicDuration) > 5000) {
+            $attempt['reason'] = 'dynamic_audio_duration_mismatch';
+            $attempt['expected_duration_ms'] = (int) $dynamicDuration;
             $attempt['actual_duration_ms'] = (int) $duration;
             $attempts[] = $attempt;
             @unlink($destination);
@@ -914,7 +979,7 @@ function verifyAudioSources(array $candidate, string $stage, $inspector, array &
         $attempts[] = $attempt;
         $valid = [
             'valid' => true,
-            'source_url' => $url,
+            'source_url' => $fetch['effective_url'] ?: $url,
             'source_repo' => $repo,
             'source_commit' => $pinned ? $commit : null,
             'source_pinned' => $pinned,
@@ -1080,7 +1145,7 @@ try {
             }
         }
 
-        $audioCheck = verifyAudioSources($candidate, $stage, $inspector, $hfCache, $ghCache);
+        $audioCheck = verifyAudioSources($candidate, $stage, $inspector, $hfCache, $ghCache, is_numeric($yandex['duration_ms'] ?? null) ? (int) $yandex['duration_ms'] : null);
         $audio = $audioCheck['audio'];
         if (($audio['valid'] ?? false) !== true) {
             $reasons[] = 'no_source_audio_passed_validation';
