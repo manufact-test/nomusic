@@ -698,7 +698,7 @@ def read_apk_dex_blobs(apk_path: Path) -> list[tuple[str, bytes]]:
     with zipfile.ZipFile(apk_path) as archive:
         dex_names = sorted(
             entry.filename for entry in archive.infolist()
-            if re.fullmatch(r"classes[0-9]*\\.dex", entry.filename)
+            if re.fullmatch(r"classes[0-9]*\.dex", entry.filename)
         )
         if not dex_names:
             raise ValueError("PUBLISHER_APK_NO_DEX")
