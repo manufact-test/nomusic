@@ -13,7 +13,7 @@
 
 Важно различать:
 - Последний подтверждённый Android runtime/source baseline: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604 (BETA74).
-- Новые коммиты после него меняют только read-only audit/test/CI. Runtime Android-код не менялся, APK не собирался и владельцу не выдавался.
+- Новые коммиты после него меняют только read-only audit/test/CI. Runtime Android-код не менялся; новый owner diagnostic APK не экспортировался и владельцу не выдавался. Отдельные CI jobs могут собирать временный lab module внутри ephemeral runner без публикации бинарника.
 - Текущий кодовый checkpoint перед этим handoff-документом: b3c8c1ba4314295a8f28b35d78b94fd8a9b605aa. После документационных коммитов HEAD ветки будет новее.
 
 ## 2. Что доказано на данный момент
