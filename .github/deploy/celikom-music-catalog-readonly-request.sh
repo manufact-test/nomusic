@@ -1,5 +1,5 @@
 #!/bin/bash
-# Re-run with current Yandex Web API metadata lookup and HitMoz audio search.
+# Re-run with Yandex Web API, HitMoz mirrors, Hitmos.fm, and duration-matched audio sources.
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -10,9 +10,9 @@ APP="/srv/celikom/app/staging-20261122"
 DATA_DIR="/srv/celikom/data"
 LEDGER_DIR="$DATA_DIR/celikom-music-import-ledger"
 LOCK_DIR="/run/lock"
-SCAN_COMMIT="9e365bef6a84c726a3f0ef8627c541efe1e5d900"
-SCANNER_BLOB="f31f98716a06dc29d590316ceda7513d69725915"
-MANIFEST_BLOB="e5e3577ebfcccc0eec6a0ad71bb04941739c043d"
+SCAN_COMMIT="97bd43c5c3b24e8299c1e4723136636a5343902b"
+SCANNER_BLOB="5a56a3546857484975fffc9ad41387e20923e5a9"
+MANIFEST_BLOB="54b9ed3f08a87cc8aca5c104eb8b5532d89a617f"
 
 mkdir -p "$LOCK_DIR"
 exec 8>"$LOCK_DIR/celikom-music-batch-import.lock"
