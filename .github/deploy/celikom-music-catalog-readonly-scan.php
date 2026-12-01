@@ -1,0 +1,716 @@
+<?php
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli' || $argc !== 7) {
+    fwrite(STDERR, "CELIKOM_CATALOG_SCAN_ARGUMENTS_INVALID\n");
+    exit(64);
+}
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
+
+$app = $argv[1];
+$stage = $argv[2];
+$manifestPath = $argv[3];
+$exceptionsPath = $argv[4];
+$batchesPath = $argv[5];
+$remainingPath = $argv[6];
+
+function stopScan(string $reason, int $code = 1): never
+{
+    fwrite(STDERR, "CELIKOM_CATALOG_SCAN_FATAL=" . $reason . PHP_EOL);
+    exit($code);
+}
+function readJsonFile(string $path, int $maxBytes = 25000000): array
+{
+    if (is_link($path) || !is_file($path) || realpath($path) !== $path) {
+        throw new RuntimeException('unsafe_json_file');
+    }
+    $size = filesize($path);
+    if ($size === false || $size < 2 || $size > $maxBytes) {
+        throw new RuntimeException('json_file_size_invalid');
+    }
+    $value = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($value)) {
+        throw new RuntimeException('json_root_not_array');
+    }
+    return $value;
+}
+function isTrackId(mixed $id): bool
+{
+    return is_string($id) || is_int($id)
+        ? preg_match('/^[1-9][0-9]{0,19}$/D', (string) $id) === 1
+        : false;
+}
+function normText(string $value): string
+{
+    $value = mb_strtolower(trim($value), 'UTF-8');
+    $value = preg_replace('/[\p{P}\p{S}\s]+/u', ' ', $value) ?? $value;
+    return trim(preg_replace('/\s+/u', ' ', $value) ?? $value);
+}
+function normArtist(string $value): string
+{
+    $value = normText($value);
+    $value = preg_replace('/\b(х|x|feat|ft|featuring)\b/u', ' ', $value) ?? $value;
+    return trim(preg_replace('/\s+/u', ' ', $value) ?? $value);
+}
+function nameKey(string $artist, string $title): string
+{
+    return normArtist($artist) . '|' . normText($title);
+}
+function addIndex(array &$idIndex, array &$nameIndex, string $id, string $artist, string $title, string $source): void
+{
+    if (isTrackId($id)) {
+        $idIndex[$id][] = $source;
+    }
+    if (trim($artist) !== '' && trim($title) !== '') {
+        $key = nameKey($artist, $title);
+        if ($key !== '|') {
+            $nameIndex[$key][] = ['track_id' => $id, 'source' => $source];
+        }
+    }
+}
+function collectBatchIds(array $batches): array
+{
+    $ids = [];
+    foreach ($batches as $batch) {
+        if (!is_array($batch)) {
+            continue;
+        }
+        foreach (['track_ids', 'yandex_track_ids', 'imported_track_ids'] as $key) {
+            foreach (($batch[$key] ?? []) as $value) {
+                if (isTrackId($value)) {
+                    $ids[(string) $value] = true;
+                }
+            }
+        }
+        foreach (['records', 'selected', 'imported', 'items'] as $key) {
+            foreach (($batch[$key] ?? []) as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                foreach (['track_id', 'service_track_id', 'id'] as $idKey) {
+                    if (isset($item[$idKey]) && isTrackId($item[$idKey])) {
+                        $ids[(string) $item[$idKey]] = true;
+                    }
+                }
+            }
+        }
+    }
+    return $ids;
+}
+function curlFetch(string $url, string $destination, int $timeout = 90, bool $failOnHttpError = true): array
+{
+    $headersPath = $destination . '.headers';
+    $stderrPath = $destination . '.stderr';
+    $host = (string) parse_url($url, PHP_URL_HOST);
+    $ips = $host === 'raw.githubusercontent.com'
+        ? ['185.199.108.133', '185.199.109.133', '185.199.110.133', '185.199.111.133']
+        : [null];
+    $last = ['ok' => false, 'http' => 0, 'effective_url' => $url, 'rc' => 99, 'headers' => ''];
+    foreach ($ips as $ip) {
+        @unlink($destination);
+        @unlink($headersPath);
+        @unlink($stderrPath);
+        $cmd = '/usr/bin/curl --silent --show-error --location --max-redirs 8'
+            . ' --connect-timeout 12 --max-time ' . max(5, min(180, $timeout))
+            . ' --proto =https --proto-redir =https'
+            . ' --user-agent ' . escapeshellarg('Mozilla/5.0 CELIKOM-ReadOnly-Catalog-Scanner/1.0')
+            . ' --dump-header ' . escapeshellarg($headersPath)
+            . ' --output ' . escapeshellarg($destination)
+            . ' --write-out ' . escapeshellarg("%{http_code}\t%{url_effective}");
+        if ($failOnHttpError) {
+            $cmd .= ' --fail';
+        }
+        if ($ip !== null) {
+            $cmd .= ' --resolve ' . escapeshellarg('raw.githubusercontent.com:443:' . $ip);
+        }
+        $cmd .= ' ' . escapeshellarg($url) . ' 2>' . escapeshellarg($stderrPath);
+        $output = [];
+        $rc = 0;
+        exec($cmd, $output, $rc);
+        $lastLine = $output ? (string) end($output) : '';
+        $parts = explode("\t", $lastLine, 2);
+        $http = isset($parts[0]) ? (int) $parts[0] : 0;
+        $effective = $parts[1] ?? $url;
+        $headers = is_file($headersPath) ? (string) file_get_contents($headersPath) : '';
+        $last = [
+            'ok' => $rc === 0 && $http >= 200 && $http < 300 && is_file($destination),
+            'http' => $http,
+            'effective_url' => $effective,
+            'rc' => $rc,
+            'headers' => $headers,
+        ];
+        if ($last['ok']) {
+            return $last;
+        }
+    }
+    return $last;
+}
+function resolveHfCommit(string $repo, string $stage, array &$cache): ?string
+{
+    if (array_key_exists($repo, $cache)) {
+        return $cache[$repo];
+    }
+    $safeRepo = preg_match('~^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$~D', $repo) === 1;
+    if (!$safeRepo) {
+        $cache[$repo] = null;
+        return null;
+    }
+    $path = $stage . '/hf-refs-' . substr(hash('sha256', $repo), 0, 12) . '.json';
+    $r = curlFetch('https://huggingface.co/api/datasets/' . $repo . '/refs', $path, 25, true);
+    if (!$r['ok']) {
+        $cache[$repo] = null;
+        return null;
+    }
+    try {
+        $json = readJsonFile($path, 2000000);
+        foreach (($json['branches'] ?? []) as $branch) {
+            if (($branch['name'] ?? '') === 'main') {
+                $sha = (string) ($branch['targetCommit'] ?? $branch['target_commit'] ?? '');
+                if (preg_match('/^[a-f0-9]{40}$/D', $sha)) {
+                    $cache[$repo] = $sha;
+                    return $sha;
+                }
+            }
+        }
+    } catch (Throwable) {
+    }
+    $cache[$repo] = null;
+    return null;
+}
+function resolveGithubCommit(string $repo, string $ref, string $stage, array &$cache): ?string
+{
+    $key = $repo . '@' . $ref;
+    if (isset($cache[$key])) {
+        return $cache[$key];
+    }
+    if (preg_match('/^[a-f0-9]{40}$/D', $ref)) {
+        $cache[$key] = $ref;
+        return $ref;
+    }
+    if (preg_match('~^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$~D', $repo) !== 1) {
+        $cache[$key] = null;
+        return null;
+    }
+    $path = $stage . '/gh-ref-' . substr(hash('sha256', $key), 0, 12) . '.json';
+    $r = curlFetch('https://api.github.com/repos/' . $repo . '/commits/' . rawurlencode($ref), $path, 25, true);
+    if ($r['ok']) {
+        try {
+            $json = readJsonFile($path, 2000000);
+            $sha = (string) ($json['sha'] ?? '');
+            if (preg_match('/^[a-f0-9]{40}$/D', $sha)) {
+                $cache[$key] = $sha;
+                return $sha;
+            }
+        } catch (Throwable) {
+        }
+    }
+    $cache[$key] = null;
+    return null;
+}
+function findTrackObject(mixed $node, string $id): ?array
+{
+    if (!is_array($node)) {
+        return null;
+    }
+    if (isset($node['id'], $node['title']) && (string) $node['id'] === $id) {
+        return $node;
+    }
+    foreach ($node as $child) {
+        if (is_array($child)) {
+            $found = findTrackObject($child, $id);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+    }
+    return null;
+}
+function yandexTrackFromJson(string $path, string $id): ?array
+{
+    if (!is_file($path) || filesize($path) === 0 || filesize($path) > 8000000) {
+        return null;
+    }
+    try {
+        $data = json_decode((string) file_get_contents($path), true, 256, JSON_THROW_ON_ERROR);
+    } catch (Throwable) {
+        return null;
+    }
+    $track = findTrackObject($data, $id);
+    if ($track === null) {
+        return null;
+    }
+    $artists = [];
+    foreach (($track['artists'] ?? []) as $artist) {
+        if (is_array($artist) && isset($artist['name']) && is_string($artist['name'])) {
+            $artists[] = trim($artist['name']);
+        } elseif (is_string($artist)) {
+            $artists[] = trim($artist);
+        }
+    }
+    $artistText = implode(', ', array_values(array_unique(array_filter($artists))));
+    $duration = $track['durationMs'] ?? $track['duration_ms'] ?? null;
+    return [
+        'id_verified' => true,
+        'metadata_verified' => trim((string) $track['title']) !== '' && $artistText !== '',
+        'artist' => $artistText,
+        'title' => trim((string) $track['title']),
+        'duration_ms' => is_numeric($duration) ? (int) $duration : null,
+        'method' => 'yandex_api_json',
+    ];
+}
+function htmlMeta(string $html, string $property): string
+{
+    $p = preg_quote($property, '/');
+    if (preg_match('/<meta\b[^>]*(?:property|name)=["\']' . $p . '["\'][^>]*content=["\']([^"\']*)["\'][^>]*>/i', $html, $m)) {
+        return html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    if (preg_match('/<meta\b[^>]*content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' . $p . '["\'][^>]*>/i', $html, $m)) {
+        return html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    return '';
+}
+function verifyYandexTrack(string $id, string $stage): array
+{
+    $endpoints = [
+        ['https://api.music.yandex.net/tracks/' . rawurlencode($id), 'api'],
+        ['https://music.yandex.ru/handlers/track.jsx?track=' . rawurlencode($id), 'handler'],
+    ];
+    $attempts = [];
+    foreach ($endpoints as [$url, $kind]) {
+        $path = $stage . '/yandex-' . $id . '-' . $kind . '.json';
+        $r = curlFetch($url, $path, 18, false);
+        $attempts[] = ['kind' => $kind, 'http' => $r['http'], 'rc' => $r['rc']];
+        if ($r['http'] === 200) {
+            $found = yandexTrackFromJson($path, $id);
+            if ($found !== null) {
+                $found['attempts'] = $attempts;
+                return $found;
+            }
+        }
+    }
+    $pagePath = $stage . '/yandex-' . $id . '.html';
+    $pageUrl = 'https://music.yandex.ru/track/' . rawurlencode($id);
+    $page = curlFetch($pageUrl, $pagePath, 20, false);
+    $attempts[] = ['kind' => 'track_page', 'http' => $page['http'], 'rc' => $page['rc']];
+    $html = is_file($pagePath) && filesize($pagePath) <= 12000000
+        ? (string) file_get_contents($pagePath)
+        : '';
+    $ogUrl = htmlMeta($html, 'og:url');
+    $ogTitle = htmlMeta($html, 'og:title');
+    $pageTitle = '';
+    if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $m)) {
+        $pageTitle = html_entity_decode(trim(strip_tags($m[1])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    $idNeedle = '/track/' . $id;
+    $idVerified = $page['http'] === 200 &&
+        ((str_contains($ogUrl, $idNeedle)) || preg_match('~(?:music\.yandex\.(?:ru|com)|yandex\.(?:ru|com))/track/' . preg_quote($id, '~') . '(?:[/?#"\s]|$)~i', $html) === 1);
+    $rawTitle = $ogTitle !== '' ? $ogTitle : $pageTitle;
+    return [
+        'id_verified' => $idVerified,
+        'metadata_verified' => false,
+        'artist' => '',
+        'title' => '',
+        'raw_page_title' => $rawTitle,
+        'method' => $idVerified ? 'yandex_track_page_id' : 'yandex_page_unverified',
+        'http' => $page['http'],
+        'attempts' => $attempts,
+    ];
+}
+function gitBlobSha1(string $path, int $size): ?string
+{
+    $handle = @fopen($path, 'rb');
+    if ($handle === false) {
+        return null;
+    }
+    $ctx = hash_init('sha1');
+    hash_update($ctx, 'blob ' . $size . "\0");
+    try {
+        while (!feof($handle)) {
+            $chunk = fread($handle, 262144);
+            if ($chunk === false) {
+                return null;
+            }
+            if ($chunk !== '') {
+                hash_update($ctx, $chunk);
+            }
+        }
+    } finally {
+        fclose($handle);
+    }
+    return hash_final($ctx);
+}
+function allowedSourceUrl(string $url): bool
+{
+    if (!str_starts_with($url, 'https://')) {
+        return false;
+    }
+    $host = (string) parse_url($url, PHP_URL_HOST);
+    return in_array($host, ['raw.githubusercontent.com', 'huggingface.co'], true);
+}
+function verifyAudioSources(array $candidate, string $stage, \Celicom\Application\Mp3Inspector $inspector, array &$hfCache, array &$ghCache): array
+{
+    $attempts = [];
+    $fallback = null;
+    $sources = $candidate['sources'] ?? [];
+    foreach ($sources as $index => $source) {
+        if (!is_array($source)) {
+            continue;
+        }
+        $url = (string) ($source['url'] ?? '');
+        if (!allowedSourceUrl($url)) {
+            $attempts[] = ['source_index' => $index, 'url' => $url, 'ok' => false, 'reason' => 'source_host_not_allowed'];
+            continue;
+        }
+        $type = (string) ($source['type'] ?? '');
+        $repo = (string) ($source['repo'] ?? '');
+        $commit = (string) ($source['commit'] ?? '');
+        $filePath = (string) ($source['file_path'] ?? '');
+        $pinned = preg_match('/^[a-f0-9]{40}$/D', $commit) === 1;
+        if ($type === 'huggingface') {
+            if (!$pinned) {
+                $commit = resolveHfCommit($repo, $stage, $hfCache) ?? '';
+            }
+            if (preg_match('/^[a-f0-9]{40}$/D', $commit)) {
+                $pinned = true;
+                $url = 'https://huggingface.co/datasets/' . $repo . '/resolve/' . $commit . '/' . ltrim($filePath, '/');
+            }
+        } elseif ($type === 'github') {
+            if (!$pinned && $repo !== '' && $commit !== '') {
+                $commit = resolveGithubCommit($repo, $commit, $stage, $ghCache) ?? '';
+                if (preg_match('/^[a-f0-9]{40}$/D', $commit)) {
+                    $pinned = true;
+                    $url = 'https://raw.githubusercontent.com/' . $repo . '/' . $commit . '/' . ltrim($filePath, '/');
+                }
+            }
+        } else {
+            $attempts[] = ['source_index' => $index, 'url' => $url, 'ok' => false, 'reason' => 'source_type_unsupported'];
+            continue;
+        }
+        $destination = $stage . '/audio-' . (string) $candidate['id'] . '-' . $index . '.bin';
+        $fetch = curlFetch($url, $destination, 150, true);
+        $attempt = [
+            'source_index' => $index,
+            'repo' => $repo,
+            'commit' => $pinned ? $commit : null,
+            'url' => $url,
+            'http' => $fetch['http'],
+            'rc' => $fetch['rc'],
+            'effective_url' => $fetch['effective_url'],
+            'pinned' => $pinned,
+            'ok' => false,
+        ];
+        if (!$fetch['ok'] || !is_file($destination) || is_link($destination)) {
+            $attempt['reason'] = 'source_download_failed';
+            $attempts[] = $attempt;
+            @unlink($destination);
+            continue;
+        }
+        $size = filesize($destination);
+        if ($size === false || $size < 1024 || $size > 25000000) {
+            $attempt['reason'] = 'source_size_out_of_bounds';
+            $attempt['actual_size_bytes'] = $size;
+            $attempts[] = $attempt;
+            @unlink($destination);
+            continue;
+        }
+        $expectedSize = $source['size_bytes'] ?? null;
+        if ($expectedSize !== null && (int) $expectedSize !== (int) $size) {
+            $attempt['reason'] = 'source_size_mismatch';
+            $attempt['expected_size_bytes'] = (int) $expectedSize;
+            $attempt['actual_size_bytes'] = (int) $size;
+            $attempts[] = $attempt;
+            @unlink($destination);
+            continue;
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($destination);
+        if ($mime !== 'audio/mpeg') {
+            $attempt['reason'] = 'source_not_audio_mpeg';
+            $attempt['mime'] = $mime;
+            $attempts[] = $attempt;
+            @unlink($destination);
+            continue;
+        }
+        $duration = $inspector->durationMs($destination);
+        if ($duration === null) {
+            $attempt['reason'] = 'mp3_inspector_rejected_file';
+            $attempt['mime'] = $mime;
+            $attempts[] = $attempt;
+            @unlink($destination);
+            continue;
+        }
+        $actualBlob = gitBlobSha1($destination, (int) $size);
+        $expectedBlob = (string) ($source['blob'] ?? '');
+        if ($expectedBlob !== '' && (!preg_match('/^[a-f0-9]{40}$/D', $expectedBlob) || !hash_equals($expectedBlob, (string) $actualBlob))) {
+            $attempt['reason'] = 'git_blob_sha1_mismatch';
+            $attempt['expected_blob_sha1'] = $expectedBlob;
+            $attempt['actual_blob_sha1'] = $actualBlob;
+            $attempts[] = $attempt;
+            @unlink($destination);
+            continue;
+        }
+        $sha256 = hash_file('sha256', $destination);
+        if (!is_string($sha256) || !preg_match('/^[a-f0-9]{64}$/D', $sha256)) {
+            $attempt['reason'] = 'sha256_calculation_failed';
+            $attempts[] = $attempt;
+            @unlink($destination);
+            continue;
+        }
+        $attempt['ok'] = true;
+        $attempt['mime'] = $mime;
+        $attempt['actual_size_bytes'] = (int) $size;
+        $attempt['duration_ms'] = $duration;
+        $attempt['git_blob_sha1'] = $actualBlob;
+        $attempt['sha256'] = $sha256;
+        $attempts[] = $attempt;
+        $valid = [
+            'valid' => true,
+            'source_url' => $url,
+            'source_repo' => $repo,
+            'source_commit' => $pinned ? $commit : null,
+            'source_pinned' => $pinned,
+            'file_path' => $filePath,
+            'size_bytes' => (int) $size,
+            'mime' => $mime,
+            'duration_ms' => $duration,
+            'git_blob_sha1' => $actualBlob,
+            'sha256' => $sha256,
+            'private_temp_file' => $destination,
+        ];
+        if ($pinned) {
+            return ['audio' => $valid, 'attempts' => $attempts];
+        }
+        if ($fallback === null) {
+            $fallback = $valid;
+        }
+    }
+    return ['audio' => $fallback ?? ['valid' => false], 'attempts' => $attempts];
+}
+
+try {
+    if (realpath($stage) !== $stage || is_link($stage) ||
+        preg_match('~^/srv/celikom/data/\.celikom-music-catalog-readonly\.[A-Za-z0-9]+$~D', $stage) !== 1) {
+        throw new RuntimeException('unsafe_private_staging');
+    }
+    if (realpath($app) !== $app || $app !== '/srv/celikom/app/staging-20261122' ||
+        !is_file($app . '/bootstrap.php') || is_link($app . '/bootstrap.php') ||
+        !is_file($app . '/config/app.php') || is_link($app . '/config/app.php')) {
+        throw new RuntimeException('unsafe_current_app');
+    }
+    foreach ([$manifestPath, $exceptionsPath, $batchesPath, $remainingPath] as $path) {
+        if (!str_starts_with($path, $stage . '/') || is_link($path) || !is_file($path) || realpath($path) !== $path) {
+            throw new RuntimeException('unsafe_stage_input');
+        }
+    }
+    $manifest = readJsonFile($manifestPath, 12000000);
+    $exceptions = readJsonFile($exceptionsPath, 20000000);
+    $batches = readJsonFile($batchesPath, 8000000);
+    $remaining = readJsonFile($remainingPath, 8000000);
+    $candidates = $manifest['candidates'] ?? null;
+    if (($manifest['purpose'] ?? '') !== 'read_only_unbounded_music_catalog_scan' ||
+        ($manifest['no_import'] ?? false) !== true ||
+        ($manifest['no_database_writes'] ?? false) !== true ||
+        !is_array($candidates) || count($candidates) < 1 || count($candidates) > 5000 ||
+        (int) ($manifest['candidate_count'] ?? 0) !== count($candidates)) {
+        throw new RuntimeException('catalog_manifest_invalid');
+    }
+    $seenIds = [];
+    foreach ($candidates as $candidate) {
+        if (!is_array($candidate) || !isTrackId($candidate['id'] ?? null)) {
+            throw new RuntimeException('catalog_candidate_id_invalid');
+        }
+        $id = (string) $candidate['id'];
+        if (isset($seenIds[$id])) {
+            throw new RuntimeException('catalog_candidate_id_duplicate');
+        }
+        $seenIds[$id] = true;
+        if (!is_array($candidate['sources'] ?? null) || count($candidate['sources']) < 1) {
+            throw new RuntimeException('catalog_candidate_sources_missing');
+        }
+    }
+
+    require_once $app . '/bootstrap.php';
+    $cfg = require $app . '/config/app.php';
+    if (($cfg['environment'] ?? '') !== 'production' || ($cfg['storage_driver'] ?? '') !== 'local') {
+        throw new RuntimeException('unexpected_live_environment');
+    }
+    $pdo = \Celikom\Database\Connection::open($cfg);
+    $database = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
+    if ($database !== 'celikom_cutover_20261124') {
+        throw new RuntimeException('unexpected_live_database');
+    }
+    $pdo->exec('START TRANSACTION READ ONLY');
+    $tracksRows = $pdo->query("SELECT service_track_id,artist,title FROM tracks WHERE service='yandex'")->fetchAll(PDO::FETCH_ASSOC);
+    $requestRows = $pdo->query("SELECT service_track_id,artist,title FROM track_requests WHERE service='yandex'")->fetchAll(PDO::FETCH_ASSOC);
+    $tombstoneRows = $pdo->query("SELECT b.service_track_id,t.artist,t.title FROM bulk_moderation_tombstones b LEFT JOIN track_replacements r ON r.id=b.replacement_id LEFT JOIN tracks t ON t.id=r.track_id WHERE b.service='yandex'")->fetchAll(PDO::FETCH_ASSOC);
+    $assetHashes = $pdo->query('SELECT sha256 FROM audio_assets')->fetchAll(PDO::FETCH_COLUMN);
+    $pdo->rollBack();
+
+    $tracksById = $requestsById = $tombstonesById = [];
+    $tracksByName = $requestsByName = $tombstonesByName = [];
+    foreach ($tracksRows as $row) {
+        addIndex($tracksById, $tracksByName, (string) $row['service_track_id'], (string) $row['artist'], (string) $row['title'], 'tracks');
+    }
+    foreach ($requestRows as $row) {
+        addIndex($requestsById, $requestsByName, (string) $row['service_track_id'], (string) $row['artist'], (string) $row['title'], 'track_requests');
+    }
+    foreach ($tombstoneRows as $row) {
+        addIndex($tombstonesById, $tombstonesByName, (string) $row['service_track_id'], (string) ($row['artist'] ?? ''), (string) ($row['title'] ?? ''), 'bulk_moderation_tombstones');
+    }
+    $assetHashSet = [];
+    foreach ($assetHashes as $hash) {
+        if (is_string($hash) && preg_match('/^[a-f0-9]{64}$/D', strtolower($hash))) {
+            $assetHashSet[strtolower($hash)] = true;
+        }
+    }
+
+    $exceptionEntries = $exceptions['entries'] ?? [];
+    if (!is_array($exceptionEntries)) {
+        throw new RuntimeException('exceptions_ledger_schema_invalid');
+    }
+    $exceptionIds = $exceptionNames = [];
+    foreach ($exceptionEntries as $entry) {
+        if (!is_array($entry)) {
+            continue;
+        }
+        $id = (string) ($entry['track_id'] ?? $entry['service_track_id'] ?? '');
+        addIndex($exceptionIds, $exceptionNames, $id, (string) ($entry['artist'] ?? ''), (string) ($entry['title'] ?? ''), 'exceptions.json');
+    }
+    $batchIds = collectBatchIds($batches);
+    $hfCache = [];
+    $ghCache = [];
+    $inspector = new \Celikom\Application\Mp3Inspector();
+    $audioShaToCandidate = [];
+    $results = [];
+    $importable = 0;
+    $manual = 0;
+
+    foreach ($candidates as $candidate) {
+        $id = (string) $candidate['id'];
+        $artist = trim((string) ($candidate['artist'] ?? ''));
+        $title = trim((string) ($candidate['title'] ?? ''));
+        $yandex = verifyYandexTrack($id, $stage);
+        if ($artist === '' && ($yandex['artist'] ?? '') !== '') {
+            $artist = trim((string) $yandex['artist']);
+        }
+        if ($title === '' && ($yandex['title'] ?? '') !== '') {
+            $title = trim((string) $yandex['title']);
+        }
+        $reasons = [];
+        if (($yandex['id_verified'] ?? false) !== true) {
+            $reasons[] = 'yandex_track_id_not_live_verified';
+        }
+        if ($artist === '' || $title === '') {
+            $reasons[] = 'artist_or_title_missing';
+        } elseif (($yandex['metadata_verified'] ?? false) !== true) {
+            $reasons[] = 'yandex_artist_title_not_independently_verified';
+        } elseif (normText($title) !== normText((string) ($yandex['title'] ?? '')) ||
+            normArtist($artist) !== normArtist((string) ($yandex['artist'] ?? ''))) {
+            $reasons[] = 'yandex_artist_title_mismatch';
+        }
+
+        $idConflicts = [
+            'tracks' => isset($tracksById[$id]),
+            'track_requests' => isset($requestsById[$id]),
+            'tombstones' => isset($tombstonesById[$id]),
+            'exceptions' => isset($exceptionIds[$id]),
+            'batch_history' => isset($batchIds[$id]),
+        ];
+        foreach ($idConflicts as $key => $conflict) {
+            if ($conflict) {
+                $reasons[] = 'track_id_already_present_' . $key;
+            }
+        }
+        $key = ($artist !== '' && $title !== '') ? nameKey($artist, $title) : '';
+        $nameConflicts = [
+            'tracks' => $key !== '' && isset($tracksByName[$key]),
+            'track_requests' => $key !== '' && isset($requestsByName[$key]),
+            'tombstones' => $key !== '' && isset($tombstonesByName[$key]),
+            'exceptions' => $key !== '' && isset($exceptionNames[$key]),
+        ];
+        foreach ($nameConflicts as $where => $conflict) {
+            if ($conflict) {
+                $reasons[] = 'artist_title_already_present_' . $where;
+            }
+        }
+
+        $audioCheck = verifyAudioSources($candidate, $stage, $inspector, $hfCache, $ghCache);
+        $audio = $audioCheck['audio'];
+        if (($audio['valid'] ?? false) !== true) {
+            $reasons[] = 'no_source_audio_passed_validation';
+        } else {
+            if (($audio['source_pinned'] ?? false) !== true) {
+                $reasons[] = 'validated_audio_source_not_commit_pinned';
+            }
+            $sha = strtolower((string) ($audio['sha256'] ?? ''));
+            if ($sha !== '' && isset($assetHashSet[$sha])) {
+                $reasons[] = 'audio_sha256_already_exists_in_celikom';
+            }
+            if ($sha !== '' && isset($audioShaToCandidate[$sha])) {
+                $reasons[] = 'audio_sha256_duplicates_candidate_' . $audioShaToCandidate[$sha];
+            } elseif ($sha !== '') {
+                $audioShaToCandidate[$sha] = $id;
+            }
+        }
+
+        $reasons = array_values(array_unique($reasons));
+        $classification = $reasons === [] ? 'IMPORTABLE' : 'MANUAL_RECOVERY';
+        if ($classification === 'IMPORTABLE') {
+            $importable++;
+        } else {
+            $manual++;
+        }
+        $results[] = [
+            'track_id' => $id,
+            'artist' => $artist,
+            'title' => $title,
+            'yandex_url' => (string) ($candidate['yandex_url'] ?? ('https://music.yandex.ru/track/' . $id)),
+            'classification' => $classification,
+            'reasons' => $reasons,
+            'live_checks' => [
+                'track_id_conflicts' => $idConflicts,
+                'artist_title_conflicts' => $nameConflicts,
+            ],
+            'yandex_verification' => $yandex,
+            'audio' => $audio,
+            'source_attempts' => $audioCheck['attempts'],
+            'all_sources' => $candidate['sources'],
+            'metadata_sources' => $candidate['metadata_sources'] ?? [],
+        ];
+    }
+
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    $report = [
+        'schema' => 1,
+        'scan_completed' => true,
+        'mode' => 'READ_ONLY',
+        'database' => $database,
+        'no_database_writes' => true,
+        'no_ledger_writes' => true,
+        'no_imports' => true,
+        'no_approvals' => true,
+        'exceptions_total' => count($exceptionEntries),
+        'batches_total' => is_array($batches) ? count($batches) : 0,
+        'batch_track_ids_indexed' => count($batchIds),
+        'remaining_candidates_in_legacy_ledger' => count($remaining['candidates'] ?? []),
+        'live_yandex_tracks' => count($tracksRows),
+        'live_yandex_requests' => count($requestRows),
+        'live_yandex_tombstones' => count($tombstoneRows),
+        'audio_assets_indexed' => count($assetHashSet),
+        'candidate_count' => count($candidates),
+        'importable_count' => $importable,
+        'manual_recovery_count' => $manual,
+        'results' => $results,
+    ];
+    echo 'CELIKOM_MUSIC_CATALOG_SCAN_REPORT '
+        . json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+        . PHP_EOL;
+    echo "CELIKOM_MUSIC_CATALOG_READ_ONLY_SCAN_COMPLETE" . PHP_EOL;
+} catch (Throwable $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    stopScan('scan_aborted_' . preg_replace('/[^a-zA-Z0-9_.-]/', '_', $e->getMessage()), 1);
+}
