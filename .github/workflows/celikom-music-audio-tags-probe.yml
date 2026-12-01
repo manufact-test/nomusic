@@ -110,6 +110,46 @@ jobs:
                   pos += 10+frame_size
               return result
 
+          def decode_legacy_field(raw):
+              raw=raw.split(b"\x00",1)[0].strip()
+              if not raw:
+                  return ""
+              options=[]
+              for codec in ("utf-8","cp1251","latin1"):
+                  try:
+                      value=raw.decode(codec,"replace").strip()
+                      options.append((text_score(value),value))
+                  except Exception:
+                      pass
+              return max(options,key=lambda item:item[0])[1] if options else ""
+
+          def parse_id3v1(path):
+              raw=path.read_bytes()
+              if len(raw)<128 or raw[-128:-125] != b"TAG":
+                  return {}
+              tag=raw[-125:]
+              values={}
+              for key,chunk in (("title",tag[0:30]),("artist",tag[30:60]),("album",tag[60:90]),("year",tag[90:94]),("comment",tag[94:124])):
+                  value=decode_legacy_field(chunk)
+                  if value:
+                      values[key]=value
+              return values
+
+          def parse_ape(path):
+              try:
+                  from mutagen.apev2 import APEv2
+                  tags=APEv2(path)
+                  values={}
+                  for source,target in (("Title","title"),("Artist","artist"),("Album","album")):
+                      if source in tags:
+                          value=str(tags[source]).strip()
+                          if value:
+                              values[target]=value
+                  return values
+              except Exception:
+                  return {}
+
+
           out=[]
           with tempfile.TemporaryDirectory(prefix="celikom-audio-tags-") as temp:
               for track_id, expected_sha, expected_duration in candidates:
@@ -121,13 +161,24 @@ jobs:
                   path=pathlib.Path(temp)/(track_id+".mp3")
                   path.write_bytes(data)
                   audio=MP3(path)
-                  tags=parse_id3(path)
+                  id3_tags=parse_id3(path)
+                  id3v1_tags=parse_id3v1(path)
+                  ape_tags=parse_ape(path)
+                  metadata_tags=dict(ape_tags)
+                  metadata_tags.update(id3v1_tags)
+                  metadata_tags.update(id3_tags)
+                  tag_sources=[]
+                  if id3_tags: tag_sources.append("ID3v2")
+                  if id3v1_tags: tag_sources.append("ID3v1")
+                  if ape_tags: tag_sources.append("APEv2")
                   result={
                       "track_id":track_id,"http":status,"bytes":len(data),
                       "sha256":actual_sha,"sha256_matches_scanner":actual_sha==expected_sha,
                       "duration_ms":round(audio.info.length*1000),
                       "duration_matches_scanner":abs(round(audio.info.length*1000)-expected_duration)<=1000,
-                      "id3_tags":tags,"has_id3_tags":bool(tags)
+                      "id3_tags":id3_tags,"id3v1_tags":id3v1_tags,"ape_tags":ape_tags,
+                      "metadata_tags":metadata_tags,"metadata_tag_sources":tag_sources,
+                      "has_metadata_tags":bool(metadata_tags)
                   }
                   out.append(result)
                   print(json.dumps(result,ensure_ascii=False))
@@ -149,7 +200,7 @@ jobs:
               return bool(ta and tb and len(ta & tb)/max(len(ta),len(tb)) >= 0.8)
 
           for item in out:
-              tags=item["id3_tags"]
+              tags=item["metadata_tags"]
               artist=tags.get("artist","")
               title=tags.get("title","")
               if not artist or not title:
