@@ -4,7 +4,54 @@ Date: 01.12.2026 (exact ARM64 five-caller profile update)
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-## Analyzer collection-gap correction (01.12.2026)
+## Latest owner-approved signed register audit — CI #46741896923
+
+Owner approved one further exact ARM64 acquisition. All five publisher-signed splits for Yandex Music 2026.10.3 #170gpr (versionCode 24026531) were verified against the official signer; base APK SHA-256 remained 5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e. CI [#46741896923](https://github.com/manufact-test/nomusic/actions/runs/46741896923) completed SUCCESS. Only sanitized JSON artifact [#15538811922](https://github.com/manufact-test/nomusic/actions/runs/46741896923) was retained; original XAPK/APK/DEX bytes were deleted.
+
+### Exact Factory-slot register map
+
+| Direct caller | Lnro invoke ordinal | Factory argument word | Factory register |
+|---|---:|---:|---:|
+| Lal8.c | 212 | 2 | v13 |
+| Lmro.c | 12 | 2 | v3 |
+| Lo4y.a | 101 | 2 | v5 |
+| Lo4y.b | 153 | 2 | v5 |
+| Lo4y.c | 51 | 2 | v2 |
+
+All five direct callers are profiled and all five Factory argument registers are captured. This establishes the constructor argument coordinates, not which caller is active.
+
+### New Lo4y.a producer-return may-flow
+
+The report's bounded producer-result CFG analysis observes the return of Lcq7.D flowing into Lnro.<init> argument word 2 inside Lo4y.a:
+- Lcq7.D invoke ordinal 12: argument registers [v11,v12,v0,v14]; move-result-object register v14.
+- A later move in the same method copies v14 to v5.
+- Lnro.<init> invoke ordinal 101: argument registers [v3,v4,v5,v6,v7,v8,v9,v10]; Factory slot is v5.
+- The bounded analysis reports the Lcq7.D result may-flow to Lnro.<init> argument word 2; search was not truncated. It also reports a separate Leyc.a argument use.
+
+This upgrades Lo4y.a from a signature-shaped call to a concrete method-local CFG may-flow candidate. It does not prove a runtime call, cross-method same-object identity, selected Track/MediaItem, active player source, or pre-decoder use. Lcq7.D returns Lkq7; the full type/identity relation to Le48 is not independently established.
+
+### Other routes — keep separate
+
+- Lo4y.c: Lcq7.i0 wrapper-field projection may-flows to Lnro.<init> argument word 2 / register v2 at invoke ordinal 51, crossing a conditional branch.
+- Lo4y.b: Luiq.<init> receives a Le48 parameter at explicit parameter index 2, invoke argument word 3 / register v7 (ordinal 62). No flow from that register to the later Lnro Factory slot v5 is proven.
+- Lcq7.D itself calls Luiq.<init> at ordinal 114 with its Le48 parameter in register v13. Do not confuse this internal call with Lo4y.b's call.
+- Lal8.c and Lmro.c have captured Factory-slot registers v13 and v3 respectively; their Factory origins remain unknown.
+
+The analyzer now reports producer-return may-flow separately from wrapper-field projection (source d5ae707b1e15f62f7ffc97921274ad3fbcf4a169). Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions/runs/46743675471) passed 20 semantic-candidate tests + 8 Factory/DataSource tests.
+
+Status: MAY_FLOW_CANDIDATES_REQUIRE_IDENTITY_PROOF. No hook selected, no active Track identity, no decoder-prepare boundary, no continuous hook → Factory → DataSource → selected-source chain. Proxy remains dormant; no APK built; BETA74 unchanged. The one-time workflow has been disabled; no further #170gpr download without separate owner approval.
+
+## Next investigation after signed register audit
+
+1. Trace the Lo4y.a → Lcq7.D return into the Le48 Factory contract and correlate the Lo4y.a Lwzi input to the exact selected Track/MediaItem. Use the retained register map and existing identity evidence; do not broaden the investigation without a concrete missing link.
+2. Resolve the distinct Lo4y.b → Luiq.<init> and Lo4y.c → Lcq7.i0 paths, plus Lal8.c / Lmro.c, without assuming any route is active or irrelevant.
+3. Establish whether Lnro is the active source-construction path and locate the actual pre-decoder boundary.
+4. Prove the same Factory object flows into Lga4.d → Lha4 for the selected source.
+5. Keep the two-level Proxy dormant until the continuous identity/pre-prepare chain is proven. Then run JVM and Android 13 gates before preparing one meaningful owner APK.
+
+---
+## Historical checkpoint: analyzer collection-gap correction before approved rerun (superseded)
+
 
 Review of the retained one-time signed report [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813) exposed an important distinction: all five direct `Lnro.<init>` caller bodies were profiled, but their direct constructor invoke-register coordinates were not retained. The earlier report has method-body summaries and selected may-flow events only; it cannot be retroactively expanded into exact register coordinates.
 
@@ -110,7 +157,7 @@ The new `classify_semantic_hook_candidates` analyzer keeps these proof limits ex
 The earlier download-free checkpoint had only the Lo4y.c focused may-flow profile and a complete five-caller census, but not the other four caller bodies. That state is superseded by the exact signed ARM64 five-caller profile in section 14 below. The earlier CI #46732542844 remains a successful no-download unit-test run.
 
 
-## Exact signed ARM64 five-caller profile — CI #46734993813
+## First exact signed ARM64 five-caller profile — CI #46734993813 (superseded by the register audit above)
 
 - Exact Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, ABI `arm64-v8a`.
 - Five signed splits verified against official signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`.
@@ -118,4 +165,4 @@ The earlier download-free checkpoint had only the Lo4y.c focused may-flow profil
 - All five `Lnro.<init>` caller bodies were profiled. The sanitized JSON report is GitHub Actions artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813), retained 30 days. No publisher APK/XAPK/DEX bytes were uploaded or committed.
 - The report confirms only the `Lo4y.c` → `Lcq7.i0` wrapper-field may-flow into `Lnro.<init>` argument word 2. It also exposes `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` as alternate Factory-shaped paths; their argument-register identity and relation to the `Lnro` constructor remain unproven.
 
-**Important limitation:** the one-time re-fetch is consumed. The retained report does not include exact direct `Lnro.<init>` invoke-register coordinates for all five callers. Do not re-download #170gpr without separate owner approval. Keep the two-level Proxy dormant.
+**Historical limitation at that checkpoint:** its retained report did not include exact direct `Lnro.<init>` invoke-register coordinates. The owner-approved follow-up in CI #46741896923 supersedes that gap; the follow-up workflow is now disabled and no further download is authorized without separate approval. Keep the two-level Proxy dormant.
