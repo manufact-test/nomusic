@@ -1,5 +1,5 @@
 #!/bin/bash
-# Re-run trigger after the workflow's SSH key permission correction.
+# Re-run trigger after expanding read-only Yandex and HitMoz source validation.
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -10,8 +10,8 @@ APP="/srv/celikom/app/staging-20261122"
 DATA_DIR="/srv/celikom/data"
 LEDGER_DIR="$DATA_DIR/celikom-music-import-ledger"
 LOCK_DIR="/run/lock"
-SCAN_COMMIT="97d1d17c74146ff0f5a76d9a690a4a1895376fa1"
-SCANNER_BLOB="4c5ad05a78e98e54a82e1c3e8a20aa5bdee71c67"
+SCAN_COMMIT="b2cc2c01d93fac1b1fdbea8abbb125a0fb028861"
+SCANNER_BLOB="2fa50ec23cb65cec9903987df14cc4d7e34bf98d"
 MANIFEST_BLOB="e5e3577ebfcccc0eec6a0ad71bb04941739c043d"
 
 mkdir -p "$LOCK_DIR"
