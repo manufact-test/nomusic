@@ -309,6 +309,19 @@ def main():
                 })
 
             known_urls = query.get("known_soundcloud_urls") or []
+            if not query_results and not known_urls and not search_error:
+                failures.append({
+                    "query_id": query_id,
+                    "source_track_ids": ";".join(split_ids(query.get("source_track_ids"))),
+                    "target_yandex_ids": ";".join(split_ids(query.get("target_yandex_ids"))),
+                    "wanted_artist": query.get("artist", ""),
+                    "wanted_title": query.get("title", ""),
+                    "provider": "soundcloud",
+                    "provider_track_id": "",
+                    "page_url": "",
+                    "status": "NO_SEARCH_RESULTS",
+                    "reason": "SoundCloud search returned no results for this query",
+                })
             seen_urls = {
                 str(e.get("webpage_url") or e.get("url") or "").rstrip("/")
                 for _, _, e in query_results
