@@ -531,6 +531,7 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
 
     all_method_refs = [dex.method(i) for i in range(dex.method_count)]
     all_strings = [dex.string(i) for i in range(dex.string_count)]
+    decoded_strings, decoded_strings_raw, decoded_chunk_count = decode_lsparanoid_module_strings(dex, defined)
     core_api_classes = [
         {"class": owner, **profile}
         for owner, profile in sorted(profiles.items())
@@ -564,10 +565,10 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
     reachable_strings = [value for row in reachable.values() for value in row["strings"]]
     reachable_types = [value for row in reachable.values() for value in row["types"]]
     relevant_strings = sorted({
-        cleaned for value in (all_strings + reachable_strings)
+        cleaned for value in (all_strings + reachable_strings + decoded_strings_raw)
         if (cleaned := safe_string(value)) is not None
-    })[:180]
-    all_domains = domains_from_strings(all_strings + reachable_strings)
+    })[:220]
+    all_domains = domains_from_strings(all_strings + reachable_strings + decoded_strings_raw)
 
     xposed_classes = [
         {"class": owner, **profile}
@@ -745,9 +746,9 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
     reachable_audio = "audio" in reachable_families
     reachable_xposed = "xposed" in reachable_families
     yandex_targets = [
-        value for value in sorted(set(all_strings + reachable_strings + reachable_types))
+        value for value in sorted(set(all_strings + reachable_strings + reachable_types + decoded_strings_raw))
         if "/yandex/" in value.lower() or "com/yandex/" in value.lower()
-    ][:160]
+    ][:200]
     audio_refs = [
         value for value in reachable_owner_methods
         if any(term in value.lower() for term in (
@@ -836,6 +837,9 @@ def analyze_dex(dex_bytes: bytes, dex_name: str, entrypoints: list[str]) -> dict
         "player_control_candidate_found": player_control,
         "network_domains": all_domains,
         "interesting_strings": relevant_strings,
+        "lsparanoid_chunk_count": decoded_chunk_count,
+        "lsparanoid_decoded_string_count": len(decoded_strings_raw),
+        "lsparanoid_decoded_strings": decoded_strings,
         "reflection_reachable": reachable_reflection,
         "xposed_reachable": reachable_xposed,
         "audio_api_reachable": reachable_audio,
