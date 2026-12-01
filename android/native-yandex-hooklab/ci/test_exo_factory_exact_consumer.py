@@ -20,10 +20,11 @@ class ExoFactoryExactConsumerTests(unittest.TestCase):
         self.assertFalse(related_method(("Lholder;", "x", "(Ljava/lang/Object;)V")))
 
     def test_focused_adapter_targets_only(self):
-        self.assertEqual(len(EXACT_DIRECT_TARGETS), 3)
+        self.assertEqual(len(EXACT_DIRECT_TARGETS), 4)
         self.assertIn(LG_LB_BUILD, EXACT_DIRECT_TARGETS)
         self.assertIn(LL_LB_ADAPT, EXACT_DIRECT_TARGETS)
         self.assertIn(AS2_CONSTRUCTOR, EXACT_DIRECT_TARGETS)
+        self.assertIn(LIr8_CONSTRUCTOR, EXACT_DIRECT_TARGETS)
         self.assertNotIn(("LfT2;", "equals", "(Ljava/lang/Object;)Z"), EXACT_DIRECT_TARGETS)
 
     def test_source_candidate_is_grounded_from_exact_adapter(self):
