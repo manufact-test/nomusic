@@ -4,6 +4,16 @@
 Репозиторий: `manufact-test/nomusic`  
 Рабочая ветка: `main`
 
+## Актуальная контрольная точка — 1 декабря 2026
+
+**Текущий активный источник:** №6 SoundCloud. Источник №5 HitMoz пройден по текущим 22 именованным MANUAL_RECOVERY строкам и закрыт как **BLOCKED**. Не повторять старые HitMoz API, HTTP/2 session и preview запросы.
+
+HitMoz v2: 17 основных запросов / 495 результатов / 58 точных metadata-кандидатов; 22 targeted variants / 346 результатов / ещё один точный metadata-кандидат q032 (HitMoz ID 65721670). Всего 59 уникальных точных HitMoz ID. Все 58 прямых MP3 GET и 9 preview GET дали HTTP 403; ни одного нового валидированного HitMoz MP3. Результаты, URLs, IDs и failures сохранены. Для всех 22 именованных строк добавлены HitMoz v2 поля в центральный MANUAL_RECOVERY.
+
+Полный отчёт: docs/music/CELIKOM-MUSIC-HITMOZ-V2-RECOVERY-REPORT-20261201.md. Главная очередь: docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md. Inventory: docs/music/CELIKOM-MUSIC-SOURCE-INVENTORY-20261201.json.
+
+Следующая задача — **только SoundCloud**, весь текущий именованный backlog MANUAL_RECOVERY; не запускать YouTube и другие источники до закрытия SoundCloud. 94 строки без artist/title остаются отдельной задачей восстановления метаданных. IMPORTABLE остаётся 0; никаких production DB writes, imports, approvals или ledger changes.
+
 ## 1. Главное поручение владельца — не менять смысл задачи
 
 Нужно продолжать **массовый поиск песен и аудиофайлов**, а не разрабатывать новые сложные способы оценки каждого кандидата.
