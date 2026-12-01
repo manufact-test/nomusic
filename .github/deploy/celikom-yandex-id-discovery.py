@@ -62,7 +62,10 @@ def extract_items(payload):
 
 def request_search(session, text):
     errors = []
+    saw_empty_200 = False
+    last_endpoint = ""
     for endpoint, headers in ENDPOINTS:
+        last_endpoint = endpoint
         for attempt in range(3):
             try:
                 response = session.get(
@@ -89,10 +92,16 @@ def request_search(session, text):
                 except Exception as exc:
                     errors.append(f"{endpoint}:invalid_json:{type(exc).__name__}")
                     break
-                return extract_items(payload), endpoint, response.status_code, ""
+                items = extract_items(payload)
+                if items:
+                    return items, endpoint, response.status_code, ""
+                saw_empty_200 = True
+                break
             except Exception as exc:
                 errors.append(f"{endpoint}:{type(exc).__name__}:{str(exc)[:120]}")
                 break
+    if saw_empty_200 and not errors:
+        return [], last_endpoint, 200, ""
     return [], "", 0, ";".join(errors)
 
 def normalize_item(item, query, variant, endpoint, status):
