@@ -1,14 +1,16 @@
-# CURRENT STATUS — BETA74 NAV94 PHONE RESULT; ALBUM PROVENANCE AUDIT (01.12.2026)
+# CURRENT STATUS — SIGNED ALBUM PROVENANCE / S08 CHRONOLOGY HANDOFF (01.12.2026)
 
-- Owner Honor 50 BETA74 NAV94 test is complete. Private diagnostic `CELIKOM-A1-Diagnostics-1796119480164.txt` was reviewed; keep it private and do not commit it.
-- Two target sessions for “Как в 2010”: S01 and S03–S07 = SAME_SELECTION; S02 and S08 = MISSING. Both have one source-qualified Child callback and MANY source-qualified Open/positive Read callbacks.
-- **Confirmed source of `SETTER_ALBUM_WRAPPER_TOKEN_ONLY`:** the original signed Media3 setter `androidx.media3.exoplayer.d.e(Sl6,long)` receives Source + start position, not Album. CELIKOM separately resolves Track/Album from the active Wrapper scope. The resolver is `exactCreatorTrackAlbumOrBetaBeforeSourceSet`; its intentional Beta fallback returns `{Track, Wrapper}` as a token, which is forwarded in the field named `album`. This is not a Yandex argument-mapping error.
-- Both target sessions have exact creator scope, same selected Track reference, `scopeAtBirth=13` / `FLOW_NO_ALBUM_13`, and no later Flow witness. Thus `albumAtBirth` is null; the strict creator and Flow-birth helpers correctly reject it. Do not relabel the Wrapper token as a real Album.
-- **Next:** read both new signed-DEX censuses: all Track-owned Album-field writers, and the exact `lLb.if(...)` Child-to-`exo.c.for(...)` Factory callsites. If the Child method directly invokes the Factory, `CHILD_ENTRY_RETURN` may be the natural nested-call order and the S08 chronology predicate may be reversed; prove this before changing it. If no other Album writer exists, stop trying to recover Album from this Track and inspect the exact selected Descriptor/MediaItem/source path for a separate real Album. Do not loosen S02/S08.
-- Read-only workflow: [CELIKOM A1 Track/Album identity audit](https://github.com/manufact-test/nomusic/actions/workflows/a1-track-album-identity-static-audit.yml). It verifies the pinned publisher-signed XAPK in ephemeral CI, prints counts/booleans only, and exports no APK. It checks every Track-owned Album field write plus the exact signed Child→Factory direct call edge. Its latest run result has not yet been confirmed in this chat; use the Actions page for the run state.
-- Detailed evidence and next task: [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md).
-- Android runtime/source baseline remains `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. New branch commits after it are read-only audit workflow/documentation only; no runtime source change, no source-first audio substitution, no seek proof. `SOURCE_FIRST=NOT_CONNECTED`.
-- No new owner APK or phone action is needed now. Do not uninstall or clear app data. Preserve private drafts and all branch/production boundaries below.
+- Current detailed handoff: [A1-SIGNED-ALBUM-PROVENANCE-AND-S08-CHRONOLOGY-HANDOFF-20261201.md](A1-SIGNED-ALBUM-PROVENANCE-AND-S08-CHRONOLOGY-HANDOFF-20261201.md). Read this first for the latest evidence, method, constraints and next actions.
+- Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112. Android runtime/source baseline remains 1fab69ed64c83f393879b4d0fb94bf1b0eb79604 (BETA74). Audit/test-only commits after it: ffbbae469381e5da6b2099d6ce67d4a4d2e55bb7, 49dc93a16b2089f634c42d20426c3843e419a5b9, b3c8c1ba4314295a8f28b35d78b94fd8a9b605aa; no runtime source behavior changed.
+- Confirmed: pinned signed DEX shows the exact Child method directly calls the exact Factory once. Correct hook order is CHILD_ENTRY → FACTORY_ENTRY → FACTORY_RETURN → CHILD_RETURN. S08 chronology was corrected without weakening any identity gate.
+- Confirmed: no other Track-owned Album field writers were found in the pinned signed DEX. The target creator birth is FLOW_NO_ALBUM_13; the Wrapper token must never be treated as a real Album.
+- Green regression: [renderer JVM #46669566002](https://github.com/manufact-test/nomusic/actions/runs/46669566002) SUCCESS. Previous census: [#46663309471](https://github.com/manufact-test/nomusic/actions/runs/46663309471) SUCCESS.
+- Current audit runs at the checkpoint: [expanded signed Album-path audit #46669740070](https://github.com/manufact-test/nomusic/actions/runs/46669740070) and [signed selected-item → Exo descriptor audit #46669740016](https://github.com/manufact-test/nomusic/actions/runs/46669740016). Check final statuses before further changes; use newer run IDs if a rerun exists.
+- Main unresolved question: is a genuine Album/edition reference carried independently through Child MediaItem → Factory → Descriptor → original Source? Do not try to recover it from the album-less Track.
+- S02/S08 remain MISSING/fail-closed. SOURCE_FIRST=NOT_CONNECTED; SEEK=NOT_VERIFIED; same native item to decoder not proven. No new APK/phone action is needed now.
+- Preserve all constraints and owner-only drafts described in the handoff below.
+
+---
 
 ---
 

@@ -1,3 +1,17 @@
+## АКТУАЛЬНАЯ ИССЛЕДОВАТЕЛЬСКАЯ ТОЧКА — 01.12.2026
+
+Текущая доказательная задача после BETA74: не пытаться получить Album из Track с FLOW_NO_ALBUM_13 и не путать Wrapper token с настоящим Album. Проверить независимый provenance по подписанному пути Child MediaItem → Factory → Descriptor → original Source.
+
+Подписанный DEX census доказал, что точный Child method напрямую вызывает точную Factory один раз. Поэтому правильный порядок наблюдений — CHILD_ENTRY → FACTORY_ENTRY → FACTORY_RETURN → CHILD_RETURN; S08 chronology исправлена, остальные strict identity gates не ослаблены. В том же census не найдено других Track-owned Album-field writers; это DEX-вывод для закреплённой версии Yandex, не утверждение о любых возможных runtime-механизмах.
+
+**Метод работы владельца:** широкая пакетная доказательная атака. Сначала сформировать матрицу 8–20 независимых проверяемых гипотез по Track/Album/edition, Descriptor lifecycle, Child/Factory/MediaItem/Source, DataSpec/Range/seek, active Period/Renderer и Next/Previous/repeat/cancel. Проверять read-only signed DEX + существующими bounded hooks + JVM regressions одним пакетом. Для каждого пункта — PASS/FAIL/UNKNOWN и точный reference join. Не делать серию APK по одной случайной строке и не повторять старые гипотезы без новой улики.
+
+Расширенный аудит: [A1-SIGNED-ALBUM-PROVENANCE-AND-S08-CHRONOLOGY-HANDOFF-20261201.md](A1-SIGNED-ALBUM-PROVENANCE-AND-S08-CHRONOLOGY-HANDOFF-20261201.md). Текущий source baseline — BETA74 commit 1fab69ed64c83f393879b4d0fb94bf1b0eb79604; audit-only commits не меняют runtime. SOURCE_FIRST остаётся NOT_CONNECTED, S02/S08 не продвигаются, seek не доказан.
+
+Запрещены второй player, PCM/AudioTrack, эквалайзерный обход, late audio mixing, audio routing mutation, grant/prepare/decode workaround, title/latest/global identity lookup. Не менять main/stable, Windows, OTA, backend, production и архив BETA48. Не публиковать owner drafts и не загружать приватные phone TXT в Git.
+
+---
+
 ## BETA73 NAV93 private owner APK delivery (01.12.2026)
 
 BETA73 NAV93 completed both JVM and native Android 13 ARM13 gates in [workflow #46604712886](https://github.com/manufact-test/nomusic/actions/runs/46604712886). The private owner-only draft release is [464465520](https://github.com/manufact-test/nomusic/releases/tag/untagged-67c0a612cdb33e779016), `draft=true`, `prerelease=false`; its APK is [CELIKOM-A1-2010-BETA73-NAV93-HONOR50-20261201.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-67c0a612cdb33e779016/CELIKOM-A1-2010-BETA73-NAV93-HONOR50-20261201.apk), 71,667,692 bytes, SHA256 `7e7e436e9fb9e8d45da6f700888cb919acc42329fc6f321230d81ecce9b2d1d9`. Persistent signer SHA256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf` matches the installed owner app certificate. Install mode is UPDATE_EXISTING only; fresh install is not authorized.
