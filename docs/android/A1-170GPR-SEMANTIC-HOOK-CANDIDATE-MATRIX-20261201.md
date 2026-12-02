@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — Yandex #170gpr semantic hook candidate matrix
 
+> **Standing owner authorization (02.12.2026):** repeat signed #170gpr acquisition, DEX analysis, CI/workflow creation and reruns, code changes and private APK builds are already authorized. No per-run approval is required. Old one-shot workflows remain disabled as historical records only; create a new repeatable workflow when needed. See [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
+
+
 Date: 01.12.2026 (exact ARM64 five-caller profile update)  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
@@ -39,7 +42,7 @@ This upgrades Lo4y.a from a signature-shaped call to a concrete method-local CFG
 
 The analyzer now reports producer-return may-flow separately from wrapper-field projection (source d5ae707b1e15f62f7ffc97921274ad3fbcf4a169). Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions/runs/46743675471) passed 20 semantic-candidate tests + 8 Factory/DataSource tests.
 
-Status: MAY_FLOW_CANDIDATES_REQUIRE_IDENTITY_PROOF. No hook selected, no active Track identity, no decoder-prepare boundary, no continuous hook → Factory → DataSource → selected-source chain. Proxy remains dormant; no APK built; BETA74 unchanged. The one-time workflow has been disabled; no further #170gpr download without separate owner approval.
+Status: MAY_FLOW_CANDIDATES_REQUIRE_IDENTITY_PROOF. No hook selected, no active Track identity, no decoder-prepare boundary, no continuous hook → Factory → DataSource → selected-source chain. Proxy remains dormant; no APK built; BETA74 unchanged. The historical one-time workflow is disabled. Further #170gpr downloads are covered by the standing owner authorization; no per-run approval is required.
 
 ## Next investigation after signed register audit
 
@@ -165,7 +168,7 @@ The earlier download-free checkpoint had only the Lo4y.c focused may-flow profil
 - All five `Lnro.<init>` caller bodies were profiled. The sanitized JSON report is GitHub Actions artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813), retained 30 days. No publisher APK/XAPK/DEX bytes were uploaded or committed.
 - The report confirms only the `Lo4y.c` → `Lcq7.i0` wrapper-field may-flow into `Lnro.<init>` argument word 2. It also exposes `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` as alternate Factory-shaped paths; their argument-register identity and relation to the `Lnro` constructor remain unproven.
 
-**Historical limitation at that checkpoint:** its retained report did not include exact direct `Lnro.<init>` invoke-register coordinates. The owner-approved follow-up in CI #46741896923 supersedes that gap; the follow-up workflow is now disabled and no further download is authorized without separate approval. Keep the two-level Proxy dormant.
+**Historical limitation at that checkpoint:** its retained report did not include exact direct `Lnro.<init>` invoke-register coordinates. The owner-approved follow-up in CI #46741896923 supersedes that gap; the follow-up workflow is disabled as a historical one-shot pipeline. Further downloads are covered by the standing owner authorization. Keep the two-level Proxy dormant.
 
 
 ## Bounded follow-up — 02.12.2026 (retained artifact only)
@@ -216,7 +219,7 @@ All five publisher-signed ARM64 #170gpr splits verified. Only sanitized JSON art
 - `Lnro` direct superclass is `Le93;`; transitive MediaSource/prepare binding is still UNKNOWN.
 - No hook selected, no runtime source selection proven, no pre-decoder boundary proven, Proxy dormant, BETA74 unchanged.
 
-The old constructor-handoff analyzer stopped at an earlier branch before `Lga4` allocation. A branch-aware constructor/field analyzer is now unit-tested in CI #46834613515 and #46834832609 (28 + 16 tests, both SUCCESS), but has not yet been run against the signed source. A further signed acquisition requires separate explicit approval.
+The old constructor-handoff analyzer stopped at an earlier branch before `Lga4` allocation. A branch-aware constructor/field analyzer is now unit-tested in CI #46834613515 and #46834832609 (28 + 16 tests, both SUCCESS), but has not yet been run against the signed source. A further signed acquisition is covered by the standing owner authorization; no per-run approval is required.
 
 ## Signed wrapper Factory-field join — CI #46836625121 (02.12.2026)
 
@@ -240,4 +243,4 @@ The old constructor-handoff analyzer stopped at an earlier branch before `Lga4` 
 | Exact Factory → DataSource object identity | UNKNOWN |
 | `MediaSource → prepare` / decoder boundary | UNKNOWN |
 
-**Decision:** `Lo4y.c` is the strongest paired structural candidate, but it is not yet a selected hook. Next trace its callers and the origin of its `Lwzi` argument, then connect `Lnro` to `Lga4.d → Lha4` and the pre-decoder prepare boundary. This requires another signed-source acquisition; the current approval has been consumed. Until separate approval: use retained evidence and download-free tests only. Proxy dormant; BETA74 unchanged.
+**Decision:** `Lo4y.c` is the strongest paired structural candidate, but it is not yet a selected hook. Next trace its callers and the origin of its `Lwzi` argument, then connect `Lnro` to `Lga4.d → Lha4` and the pre-decoder prepare boundary. This requires another signed-source acquisition, which is already covered by the standing owner authorization. Use a new repeatable/bounded workflow; do not ask for per-run approval. Proxy dormant; BETA74 unchanged.
