@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: 27543d5b00a24f3950a7d4d0de55637ce6651ea8
+HEAD перед финальным handoff-коммитом: 94184dc427b21d46d4897c49da3e7c509d30f4e7
 
 ## Решение владельца
 
@@ -565,3 +565,16 @@ The 346-row manual recovery CSV now explicitly persists all 35 exact-SHA candida
 - No production DB writes/imports/approvals/requests/tombstones/ledger changes.
 
 Next action: continue only from saved read-only evidence. The 15 clear candidates and 2 pending-SHA candidates are the highest-value next checks; do not rerun source scans.
+
+
+## Update 2026-12-02 — current DB-only read-only gate passed
+
+- Added isolated scanner `.github/deploy/celikom-music-db-only-readonly-scan.php`, pinned 98-candidate manifest, request script and workflow. The scanner performs only SELECTs in `START TRANSACTION READ ONLY`; it makes no Yandex/provider/source requests and writes nothing to DB or ledgers.
+- Workflow run: `46869268396`, success. Report: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-REPORT-20261202.json`.
+- All 98 ready candidates passed: DB_CLEAR=98, blocked=0, existing audio SHA matches=0, duplicate SHA groups within candidates=0, ID/name conflicts across tracks/requests/tombstones/exceptions/batches/remaining=0.
+- Current DB snapshot: tracks=2194, requests=56, tombstones=8, audio_assets=2197, exceptions=2165, batch IDs=536, remaining IDs=0.
+- Ready list `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-98-20261202.csv` now marks all 98 as `AUDIO_READY_CELIKOM_DB_CLEAR_YANDEX_LIVE_VERIFY_PENDING`.
+- Manual recovery remains 346 rows; 17 files remain excluded/held; production IMPORTABLE remains 0 because live Yandex ID/artist/title verification is not complete (HTTP 451).
+- No production DB writes, ledger writes, imports, approvals, requests or tombstone changes.
+
+Next action: use the 98 DB-clear candidate rows for Yandex ID/artist/title verification when a reliable non-blocked source becomes available. Do not repeat provider/source scans.
