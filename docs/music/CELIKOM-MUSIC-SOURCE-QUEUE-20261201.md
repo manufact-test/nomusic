@@ -339,3 +339,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 31 | Traxsource — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate paid DJ/electronic download store. Check the two Ivan Dorn remix queries first, then the remaining named backlog. Verify exact version and download availability; no purchase without owner authorization and CELIKOM redistribution rights.
+
+
+## 31 | Traxsource — 2026-12-02 named backlog check
+
+**CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries, including both Ivan Dorn remixes; 0 indexed exact matches or downloadable products. No audio URLs or downloads. Report/CSV saved under docs/music/CELIKOM-MUSIC-TRAXSOURCE-*-20261202.*
+
+## 32 | Official artist / label download pages — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Search the same 17 named queries for official artist, label, publisher or distributor pages that explicitly offer authorized downloads. Exclude fan re-uploads and streaming-only pages; verify any explicit download permission and rights for CELIKOM distribution.
