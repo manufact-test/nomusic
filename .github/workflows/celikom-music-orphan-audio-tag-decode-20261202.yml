@@ -26,7 +26,6 @@ jobs:
           set -Eeuo pipefail
           python3 - <<'PY'
           import hashlib, json, pathlib, tempfile, urllib.request
-          from mutagen import File as MutagenFile
 
           url="https://raw.githubusercontent.com/fcensor-data/FkCensorData_12/8ac760e34349fb0bdf6b09483e959fb6f00d87e4/tracks/108484223"
           req=urllib.request.Request(url,headers={"User-Agent":"CELIKOM-read-only-tag-decoder/1.0"})
@@ -111,9 +110,6 @@ jobs:
                   if best["value"]:
                       id3v1[key]={"value":best["value"],"candidates":options}
 
-          path=pathlib.Path("108484223.bin")
-          path.write_bytes(data)
-          audio=MutagenFile(path,easy=False)
           result={
               "schema":"celikom-orphan-id3-decode/v1",
               "track_id":"108484223",
@@ -121,10 +117,6 @@ jobs:
               "http_status":http,
               "bytes":len(data),
               "sha256":hashlib.sha256(data).hexdigest(),
-              "audio_parse":"OK" if audio is not None else "UNRECOGNIZED",
-              "audio_format":audio.mime[0] if audio is not None and getattr(audio,"mime",None) else (type(audio).__name__ if audio is not None else ""),
-              "duration_ms":round(audio.info.length*1000) if audio is not None and getattr(audio,"info",None) else None,
-              "mutagen_tags":{str(k):str(v) for k,v in (audio.tags.items() if audio is not None and audio.tags else [])},
               "id3v2_decoded_frames":frames,
               "id3v1_decoded_frames":id3v1
           }
