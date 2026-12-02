@@ -152,3 +152,12 @@ Check the same 17 named queries. Distinguish artist-owned uploads from third-par
 ## Next: Beatport #29
 
 Assess the DJ/electronic download store, prioritizing the two named Ivan Dorn remixes, then the remaining 17 artist/title queries. Verify exact version and purchase availability; no purchase/download without CELIKOM redistribution rights.
+
+
+## Beatport #29 — closed 2026-12-02
+
+17 named queries / 22 rows, including both Ivan Dorn remixes; no exact target listings. A ZAVET artist catalogue surfaced but requested «1» was not present. No downloadable products or audio. Report: docs/music/CELIKOM-MUSIC-BEATPORT-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Juno Download #30
+
+Check the two Ivan Dorn remixes first, then the remaining 17 named queries. Verify exact version and purchase/download availability; no purchase without CELIKOM redistribution rights.
