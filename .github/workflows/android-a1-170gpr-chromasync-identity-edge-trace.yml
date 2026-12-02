@@ -100,11 +100,28 @@ jobs:
           method("Lezi;", "a")
           method("Lm98;", "i")
           method("Lyzt;", "U")
-          method("Ls93;", "M0")
-          # Exact current-item value-flow and composite selection owners.
+          lyzt_m0=method("Lyzt;", "M0")
+          ro7_m0=method("Lro7;", "M0")
+          m0=method("Ls93;", "M0")
+          # Concrete engine -> composite timeline -> selected child -> Wzi path.
+          fxc_init=method("Lfxc;", "<init>")
+          fxc_h=method("Lfxc;", "H")
+          fxc_k1=method("Lfxc;", "k1")
+          fxc_update=method("Lfxc;", "K1")
+          fxc_w=method("Lfxc;", "W")
+          method("Lfxc;", "M1")
+          iaj_init=method("Liaj;", "<init>")
+          lexc_init=method("Lexc;", "<init>")
+          lexc_a=method("Lexc;", "a")
+          lavn_init=method("Lavn;", "<init>")
+          lavn_m=method("Lavn;", "m")
+          lvqm_i=method("Lvqm;", "i")
+          lvqm_init=method("Lvqm;", "<init>")
+          method("Lxkw;", "d")
+          lumi_m=method("Lumi;", "m")
+          # Composite MediaPeriod/TrackGroup and Factory/DataSource boundaries.
           method("Ledj;", "a")
           method("Ledj;", "e")
-          method("Lc0n;", "W")
           method("Lg5v;", "b")
           method("Lvmi;", "m")
           method("Lwgz;", "D")
@@ -112,6 +129,39 @@ jobs:
           method("Lnro;", "o")
           method("Lndu;", "getValue")
           method("Lga4;", "d")
+          assert "Lfxc;" in coverage["lc0n_implementors"]
+          assert "Lexc;" in coverage["laaj_implementors"]
+          def calls(row):
+              return {(ins["invoke"]["owner"], ins["invoke"]["method"],
+                       ins["invoke"]["descriptor"])
+                      for ins in row["instructions"] if "invoke" in ins}
+          assert ("Lc0n;", "W", "()Lh5v;") in calls(m0)
+          assert ("Ls93;", "M0", "()Lwzi;") in calls(lyzt_m0)
+          assert ("Ls93;", "M0", "()Lwzi;") in calls(ro7_m0)
+          assert ("Lavn;", "<init>", "(JAVALbns;)V") in calls(fxc_h)
+          assert ("Lvqm;", "i", "(Lh5v;)Lvqm;") in calls(fxc_h)
+          assert ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V") in calls(fxc_h)
+          assert ("Liaj;", "<init>", "(Lt9j;Z)V") in calls(fxc_k1)
+          assert ("Lexc;", "<init>", "(JAVALwmi;)V") in calls(fxc_k1)
+          assert ("Lwmi;", "<init>", "(Lt9j;Z)V") in calls(iaj_init)
+          assert ("Lvqm;", "<init>") in {(x[0],x[1]) for x in calls(lvqm_i)}
+          assert ("Laaj;", "a") in {(x[0],x[1]) for x in calls(lavn_init)}
+          assert ("Lxkw;", "d") in {(x[0],x[1]) for x in calls(lavn_m)}
+          assert ("Lh5v;", "m") in {(x[0],x[1]) for x in calls(lavn_m)}
+          def field_ops(row):
+              return [ins["field"] for ins in row["instructions"] if "field" in ins]
+          fxc_w_fields=field_ops(fxc_w)
+          fxc_update_fields=field_ops(fxc_update)
+          lexc_init_fields=field_ops(lexc_init)
+          lexc_a_fields=field_ops(lexc_a)
+          lvqm_init_fields=field_ops(lvqm_init)
+          assert any(f["owner"]=="Lfxc;" and f["type"]=="Lvqm;" and f["role"]=="INSTANCE_READ" for f in fxc_w_fields)
+          assert any(f["owner"]=="Lvqm;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_READ" for f in fxc_w_fields)
+          assert any(f["owner"]=="Lfxc;" and f["type"]=="Lvqm;" and f["role"]=="INSTANCE_WRITE" for f in fxc_update_fields)
+          assert any(f["owner"]=="Lwmi;" and f["type"]=="Lumi;" and f["role"]=="INSTANCE_READ" for f in lexc_init_fields)
+          assert any(f["owner"]=="Lexc;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_WRITE" for f in lexc_init_fields)
+          assert any(f["owner"]=="Lexc;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_READ" for f in lexc_a_fields)
+          assert any(f["owner"]=="Lvqm;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_WRITE" for f in lvqm_init_fields)
           calls={(ins["invoke"]["owner"], ins["invoke"]["method"])
                  for row in (gdj_o, gdj_d)
                  for ins in row["instructions"] if "invoke" in ins}
@@ -168,10 +218,12 @@ jobs:
               "focused_instructions": coverage["focused_instruction_count"],
               "timeline_implementors": coverage["timeline_implementor_count"],
               "trace_targets": [
-                  "Lgdj.o", "Lgdj.D", "Lal8.c", "Lezi.a", "Ledj.a/e",
-                  "Lc0n.W", "Lvmi.m", "Lg5v.b", "Lwgz.D/H",
-                  "Lnro.o", "Lndu.getValue", "Lga4.d",
-                  "Lm98.i", "Lyzt.U", "Ls93.M0"
+                  "Lyzt.M0", "Lro7.M0", "Ls93.M0", "Lfxc.W/H/K1/k1",
+                  "Liaj.<init>", "Lexc.<init>/a", "Lavn.<init>/m",
+                  "Lvqm.<init>/i", "Lumi.m", "Lxkw.d", "Ledj.a/e",
+                  "Lgdj.o/D", "Lal8.c", "Lezi.a", "Lm98.i",
+                  "Lg5v.b", "Lvmi.m", "Lwgz.D/H", "Lnro.o",
+                  "Lndu.getValue", "Lga4.d"
               ],
               "runtime_identity_or_selection_proven": False,
               "owner_phone_touched": False,
