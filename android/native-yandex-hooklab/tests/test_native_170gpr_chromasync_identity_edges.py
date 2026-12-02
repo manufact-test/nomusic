@@ -1,0 +1,59 @@
+import unittest
+
+from audit_native_170gpr_chromasync_identity_edges_arm64 import (
+    _signed,
+    method_selected,
+    safe_descriptor,
+    safe_type,
+)
+
+
+class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
+    def test_exact_gdj_period_router_is_selected(self):
+        self.assertTrue(method_selected(
+            "Lgdj;", "o", "(Lr9j;Lud8;J)Lv1j;", set(), set()
+        ))
+
+    def test_exact_lal8_router_is_selected(self):
+        self.assertTrue(method_selected(
+            "Lal8;", "c", "(Lwzi;)Lt9j;", set(), set()
+        ))
+
+    def test_timeline_implementor_requires_exact_interface_signature(self):
+        implementors = {"Lavn;", "Lvmi;"}
+        signatures = {
+            ("b", "(Ljava/lang/Object;)I"),
+            ("l", "(I)Ljava/lang/Object;"),
+            ("h", "()I"),
+        }
+        self.assertTrue(method_selected(
+            "Lavn;", "b", "(Ljava/lang/Object;)I", implementors, signatures
+        ))
+        self.assertFalse(method_selected(
+            "Lavn;", "b", "(Ljava/lang/String;)I", implementors, signatures
+        ))
+        self.assertFalse(method_selected(
+            "Lavn;", "toString", "()Ljava/lang/String;", implementors, signatures
+        ))
+
+    def test_unrelated_method_is_not_selected(self):
+        self.assertFalse(method_selected(
+            "Lxq7;", "c", "(Lwzi;)Lt9j;", set(), set()
+        ))
+
+    def test_vendor_descriptors_are_redacted_but_media3_contract_remains(self):
+        self.assertEqual(safe_type("Lcom/yandex/private/Hidden;"), "OTHER")
+        self.assertEqual(
+            safe_descriptor("(Lcom/yandex/private/Hidden;Landroidx/media3/datasource/DataSource;)V"),
+            "(OTHERMEDIA3)V",
+        )
+        self.assertNotIn("yandex", safe_descriptor("(Lcom/yandex/private/Hidden;)V"))
+
+    def test_signed_small_constants(self):
+        self.assertEqual(_signed(0xF, 4), -1)
+        self.assertEqual(_signed(0x7, 4), 7)
+        self.assertEqual(_signed(0xFFFF, 16), -1)
+
+
+if __name__ == "__main__":
+    unittest.main()
