@@ -48,6 +48,15 @@ LK77 = "Lk77;"
 LW010 = "Lw010;"
 LW4Y_Z = ("Lw4y;", "z", "(Landroid/net/Uri;)Lglz;")
 LGLZ = "Lglz;"
+LNRO = "Lnro;"
+LE48 = "Le48;"
+LGA4 = "Lga4;"
+LHA4 = "Lha4;"
+LM48 = "Lm48;"
+MEDIA3_MEDIA_SOURCE = "Landroidx/media3/exoplayer/source/MediaSource;"
+MEDIA3_DATA_SOURCE = "Landroidx/media3/datasource/DataSource;"
+EXO2_MEDIA_SOURCE = "Lcom/google/android/exoplayer2/source/MediaSource;"
+EXO2_DATA_SOURCE = "Lcom/google/android/exoplayer2/upstream/DataSource;"
 WZI = "Lwzi;"
 MAX_METHOD_BODIES = 1_000_000
 MAX_ORIGINS = 12
@@ -808,6 +817,15 @@ def _scan_signed_splits(split_paths):
     llky_all_invoke_suspend_reads = []
     llky_all_constructor_callers = []
     llky_invoke_suspend_body = None
+    lnro_method_summaries = []
+    lnro_constructor_field_writes = []
+    lnro_factory_field_reads = []
+    lnro_factory_invokes = []
+    lnro_constructor_callers = []
+    candidate_method_traces = []
+    player_source_calls = []
+    lga4_factory_calls = []
+    source_type_refs = set()
     lo4y_d_summary = None
     method_handle_callers = []
     reflection_candidates = []
@@ -909,6 +927,8 @@ def _scan_signed_splits(split_paths):
                         lk77_field_refs.add((field_index, field_type))
                     if owner == LGLZ:
                         lglz_field_refs.add((field_index, field_type))
+                    if owner in (LNRO, LE48, LGA4, LHA4):
+                        source_type_refs.add((owner, field_type))
 
                 for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
                     all_method_definitions += 1
@@ -946,6 +966,61 @@ def _scan_signed_splits(split_paths):
                         lw4y_z_summary = _summarize_generic_method(
                             dex, body, code_off, method, {LGLZ, LJGV, LW010, WZI}
                         )
+                    if method[0] == LNRO:
+                        lnro_method_summaries.append(_summarize_generic_method(
+                            dex, body, code_off, method,
+                            {LNRO, LE48, LGA4, LHA4, MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE}
+                        ))
+                        for ordinal, (pc, op, words) in enumerate(body):
+                            if op == 0x5B:
+                                owner, field_type = field_at(dex, words[1])
+                                if owner == LNRO and field_type == LE48 and method[1] == "<init>":
+                                    value_register = (words[0] >> 8) & 0xF
+                                    receiver_register = (words[0] >> 12) & 0xF
+                                    receiver_origin = _entry_parameter_for_register(dex, code_off, method, receiver_register)
+                                    is_this = bool(receiver_origin and receiver_origin.get("kind") == "INSTANCE_RECEIVER")
+                                    lnro_constructor_field_writes.append({
+                                        "method": _safe_profile(method),
+                                        "field_slot_index": words[1],
+                                        "field_identity_token": _field_identity_token(dex, words[1]),
+                                        "field_type": field_type,
+                                        "ordinal": ordinal,
+                                        "receiver_is_this": is_this,
+                                        "value_origin": _trace_register_origin(dex, body, method, code_off, ordinal, value_register) if is_this else [{"kind":"NON_THIS_RECEIVER"}],
+                                    })
+                            elif op == 0x54:
+                                owner, field_type = field_at(dex, words[1])
+                                if owner == LNRO and field_type == LE48:
+                                    receiver_register = (words[0] >> 12) & 0xF
+                                    lnro_factory_field_reads.append({
+                                        "method": _safe_profile(method),
+                                        "field_slot_index": words[1],
+                                        "field_identity_token": _field_identity_token(dex, words[1]),
+                                        "field_type": field_type,
+                                        "ordinal": ordinal,
+                                        "receiver_origin": _trace_register_origin(dex, body, method, code_off, ordinal, receiver_register),
+                                    })
+                    if (method[0], method[1]) in {
+                        ("Lal8;", "c"), ("Lmro;", "c"),
+                        ("Lo4y;", "a"), ("Lo4y;", "b"), ("Lo4y;", "c"),
+                    }:
+                        candidate_method_traces.append(_summarize_generic_method(
+                            dex, body, code_off, method,
+                            {LNRO, LE48, LGA4, LHA4, MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE, WZI, LJGV, LW010}
+                        ))
+                    if method[0] == LGA4:
+                        if method[1] in ("a", "b", "c", "d"):
+                            candidate_method_traces.append(_summarize_generic_method(
+                                dex, body, code_off, method,
+                                {LNRO, LE48, LGA4, LHA4, MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE}
+                            ))
+                    if method[0] == LHA4:
+                        if method[1] in ("<init>", "read", "open", "close", "d", "f"):
+                            candidate_method_traces.append(_summarize_generic_method(
+                                dex, body, code_off, method,
+                                {LNRO, LE48, LGA4, LHA4, MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE}
+                            ))
+
                     if method[0] == LLKY and method[1] == "invokeSuspend":
                         llky_invoke_suspend_body = _summarize_generic_method(
                             dex, body, code_off, method, {LGLZ, LJGV, LW010, WZI}
@@ -971,6 +1046,96 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
+                            if method[0] == LGA4 and (callee[0] in (LE48, LHA4) or callee[1] == "<init>"):
+                                registers = invoke_registers(op, words)
+                                receiver_register = registers[0] if registers else None
+                                params = _unbounded_param_types(callee[2])
+                                word = 1
+                                args = []
+                                for parameter_index, descriptor in enumerate(params):
+                                    register = registers[word] if len(registers) > word else None
+                                    args.append({
+                                        "parameter_index": parameter_index,
+                                        "type": descriptor,
+                                        "register": register,
+                                        "origin": _trace_register_origin(dex, body, method, code_off, ordinal, register) if register is not None else [{"kind":"CALLSITE_REGISTER_MISSING"}],
+                                    })
+                                    word += 2 if descriptor in ("J","D") else 1
+                                lga4_factory_calls.append({
+                                    "caller": _safe_profile(method),
+                                    "callee": _safe_profile(callee),
+                                    "invoke_ordinal": ordinal,
+                                    "invoke_kind": _opcode_kind(op),
+                                    "receiver_register": receiver_register,
+                                    "receiver_origin": _trace_register_origin(dex, body, method, code_off, ordinal, receiver_register) if receiver_register is not None else [{"kind":"RECEIVER_MISSING"}],
+                                    "arguments": args,
+                                })
+                            if method[0] == LNRO and callee[0] in (LE48, LGA4):
+                                registers = invoke_registers(op, words)
+                                receiver_register = registers[0] if registers else None
+                                params = _unbounded_param_types(callee[2])
+                                word = 1
+                                args = []
+                                for parameter_index, descriptor in enumerate(params):
+                                    register = registers[word] if len(registers) > word else None
+                                    args.append({
+                                        "parameter_index": parameter_index,
+                                        "type": descriptor,
+                                        "register": register,
+                                        "origin": _trace_register_origin(dex, body, method, code_off, ordinal, register) if register is not None else [{"kind":"CALLSITE_REGISTER_MISSING"}],
+                                    })
+                                    word += 2 if descriptor in ("J","D") else 1
+                                lnro_factory_invokes.append({
+                                    "caller": _safe_profile(method),
+                                    "callee": _safe_profile(callee),
+                                    "invoke_ordinal": ordinal,
+                                    "invoke_kind": _opcode_kind(op),
+                                    "receiver_register": receiver_register,
+                                    "receiver_origin": _trace_register_origin(dex, body, method, code_off, ordinal, receiver_register) if receiver_register is not None else [{"kind":"RECEIVER_MISSING"}],
+                                    "arguments": args,
+                                })
+                            if callee[0] == LNRO and callee[1] == "<init>":
+                                registers = invoke_registers(op, words)
+                                params = _unbounded_param_types(callee[2])
+                                word = 1
+                                args = []
+                                for parameter_index, descriptor in enumerate(params):
+                                    register = registers[word] if len(registers) > word else None
+                                    args.append({
+                                        "parameter_index": parameter_index,
+                                        "type": descriptor,
+                                        "register": register,
+                                        "origin": _trace_register_origin(dex, body, method, code_off, ordinal, register) if register is not None else [{"kind":"CALLSITE_REGISTER_MISSING"}],
+                                    })
+                                    word += 2 if descriptor in ("J","D") else 1
+                                lnro_constructor_callers.append({
+                                    "caller": _safe_profile(method),
+                                    "invoke_ordinal": ordinal,
+                                    "invoke_kind": _opcode_kind(op),
+                                    "arguments": args,
+                                })
+                            if callee[1] in ("setMediaSource", "prepare") or (callee[0] in (MEDIA3_MEDIA_SOURCE, EXO2_MEDIA_SOURCE) and callee[1] in ("prepareSource", "createPeriod")):
+                                registers = invoke_registers(op, words)
+                                params = _unbounded_param_types(callee[2])
+                                word = 0 if op in (0x71,0x77) else 1
+                                args = []
+                                for parameter_index, descriptor in enumerate(params):
+                                    register = registers[word] if len(registers) > word else None
+                                    args.append({
+                                        "parameter_index": parameter_index,
+                                        "type": descriptor,
+                                        "register": register,
+                                        "origin": _trace_register_origin(dex, body, method, code_off, ordinal, register) if register is not None else [{"kind":"CALLSITE_REGISTER_MISSING"}],
+                                    })
+                                    word += 2 if descriptor in ("J","D") else 1
+                                player_source_calls.append({
+                                    "caller": _safe_profile(method),
+                                    "callee": _safe_profile(callee),
+                                    "invoke_kind": _opcode_kind(op),
+                                    "invoke_ordinal": ordinal,
+                                    "arguments": args,
+                                })
+
                             if callee == LW4Y_Z:
                                 registers = invoke_registers(op, words)
                                 lw4y_z_static = bool(next((flags for d, flags, co in lw4y_z_definitions), 0) & 0x8)
@@ -1322,6 +1487,19 @@ def _scan_signed_splits(split_paths):
     llky_all_constructor_callers.sort(key=lambda x: (
         x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
     ))
+    lnro_factory_field_tokens = sorted({
+        row["field_identity_token"] for row in lnro_constructor_field_writes
+        if row["receiver_is_this"]
+    })
+    lnro_factory_read_tokens = sorted({
+        row["field_identity_token"] for row in lnro_factory_field_reads
+    })
+    lnro_factory_field_join_tokens = sorted(set(lnro_factory_field_tokens).intersection(lnro_factory_read_tokens))
+    lnro_factory_invokes_using_stored_field = [
+        row for row in lnro_factory_invokes
+        if any(origin.get("kind") == "INSTANCE_FIELD_READ" and origin.get("field_identity_token") in lnro_factory_field_join_tokens
+               for origin in row["receiver_origin"])
+    ]
     ljgv_constructor_callers.sort(key=lambda x: (
         x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
     ))
@@ -1788,6 +1966,30 @@ def _scan_signed_splits(split_paths):
             "lambda_constructor_callers": lambda_constructor_callers[:MAX_CALLERS],
             "lambda_constructor_callers_for_llky": lambda_constructor_callers_for_llky[:120],
         },
+        "factory_to_datasource": {
+            "lnro_class_defined": relationships.get(LNRO) is not None,
+            "lnro_direct_parents": list(relationships.get(LNRO)[1]) if relationships.get(LNRO) else [],
+            "lnro_assignable_to_media3_media_source": _is_assignable(relationships, LNRO, MEDIA3_MEDIA_SOURCE),
+            "lnro_assignable_to_exoplayer2_media_source": _is_assignable(relationships, LNRO, EXO2_MEDIA_SOURCE),
+            "lha4_class_defined": relationships.get(LHA4) is not None,
+            "lha4_direct_parents": list(relationships.get(LHA4)[1]) if relationships.get(LHA4) else [],
+            "lha4_assignable_to_media3_data_source": _is_assignable(relationships, LHA4, MEDIA3_DATA_SOURCE),
+            "lha4_assignable_to_exoplayer2_data_source": _is_assignable(relationships, LHA4, EXO2_DATA_SOURCE),
+            "lga4_assignable_to_le48": _is_assignable(relationships, LGA4, LE48),
+            "lm48_assignable_to_le48": _is_assignable(relationships, LM48, LE48),
+            "lnro_methods": lnro_method_summaries[:120],
+            "lnro_constructor_field_writes": lnro_constructor_field_writes,
+            "lnro_factory_field_reads": lnro_factory_field_reads,
+            "lnro_factory_field_join_tokens": lnro_factory_field_join_tokens,
+            "lnro_factory_invokes": lnro_factory_invokes[:MAX_CALLERS],
+            "lnro_factory_invokes_using_stored_field": lnro_factory_invokes_using_stored_field,
+            "lnro_constructor_callers": lnro_constructor_callers[:MAX_CALLERS],
+            "lnro_constructor_caller_count": len(lnro_constructor_callers),
+            "lga4_lha4_method_traces": candidate_method_traces[:160],
+            "lga4_factory_calls": lga4_factory_calls[:MAX_CALLERS],
+            "player_source_calls": player_source_calls[:MAX_CALLERS],
+            "player_source_call_count": len(player_source_calls),
+        },
         "uri_resolution": {
             "lw4y_z_definition_count": len(lw4y_z_definitions),
             "lw4y_z_definition": {
@@ -1919,6 +2121,11 @@ def main():
         "lambda_candidate_classes": len(report["lk77_suspending_source"]["lambda_candidate_classes"]),
         "lambda_llky_constructor_callers": len(report["lk77_suspending_source"]["lambda_constructor_callers_for_llky"]),
         "uri_resolution_callers": report["uri_resolution"]["lw4y_z_direct_caller_count"],
+        "lnro_factory_field_joins": len(report["factory_to_datasource"]["lnro_factory_field_join_tokens"]),
+        "lnro_factory_invokes_using_stored_field": len(report["factory_to_datasource"]["lnro_factory_invokes_using_stored_field"]),
+        "player_source_calls": report["factory_to_datasource"]["player_source_call_count"],
+        "lnro_constructor_callers": report["factory_to_datasource"]["lnro_constructor_caller_count"],
+        "lga4_factory_calls": len(report["factory_to_datasource"]["lga4_factory_calls"]),
         "llky_uri_field_joins": len(report["uri_resolution"]["llky_coroutine_capture"]["constructor_to_invoke_suspend_same_field_tokens"]),
         "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
         "ljgv_lw010_field_joins": len(report["source_object_origin"]["ljgv_model"]["constructor_to_lo4y_d_same_lw010_field_slots"]),
