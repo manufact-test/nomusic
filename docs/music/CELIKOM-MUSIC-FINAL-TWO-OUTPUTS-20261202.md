@@ -33,7 +33,7 @@ CSV: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-98-20261202.csv`.
 - 177 synthetic MP3-кандидатов, которым нужен реальный Yandex Track ID;
 - 50 записей, где нужен ручной поиск аудио;
 - 7 записей, где аудио уже есть, но нужно определить исполнителя/название;
-- 35 точных SHA-256 crosswalks к AUDIO_READY-кандидатам. Для них добавлены предполагаемые Yandex ID, но они не считаются подтверждёнными;
+- 35 точных SHA-256 crosswalks к AUDIO_READY-кандидатам: 34 target ID совпадают с текущими ready-записями по artist/title и SHA-256, один ID `108484183` помечен как конфликт с canonical inventory. Ни один crosswalk не считается live-подтверждением Yandex ID;
 - остальные случаи: восстановленные метаданные с ожидающей проверкой, source-audio без валидированного MP3 и mapping/storage review.
 
 CSV: `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv`.
@@ -45,6 +45,7 @@ CSV: `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv`.
 - Полная попарная аудиосверка 35 сравнений: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv`.
 - Подробный отчёт по аудиодубликатам: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-AUDIT-20261202.md`.
 - Результат DB-only проверки: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-RESULT-20261202.md`.
+- Аудит сохранённых доказательств Yandex ID: `docs/music/CELIKOM-MUSIC-YANDEX-ID-EVIDENCE-AUDIT-20261202.md`.
 - Технический пустой список production-importable: `docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv`.
 
 Старый 72-строчный action queue был лишь частичной выборкой и **не является полным ручным списком**. Для ручной работы использовать 346-строчный центральный реестр.
