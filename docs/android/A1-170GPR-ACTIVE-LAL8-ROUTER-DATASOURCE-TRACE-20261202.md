@@ -1,33 +1,30 @@
-# CELIKOM Android A1 — active Lal8 router and DataSource trace (2026-12-02)
+# CELIKOM Android A1 — Lal8 router, composite source and DataSource trace (2026-12-02)
 
-## Evidence source and scope
+## Evidence and scope
 
-This note uses the already-saved analysis artifact celikom-a1-yandex-170gpr-source-factory-period.zip; the signed Yandex Music #170gpr package was not downloaded again and the full DEX scan was not repeated.
+This report reconciles the already-retained signed #170gpr artifacts:
+- CI #26 artifact #15598775487 — post-artifact identity/engine trace.
+- CI #29 artifact #15607792063 — source/renderer boundary trace.
 
-This is static evidence. No APK was built, no Android runtime was changed, and no owner device was touched.
+No publisher package was re-downloaded and no full DEX scan was repeated. This is static evidence only. No APK/runtime/device changes were made.
 
-## 1. Active player delegate and router
+## 1. Player delegate and injected router
 
-The focused provenance trace establishes:
+- Lyzt uses the same Lfxc engine for current-item M0() and the source-setter paths.
+- The provider injected into Lyzt resolves to the top-level Yandex Q9j router Lal8.
+- Lyzt.y(Wzi, long) / Lyzt.U(Wzi) pass their exact method-parameter Wzi unchanged into Q9j.c(Wzi). The returned Lt9j is wrapped by Lwxo and passed to the Lfxc source setter (R0/S0/V0 → E1).
 
-- The player delegate Lyzt holds the same Lfxc engine used by the current-item (M0()) path and the source-setter path.
-- Lyzt receives its Lq9j router through the provider chain; the provider resolves to Lal8.
-- Lyzt.U(Wzi) / the related Lyzt.y(Wzi, long) path calls Lq9j.c(Wzi) and passes the resulting source to the Lfxc player engine.
-- Therefore Lal8 is not merely an isolated class candidate: it is the Q9j router injected into the traced player delegate.
+This proves the static injected router and source-setter path. It does not prove a particular M0() Wzi is the setter parameter, nor that any static callsite executed in the owner's playback session.
 
-Here, active means provider-resolved and injected into the traced player delegate; it does **not** mean that a particular Factory branch has been invoked for the current runtime audio track. This proves the router and engine connection, not the current item's Wzi identity.
+## 2. URI/MIME → inner Factory lookup
 
-## 2. URI/MIME → Factory selection
+Lal8.c(Wzi) performs:
 
-The active router method Lal8.c(Wzi) performs:
+Wzi URI + MIME → Lxkw.Q(uri, mime) → Lm98.i(selector) → inner Q9j provider → Q9j.c(Wzi) → Lt9j.
 
-Wzi URI + MIME → Lxkw.Q(uri, mime) → Lm98.i(selector) → selected inner Lq9j Factory → Factory.c(Wzi) → Source.
+Lxkw.Q computes the URI selector with Lxkw.P(uri) when a URI exists; recognized MIME values override it. If MIME is absent/unrecognized, the URI selector is retained; if neither yields a known type, selector 4 is used.
 
-Lxkw.Q computes Lxkw.P(uri) as the URI-based selector when a URI is present, then recognized MIME strings override that selector. If MIME is absent or unrecognized, the URI selector is retained; if neither yields a known type, selector 4 is used. The URI classifier handles RTSP schemes, path extensions and the special format= query values.
-
-The selector map is:
-
-| Selector | Factory |
+| Selector | Factory family |
 |---:|---|
 | 0 | DASH |
 | 1 | SmoothStreaming |
@@ -35,110 +32,110 @@ The selector map is:
 | 3 | RTSP |
 | 4 | fallback |
 
-URI classification includes:
-- rtsp / rtspt → RTSP
-- mpd and format=mpd-time-csf → DASH
-- isml / ism → SmoothStreaming
-- m3u8 and format=m3u8-aapl → HLS
-- otherwise → fallback
+URI classifier cases:
+- rtsp / rtspt → 3
+- mpd and format=mpd-time-csf → 0
+- isml / ism → 1
+- m3u8 and format=m3u8-aapl → 2
+- otherwise → 4
 
-The MIME route uses the corresponding Media3 MIME types for DASH, SmoothStreaming, HLS and RTSP. The direct Lal8.c → Lxkw.Q → Lm98.i chain is now established; do not repeat the URI-selector investigation from scratch.
+The MIME route recognizes the corresponding Media3 MIME strings. Lm98.i constructs reflective Lwk8 / Lxk8 provider wrappers and returns an inner Q9j provider. The provider census includes Media3 DASH/HLS/SmoothStreaming/RTSP Factory types, but the concrete Class-object origin and the actually selected provider remain unresolved. No concrete Media3 MediaSource adapter instance is proven.
 
-## 3. Wzi identity qualification inside Lal8.c
+Important identity distinction:
+- Lwk8 receives a Le48 value from Lm98 field token 5423109c3371e7874873.
+- The Lkc6 created and stored by Lal8 is a different field token, 34b0edd5cc75db7adc6a.
+- The retained evidence does not join those two Le48 object references. Do not claim that the Lkc6 passed to the Lnro/Lvus composite children is also the DataSource.Factory supplied to the MIME-selected Media3 Factory.
 
-Lyzt.U(Wzi) passes its Wzi parameter into Lal8.c(Wzi). Inside Lal8.c:
+## 3. Lal8 composite source and child selection
 
-- Wzi.a() returns a Lezi metadata object.
-- Lezi.a() constructs a **new Wzi** from the metadata stored in Lezi.
-- The argument at the inner Lq9j.c(Wzi) call has two recorded possible origins: the original Lal8.c method parameter, or the new Wzi returned by Lezi.a().
+Lal8.c builds a composite source:
+- The inner Q9j.c(Wzi) result is written into the child-source array at index 0.
+- A separately constructed Lnro child is also written into the array; its index provenance is unresolved.
+- A separately constructed Lvus child is also written into the array; its index provenance is unresolved.
+- Lgdj receives this source array. Lnc5 and Lqc5 are additional wrapping/composition objects on the returned path.
 
-The branch condition deciding between those two origins is not retained in the artifact. Thus the exact identity from the setter's Wzi parameter to the inner Factory's Wzi argument is still open; a metadata-equivalent reconstruction is possible.
+Lgdj stores child sources in Lt9j[] and child timelines in Lh5v[]. Its registration method D(...) stores a child timeline at the index obtained from a runtime mapping. Lgdj.o(...) resolves a child identifier from the period/timeline key, obtains a dynamic child index, and dispatches to that child source.
 
-Once a Wzi reaches one of the concrete Factory adapters, the earlier addendum proves that the concrete Source stores that Wzi and Source.e() returns the same field. This does not close the preceding setter-parameter-versus-reconstructed-Wzi choice.
+The array slot for the inner Factory result is proven (0); the Lnro and Lvus slots and the selected runtime child are not. Lnro is a real composite child candidate, not proof of the active child or a playback invocation.
 
-The saved provenance report explicitly leaves selected_current_track_identity_proven = false. Keep that status.
+## 4. Lal8-stored Le48 / Lkc6 → Lnro and Lvus
 
-## 4. Active DataSource.Factory injection
+The constructor/field identity is proven:
 
-The active router's DataSource.Factory is Lkc6, not the Lga4 instance from the separate Livc path.
+1. Lal8(Context, Lai8) allocates Lkc6 and calls Lkc6(Context).
+2. It passes that exact Lkc6 object into the delegating Lal8(Le48, Ly6d) constructor.
+3. Lal8 stores the same object in its Le48 field token 34b0edd5cc75db7adc6a.
+4. Lal8.c reads that field and passes it unchanged to both Lnro.<init> and Lvus.<init>.
 
-The constructor chain is:
+Lkc6.a() switch mapping is:
+- key 0 → Llc6
+- key 1 → Lyx6
+- default → Lkg8
 
-1. Lal8(Context, Lai8) creates Lkc6(Context).
-2. It passes that same Lkc6 object as the Le48 argument to the other Lal8 constructor.
-3. That constructor passes the same Le48 value to Lm98.
-4. Lm98 stores it in its factory field; Lm98.i(selector) uses the stored factory while resolving the inner Factory.
+Lkc6(Context) writes selector 2, so this Lal8-stored Factory returns Lkg8, not Llc6.
 
-Lkc6 implements Le48. The Lkc6(Context) constructor sets its selector field to 2. For selector 2, Lkc6.a() returns Llc6.
+### Lkg8 behavior
 
-### Llc6 read behavior
+- Lkg8 is constructed with the Lm48 returned by the wrapped Le48.a().
+- Its open method b(La58) performs URI/scheme-dependent routing and may replace its internal Lm48 delegate through d(Lm48).
+- Its read([BII) delegates through Lv38.read(...) using the stored delegate field.
+- Its close() delegates to the stored Lm48 field.
+- The exact scheme branch and concrete inner delegate for a particular runtime URI are not established by this static trace.
 
-- Llc6 checks/opens its local cached file path and stores a FileInputStream when a cached file is available.
-- Llc6.read() reads from that FileInputStream when present.
-- Otherwise it delegates through Lv38.read() to its Lm48 delegate.
-- The Lya4.a() path supplies Lza4; the retained Lza4 open/read summaries construct Lq1g and show no successful byte-read implementation.
+Do not describe this selector-2 path as Llc6, cache-only, or as a proven network fallback.
 
-The static structure therefore looks cache-only (or cache-first with a throwing placeholder upstream) in this Lkc6 selector-2 configuration. Do not describe it as a normal network fallback without further evidence.
+## 5. Static Lnro Factory → DataSource I/O → period chain
 
-Llc6.read() is the currently identified byte-read boundary for this active DataSource.Factory configuration. It is a pre-extractor/source boundary, not a proven renderer/decoder hook.
+For the Lnro composite child, the same-object chain is proven:
 
-## 5. Keep the Lnro/Lha4 path separate
+1. Lnro stores the exact Le48 Factory passed by Lal8.c.
+2. Lnro.o(...) reads that stored Factory and invokes Le48.a(), obtaining Lm48.
+3. That exact Lm48 return is passed to Lkro.<init> and stored there.
+4. Lkro.D() passes the same Lm48 through Lhro into Lttt.<init>.
+5. Lttt stores that exact Lm48; its open, read and close methods use the same stored field.
+6. Ltmi.i(...) calls Lt9j.o(...) to create the Lv1j period and then invokes Lv1j.k(...) on that period.
 
-There are multiple source objects in Lal8.c; they must not be conflated:
+Thus the static Lal8 → Lnro child → Lkc6.a() → Lkg8 → Lkro/Lhro/Lttt open/read/close → period creation/prepare branch is joined by object/field identity.
 
-- The selected inner Factory result is produced by Lq9j.c(Wzi) at ordinal 92.
-- Lal8.c separately constructs an Lnro at ordinal 212 using a Wzi returned by Lwzi.d(String) and the router's Le48 field.
-- The selected Factory result is separately passed into Lnc5 and/or the Lgdj source composition. Lgdj accepts an array of sources; its exact array element order is not retained.
-- The Lnro allocation is therefore not evidence that Lnro is the selected main Factory source. Its exact role in the composite is not fully resolved.
+This is not proof that Lnro is the active Lgdj child for the current track. The active child mapping/index and runtime invocation remain unknown.
 
-The separate Lo4y.c(...) → Lnro path and the Lnro → Lkro → MediaPeriod open/read/close proof are static branch evidence only. They do **not** prove that Lnro is the source used for the current audio playback.
+The separate Lo4y.c(...) → Lnro / Lga4 → Lha4 path is a different static provenance route. Do not merge it with Lal8's Lkc6 → Lkg8 chain.
 
-The Lga4 → Lha4 DataSource wrapper proof belongs to that separate path. Do not use it as evidence for the active Lal8 → Lkc6 → Llc6 DataSource path.
+## 6. Period prepare is not the decoder boundary
 
-## 6. MediaPeriod and pre-decoder boundary
+Ltmi.i proves that a Lv1j period is created before Lv1j.k is invoked. This is a Yandex period-level prepare call, not proof of Media3 MediaSource.prepareSource, SampleStream creation, audio renderer handoff, or decoder input.
 
-The concrete source classes return Lv1j MediaPeriod objects. The source-to-period candidates identified in the companion addendum are:
+The retained artifacts do not establish a continuous selected-child path through:
+active Lgdj child → selected Source → active DataSource open/read → MediaPeriod → SampleStream/Extractor → audio Renderer → DecoderInputBuffer.
 
-- HLS Lf7f.o() → Lw6f
-- SmoothStreaming Lllt.o() → Lklt
-- DASH Lp28.o() → Ll28
-- RTSP Lgpq.o() → Lepq / Ldpq
-- fallback Lnro.o() → Lkro
+No strict pre-decoder boundary is proven. Do not select a hook.
 
-The separate Lnro analysis proves Lkro implements Lv1j, and joins that static Lnro branch through createPeriod, MediaPeriod.prepare, and the same DataSource open/read/close path. This remains a **static Lnro branch proof**, not an active-playback proof.
+## 7. Current-item identity and timeline callback
 
-For the active Lal8 route, the artifact does not yet join the selected Factory branch and Llc6.read() to a specific MediaPeriod prepare call. It also does not reach SampleStream, ExtractorInput / Extractor, audio Renderer, or DecoderInputBuffer.
+- Lyzt.M0() delegates to Ls93.M0() on the same Lfxc engine used by the source setters.
+- Lyzt.y/U pass their exact Wzi parameter unchanged into Q9j.c.
+- No same-caller/same-register witness joins the Wzi returned by M0() to the Wzi later passed to Lyzt.y/U; the retained identity witness count is zero.
+- Lro7.i1 is a useful negative result: it calls M0(), but later constructs its Lelz source from an independent Lwzi.c(Uri) result, not the M0() result.
+- Lwmi.G(Lh5v) can replace the Lumi delegate and writes the gate read by Lwmi.g(Wzi). The exact gate value, callback timing and post-prepare delegate remain unresolved.
 
-Do not call the MediaPeriod creation point the decoder boundary, and do not select a hook yet.
-
-## 7. Timeline callback and update gate
-
-The callback path remains:
-
-- Loxc.handleMessage calls Loxc.w0(...) before Loxc.j(...) in the traced handler path.
-- Loxc.w0 calls Lwmi.g(Wzi) on existing source wrappers.
-- Loxc.j creates Lw1j; Lw1j.<init> calls Lwmi.I(...).
-- Lwmi.I registers the source relationship through Lfj6.E(...).
-- Lwgz.D(Object, Lt9j, Lh5v) forwards a timeline to virtual G(Lh5v); on Lwmi, this dispatches to Lwmi.G.
-- Lwmi.G writes the same gate field dab9 read by Lwmi.g(Wzi) and writes/replaces the Lumi field.
-
-This proves the callback/update structure exists. The exact boolean value written by G, callback timing for the selected source, and post-prepare active Lumi delegate remain open. The earlier conclusion that Lwmi.g(Wzi) is permanently inactive was incorrect.
-
-## 8. Current status and next proof targets
+## 8. Fail-closed proof status and next tasks
 
 **Proven**
-- Lyzt uses the same Lfxc engine for current-item and source-setter paths.
-- Lal8 is the injected Q9j router.
-- URI/MIME selector → Lm98.i → inner Factory selection is connected.
-- Active router DataSource.Factory injection is Lkc6; selector 2 returns Llc6.
-- Llc6.read() is the active DataSource byte-read boundary identified in this static route.
-- The concrete Factory-to-Source Wzi preservation is proven once the Wzi has entered a Factory adapter.
+- Lyzt / Lfxc current-item and source-setter paths share the same engine.
+- Lal8 is the provider-resolved top-level Q9j router injected into Lyzt.
+- URI/MIME selector → Lm98.i → reflective inner-provider lookup → Q9j.c(Wzi) is statically connected.
+- The inner Factory result is written to composite child array index 0.
+- Lal8 stores one exact Lkc6 in field 34b0... and passes it to Lnro and Lvus.
+- Lkc6 selector 2 returns Lkg8.
+- The static Lnro branch has exact Factory → Lm48 → Lkro → Lhro → Lttt open/read/close identity and period-create-before-prepare ordering.
 
 **Still open**
-1. Join the exact current Wzi from M0() to the Wzi parameter received by Lyzt.U, and determine whether Lal8.c forwards it or uses the Lezi.a() reconstruction.
-2. Establish which URI/MIME Factory branch is used for the actual audio track; do not infer it from the static Lnro path.
-3. Join the selected Source's createPeriod and MediaPeriod.prepare to the active Lkc6 → Llc6.read() path.
-4. Trace MediaPeriod → SampleStream → Extractor/Renderer → DecoderInputBuffer to identify a strict pre-decoder boundary.
-5. Resolve Lwmi.G's boolean write value and post-prepare Lumi delegate.
+1. Exact current M0() Wzi → setter Wzi identity.
+2. Concrete Class origin / actual MIME-selected inner Q9j provider and Media3 Source adapter.
+3. Lm98 field 5423... Le48 identity versus Lal8's Lkc6 field 34b0...
+4. Exact Lnro / Lvus child indices and which child Lgdj.o selects for the current playback period.
+5. Active playback invocation and selected-child-to-DataSource open/read join.
+6. MediaPeriod → SampleStream/Extractor → audio Renderer → DecoderInputBuffer boundary.
+7. Lwmi.G gate value and post-prepare Lumi delegate.
 
-No APK build, diagnostic install, device action, or full DEX rescan is authorized or needed for this checkpoint.
+No APK build, diagnostic install, runtime modification, full DEX rescan or hook selection. Keep BETA74 as runtime baseline, preserve BETA48 NAV68, and keep ChromaSync Proxy dormant.
