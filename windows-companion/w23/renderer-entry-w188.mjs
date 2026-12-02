@@ -43,7 +43,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const MAX_QUEUE = 24;
   const diagnosticQueue = [];
   function report(code, trackId = null) {
-    if (!/^[A-Z0-9_]{3,48}$/.test(code)) return;
+    if (!/^[A-Z_]{3,48}$/.test(code)) return;
     const id = typeof trackId === "string" && /^[1-9][0-9]{0,17}$/.test(trackId)
       ? trackId : null;
     diagnosticQueue.push([code, id]);
@@ -407,15 +407,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     const now = Date.now();
     if (lastExpiredAttemptTrack === trackId &&
         now - lastExpiredAttemptAt < 60000) return false;
-    // A successful route reload already restored this exact current track.
-    // An expired range retry must not clear that completion and issue a second
-    // QUALITY_CHANGE, which can briefly pause otherwise healthy playback.
-    if (routeSourceReload.wasRestored(trackId)) {
-      lastExpiredAttemptTrack = trackId;
-      lastExpiredAttemptAt = now;
-      report("SOURCE_EXPIRED_403_ALREADY_RESTORED", trackId);
-      return true;
-    }
+    routeSourceReload.invalidate(trackId);
     if (!sourceRecovery.schedule(trackId)) return false;
     lastExpiredAttemptTrack = trackId;
     lastExpiredAttemptAt = now;
