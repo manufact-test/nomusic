@@ -107,3 +107,12 @@ Audius API documents GET /tracks/search with has_downloads=true and GET /tracks/
 ## Next: Jamendo #24
 
 Check Jamendo's licensed independent music catalogue against the same 17 named queries. Inspect item-level terms; a general platform licence is not sufficient unless it explicitly covers commercial redistribution inside CELIKOM.
+
+
+## Jamendo #24 — closed 2026-12-02
+
+17 named queries / 22 rows; no indexed exact matches. Jamendo Music offers per-track Creative Commons downloads. Jamendo Licensing offers project-specific sync licences; standard online licence does not cover mobile apps, and app licences do not grant a general right to redistribute raw tracks to third-party users. No candidate or download. Report: docs/music/CELIKOM-MUSIC-JAMENDO-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Free Music Archive #25
+
+Check the same 17 named queries. Verify each item's uploader, CC licence and whether commercial redistribution in a third-party music app is expressly allowed. Public download alone is not enough.
