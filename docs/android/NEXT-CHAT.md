@@ -2,7 +2,7 @@
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Last verified branch HEAD before this final checkpoint pointer update: `e7c9ac544b98c36664d43620c3b0571e3b137eac`. Verify the live HEAD before work. Verify the live HEAD before work.
+- Last verified branch HEAD before this final checkpoint pointer update: `e7c9ac544b98c36664d43620c3b0571e3b137eac`. Verify the live HEAD before work.
 - Latest Android source/runtime checkpoint: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`; no Android runtime code changed in the signed #170gpr analysis.
 - Latest signed-source audit: CI [#46833517104](https://github.com/manufact-test/nomusic/actions/runs/46833517104), sanitized artifact `#15581795313`; all five publisher-signed #170gpr ARM64 splits verified. It proves `Lkq7`, `Lga4`, `Ldl8` assignable to `Le48`. `Lo4y.c` has `Lwzi → Lnro` first-argument may-flow and wrapper-field `Lga4 → Lnro` Factory-slot may-flow at the same constructor callsite; see section 20 of the architecture handoff.
 - The bounded signed audit workflow is now CONSUMED; DISABLED. One separately approved repeat acquisition was used in CI #46833517104. No further #170gpr download without new explicit approval.
