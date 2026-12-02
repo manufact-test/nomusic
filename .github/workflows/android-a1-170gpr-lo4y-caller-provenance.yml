@@ -86,6 +86,7 @@ jobs:
           assert report["source_object_origin"]["lo4y_d_producer"] is not None
           assert report["source_object_origin"]["ljgv_model"]["class_defined"] is True
           assert report["lk77_suspending_source"]["direct_caller_count"] > 0
+          assert report["lk77_suspending_source"]["llky_relevant_caller_count"] > 0
           assert "lw010_track_candidate" in report
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
@@ -100,6 +101,10 @@ jobs:
             "reflection_candidates": report["reflection_paths"]["candidate_count"],
             "wzi_defined_methods": report["wzi_model"]["defined_method_count"],
             "lo4y_d_callers": report["source_object_origin"]["lo4y_d_direct_caller_count"],
+            "lk77_w_callers": report["lk77_suspending_source"]["direct_caller_count"],
+            "llky_relevant_lk77_w_callers": report["lk77_suspending_source"]["llky_relevant_caller_count"],
+            "lambda_candidate_classes": report["lk77_suspending_source"]["lambda_candidate_classes"],
+            "lambda_producer_methods": len(report["lk77_suspending_source"]["lambda_producer_methods"]),
             "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
             "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
             "lw010_is_media3_mediaitem": report["lw010_track_candidate"]["assignable_to_media3_mediaitem"],

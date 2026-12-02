@@ -387,6 +387,7 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
             origins.append({
                 "kind": "METHOD_RETURN",
                 "callee": _safe_profile(callee) if callee else None,
+                "callee_signature": list(callee) if callee else None,
                 "return_type": callee[2].split(")", 1)[-1] if callee else "UNKNOWN",
                 "branch_crossed": crossed_branch,
             })
@@ -401,6 +402,8 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
                 "kind": "INSTANCE_FIELD_READ",
                 "field_owner": owner,
                 "field_type": field_type,
+                "field_slot_index": words[1],
+                "field_identity_token": _field_identity_token(dex, words[1]),
                 "receiver_origins": receiver_origins[:4],
                 "branch_crossed": crossed_branch,
             })
@@ -776,6 +779,7 @@ def _scan_signed_splits(split_paths):
     lw010_field_refs = set()
     lk77_field_refs = set()
     lk77_w_callers = []
+    lk77_w_llky_callers = []
     ljgv_constructor_callers = []
     ljgv_constructor_writes = []
     lk77_w_summaries = []
@@ -943,14 +947,17 @@ def _scan_signed_splits(split_paths):
                                         ),
                                     })
                                     word += 2 if descriptor in ("J", "D") else 1
-                                lk77_w_callers.append({
+                                caller_row = {
                                     "caller": _safe_profile(method),
                                     "callee": _safe_profile(callee),
                                     "invoke_kind": _opcode_kind(op),
                                     "invoke_ordinal": ordinal,
                                     "arguments": arguments,
                                     "coroutine_or_continuation_path": _is_coroutine_or_callback(method, relationships)[0],
-                                })
+                                }
+                                lk77_w_callers.append(caller_row)
+                                if method[0] == LLKY and method[1] == "invokeSuspend":
+                                    lk77_w_llky_callers.append(caller_row)
                             if callee[0] == LJGV and callee[1] == "<init>":
                                 registers = invoke_registers(op, words)
                                 params = _unbounded_param_types(callee[2])
@@ -1180,6 +1187,7 @@ def _scan_signed_splits(split_paths):
     lk77_w_callers.sort(key=lambda x: (
         x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
     ))
+    lk77_w_llky_callers.sort(key=lambda x: x["invoke_ordinal"])
     ljgv_constructor_callers.sort(key=lambda x: (
         x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
     ))
@@ -1248,6 +1256,157 @@ def _scan_signed_splits(split_paths):
     })
     ljgv_lw010_field_join_slots = sorted(set(ljgv_constructor_slots).intersection(lo4y_d_lw010_read_slots))
     ljgv_lw010_field_join_tokens = sorted(set(ljgv_constructor_tokens).intersection(lo4y_d_lw010_read_tokens))
+
+    lk77_w_parameter_descriptors = (
+        _unbounded_param_types(lk77_w_definitions[0][1][2])
+        if lk77_w_definitions else []
+    )
+    lk77_w_callable_parameter_indices = [
+        i for i, descriptor in enumerate(lk77_w_parameter_descriptors)
+        if "Function" in descriptor or "Lambda" in descriptor
+    ]
+    if not lk77_w_callable_parameter_indices:
+        lk77_w_callable_parameter_indices = [
+            i for i, descriptor in enumerate(lk77_w_parameter_descriptors)
+            if "Continuation;" not in descriptor and "CoroutineContext;" not in descriptor
+        ]
+    lambda_candidate_classes = set()
+    lambda_producer_methods = set()
+    lambda_capture_field_origins = []
+    for caller_row in lk77_w_llky_callers:
+        for argument in caller_row["arguments"]:
+            if argument["parameter_index"] not in lk77_w_callable_parameter_indices:
+                continue
+            for origin in argument["origin"]:
+                if origin.get("kind") == "NEW_INSTANCE" and origin.get("type"):
+                    if origin["type"] in relationships:
+                        lambda_candidate_classes.add(origin["type"])
+                elif origin.get("kind") == "INSTANCE_FIELD_READ" and origin.get("field_type"):
+                    lambda_capture_field_origins.append({
+                        "caller": caller_row["caller"],
+                        "parameter_index": argument["parameter_index"],
+                        "field_owner": origin.get("field_owner"),
+                        "field_type": origin.get("field_type"),
+                        "field_slot_index": origin.get("field_slot_index"),
+                        "field_identity_token": origin.get("field_identity_token"),
+                        "receiver_origins": origin.get("receiver_origins", []),
+                    })
+                    if origin["field_type"] in relationships:
+                        lambda_candidate_classes.add(origin["field_type"])
+                elif origin.get("kind") == "METHOD_RETURN" and origin.get("callee_signature"):
+                    lambda_producer_methods.add(tuple(origin["callee_signature"]))
+    lambda_candidate_classes = set(sorted(lambda_candidate_classes)[:20])
+    lambda_producer_methods = set(sorted(lambda_producer_methods)[:20])
+
+    lambda_class_summaries = []
+    lambda_producer_summaries = []
+    lambda_constructor_callers = []
+    lambda_constructor_writes = []
+    lambda_capture_field_writes = []
+    capture_field_tokens = {
+        row["field_identity_token"] for row in lambda_capture_field_origins
+        if row.get("field_identity_token")
+    }
+    capture_field_shapes = {
+        (row.get("field_owner"), row.get("field_type"))
+        for row in lambda_capture_field_origins
+        if row.get("field_owner") and row.get("field_type")
+    }
+    if lambda_candidate_classes or lambda_producer_methods or capture_field_tokens:
+        for apk in split_paths:
+            with zipfile.ZipFile(apk) as archive:
+                for entry in archive.infolist():
+                    if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                        continue
+                    dex = Dex(archive.read(entry.filename))
+                    for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
+                        method = dex.method(method_index)
+                        body = list(instructions(dex, code_off))
+                        if method[0] in lambda_candidate_classes:
+                            if method[1] in ("invokeSuspend", "invoke", "create", "<init>"):
+                                lambda_class_summaries.append({
+                                    "class": method[0],
+                                    "method": _safe_profile(method),
+                                    "instruction_count": len(body),
+                                    "body": _summarize_generic_method(
+                                        dex, body, code_off, method, {LJGV, LW010, WZI}
+                                    ) if method[1] in ("invokeSuspend", "invoke") else None,
+                                })
+                            if method[1] == "<init>":
+                                for ordinal, (pc, op, words) in enumerate(body):
+                                    if op == 0x5B:
+                                        owner, field_type = field_at(dex, words[1])
+                                        if owner == method[0]:
+                                            value_register = (words[0] >> 8) & 0xF
+                                            receiver_register = (words[0] >> 12) & 0xF
+                                            receiver_origin = _entry_parameter_for_register(
+                                                dex, code_off, method, receiver_register
+                                            )
+                                            is_this = bool(receiver_origin and receiver_origin.get("kind") == "INSTANCE_RECEIVER")
+                                            lambda_constructor_writes.append({
+                                                "class": method[0],
+                                                "method": _safe_profile(method),
+                                                "field_slot_index": words[1],
+                                                "field_identity_token": _field_identity_token(dex, words[1]),
+                                                "field_type": field_type,
+                                                "ordinal": ordinal,
+                                                "receiver_is_this": is_this,
+                                                "value_origin": (
+                                                    _trace_register_origin(dex, body, method, code_off, ordinal, value_register)
+                                                    if is_this else [{"kind": "NON_THIS_RECEIVER"}]
+                                                ),
+                                            })
+                        if method in lambda_producer_methods:
+                            lambda_producer_summaries.append(_summarize_generic_method(
+                                dex, body, code_off, method, {LJGV, LW010, WZI}
+                            ))
+                        for ordinal, (pc, op, words) in enumerate(body):
+                            if op in (0x5B, 0x69):  # iput-object / sput-object
+                                field_owner, field_type = field_at(dex, words[1])
+                                if (field_owner, field_type) in capture_field_shapes:
+                                    field_token = _field_identity_token(dex, words[1])
+                                else:
+                                    field_token = None
+                                if field_token and field_token in capture_field_tokens:
+                                    value_register = (words[0] >> 8) & (0xF if op == 0x5B else 0xFF)
+                                    lambda_capture_field_writes.append({
+                                        "method": _safe_profile(method),
+                                        "field_slot_index": words[1],
+                                        "field_identity_token": field_token,
+                                        "field_owner": field_owner,
+                                        "field_type": field_type,
+                                        "ordinal": ordinal,
+                                        "value_origin": _trace_register_origin(
+                                            dex, body, method, code_off, ordinal, value_register
+                                        ),
+                                    })
+                            if op not in INVOKES:
+                                continue
+                            callee = dex.method(words[1])
+                            if callee[0] in lambda_candidate_classes and callee[1] == "<init>":
+                                params = _unbounded_param_types(callee[2])
+                                registers = invoke_registers(op, words)
+                                word = 1
+                                arguments = []
+                                for parameter_index, descriptor in enumerate(params):
+                                    register = registers[word] if len(registers) > word else None
+                                    arguments.append({
+                                        "parameter_index": parameter_index,
+                                        "type": descriptor,
+                                        "register": register,
+                                        "origin": (
+                                            _trace_register_origin(dex, body, method, code_off, ordinal, register)
+                                            if register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                        ),
+                                    })
+                                    word += 2 if descriptor in ("J", "D") else 1
+                                lambda_constructor_callers.append({
+                                    "caller": _safe_profile(method),
+                                    "constructor": _safe_profile(callee),
+                                    "invoke_kind": _opcode_kind(op),
+                                    "invoke_ordinal": ordinal,
+                                    "arguments": arguments,
+                                })
 
     typed_calls = [{
         "callee": _safe_profile((owner, name, proto)),
@@ -1438,6 +1597,18 @@ def _scan_signed_splits(split_paths):
             "suspend_method_bodies": lk77_w_summaries,
             "direct_callers": lk77_w_callers[:MAX_CALLERS],
             "direct_caller_count": len(lk77_w_callers),
+            "callable_parameter_descriptors": lk77_w_parameter_descriptors,
+            "callable_parameter_indices": lk77_w_callable_parameter_indices,
+            "llky_relevant_direct_callers": lk77_w_llky_callers,
+            "llky_relevant_caller_count": len(lk77_w_llky_callers),
+            "lambda_candidate_classes": sorted(lambda_candidate_classes),
+            "lambda_capture_field_origins": lambda_capture_field_origins,
+            "lambda_capture_field_writes": lambda_capture_field_writes[:MAX_CALLERS],
+            "lambda_producer_methods": [list(x) for x in sorted(lambda_producer_methods)],
+            "lambda_producer_summaries": lambda_producer_summaries[:80],
+            "lambda_class_summaries": lambda_class_summaries[:120],
+            "lambda_constructor_field_writes": lambda_constructor_writes[:200],
+            "lambda_constructor_callers": lambda_constructor_callers[:MAX_CALLERS],
         },
         "lw010_track_candidate": {
             "class_defined": lw010_parent is not None,
@@ -1531,6 +1702,8 @@ def main():
         "wzi_defined_method_count": report["wzi_model"]["defined_method_count"],
         "lo4y_d_callers": report["source_object_origin"]["lo4y_d_direct_caller_count"],
         "lk77_w_callers": report["lk77_suspending_source"]["direct_caller_count"],
+        "llky_relevant_lk77_w_callers": report["lk77_suspending_source"]["llky_relevant_caller_count"],
+        "lambda_candidate_classes": len(report["lk77_suspending_source"]["lambda_candidate_classes"]),
         "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
         "ljgv_lw010_field_joins": len(report["source_object_origin"]["ljgv_model"]["constructor_to_lo4y_d_same_lw010_field_slots"]),
         "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
