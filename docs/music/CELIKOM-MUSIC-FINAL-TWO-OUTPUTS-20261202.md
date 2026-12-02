@@ -50,7 +50,7 @@
 
 ## Дополнительная проверка ID
 
-По двум pinned source catalogs найдено **23/105 source-backed exact ID/artist/title mappings**: 22 в FkCensorData README с прямыми Yandex track URLs и 1 в ymc-replacements manifest. Это не live API verification; IMPORTABLE остаётся 0. Полный список и ограничения: [offline ID cross-check](CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md).
+По двум pinned source catalogs найдено **26/105 source-backed exact ID/artist/title mappings**: 22 в FkCensorData README, 3 в Kotzillac README и 1 в ymc-replacements manifest. Это не live API verification; IMPORTABLE остаётся 0. Полный список и ограничения: [offline ID cross-check](CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md).
 
 ## Сопутствующие проверки
 
