@@ -468,3 +468,10 @@ Do not redownload Yandex Music, rerun full DEX analysis, build APKs, select hook
 Documentation-only checkpoint commits were made after the analysis artifact:
 - Current branch HEAD: 5f5c2c1c118759b00b04786c3d93e6b9ecc0fbf4
 - Runtime/source code and Android baseline were not changed by these commits.
+
+### Additional timeline-callback finding — 2026-12-02
+
+- Lt9j.s() has a default implementation returning null; none of the 19 scanned concrete Lt9j descendants overrides it. Lwmi.<init> therefore creates Lvmi from Lt9j.e() at initial construction.
+- Do not assume that initial Lvmi remains active after preparation: Lwgz.H registers the source callback path, Lwgz.D dispatches to Lwmi.G(Lh5v), and G can replace Lwmi.Lumi and write the gate field read by Lwmi.g(Wzi).
+- The exact G() boolean value, callback timing, later Lumi delegate, and whether g(Wzi) runs remain open. The previous idea that g(Wzi) is permanently disabled was incorrect.
+- Read section 7 of the companion addendum for exact evidence and remaining proof requirements.
