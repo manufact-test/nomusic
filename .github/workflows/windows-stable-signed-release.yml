@@ -11,12 +11,12 @@ on:
       version:
         description: Version already committed to main
         required: true
-        default: '0.24.77'
+        default: '0.24.78'
         type: string
       sequence:
         description: Strictly increasing signed release sequence
         required: true
-        default: '24'
+        default: '25'
         type: string
       reuse_owner_run_id:
         description: Optional successful owner-only build run ID; promotes its exact signed bytes without rebuilding

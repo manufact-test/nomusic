@@ -81,3 +81,12 @@ The W202 source changes are on `main`; see the implementation and root-cause rec
 - Isolated Windows x64 build [46865392716](https://github.com/manufact-test/nomusic/actions/runs/46865392716): **SUCCESS**.
 - The first W98/general CI run stopped before Windows compilation/tests on five pre-existing music-document final-newline lint errors. Those five files received only their missing final newline in `cebceb408dab49d69f05df4721d98cdb53838feb`. The next Windows-source/version push must run W98 again before release.
 - Candidate version surfaces have not yet been bumped; public customer stable remains **0.24.77.0 / seq24**. Target remains **0.24.78.0 / P-256 seq25**.
+
+## W202 verification and candidate — 2 December 2026
+
+- W188 exact Yandex 5.129.0 compatibility: [46866030158](https://github.com/manufact-test/nomusic/actions/runs/46866030158) — SUCCESS.
+- Full Windows W98 integration CI: [46866030013](https://github.com/manufact-test/nomusic/actions/runs/46866030013) — SUCCESS.
+- General repository CI: [46866030003](https://github.com/manufact-test/nomusic/actions/runs/46866030003) — SUCCESS.
+- Isolated Windows x64 build: [46866029938](https://github.com/manufact-test/nomusic/actions/runs/46866029938) — SUCCESS.
+- Candidate version identity is now **0.24.78 / P-256 sequence 25** in owner-build, GUI, Supervisor, installer and signed-release workflow defaults.
+- Public customer stable remains **0.24.77.0 / sequence 24** until protected promotion. The signed owner build and exact-artifact promotion remain separate; do not edit the customer-stable record manually.
