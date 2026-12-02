@@ -5,7 +5,8 @@
 - Public HTTPS verification of the signed manifest, signatures and EXE hashes passed.
 - Owner confirmed OTA 0.24.77 → 0.24.78 installed, but music replacement is broken. Do not treat the release as playback-accepted.
 - W203 root cause: W202's strict adapter gate received a status-limited currentTrackId; transient Yandex loading made it empty and blocked current-track mapping. The diagnostic records `TRACK_CHANGED` without an ID. See [W203](W203-0.24.79-TRANSIENT-CURRENT-IDENTITY-20261202.md).
-- W203 source correction and regressions are committed to `main`: `f2e267252fe04ebdf84621884755f771367bbb9c`, `b0dbc5b9c54e88add9bfb7e3e48033035b2a2265`, `709ade163c808405ecddfd6210117b222f60423f`, `202c5c265f9a0bde8194bb75f3f4088cf7dc839a`. Full CI is still required before release.
+- W203 source correction and regressions are committed to `main`: `f2e267252fe04ebdf84621884755f771367bbb9c`, `b0dbc5b9c54e88add9bfb7e3e48033035b2a2265`, `709ade163c808405ecddfd6210117b222f60423f`, `202c5c265f9a0bde8194bb75f3f4088cf7dc839a`.
+- W98 Windows integration CI passed in run `46874389402`; W188 compatibility passed in `46874389201`; isolated Windows x64 cross-build passed in `46874389419`. General CI `46874389243` and signed owner build `46875169169` are still in progress. See W203 for the exact regression test names and run links.
 - Next hotfix target after CI: **0.24.79 / P-256 sequence 26**. Do not edit the customer-stable record manually; use the signed owner artifact and protected Floki promotion.
 - Release source/version commit for 0.24.78: `bdc4b9d60ca118305c74bb0acce4299e9a25325c`. Verify current `main` HEAD before further work.
 
