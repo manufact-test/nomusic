@@ -38,7 +38,7 @@ Changes:
 Two W207 regression tests passed in Windows integration run 46913719762 attempt 1:
 1. exact approved initial track revalidates within one host sample window;
 2. initial check does not retarget a Next song during settle.
-The full source/VPN/403/audio regression step passed (203 tests, 0 failures). The run's later unrelated W110 named-pipe watchdog simulation failed with `System.IO.IOException: The pipe is being closed`. A rerun of that failed job (attempt 2) is in progress; inspect its final result before release.
+The full source/VPN/403/audio regression step passed (203 tests, 0 failures). The run's later unrelated W110 named-pipe watchdog simulation failed with `System.IO.IOException: The pipe is being closed`. Failed-job rerun attempt 2 completed successfully: Windows integration run [46913719762](https://github.com/manufact-test/nomusic/actions/runs/46913719762) — SUCCESS. The first attempt's W110 named-pipe failure was transient.
 
 Other checks for HEAD `cc1a3fe...`:
 - General CI [46913719389](https://github.com/manufact-test/nomusic/actions/runs/46913719389) — SUCCESS.
@@ -49,7 +49,7 @@ Other checks for HEAD `cc1a3fe...`:
 
 Canonical `.github/release/windows-customer-stable.json` currently says **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`. `.github/release/windows-owner-build.json` also says 0.24.81 / seq28. The old NEXT-CHAT/RELEASE-CYCLE docs were stale and have been reconciled in this W207 handoff.
 
-Next candidate after all required CI passes: **0.24.82 / sequence 29**. Do not bump version surfaces or sign/build until the Windows integration rerun is green. Use the existing protected release flow and current signing policy; do not publish customer-stable without owner acceptance.
+Next candidate after all required CI passes: **0.24.82 / sequence 29**. Do not bump version surfaces or sign/build until the next owner candidate is prepared; all required CI for W207 is now green. Use the existing protected release flow and current signing policy; do not publish customer-stable without owner acceptance.
 
 After producing the signed owner build, give the owner the OTA candidate. Test:
 1. Fully exit CELIKOM (not just minimize to tray), reopen it and press Start.
