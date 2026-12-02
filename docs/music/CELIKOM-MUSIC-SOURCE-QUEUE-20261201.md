@@ -240,3 +240,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 20 | Amazon Digital Music / MP3 Store — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Verify whether a direct consumer download store still sells the target tracks in relevant territories, and distinguish downloadable purchases from Amazon Music streaming. Check current usage terms; no purchases/downloads without owner authorization and separate rights for CELIKOM distribution.
+
+
+## 20 | Amazon Music / Digital Music Store — 2026-12-02 named backlog scan
+
+**CLOSED — METADATA/DURATION REFERENCE ONLY; PERSONAL NON-COMMERCIAL TERMS.** 22 named rows / 17 queries. Strong close-duration candidates: WOKAWÓNA — Он гениален (1:47 vs target 1:47.755, delta 0.755 s); Валентин Стрыкало — Всё решено (3:11 vs target 3:11.413, delta 0.413 s). Other Strikalo album tracks found with duration deltas: Ты не такая 2.733 s, Лишь однажды 3.773 s, Рустем 5.160 s, Песня для девочек 5.573 s. Also Стыцамэн (SkyOffice Remix) in a community playlist; кис-кис instrumental alternate; multiple DJ NARODNII Ты моя... releases unresolved. Amazon Digital Music Store exists and purchased music can be downloaded, but target-product MP3 purchase was not verified because store pages are blocked; public track pages were streaming catalogue only. Terms restrict all services/content to personal, non-commercial use and prohibit distributing to third parties or operating a content app/service. No purchases/downloads. Report/CSV saved under docs/music/CELIKOM-MUSIC-AMAZON-*-20261202.*
+
+## 21 | Audiomack — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate artist-upload platform with optional creator-enabled downloads. Check the same 17 named queries; distinguish playable streams from tracks whose uploader explicitly enables downloads. No downloading unless the artist's download permission is clearly present, and no use in CELIKOM without redistribution rights.
