@@ -89,24 +89,24 @@ Therefore:
 
 ### Actions result
 
-- Live HEAD before this documentation update was `0794022189a07b911f57f0d6f54c6eb1de9d02ec`.
-- No focused identity-edge run exists after the follow-up analyzer/test commits. The latest relevant runs remain #46941196635, #46941711672 and #46942407530.
-- All three have zero artifacts. The #46942407530 log confirms that the validator failed at the exact guessed `Lgdj.D` field-write assertion after the analyzer completed.
-- The registered workflow and standalone focused workflow were both repaired. The registered validator now checks the observed `[Lh5v;` field read and object-array write rather than expecting an `INSTANCE_WRITE` of the array field. Both focused artifact upload steps now use `always()`. The standalone workflow no longer triggers on its own workflow-file-only edit.
-- The repairs are not CI-confirmed. No new signed-source run was launched and no publisher package was re-downloaded.
+- Live branch HEAD at the initial verification was `0794022189a07b911f57f0d6f54c6eb1de9d02ec`.
+- After the original three red runs, three later focused runs succeeded: #46948783902, #46948801854 and #46949911106. The latest #46949911106 produced artifact #15641324900.
+- The original runs #46941196635, #46941711672 and #46942407530 have zero artifacts; the #46942407530 log confirms the obsolete `Lgdj.D` field-write assertion failed after the analyzer completed.
+- The latest successful #469499 run passed the analyzer/test/validator path and retained sanitized JSON. It ran before the final workflow-hardening commits.
+- The registered workflow and standalone focused workflow were then repaired: the validator checks the observed `[Lh5v;` field read plus array-element write, and both artifact upload steps use `always()`. The standalone workflow no longer self-triggers on a workflow-only edit. These later workflow edits are not yet CI-confirmed.
+- The #469499 Actions job had already executed its configured signed-source acquisition. This continuation did not manually download the publisher package or launch another signed-source run.
 
 ### Evidence recovered from already-saved artifacts
 
-CI #29 artifact #15607792063 and CI #26 artifact #15598775487 were downloaded and inspected. These are sanitized reports; the signed Yandex package was not downloaded again.
+CI #29 artifact #15607792063, CI #26 artifact #15598775487 and focused artifact #15641324900 were downloaded and inspected. Only sanitized reports were retrieved by this continuation; the #469499 workflow itself had performed its configured signed-source acquisition before artifact retrieval.
 
-- `Lgdj.D`: reads the `[Lh5v;` field token `dc5305c26674600f22ed`; writes an element into that array. The index is produced by `Integer.intValue()`, and the value is parameter 2 (`Lh5v;`). This is an array-element write, not a field assignment.
-- `Lgdj.o`: uses the same timeline-array field. It calls `Lh5v.b(Object)` on child timeline index 0, iterates with a dynamic index, calls `Lh5v.l(int)` on the timeline at that index, converts the returned object with `Lr9j.a(Object)`, then reads the child source from the `[Lt9j;` field at the same dynamic index and calls `Lt9j.o(...)`. The actual runtime index is not known.
-- `Lal8.c`: the argument register passed to inner `Lq9j.c(Wzi)` merges the original method parameter and the return of `Lezi.a()`. The branch at PC 164 checks `Lnzi.equals()`: equality skips reconstruction and uses the original Wzi; the other path constructs a fresh Wzi through `Lezi.a()` and passes it to the Factory.
-- `Lgdj.o` dynamic child selection is now statically understood more precisely, but it does not identify which child is selected in a real playback session.
-- CI #26 still provides zero same-object witnesses from current-item `M0()` to the setter Wzi. The active child → first DataSource open/read and the strict pre-decoder boundary remain UNKNOWN.
+- `Lgdj.D`: reads the `[Lh5v;` field token `dc5305c26674600f22ed`; at PC 73 it writes an element into that array. The index comes from `Integer.intValue()` at PC 69; the value is parameter 2 (`Lh5v;`).
+- `Lgdj.o()`: iterates the entire `[Lt9j;` source array, resolves each corresponding timeline child, calls `Lt9j.o(...)` for every child, stores every returned `Lv1j` period and constructs one `Ledj` composite period. It does not choose one active child.
+- `Ledj.a()`: the CI #29 callsite summary shows child-period `Lv1j.a([Liyc;[Z[Ltuq;[ZJ)J` calls at a dynamic index, matching `MediaPeriod.selectTracks`. `Ledj.e()` populates a HashMap mapping composite/wrapper `Lajv` TrackGroups to underlying child `Lajv` TrackGroups; `Ledj.a()` maps the selected group back to the child group. An IdentityHashMap maps SampleStream object identity to child index.
+- `Lal8.c()`: the argument register passed to inner `Lq9j.c(Wzi)` merges the original method parameter and the return of `Lezi.a()`. At PC 164, `if-nez` on `Lnzi.equals()` either jumps to PC 180 and preserves the original Wzi or falls through to `Lwzi.a() → Lezi.a()` and passes a fresh Wzi.
+- CI #26 still provides zero same-object witnesses from current-item `M0()` to setter Wzi.
 
-Do not treat any of these static findings as runtime playback proof. Keep the ChromaSync queue/file identity bridge as a separate unresolved requirement.
-
+The static child/TrackGroup/SampleStream routing mechanism is identified, but the actual child supplying the current audio stream remains UNKNOWN. The active child → first Factory/DataSource open/read, ChromaSync queue/file identity bridge and strict selected-stream → decoder boundary remain open.
 
 ## Latest successful focused trace and composite-period selection — 2026-12-02
 
