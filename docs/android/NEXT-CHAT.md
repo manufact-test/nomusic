@@ -1,11 +1,27 @@
-# CELIKOM Android A1 — current continuation (2026-12-03, M0/setter identity reconciliation)
+# CELIKOM Android A1 — current continuation (2026-12-03, conditional Wzi identity and source child 0)
 
 > This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
 
-## LATEST HANDOFF — retained-artifact M0/setter identity reconciliation (2026-12-03)
+## LATEST HANDOFF — source child 0 and conditional Wzi identity (2026-12-03)
 
-**This section supersedes the 2026-12-02 next-task wording below. Read it first.**
+**Read this section and the linked proof before the older 2026-12-03 / 2026-12-02 notes below. No re-investigation of closed paths.**
+
+- Scope: retained sanitized artifacts only: #15654275911, #15645969107, #15607792063, #15598775487. No publisher Yandex download, broad DEX census, runtime changes or owner-device access.
+- New register/field-level proof: `Lal8.c` puts the returned inner `Lq9j.c(Wzi)` source into `Lgdj` child array **slot 0** (source value from Factory return, index CONST 0). `Lgdj.e()` gets exactly child **0**, invokes `Lt9j.e()` and returns that Wzi (nonempty array path). This is **display/current-item Wzi origin, not proof of selected audio child**.
+- Optional `Lal8.c → Lnc5 → Lqc5` wrapper is transparent for `e()`: `Lqc5` inherits `Lwgz.e()`, whose exact stored `Lt9j` field is written in constructor and read by `e()`. The `Lnc5` source field is read into that wrapper; no `Lqc5.e()` override in retained method census.
+- `Lyzt.U/y → Lal8.c` receives the original input Wzi, but `Lal8.c` has **two paths** at PC 164: equality true → original Wzi passed into Factory; false → newly allocated Wzi from `Lezi.a()` passed into Factory. **Unconditional same-object identity is not a valid invariant.**
+- Existing proof joins `Lyzt.S0 → Lwxo → Lfxc.S0`, `Lwxo.e` delegation, `Lwmi.<init> → Lt9j.e → Lvmi` and `Ls93.M0 → Lg5v.Wzi` through the selected timeline. This establishes a **conditional, not session-proven**, static route from setter-side Wzi to M0.
+- The previous section singled out `Lz4j.Lglf → Lzaj.f` as *the* missing caller edge. **Correction:** that is a potential list/queue-side producer, not sufficient or necessary to prove the static child-0 Wzi path. Do not equate it with the selected audio source.
+- **Current track M0 Wzi === setter Wzi stays UNKNOWN** because no selected-session `Lnzi.equals` outcome, selected playlist entry/`Lavn` child, post-prepare `Lwmi.G` delegate or actual Factory source-e identity is witnessed. `Ledj.a` selected audio child → first active Factory/DataSource open/read is separately UNKNOWN. ChromaSync Track → Queue → local file remains an independent mandatory gate.
+- New controlling detail: [A1-170GPR-WZI-CHILD0-CONDITIONAL-IDENTITY-20261203.md](A1-170GPR-WZI-CHILD0-CONDITIONAL-IDENTITY-20261203.md).
+- Offline-only fail-closed validator: `tools/android-native-gate1/a1_retained_wzi_identity_gate.py`; Actions workflow: `.github/workflows/android-a1-offline-wzi-identity-gate.yml`. It reads only already-retained sanitized artifacts; no XAPK acquisition. Check live CI status before reporting it as SUCCESS.
+- **Next exact work:** validate the offline gate against retained artifacts; then identify only the missing dynamic selection/branch identity evidence that can distinguish original vs newly allocated Wzi for the current Track. Do **not** retry a broad DEX census or treat a matching title/URI as reference equality. The next gate after that is selected `Lavn` timeline child → `Ledj.a` active SampleStream child → active Factory/DataSource first open/read, with separate Track/queue/file identity.
+- ChromaSync Clone 3.0.1 remains the architecture reference. **NO-GO** for HookSpec/Proxy/APK. BETA74 baseline, BETA48 NAV68 archive and Android runtime remain untouched.
+
+## PREVIOUS HANDOFF — retained-artifact M0/setter identity reconciliation (2026-12-03)
+
+**Historical detail. The newer child-zero conditional-identity section above supersedes its next-action interpretation.**
 
 - Live code baseline at the start of this continuation was `0f1d23eb932a8bed7191b7c6163ec79391e8690a` on branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. The current changes are documentation-only.
 - Reconciled the already-retained artifacts `#15654275911`, `#15645969107`, `#15607792063` and `#15598775487`. No Yandex package was downloaded again; no broad DEX census or Android runtime work was run.
