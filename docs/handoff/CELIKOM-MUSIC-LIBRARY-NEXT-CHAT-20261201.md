@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD на момент обновления: 4b9dcb99d27df9df820027e2af150f5550293aac
+HEAD на момент обновления: 76d19f3a541d87a65646cd027d4f87095234eb02
 
 ## Решение владельца
 
@@ -464,3 +464,19 @@ YouTube-only pass is complete for the 22 named MANUAL_RECOVERY rows (17 unique q
 - Receipt: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json.
 - The next active queue item is #8 Yandex public API. The previously tested HTTP 451 routes must not be repeated; use only a materially new authorized access route.
 
+
+
+## Update 2026-12-02 — canonical metadata cross-check for 177 primary synthetic MP3s
+
+Owner stop directive remains in force: no new source/provider/API searches, repeated scans, ID3 probes or repeated audio downloads. This was a read-only comparison of saved Git CSVs only.
+
+- Compared 177 primary synthetic candidate rows against 2,227 non-synthetic canonical inventory rows.
+- 165 had no exact metadata match.
+- 1 exact artist/title candidate: Scally Milano — «Гнида», Yandex ID candidate 97277430; canonical row rejected by prior MP3 inspector.
+- 1 exact title + artist-token overlap: Автостопом по фазе сна — «Сонный паралич», ID candidate 149446018; canonical row rejected by MP3 inspector.
+- 10 title-only hits have different artists; do not map as duplicates.
+- 0 exact artist/title matches against 1,999 `track_exists` rows or 63 `selected_and_admin_approved` rows.
+- Full row-level cross-check: `docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-CANONICAL-METADATA-CROSSCHECK-177-20261202.csv`.
+- This is metadata-only, not audio fingerprinting or Yandex ID verification. No AUDIO_READY promotion, no deletions, no production DB/import/approval/ledger changes. IMPORTABLE remains 0.
+
+Next work remains limited to reconciling already saved audio and preparing the two owner-facing lists. The 50 audio-search rows and 7 metadata-identification rows remain separate; do not resume automated searches for the 56 unresolved metadata rows.
