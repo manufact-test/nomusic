@@ -170,3 +170,12 @@ Check the two Ivan Dorn remixes first, then the remaining 17 named queries. Veri
 ## Next: Traxsource #31
 
 Check the two Ivan Dorn remix queries first, then the remaining 17 named queries. Verify exact version and download availability; no purchase without CELIKOM redistribution rights.
+
+
+## Traxsource #31 — closed 2026-12-02
+
+17 named queries / 22 rows, including both Ivan Dorn remixes; no indexed exact matches or downloadable products. No audio URLs or downloads. Report: docs/music/CELIKOM-MUSIC-TRAXSOURCE-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Official artist / label download pages #32
+
+Search the same 17 named queries on official artist, label, publisher and distributor pages only. Exclude fan re-uploads and streaming-only pages. Require explicit download permission and rights for CELIKOM distribution.
