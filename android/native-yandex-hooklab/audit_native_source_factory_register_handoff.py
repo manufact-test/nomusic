@@ -24,7 +24,7 @@ sys.path.insert(0,str(HERE.parents[1]/"tools"/"android-native-gate1"))
 from inspect_android_host import Dex,DexError,DEX_MAX
 from trace_native_callers import method_definitions,INVOKES
 from audit_native_register_bridge import (
-    instructions, invoke_registers, move_object_registers
+    instructions, invoke_registers, move_object_registers, instruction_successors
 )
 from audit_native_typed_wrapper_coroutines import method_profile,brief_type
 from audit_native_ga4_field_receiver import field_key, field_identity_token
@@ -230,14 +230,158 @@ def factory_object_returned_field_stores(dex, code_off, factory_type="Lga4;"):
     return candidates[:MAX_RESULT_ROWS]
 
 
+
+def _method_identity_token(method):
+    raw="\0".join(method).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:20]
+
+
+def _return_object_alias(ins, start_index, register):
+    aliases={register}
+    for j in range(start_index+1,len(ins)):
+        _,op,w=ins[j]
+        if op in (0x27,0x28,0x29,0x2a,0x2b,0x2c) or 0x32<=op<=0x3d:
+            return False,None
+        if op==0x11:
+            source=(w[0]>>8)&255
+            return source in aliases,(j if source in aliases else None)
+        if op in (0x0e,0x0f,0x10):
+            return False,None
+        moved=move_object_registers(op,w)
+        if moved:
+            dest,source=moved
+            present=source in aliases
+            aliases.discard(dest)
+            if present:aliases.add(dest)
+            continue
+        if op in INVOKES or op in (0x00,0x1d,0x1e,0x1f,0x24,0x25,0x26) or 0x59<=op<=0x5f or 0x67<=op<=0x6d:
+            continue
+        written=_written_registers(op,w)
+        if written is None:
+            return False,None
+        for dest in written:aliases.discard(dest)
+    return False,None
+
+
+def factory_constructor_parameter_field_stores(apks, handoffs):
+    """Trace the exact Lga4 constructor argument into fields on wrapper this."""
+    wanted={}
+    for handoff in handoffs:
+        token=handoff.get("constructor_identity_token")
+        word=handoff.get("constructor_parameter_word")
+        if token and isinstance(word,int):
+            wanted[token]=word
+    if not wanted:
+        return []
+    found={}
+    scanned=0
+    for apk in apks:
+        with zipfile.ZipFile(apk) as z:
+            for entry in z.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex",entry.filename):
+                    continue
+                if entry.file_size>DEX_MAX:raise ValueError("DEX_SIZE_LIMIT")
+                dex=Dex(z.read(entry.filename))
+                for mid,off in method_definitions(dex):
+                    method=dex.method(mid)
+                    token=_method_identity_token(method)
+                    if token not in wanted:continue
+                    if token in found:raise ValueError("DUPLICATE_WRAPPER_CONSTRUCTOR")
+                    registers=dex.u16(off)
+                    ins_size=dex.u16(off+2)
+                    this_reg=registers-ins_size
+                    parameter_reg=this_reg+1+wanted[token]
+                    if this_reg<0 or parameter_reg>=registers:
+                        raise ValueError("WRAPPER_CONSTRUCTOR_PARAM_REGISTER_INVALID")
+                    ins=list(instructions(dex,off))
+                    positions={pc:i for i,(pc,_,_) in enumerate(ins)}
+                    if not ins:
+                        found[token]={"constructor":bounded_obfuscated(method),
+                                      "status":"EMPTY_CONSTRUCTOR_BODY",
+                                      "field_stores":[]}
+                        continue
+                    stack=[(ins[0][0],frozenset({parameter_reg}),
+                            frozenset({this_reg}),0)]
+                    visited=set()
+                    stores={}
+                    truncated=False
+                    while stack:
+                        pc,factory_aliases,this_aliases,depth=stack.pop()
+                        state=(pc,factory_aliases,this_aliases)
+                        if state in visited:continue
+                        visited.add(state)
+                        if len(visited)>12000 or depth>240:
+                            truncated=True
+                            continue
+                        idx=positions.get(pc)
+                        if idx is None:continue
+                        at,op,w=ins[idx]
+                        factory_regs=set(factory_aliases)
+                        this_regs=set(this_aliases)
+                        if op==0x5b:
+                            source=(w[0]>>8)&15
+                            target=(w[0]>>12)&15
+                            if source in factory_regs and target in this_regs:
+                                key=field_key(dex,w[1])
+                                token_field=field_identity_token(dex,w[1])
+                                stores[token_field]={
+                                    "field_identity_token":token_field,
+                                    "field_owner_type":[brief_type(key[0]),brief_type(key[1])],
+                                    "factory_parameter_register":parameter_reg,
+                                    "wrapper_this_register":this_reg,
+                                    "stored_value_register":source,
+                                    "target_object_register":target,
+                                    "same_factory_parameter_to_this_field":True,
+                                }
+                        moved=move_object_registers(op,w)
+                        if moved:
+                            dest,source=moved
+                            has_factory=source in factory_regs
+                            has_this=source in this_regs
+                            factory_regs.discard(dest);this_regs.discard(dest)
+                            if has_factory:factory_regs.add(dest)
+                            if has_this:this_regs.add(dest)
+                        elif op in INVOKES or op in (0x00,0x1d,0x1e,0x1f,0x24,0x25,0x26) or op==0x5b or 0x59<=op<=0x5f or 0x67<=op<=0x6d:
+                            pass
+                        else:
+                            written=_written_registers(op,w)
+                            if written is None:
+                                continue
+                            for dest in written:
+                                factory_regs.discard(dest);this_regs.discard(dest)
+                        if not factory_regs or not this_regs or idx+1>=len(ins):continue
+                        for successor in instruction_successors(at,op,w,ins[idx+1][0]):
+                            if successor in positions:
+                                stack.append((successor,frozenset(factory_regs),
+                                              frozenset(this_regs),depth+1))
+                    found[token]={
+                        "constructor":bounded_obfuscated(method),
+                        "constructor_identity_token":token,
+                        "factory_parameter_word":wanted[token],
+                        "factory_parameter_register":parameter_reg,
+                        "wrapper_this_register":this_reg,
+                        "status":"WRAPPER_THIS_FIELD_STORE_CONFIRMED" if stores else "NO_DIRECT_THIS_FIELD_STORE_OBSERVED",
+                        "field_stores":list(stores.values())[:MAX_RESULT_ROWS],
+                        "bounded_cfg_truncated":truncated,
+                    }
+                    scanned+=1
+                    if scanned>MAX_RESULT_ROWS:raise ValueError("WRAPPER_CONSTRUCTOR_AUDIT_LIMIT")
+    return [found.get(token,{"constructor_identity_token":token,
+                             "status":"CONSTRUCTOR_BODY_NOT_FOUND",
+                             "field_stores":[]}) for token in wanted]
+
+
+
 def factory_wrapper_constructor_handoff(dex, code_off, factory_type="Lga4;"):
-    """Trace a concrete Le48 factory wrapper into a same-block constructor argument."""
+    """Trace a concrete Factory object into a constructor after earlier branches."""
     ins=list(instructions(dex,code_off))
     aliases=set()
     handoffs=[]
     for i,(_,op,w) in enumerate(ins):
-        if op in (0x27,0x28,0x29,0x2a,0x2b,0x2c) or 0x32<=op<=0x3d or op in (0x0e,0x0f,0x10,0x11):
-            break
+        if op in (0x27,0x28,0x29,0x2a,0x2b,0x2c) or 0x32<=op<=0x3d:
+            if aliases:
+                break
+            continue
         if op==0x22:
             destination=(w[0]>>8)&0xff
             aliases.discard(destination)
@@ -255,15 +399,24 @@ def factory_wrapper_constructor_handoff(dex, code_off, factory_type="Lga4;"):
                     parameter_descriptor=_method_parameter_at_word(
                         callee[2],explicit_word
                     )
+                    receiver=registers[0] if registers else None
+                    returned,return_ordinal=(
+                        _return_object_alias(ins,i,receiver)
+                        if receiver is not None else (False,None)
+                    )
                     handoffs.append({
                         "factory_type":factory_type,
                         "constructor":bounded_obfuscated(callee),
-                        "constructor_signature":callee[0]+"->"+callee[1]+callee[2],
+                        "constructor_identity_token":_method_identity_token(callee),
                         "constructor_argument_word":word_index,
                         "constructor_parameter_word":explicit_word,
-                        "constructor_parameter_descriptor":parameter_descriptor,
+                        "constructor_parameter_descriptor":brief_type(parameter_descriptor or "other-object"),
                         "constructor_accepts_factory_interface":parameter_descriptor=="Le48;",
+                        "factory_argument_register":register,
+                        "wrapper_receiver_register":receiver,
                         "same_basic_block_register_link":True,
+                        "returned_wrapper_instance_proven":returned,
+                        "return_object_ordinal":return_ordinal,
                     })
             continue
         move=move_object_registers(op,w)
@@ -409,6 +562,9 @@ def source_local_witness(apks,primary):
         raise ValueError("SOURCE_FACTORY_NOT_FOUND")
     if not any(m[0]=="Lga4;" and m[1]=="d" for m in found):
         raise ValueError("SOURCE_WRAPPER_NOT_FOUND")
+    builder=next(v for m,v in found.items() if m[0]=="Lcq7;" and m[1]=="i0")
+    handoffs=builder.get("factory_wrapper_constructor_handoffs",[])
+    builder["wrapper_constructor_field_stores"]=factory_constructor_parameter_field_stores(apks,handoffs)
     return {
         "focused_source_methods":len(found),
         "method_witnesses":[v for _,v in sorted(found.items())],
