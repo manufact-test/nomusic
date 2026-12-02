@@ -1,6 +1,7 @@
-name: CELIKOM Windows 83 protected stable publish request
-# One-shot initiation of the existing protected production approval flow.
-# This dispatch reuses the exact signed owner artifact; it does not rebuild or bypass approval.
+name: CELIKOM Windows 83 unblock stable OTA queue
+# One-shot queue cleanup only. It cancels the confirmed stale 0.24.76 deployment
+# that is occupying the protected Floki production slot. It does NOT dispatch
+# or rebuild a release; the already-queued 0.24.83 run remains the only target.
 on:
   push:
     branches: [main]
@@ -12,24 +13,45 @@ permissions:
   contents: read
 
 jobs:
-  request-protected-83:
+  cancel-stale-76:
     if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
-      - name: Request promotion of exact signed owner 0.24.83 (production approval required)
+      - name: Cancel only the verified stale 0.24.76 stable deployment
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh workflow run windows-stable-signed-release.yml \
-            --repo manufact-test/nomusic \
-            --ref main \
-            -f version=0.24.83 \
-            -f sequence=30 \
-            -f reuse_owner_run_id=46928539682 \
-            -f publish_target=floki \
-            -F publish_to_production=true
-          echo "CELIKOM_SIGNED_0_24_83_PROTECTED_PUBLICATION_REQUESTED" >> "$GITHUB_STEP_SUMMARY"
-          echo "The existing windows-stable-production environment approval is required; public HTTPS verification must pass before declaring release complete." >> "$GITHUB_STEP_SUMMARY"
+          repo=manufact-test/nomusic
+          stale_run=46932077140
+          correct_run=46930400169
+
+          stale="$(gh api "repos/$repo/actions/runs/$stale_run")"
+          jq -e '
+            .id == 46932077140 and
+            .status == "waiting" and
+            .path == ".github/workflows/windows-stable-signed-release.yml" and
+            .head_branch == "main"
+          ' <<<"$stale" >/dev/null
+
+          # Its prepare log was inspected: it reused owner run 46419878708,
+          # signed 0.24.76 / sequence 23. Never approve or publish this run.
+          gh api --method POST "repos/$repo/actions/runs/$stale_run/cancel"
+
+          for attempt in $(seq 1 20); do
+            state="$(gh api "repos/$repo/actions/runs/$stale_run" --jq '.status + "|" + (.conclusion // "")')"
+            if [[ "$state" == "completed|cancelled" ]]; then break; fi
+            sleep 3
+          done
+          [[ "$state" == "completed|cancelled" ]]
+
+          queued="$(gh api "repos/$repo/actions/runs/$correct_run")"
+          jq -e '
+            .id == 46930400169 and
+            .event == "workflow_dispatch" and
+            .head_sha == "7f32afb5cf2ead8d2c0be982a6f1dc3c542e030b"
+          ' <<<"$queued" >/dev/null
+
+          echo "STALE_0_24_76_CANCELLED; CORRECT_0_24_83_RUN_46930400169_RETAINED" >> "$GITHUB_STEP_SUMMARY"
