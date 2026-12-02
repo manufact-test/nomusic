@@ -129,7 +129,7 @@ Only a strict, identity-preserving path through this boundary can close the requ
 3. Whether the Lwmi.G timeline callback runs for the selected source, what Lumi delegate it installs, and whether it enables the later Lwmi.g(Wzi) update path.
 4. Whether Lt9j.e() returns the exact Wzi instance passed to Lq9j.c(Wzi).
 5. DataSource.read → ExtractorInput/Extractor → SampleQueue/SampleStream → audio Renderer → DecoderInputBuffer.
-6. The actual current-track/source identity join, not merely type and same-player-engine identity.
+6. The post-prepare current Timeline/Lumi delegate after the Lwmi.G callback, and the exact selected-track origin before Livc.c constructs Wzi.
 
 ### Work restrictions
 - Do not download Yandex Music again or rerun a full DEX analysis.
@@ -163,4 +163,65 @@ The callback path is present:
 
 Thus the earlier statement that Lwmi.g(Wzi) is permanently inactive was incorrect: Lwmi.G is another writer of its gate field. The retained method summary does not preserve the exact register-to-field value mapping at G's final boolean writes, nor does it prove when the callback fires for the selected source. Do not assert that dab9 becomes true until this is traced.
 
-The initial construction path is now closed (s() == null → e() → Lvmi → Lumi). The post-prepare path remains open because G can replace Lumi and can change the g(Wzi) gate. Also still open: whether Lt9j.e() returns the exact same Wzi instance passed to Lq9j.c(Wzi), rather than an equivalent/copy MediaItem.
+The initial construction path is now closed (s() == null → e() → Lvmi → Lumi). The post-prepare path remains open because G can replace Lumi and can change the g(Wzi) gate. Factory-to-Source Wzi identity has since been closed for all four Media3 branches and the Lmro fallback; see section 8 below. The upstream Track → Wzi construction inside Livc.c remains a separate open join.
+
+
+## 8. Factory adapters close exact Wzi identity for all branches
+
+The focused method/callsite trace now identifies the concrete source created by each Factory adapter:
+
+| Factory adapter | Concrete Source | Wzi preservation |
+|---|---|---|
+| DASH Factory c(Wzi) | Lp28 | c passes its Wzi parameter to Lp28.<init>; Lp28.e() returns the exact Wzi field written by that constructor |
+| SmoothStreaming Factory c(Wzi) | Lllt | c passes its Wzi parameter to Lllt.<init>; Lllt.e() returns the exact Wzi field written by that constructor |
+| HLS Factory c(Wzi) | Lf7f | c forwards the same Wzi parameter to HLS Factory f(Wzi); f creates Lf7f, whose constructor stores Wzi and whose e() returns that field. No alternative Wzi allocation/return occurs in f |
+| RTSP Factory c(Wzi) | Lgpq | c passes its Wzi parameter to Lgpq.<init>; Lgpq.e() returns the exact Wzi field written by that constructor |
+| Lmro fallback c(Wzi) | Lnro | c passes its Wzi parameter to Lnro.<init>; Lnro.e() returns the exact Wzi field written by that constructor |
+
+For each source class, constructor and e() use the same field identity:
+- Lp28: ff7c514c4fd4c8df39f9
+- Lllt: 07fcd6be63c04d6f1786
+- Lf7f: eeb6d1f2b954eb38b459
+- Lgpq: 0b9282ca4632e43c944f
+- Lnro: 4d7245fc565f0fb8a48d
+
+The Lq9j.c(Wzi) call in Livc.c has these Factory implementations as its possible receiver origins. Its exact Lt9j return is then passed to ExoPlayer.R0. Combining the Factory adapter paths above with the proven Lt9j.s() == null default for the scanned source hierarchy gives:
+
+Livc.c Wzi → selected Factory c(Wzi) → concrete Source storing that same Wzi → Source.e() returns that same Wzi → Lwmi constructs Lvmi from it → Lumi wraps Lvmi → Lavn stores the Lumi child → Lc0n.W() returns Lavn.
+
+This closes exact Wzi identity from the Factory input through Source.e() into the initial Lvmi for DASH, SmoothStreaming, HLS, RTSP, and the fallback. It does not yet prove which upstream Track/metadata object supplied the Wzi constructed at Livc.c ordinal 124.
+
+## 9. DataSource and MediaPeriod creation boundary
+
+The Factory adapters also show how the selected source receives its DataSource.Factory:
+
+- DASH c(Wzi) reads the DASH Factory's Le48 field and passes it to Lp28. Lp28 uses Le48.a() to create its DataSource.
+- SmoothStreaming c(Wzi) reads the SmoothStreaming Factory's Le48 field and passes it to Lllt. Lllt uses Le48.a().
+- HLS Factory construction receives Le48 and wraps it in Lt67. HLS Factory f(Wzi) passes Lt67 into Lf7f; Lf7f.w() reaches Le48.a() through Lt67.
+- RTSP c(Wzi) passes a SocketFactory into Lgpq; this branch does not use Le48.
+- Lmro fallback stores Le48 and passes it to Lnro; Lnro.o() calls Le48.a(), obtains Lm48, and constructs the period object.
+
+The source-to-period creation calls are now identified:
+- HLS Lf7f.o() → Lm02.o() → Lw6f; return type Lv1j.
+- SmoothStreaming Lllt.o() → Lklt; return type Lv1j.
+- DASH Lp28.o() → Lm02.o() → Ll28; return type Lv1j.
+- RTSP Lgpq.o() → Lepq/Ldpq; return type Lv1j.
+- Fallback Lnro.o() → Le48.a() → Lm48 → Lkro; return type Lv1j.
+
+Lv1j is the MediaPeriod boundary returned by the source. Lha4.read() remains the proven Yandex DataSource byte-read boundary. The artifact does not join the MediaPeriod implementation to SampleStream, ExtractorInput/Extractor, audio Renderer, or DecoderInputBuffer. Do not call MediaPeriod creation the decoder boundary.
+
+### Updated proof status
+
+Proven:
+- Wzi passed to each Factory adapter is preserved by the concrete Source and returned by Source.e().
+- The initial Lwmi construction creates Lvmi from that exact Wzi for the scanned source implementations.
+- Each Factory branch's concrete source and MediaPeriod creation path is identified.
+- Le48 is passed through the DASH/Smooth/HLS/fallback source path; RTSP uses SocketFactory.
+- The source setter receives the exact Lt9j object returned by the Factory call.
+
+Still open:
+1. Exact URI classifier return → Factory branch mapping inside Livc.c (the Lm98.i mapping is a strong cross-check, but the Livc.c branch table itself is not retained).
+2. Exact identity of Lndu.getValue() with Livc's Lga4 constructor parameter.
+3. Upstream selected Track/metadata → Wzi construction at Livc.c ordinal 124.
+4. Post-prepare Lwmi.G callback behavior, the value/timing of its dab9 gate, and the later Lumi delegate.
+5. DataSource/MediaPeriod → SampleStream → audio Renderer → DecoderInputBuffer/pre-decoder boundary.
