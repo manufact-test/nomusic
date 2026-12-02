@@ -6,7 +6,7 @@
 
 - Repository: manufact-test/nomusic.
 - Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
-- Verified branch HEAD at this handoff: a290971a1414ddc66b377c951999e0c0a0b1c359.
+- Last analyzer/workflow code checkpoint before the documentation-only handoff commits: a290971a1414ddc66b377c951999e0c0a0b1c359. Fetch the live branch HEAD before new work.
 - Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604. No Android runtime code or APK changed in this pass.
 - Preserve the positive BETA48 NAV68 archive untouched.
 - Standing owner authorization remains in A1-OWNER-STANDING-AUTHORIZATION-20261202.md. Routine signed-source acquisition, static analysis, CI, analyzer/tests and private builds are already authorized; do not ask for routine approval.
