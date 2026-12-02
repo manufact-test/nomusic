@@ -11,6 +11,8 @@ from audit_native_lo4y_caller_provenance_arm64 import (
     _entry_parameter_for_register,
     _opcode_kind,
     _safe_profile,
+    _unbounded_param_types,
+    _argument_word_for_parameter,
 )
 
 
@@ -110,6 +112,17 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         result = _safe_profile(("Lwide;", "manyArgs", proto))
         self.assertEqual(result["param_count"], 50)
         self.assertTrue(result["signature_profile_truncated"])
+
+    def test_unbounded_proto_parser_handles_more_than_48_parameters(self):
+        proto = "(" + ("Ljava/lang/Object;" * 60) + ")V"
+        self.assertEqual(len(_unbounded_param_types(proto)), 60)
+
+    def test_argument_word_mapping_accounts_for_receiver_and_wide_values(self):
+        proto = "(Ljava/lang/Object;JLjava/lang/Object;)V"
+        self.assertEqual(_argument_word_for_parameter(proto, 0, True), 1)
+        self.assertEqual(_argument_word_for_parameter(proto, 1, True), 2)
+        self.assertEqual(_argument_word_for_parameter(proto, 2, True), 4)
+        self.assertEqual(_argument_word_for_parameter(proto, 1, False), 1)
 
     def test_invoke_kinds_cover_virtual_interface_static_and_custom(self):
         self.assertEqual(_opcode_kind(0x6E), "INVOKE_VIRTUAL")

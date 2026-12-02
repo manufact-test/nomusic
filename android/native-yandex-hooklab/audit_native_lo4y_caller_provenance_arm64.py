@@ -40,7 +40,10 @@ from audit_native_source_real_callers_arm64_once import (
 )
 
 TARGET = ("Lo4y;", "c", "(Lxfs;Ljgv;Lwzi;)Lnro;")
+LO4Y_D = ("Lo4y;", "d", "(Ljgv;)Lwzi;")
 TARGET_OWNER = "Lo4y;"
+LJGV = "Ljgv;"
+LLKY = "Llky;"
 WZI = "Lwzi;"
 MAX_METHOD_BODIES = 1_000_000
 MAX_ORIGINS = 12
@@ -72,6 +75,44 @@ def _rough_parameter_count(proto):
     except (ValueError, IndexError):
         return None
 
+
+
+
+def _unbounded_param_types(proto):
+    if not proto.startswith("(") or ")" not in proto:
+        raise DexError("PROTO_INVALID")
+    body = proto[1:proto.index(")")]
+    result = []
+    i = 0
+    while i < len(body):
+        start = i
+        while i < len(body) and body[i] == "[":
+            i += 1
+        if i >= len(body):
+            raise DexError("PROTO_INVALID_ARRAY")
+        if body[i] == "L":
+            end = body.find(";", i)
+            if end < 0:
+                raise DexError("PROTO_UNTERMINATED_TYPE")
+            i = end + 1
+        elif body[i] in "ZBSCIJFD":
+            i += 1
+        else:
+            raise DexError("PROTO_INVALID_TYPE")
+        result.append(body[start:i])
+    return result
+
+
+def _argument_word_for_parameter(proto, parameter_index, has_receiver):
+    params = _unbounded_param_types(proto)
+    if parameter_index < 0 or parameter_index >= len(params):
+        return None
+    word = 1 if has_receiver else 0
+    for index, descriptor in enumerate(params):
+        if index == parameter_index:
+            return word
+        word += 2 if descriptor in ("J", "D") else 1
+    return None
 
 def _safe_profile(method):
     try:
@@ -571,12 +612,92 @@ def _field_access_summary(dex, body):
     return reads, writes
 
 
+
+
+def _summarize_lo4y_d(dex, body, code_off, method):
+    returns = []
+    constructor_calls = []
+    call_targets = []
+    relevant_fields = []
+    for ordinal, (pc, op, words) in enumerate(body):
+        if op == 0x11:  # return-object
+            register = (words[0] >> 8) & 0xFF
+            returns.append({
+                "ordinal": ordinal,
+                "register": register,
+                "origin": _trace_register_origin(
+                    dex, body, method, code_off, ordinal, register
+                ),
+            })
+        if op in INVOKES:
+            callee = dex.method(words[1])
+            if callee[0] == WZI and callee[1] == "<init>":
+                registers = invoke_registers(op, words)
+                params = _unbounded_param_types(callee[2])
+                word = 1  # constructor receiver
+                arguments = []
+                for index, descriptor in enumerate(params):
+                    register = registers[word] if len(registers) > word else None
+                    arguments.append({
+                        "parameter_index": index,
+                        "type": descriptor,
+                        "register": register,
+                        "origin": (
+                            _trace_register_origin(
+                                dex, body, method, code_off, ordinal, register
+                            ) if register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                        ),
+                    })
+                    word += 2 if descriptor in ("J", "D") else 1
+                constructor_calls.append({
+                    "ordinal": ordinal,
+                    "callee": _safe_profile(callee),
+                    "arguments": arguments,
+                })
+            elif len(call_targets) < 60:
+                call_targets.append({
+                    "ordinal": ordinal,
+                    "callee": _safe_profile(callee),
+                    "invoke_kind": _opcode_kind(op),
+                })
+        if 0x52 <= op <= 0x6D:
+            owner, field_type = field_at(dex, words[1])
+            if owner == LJGV or owner == WZI or field_type in (LJGV, WZI):
+                relevant_fields.append({
+                    "ordinal": ordinal,
+                    "field_slot_index": words[1],
+                    "field_owner": owner,
+                    "field_type": field_type,
+                    "operation": (
+                        "READ" if op <= 0x58 or 0x60 <= op <= 0x66 else "WRITE"
+                    ),
+                })
+    return {
+        "method": _safe_profile(method),
+        "instruction_count": len(body),
+        "return_object_sites": returns,
+        "wzi_constructor_calls": constructor_calls,
+        "other_call_targets": call_targets,
+        "relevant_field_accesses": relevant_fields,
+    }
+
+
 def _scan_signed_splits(split_paths):
     relationships = {}
     dex_count = 0
     method_body_count = 0
     target_definitions = []
+    lo4y_d_definitions = []
     direct_callers = []
+    lo4y_d_callers = []
+    llky_constructor_callers = []
+    llky_constructor_writes = []
+    llky_invoke_suspend_reads = []
+    llky_defined_methods = []
+    ljgv_defined_methods = []
+    llky_field_refs = set()
+    ljgv_field_refs = set()
+    lo4y_d_summary = None
     method_handle_callers = []
     reflection_candidates = []
     wzi_defined_methods = []
@@ -606,11 +727,17 @@ def _scan_signed_splits(split_paths):
                     raise DexError("DEX_SIZE_LIMIT")
                 dex = Dex(archive.read(entry.filename))
                 for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
-                    if dex.method(method_index) == TARGET:
+                    triple = dex.method(method_index)
+                    if triple == TARGET:
                         target_definitions.append((dex, access_flags, code_off))
+                    if triple == LO4Y_D:
+                        lo4y_d_definitions.append((dex, access_flags, code_off))
     if len(target_definitions) != 1:
         raise ValueError("LO4Y_C_TARGET_DEFINITION_NOT_UNIQUE")
+    if len(lo4y_d_definitions) != 1:
+        raise ValueError("LO4Y_D_WZI_PRODUCER_NOT_UNIQUE")
     target_dex, target_flags, target_code = target_definitions[0]
+    lo4y_d_dex, lo4y_d_flags, lo4y_d_code = lo4y_d_definitions[0]
 
     for apk in split_paths:
         with zipfile.ZipFile(apk) as archive:
@@ -649,6 +776,10 @@ def _scan_signed_splits(split_paths):
                         wzi_field_refs.add((owner, field_type))
                     if field_type == WZI:
                         class_wzi_fields.add(owner)
+                    if owner == LLKY:
+                        llky_field_refs.add((field_index, field_type))
+                    if owner == LJGV:
+                        ljgv_field_refs.add((field_index, field_type))
 
                 for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
                     all_method_definitions += 1
@@ -657,6 +788,18 @@ def _scan_signed_splits(split_paths):
                     method = dex.method(method_index)
                     body = list(instructions(dex, code_off))
                     method_body_count += 1
+                    if method[0] == LLKY:
+                        llky_defined_methods.append({
+                            "method": _safe_profile(method),
+                            "instruction_count": len(body),
+                        })
+                    if method[0] == LJGV:
+                        ljgv_defined_methods.append({
+                            "method": _safe_profile(method),
+                            "instruction_count": len(body),
+                        })
+                    if method == LO4Y_D:
+                        lo4y_d_summary = _summarize_lo4y_d(dex, body, code_off, method)
                     if method[0] == WZI:
                         reads, writes = _field_access_summary(dex, body)
                         wzi_field_reads.update(reads)
@@ -672,6 +815,49 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
+                            if callee == LO4Y_D:
+                                registers = invoke_registers(op, words)
+                                ljgv_word = 0 if bool(lo4y_d_flags & 0x8) else 1
+                                ljgv_register = registers[ljgv_word] if len(registers) > ljgv_word else None
+                                continuation, callback = _is_coroutine_or_callback(method, relationships)
+                                lo4y_d_callers.append({
+                                    "caller": _safe_profile(method),
+                                    "invoke_kind": _opcode_kind(op),
+                                    "invoke_ordinal": ordinal,
+                                    "ljgv_argument_word": ljgv_word,
+                                    "ljgv_argument_register": ljgv_register,
+                                    "ljgv_argument_origins": (
+                                        _trace_register_origin(dex, body, method, code_off, ordinal, ljgv_register)
+                                        if ljgv_register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                    ),
+                                    "coroutine_or_continuation_path": continuation,
+                                    "actual_runtime_invocation_proven": False,
+                                })
+                            if callee[0] == LLKY and callee[1] == "<init>":
+                                registers = invoke_registers(op, words)
+                                params = _unbounded_param_types(callee[2])
+                                word = 1  # Llky constructor receiver
+                                captured = []
+                                for parameter_index, descriptor in enumerate(params):
+                                    if descriptor == LJGV:
+                                        register = registers[word] if len(registers) > word else None
+                                        captured.append({
+                                            "parameter_index": parameter_index,
+                                            "register": register,
+                                            "origin": (
+                                                _trace_register_origin(dex, body, method, code_off, ordinal, register)
+                                                if register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                            ),
+                                        })
+                                    word += 2 if descriptor in ("J", "D") else 1
+                                if captured:
+                                    llky_constructor_callers.append({
+                                        "caller": _safe_profile(method),
+                                        "constructor": _safe_profile(callee),
+                                        "invoke_kind": _opcode_kind(op),
+                                        "invoke_ordinal": ordinal,
+                                        "ljgv_constructor_arguments": captured,
+                                    })
                             if callee == TARGET:
                                 args, _ = parse_types(TARGET[2])
                                 is_static_target = bool(target_flags & 0x8) if target_flags is not None else True
@@ -706,6 +892,42 @@ def _scan_signed_splits(split_paths):
                         elif op in (0xFC, 0xFD):
                             pass
 
+                    if method[0] == LLKY:
+                        for ordinal, (pc, op, words) in enumerate(body):
+                            if op == 0x5B:  # iput-object
+                                owner, field_type = field_at(dex, words[1])
+                                if owner == LLKY and field_type == LJGV:
+                                    value_register = (words[0] >> 8) & 0xF
+                                    receiver_register = (words[0] >> 12) & 0xF
+                                    receiver_origin = _entry_parameter_for_register(
+                                        dex, code_off, method, receiver_register
+                                    )
+                                    is_this = bool(receiver_origin and receiver_origin.get("kind") == "INSTANCE_RECEIVER")
+                                    llky_constructor_writes.append({
+                                        "method": _safe_profile(method),
+                                        "field_slot_index": words[1],
+                                        "field_type": field_type,
+                                        "ordinal": ordinal,
+                                        "receiver_is_this": is_this,
+                                        "value_origin": (
+                                            _trace_register_origin(dex, body, method, code_off, ordinal, value_register)
+                                            if is_this else [{"kind": "NON_THIS_RECEIVER"}]
+                                        ),
+                                    })
+                            elif op == 0x54 and method[1] == "invokeSuspend":  # iget-object
+                                owner, field_type = field_at(dex, words[1])
+                                if owner == LLKY and field_type == LJGV:
+                                    receiver_register = (words[0] >> 12) & 0xF
+                                    llky_invoke_suspend_reads.append({
+                                        "method": _safe_profile(method),
+                                        "field_slot_index": words[1],
+                                        "field_type": field_type,
+                                        "ordinal": ordinal,
+                                        "receiver_origin": _trace_register_origin(
+                                            dex, body, method, code_off, ordinal, receiver_register
+                                        ),
+                                    })
+
                     handle_rows = _scan_method_handles(
                         dex, body, method, method_handles, call_sites, matching_handles
                     )
@@ -728,6 +950,14 @@ def _scan_signed_splits(split_paths):
         raise ValueError("METHOD_BODY_CENSUS_INCOMPLETE")
     if len(direct_callers) > MAX_CALLERS:
         raise ValueError("DIRECT_CALLER_OUTPUT_BOUND")
+    if lo4y_d_summary is None:
+        raise ValueError("LO4Y_D_BODY_NOT_SCANNED")
+    lo4y_d_args = _unbounded_param_types(LO4Y_D[2])
+    lo4y_d_input_words = lo4y_d_dex.u16(lo4y_d_code + 2)
+    lo4y_d_expected_words = sum(2 if x in ("J", "D") else 1 for x in lo4y_d_args)
+    lo4y_d_static_layout = lo4y_d_input_words == lo4y_d_expected_words
+    if lo4y_d_static_layout != bool(lo4y_d_flags & 0x8):
+        raise ValueError("LO4Y_D_STATIC_LAYOUT_MISMATCH")
     target_class_flags = relationships.get(TARGET_OWNER, (0, ()))[0]
     target_is_static = bool(target_flags & 0x8)
     target_is_final = bool(target_flags & 0x10)
@@ -754,6 +984,18 @@ def _scan_signed_splits(split_paths):
     direct_callers.sort(key=lambda x: (
         x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
     ))
+    lo4y_d_callers.sort(key=lambda x: (
+        x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
+    ))
+    llky_constructor_callers.sort(key=lambda x: (
+        x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
+    ))
+    llky_constructor_writes.sort(key=lambda x: (
+        x["method"]["method"], x["field_slot_index"], x["ordinal"]
+    ))
+    llky_invoke_suspend_reads.sort(key=lambda x: (
+        x["field_slot_index"], x["ordinal"]
+    ))
     method_handle_callers.sort(key=lambda x: (
         x["caller"]["owner"], x["caller"]["method"], x["ordinal"], x["kind"]
     ))
@@ -768,6 +1010,19 @@ def _scan_signed_splits(split_paths):
     typed_methods = [
         _safe_profile(x) for x in sorted(wzi_method_refs)
     ][:MAX_TYPED_METHODS]
+    llky_constructor_slots = sorted({
+        row["field_slot_index"] for row in llky_constructor_writes
+        if row["method"]["method"] == "<init>" and row["receiver_is_this"]
+    })
+    llky_invoke_suspend_slots = sorted({
+        row["field_slot_index"] for row in llky_invoke_suspend_reads
+    })
+    llky_capture_join_slots = sorted(set(llky_constructor_slots).intersection(llky_invoke_suspend_slots))
+    llky_parent = relationships.get(LLKY)
+    ljgv_parent = relationships.get(LJGV)
+    llky_field_types = sorted({field_type for _, field_type in llky_field_refs})
+    ljgv_field_types = sorted({field_type for _, field_type in ljgv_field_refs})
+
     typed_calls = [{
         "callee": _safe_profile((owner, name, proto)),
         "callsite_count": count,
@@ -869,6 +1124,47 @@ def _scan_signed_splits(split_paths):
             "new_instance_sites": wzi_new_instance_sites[:MAX_TYPED_METHODS],
             "selected_current_track_identity_proven": False,
         },
+        "source_object_origin": {
+            "lo4y_d_definition": {
+                "method": _safe_profile(LO4Y_D),
+                "static": bool(lo4y_d_flags & 0x8),
+                "final": bool(lo4y_d_flags & 0x10),
+                "abstract": bool(lo4y_d_flags & 0x400),
+            },
+            "lo4y_d_producer": lo4y_d_summary,
+            "lo4y_d_direct_caller_count": len(lo4y_d_callers),
+            "lo4y_d_direct_callers": lo4y_d_callers[:MAX_CALLERS],
+            "llky_coroutine_class": {
+                "class_defined": llky_parent is not None,
+                "direct_parents": list(llky_parent[1]) if llky_parent else [],
+                "field_type_kinds": llky_field_types,
+                "field_reference_count": len(llky_field_refs),
+                "defined_methods": llky_defined_methods[:MAX_TYPED_METHODS],
+                "defined_method_count": len(llky_defined_methods),
+                "constructor_field_writes_from_this": llky_constructor_writes,
+                "invoke_suspend_field_reads": llky_invoke_suspend_reads,
+                "constructor_to_invoke_suspend_same_field_slots": llky_capture_join_slots,
+                "constructor_field_slot_count": len(llky_constructor_slots),
+                "invoke_suspend_field_slot_count": len(llky_invoke_suspend_slots),
+                "constructor_callers_with_ljgv_argument": llky_constructor_callers[:MAX_CALLERS],
+                "constructor_caller_count": len(llky_constructor_callers),
+            },
+            "ljgv_model": {
+                "class_defined": ljgv_parent is not None,
+                "direct_parents": list(ljgv_parent[1]) if ljgv_parent else [],
+                "assignable_to_media3_mediaitem": _is_assignable(
+                    relationships, LJGV, "Landroidx/media3/common/MediaItem;"
+                ),
+                "assignable_to_exoplayer2_mediaitem": _is_assignable(
+                    relationships, LJGV, "Lcom/google/android/exoplayer2/MediaItem;"
+                ),
+                "field_type_kinds": ljgv_field_types,
+                "field_reference_count": len(ljgv_field_refs),
+                "defined_methods": ljgv_defined_methods[:MAX_TYPED_METHODS],
+                "defined_method_count": len(ljgv_defined_methods),
+            },
+            "selected_current_track_identity_proven": False,
+        },
         "proof_limits": {
             "direct_invoke_callers_complete_for_all_six_signed_dex": True,
             "method_handle_and_invoke_custom_scan_complete": True,
@@ -942,6 +1238,9 @@ def main():
         "method_handle_path_count": len(report["method_handle_paths"]["candidate_callers"]),
         "reflection_candidate_count": report["reflection_paths"]["candidate_count"],
         "wzi_defined_method_count": report["wzi_model"]["defined_method_count"],
+        "lo4y_d_callers": report["source_object_origin"]["lo4y_d_direct_caller_count"],
+        "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
+        "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
         "selected_current_track_identity_proven": False,
         "hook_callsite_selected": False,
         "report_path": str(args.report),
