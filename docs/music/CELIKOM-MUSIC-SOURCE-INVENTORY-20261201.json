@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 14,
-    "active_source": "Bandcamp #14 — current named backlog scan; official artist/label pages only; no stream scraping or unauthorized download.",
+    "active_source_number": 15,
+    "active_source": "Amplitone #15 — new artist-direct purchase/download catalogue; current public site route needs assessment. Do not repeat known blocked Yandex API #8 before owner phase 1 closes.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -821,6 +821,21 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-QOBUZ-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-QOBUZ-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-QOBUZ-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "bandcamp": {
+      "status": "CLOSED_FOR_CURRENT_22_NAMED_ROWS_AS_METADATA_ONLY_SOURCE",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "exact_track_pages": 4,
+      "manual_recovery_rows_with_exact_track_pages": 8,
+      "unique_queries_without_indexed_exact_match": 13,
+      "downloadable_audio_files": 0,
+      "audio_urls": 0,
+      "license": "all rights reserved",
+      "redistribution_rights_confirmed": false,
+      "result_csv": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-BANDCAMP-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
