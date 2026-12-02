@@ -204,3 +204,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 16 | NaviMusic — NEXT NEW SOURCE
 
 **NOT STARTED.** Candidate public music catalogue / store at navimusic.ru. Check what the site actually provides, then search the same 17 unique named queries / 22 rows. Do not begin metadata recovery for the 94 unnamed rows during source-discovery phase.
+
+
+## 16 | NaviMusic / Navigator Records — 2026-12-02 named backlog scan
+
+**CLOSED — NO INDEXED MATCH / PERSONAL-USE-ONLY TERMS.** 22 named MANUAL_RECOVERY rows / 17 unique queries checked; 0 indexed exact matches. The Digital catalogue advertises paid MP3/FLAC/WAV downloads, but the public offer defines use as personal/family/household and explicitly excludes business use. No purchase or download made. Not suitable for CELIKOM distribution without a separate written licence. Result CSV and report saved under docs/music/CELIKOM-MUSIC-NAVIMUSIC-*-20261202.*
+
+## 17 | 7digital — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate digital download store. First verify whether it currently lists any of the 17 unique named artist/title queries and what rights/territory restrictions apply. Do not purchase or download without owner authorization and a clear licensing basis. Keep the 94 unnamed rows outside this source pass.
