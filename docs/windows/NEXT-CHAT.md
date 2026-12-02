@@ -39,7 +39,7 @@ Regression tests:
 - Windows integration [46927548743](https://github.com/manufact-test/nomusic/actions/runs/46927548743) — SUCCESS; focused suite 206/206 and broader suite 528/528 passed, including all W208 tests.
 - Exact Yandex 5.129/W188 [46927549025](https://github.com/manufact-test/nomusic/actions/runs/46927549025) — SUCCESS.
 - General CI [46927549072](https://github.com/manufact-test/nomusic/actions/runs/46927549072) — SUCCESS.
-- Windows x64 cross-compile [46927548821](https://github.com/manufact-test/nomusic/actions/runs/46927548821) — still in progress at last check. Wait for success before owner build.
+- Windows x64 cross-compile [46927548821](https://github.com/manufact-test/nomusic/actions/runs/46927548821) — SUCCESS.
 
 ### Release gate
 
