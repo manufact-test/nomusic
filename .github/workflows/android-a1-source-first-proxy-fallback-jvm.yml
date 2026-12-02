@@ -7,6 +7,10 @@ on:
     paths:
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java
       - android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
+      - android/native-yandex-hooklab/tests/src/NativeCurrentSourceIdentityWitnessTest.java
       - .github/workflows/android-a1-source-first-proxy-fallback-jvm.yml
   workflow_dispatch:
 
@@ -32,7 +36,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/proxy-classes"
           javac -d "$RUNNER_TEMP/proxy-classes" \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
-            android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java
+            android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java \
+            android/native-yandex-hooklab/tests/src/NativeCurrentSourceIdentityWitnessTest.java
           java -cp "$RUNNER_TEMP/proxy-classes" NativeProxyDataSourceFactoryTest
+          java -cp "$RUNNER_TEMP/proxy-classes" NativeCurrentSourceIdentityWitnessTest
       - name: Verify no publisher package or APK build
         run: echo "JVM_SOURCE_FIRST_PROXY_ONLY_NO_APK_NO_VENDOR_DOWNLOAD"
