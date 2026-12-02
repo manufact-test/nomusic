@@ -184,3 +184,14 @@ Search the same 17 named queries on official artist, label, publisher and distri
 ## Bandcamp addendum — exact duration corroboration
 
 Official Валентин Стрыкало Bandcamp album tracklist confirms four requested songs with durations within 1 second of existing target audio: Лишь Однажды 2:55 vs 175,773 ms (773 ms delta); Все Решено 3:11 vs 191,413 ms (413 ms); Рустем 3:36 vs 216,160 ms (160 ms); Песня Для Девочек 4:19 vs 259,573 ms (573 ms). These cover 8 MANUAL_RECOVERY rows. This is strong same-recording metadata/duration corroboration, not a SHA/audio comparison. Album page states all rights reserved and exposes no public purchase/download control. Contact: https://strikalo.bandcamp.com/contact. No audio acquired.
+
+
+## Official artist / label sweep — closed 2026-12-02
+
+22 named rows / 17 queries checked. Official routes found: CUPSIZE on Zvuk (Copper Pipes; streaming only), Valentin Strykalo Bandcamp (four track pages with durations matching existing audio within 1 second; all rights reserved; no download control), DJ NARODNII Telegram/BandLink clean alternative only, Serёga Pirate profile/video reference, Ivan Dorn Apple Music pages, WOKAWÓNA Apple/iTunes/Amazon retail and GUF Qobuz paid retail. Third-party download mirrors excluded. No new authorized MP3.
+
+## Phase 1 closure and next phase
+
+**Phase 1 — discovery of new sources for the current 22 named rows — is closed.** Across 20 newly assessed providers/routes plus official artist/label pages, no new authorized downloadable MP3 was acquired. Official metadata and retail leads are retained in per-source CSVs; Bandcamp duration corroboration is saved in MANUAL_RECOVERY.
+
+**Next: Phase 2 — recover artist/title metadata for the 94 MANUAL_RECOVERY rows currently lacking artist/title.** Do not begin audio consolidation or final lists until this recovery pass is complete.
