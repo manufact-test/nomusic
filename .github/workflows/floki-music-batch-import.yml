@@ -81,7 +81,6 @@ jobs:
           with open(sys.argv[2], "w", encoding="utf-8") as target:
               target.write(source.replace(marker, "GITHUB_TOKEN_B64=" + encoded))
           PY
-          unset GH_TOKEN
           chmod 600 "$request_payload"
           bash -n "$request_payload"
           set +e

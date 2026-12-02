@@ -1,5 +1,5 @@
 #!/bin/bash
-# Import 77 checksum-pinned MP3 candidates as pending admin replacements only (retry after token handoff fix).
+# Import 77 checksum-pinned MP3 candidates as pending admin replacements only (retry after lossless MP3 padding normalization).
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -12,8 +12,8 @@ unset GITHUB_TOKEN_B64
 export GITHUB_TOKEN
 MODE=IMPORT_READY_77
 EXPECTED=77
-ENGINE_COMMIT=1db4cd1dd1649ff5d1d3408534f3ab878671c89c
-ENGINE_BLOB=0fd79441b21cdaa986df729694d4117d4fbf3554
+ENGINE_COMMIT=5d56e61c5a31de130a43fc2fc824821f2852cc28
+ENGINE_BLOB=37ed5f38bffa3ad46a0a599064db41fc6b5e279a
 ENGINE_PATH=.github/deploy/celikom-music-ready-77-engine-20261202.sh
 ENGINE_URL="https://raw.githubusercontent.com/manufact-test/nomusic/$ENGINE_COMMIT/$ENGINE_PATH"
 
