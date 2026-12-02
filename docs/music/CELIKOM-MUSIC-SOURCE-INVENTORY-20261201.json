@@ -1238,12 +1238,13 @@
       "distinct_yandex_ids": 106,
       "best_audio_candidates": 15,
       "best_audio_candidates_live_yandex_id_verified": 0,
-      "pending_final_celikom_duplicate_check_files": 106,
-      "pending_yandex_track_id_verification_files": 82,
-      "primary_files_after_fingerprint_dedup": 106,
+      "pending_final_celikom_duplicate_check_files": 105,
+      "pending_yandex_track_id_verification_files": 81,
+      "primary_files_after_fingerprint_dedup": 105,
       "raw_audio_ready_files": 115,
       "redundant_same_recording_files_excluded": 7,
-      "distinct_or_nonmatching_variants_held": 2
+      "distinct_or_nonmatching_variants_held": 2,
+      "candidate_id_conflict_holds": 1
     },
     "synthetic": {
       "source_records": 230,
@@ -1320,7 +1321,10 @@
         "151055441": "11876484",
         "153910904": "10674185"
       },
-      "note": "Audio-only deduplication. Live Yandex ID verification and final CELIKOM gate remain separate."
+      "note": "Audio-only deduplication. Live Yandex ID verification and final CELIKOM gate remain separate.",
+      "candidate_id_conflict_holds": 1,
+      "candidate_id_conflict_id": "108484183",
+      "candidate_id_conflict_note": "AUDIO_READY maps 108484183 to Валентин Стрыкало — Самый Лучший Друг, while the canonical inventory maps it to Элджей — Хорошо (preflight rejected: track_exists)."
     },
     "manual_recovery": {
       "records": 346,
@@ -1349,18 +1353,20 @@
     "no_imports_or_approvals": true,
     "final_two_outputs": {
       "generated_on": "2026-12-02",
-      "ready_audio_records": 106,
-      "ready_audio_distinct_yandex_id_candidates": 106,
+      "ready_audio_records": 105,
+      "ready_audio_distinct_yandex_id_candidates": 105,
       "manual_recovery_records": 346,
-      "redundant_or_held_audio_variants": 9,
+      "redundant_or_held_audio_variants": 10,
       "production_importable_records": 0,
-      "ready_audio_csv": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv",
+      "ready_audio_csv": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-20261202.csv",
       "manual_recovery_csv": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
-      "excluded_variants_csv": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv",
+      "excluded_variants_csv": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-10-20261202.csv",
       "pairwise_audio_audit_csv": "docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv",
+      "id_mapping_collisions_csv": "docs/music/CELIKOM-MUSIC-FINAL-ID-MAPPING-COLLISIONS-1-20261202.csv",
       "summary": "docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md",
       "superseded_partial_72_row_queue": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-ACTION-QUEUE-72-20261202.csv",
-      "note": "Ready list means validated audio + candidate Yandex ID; it is not permission for production import. Manual register is the complete 346-row backlog, including 177 synthetic ID mapping rows."
+      "previous_ready_snapshot": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv",
+      "note": "Ready list means validated audio + candidate Yandex ID. One conflicting candidate ID is held. Manual register carries 35 exact-SHA candidate ID crosswalks, all unverified; production importable remains 0."
     }
   },
   "final_synthetic_canonical_metadata_crosscheck": {
@@ -1449,12 +1455,15 @@
     "manual_recovery_file": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
     "ready_duplicate_review_complete": true,
     "pairwise_comparisons": 35,
-    "corrected_nine_target_artifact": 15511502100
+    "corrected_nine_target_artifact": 15511502100,
+    "exact_sha_candidate_id_crosswalks": 35,
+    "candidate_id_conflicts": 1
   },
   "user_facing_files": [
-    "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-20261202.csv",
     "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
-    "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-10-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-ID-MAPPING-COLLISIONS-1-20261202.csv",
     "docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv",
     "docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md",
     "docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv"
