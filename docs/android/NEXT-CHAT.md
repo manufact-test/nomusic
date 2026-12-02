@@ -6,11 +6,13 @@
 
 **ChromaSync Clone 3.0.1 is the primary competitor/reference for CELIKOM Android A1.** The owner has explicitly reaffirmed this. CELIKOM is not inventing a new audio architecture from scratch: we are independently reproducing the competitor's in-process, source-first replacement behavior inside one native Yandex player.
 
-All Yandex #170gpr reverse engineering is subordinate to mapping the ChromaSync module's exact roles into the version-correct #170 host:
-1. reflected hook-target preparation and registration;
-2. Chain interception of host arguments carrying mediaItem / dataSourceFactory, replacement of the Factory argument, then Chain.proceed(args);
-3. Factory Proxy → DataSource Proxy;
-4. selected original Track / queue / file identity bridge and DataSpec-correct local-file reads.
+All Yandex #170gpr reverse engineering is subordinate to mapping ChromaSync's exact roles into the version-correct #170 host:
+1. reflected target preparation and three Chain registrations;
+2. mode 2, LVN7.if: args[0] lookup; return EXO_PLAYER for a matched binding;
+3. mode 1, LOxa.goto: replace args[0] with qr.b and call Chain.proceed(args);
+4. mode 0, LlLb.if: use args[0]/args[2], create Factory Proxy and return a rebuilt LIr8 child/source object; this branch does not call Chain.proceed(args);
+5. Factory Proxy → DataSource Proxy → RandomAccessFile;
+6. separate selected Track / queue / file identity bridge and DataSpec-correct reads.
 
 The recovered #120 host targets are:
 - LVN7.if(LaC7;)LAA4$d;
@@ -18,9 +20,9 @@ The recovered #120 host targets are:
 - LlLb.if(LdA9;LQAa;LOf6;LgA9;)LIr8.
 They are **#120-only descriptors**, not valid #170 HookSpec targets. Map semantic roles, argument positions and call timing; never copy obfuscated names into #170.
 
-ChromaSync module roles already recovered: Lc/pr (reflection/proxy preparation), Lc/rr (registers three Lc/mr Chain hooks plus separate Lc/w9 player-path hook), Lc/mr (reads mediaItem/dataSourceFactory, resolves binding, replaces args and calls proceed), Lc/nr (Factory Proxy), Lc/or (DataSource/file I/O via RandomAccessFile), with Lc/tm/Lc/qr/Lc/ly as the separate file/Track/queue identity bridge. Do not reduce the mechanism to a Factory Proxy alone.
+ChromaSync module roles are recovered at mode/argument level: Lc/pr prepares the #120 reflection contract; Lc/rr registers Lc/mr modes 0/1/2 plus separate Lc/w9 coroutine/player-path hooks; Lc/mr mode 2 returns EXO_PLAYER for a matched item, mode 1 replaces the single LyEa argument and calls Chain.proceed(args), and mode 0 builds/returns a child source containing the Factory Proxy. Lc/nr is the Factory Proxy, Lc/or is the DataSource/file handler, and Lc/tm/Lc/qr/Lc/ly plus Lc/rr.a preserve file/Track/queue identity. Do not conflate the mode-1 proceed(args) with the mode-0 Factory injection.
 
-**Do not drift into unrelated Yandex class-chain archaeology.** Every new audit must close one row in the ChromaSync→#170 role crosswalk or prove a specific identity edge needed by it. The next deliverable is an exact target-role crosswalk and a GO / NO-GO / alternate-target decision, not another list of classes.
+**Do not drift into unrelated Yandex class-chain archaeology.** Every new audit must close one row in the ChromaSync→#170 role crosswalk or prove a specific identity edge needed by it. The exact target-role crosswalk is complete: [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md). Decision is NO-GO for Proxy activation/APK: current-item M0 Wzi → setter Wzi identity and the active Lgdj child/Factory/DataSource are still unproven. The strongest candidate is Lyzt.y/U → Lal8.c(Wzi) → the selected inner Q9j.c(Wzi), not Lnro.<init> or Lga4.d by name.
 
 The owner's competitor reference is binding context. Our saved Android 13 CI proves stable native launch for measured windows, but those CI runs did not themselves prove audible replacement, login or every playback control. Do not use the narrower CI scope to dismiss the owner's working competitor reference, and do not spend time re-proving competitor launch.
 
@@ -28,6 +30,15 @@ Do not copy the competitor APK/module code, signer or sigBypassLevel=2. CELIKOM 
 
 Primary plan: A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md. Full competitor mechanism: A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md.
 
+
+## Exact ChromaSync → Yandex #170 result (02.12.2026)
+
+- Primary evidence: ChromaSync module static-audit run 46688062136, job 142787453989; embedded host is Yandex #120.1rur. The module has three distinct Chain modes: LVN7 player-type gate, LOxa single-argument replacement, LlLb child-source/Factory construction.
+- The one Chain.proceed(Object[]) call is the LOxa mode-1 branch. The LlLb mode-0 branch constructs and returns a replacement child/source with the Factory Proxy; unmatched bindings use plain Chain.proceed().
+- ChromaSync queue identity is not a title lookup: rr.a uses current playable context and pending queue/weak-reference records; tm/qr/ly carry operation, File, donor/local Track/playable and queue metadata; w9 is a separate coroutine/player-path hook.
+- Exact role table and #170 method/callsite evidence: [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md).
+- #170 best candidate: Lyzt.y/U → Lal8.c(Wzi) → selected inner Q9j.c(Wzi). This is only a candidate until M0 Wzi → setter Wzi object identity and Lgdj.o dynamic child/Factory/DataSource are joined.
+- **Decision: NO-GO** for Proxy activation or owner APK. No runtime source changed; BETA74 remains baseline; BETA48 NAV68 remains preserved; official Yandex on the owner's phone untouched.
 
 ## Repository and preserved baseline
 
