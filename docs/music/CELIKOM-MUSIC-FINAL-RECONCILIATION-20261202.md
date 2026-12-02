@@ -161,3 +161,17 @@ The 17-file variant review is complete: 6 full same-recording duplicate pairs, 1
 Seven redundant encodes and two hold variants are listed separately in `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv`; none were deleted. Full pairwise evidence: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv`.
 
 The production-importable list remains 0 because the 106 AUDIO_READY candidates still require the appropriate live Yandex ID/artist/title and final CELIKOM gate. No production writes or imports were performed.
+
+
+## 13. Saved-evidence ID mapping cross-check
+
+A read-only cross-check was run against the 2,457-row canonical audio inventory. Thirty-five synthetic source IDs have exact artist/title and exact-SHA links to AUDIO_READY candidates. Their candidate Yandex IDs are now populated in the 346-row manual register with status `UNVERIFIED_EXACT_SHA_CROSSWALK`; these are useful leads, not live-verified IDs.
+
+One collision was detected:
+- AUDIO_READY candidate `108484183`: Валентин Стрыкало — Самый Лучший Друг.
+- Canonical inventory entry for `108484183`: Элджей — Хорошо, 136803 ms; preflight result `rejected`, reason `track_exists`.
+- Synthetic source ID `600000001000018` is an exact-SHA audio match to the AUDIO_READY file, but that does not make the candidate Yandex ID valid.
+
+The `108484183` row has been removed from the primary ready list and held for manual ID mapping. Updated outputs: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-20261202.csv` (105 rows), `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-10-20261202.csv` (10 rows), `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` (346 rows), collision register `docs/music/CELIKOM-MUSIC-FINAL-ID-MAPPING-COLLISIONS-1-20261202.csv`.
+
+No production DB writes or imports were performed.
