@@ -1382,15 +1382,6 @@ def _scan_signed_splits(split_paths):
         row["field_identity_token"] for row in llky_all_invoke_suspend_reads
     })
     llky_all_capture_join_tokens = sorted(set(llky_all_constructor_tokens).intersection(llky_all_invoke_suspend_tokens))
-    llky_fields_used_by_lambda_constructor = sorted({
-        origin["field_identity_token"]
-        for caller_row in lambda_constructor_callers_for_llky
-        for argument in caller_row["arguments"]
-        for origin in argument["origin"]
-        if origin.get("kind") == "INSTANCE_FIELD_READ"
-        and origin.get("field_owner") == LLKY
-        and origin.get("field_identity_token")
-    })
     ljgv_constructor_slots = sorted({
         row["field_slot_index"] for row in ljgv_constructor_writes
         if row["method"]["method"] == "<init>" and row["receiver_is_this"]
@@ -1571,6 +1562,15 @@ def _scan_signed_splits(split_paths):
         x["method"]["method"],
     ))
     lambda_constructor_callers_for_llky.sort(key=lambda x: x["invoke_ordinal"])
+    llky_fields_used_by_lambda_constructor = sorted({
+        origin["field_identity_token"]
+        for caller_row in lambda_constructor_callers_for_llky
+        for argument in caller_row["arguments"]
+        for origin in argument["origin"]
+        if origin.get("kind") == "INSTANCE_FIELD_READ"
+        and origin.get("field_owner") == LLKY
+        and origin.get("field_identity_token")
+    })
     lambda_candidate_class_info = []
     for candidate_class in sorted(lambda_candidate_classes):
         parent = relationships.get(candidate_class)
