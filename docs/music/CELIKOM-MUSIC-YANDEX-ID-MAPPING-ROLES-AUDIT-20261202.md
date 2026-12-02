@@ -71,3 +71,13 @@ This is separate from the 53 unresolved manual-recovery candidate roles above:
 - Total **23/105** source-backed mappings. They remain live-unverified; do not mark as API-verified or importable.
 
 The full 22-row table and the other inventory cross-checks are in `CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
+
+
+## Additional source-backed mappings for the current ready list
+
+The pinned Kotzillac README adds three exact ID/artist/title mappings for the Opus-derived ready tracks:
+- 144998587 — NEXTIME — «СВЕТЛАНА!»
+- 145242788 — паранойя — ALASKA PUFFER 2
+- 146150936 — NEXTIME — «АНТИСВЕТЛАНА»
+
+Combined with 22 exact mappings from the pinned Hazzz README and one from the ymc-replacements manifest, total source-backed exact mappings are **26/105**. These remain live-unverified.
