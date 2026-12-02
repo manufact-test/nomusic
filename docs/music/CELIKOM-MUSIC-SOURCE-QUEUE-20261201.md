@@ -362,3 +362,8 @@ Official artist album track durations now corroborate four requested Strikalo re
 ## Owner phase transition — 2026-12-02
 
 **Phase 1 (new-source discovery for the current 22 named MANUAL_RECOVERY rows) is CLOSED.** The 20 appended new-source/provider checks plus official artist/label pages yielded no new authorized downloadable MP3. Several strong metadata/retail references and the Bandcamp duration corroboration were saved. Next owner-defined task is **Phase 2: recover metadata for the 94 MANUAL_RECOVERY rows without artist/title**. Do not mix in audio consolidation or final-list preparation until metadata recovery is complete.
+
+
+## Phase 2 — metadata recovery pass 1 (2026-12-02)
+
+**94 unnamed rows at start → 22 recovered with HIGH confidence → 72 remain.** Exact Yandex Track ID references in pinned source READMEs: Diramix/FckCensorData 17, kotzillac/FckCensorData 3, gagayhhad-tech/ym-liberty-db 2. Two YM Liberty matches (Гуф — Ballada; Смоки Мо/Гуф — Coco Chanel) also have previously validated Hugging Face MP3s. Cross-referenced existing FkCensorData/YM Liberty metadata, Hitmos/FkCensor metadata and SoundCloud candidate files. Public search by ID, Shahboz pages and Yandex track pages gave no additional reliable mappings; Yandex API/pages remain region-blocked. No guesses/fuzzy matches promoted. No audio or production changes. Report/CSV saved under docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-*-20261202.*
