@@ -105,6 +105,15 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const adapter = createNativeResourceAdapter({
     onEvent: (code, id) => {
       report(code, id);
+      // A transient prefetch is only a recovery candidate until Yandex later
+      // returns a usable source for that exact track. If a subsequent single
+      // or batch lookup maps it successfully, the old candidate must not be
+      // promoted when the song becomes current and trigger a redundant
+      // QUALITY_CHANGE/FAST_PAUSE.
+      if (code === "SOURCE_ACTIVE_REPLACEMENT" || code === "SOURCE_ORIGINAL") {
+        deferredRecovery?.cancel(id);
+        sourceRecovery?.cancelTrack(id);
+      }
       if (code === "RESOLVE_TRANSIENT" || code === "RESOLVE_TIMEOUT") {
         // A current already-mapped decoder is not a failed prefetch. Its
         // transient bridge timeout must not queue a delayed QUALITY_CHANGE.

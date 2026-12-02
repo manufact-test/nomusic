@@ -680,6 +680,58 @@ test("W77: Kishlak-style transient batch prefetch remains pending until song act
   r.handlers.beforeunload();
 });
 
+test("W205 successful later batch prefetch cancels stale deferred recovery before Next",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123",position:55.8});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const observed=[];
+  const collect=()=>observed.push(...r.window.__celikomBridgeNativeDrainDiagnostics().map(x=>x[0]));
+
+  // The VPN route makes the first prefetch for B transient. W77 correctly
+  // records B, but it must remain only a candidate while A is current.
+  const failedPrefetch=provider.getFileInfoBatchRequest({trackIds:["456"]});
+  await tick();
+  const first=r.window.__celikomBridgeNativeDrain();
+  assert.equal(first.length,1);
+  assert.equal(first[0].trackId,"456");
+  r.window.__celikomBridgeNativeReceive(first[0].requestId,{transient:true});
+  const original=await failedPrefetch;
+  assert.equal(original.downloadInfos[0].url,"https://official.yandex.example/next");
+  collect();
+  assert.ok(observed.includes("SOURCE_DEFERRED_WAITING"));
+  assert.equal(r.window.__celikomBridgeNativeCheckDeferred(),false,
+    "a prefetched B cannot recover while A remains current");
+
+  // Once the route is usable, a later exact batch lookup successfully maps B.
+  // That positive mapping supersedes the earlier transient candidate.
+  const successfulPrefetch=provider.getFileInfoBatchRequest({trackIds:["456"]});
+  await tick();
+  const retry=r.window.__celikomBridgeNativeDrain();
+  assert.equal(retry.length,1);
+  assert.equal(retry[0].trackId,"456");
+  r.window.__celikomBridgeNativeReceive(retry[0].requestId,makeGrant("456"));
+  const mapped=await successfulPrefetch;
+  assert.ok(mapped.downloadInfos[0].url.includes("/api/v1/audio/456?"));
+  collect();
+  assert.ok(observed.includes("SOURCE_ACTIVE_REPLACEMENT"));
+
+  // When Next later makes B current, the stale transient must already be gone:
+  // no delayed W76 retry and no extra Yandex QUALITY_CHANGE reload.
+  player.snapshot.queueState.currentEntity.value.entity.data.meta.id="456";
+  void player.state; r.runIntervals();
+  assert.equal(r.window.__celikomBridgeNativeCheckDeferred(),false,
+    "a successfully mapped B must not be promoted from the old deferred queue");
+  await new Promise(resolve=>setTimeout(resolve,760));
+  collect();
+  assert.deepEqual(player.reloadReasons,[]);
+  assert.ok(!observed.includes("SOURCE_DEFERRED_PROMOTED"));
+  assert.ok(!observed.includes("NATIVE_TOGGLE_RELOAD_REQUEST"));
+  r.handlers.beforeunload();
+});
+
 test("W77: Stop clears old prefetch failure and forbids future reload",async()=>{
   const r=createRenderer({withPlayer:true});
   const player=new r.NativeYandexPlayer({trackId:"123"});
