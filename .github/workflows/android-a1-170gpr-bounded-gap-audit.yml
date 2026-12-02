@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   bounded-signed-gap-audit:
-    if: ${{ github.ref == 'refs/heads/experiment/android-a1-metrica-init-state-observer-arm13-20261112' && startsWith(github.event.head_commit.message, 'ci(a1): execute bounded signed 170gpr gap audit once') }}
+    if: "${{ github.ref == 'refs/heads/experiment/android-a1-metrica-init-state-observer-arm13-20261112' && startsWith(github.event.head_commit.message, 'ci(a1): execute bounded signed 170gpr gap audit once') }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -73,8 +73,7 @@ jobs:
           set -euo pipefail
           rm -rf -- "$RUNNER_TEMP/celikom-170gpr-bounded-gap-ephemeral"
           REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-bounded-gap-report"
-          if [ -d "$REPORT_DIR" ] && find "$REPORT_DIR" -type f \\
-              \( -name '*.apk' -o -name '*.xapk' -o -name '*.dex' \) | grep -q .; then
+          if [ -d "$REPORT_DIR" ] && find "$REPORT_DIR" -type f \( -name "*.apk" -o -name "*.xapk" -o -name "*.dex" \) | grep -q .; then
             echo "PUBLISHER_BINARY_ARTIFACT_FOUND"
             exit 1
           fi
