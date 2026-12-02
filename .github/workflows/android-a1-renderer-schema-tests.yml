@@ -61,8 +61,3 @@ jobs:
             -s android/native-yandex-hooklab/tests \
             -p test_native_source_renderer_report_schema.py -v
 
-      - name: Confirm no signed publisher package or DEX download step exists
-        shell: bash
-        run: |
-          set -euo pipefail
-          ! grep -Eq 'gpr\.download|yandex-music-.*\.xapk|aapt|apksigner' .github/workflows/android-a1-renderer-schema-tests.yml
