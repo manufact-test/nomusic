@@ -185,6 +185,9 @@ def run(report_path: Path) -> dict:
             "source_local_flow": local,
         }
         profile["factory_register_audit"] = factory_summary
+        profile["wrapper_field_identity_join"] = callers.classify_wrapper_field_identity_join(
+            method_profiles, factory_report
+        )
         profile["semantic_hook_candidate_matrix"] = callers.classify_semantic_hook_candidates(
             method_profiles, factory_report
         )
