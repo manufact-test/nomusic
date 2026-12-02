@@ -155,6 +155,6 @@ test("W204 live provider follows the shared authoritative VE across secondary re
   assert.ok(events.includes("LIVE_PLAYER_STATE_OBSERVER_READY"));
   assert.ok(events.includes("LIVE_PLAYER_INSTANCE_SEEN"));
   hook.dispose();
-  assert.strictEqual(Object.getOwnPropertyDescriptor(Player.prototype, "state"), originalState,
+  assert.deepEqual(Object.getOwnPropertyDescriptor(Player.prototype, "state"), originalState,
     "shared mode does not install or leave a second state getter patch");
 });
