@@ -1459,8 +1459,11 @@ test("W204 secondary Loading VE cannot steal current identity and exact single p
   assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"27323613",
     "secondary Loading VE must not replace the active queue entity");
 
-  const activeProvider = active.mediaController.currentMediaPlayer.value
-    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const activeCross = active.mediaController.currentMediaPlayer.value;
+  // Switch to the second crossfade provider after the hook was attached to
+  // the first; Yandex 5.129 instances share the same provider prototype.
+  activeCross.currentMediaPlayer = activeCross.secondMediaPlayer;
+  const activeProvider = activeCross.currentMediaPlayer.mediaProvider.getFileInfoProvider;
   const secondaryProvider = secondary.mediaController.currentMediaPlayer.value
     .currentMediaPlayer.mediaProvider.getFileInfoProvider;
   const currentPending = activeProvider.getFileInfo({trackId:"27323613"});
@@ -1484,6 +1487,17 @@ test("W204 secondary Loading VE cannot steal current identity and exact single p
   const current = await currentPending;
   assert.ok(current.downloadInfo.url.includes("/api/v1/audio/27323613?"));
   assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"27323613");
+
+  // Once Yandex actually selects B, its previously prefetched grant is now
+  // consumed for B as current; A cannot remain the current source identity.
+  active.snapshot.queueState.currentEntity.value.entity.data.meta.id="42884423";
+  active.snapshot.playerState.status.value="playing";
+  void active.state;
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"42884423");
+  const promoted = await activeProvider.getFileInfo({trackId:"42884423"});
+  assert.ok(promoted.downloadInfo.url.includes("/api/v1/audio/42884423?"));
+  assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"42884423");
+
   assert.deepEqual(active.reloadReasons,[],
     "prefetch and source mapping must not trigger Play/Pause/Seek/QUALITY_CHANGE");
   assert.deepEqual(secondary.reloadReasons,[]);
