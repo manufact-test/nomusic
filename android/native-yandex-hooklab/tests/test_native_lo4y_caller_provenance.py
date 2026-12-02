@@ -16,6 +16,8 @@ from audit_native_lo4y_caller_provenance_arm64 import (
     _transitive_descendants,
     _class_flag_profile,
     _method_flag_profile,
+    _focused_method_matches,
+    _focused_call_matches,
 )
 
 
@@ -168,6 +170,14 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         self.assertEqual(_opcode_kind(0x72), "INVOKE_INTERFACE")
         self.assertEqual(_opcode_kind(0x71), "INVOKE_STATIC")
         self.assertEqual(_opcode_kind(0xFC), "INVOKE_CUSTOM")
+
+    def test_focused_matrix_covers_period_loader_and_item_setters(self):
+        self.assertTrue(_focused_method_matches(("Lhro;", "run", "()V")))
+        self.assertTrue(_focused_method_matches(("Ltmi;", "i", "(Lr9j;)V")))
+        self.assertTrue(_focused_method_matches(("Ls93;", "M0", "()Lwzi;")))
+        self.assertTrue(_focused_call_matches(("Landroidx/media3/exoplayer/ExoPlayer;", "y", "(Lwzi;J)V")))
+        self.assertTrue(_focused_call_matches(("Lt9j;", "o", "(Lr9j;Lud8;J)Lv1j;")))
+        self.assertFalse(_focused_call_matches(("Lq9j;", "unrelated", "()V")))
 
 
 if __name__ == "__main__":

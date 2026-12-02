@@ -105,6 +105,15 @@ jobs:
           assert "media3_data_source" in report["source_adapter_boundary"]["hierarchy_census"]
           assert "media3_player" in report["source_adapter_boundary"]["hierarchy_census"]
           assert "lw010_track_candidate" in report
+          focused = report["focused_trace"]
+          assert focused["method_overflow"] == 0
+          assert focused["callsite_overflow"] == 0
+          assert focused["constructor_field_write_overflow"] == 0
+          assert any(row["method"]["owner"] == "Lkro;" for row in focused["methods"])
+          assert any(row["method"]["owner"] == "Lfxc;" and row["method"]["method"] == "k1" for row in focused["methods"])
+          assert focused["loader_chain"]["kro_loader_constructor_callsites"]
+          assert focused["period_adapter"]["ltmi_prepare_after_create_period_proven"] is True
+          assert len(report["factory_to_datasource"]["lnro_constructor_callers"]) == 5
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
           assert report["handling"]["publisher_dex_bytes_uploaded"] is False
@@ -181,7 +190,15 @@ jobs:
             "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
             "lw010_is_media3_mediaitem": report["lw010_track_candidate"]["assignable_to_media3_mediaitem"],
             "ljgv_lw010_field_joins": len(report["source_object_origin"]["ljgv_model"]["constructor_to_lo4y_d_same_lw010_field_tokens"]),
-            "selected_track_identity_proven": False,
+            "selected_track_identity_proven": focused["selected_item_identity"]["selected_item_identity_proven"],
+            "m0_to_setter_witness_count": len(focused["selected_item_identity"]["m0_to_setter_identity_witnesses"]),
+            "same_player_receiver_witness_count": len(focused["selected_item_identity"]["same_player_receiver_witnesses"]),
+            "active_q9j_field_join_tokens": focused["active_factory"]["lyzt_q9j_field_join_tokens"],
+            "active_q9j_implementation_candidates": focused["active_factory"]["lyzt_q9j_implementation_candidates"],
+            "ltmi_source_field_join_tokens": focused["period_adapter"]["ltmi_source_field_join_tokens"],
+            "ltmi_prepare_after_create_period_proven": focused["period_adapter"]["ltmi_prepare_after_create_period_proven"],
+            "loader_open_read_close_same_field_proven": focused["loader_chain"]["loader_source_open_read_close_same_field_proven"],
+            "loader_source_from_period_field_proven": focused["loader_chain"]["loader_source_from_period_field_proven"],
             "hook_callsite_selected": False,
             "only_sanitized_json_retained": True
           }, sort_keys=True))
