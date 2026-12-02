@@ -164,6 +164,95 @@ public final class NativeProxyDataSourceFactoryTest {
         } catch(IOException expected) { tests++; }
         staleAfterOpen.close();
 
+        // Source-first admission must not damage the original playback
+        // when there is no exact Track/queue/file match. The original factory
+        // is invoked only on the absent or stale binding path.
+        final int[] originalCalls={0};
+        SyntheticDataSource publisherDataSource=
+                (SyntheticDataSource)java.lang.reflect.Proxy.newProxyInstance(
+                        SyntheticDataSource.class.getClassLoader(),
+                        new Class<?>[]{SyntheticDataSource.class},
+                        (proxy,method,callArgs) -> {
+                            if (method.getName().equals("toString")) return "publisher";
+                            if (method.getName().equals("hashCode"))
+                                return System.identityHashCode(proxy);
+                            if (method.getName().equals("equals"))
+                                return proxy==callArgs[0];
+                            if (method.getReturnType()==long.class) return 0L;
+                            if (method.getReturnType()==int.class) return -1;
+                            if (method.getReturnType()==URI.class) return file.toURI();
+                            if (Map.class.isAssignableFrom(method.getReturnType()))
+                                return java.util.Collections.emptyMap();
+                            return null;
+                        });
+        SyntheticFactory publisherFactory=() -> {
+            originalCalls[0]++;
+            return publisherDataSource;
+        };
+        NativeProxyDataSourceFactory.DataSpecRangeReader rangeReader =
+                spec -> new NativeProxyDataSourceFactory.Range(
+                        ((SyntheticDataSpec)spec).position,
+                        ((SyntheticDataSpec)spec).length);
+        SyntheticFactory unmatched=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,() -> null,
+                        rangeReader,File::toURI,events);
+        yes(unmatched.a()==publisherDataSource,
+                "unmatched selection delegates to exact original source");
+        yes(originalCalls[0]==1,
+                "fallback creates original once without extra check/retry");
+        SyntheticFactory throwing=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> { throw new IllegalStateException("unknown selection"); },
+                        rangeReader,File::toURI,events);
+        yes(throwing.a()==publisherDataSource,
+                "resolver failure falls back to original without stopping music");
+        yes(originalCalls[0]==2,
+                "resolver failure invokes original exactly once");
+        SyntheticFactory approved=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,5,"track-1","album-1","edition-1",()->true),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource alternate=approved.a();
+        yes(alternate!=publisherDataSource,
+                "only approved exact selection creates a replacement source");
+        yes(originalCalls[0]==2,
+                "approved replacement never invokes publisher fallback");
+        alternate.b(new SyntheticDataSpec(1,2));
+        yes(alternate.read(buffer,0,2)==2
+                && new String(buffer,0,2).equals("bc"),
+                "approved replacement DataSpec position and read remain correct");
+        alternate.close();
+        SyntheticFactory stale=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,6,"track-1","album-1","edition-1",()->false),
+                        rangeReader,File::toURI,events);
+        yes(stale.a()==publisherDataSource,
+                "superseded generation returns original instead of throwing");
+        yes(originalCalls[0]==3,
+                "superseded generation does not re-open or retry source");
+        try {
+            NativeProxyDataSourceFactory.createWithOriginalFallback(
+                    SyntheticFactory.class.getClassLoader(),
+                    SyntheticFactory.class,SyntheticDataSource.class,
+                    SyntheticDataSpec.class,new Object(),() -> null,
+                    rangeReader,File::toURI,events);
+            throw new AssertionError("incorrect original factory accepted");
+        } catch(IllegalArgumentException expected) { tests++; }
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }
