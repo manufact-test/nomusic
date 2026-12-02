@@ -8,7 +8,15 @@ import java.lang.reflect.Method;
 // Synthetic exact-host method SHAPES only; NEVER a publisher API substitute.
 final class wzi {}
 interface t9j {}
+interface c0n {}
+abstract class s93 implements c0n {}
+final class fxc extends s93 {}
+final class z4j {}
+final class zaj {
+    static void f(c0n player,z4j queue) {}
+}
 final class yzt {
+    private final fxc engine=new fxc();
     void U(wzi item) {}
     void y(wzi item,long startUs) {}
     wzi M0() {return null;}
@@ -53,6 +61,17 @@ public final class NativeCurrentSourceIdentityWitnessTest {
             yes(!java.lang.reflect.Modifier.isStatic(m.getModifiers()),
                     "no static method admitted");
         }
+        HookSpec.QueueEngineContract queue=HookSpec.findQueueEngineContract(
+                NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(queue.queueCaller.equals(
+                zaj.class.getDeclaredMethod("f",c0n.class,z4j.class)),
+                "exact Zaj.f queue caller");
+        yes(queue.currentEngine.getType()==fxc.class,
+                "exact Lyzt.Lfxc engine type");
+        Object owner=new yzt();
+        Object engine=queue.currentEngine.get(owner);
+        yes(engine instanceof fxc && engine instanceof c0n,
+                "exact engine implements original queue interface");
     }
 
     private static void normalCurrentReferenceAndRebuiltWzi() {
@@ -141,6 +160,26 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         eq(1,w.snapshot().unscopedFactory,"async Lal8 unscoped");
     }
 
+    private static void queueOwnerEqualityDoesNotProveQueueItem() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        fxc engine=new fxc(),other=new fxc();
+        w.queueCallerObserved(engine);
+        eq(1,w.snapshot().queueUnbound,
+                "queue without exact engine remains unbound");
+        w.engineObserved(engine);
+        w.queueCallerObserved(other);
+        eq(1,w.snapshot().queueOtherEngine,
+                "other engine is not current engine");
+        w.queueCallerObserved(engine);
+        eq(1,w.snapshot().queueSameEngine,
+                "same object engine is a queue-owner witness only");
+        eq(3,w.snapshot().queueCalls,"all queue calls classified");
+        // Even a matched queue owner can be a prefetch playlist. This
+        // witness does not inspect queue contents or select audio.
+        eq(0,w.snapshot().uniqueRouterLinks,
+                "queue owner alone can never authorize source replacement");
+    }
+
     private static void supersededAndWrongPlayerAreNotCurrent() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),another=new Object();
@@ -167,6 +206,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         nestedCallbacksAreNotCurrentSessionProof();
         asyncRouterIsNeverInventedAsSynchronous();
         supersededAndWrongPlayerAreNotCurrent();
+        queueOwnerEqualityDoesNotProveQueueItem();
         System.out.println("PASS: "+checks
                 +" read-only exact Lyzt/Lal8/M0 identity assertions"
                 +" (JVM only; selected Ledj/DataSource NOT PROVEN)");
