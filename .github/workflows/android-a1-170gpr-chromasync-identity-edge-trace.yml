@@ -104,28 +104,34 @@ jobs:
           method("Lyzt;", "U")
           lyzt_m0=method("Lyzt;", "M0")
           ro7_m0=method("Lro7;", "M0")
-          lyzt_h=method("Lyzt;", "H")
-          ro7_h=method("Lro7;", "H")
           m0=method("Ls93;", "M0")
           # Concrete engine -> composite timeline -> selected child -> Wzi path.
           lyzt_u=method("Lyzt;", "U")
           lyzt_s0=method("Lyzt;", "S0")
+          lyzt_f1=method("Lyzt;", "f1")
           fxc_s0=method("Lfxc;", "S0")
           fxc_e1=method("Lfxc;", "E1")
-          fxc_h=method("Lfxc;", "H")
           fxc_k1=method("Lfxc;", "k1")
           fxc_update=method("Lfxc;", "K1")
           fxc_w=method("Lfxc;", "W")
           fxc_w0=method("Lfxc;", "w0")
           fxc_t1=method("Lfxc;", "t1")
+          fxc_x1=method("Lfxc;", "x1")
+          fxc_w1=method("Lfxc;", "w1")
+          fxc_y1=method("Lfxc;", "y1")
           iaj_init=method("Liaj;", "<init>")
           lexc_init=method("Lexc;", "<init>")
           lexc_a=method("Lexc;", "a")
           lavn_init=method("Lavn;", "<init>", "(JAVALbns;)V")
           lavn_m=method("Lavn;", "m")
           lavn_g=method("Lavn;", "g")
+          lavn_i=method("Lavn;", "i")
           lvqm_i=method("Lvqm;", "i")
           lvqm_init=method("Lvqm;", "<init>")
+          lwxo_init=method("Lwxo;", "<init>")
+          lwxo_e=method("Lwxo;", "e")
+          lwxo_s=method("Lwxo;", "s")
+          lwxo_o=method("Lwxo;", "o")
           wmi_init=method("Lwmi;", "<init>")
           lvmi_init=method("Lvmi;", "<init>")
           method("Lxkw;", "d")
@@ -138,7 +144,6 @@ jobs:
           method("Lwgz;", "D")
           method("Lwgz;", "H")
           method("Lnro;", "o")
-          method("Lndu;", "getValue")
           method("Lga4;", "d")
           assert "Lfxc;" in coverage["lc0n_implementors"]
           assert "Lexc;" in coverage["laaj_implementors"]
@@ -149,8 +154,6 @@ jobs:
           assert ("Lc0n;", "W", "()Lh5v;") in calls(m0)
           assert ("Ls93;", "M0", "()Lwzi;") in calls(lyzt_m0)
           assert ("Ls93;", "M0", "()Lwzi;") in calls(ro7_m0)
-          assert ("Lfxc;", "H", "(IIJAVA)V") in calls(lyzt_h)
-          assert ("Lfxc;", "H", "(IIJAVA)V") in calls(ro7_h)
           assert ("Lc0n;", "w0", "()I") in calls(m0)
           assert ("Lfxc;", "t1", "(Lvqm;)I") in calls(fxc_w0)
           assert ("Lh5v;", "g", "(JAVALd5v;)Ld5v;") in calls(fxc_t1)
@@ -158,12 +161,22 @@ jobs:
           # Setter Wzi -> outer factory -> Lt9j source -> engine source wrapper.
           assert ("Lq9j;", "c", "(Lwzi;)Lt9j;") in calls(lyzt_u)
           assert ("Lyzt;", "S0", "(Lt9j;)V") in calls(lyzt_u)
+          assert ("Lyzt;", "f1", "(Lt9j;JAVA)Lwxo;") in calls(lyzt_s0)
           assert ("Lfxc;", "S0", "(Lt9j;)V") in calls(lyzt_s0)
+          assert ("Lwxo;", "<init>", "(Lt9j;Lfz2;Lp5k;)V") in calls(lyzt_f1)
           assert ("Lfxc;", "E1", "(JAVAIJZ)V") in calls(fxc_s0)
           assert ("Lfxc;", "k1", "(IJAVA)JAVA") in calls(fxc_e1)
           assert ("Lavn;", "<init>", "(JAVALbns;)V") in calls(fxc_e1)
-          assert ("Lvqm;", "i", "(Lh5v;)Lvqm;") in calls(fxc_e1)
+          assert ("Lfxc;", "y1", "(Lh5v;IJ)ANDROID") in calls(fxc_e1)
+          assert ("Lfxc;", "x1", "(Lvqm;Lh5v;ANDROID)Lvqm;") in calls(fxc_e1)
+          assert ("Lfxc;", "w1", "(Lvqm;I)Lvqm;") in calls(fxc_e1)
           assert ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V") in calls(fxc_e1)
+          assert ("Lh5v;", "i", "(Lg5v;Ld5v;IJ)ANDROID") in calls(fxc_y1)
+          assert ("Lvqm;", "i", "(Lh5v;)Lvqm;") in calls(fxc_x1)
+          assert ("Lr9j;", "<init>", "(JAVA)V") in calls(fxc_x1)
+          assert ("Lt9j;", "e", "()Lwzi;") in calls(lwxo_e)
+          assert ("Lt9j;", "s", "()Lh5v;") in calls(lwxo_s)
+          assert ("Lt9j;", "o", "(Lr9j;Lud8;J)Lv1j;") in calls(lwxo_o)
           assert ("Lt9j;", "e", "()Lwzi;") in calls(wmi_init)
           assert ("Lvmi;", "<init>", "(Lwzi;)V") in calls(wmi_init)
           # Lal8 has a real direct-vs-reconstructed Wzi branch before inner c().
@@ -172,9 +185,6 @@ jobs:
           assert ("Lwzi;", "a", "()Lezi;") in calls(lal8_c)
           assert ("Lezi;", "a", "()Lwzi;") in calls(lal8_c)
           assert ("Lq9j;", "c", "(Lwzi;)Lt9j;") in calls(lal8_c)
-          assert ("Lavn;", "<init>", "(JAVALbns;)V") in calls(fxc_h)
-          assert ("Lvqm;", "i", "(Lh5v;)Lvqm;") in calls(fxc_h)
-          assert ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V") in calls(fxc_h)
           assert ("Liaj;", "<init>", "(Lt9j;Z)V") in calls(fxc_k1)
           assert ("Lexc;", "<init>", "(JAVALwmi;)V") in calls(fxc_k1)
           assert ("Lwmi;", "<init>", "(Lt9j;Z)V") in calls(iaj_init)
@@ -189,6 +199,10 @@ jobs:
           lexc_init_fields=field_ops(lexc_init)
           lexc_a_fields=field_ops(lexc_a)
           lvqm_init_fields=field_ops(lvqm_init)
+          lwxo_init_fields=field_ops(lwxo_init)
+          lwxo_e_fields=field_ops(lwxo_e)
+          fxc_e1_fields=field_ops(fxc_e1)
+          fxc_k1_fields=field_ops(fxc_k1)
           fxc_t1_fields=field_ops(fxc_t1)
           lavn_g_fields=field_ops(lavn_g)
           assert any(f["owner"]=="Lfxc;" and f["type"]=="Lvqm;" and f["role"]=="INSTANCE_READ" for f in fxc_w_fields)
@@ -198,6 +212,14 @@ jobs:
           assert any(f["owner"]=="Lexc;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_WRITE" for f in lexc_init_fields)
           assert any(f["owner"]=="Lexc;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_READ" for f in lexc_a_fields)
           assert any(f["owner"]=="Lvqm;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_WRITE" for f in lvqm_init_fields)
+          lwxo_source_writes={f["field_index"] for f in lwxo_init_fields if f["owner"]=="Lwxo;" and f["type"]=="Lt9j;" and f["role"]=="INSTANCE_WRITE"}
+          lwxo_source_reads={f["field_index"] for f in lwxo_e_fields if f["owner"]=="Lwxo;" and f["type"]=="Lt9j;" and f["role"]=="INSTANCE_READ"}
+          assert lwxo_init["dex_entry"] == lwxo_e["dex_entry"]
+          assert lwxo_source_writes & lwxo_source_reads
+          list_reads_e1={f["field_index"] for f in fxc_e1_fields if f["owner"]=="Lfxc;" and f["type"]=="JAVA" and f["role"]=="INSTANCE_READ"}
+          list_reads_k1={f["field_index"] for f in fxc_k1_fields if f["owner"]=="Lfxc;" and f["type"]=="JAVA" and f["role"]=="INSTANCE_READ"}
+          assert fxc_e1["dex_entry"] == fxc_k1["dex_entry"]
+          assert list_reads_e1 & list_reads_k1
           assert any(f["owner"]=="Lvqm;" and f["type"]=="Lr9j;" and f["role"]=="INSTANCE_READ" for f in fxc_t1_fields)
           assert any(f["owner"]=="Lfxc;" and f["type"]=="Ld5v;" and f["role"]=="INSTANCE_READ" for f in fxc_t1_fields)
           period_index_reads={f["field_index"] for f in fxc_t1_fields if f["owner"]=="Ld5v;" and f["type"]=="I" and f["role"]=="INSTANCE_READ"}
@@ -265,11 +287,11 @@ jobs:
                   "Lyzt.M0/H/U/S0", "Lro7.M0/H", "Ls93.M0",
                   "Lfxc.W/H/K1/k1/S0/E1/w0/t1",
                   "Liaj.<init>", "Lexc.<init>/a", "Lavn.<init>/m",
-                  "Lvqm.<init>/i", "Lavn.g/m", "Lumi.m", "Lxkw.d",
+                  "Lvqm.<init>/i", "Lavn.g/i/m", "Lwxo.<init>/e/s/o", "Lumi.m", "Lxkw.d",
                   "Lq9j.c", "Lwmi.<init>", "Lvmi.<init>", "Ledj.a/e",
                   "Lgdj.o/D", "Lal8.c", "Lezi.a", "Lm98.i",
                   "Lg5v.b", "Lvmi.m", "Lwgz.D/H", "Lnro.o",
-                  "Lndu.getValue", "Lga4.d"
+                  "Lga4.d"
               ],
               "runtime_identity_or_selection_proven": False,
               "owner_phone_touched": False,
