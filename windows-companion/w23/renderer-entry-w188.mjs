@@ -174,7 +174,10 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const playerSourceRefresh = createCurrentSourceRefresh({onEvent: report});
   const liveMediaProviderHook = createLiveMediaProviderHook({
     onEvent: report,
-    getCurrentPlayer: () => playerSourceRefresh.currentPlayerInstance()
+    // This early VE is used only to discover the shared file-info provider
+    // prototype during Loading. W60's currentPlayerInstance remains the sole
+    // authority for queue identity and source reload eligibility.
+    getProviderPlayer: () => playerSourceRefresh.providerDiscoveryPlayerInstance()
   });
   let expiredSourceTrack = null, expiredSourceFailedTrack = null;
   let deferredSourceTrack = null, deferredSourceFailedTrack = null;
