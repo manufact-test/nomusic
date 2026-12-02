@@ -281,3 +281,16 @@ Compared the 105 current IDs against already saved inventories:
 The 34 synthetic matches correspond to the existing exact-SHA crosswalk and remain `TARGET_ID_UNVERIFIED`. Current live verification remains 0/105; IMPORTABLE remains 0.
 
 Details: `docs/music/CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
+
+
+## 15. 23 source-backed exact ID mappings in the current ready list
+
+A pinned `Hazzz895/FckCensorData` README at commit `10187b7af56f311fe141a3c9b75483798bf0f589` contains 1,523 direct Yandex track URL rows. **22 of 105** ready candidates match the URL ID, artist and title exactly.
+
+The pinned `ymc-replacements` manifest at `8935fe6e53a184371c51d7c148dd3ee262c6a061` adds one more exact ID/artist/title match: 146081953 — Досвидошь — «Нркт».
+
+These 23 mappings are source-backed, but live Yandex verification remains 0/105. Do not mark the candidates live-verified or importable based on README/manifest alone.
+
+YMLiberty normalized inventory had 0 ID overlaps. Canonical inventory had 0 exact ID overlaps and 34 artist/title matches to synthetic IDs only; those 34 do not confirm Yandex IDs.
+
+Full list: `docs/music/CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
