@@ -13,3 +13,16 @@ Base main: 2036e4db5a35104f94f116da7be33dfefcd66e9a.
 
 ## State
 No new validated audio. Existing counters unchanged. No production writes or imports. New source discovery remains OPEN. Yandex public API prior routes remain blocked, not repeated. Suggested next single source: Qobuz, check availability of named backlog without purchase or access-control bypass; record exact matches and absence separately. Do not start unknown metadata recovery until step 1 is closed.
+
+
+## Qobuz #13 — closed 2026-12-02
+
+22 named rows / 17 unique queries. Three exact listings (CUPSIZE — ты уебалась головой; GUF — Три нити; WOKAWÓNA — Он гениален), one instrumental alternate (кис-кис — подруга instrumental), 18 rows without an indexed exact listing. Qobuz is a commercial purchase/download store; no files downloaded and no redistribution rights confirmed. Report: docs/music/CELIKOM-MUSIC-QOBUZ-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Bandcamp #14 — closed 2026-12-02
+
+22 named rows / 17 unique queries. Official Валентин Стрыкало Bandcamp album lists four exact tracks (Песня Для Девочек, Рустем, Все Решено, Лишь Однажды), covering 8 MANUAL_RECOVERY rows. Checked pages state all rights reserved and expose no purchase/download option. No audio files or URLs obtained. Report: docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next new source
+
+Amplitone (#15) is the next source to assess. Its public landing page describes artist-direct paid FLAC/WAV/MP3 purchases, but indexed search has not surfaced named-backlog matches and direct page access via current web route failed. Continue with a single Amplitone-only pass; do not switch to NaviMusic until Amplitone is closed.
