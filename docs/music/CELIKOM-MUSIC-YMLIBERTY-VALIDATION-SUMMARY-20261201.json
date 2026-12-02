@@ -30,5 +30,16 @@
   "candidate_total_after_update": 48,
   "audio_ready_changed": false,
   "importable": 0,
-  "production_db_changed": false
+  "production_db_changed": false,
+  "reconciliation_2026_12_02": {
+    "validated_audio_files": 15,
+    "status_counts": {
+      "already_audio_ready": 5,
+      "potential_existing": 2,
+      "preflight_track_exists": 7,
+      "file_size_metadata_conflict": 1
+    },
+    "new_importable_tracks": 0,
+    "note": "The eight rows previously labelled new_candidate are not new importable tracks: seven are track_exists in canonical preflight; one is rejected for file size and has title conflict (17 vs семнадцать ножевых)."
+  }
 }
