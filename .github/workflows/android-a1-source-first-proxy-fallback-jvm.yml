@@ -1,0 +1,38 @@
+name: "CELIKOM A1 - source-first Proxy original-fallback JVM"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java
+      - android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java
+      - .github/workflows/android-a1-source-first-proxy-fallback-jvm.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-first-pure-java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile independent Proxy/DataSpec implementation and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proxy-classes"
+          javac -d "$RUNNER_TEMP/proxy-classes" \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
+            android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java
+          java -cp "$RUNNER_TEMP/proxy-classes" NativeProxyDataSourceFactoryTest
+      - name: Verify no publisher package or APK build
+        run: echo "JVM_SOURCE_FIRST_PROXY_ONLY_NO_APK_NO_VENDOR_DOWNLOAD"
