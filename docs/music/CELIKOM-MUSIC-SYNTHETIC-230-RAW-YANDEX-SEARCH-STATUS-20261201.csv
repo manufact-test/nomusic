@@ -1,0 +1,230 @@
+﻿query_id,artist,title,primary_result_count,exact_candidate_count,exact_yandex_ids,endpoint,http_status,error
+syn001,CUPSIZE,"лиза, настя",0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn002,dekma,KILL YOUR FAMILY,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn003,Demi Lovato,Cool for the Summer,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn004,DK,2к,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn005,DK,Буду,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn006,DK,Где твой идол?,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn007,DK,Заплатить,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn008,DK,Мёртвая карьера,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn009,DK,Мир Гарь,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn010,DK,Не базарь,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn011,DK,Не достоин жизни (Remake),0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn012,DK,Ненаход,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn013,DK,Низкий,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn014,DK,Они Следят,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn015,DK,По необъятной,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn016,DK,Стопкран,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn017,DK,Я тут,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn018,FACE,Forever Young,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn019,FACE,Ian Connor,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn020,FACE,Instagram,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn021,FACE,Motorola,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn022,FACE,Night Fever,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn023,FACE,PAWS,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn024,FACE,PSP,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn025,FACE,Rock Star,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn026,FACE,SLIME,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn027,FACE,Supreme X Vetements,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn028,FACE,Vlone,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn029,FACE,WOOF,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn030,FACE,Yeezy Boost,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn031,FACE,Антидепрессант,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn032,FACE,БЕДНОМУ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn033,FACE,Бездельник,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn034,FACE,БУРГЕР,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn035,FACE,В комнатах тьмы,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn036,FACE,ВОРОВАННЫЙ ВОЗДУХ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn037,FACE,ВОСХИТИТЕЛЬНО,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn038,FACE,ВЫХОДИ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn039,FACE,Гоша рубчинский,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn040,FACE,Дик пик (Бонус-трек),0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn041,FACE,ДРУЗЬЯ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn042,FACE,Если рэп не даст мне денег,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn043,FACE,Жизнь,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn044,FACE,Жизнь после смерти,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn045,FACE,Забирай всё что хочешь,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn046,FACE,ЗАТОЧКА,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn047,FACE,ИЗ ОКНА,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn048,FACE,КРЕПОСТНАЯ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn049,FACE,ЛАБИРИНТ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn050,FACE,МИСТЕР,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn051,FACE,МОЙ КАЛАШНИКОВ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn052,FACE,МОЛИТВА,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn053,FACE,НАШ МЕНТАЛИТЕТ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn054,FACE,НИКАКОЙ ЛЮБВИ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn055,FACE,ОНА ХОЧЕТ МЕНЯ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn056,FACE,ПОДРУГА ПОДРУГ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn057,FACE,ПРОВОД,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn058,FACE,Проклятая печать,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn059,FACE,РЫТЬ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn060,FACE,САЛАМ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn061,FACE,СКРИЖАЛЬ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn062,FACE,СНЕГОХОД,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn063,FACE,СПАСАТЕЛЬНЫЙ КРУГ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn064,FACE,Техно шоу,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn065,FACE,Тысячи птиц,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn066,FACE,ЧЕТВЁРТЫЙ ВСАДНИК,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn067,FACE,Шаринган,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn068,FACE,ЭТО FACE,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn069,FACE,ЮМОРИСТ,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn070,FACE,Я бы умер,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn071,"GONE.Fludd, M00NCHILD",Уле=Еле,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn072,Kai Angel,Отравлен тобой,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn073,kizaru,Bad Blood,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn074,kizaru,Block Baby,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn075,kizaru,Fishcale,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn076,kizaru,G Shit,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn077,kizaru,Honey's Kettle,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn078,kizaru,Ice Cream,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn079,kizaru,Narcos,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn080,kizaru,Plug,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn081,kizaru,Smooth operator,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn082,kizaru,Trapazoid,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn083,kizaru,Wassup homie,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn084,kizaru,Бесконечность,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn085,kizaru,Будто призрак,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn086,kizaru,Все что угодно,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn087,kizaru,Дежавю,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn088,kizaru,Делаю все что хочу,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn089,kizaru,Держу район,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn090,kizaru,Долгий путь,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn091,kizaru,Еще одна ночь,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn092,kizaru,Из болота и трясин,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn093,kizaru,Исповедь,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn094,kizaru,Как дела,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn095,kizaru,Карусель,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn096,kizaru,Крип уок,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn097,kizaru,Марихуана,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn098,kizaru,На мне детка,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn099,kizaru,На моем аккаунте,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn100,kizaru,Невероятно,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn101,kizaru,Остаться настоящим,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn102,kizaru,Откровения,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn103,kizaru,Пакуем,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn104,kizaru,Приговор,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn105,kizaru,Ребенок 90-х,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn106,kizaru,Суприм бокс лого,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn107,kizaru,Только взгляни,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn108,kizaru,Тяжелый металл,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn109,kizaru,Час пик,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn110,kizaru,Что за бизнес сука,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn111,kizaru,Что ты знаешь обо мне,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn112,kizaru,Я сделал это,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn113,kizaru,Яд,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn114,"kizaru, Smokepurpp",Deep End,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn115,Noize MC,Спящая красавица,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn116,Scally Milano,Broke and Ugly,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn117,Scally Milano,Гнида,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn118,Автостопом по фазе сна,-5326364312,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn119,Автостопом по фазе сна,$ALT $NUFF,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn120,Автостопом по фазе сна,105 оттенков автобуса,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn121,Автостопом по фазе сна,I will fall,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn122,Автостопом по фазе сна,intro,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn123,Автостопом по фазе сна,Lv,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn124,Автостопом по фазе сна,Аф,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn125,Автостопом по фазе сна,Выпить или выпилиться?,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn126,Автостопом по фазе сна,Выплакайся,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn127,Автостопом по фазе сна,Героиновый шейк,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn128,Автостопом по фазе сна,"Голая, красивая",0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn129,Автостопом по фазе сна,Давай поправимся,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn130,Автостопом по фазе сна,Девочка,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn131,Автостопом по фазе сна,Дискотека 90-х,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn132,Автостопом по фазе сна,Диссоциальное расстройство,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn133,Автостопом по фазе сна,Идите нахуй,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn134,Автостопом по фазе сна,Комната,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn135,Автостопом по фазе сна,Кругосветка в рамках черепной коробки,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn136,Автостопом по фазе сна,Лайтово,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn137,Автостопом по фазе сна,"Мам, я умираю",0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn138,Автостопом по фазе сна,Метадон,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn139,Автостопом по фазе сна,Мы затаимся в фильтрах выкуренных сигарет,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn140,Автостопом по фазе сна,Не вспоминай меня,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn141,Автостопом по фазе сна,Опианариум,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn142,Автостопом по фазе сна,Опиаты,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn143,Автостопом по фазе сна,Оргазм,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn144,Автостопом по фазе сна,Открой мне,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn145,Автостопом по фазе сна,Панацея,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn146,Автостопом по фазе сна,Покурил и падал в обморок,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn147,Автостопом по фазе сна,Порно,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn148,Автостопом по фазе сна,Просто погафкай,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn149,Автостопом по фазе сна,Раздевайся,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn150,Автостопом по фазе сна,Сильнее соли,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn151,Автостопом по фазе сна,Скорость,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn152,Автостопом по фазе сна,Слепые,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn153,Автостопом по фазе сна,Собачий вальс,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn154,Автостопом по фазе сна,Сонный паралич,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn155,Автостопом по фазе сна,"Спокойной ночи, Максим",0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn156,Автостопом по фазе сна,Таблетки,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn157,Автостопом по фазе сна,Там где нас нет,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn158,Автостопом по фазе сна,Ты,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn159,Автостопом по фазе сна,Убегу,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn160,Автостопом по фазе сна,Утиль,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn161,Автостопом по фазе сна,"Хочешь, я стану проблемой твоей",0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn162,Автостопом по фазе сна,Эхо51,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn163,Автостопом по фазе сна,Я впадаю в кому,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn164,Автостопом по фазе сна,Я заебал,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn165,Автостопом по фазе сна,Я настоящий,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn166,Автостопом по фазе сна,Я некрасивый,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn167,Автостопом по фазе сна,Я умру в Североморске,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn168,Автостопом по фазе сна,Я хочу убить себя,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn169,Валентин Стрыкало,45 лет,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn170,Валентин Стрыкало,92,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn171,Валентин Стрыкало,Gay Porn,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn172,Валентин Стрыкало,Бесполезно,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn173,Валентин Стрыкало,Взрослые травмы,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn174,Валентин Стрыкало,Все мои друзья,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn175,Валентин Стрыкало,Всё решено,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn176,Валентин Стрыкало,Делать это трезвым,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn177,Валентин Стрыкало,Дешёвые драмы,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn178,Валентин Стрыкало,"Ебашь, Альбина!",0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn179,Валентин Стрыкало,"Знаешь, Таня",0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn180,Валентин Стрыкало,Кайен,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn181,Валентин Стрыкало,Кладбище самолетов,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn182,Валентин Стрыкало,Космос нас ждёт,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn183,Валентин Стрыкало,Лишь однажды,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn184,Валентин Стрыкало,Наше лето,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn185,Валентин Стрыкало,О брат,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn186,Валентин Стрыкало,Он постоянно,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn187,Валентин Стрыкало,Отель Кооператор,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn188,Валентин Стрыкало,Офисный стиляга,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn189,Валентин Стрыкало,Первомай,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn190,Валентин Стрыкало,Песня для девочек,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn191,Валентин Стрыкало,Подворотня - мой дом,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn192,Валентин Стрыкало,Преждевременное семяизвержение,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn193,Валентин Стрыкало,Решится само собой,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn194,Валентин Стрыкало,Русский рок,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn195,Валентин Стрыкало,Рустем,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn196,Валентин Стрыкало,Самый лучший друг,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn197,Валентин Стрыкало,Сега-винтовар,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn198,Валентин Стрыкало,Серёжа,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn199,Валентин Стрыкало,Так гріє,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn200,Валентин Стрыкало,Танцы,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn201,Валентин Стрыкало,Тени,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn202,Валентин Стрыкало,Ты не такая,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn203,Валентин Стрыкало,Улица Сталеваров,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn204,Валентин Стрыкало,Ускользает,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn205,Валентин Стрыкало,Фанк,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn206,Валентин Стрыкало,Я бью женщин и детей,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn207,Валентин Стрыкало,Я стараюсь быть лучше,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn208,Кровосток,Бакланы,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn209,Кровосток,Белый ягуар,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn210,Кровосток,Биография,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn211,Кровосток,Гидропон (Дунул),0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn212,Кровосток,Жесть,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn213,Кровосток,Интро,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn214,Кровосток,Лобстер-пицца,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn215,Кровосток,Пурга,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn216,Кровосток,Разговоры о напасах (Talks About Puffs),0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn217,Кровосток,Теряю голову,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn218,ЛСП,Truth Gon'Hurt You,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn219,ЛСП,Дурак и молния,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn220,ЛСП,М.L.D,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn221,ЛСП,М.Л.Д,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn222,ЛСП,Номера,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn223,"МУККА, Три дня дождя",Малолетки,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn224,Ноггано,Барыгу долбить,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn225,Ноггано,Ки'real,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn226,Ноггано,Собака съела товар,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn227,Три дня дождя,Скучно,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn228,"Три дня дождя, LYRIQ, MONA, тринадцать карат",Кристаллические лярвы,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451
+syn229,Хаски,Иуда,0,0,,,451,https://api.music.yandex.net/search:HTTP_451;https://api.music.yandex.ru/search:HTTP_451

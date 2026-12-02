@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "channel": "owner-only",
+  "approved": [
+    {
+      "version": "0.4.91",
+      "source_commit": "e52f819d6c69dc7e96734f60e14a17a92394b84c",
+      "run_id": "45876465975",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.91.zip",
+      "size": 2501753,
+      "sha256": "018741154c8440e53f21a4f76465bf2be5e37f234897c61f21f46d777ed6c9cb"
+    },
+    {
+      "version": "0.4.92",
+      "source_commit": "4e6ff1aeb8b8ad97c66ebf66ad66b6181bef4885",
+      "run_id": "45978089929",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.92.zip",
+      "size": 2502122,
+      "sha256": "8c7cb39ec1564ad3f063bcfd8d9c0d361fc4bbea092057598d22d68877cece0b"
+    },
+    {
+      "version": "0.4.93",
+      "source_commit": "eb70ee35d1be68b5dd5842d4fe6821c68ee487d0",
+      "run_id": "45992977800",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.93.zip",
+      "size": 2504603,
+      "sha256": "c97ec42c4317a33fc7cd390443a72feacf12c6f17efc6393db8d532e5bfb1de8"
+    },
+    {
+      "version": "0.4.94",
+      "source_commit": "81447bfef49a2492675ff0574a0eaa986ed79282",
+      "run_id": "46059173025",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.94.zip",
+      "size": 2505077,
+      "sha256": "e381d4c4274c768b888ab279d6523c666944f6d34aba581e70cdc92e22d09e09"
+    },
+    {
+      "version": "0.4.95",
+      "source_commit": "6684c937e56b6a8dc6fb8dffcddab99f19c88a9a",
+      "run_id": "46066362165",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.95.zip",
+      "size": 2505631,
+      "sha256": "ef0ddd9f1e0cfc5e2649ad360c2ae82b8ec8af815249e28150e68f412be05a40"
+    },
+    {
+      "version": "0.4.96",
+      "source_commit": "0e28cba5221c0f345bb1e3502d186016a614f54b",
+      "run_id": "46070419007",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.96.zip",
+      "size": 2506160,
+      "sha256": "2503ea6f3a2326394dbd3e67859064a051db30125a035f44cff22c35aefc1379"
+    },
+    {
+      "version": "0.4.97",
+      "source_commit": "c3057ec8cd6f39d56591fe05b5a8f1f3420a6f8b",
+      "run_id": "46125600649",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.97.zip",
+      "size": 2507737,
+      "sha256": "79d2f37b73d38802a0fe38ea538185049628eb74968045b88d52e885ddadd429"
+    },
+    {
+      "version": "0.4.98",
+      "source_commit": "4a10d2a70b3f97dc1ecc48624fa716b29200a7af",
+      "run_id": "46133855457",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.98.zip",
+      "size": 2507773,
+      "sha256": "76d190f9af494afb1634c873d1e734dd0a5944a64a326f32715d89e03daaa63d"
+    },
+    {
+      "version": "0.4.99",
+      "source_commit": "9780132a28157a84695592b0d317b3da260219a9",
+      "run_id": "46255575440",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.99.zip",
+      "size": 2508853,
+      "sha256": "5005c39fc13af65a91fdcacbf65e988d8ddddeab2d0db96bee57c1e433cc362c"
+    },
+    {
+      "version": "0.4.100",
+      "source_commit": "d4c6f4d4143d3dda8498cde6987daeabb2d99071",
+      "run_id": "46259532259",
+      "attempt": "1",
+      "name": "celikom-extension-0.4.100.zip",
+      "size": 2508874,
+      "sha256": "0d80df04ee874ca8c593a44c6b6185d4497f9d93a5095075b2d973f6dfbe3e30"
+    }
+  ],
+  "public_stable": null
+}

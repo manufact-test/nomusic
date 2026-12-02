@@ -1,0 +1,114 @@
+name: CELIKOM FlokiNET administrative maintenance
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/deploy/floki-maintenance-request.sh'
+      - '.github/deploy/windows-runner-guard-install.sh'
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        description: Choose the protected maintenance operation
+        required: true
+        options: [revoke, install-windows-runner-guard]
+permissions:
+  contents: read
+concurrency:
+  group: celikom-floki-deploy
+  cancel-in-progress: false
+jobs:
+  maintenance:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: floki-deploy
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Owner-enabled administrative operation
+        env:
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ -n "$FLOKI_DEPLOY_CONNECTION" ]] || { echo FLOKI_DEPLOY_SECRET_MISSING; exit 2; }
+          tmp=$(mktemp -d)
+          trap 'rm -rf -- "$tmp"' EXIT
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$tmp/bundle"
+          unset FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$tmp/bundle" > "$tmp/known_hosts"
+          tail -n +2 "$tmp/bundle" > "$tmp/key"
+          rm "$tmp/bundle"
+          grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$tmp/known_hosts"
+          ssh-keygen -y -P '' -f "$tmp/key" >/dev/null
+          sshargs=(-T -i "$tmp/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$tmp/known_hosts"
+            -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20
+            -o ClearAllForwardings=yes)
+          request=.github/deploy/floki-maintenance-request.sh
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            case "${{ inputs.operation }}" in
+              revoke)
+                ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 revoke-maintenance
+                exit
+                ;;
+              install-windows-runner-guard)
+                request=.github/deploy/windows-runner-guard-install.sh
+                ;;
+              *)
+                echo FLOKI_UNKNOWN_MAINTENANCE_OPERATION
+                exit 64
+                ;;
+            esac
+          else
+            [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || { echo FLOKI_STALE_REQUEST_REFUSED; exit 1; }
+            unset GH_TOKEN
+            changed=$(git diff --name-only "$GITHUB_SHA^" "$GITHUB_SHA")
+            if grep -Fxq '.github/deploy/windows-runner-guard-install.sh' <<<"$changed"; then
+              if grep -Fxq '.github/deploy/floki-maintenance-request.sh' <<<"$changed"; then
+                echo FLOKI_MULTIPLE_MAINTENANCE_REQUESTS
+                exit 64
+              fi
+              request=.github/deploy/windows-runner-guard-install.sh
+            fi
+          fi
+          unset GH_TOKEN
+          test -f "$request" && test ! -L "$request"
+          test "$(wc -c < "$request")" -le 131072
+          bash -n "$request"
+          if [[ "$request" == .github/deploy/windows-runner-guard-install.sh ]]; then
+            payload="$tmp/windows-runner-guard-maintenance.sh"
+            {
+              # The remote celikom-floki-maintenance validator requires this exact shebang.
+              echo '#!/bin/bash'
+              echo 'set -Eeuo pipefail'
+              echo 'umask 077'
+              echo '[[ "$(id -u)" == 0 ]]'
+              echo 'if [[ -e /root/celikom-windows-runner-guard-intake || -L /root/celikom-windows-runner-guard-intake ]]; then'
+              echo '  [[ -d /root/celikom-windows-runner-guard-intake && ! -L /root/celikom-windows-runner-guard-intake ]]'
+              echo '  [[ "$(stat -c "%u:%a" /root/celikom-windows-runner-guard-intake)" == "0:700" ]]'
+              echo '  for stale in /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh; do'
+              echo '    if [[ -e "$stale" || -L "$stale" ]]; then [[ -f "$stale" && ! -L "$stale" ]] || exit 78; rm -f -- "$stale"; fi'
+              echo '  done'
+              echo '  rmdir -- /root/celikom-windows-runner-guard-intake'
+              echo 'fi'
+              echo 'mkdir -- /root/celikom-windows-runner-guard-intake'
+              printf "base64 -d > /root/celikom-windows-runner-guard-intake/celikom_windows_runner_dispatch_guard.py <<'CELIKOM_REVIEWED_CODE'\n"
+              base64 -w0 .github/scripts/celikom_windows_runner_dispatch_guard.py
+              printf '\nCELIKOM_REVIEWED_CODE\n'
+              printf "base64 -d > /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh <<'CELIKOM_REVIEWED_CODE'\n"
+              base64 -w0 .github/deploy/windows-runner-guard-install.sh
+              printf '\nCELIKOM_REVIEWED_CODE\n'
+              echo 'bash /root/celikom-windows-runner-guard-intake/windows-runner-guard-install.sh'
+            } > "$payload"
+            bash -n "$payload"
+            test "$(wc -c < "$payload")" -le 131072
+            ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 maintenance < "$payload"
+          else
+            ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 maintenance < "$request"
+          fi

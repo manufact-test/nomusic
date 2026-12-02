@@ -1,0 +1,70 @@
+{
+  "schema": "celikom-source-scan-receipt/v1",
+  "source": "Bandcamp",
+  "date": "2026-12-02",
+  "scope": {
+    "manual_recovery_named_rows": 22,
+    "unique_queries": 17
+  },
+  "results": {
+    "exact_track_pages": 4,
+    "manual_recovery_rows_with_exact_track_pages": 8,
+    "unique_queries_without_indexed_exact_match": 13,
+    "downloadable_audio_files": 0,
+    "audio_urls": 0,
+    "duration_matches_within_1_second": 4,
+    "manual_rows_with_duration_evidence": 8
+  },
+  "status": "CLOSED_FOR_CURRENT_22_NAMED_ROWS_AS_METADATA_ONLY_SOURCE",
+  "download_option_displayed": false,
+  "license": "all rights reserved",
+  "redistribution_rights_confirmed": false,
+  "production_db_changed": false,
+  "importable": 0,
+  "result_csv": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-SCAN-20261202.csv",
+  "report": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-REPORT-20261202.md",
+  "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv",
+  "duration_evidence": [
+    {
+      "title": "Лишь Однажды",
+      "bandcamp_duration": "2:55",
+      "target_duration_ms": 175773,
+      "delta_ms": 773,
+      "rows": [
+        "990646847007",
+        "990646858728"
+      ]
+    },
+    {
+      "title": "Все Решено",
+      "bandcamp_duration": "3:11",
+      "target_duration_ms": 191413,
+      "delta_ms": 413,
+      "rows": [
+        "990646847046",
+        "990646858770"
+      ]
+    },
+    {
+      "title": "Рустем",
+      "bandcamp_duration": "3:36",
+      "target_duration_ms": 216160,
+      "delta_ms": 160,
+      "rows": [
+        "990646847061",
+        "990646858752"
+      ]
+    },
+    {
+      "title": "Песня Для Девочек",
+      "bandcamp_duration": "4:19",
+      "target_duration_ms": 259573,
+      "delta_ms": 573,
+      "rows": [
+        "990646847070",
+        "990646858731"
+      ]
+    }
+  ],
+  "note": "Official artist page provides exact track metadata and durations within 1 second of existing audio candidates. No audio download/purchase option visible; all rights reserved."
+}

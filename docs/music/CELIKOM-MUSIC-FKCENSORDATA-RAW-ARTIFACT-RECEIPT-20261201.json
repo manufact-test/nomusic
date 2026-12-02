@@ -1,0 +1,23 @@
+{
+  "source": "fcensor-data/FkCensorData",
+  "source_commit": "552238465cbd51f39e95c6b8745cf1719c51c230",
+  "github_actions_run_id": 46725459465,
+  "github_actions_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46725459465",
+  "artifact_id": 15530061540,
+  "artifact_url": "https://github.com/manufact-test/nomusic/actions/runs/46725459465/artifacts/15530061540",
+  "artifact_file_name": "celikom-fkcensor-yandex-album-tracklists-46725459465.zip",
+  "files_uploaded": 81,
+  "size_bytes": 643427,
+  "sha256": "41c914f0429651a153fb68bd96da0b651cd726b91f23aaeda8d4de933b67c460",
+  "retention_days": 14,
+  "includes": [
+    "all 18 album API responses",
+    "all 36 album page HTML responses",
+    "both candidate-track API responses",
+    "album failures CSV",
+    "63-row album mapping results",
+    "18-row candidate Track ID verification",
+    "summary JSON"
+  ],
+  "note": "Raw artifact preserves every response from this read-only attempt. Durable summaries and CSVs are committed separately; the artifact itself expires after 14 days."
+}

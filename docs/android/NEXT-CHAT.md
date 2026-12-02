@@ -1,0 +1,213 @@
+# CURRENT HANDOFF — 27.11.2026 (BETA25 delivered; owner phone test pending)
+
+## Exact owner build and verified delivery
+
+- Source branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+- APK source commit: `54e61c9e88b1953d87211aff469d4f1908cfe714`.
+- Source/export run: `46002222383`, attempt 1 — **SUCCESS** (JVM issuer/proxy contract and publisher-first Android 13 native gate passed).
+- Clone-alone differential ARM13 run: `46002222408` — **SUCCESS**.
+- APK: `CELIKOM-A1-RAMIL-AU-BETA25-HONOR50-20261127.apk`, size `71602156` bytes, SHA-256 `29eec91b086a4c09597637d731e481c13bef5f50a788c54dc50412e84fefaf8c`.
+- Unpublished owner draft: `460609800`.
+- Trusted-main Floki spool run `46003916671` / job `140522187673` — **SUCCESS**. Root receipt, original signer/package, exact size/SHA, external HTTPS verification and unpublished-draft URL readback all passed. The direct `celikom.com` capability link has been sent privately in chat; never store it in Git, docs, Actions logs or summaries.
+- Current manual delivery request: source run `46002222383`, attempt `1`, draft release `460609800`. Replace these IDs only for a new build.
+
+## Why BETA25 is diagnostic, not an audio-fix claim
+
+BETA24 had positive owner resolve, signed audio, Range validation, grant admission, original prepare and alternate decision. But no successful first-open arm and no CELIKOM DataSource `DATASOURCE_ARMED / AUDIO_OPEN / AUDIO_READ`. The precise rejection point was not present in the exported TXT.
+
+BETA25 adds privacy-safe bucketed reasons for the exact first-open candidate, renderer setter and deferred native DataSource admission. It retains fail-closed checks and does not export raw IDs, URLs, object identities, source addresses or audio bytes. Server, original signed Yandex package, codec negotiation, Windows, stable Android and OTA remain unchanged.
+
+`acoustic_replacement_proven=false`. A successful build, native launch, grant or byte read is not proof of audible substitution.
+
+## Next step — owner test
+
+1. Install BETA25 over BETA24 without uninstalling CELIKOM or clearing app data/cache.
+2. In the original Yandex Music app, play Ramil / 10AGE «Ау» directly from album `38902809`, track ID `144530503`; do not use MyWave. Listen at `00:43–00:54`.
+3. Note any «Невозможно воспроизвести» error.
+4. Then play another track that previously had gaps at the beginning. Do not restart the app between checks.
+5. Export one fresh CELIKOM diagnostic TXT from that same session and attach it privately, whether or not the audio changed.
+
+Read the first missing stage:
+`FIRST_OPEN_HOOK_ENTERED` → `FIRST_OPEN_CANDIDATE_ACCEPTED` → `FIRST_OPEN_SETTER_MATCH` → `FIRST_OPEN_DEFERRED_ARM_CALLED` → `DEFERRED_ARM_ENTER` → `DEFERRED_ARM_ACCEPTED` → `DATASOURCE_ARMED` → `AUDIO_OPEN` → `AUDIO_READ`.
+Use the associated `FIRST_OPEN_*`, `FIRST_OPEN_SETTER_*` and `DEFERRED_ARM_*` buckets to identify the first rejection. If arm/open/read pass but Yandex still errors, investigate downstream decoder/player failure; BETA25 does not claim to fix PlaybackException.
+
+Do not change server catalogue, signed grant, Range/HMAC, codec negotiation, stable Android, Windows, OTA or Floki infrastructure without evidence from the new TXT. `AUDIO_STAGE_B_STATUS / CELIKOM_REPLACEMENT=NOT_CONNECTED` remains a static legacy marker, not a runtime verdict.
+
+---
+
+# HISTORICAL HANDOFF — BETA23 delivered; owner acoustic test pending
+
+**Latest owner build:** CELIKOM Android A1 BETA23 on experimental branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`, exact source SHA `d598c0fc043aa4fedf5a27223b4797af474b8955`. Native owner-export run `45903557070` (attempt 1) **SUCCESS**, JVM `45903454018` **SUCCESS**, clone-alone ARM13 differential `45903409452` **SUCCESS**. Persistent-owner-signed APK `CELIKOM-A1-RAMIL-AU-BETA23-HONOR50-20261127.apk`, size `71593964`, sha256 `5b008cc092b1b24ad6b916efb474b096e8b1a4fc5a370ace1f24adaff747b439`, unpublished source draft release ID `459959795`. Trusted-main Floki spool run `45904921524` **SUCCESS** with independent root receipt, actual HTTPS download/hash/size and unpublished owner draft readback. Owner link shared ONLY in private chat, NEVER in public docs, commits, Actions logs/summaries.
+
+**Reason for BETA23 (real BETA22 Honor 50 diagnosis provided privately, NOT committed):** Original server approval, `SIGNED_AUDIO_READY=ONE`, `OWNER_AUDIO_RANGE_VALID=ONE`, `DATASOURCE_ARMED=ONE`, `AUDIO_OPEN=ONE`, `AUDIO_READ=MANY`. Actual platform reported `CODEC_CONFIG_AAC=FEW`, `CODEC_CONFIG_MPEG=NONE`, `CODEC_AUDIO_START=FEW`, `PLATFORM_AUDIOTRACK_PLAY=FEW`. Audio renderer had `ENGINE_HOLDER_TYPE1_STATE2=NONE`, `ENGINE_HOLDER_TYPE1_STATE_NOT2=MANY`, `ENGINE_HOLDER_READ_RETURN_MINUS4=NONE`, `ENGINE_HOLDER_READ_RETURN_MINUS3=MANY`. Exact period adapter at renderer read remained `PERIOD_ADAPTER_RENDERER_STREAM_UNAVAILABLE=MANY` (MATCH/DIFFERENT/STARTED_NON_EOS all NONE), other holder `WH6` entered. The framework AAC codec is **not proven** to belong to the exact selected track; nevertheless the MP3-versus-AAC mismatch gives a specific targeted interoperability hypothesis. `AUDIO_STAGE_B_STATUS=NOT_CONNECTED` remains a static literal; not evidence.
+
+**BETA23 actual behavioral change (not another observer):** New `NativeIssuerCodecPreference.java` and signed original publisher `FileInfoApi` invocation hook enforce `@Query("codecs")="mp3"` **only** when CELIKOM owner controller is enabled, the exact Java Retrofit FileInfoApi+handler+annotated publisher method are verified, and exact publisher trial `trackId=144530503` is requested. Invalid/duplicate/missing annotation, other tracks, owner off, different method or non-String codec all fail closed; original Retrofit handler executes ONCE. Existing authenticated signed MPEG grant and alternate DataSource logic unchanged. Added local diagnostic counter `ISSUER_CODEC_MP3_REQUESTED`, deterministic JVM tests for owner-off, track mismatch, annotation ambiguity, no accidental other-argument mutation. This aims to make original extractor negotiate MP3 to match alternate MPEG bytes. **Acoustic success not yet proven.**
+
+**Owner action:** Install BETA23 over BETA22 without clearing data, play Ramil/10AGE «Ау» track `144530503` album `38902809`, listen 00:43–00:54, export TXT only privately. Inspect `DIAGNOSTIC_BETA_BUILD=A1_TRACKID_BETA23_OWNER_EXACT_FILEINFO_MP3_DECODER_ALIGNMENT_20261127`, `ISSUER_CODEC_MP3_REQUESTED`, `CODEC_CONFIG_MPEG/AAC`, active `ENGINE_HOLDER_TYPE1_STATE2`, `ENGINE_HOLDER_READ_RETURN_MINUS4`, `AUDIO_OPEN/READ`. If no audible alternate, do not claim fix or repeat broad static inference; trace actual FileInfo response and final MediaSource/Extractor source for current playback.
+
+**Floki delivery:** main request `.github/deploy/a1-owner-download-request.json` targets source run `45903557070` attempt 1 release `459959795`. Initial main spool `45904842417` stuck before first job step on `celikom-floki-ci02`; exact cancellation and force-cancellation were requested by one-time hosted GitHub workflow `45905031509`, but GitHub may continue to report the original CI02 job in progress until runner recovers. Trusted-main spool group temporarily isolated for recovery; delivery run `45904921524` on healthy `celikom-floki-ci01` **SUCCESS**. Avoid granting CI host root, Docker or SSH. This is a separate CI02 operations issue, unrelated to audio. Restore original spool concurrency only after old job cancellation/runner repair.
+
+**Stable unchanged:** Android `0.3.92`, staged Android, Windows, server/API/Nginx, root consumer, signer, original signed vendor app, OTA. No private diagnostic TXT or signed audio bytes published.
+
+---
+
+# CURRENT HANDOFF — 27.11.2026 (BETA22 delivered via verified FlokiNET; awaiting Honor 50 audio check)
+
+**Latest owner build:** CELIKOM Android A1 BETA22 source commit `a535cbf3de21faaff7aa32ea6fb3c75a93459b70` on `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Owner APK `CELIKOM-A1-RAMIL-AU-BETA22-HONOR50-20261127.apk`, size **71593964 bytes**, SHA-256 `836be0f0ed2006455cd6c4e20f3f0a2a45a82455626d1eb530e250c25eeca7de`. Native ARM13 owner-export run `45899350738` attempt 1 **SUCCESS** (both source jobs); JVM regression run `45899350649` and separate clone differential run `45899350523` **SUCCESS**. Unpublished owner draft release **459934139**. Main manual data-only request points to exact run/attempt/release. Trusted-main Floki spool run **45901657011 SUCCESS** on `celikom-floki-ci01`; original owner signer/package, APK hash/size, independent root receipt, HTTPS and unpublished draft readback were verified. Final capability download URL was sent **only in owner chat**, never put it in docs, public commits or logs.
+
+**What changed:** Runtime read-only NAV47 identity check correlates the exact active MediaPeriod `Lup1` wrapper adapter array with the *same Java SampleStream instance* handed to Renderer, probes adapter child `LR29` and enforces the same callback's original period/current slot/STARTED/non-EOS/source conditions before marking `PERIOD_ADAPTER_STARTED_NON_EOS_SOURCE_MATCH`. Previously only independent per-layer events were available. Original publisher audio or PCM is not modified by NAV47; it is **NOT an acoustic fix**. Earlier BETA21 alternate MP3 open/read were confirmed, not audible replacement. `acoustic_replacement_proven=false` remains.
+
+**Owner next action:** Install BETA22 over BETA21 without clearing data on Honor 50, play Ramil/10AGE «Ау» original track `144530503`, album `38902809`, listen 00:43–00:54, export TXT privately. Check marker `A1_TRACKID_BETA22_EXACT_PERIOD_RENDERER_STREAM_IDENTITY_20261127` and `PERIOD_STREAM_ADAPTER`, `PERIOD_ADAPTER_RENDERER_STREAM_MATCH/DIFFERENT/UNAVAILABLE`, `PERIOD_ADAPTER_CHILD_STREAM_PRESENT/MISSING`, `PERIOD_ADAPTER_STARTED_NON_EOS_SOURCE_MATCH`, `AUDIO_OPEN/READ`, actual renderer and codec state. Do not equate any source-read/codec/JVM indicator with audible playback. If BETA22 still fails acoustic, investigate the exact open caller ownership to live period/renderer and actual decoding, not new global counters.
+
+**Delivery recovery:** Initial main spool run `45900744210` was stuck in-progress with no job steps on `celikom-floki-ci02`; ordinary and forced cancellation requested through a narrow temporary main workflow, followed by isolated recovery group on healthy `celikom-floki-ci01`. The latter completed `45901657011` SUCCESS. **Temporary cancellation workflow deleted and original trusted-main spool concurrency group restored**; no lasting infra bypass. Verify no recurring CI02 runner issue before next build delivery; do not broaden runner host privileges.
+
+**Unchanged:** stable Android `0.3.92`, staged Android, Windows, server/API, root consumer, signer, original signed Yandex APK, OTA. Legacy direct SSH download workflow remains disabled. No private diagnostic TXT, signed audio bytes, secret links or tokens in public Git.
+
+---
+
+# CURRENT HANDOFF — 26.11.2026 (BETA21 delivered; awaiting Honor 50 acoustic verification)
+
+**Сейчас:** владелец получил BETA21 через FlokiNET. Ждём новый TXT и подтверждение звучания на реальном Honor 50. НЕ утверждать, что подмена заработала, на основании APK/CI/Exo read.
+
+## BETA20 не сработала: что доказано
+
+- Реальная приватная TXT диагностика BETA20 (`CELIKOM-A1-Diagnostics-1795710702903.txt`, только в исходном чате — НЕ выкладывать в публичный GitHub): `AUDIO_EXO_FIRST_OPEN_ARM=EXACT_BOUND`, `DATASOURCE_ARMED=ONE`, `AUDIO_OPEN=ONE`, `AUDIO_READ=MANY`; `OWNER_RESOLVE_APPROVED=ONE`, `SIGNED_AUDIO_READY=ONE`, `OWNER_AUDIO_RANGE_VALID=ONE`. Это подтверждает encoded alternate byte read, **НЕ выбор текущего декодера/PCM/акустический выход**.
+- В том же TXT `ENGINE_HOLDER_RENDERER_TYPE1=MANY`, `ENGINE_HOLDER_TYPE1_STATE_NOT2=MANY`, `ENGINE_HOLDER_TYPE1_STATE2=NONE`, `ENGINE_HOLDER_READ_RETURN_MINUS3=MANY`, `ENGINE_HOLDER_READ_RETURN_MINUS4=NONE`; нет доказанного активного non-EOS audio sample. `AUDIO_STAGE_B_STATUS=NOT_CONNECTED` — статически захардкоженное поле. Лог обрезается `KEEP_LAST_32KB`.
+- Выявлен и закрыт **второй** преждевременный factory-product deferred arm в `installExactExoFactoryProductWitness()`: он всё ещё срабатывал на construction, хотя BETA20 уже переносила другой factory arm на первый реальный `open()`. Fix commit `7fe6dcdd8fa98252eaff19dab9a3156b4b1ab645`. JVM `45860410408`, native `45860410635`, clone differential `45860410413` SUCCESS.
+- Отдельная строго read-only проверка подписанного исходного Yandex 2025 XAPK на изолированном CI: `android-a1-private-process-topology.yml`, green run `45862436035` — 32 services, 2 separate-process, только 3 media-named services и все 3 в main, явных `audio/player/playback/media` secondary process нет. Это **не подтверждает**, что кто-либо реально воспроизводил аудио, но не даёт оснований переносить hook в другой процесс.
+- Дополнительный read-only framework audio output witness: `MediaCodec.configure` (finite MPEG/AAC/other MIME), `MediaCodec.start`, `AudioTrack.play`, без чтения PCM или модификации звука. Codec instrumentation commit `4a6ca016ffed59f4b1e2c9507ea1100a934d130a`. Наличие framework events — **не** доказательство, что выбран именно этот original Exo source.
+
+## BETA21 — точные исходники и проверенная доставка
+
+- Experimental Android branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`; BETA21 export/source commit `4b3e966aeab71d90b307110a72f222fefde46fdd`.
+- Source native/export run `45863084301`, attempt `1`, JVM and native ARM13 jobs **SUCCESS**. Clone differential run `45863084416` **SUCCESS**. Owner APK `CELIKOM-A1-RAMIL-AU-BETA21-HONOR50-20261126.apk`; exact size `71593964` bytes, SHA-256 `80f4b0056107486ae43bb656e9331d6b7b96d21493f9e0aba7ceb171ece2db91`. Unpublished draft release `459698802`.
+- Trusted `main` Floki signed-spool workflow run `45865042744` **SUCCESS**: exact selected signed APK verified, independent root receipt + HTTPS verified, owner URL committed to **unpublished draft body only** and read back. Main delivery request `.github/deploy/a1-owner-download-request.json`: `{"run_id":45863084301,"attempt":1,"release_id":459698802}`. **Owner download capability URL must never be copied into docs/GitHub/Actions logs**; it was sent directly in user chat.
+- No changes to stable Android/Windows, original publisher package, API, Nginx, root consumer, signer or Floki security. Legacy SSH workflow must remain disabled.
+- `acoustic_replacement_proven=false`. Need owner to install BETA21 over BETA20 without clearing data and check `144530503` from album `38902809`, especially 00:43–00:54, then send TXT. Check BETA21 marker `A1_TRACKID_BETA21_ACTUAL_OPEN_ONLY_CODEC_OUTPUT_WITNESS_20261126`, `AUDIO_EXO_FIRST_OPEN_ARM`, `AUDIO_OPEN/READ`, `CODEC_CONFIG_MPEG/AAC/OTHER_AUDIO`, `CODEC_AUDIO_START`, `PLATFORM_AUDIOTRACK_PLAY`, and active renderer state; missing codec counters may be a hook registration limitation. Do not equate codec start with audible PCM.
+- New APK **only** after identifying evidence-backed next root cause and running native/JVM gates; publish through FlokiNET signed spool and independent root receipt, not direct SSH or GitHub asset URLs.
+
+## Historical records below
+
+---
+
+# CURRENT HANDOFF — 26.11.2026 (BETA20 delivered, awaiting Honor 50 audio check)
+
+**Актуальная задача:** получить TXT-диагностику после установки BETA20 на Honor 50, проверить реальное воспроизведение альтернативного аудио. **Никакой новой сборки до результатов телефона.**
+
+## Подтверждённое состояние
+
+- Android A1 BETA19 на реальном Honor 50 **не дала слышимой подмены**. Последний пользовательский диагностический TXT **остаётся только в чате, не публиковать**. Сводка: `OWNER_RESOLVE_APPROVED=ONE`, `SIGNED_AUDIO_READY=ONE`, `DATASOURCE_ARMED=ONE`, `AUDIO_OPEN=ONE`, `AUDIO_READ=MANY`, `TRACK_FACTORY_SOURCE_LINK=FEW`; `AUDIO_EXO_FACTORY_NESTED_LINK=EXACT_BOUND` наблюдалась. Это доказательство alternate encoded-byte read на выбранном native DataSource, **не доказательство слышимого PCM/активного декодера**. `AUDIO_STAGE_B_STATUS=NOT_CONNECTED` в данном модуле статически прописано, не диагностическое свидетельство. `LOG_TRIMMED=KEEP_LAST_32KB` ограничивает полноту истории.
+- В BETA19 обнаружен реальный дефект привязки отложенного допуска к **первому созданному** фабрикой DataSource, который не обязательно станет первым реально открытым. Минимальный fix `de786609ea256c43edda3f4992adb46f6da09651` на экспериментальной ветке сохраняет отдельные identity-рождения фабричных источников и передаёт deferred arm **только непосредственно перед первым фактическим `RetryingBalancingDataSource.if(UC2)` open** выбранного экземпляра. Другой затронутый sibling запрещает переключение, чтобы не смешать оригинальные/альтернативные байты. Добавлен JVM-тест двух factory products / late real open / wrong object / touched sibling. **Это кандидат на исправление, реальный звук не подтверждён.**
+- BETA20 package/export commit `661d5a428e0ed90c3744affefd799d6443af5fe0` в `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Исходная сборка: run `45854781668`, attempt `1`, JVM + native ARM13 jobs **success**. Owner APK `CELIKOM-A1-RAMIL-AU-BETA20-HONOR50-20261126.apk`, размер `71593964` байта; SHA-256 `313bac3833177a25fa164277537d3520a36a2f371293e3af549df518b683fc89`.
+- **Подтверждённая доставка через FlokiNET:** trusted-main workflow `.github/workflows/android-a1-owner-floki-spool.yml`, run `45857047886`, job `140038049838`, `success`; root receipt matched run, attempt, filename, size, SHA and `https_verified=true`; unpublished owner draft readback подтвердил URL. Draft release ID `459645155`, остаётся unpublished. **Owner capability URL НЕ копировать в Git, Actions logs/summaries или документы** — ссылка уже передана владельцу в чате.
+- Запрос доставки в `.github/deploy/a1-owner-download-request.json`: `{"run_id":45854781668,"attempt":1,"release_id":459645155}`. Legacy direct-SSH workflow отключён `if: false`, его `skipped` — штатно.
+- **Акустика отдельно:** `acoustic_replacement_proven=false`. Успешный JVM/Android13 smoke, подпись, HTTPS, DataSource open/read **не равны** реальному звучанию на Honor 50.
+
+## Что делать следующим
+
+1. Получить TXT от владельца после установки **BETA20 поверх BETA19 без очистки данных**, воспроизведения 10AGE/Рамиль «Ау», publisher track `144530503`, альбом `38902809`, отрезок 00:43–00:54.
+2. Проверить `DIAGNOSTIC_BETA_BUILD=A1_TRACKID_BETA20_FIRST_REAL_EXO_OPEN_20261126`, `AUDIO_EXO_FIRST_OPEN_ARM`, `DATASOURCE_ARMED`, `AUDIO_OPEN`, `AUDIO_READ`, identity selected MediaPeriod/source и реальный audio renderer / focus / route. Если есть alternate bytes, но нет звучания, **не повторять посторонние правки фабрики**, исследовать связь с выбранным декодером и аудиовыходом. Отличать runtime факты от догадок.
+3. Не трогать stable Android/Windows, API, Nginx, root consumer, signer или FlokiNET infrastructure без доказанной причины. Новые APK создавать только после доказанного fix и обязательных регрессий, доставлять через Floki spool + root receipt + HTTPS/hash + unpublished draft readback.
+4. Не выкладывать приватную диагностику, capability-ссылки, аудиобайты и токены в публичный GitHub.
+
+**Floki delivery reference:** `docs/android/CELIKOM-A1-FLOKI-DELIVERY-REPAIR-2026-11-25.md`. Исторические записи ниже сохраняются.
+
+---
+
+# 08.11.2026 — ПЕРЕДАЧА НА ЕДИНЫЙ БОЛЬШОЙ БЛОК РАЗРАБОТКИ (актуальнее всех Test.63 комментариев ниже)
+
+**Начинать отсюда:** [ANDROID-RESEARCH-TO-IMPLEMENTATION-HANDOFF-2026-11-08.md](ANDROID-RESEARCH-TO-IMPLEMENTATION-HANDOFF-2026-11-08.md) — анализ конкретных исходников 5 конкурентов, реальная граница Media3, Track ID checklist, факты телеф. логов, критерии регрессии и план одной осмысленной экспериментальной APK. Пользователь потребовал НЕ выпускать новые тестовые версии на интуиции; сначала доказать причину/воспроизвести и сделать сквозную реализацию, только затем один подписанный APK. Последняя Test.63 является исключительно **непроверенной** перестановкой update/prefetch; НЕ объявлять ускорением и не принимать в stable. `0.3.92`, звуковой эталон Test.50, staged 0.3.93, backend, OTA — неизменны. Следующий чат должен **сам заниматься разработкой**, без запроса повторить старую информацию, без искусственного дробления работы; неизвестность по RASKOL pause/seek и «Дым» BUFFERING честно обозначать.
+
+---
+
+# 08.11.2026 — Test.63 built and signed; await phone test
+
+Current priority: signed isolated Android **Test.63** built from `feature/android-0385-test63-current-first-preload-20261108` source `c542b8275d2bbab200968b16dc6f0910ee6c443b`; [CI full PASS and signed APK](https://github.com/manufact-test/nomusic/actions/runs/42477357165); artifact `CELIKOM-Test-0.3.85-test.63-code-86149` (`13615869214`), APK SHA256 `75c3e18d12aee0378f954eb5f579a65afc0e094466712b2683a5b27990c81c9d`. Detailed technical [review](ANDROID-TEST63-CURRENT-FIRST-AND-COMPETITOR-AUDIT-2026-11-08.md). Test.62 device log proved current track resolve started at 200ms while next speculative prefetch started at 66ms; Test.63 orders `albumProbe.publishCurrent();replacement.update(current)` before `sampleLookahead(c,item)` in each read-only sample. All native tests, compile, sign passed; **not yet verified on actual phone** and no guarantee of better UX. Third-party implementations modify desktop internals or use their own player, do NOT provide restricted official Android player controls. RASKOL 42884423 pause/seek and «Дым» 39949113 Yandex source BUFFERING remain **unresolved**; avoid speculation and do not claim fixed. Signed Test.50, stable 0.3.92, staged stable 0.3.93, OTA, and backend untouched.
+
+---
+
+# 08.11.2026 — Test.62 signed, phone acceptance pending (do not claim RASKOL/«Дым» fixed)
+
+**Start here:** [Test.62 evidence and signed APK](ANDROID-0385-TEST62-CONNECT-ALBUM-RECOVERY-2026-11-08.md) (details are present on `feature/android-0385-test62-connect-album-recovery-20261108`). Exact signed source `6cc77df3a9fcc632c36975dc9fb68ffd853c5b36`; [CI PASS and artifact](https://github.com/manufact-test/nomusic/actions/runs/42474972271) `CELIKOM-Test-0.3.85-test.62-code-86148`, APK SHA256 `54d300247ca80de4466d7fe5e578d4fca997cbeb71f5d2d1a21bc093311ab244`. Based on Test.61: early read-only Media3 reconnect when platform media becomes active after failed retry; network-epoch 451 blocked album cache avoids repeated futile requests, with existing strict metadata fallback. Test.61 phone diagnostics confirmed live catalogue 130 rows and startup 15.2s (same class of failure already in Test.58). Test.62 phone testing pending. **RASKOL Pause/Seek and «Дым» buffering remain unsolved**: remote Yandex Media3 signals are missing/stalled, no evidence-based audio fix. Frozen Test.50, stable 0.3.92 and staged stable 0.3.93 unchanged. No original release without owner acceptance.
+
+---
+
+# 08.11.2026 — Test.61 automatic approved-song catalogue; signed, awaiting HONOR owner check
+
+**Read first:** [ANDROID-TEST61-CATALOGUE-CACHE-BYPASS-2026-11-08.md](ANDROID-TEST61-CATALOGUE-CACHE-BYPASS-2026-11-08.md). Real Hostinger route deployed with immutable-release rollback, actual DB read-only PASS 126 approved songs; CDN cached an old 404 for the same URL so Test.61 app now adds a unique refresh query. CI [42472638742](https://github.com/manufact-test/nomusic/actions/runs/42472638742) native & signed APK PASS; Test package 0.3.85-test.61/code86147, SHA256 a5a0fa97140846ffbacd8a74b3d922e4145a700eb7a6f994e8f417055380ebea, fallback 126. Signed APK ZIP in Library libfile_edcecf78927881918d306c0485247e2f. **Phone E2E NOT YET VERIFIED**. Stable Android 0.3.92 and Test.50 immutable source unchanged. Stable 0.3.93 promotion branch is staging only, do not publish until successful Test.61 owner test. RASKOL/«Дым» unresolved.
+
+---
+
+# 08.11.2026 — original Android 0.3.93 staging: Test.50 audio + live catalogue, NOT RELEASED
+
+**Start here:** [Full 0.3.93 migration and release checklist](ANDROID-0393-TEST50-LIVE-CATALOGUE-STABLE-CANDIDATE-2026-11-08.md). Owner explicitly authorized stable 0.3.92 -> candidate 0.3.93, retaining accepted Test.50 sound and adding Test.60 approved-song sync. Staging branch `feature/android-0393-test50-live-catalogue-stable-candidate-20261108` starts at stable owner-verified source `8a215d59432d9b6d11ab1971af6189cd230b52f3`; immutable owner-accepted Test.50 `5d737d203a0b364b0cb4fd6886040b8bd0c6fbd1` untouched. Candidate app package `pro.celikom.nativeprobe`, release metadata `0.3.93/code94`. Migrated accepted Android code/tests and new read-only server endpoint into **separate staging branch**; stable mainline and current live backend/OTA **not published**. User diagnostic Test.60 2026-11-08 12:22 proves GET /api/v1/replacement-catalog returned HTTP 404 twice, so auto-sync is NOT yet live. Before publishing: deploy endpoint on verified new production origin; test 401/200 plus approval/revoke in real DB; full stable signed APK CI and original cert; live manifest/OTA verification; HONOR E2E. RASKOL/«Дым» Pause/Seek remain unresolved; no speculative changes from Test.51–59. Do not confuse Test.60 signed isolated APK with stable release.
+
+---
+
+# 08.11.2026 — автоматический каталог реализован как Test.60 (ПОКА НЕ ДЕПЛОИТЬ БЕЗ API)
+
+**Читать первой:** [ANDROID-TEST60-AUTO-CATALOGUE-SYNC-2026-11-08.md](ANDROID-TEST60-AUTO-CATALOGUE-SYNC-2026-11-08.md). Требование владельца: одобренные новые версии автоматически попадают в Android каталог **без ручной сборки APK и без сообщений разработчику**. Создана отдельная ветка `feature/android-auto-catalogue-sync-20261108` **строго поверх Test.59**, source SHA `6951504b3eb04e0f77338295a4258e0a9cdf5e79`. Backend добавляет авторизованный read-only `GET /api/v1/replacement-catalog`, метаданные approved/active из текущей БД, без аудио/секретов. Android в Test.60 `0.3.85-test.60/code86146` запрашивает их каждые ~15 минут пока работает, сохраняет валидный snapshot локально, использует fallback APK при офлайне, не ломает аудиоплеер. [CI 42463932575](https://github.com/manufact-test/nomusic/actions/runs/42463932575) PASS (PHP SQLite API test, 13 Android cache checks, full native, signed APK), [APK Library](https://chatgpt.com/library?file_id=libfile_19f6a9a8c9088191bfa1b194077043ee&account_id=personal). **Внимание: endpoint пока не развернут, функция на пользовательском телефоне не проверена; ставить Test.60 для проверки авто-каталога только ПОСЛЕ обновления API на новой платформе.** Стабильная ветка/живой backend/OTA НЕ изменены. Следующая задача при миграции: перенести серверные файлы из feature-ветки, проверить 401 без auth / 200 по bearer и появление новой approved песни, затем сделать 1 E2E на Android. Test.60 не исправляет Pause/Seek RASKOL/«Дым»; последние музыкальные исправления отдельно Test.59.
+
+---
+
+# АКТУАЛЬНО 08.11.2026 — новая Test.59, исправлены реальные ошибки из свежего видео
+
+**Читать первой:** [ANDROID-0385-TEST59-HONOR-020905-FIXES-AND-MCP-HANDOFF-2026-11-08.md](ANDROID-0385-TEST59-HONOR-020905-FIXES-AND-MCP-HANDOFF-2026-11-08.md). Пользователь отклонил Test.58: после RASKOL у «Дыма» Яндекс уходил в «потеря связи», а ранее стабильная Татем «Мне нужна любовь» не определялась. Последние source: `CELIKOM-combined-20261108-020905.txt`, video `SVID_20261108_020713_1.mp4` (105с), последний сегмент **0.3.85-test.58**, Yandex **2026.10.3 #170gpr**.
+
+**ДОКАЗАННЫЕ БАГИ И ПРАВКИ:** `source_controller_refresh quiet_buffering_snapshot` на «Дым» (~105с) в старом Test.50 рвал Media3, затем 7 раз подряд `SecurityException`; Test.59 **сохраняет подключённый контроллер**, не отправляя дополнительных команд. «Мне нужна любовь» `album 28055398` → **HTTP 451**, собственная база Test.58 **12 старых записей**, поэтому `no_unique_candidate`; Test.59 **реально встроила 119/119 свежих одобренных треков**, включая `118910020`, Татем, 102380ms (новый READ ONLY snapshot БД на build 2026-11-07T23:19:18Z). Verified album fallback test added.
+
+**TEST.59 compiled от неизменяемой Test.50 `5d737d203a0b364b0cb4fd6886040b8bd0c6fbd1`.** Branch `feature/android-0385-test59-buffering-retain-fresh-catalog-20261108`, compiled SHA `64c43d967df662094f3f53e477e168b8e8e40b2a`, full CI [42424582618](https://github.com/manufact-test/nomusic/actions/runs/42424582618) **SUCCESS**, version `0.3.85-test.59/code86145`. [Подписанная APK в Библиотеке](https://chatgpt.com/library?file_id=libfile_7cb1b63efbec8191bcf720b307ecec03&account_id=personal), SHA256 `a035b49362322f639bc0849105b8d3dca27c7deae6df209491ea1697f2c8b7fd`. Audio DSP, fade, seek decoder, identity algorithm, original permissions, stable/main backend НЕ менялись; в APK обновлён только approved catalog asset. **На телефоне Test.59 ещё не проверена.** Статус RASKOL Pause/Seek и само BUFFERING «Дыма» **не считать решёнными**. Не делать очередных таймерных догадок. Миграция с Hostinger на MCP платформу впереди; переносить полную документацию + исходный commit, а не копировать URL и секреты вслепую.
+
+---
+
+# 08.11.2026 — ПРОВЕРЕНА MEDIA3-ПРИЧИНА, ПОСТРОЕНА TEST.58 ТОЛЬКО ДЛЯ ДИАГНОСТИКИ
+
+**Сначала читать:** [ANDROID-0385-TEST58-MEDIA3-ROOT-CAUSE-RESEARCH-2026-11-08.md](ANDROID-0385-TEST58-MEDIA3-ROOT-CAUSE-RESEARCH-2026-11-08.md).
+
+Научно установленный факт из [AndroidX MediaUtils](https://github.com/androidx/media/blob/release/libraries/session/src/main/java/androidx/media3/session/MediaUtils.java): `MediaController.getCurrentPosition()` может **сам интерполировать** позицию из старого события. Прежние логи ошибочно считали это доказательством, что Yandex продолжает играть при UI-паузе. У RASKOL UI Play при Media3 `isPlaying=true`; event `SAME_ITEM_SEEK` не поступает; good tracks получают. **Test.57 не исправила**, `seekTo(0)` recovery вообще не исполнялась. Найден публичный issue AndroidX [#3248](https://github.com/androidx/media/issues/3248) про некорректные переходы Media3 на Android 13 — возможный смежный фактор, **не доказанная тождественная причина**. Список чужих медиасессий через `MediaSessionManager` запрещён без разрешения Notification Listener или privileged, и владелец их НЕ одобряет.
+
+**Test.58 — не исправление:** исходники **только от принятой Test.50 SHA `5d737d203a0b364b0cb4fd6886040b8bd0c6fbd1`**, ветка `feature/android-0385-test58-media3-evidence-only-20261108`, exact compiled SHA `cbc3bf6a03e1f79ffb01cf7dc63be1c0d1117d70`. Новые логи настоящих `onEvents` и отдельных `onPlayWhenReadyChanged`, `onIsPlayingChanged`, `onPlaybackStateChanged`, текущих доступных команд, actual connected session + read-only список объявленных медиа-сервисов Яндекса; явно отделена рассчитанная Media3 позиция от нового callback. Аудио, DSP, fades, детектор трека, права, сервера не менялись. **CI [42422777384](https://github.com/manufact-test/nomusic/actions/runs/42422777384) PASS**, signed Test APK `0.3.85-test.58/code86144`, [в Library](https://chatgpt.com/library?file_id=libfile_1e054ad111508191bdfd918e9bec7f0c&account_id=personal). Phone acceptance неизвестна. Одно короткое наблюдение RASKOL Play/Pause/Seek и «Дым» достаточно, если владелец согласится; **не посылать на бесконечные проверки и не выдавать новый timer/reconnect фикc как рабочий**. Завтра миграция с Hostinger на MCP — сверить новый backend origin и подписанный APK toolchain без правок stable.
+
+---
+
+# АКТУАЛЬНО 08.11.2026 — Test.57 на телефоне НЕ ПОЧИНИЛА RASKOL и «Дым»
+
+**Важнее старых записей ниже:** [Полный анализ свежих видео/combined и причины Test.57](ANDROID-0385-TEST57-HONOR-FORENSIC-2026-11-08.md). Принятая исходная база только **Test.50** SHA `5d737d203a0b364b0cb4fd6886040b8bd0c6fbd1`. У Test.57 `source_timeline_boundary_confirmed` работает (10 подтверждённых переходов), но **RASKOL и «Дым» не управляются штатными кнопками**: на RASKOL в видео Яндекс показывает Play после паузы, тогда как Media3 вплоть до ухода сообщает `isPlaying=true`. На RASKOL и «Дыме» отсутствуют ожидаемые `SAME_ITEM_SEEK`, курсор при перемотке поступает с задержкой, а локальный decoder seek быстрый. При RASKOL→«Дым» Yandex застрял в BUFFERING ~11с, но при возврате через здоровый трек становится READY. **Test.57 попытка `seekTo(0)` вообще не выполнялась (`source_stalled_start_seek0=0`) из-за узкого условия позиции 0–500мс, пока источник обновлял курсор внутри BUFFERING.** Не считать её исправлением и не собирать Test.58 на эвристических таймерах. Нужен надёжный сигнал реального UI Play/Pause/Seek либо техническое доказательство недоступности без запрещённых разрешений. Никакого root/Accessibility/Notification Listener/второго Media3-контроллера. У владельца утомление от постоянных телефонных тестов; сохраняем эталон звука и не требуем новой проверки без основанного исправления. Миграция Hostinger через MCP продолжается.
+
+---
+
+# АКТУАЛЬНО 07.11.2026 — новая Test.57 после отклонения Test.55
+
+**Рабочая новая функциональная версия:** Test.57 `0.3.85-test.57/code86143`. **Ветку создала СТРОГО от принятой Test.50** `5d737d203a0b364b0cb4fd6886040b8bd0c6fbd1`, без функций Test.51–55. GitHub compiled source SHA `d35d33ee4ec6d65c224b9023766df2f14772851a`, ветка `feature/android-0385-test57-stalled-start-and-boundary-20261107`. Полное ТЗ и передача файлов: [ANDROID-0385-TEST57-STALLED-START-AND-TIMELINE-2026-11-07.md](ANDROID-0385-TEST57-STALLED-START-AND-TIMELINE-2026-11-07.md).
+
+Внесены две функциональные правки: немедленно заглушить старую замену при **подтверждённой смене текущего Media3 item**, а при реально застрявшем в начале новом треке `BUFFERING + playWhenReady` — **только один раз** попробовать `seekTo(0)` через существующее, всё ещё подключённое Media3, не разрывая его. Декодер/fade/identity/permissions из Test.50 не менялись. Автотесты, подпись и build CI [run 42412051667](https://github.com/manufact-test/nomusic/actions/runs/42412051667) **PASS**. [Signed APK в Библиотеке](https://chatgpt.com/library?file_id=libfile_25b7fd5962f48191a56ae22454f9dca6&account_id=personal). **Владелец ещё не подтвердил результат на HONOR**; RASKOL Pause/Seek не объявлять исправленным. Сервис Hostinger/стабильная версия не изменялись. Завтра после переезда на MCP не переносить старые URL/секреты вслепую.
+
+---
+
+# АКТУАЛЬНО: 07.11.2026, 23:13 — Test.55 отклонена; восстановить Test.50
+
+**Сначала читать** [разбор Test.55 и видео](ANDROID-2026-11-07-TEST55-231340-FORENSIC-ROLLBACK.md). Владелец сообщил, что пауза/перемотка RASKOL и зависание «Дыма» в Test.55 НЕ починены, а нормальные песни могли стать чуть медленнее. На Test.55 ни разу не сработала `source_audio_pause_fallback`: 2→1→2 аудиоплеера на RASKOL заняло только 75–80 мс, а новый алгоритм требует 900 мс. Для RASKOL Seek Media3 не присылает явного callback, но CELIKOM видит сдвиг позиции и делает local hot seek за 40–55 мс. На обычной «Есть вопросы» callback `SAME_ITEM_SEEK` приходит. Первый «Дым» после RASKOL находился в BUFFERING почти 10 секунд, без Media3 disconnect; при возврате после «Есть вопросы» тот же трек сразу READY. Эти факты сильнее прежних гипотез о повреждённом MP3. **Не внедрять снова эвристические таймеры.**
+
+**ROLLBACK ГОТОВ:** Test.56 (code 86142) успешно собрана и подписана; это **только** функционально нетронутая Test.50 для установки поверх Test.55. [Скачать APK из Library](https://chatgpt.com/library?file_id=libfile_898126eafe288191854fb19be9fd3c12&account_id=personal). [Успешный CI](https://github.com/manufact-test/nomusic/actions/runs/42410653153). На телефоне ещё не подтверждена. Подробный forensic + build receipt — в [документе](ANDROID-2026-11-07-TEST55-231340-FORENSIC-ROLLBACK.md).
+
+**Решение:** чистый исходный эталон Test.50 `5d737d203a0b364b0cb4fd6886040b8bd0c6fbd1`. Ветка `feature/android-0385-test56-exact-test50-restore-20261107` — только перепаковка для установки поверх Test.55, `0.3.85-test.56` / `versionCode=86142`, **ни одной функциональной правки**. До PASS CI/подписи не выдавать APK. Миграция с Hostinger на MCP-платформу будет завершена позднее; изменения live backend и стабильных приложений запрещены. Следующая настоящая задача — найти надёжную обратную связь о состоянии UI/плеера для проблемных альбомов без Accessibility, Notification Listener, root или пользовательской отладки. Тесты на телефоне не требовать без новой технически обоснованной идеи.
+
+---
+
+# АКТУАЛЬНО 07.11.2026 ВЕЧЕР — Test.55 собрана, частичная миграция, проверка на HONOR впереди
+
+**Сначала читать [полную передачу Test.55 и миграции](ANDROID-2026-11-07-TEST55-PAUSE-FALLBACK-AND-MIGRATION-HANDOFF.md).** Владелец возобновил Android-разработку на один вечер; переезд с Hostinger ещё не окончен, завтра новый workflow через MCP. Test.55 — **строго от принятой Test.50** `5d737d203a0b364b0cb4fd6886040b8bd0c6fbd1`, без Test.51–53. Functional signed source `bc359758f1301b9aa2cc638667d733563ae7e1b7`; branch `feature/android-0385-test55-audio-pause-fallback-20261107`. [GitHub Actions #42408385161 SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/42408385161), signed APK version `0.3.85-test.55/code86141`, SHA-256 `05f14b7934d77c43f91c53d1c9ca57caf8f7cbd50dd23b07fadf3cbd29ac22b7`, [APK в Библиотеке](https://chatgpt.com/library?file_id=libfile_146458f63744819191f27ada3e050b03&account_id=personal). Test.55 adds carefully debounced (900 ms) permissionless pause fallback from evidence of persistent audio-player disappearance and removes only the aggressive 3s buffering-triggered connected-controller release; keeps the exact Test.50 audio joins and identity, no extra permissions. Other normal songs' temporary audio-player dips (max ~450 ms) and Test.53's false quarantine case are explicit negative regression tests. **User phone test NOT yet done.** Original RASKOL Seek button latency and «Дым» stuck in BUFFERING may remain; do not promise repaired. Stable and OTA unchanged. Tomorrow ensure new platform has signing/build inputs and API connectivity. Check `docs/android/ANDROID-2026-11-07-TEST55-PAUSE-FALLBACK-AND-MIGRATION-HANDOFF.md` before changing anything.
+
+---
+
+# CELIKOM Android — актуальная передача / заморозка 2026-11-07
+
+**Все Android-разработки поставлены на паузу по решению владельца на время миграции с Hostinger. Никаких новых APK, программных правок, серверных публикаций или самостоятельной миграции.**
+
+**Обязательный полный документ:** [ANDROID-2026-11-07-FREEZE-TEST50-ROOT-CAUSE-AND-HOST-MIGRATION.md](ANDROID-2026-11-07-FREEZE-TEST50-ROOT-CAUSE-AND-HOST-MIGRATION.md)
+
+**Возвращаемся к оригинальному эталону Test.50**: commit `5d737d203a0b364b0cb4fd6886040b8bd0c6fbd1`, immutable backup `backup/android-test50-exact-source-owner-accepted-20261106`. Test.51–53 отвергнуты после диагностики на реальном HONOR 50. Последний combined: `CELIKOM-combined-20261107-152610.txt`; видео: `SVID_20261107_152425_1.mp4`.
+
+После миграции и отдельного разрешения владельца искать **истинную причину** разницы управляемости треков/альбомов (RASKOL, «Дым» и другие): UI Pause/Seek vs Media3 состояние, застревание `BUFFERING` при `playWhenReady=true`, stale source между песнями. Test.53 ввела ложное `source_audio_quarantine_started` на нормальном треке, поэтому не переносить эту эвристику. HTTP `451 REGION_RESTRICTION` и `no_unique_candidate` — отдельная проблема определения альбомов/редакций, не путать с управлением аудио.
+
+Не трогать эталонные DSP/переходы Test.50, стабильный Android, расширение ПК, backend/Hostinger до отдельной команды. Ветка `feature/android-0385-test50-rollback-package-20261107` содержит только Test.50 со следующим установочным номером `test.54/code86140`; работоспособность установки на телефон ещё не подтверждена.

@@ -1,0 +1,23 @@
+{
+  "schema": "celikom-source-scan-receipt/v1",
+  "source": "7digital",
+  "date": "2026-12-02",
+  "scope": {
+    "manual_recovery_named_rows": 22,
+    "unique_queries": 17
+  },
+  "results": {
+    "indexed_exact_matches": 0,
+    "validated_audio_files": 0,
+    "audio_urls": 0
+  },
+  "status": "CLOSED_NOT_VIABLE_AS_NEW_DIRECT_STORE",
+  "store_supply_status": "7digital direct download store no longer supplied with new content per current recordJet FAQ (2026-08-18)",
+  "help_centre_download_instructions_exist": true,
+  "purchase_attempted": false,
+  "production_db_changed": false,
+  "importable": 0,
+  "result_csv": "docs/music/CELIKOM-MUSIC-7DIGITAL-NAMED-BACKLOG-SCAN-20261202.csv",
+  "report": "docs/music/CELIKOM-MUSIC-7DIGITAL-NAMED-BACKLOG-REPORT-20261202.md",
+  "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "celikom-source-scan-receipt/v1",
+  "source": "Apple Music / iTunes Store",
+  "date": "2026-12-02",
+  "scope": {
+    "manual_recovery_named_rows": 22,
+    "unique_queries": 17
+  },
+  "results": {
+    "exact_catalogue_track_rows": 5,
+    "exact_unique_titles": 4,
+    "exact_iTunes_purchase_candidate_rows": 5,
+    "album_level_candidates_rows": 6,
+    "possible_version_match_rows": 1,
+    "instrumental_alternate_rows": 1,
+    "no_indexed_exact_match_rows": 9,
+    "downloads": 0,
+    "audio_urls": 0
+  },
+  "status": "CLOSED_AS_METADATA_AND_RETAIL_REFERENCE_ONLY",
+  "itunes_store_available_for_some_listings": true,
+  "terms_personal_noncommercial_only": true,
+  "redistribution_rights_confirmed": false,
+  "purchase_attempted": false,
+  "production_db_changed": false,
+  "importable": 0,
+  "result_csv": "docs/music/CELIKOM-MUSIC-APPLE-NAMED-BACKLOG-SCAN-20261202.csv",
+  "report": "docs/music/CELIKOM-MUSIC-APPLE-NAMED-BACKLOG-REPORT-20261202.md",
+  "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+}

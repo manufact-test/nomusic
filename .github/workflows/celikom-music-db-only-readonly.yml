@@ -1,0 +1,99 @@
+name: CELIKOM music DB-only read-only candidate gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/deploy/celikom-music-db-only-readonly-request.sh'
+      - '.github/workflows/celikom-music-db-only-readonly.yml'
+
+permissions:
+  contents: read
+  statuses: write
+
+concurrency:
+  group: celikom-floki-music-db-only-readonly
+  cancel-in-progress: false
+
+jobs:
+  db-only-scan:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: floki-deploy
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Run strictly read-only database gate
+        id: scan
+        continue-on-error: true
+        env:
+          FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          request=.github/deploy/celikom-music-db-only-readonly-request.sh
+          workflow=.github/workflows/celikom-music-db-only-readonly.yml
+          changed="$(git diff --name-only "$GITHUB_SHA^" "$GITHUB_SHA")"
+          if ! grep -Fxq "$request" <<<"$changed"; then
+            echo CELIKOM_DB_ONLY_SCAN_NO_REQUEST_CHANGE
+            echo "rc=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          while IFS= read -r changed_path; do
+            case "$changed_path" in
+              "$request"|"$workflow") ;;
+              *) echo "CELIKOM_DB_ONLY_UNEXPECTED_CHANGED_PATH=$changed_path"; exit 1 ;;
+            esac
+          done <<<"$changed"
+          current_main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          [[ "$current_main" == "$GITHUB_SHA" ]] || { echo CELIKOM_DB_ONLY_STALE_MAIN_REFUSED; exit 1; }
+          [[ -n "$FLOKI_DEPLOY_CONNECTION" ]] || { echo CELIKOM_DB_ONLY_SECRET_MISSING; exit 2; }
+          test -f "$request" && test ! -L "$request"
+          test "$(wc -c < "$request")" -le 131072
+          bash -n "$request"
+          mkdir -p celikom-music-db-only-output
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          printf '%s\n' "$FLOKI_DEPLOY_CONNECTION" | tr -d '\r' > "$tmp/bundle"
+          unset FLOKI_DEPLOY_CONNECTION
+          head -n 1 "$tmp/bundle" > "$tmp/known_hosts"
+          tail -n +2 "$tmp/bundle" > "$tmp/key"
+          chmod 600 "$tmp/key"
+          rm -f "$tmp/bundle"
+          grep -Eq '^95\.133\.160\.111 ssh-ed25519 [A-Za-z0-9+/=]+$' "$tmp/known_hosts"
+          ssh-keygen -y -P '' -f "$tmp/key" >/dev/null
+          ssh -T -i "$tmp/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$tmp/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ClearAllForwardings=yes celikom-deploy@95.133.160.111 maintenance < "$request" > celikom-music-db-only-output/remote-output.log 2>&1 || rc=$?
+          rc="${rc:-0}"
+          cat celikom-music-db-only-output/remote-output.log
+          if [[ "$rc" == "0" ]]; then
+            sed -n 's/^CELIKOM_MUSIC_DB_ONLY_REPORT //p' celikom-music-db-only-output/remote-output.log > celikom-music-db-only-output/report.json
+            jq -e '.scan_completed == true and .mode == "READ_ONLY_DB_ONLY" and .candidate_count == 98 and .external_provider_requests == 0 and .no_external_provider_requests == true and .no_database_writes == true and .no_ledger_writes == true and .no_imports == true and .no_approvals == true and .live_yandex_id_verification_performed == false' celikom-music-db-only-output/report.json >/dev/null || { echo CELIKOM_DB_ONLY_REPORT_VALIDATION_FAILED; rc=1; }
+          fi
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+
+      - name: Upload database-only report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-music-db-only-readonly-${{ github.run_id }}
+          path: celikom-music-db-only-output/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish read-only DB gate status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          rc="${{ steps.scan.outputs.rc }}"
+          [[ "$rc" == "0" ]] || rc=1
+          if [[ "$rc" == "0" ]]; then state=success; description="Read-only database-only candidate gate completed"; else state=failure; description="Read-only database-only candidate gate failed"; fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="CELIKOM/music-db-only-readonly" -f description="$description" -f target_url="$GITHUB_SERVER_URL/actions/runs/${{ github.run_id }}"
+          exit "$rc"

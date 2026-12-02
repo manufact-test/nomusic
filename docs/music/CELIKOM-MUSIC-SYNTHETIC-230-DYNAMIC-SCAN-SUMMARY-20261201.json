@@ -1,0 +1,152 @@
+{
+  "generated_on": "2026-12-01",
+  "repository": "manufact-test/nomusic",
+  "branch": "main",
+  "workflow_run_id": 46703879342,
+  "workflow_run_url": "https://github.com/manufact-test/nomusic/actions/runs/46703879342",
+  "run_status": "success",
+  "source_ids": 230,
+  "unique_artist_title_queries": 229,
+  "yandex_id_discovery": {
+    "queries": 229,
+    "result_rows": 0,
+    "exact_track_id_candidates": 0,
+    "http_status_counts": {
+      "451": 229
+    },
+    "note": "Both public Yandex API hosts returned HTTP 451 for all 229 queries. No Yandex Track ID was recovered by this API pass."
+  },
+  "provider_search_results": {
+    "hitmos_fm": 6656,
+    "soundcloud": 105,
+    "youtube": 110,
+    "hitmoz_results": 0,
+    "hitmoz_failures": 229,
+    "hitmoz_failure_reason": "HTTP 403 on all configured mirrors"
+  },
+  "retained_match_rows": 6686,
+  "exact_match_rows": 241,
+  "exact_match_queries": 218,
+  "downloads": {
+    "unique_valid_mp3_files": 226,
+    "queries_with_downloads": 212,
+    "queries_without_downloads": 17,
+    "provider_files": {
+      "hitmos_fm": 219,
+      "soundcloud": 7
+    },
+    "alternate_version_queries": 13,
+    "validation": "All 226 download rows were marked downloaded_mp3_valid by the scanner; all 226 files independently matched repack-manifest byte size and SHA-256.",
+    "manifest_files": 226,
+    "independently_checked_files": 226,
+    "missing_files": 0,
+    "size_or_sha256_mismatches": 0,
+    "total_bytes": 1507152652
+  },
+  "current_catalogue_effect": {
+    "audio_ready_files": 115,
+    "audio_ready_distinct_yandex_ids": 106,
+    "manual_recovery_rows": 346,
+    "synthetic_audio_records": 230,
+    "synthetic_queries_with_downloads": 212,
+    "synthetic_queries_without_downloads": 17,
+    "yandex_api_track_ids_added": 0,
+    "importable": 0,
+    "reason": "All new synthetic records still lack a confirmed real Yandex Track ID. Keep their 226 MP3s as manual-recovery candidates; do not promote to AUDIO_READY."
+  },
+  "artifacts": {
+    "retention_days": 14,
+    "metadata": {
+      "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-metadata",
+      "id": 15519127770
+    },
+    "audio": [
+      {
+        "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-audio-01",
+        "id": 15518942867,
+        "files": 29
+      },
+      {
+        "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-audio-02",
+        "id": 15519846033,
+        "files": 28
+      },
+      {
+        "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-audio-03",
+        "id": 15518658268,
+        "files": 28
+      },
+      {
+        "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-audio-04",
+        "id": 15520195760,
+        "files": 28
+      },
+      {
+        "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-audio-05",
+        "id": 15518848165,
+        "files": 28
+      },
+      {
+        "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-audio-06",
+        "id": 15518538432,
+        "files": 29
+      },
+      {
+        "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-audio-07",
+        "id": 15520435561,
+        "files": 28
+      },
+      {
+        "name": "celikom-dynamic-source-scan-synthetic-230-46703879342-audio-08",
+        "id": 15520020981,
+        "files": 28
+      }
+    ]
+  },
+  "yandex_discovery_raw_file": "yandex-search-status.csv",
+  "raw_source_matches_file": "all_source_matches.csv",
+  "exact_matches_file": "exact_source_matches.csv",
+  "downloaded_audio_file": "downloadable_audio.csv",
+  "summary_file": "summary.json",
+  "manifest_file": "repack-manifest.json",
+  "yandex_summary_file": "yandex-search-summary.json",
+  "next_step": "Persist raw metadata CSV/JSON from the 14-day Actions artifact into docs/music, merge all 226 MP3 candidates into the 230 synthetic MANUAL_RECOVERY rows, and continue Yandex Track ID mapping through README/album tracklists and other public sources.",
+  "archive_and_merge": {
+    "status": "completed",
+    "artifact_ids": {
+      "metadata": 15519127770,
+      "audio-01": 15518942867,
+      "audio-02": 15519846033,
+      "audio-03": 15518658268,
+      "audio-04": 15520195760,
+      "audio-05": 15518848165,
+      "audio-06": 15518538432,
+      "audio-07": 15520435561,
+      "audio-08": 15520020981
+    },
+    "raw_metadata_files": [
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-ALL-SOURCE-MATCHES-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-DOWNLOADABLE-AUDIO-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-EXACT-SOURCE-MATCHES-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-REPACK-MANIFEST-20261201.json",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-SUMMARY-20261201.json",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-ENRICHED-INPUT-20261201.json",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-ID-CANDIDATES-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-SEARCH-STATUS-20261201.csv",
+      "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-RAW-YANDEX-SEARCH-SUMMARY-20261201.json"
+    ],
+    "audio_artifacts_downloaded": 8,
+    "audio_files_manifest_verified": 226,
+    "audio_bytes_verified": 1507152652,
+    "audio_candidate_rows": 226,
+    "queries_with_audio": 212,
+    "queries_without_audio": 17,
+    "synthetic_manual_recovery_rows_enriched": 230,
+    "synthetic_rows_with_audio": 212,
+    "synthetic_rows_without_audio": 18,
+    "manual_recovery_total_rows": 346,
+    "audio_candidates_csv": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv",
+    "artifact_receipt": "docs/music/CELIKOM-MUSIC-SYNTHETIC-230-ARTIFACT-RECEIPT-20261201.json",
+    "audio_binary_policy": "MP3 binaries are not committed to git; direct provider URLs, provider IDs, sizes, durations, bitrates, SHA-256 values and original artifact paths are preserved in candidate CSV and MANUAL_RECOVERY."
+  }
+}
