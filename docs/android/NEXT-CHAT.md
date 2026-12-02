@@ -445,3 +445,22 @@ No hook callsite is selected. Current Track/MediaItem identity, selected queue i
 **Не делать:** второй/свой плеер, эквалайзер/DSP, PCM-замена вместо source-first, ручная синхронизация/seek, попытки «все выходы сразу», хаотичные хуки, массовые диагностические APK, публикация draft, смешивание оригинальных и альтернативных байт при seek, изменение бэкенда и чужих веток.
 
 **Коммуникация:** кратко по-русски — что сделано, что доказано, что сломано, следующий конкретный шаг. Не выдавать отчёты за работу. Прямая APK ссылка только когда файл реально проверен.
+
+---
+
+## Latest checkpoint — 2026-12-02: Livc / source identity / DataSource
+
+Read this addendum before continuing:
+
+- docs/android/A1-170GPR-LIVC-SETTER-IDENTITY-DATASOURCE-ADDENDUM-20261202.md
+
+New evidence from existing artifact #15607792063:
+
+- Livc.c calls Lxkw.P(Uri), then Lq9j.c(Wzi); the exact Lt9j return from Lq9j.c is passed to ExoPlayer.R0.
+- The source setter → Lwxo → Lwmi → Liaj/Lexc → Lavn → Lc0n.W object chain is now statically joined.
+- Important correction: Lc0n.W returns Lavn, not Lvmi directly. Lavn contains the same Lumi instance created through Lwmi. Lumi delegates to Lvmi only when wrapped Lt9j.s() is null.
+- Livc.c passes a Le48 value from Lndu.getValue() into HLS/Smooth/DASH Factory constructors; Livc itself receives Lga4, which implements Le48. Exact lazy-value identity is still open.
+- Lga4.a() creates Lha4; Lha4.read delegates to its inner DataSource. This proves the Yandex DataSource byte-read boundary, not the decoder-facing boundary.
+- The exact Livc URI→Factory branch, active Lt9j.s() branch, exact Wzi instance identity, and DataSource→Extractor→SampleQueue→Renderer→Decoder path remain open.
+
+Do not redownload Yandex Music, rerun full DEX analysis, build APKs, select hooks, or activate ChromaSync. Preserve BETA74 and archived BETA48 NAV68.
