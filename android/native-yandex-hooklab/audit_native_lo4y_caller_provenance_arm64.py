@@ -1663,7 +1663,7 @@ def _scan_signed_splits(split_paths):
                                     (words[0] >> 8) & 0xF,
                                     (words[0] >> 12) & 0xF,
                                 ]
-                                offset = words[2] & 0xFFFF
+                                offset = words[1] & 0xFFFF
                                 offset = (offset ^ 0x8000) - 0x8000
                                 branch_target = ordinal + offset
                             elif op in range(0x38, 0x3E):

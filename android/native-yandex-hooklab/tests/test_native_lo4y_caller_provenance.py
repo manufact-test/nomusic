@@ -209,6 +209,14 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
             "callee_signature": ["Lf5u;", "get", "()Ljava/lang/Object;"],
             "callsite_ordinal": 464,
         }], callsite))
+
+    def test_if_test_branch_instruction_uses_22t_two_code_units(self):
+        # 0x32-0x37 are 22t instructions: registers in word 0, offset in word 1.
+        words = [0x3210, 0x0007]
+        self.assertEqual(len(words), 2)
+        self.assertEqual((words[0] >> 8) & 0xF, 2)
+        self.assertEqual((words[0] >> 12) & 0xF, 3)
+        self.assertEqual(words[1], 7)
         self.assertTrue(_focused_call_matches(("Landroidx/media3/exoplayer/ExoPlayer;", "y", "(Lwzi;J)V")))
         self.assertTrue(_focused_call_matches(("Lt9j;", "o", "(Lr9j;Lud8;J)Lv1j;")))
         self.assertFalse(_focused_call_matches(("Lq9j;", "unrelated", "()V")))
