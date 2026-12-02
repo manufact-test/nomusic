@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед этим обновлением handoff: 3d23117fd0c492fd8a7b8f2a57961f85b1c44c38. В продолжении сохранены DB-only report, 101-row ready list и обновлённые summary/register; следующий чат обязан проверить фактический main HEAD.
+HEAD перед финальным обновлением handoff: 08f9e04f08c2ded9cfc9001bcd302308b743c1fe. В продолжении сохранены DB-only report, 101-row ready list и обновлённые summary/register; следующий чат обязан проверить фактический main HEAD.
 
 ## Решение владельца
 
