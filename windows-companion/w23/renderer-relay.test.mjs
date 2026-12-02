@@ -1414,3 +1414,25 @@ test("W202 a completed route restore suppresses a duplicate expired-403 QUALITY_
   assert.ok(codes.includes("SOURCE_EXPIRED_403_ALREADY_RESTORED"));
   r.handlers.beforeunload();
 });
+test("W203 Yandex loading state does not block current-track source substitution",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"27323613",status:"loading"});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const pending=provider.getFileInfo({trackId:"27323613"});
+  await tick();
+  const request=r.window.__celikomBridgeNativeDrain();
+  assert.equal(request.length,1);
+  assert.equal(request[0].trackId,"27323613");
+  r.window.__celikomBridgeNativeReceive(request[0].requestId,makeGrant("27323613"));
+  const result=await pending;
+  assert.ok(result.downloadInfo.url.includes("/api/v1/audio/27323613?"),
+    "the current queue entity must receive the approved CELIKOM source while Yandex is loading");
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"",
+    "the public playback observer must continue to hide a non-playing state");
+  const events=r.window.__celikomBridgeNativeDrainDiagnostics().map(x=>x[0]);
+  assert.ok(events.includes("SOURCE_ACTIVE_REPLACEMENT"));
+  r.handlers.beforeunload();
+});
