@@ -48,7 +48,7 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 - New analyzer tests passed (6/6) in both initial runs. Signed acquisition, all five split signature checks, DEX parse and analyzer execution also passed.
 - CI runs #46941196635, #46941711672 and registered-workflow run #46942407530 are **FAILURE**, but the failure is the final validator's brittle assumption that Lgdj.D writes a field of exact type [Lh5v;. Do not report the focused trace as green.
 - The report was not retained in those runs because artifact upload was success-only. A follow-up edit now prints sanitized Lgdj.D / Lgdj.o / Lal8.c field/array shape and uploads the sanitized JSON even on validation failure.
-- After those runs, the exact Lgdj.D field assertion was removed, DEX field-opcode coverage was extended through 0x6D, and a unit test was added. These follow-up edits are **not yet CI-confirmed** at this checkpoint; check current Actions state.
+- After those runs, the exact Lgdj.D field assertion was removed, DEX field-opcode coverage was extended through 0x6D, and a unit test was added. No Actions run is recorded yet for these follow-up commits; they are **not CI-confirmed** at this checkpoint.
 - Analyzer: android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py. Tests: android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py. Workflow: .github/workflows/android-a1-170gpr-chromasync-identity-edge-trace.yml.
 - Static trace completion is not runtime proof. Still open: M0 Wzi → setter Wzi same-object identity; Lal8.c input Wzi versus Lezi.a reconstructed Wzi; runtime Lgdj.o child index; active child Factory → first DataSource instance; selected Track/queue/file identity; strict pre-decoder boundary.
 - No hook selected, no Proxy activated, no APK built, no Android runtime code changed and no owner phone touched. BETA74 remains baseline; BETA48 NAV68 remains untouched.
@@ -76,7 +76,7 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 - The main signed-source workflow now has an explicit workflow_dispatch tests_only guard. The separate .github/workflows/android-a1-renderer-schema-tests.yml workflow runs compile + focused tests without downloading publisher binaries.
 - First dedicated test run [#46903980914](https://github.com/manufact-test/nomusic/actions/runs/46903980914) failed only at a redundant grep self-check that matched its own literal pattern in the workflow file. All four Python test groups had already passed. That self-check was removed.
 - Latest dedicated no-download CI [#46904434382](https://github.com/manufact-test/nomusic/actions/runs/46904434382) — **SUCCESS**. py_compile passed; test groups: 17 + 28 + 16 + 4 = **65 tests passed**.
-- The signed-source workflow was **not** rerun. CI #29 remains historically red; its evidence is usable and the summary-schema bug has since been repaired/tested separately.
+- Registered signed-source workflow run [#46942407530](https://github.com/manufact-test/nomusic/actions/runs/46942407530) executed the new focused ChromaSync job; the broad Lo4y job was skipped by the explicit trigger gate. The focused job failed only at its new exact-field validator assertion. CI #29 remains historically red; its original artifact is still usable.
 
 ## New static proof from artifact #15607792063
 
@@ -167,8 +167,8 @@ Interpret the remaining flags carefully: factory_to_datasource_identity_proven=f
 6. [#170gpr active Lal8 router / composite / DataSource trace](A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md).
 7. [#170gpr CI29 source/renderer evidence](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md).
 8. [#170gpr ChromaSync identity-edge trace and CI status](A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md).
-8. [#170gpr semantic hook-candidate matrix](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md).
-9. [Source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
+9. [#170gpr semantic hook-candidate matrix](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md).
+10. [Source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
 11. [Owner standing authorization](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
 12. [Ready-to-send first message for the next chat](START-NEXT-CHAT-ANDROID-A1-2026-12-02-CHROMASYNC-REFERENCE.md).
 
