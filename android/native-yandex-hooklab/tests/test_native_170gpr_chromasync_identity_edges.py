@@ -39,18 +39,25 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             self.assertTrue(method_selected(owner, name, "()V", set(), set()))
 
     def test_concrete_engine_timeline_identity_path_is_traced(self):
-        for owner, name in (
-            ("Lfxc;", "W"),
-            ("Lfxc;", "H"),
-            ("Lfxc;", "K1"),
-            ("Lfxc;", "k1"),
-            ("Liaj;", "<init>"),
-            ("Lexc;", "a"),
-            ("Lavn;", "m"),
-            ("Lvqm;", "i"),
-            ("Lxkw;", "d"),
-        ):
-            self.assertTrue(method_selected(owner, name, "()V", set(), set()))
+        targets = (
+            ("Lfxc;", "W", "()Lh5v;"),
+            ("Lfxc;", "H", "(IILJAVA)V"),
+            ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V"),
+            ("Lfxc;", "M1", "()V"),
+            ("Lfxc;", "k1", "(IJAVA)JAVA"),
+            ("Liaj;", "<init>", "(Lt9j;Z)V"),
+            ("Lexc;", "<init>", "(JAVALwmi;)V"),
+            ("Lexc;", "a", "()Lh5v;"),
+            ("Lavn;", "<init>", "(JAVALbns;)V"),
+            ("Lavn;", "m", "(ILg5v;J)Lg5v;"),
+            ("Lvqm;", "i", "(Lh5v;)Lvqm;"),
+            ("Lxkw;", "d", "([IIZZ)I"),
+        )
+        for owner, name, descriptor in targets:
+            with self.subTest(owner=owner, name=name):
+                self.assertTrue(method_selected(
+                    owner, name, descriptor, set(), set()
+                ))
 
     def test_timeline_implementor_requires_exact_interface_signature(self):
         implementors = {"Lavn;", "Lvmi;"}
