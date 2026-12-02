@@ -44,3 +44,12 @@ NaviMusic / Navigator Records Digital store advertises paid MP3/FLAC/WAV downloa
 ## Next: 7digital #17
 
 Next candidate is the 7digital digital download store. Check catalogue coverage and terms for the same 17 named queries; do not purchase or download without explicit authorization and a clear licensing basis.
+
+
+## 7digital #17 — closed 2026-12-02
+
+17 unique named queries / 22 rows; no indexed exact matches. Help Centre still documents download of previous purchases, but recordJet's 2026-08-18 FAQ says the 7digital direct store is no longer supplied with content. Direct homepage access failed. No files/purchases. Report: docs/music/CELIKOM-MUSIC-7DIGITAL-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: eMusic #18
+
+Assess eMusic as a potentially active digital download catalogue. Check the same 17 named queries and its current territory/usage terms. Do not buy or download without owner authorization and a clear licensing basis.
