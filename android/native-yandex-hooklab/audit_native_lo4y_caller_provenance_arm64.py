@@ -305,33 +305,6 @@ FOCUSED_CALL_NAMES_BY_OWNER = {
     "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;": None,
     "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;": None,
     "Landroid/media/MediaCodec;": None,
-    "Lp28;": None,
-    "Lf7f;": None,
-    "Lgpq;": None,
-    "Lllt;": None,
-    "Lv4q;": None,
-    "Ls4q;": None,
-    "Lfor;": None,
-    "Ly1j;": None,
-    "Lx1j;": None,
-    "Lm02;": None,
-    "Llk8;": None,
-    "Liyc;": None,
-    "Lx8n;": None,
-    "Lmxc;": None,
-    "Ld5v;": None,
-    "Lhxc;": None,
-    "Lphj;": None,
-    "Lblf;": None,
-    "Lwkf;": None,
-    "Lzun;": None,
-    "Landroidx/media3/exoplayer/Renderer;": None,
-    "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;": None,
-    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;": None,
-    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAudioRenderer;": None,
-    "Landroidx/media3/exoplayer/mediacodec/MediaCodecVideoRenderer;": None,
-    "Landroidx/media3/exoplayer/audio/MediaCodecAudioRenderer;": None,
-    "Landroidx/media3/exoplayer/video/MediaCodecVideoRenderer;": None,
     "Landroid/media/MediaCodec;": None,
 }
 FOCUSED_ALL_CALL_OWNERS = frozenset(
@@ -1500,8 +1473,6 @@ def _scan_signed_splits(split_paths):
         set(q9j_implementors) | set(lf5u_implementors)
         | set(lezi_implementors) | set(ly6d_implementors)
         | set(lh5v_implementors) | set(lc0n_implementors) | set(ls93_implementors)
-        | set(lt9j_implementors) | set(lv4q_implementors)
-        | set(ls4q_implementors) | set(lfor_implementors)
     )
     focused_player_timeline_owners = (
         set(lh5v_implementors) | set(lc0n_implementors) | set(ls93_implementors)
@@ -1588,7 +1559,8 @@ def _scan_signed_splits(split_paths):
                                 "Lai8;", "Lm98;", "Lkc6;", "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;",
                                 "Lg5v;", "Lh5v;", "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;",
                                 "Lnro;", "Lwxo;", "Laj8;", "Lkg8;", "Lyx6;", "Llc6;", "Lya4;",
-                                "Lfy6;", "Lirs;", "Leef;", "Lwmi;"
+                                "Lfy6;", "Lirs;", "Leef;", "Lwmi;",
+                                "Lp28;", "Lf7f;", "Lgpq;", "Lllt;"
                             )
                             or method[0] in focused_dynamic_owners
                             or method[0] in focused_player_timeline_owners
@@ -1991,7 +1963,11 @@ def _scan_signed_splits(split_paths):
                                     "Lya4;", "Lfy6;", "Lirs;", "Lc0n;", "Ls93;",
                                     "Lwmi;", "Lwgz;", "Lumi;", "Lvmi;", "Lmyd;", "Lmc5;",
                                     "Liaj;", "Lexc;", "Lavn;", "Loxc;", "Lujz;", "Lw1j;",
-                                    "Lb4v;", "Ledj;"
+                                    "Lb4v;", "Ledj;",
+                                    "Lp28;", "Lf7f;", "Lgpq;", "Lllt;",
+                                    "Lv4q;", "Ls4q;", "Lfor;", "Ly1j;", "Lx1j;",
+                                    "Lm02;", "Llk8;", "Liyc;", "Lx8n;", "Lmxc;",
+                                    "Ld5v;", "Lhxc;", "Lphj;", "Lblf;", "Lwkf;", "Lzun;"
                                 )
                             ):
                                 focused_call_site_count += 1

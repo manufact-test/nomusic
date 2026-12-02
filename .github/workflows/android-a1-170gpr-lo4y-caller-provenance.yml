@@ -104,6 +104,15 @@ jobs:
           assert "media3_player" in report["source_adapter_boundary"]["hierarchy_census"]
           assert "lw010_track_candidate" in report
           focused = report["focused_trace"]
+          print("FOCUSED_COUNTS", json.dumps({
+              "method_overflow": focused["method_overflow"],
+              "callsite_overflow": focused["callsite_overflow"],
+              "constructor_field_write_overflow": focused["constructor_field_write_overflow"],
+              "method_count": len(focused["methods"]),
+              "callsite_count": len(focused["callsites"]),
+              "dynamic_owner_count": len(focused["dynamic_owners"]),
+              "raw_trace_count": len(focused["raw_instruction_traces"])
+          }, sort_keys=True))
           assert focused["method_overflow"] == 0
           assert focused["callsite_overflow"] == 0
           assert focused["constructor_field_write_overflow"] == 0
@@ -293,7 +302,7 @@ jobs:
           PY
 
       - name: Retain sanitized JSON evidence only
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-yandex-170gpr-source-renderer-boundary
