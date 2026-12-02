@@ -1,0 +1,166 @@
+package pro.celikom.yandex.nativehooklab;
+
+import java.lang.ref.WeakReference;
+
+/**
+ * Bounded, read-only identity witness for exact #170gpr Lyzt.U/y -> Lal8.c
+ * and Lyzt.M0. No metadata, IDs, URIs or audio are inspected.
+ *
+ * A synchronous call nesting is evidence ONLY for setter -> outer router.
+ * It is NOT evidence of the router's inner replacement Wzi, selected
+ * Lavn/Ledj child, active DataSource or actual playback. No Proxy is armed.
+ */
+public final class NativeCurrentSourceIdentityWitness {
+    public static final class Scope {
+        private final Scope parent;
+        private final Object player;
+        private final Object inputWzi;
+        private final long generation;
+        private boolean eligible;
+        private int factoryCalls;
+        private int exactArguments;
+        private int producedSources;
+
+        private Scope(Scope parent, Object player, Object inputWzi,
+                long generation, boolean eligible) {
+            this.parent=parent;
+            this.player=player;
+            this.inputWzi=inputWzi;
+            this.generation=generation;
+            this.eligible=eligible;
+        }
+    }
+
+    private final ThreadLocal<Scope> active=new ThreadLocal<>();
+    private WeakReference<Object> committedPlayer=new WeakReference<>(null);
+    private WeakReference<Object> committedWzi=new WeakReference<>(null);
+    private long epoch;
+    private long acceptedEpoch=-1;
+    private int starts,nested,unscopedFactory,routerCalls,routerIdentityMatches;
+    private int setterReturned,setterThrown,uniqueRouterLinks,ambiguous;
+    private int getterSameReference,getterDifferentReference,getterUnbound;
+
+    /**
+     * Call directly before ORIGINAL Lyzt.U/y proceed. Never block or mutate
+     * the original. A new setter attempt revokes the previous witness, even
+     * if it later throws; stale M0 observations cannot authenticate it.
+     */
+    public Scope begin(Object player,Object inputWzi) {
+        Scope parent=active.get();
+        synchronized(this) {
+            epoch++;
+            starts++;
+            acceptedEpoch=-1;
+            committedPlayer=new WeakReference<>(null);
+            committedWzi=new WeakReference<>(null);
+            if(parent!=null) {
+                parent.eligible=false;
+                nested++;
+            }
+            Scope current=new Scope(parent,player,inputWzi,epoch,
+                    parent==null && player!=null && inputWzi!=null);
+            active.set(current);
+            return current;
+        }
+    }
+
+    /**
+     * Invoke AFTER unmodified Lal8.c returns normally. The factory argument
+     * comparison is Java reference identity, NEVER equals().
+     */
+    public void routerReturned(Object inputWzi,Object source) {
+        Scope current=active.get();
+        synchronized(this) {
+            routerCalls++;
+            if(current==null) {
+                unscopedFactory++;
+                return;
+            }
+            current.factoryCalls++;
+            if(inputWzi==current.inputWzi) {
+                current.exactArguments++;
+                routerIdentityMatches++;
+            } else {
+                current.eligible=false;
+            }
+            if(source!=null)current.producedSources++;
+        }
+    }
+
+    /**
+     * Call in finally on both success and thrown original setter. No
+     * telemetry may turn a failed/ambiguous setter into a valid binding.
+     */
+    public void finish(Scope scope,boolean originalReturned) {
+        if(scope==null)return;
+        try {
+            synchronized(this) {
+                if(originalReturned)setterReturned++;
+                else setterThrown++;
+                if(active.get()!=scope) {
+                    ambiguous++;
+                    return;
+                }
+                if(originalReturned && scope.eligible
+                        && scope.factoryCalls==1
+                        && scope.exactArguments==1
+                        && scope.producedSources==1
+                        && scope.parent==null
+                        && epoch==scope.generation) {
+                    uniqueRouterLinks++;
+                    acceptedEpoch=scope.generation;
+                    committedPlayer=new WeakReference<>(scope.player);
+                    committedWzi=new WeakReference<>(scope.inputWzi);
+                } else ambiguous++;
+            }
+        } finally {
+            if(active.get()==scope) {
+                if(scope.parent==null)active.remove();
+                else active.set(scope.parent);
+            }
+        }
+    }
+
+    /** M0 returns Wzi after the original getter. Observation only. */
+    public synchronized void currentItemReturned(Object player,Object item) {
+        if(acceptedEpoch<0 || player==null || item==null
+                || committedPlayer.get()!=player
+                || committedWzi.get()==null) {
+            getterUnbound++;
+            return;
+        }
+        if(committedWzi.get()==item)getterSameReference++;
+        else getterDifferentReference++;
+    }
+
+    public synchronized Snapshot snapshot() {
+        return new Snapshot(starts,nested,unscopedFactory,routerCalls,
+                routerIdentityMatches,setterReturned,setterThrown,
+                uniqueRouterLinks,ambiguous,getterSameReference,
+                getterDifferentReference,getterUnbound);
+    }
+
+    public static final class Snapshot {
+        public final int starts,nested,unscopedFactory,routerCalls,
+                routerIdentityMatches,setterReturned,setterThrown,
+                uniqueRouterLinks,ambiguous,getterSameReference,
+                getterDifferentReference,getterUnbound;
+
+        private Snapshot(int starts,int nested,int unscoped,int routers,
+                int refs,int returned,int thrown,int unique,int ambiguous,
+                int getterSame,int getterDifferent,int getterUnbound) {
+            this.starts=starts;
+            this.nested=nested;
+            this.unscopedFactory=unscoped;
+            this.routerCalls=routers;
+            this.routerIdentityMatches=refs;
+            this.setterReturned=returned;
+            this.setterThrown=thrown;
+            this.uniqueRouterLinks=unique;
+            this.ambiguous=ambiguous;
+            this.getterSameReference=getterSame;
+            this.getterDifferentReference=getterDifferent;
+            this.getterUnbound=getterUnbound;
+        }
+    }
+}
