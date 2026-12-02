@@ -321,3 +321,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 29 | Beatport — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate paid DJ/electronic download store. First check the two named remix queries (Иван Дорн — Стыцамэн (SkyOffice Remix); Иван Дорн — Синими, Жёлтыми, Красными (Apolo Monkeys Version)), then the remaining named backlog. Verify exact version and purchase availability; no purchase/download without owner authorization and CELIKOM distribution rights.
+
+
+## 29 | Beatport — 2026-12-02 named backlog check
+
+**CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries, including both Ivan Dorn remixes; no exact target listing or downloadable product. A ZAVET artist catalogue was found, but requested track «1» is absent from the returned catalogue. Report/CSV saved under docs/music/CELIKOM-MUSIC-BEATPORT-*-20261202.*
+
+## 30 | Juno Download — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate DJ/electronic download store. First check the two Ivan Dorn remix queries, then the remaining named backlog. Verify exact version, territory and purchase/download status; no purchase without owner authorization and CELIKOM distribution rights.
