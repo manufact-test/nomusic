@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: 0040438bc67cebb40bac241870a68394b3664ac1
+HEAD перед финальным handoff-коммитом: e2a9b076599f279af227a5d2e1518da2ade93a97
 
 ## Решение владельца
 
@@ -517,3 +517,8 @@ The pre-existing `fingerprint_similarity` and `fingerprint_method` values retain
 - No new source searches, no repeat scans, no deletions, no production DB/import/approval/ledger changes.
 
 For next work, use the 72-row manual queue as the owner-facing task list; continue only from existing evidence. Confirm current `main` HEAD before resuming.
+
+
+### Central register update
+
+The 346-row `CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` now has four audio-fingerprint columns. Fifteen source rows were updated with confirmed duplicate/alternate decisions and a reference to the saved-audio audit. The other 331 rows were left unchanged.
