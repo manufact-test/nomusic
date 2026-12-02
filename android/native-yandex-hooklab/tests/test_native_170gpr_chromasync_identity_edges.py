@@ -29,13 +29,26 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
 
     def test_exact_m0_identity_bridge_owners_are_traced(self):
         for owner, name in (
-            ("Lc0n;", "W"),
             ("Lg5v;", "b"),
             ("Lvmi;", "m"),
             ("Lwgz;", "D"),
             ("Lnro;", "o"),
             ("Lndu;", "getValue"),
             ("Lga4;", "d"),
+        ):
+            self.assertTrue(method_selected(owner, name, "()V", set(), set()))
+
+    def test_concrete_engine_timeline_identity_path_is_traced(self):
+        for owner, name in (
+            ("Lfxc;", "W"),
+            ("Lfxc;", "H"),
+            ("Lfxc;", "K1"),
+            ("Lfxc;", "k1"),
+            ("Liaj;", "<init>"),
+            ("Lexc;", "a"),
+            ("Lavn;", "m"),
+            ("Lvqm;", "i"),
+            ("Lxkw;", "d"),
         ):
             self.assertTrue(method_selected(owner, name, "()V", set(), set()))
 
