@@ -1,12 +1,13 @@
-> **OWNER DIRECTIVE — 2026-12-02 (overrides all historical queue instructions below):** STOP all new source discovery, provider searches, API calls, repository scans, ID3 probes and technical experiments. Phase 1 is closed. Phase 2 metadata recovery is paused after pass 2: 38/94 recovered, 56 remain. Do not continue searching those 56 now. Current task is to reconcile existing files, IDs, duplicate candidates and prepare the two user-facing lists. Use only saved CSVs, manifests and artifacts; do not download the same audio again.  
-> Current outputs:  
-> - docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv — 15 high-confidence upload candidates; not formally importable until final CELIKOM gate.  
-> - docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv — 50 records that genuinely need manual audio acquisition.  
-> - docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv — complete 346-row working register with final dispositions.  
-> - docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md — current summary and counts.  
-> IMPORTABLE = 0. No production writes, imports, approvals, requests, tombstones or exceptions-ledger changes.
+> **OWNER DIRECTIVE — 2026-12-02: STOP NEW SEARCHES.** Do not run new source/provider/API scans, repository searches, ID3 probes or repeated downloads. Work only with saved files, manifests and existing evidence.
+> Current importable count: **0**. The former 15-row upload list is corrected: these are 15 best audio candidates, but all 15 remain MANUAL_RECOVERY because live Yandex ID and artist/title are not verified.
+> Synthetic reconciliation: 226 MP3 files -> 38 exact-SHA file matches to AUDIO_READY candidate pool (35 source IDs, target IDs unverified); 188 files remain for 177 source IDs: 177 primary, 4 redundant encodes, 7 alternate/mismatch review.
+> SoundCloud: 5 of 15 files are the same recordings as synthetic candidates; 10 remain alternate/unmapped review. YM Liberty: 7 preflight track_exists, 2 potential-existing, 5 already AUDIO_READY, 1 file-size/title conflict; 0 new importable.
+> Manual lists: 50 records need audio search; 7 audio-backed records need metadata identification. One strong saved README track-ID candidate is Scally Milano — Гнида / 97277430, but it remains UNVERIFIED_HTTP_451.
+> Key outputs: FINAL-AUDIO-VALIDATED-15-CANDIDATES; FINAL-SYNTHETIC-PRIMARY-177; FINAL-SYNTHETIC-RECONCILED-226; FINAL-SYNTHETIC-SHA-CROSSWALK-38; FINAL-SYNTHETIC-UNVERIFIED-ID-MAPPINGS-35; FINAL-SYNTHETIC-README-TRACK-ID-CANDIDATES-8; FINAL-SYNTHETIC-ALTERNATE-REVIEW-11; FINAL-READY-DUPLICATE-REVIEW-17; FINAL-SOUNDCLOUD-RECONCILED-15; FINAL-YMLIBERTY-RECONCILED-15; FINAL-MANUAL-AUDIO-SEARCH; FINAL-MANUAL-METADATA-IDENTIFICATION-7; FINAL-MANUAL-RECOVERY.
+> No production DB writes, imports, approvals, requests, tombstones or exceptions-ledger changes.
 
 ---
+
 
 # CELIKOM — единая очередь обхода музыкальных источников
 
