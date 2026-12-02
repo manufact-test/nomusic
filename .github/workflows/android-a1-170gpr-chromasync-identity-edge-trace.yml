@@ -284,14 +284,13 @@ jobs:
               "focused_instructions": coverage["focused_instruction_count"],
               "timeline_implementors": coverage["timeline_implementor_count"],
               "trace_targets": [
-                  "Lyzt.M0/H/U/S0", "Lro7.M0/H", "Ls93.M0",
-                  "Lfxc.W/H/K1/k1/S0/E1/w0/t1",
-                  "Liaj.<init>", "Lexc.<init>/a", "Lavn.<init>/m",
-                  "Lvqm.<init>/i", "Lavn.g/i/m", "Lwxo.<init>/e/s/o", "Lumi.m", "Lxkw.d",
-                  "Lq9j.c", "Lwmi.<init>", "Lvmi.<init>", "Ledj.a/e",
+                  "Lyzt.M0/U/S0/f1", "Lro7.M0/U", "Ls93.M0",
+                  "Lfxc.W/K1/k1/S0/E1/w0/t1/x1/w1/y1",
+                  "Liaj.<init>", "Lexc.<init>/a", "Lavn.<init>/m/g/i",
+                  "Lvqm.<init>/i", "Lwxo.<init>/e/s/o", "Lumi.m", "Lxkw.d",
+                  "Lq9j.c", "Lwmi.<init>", "Lvmi.<init>/m", "Ledj.a/e",
                   "Lgdj.o/D", "Lal8.c", "Lezi.a", "Lm98.i",
-                  "Lg5v.b", "Lvmi.m", "Lwgz.D/H", "Lnro.o",
-                  "Lga4.d"
+                  "Lg5v.b", "Lwgz.D/H", "Lnro.o", "Lga4.d"
               ],
               "runtime_identity_or_selection_proven": False,
               "owner_phone_touched": False,
