@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 8,
-    "active_source": "Yandex public API route #8 — previous HTTP 451 routes are closed; only a materially new authorized access route may be tested.",
+    "active_source_number": 14,
+    "active_source": "Bandcamp #14 — current named backlog scan; official artist/label pages only; no stream scraping or unauthorized download.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -796,8 +796,31 @@
       "last_closed_source_exact_metadata_candidates": 59,
       "last_closed_source_validated_mp3_files": 0
     },
-    "last_closed_source_possible_metadata_candidates": 20
+    "last_closed_source_possible_metadata_candidates": 20,
+    "owner_phase_priority": "New-source discovery (owner phase 1) precedes known blocked Yandex API #8. Do not repeat HTTP 451 route."
   },
   "updated_on": "2026-12-02",
-  "manual_recovery_youtube_named_backlog_status": "22 named rows updated; 94 unnamed rows excluded; 230 synthetic rows excluded; 0 YouTube MP3 validated."
+  "manual_recovery_youtube_named_backlog_status": "22 named rows updated; 94 unnamed rows excluded; 230 synthetic rows excluded; 0 YouTube MP3 validated.",
+  "new_source_discovery": {
+    "owner_phase_priority": [
+      "discover_new_sources",
+      "recover_94_unnamed_metadata",
+      "consolidate_and_deduplicate_existing_audio",
+      "prepare_final_ready_and_manual_lists"
+    ],
+    "qobuz": {
+      "status": "CLOSED_FOR_CURRENT_22_NAMED_ROWS_AS_COMMERCIAL_CATALOGUE_REFERENCE",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "exact_matches": 3,
+      "alternate_versions": 1,
+      "no_indexed_exact_match_rows": 18,
+      "downloads": 0,
+      "validated_audio": 0,
+      "redistribution_rights_confirmed": false,
+      "result_csv": "docs/music/CELIKOM-MUSIC-QOBUZ-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-QOBUZ-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-QOBUZ-ARTIFACT-RECEIPT-20261202.json"
+    }
+  }
 }
