@@ -108,7 +108,7 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 
 - Repository: manufact-test/nomusic.
 - Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
-- Latest successful focused trace commit: 729c1fe9f0738e110f02dd021f86bc5337d87b5a (run #46949911106; artifact #15641324900). Later workflow-hardening commits: be42842601811ddb12d6d6a3ccb65cbeac4311b4 and 2a49fbbba1741d19a4ddbcedfd03de88d1b78886; these need no-download CI confirmation. Current live branch HEAD is recorded by the latest branch-ref check; recheck it before the next change.
+- Latest successful focused trace commit: 729c1fe9f0738e110f02dd021f86bc5337d87b5a (run #46949911106; artifact #15641324900). Later workflow-hardening commits: be42842601811ddb12d6d6a3ccb65cbeac4311b4 and 2a49fbbba1741d19a4ddbcedfd03de88d1b78886; these need no-download CI confirmation. Live branch HEAD immediately before this final handoff-doc update: 5c61fb3fe4732e5a6bba744e3cafe0a738b1c9aa; recheck it before the next change.
 - This continuation updated the focused CI validators/upload conditions and the evidence docs only. The latest analyzer/test trace passed in #469499; the subsequent workflow-hardening edits are not yet CI-confirmed. No Android runtime source, APK or device state changed.
 - Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604.
 - Preserve the positive BETA48 NAV68 archive untouched.
