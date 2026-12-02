@@ -1,3 +1,19 @@
+# CURRENT STATUS — W209: 0.24.77 playback baseline, one VPN/idle recovery correction (2 Dec 2026)
+
+**Решение владельца:** вся цепочка Windows audio/player изменений 0.24.78–0.24.83 отвергнута как основа для дальнейшей починки. Действительно принятый функциональный baseline — точный исходник **0.24.77**, commit `5252e315fb4965474b1f648bfa19bbdc505dd376`, P-256 seq24. После восстановления её Windows-runtime внести только одну доказанную защиту от редкой паузы/зависания/потери звука при длительном прослушивании и переключении VPN/сети, сохраняя user Pause, положение и Next. Ниже сохраняется история; W209 важнее прежних указаний W208.
+
+Подробный текущий handoff: [`W209-RETURN-02477-BASELINE-SINGLE-VPN-IDLE-RECOVERY-20261202.md`](W209-RETURN-02477-BASELINE-SINGLE-VPN-IDLE-RECOVERY-20261202.md).
+
+**Проверенные текущие факты:**
+- `main` исходно до docs-only handoff: `3bd98220b42d715c3c9a84d3b837c8dac8342981`. Действующий `windows-customer-stable.json`: 0.24.83 / seq30, owner_accepted=true в JSON (владелец фактически отверг playback; этот флаг не означает аудио-приёмку). Выпуск 0.24.83 защищённо опубликован [run 46934419626](https://github.com/manufact-test/nomusic/actions/runs/46934419626) — SUCCESS; на ПК диагностикой подтверждена установленная 0.24.83. Не редактировать customer-stable вручную для «отката».
+- Источник 0.24.77 — exact commit `5252e315fb4965474b1f648bfa19bbdc505dd376`, не возвращённая в 0.24.80 часть логики; подписанный owner run [46510951675](https://github.com/manufact-test/nomusic/actions/runs/46510951675) SUCCESS, stable artifact `15422877765` годен до 14.12.2026 20:56 UTC. Архив только для точного сравнения и восстановления кода.
+- Для in-place OTA с установленной 83 следующая версия должна строго повысить version+signed sequence. При неизменном public feed план — **0.24.84 / seq31**. Runtime 0.24.77 + один безопасный fix, build/publish security workflow текущий (не откатывать подпись, trust pin или API). Никаких ручных установок, PR/feature branch, force push, общего reset/revert main.
+- Для релиза: direct main Windows-only diff → W98 Windows integration + W188 exact Yandex + x64 + релизные проверки → новый P-256 signed installer из main → existing protected `windows-stable-production` approval → HTTPS live manifest/signature/EXE hash verification → обычный OTA на ПК владельца → проверка реального звука. Не объявлять окончание до владельца.
+
+---
+
+## Историческая запись W208 (не активная задача)
+
 # CURRENT STATUS — W208 fix committed; customer-stable 0.24.82 seq29 (2 Dec 2026)
 
 ## W208 stable OTA publication request — approval pending
