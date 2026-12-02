@@ -1668,6 +1668,55 @@ def _scan_signed_splits(split_paths):
                                     dex, body, method, code_off, ordinal, register
                                 ),
                             })
+                        if method[0] == "Lkc6;" and method[1] == "a" and op in (0x2B, 0x2C):
+                            raw_offset = (words[1] | (words[2] << 16)) & 0xFFFFFFFF
+                            payload_offset = (raw_offset ^ 0x80000000) - 0x80000000
+                            payload_pc = pc + payload_offset
+                            insns_offset = code_off + 16
+                            payload_byte_offset = insns_offset + payload_pc * 2
+                            payload_ident = dex.u16(payload_byte_offset)
+                            payload_size = dex.u16(payload_byte_offset + 2)
+                            if payload_ident == 0x0100:
+                                first_key_raw = dex.u32(payload_byte_offset + 4)
+                                first_key = (first_key_raw ^ 0x80000000) - 0x80000000
+                                targets = []
+                                for payload_index in range(payload_size):
+                                    target_raw = dex.u32(payload_byte_offset + 8 + payload_index * 4)
+                                    target_offset = (target_raw ^ 0x80000000) - 0x80000000
+                                    targets.append({
+                                        "key": first_key + payload_index,
+                                        "target_pc": pc + target_offset,
+                                    })
+                                focused_switch_payloads.append({
+                                    "method": _safe_profile(method),
+                                    "branch_ordinal": ordinal,
+                                    "branch_pc": pc,
+                                    "payload_pc": payload_pc,
+                                    "payload_kind": "PACKED_SWITCH",
+                                    "first_key": first_key,
+                                    "size": payload_size,
+                                    "targets": targets,
+                                })
+                            elif payload_ident == 0x0200:
+                                keys = []
+                                targets = []
+                                for payload_index in range(payload_size):
+                                    key_raw = dex.u32(payload_byte_offset + 4 + payload_index * 4)
+                                    keys.append((key_raw ^ 0x80000000) - 0x80000000)
+                                target_start = payload_byte_offset + 4 + payload_size * 4
+                                for payload_index in range(payload_size):
+                                    target_raw = dex.u32(target_start + payload_index * 4)
+                                    target_offset = (target_raw ^ 0x80000000) - 0x80000000
+                                    targets.append(pc + target_offset)
+                                focused_switch_payloads.append({
+                                    "method": _safe_profile(method),
+                                    "branch_ordinal": ordinal,
+                                    "branch_pc": pc,
+                                    "payload_pc": payload_pc,
+                                    "payload_kind": "SPARSE_SWITCH",
+                                    "keys": keys,
+                                    "targets": targets,
+                                })
                         if method[0] in ("Lkc6;", "Lgdj;", "Lm98;", "Lxkw;", "Lfj6;") and op in range(0x28, 0x3E):
                             branch_registers = []
                             branch_target = None
@@ -1691,6 +1740,8 @@ def _scan_signed_splits(split_paths):
                                 offset = words[1] & 0xFFFF
                                 offset = (offset ^ 0x8000) - 0x8000
                                 branch_target = pc + offset
+                            elif op in (0x2B, 0x2C):
+                                branch_registers = [(words[0] >> 8) & 0xFF]
                             elif op in range(0x38, 0x3E):
                                 branch_registers = [(words[0] >> 8) & 0xFF]
                                 offset = words[1] & 0xFFFF
@@ -1699,6 +1750,7 @@ def _scan_signed_splits(split_paths):
                             focused_branch_sites.append({
                                 "method": _safe_profile(method),
                                 "ordinal": ordinal,
+                                "pc": pc,
                                 "opcode": op,
                                 "branch_registers": branch_registers,
                                 "branch_register_origins": [
@@ -2963,49 +3015,7 @@ def _scan_signed_splits(split_paths):
     focused_raw_instruction_traces.sort(key=lambda row: (
         row["method"]["owner"], row["method"]["method"]
     ))
-    for trace in focused_raw_instruction_traces:
-        instructions_by_pc = {row["pc"]: row for row in trace["instructions"]}
-        for branch in focused_branch_sites:
-            if branch["method"] != trace["method"] or branch["opcode"] not in (0x2B, 0x2C):
-                continue
-            payload_row = instructions_by_pc.get(branch["switch_payload_pc"])
-            if not payload_row:
-                continue
-            payload_words = payload_row["words"]
-            payload_opcode = payload_row["opcode"]
-            if payload_opcode == 0x0100 and len(payload_words) >= 4:
-                size = payload_words[1]
-                first_key = payload_words[2] | (payload_words[3] << 16)
-                targets = []
-                for item_index in range(size):
-                    word_index = 4 + item_index * 2
-                    if word_index + 1 >= len(payload_words):
-                        break
-                    raw_target = payload_words[word_index] | (payload_words[word_index + 1] << 16)
-                    signed_target = (raw_target ^ 0x80000000) - 0x80000000
-                    targets.append({
-                        "key": first_key + item_index,
-                        "target_pc": branch["ordinal"] + signed_target,
-                    })
-                focused_switch_payloads.append({
-                    "method": trace["method"],
-                    "branch_ordinal": branch["ordinal"],
-                    "payload_pc": branch["switch_payload_pc"],
-                    "payload_kind": "PACKED_SWITCH",
-                    "first_key": first_key,
-                    "size": size,
-                    "targets": targets,
-                })
-            elif payload_opcode == 0x0200 and len(payload_words) >= 2:
-                size = payload_words[1]
-                focused_switch_payloads.append({
-                    "method": trace["method"],
-                    "branch_ordinal": branch["ordinal"],
-                    "payload_pc": branch["switch_payload_pc"],
-                    "payload_kind": "SPARSE_SWITCH",
-                    "size": size,
-                    "payload_words": payload_words,
-                })
+
     focused_array_writes.sort(key=lambda row: (
         row["method"]["owner"], row["method"]["method"], row["ordinal"]
     ))
