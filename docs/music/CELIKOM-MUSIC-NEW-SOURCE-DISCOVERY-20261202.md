@@ -161,3 +161,12 @@ Assess the DJ/electronic download store, prioritizing the two named Ivan Dorn re
 ## Next: Juno Download #30
 
 Check the two Ivan Dorn remixes first, then the remaining 17 named queries. Verify exact version and purchase/download availability; no purchase without CELIKOM redistribution rights.
+
+
+## Juno Download #30 — closed 2026-12-02
+
+17 named queries / 22 rows, including both Ivan Dorn remixes; no indexed exact matches or downloadable products. No audio URLs or downloads. Report: docs/music/CELIKOM-MUSIC-JUNO-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Traxsource #31
+
+Check the two Ivan Dorn remix queries first, then the remaining 17 named queries. Verify exact version and download availability; no purchase without CELIKOM redistribution rights.
