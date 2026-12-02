@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: b0d45602a238b59b9753c55872fbde9d0b2f4430
+HEAD перед финальным handoff-коммитом: 27543d5b00a24f3950a7d4d0de55637ce6651ea8
 
 ## Решение владельца
 
@@ -552,3 +552,16 @@ Next action: continue read-only ID verification from saved evidence, prioritizin
 ### Register integrity note
 
 The 346-row manual recovery CSV now explicitly persists all 35 exact-SHA candidate ID crosswalks in dedicated columns: candidate ID, evidence, verification status, source register and canonical collision check. One crosswalk (`108484183`) is marked `CONFLICT_WITH_CANONICAL_INVENTORY`; the other 34 remain unverified candidates.
+
+
+## Update 2026-12-02 — saved CELIKOM read-only validation applied
+
+- Cross-referenced the existing 73-candidate read-only validation run `46677203560` with the current AUDIO_READY candidates. No workflow was rerun; no new source/provider/API scans.
+- Seven candidates are excluded: five already in `tracks` with matching artist/title and audio SHA; one already in both `tracks` and `track_requests`; one with existing track ID and audio SHA but differing artist/title flag.
+- Two rows previously marked `no_source_audio_passed_validation` in the old snapshot now have valid later 2026-12-02 dynamic-scan MP3s and SHA-256. They remain in ready list with CELIKOM audio-SHA check pending.
+- Of 24 rows in the old read-only scan: 15 have `CLEAR_ID_NAME_SHA256` and no CELIKOM conflicts (Yandex live verification still HTTP 451); 7 excluded as already present; 2 need the newer audio SHA checked against CELIKOM.
+- The other 74 ready rows were not in that saved 73-candidate scan. After the 7 database exclusions and the one ID collision hold, 72 remain pending both Yandex and CELIKOM checks; 9 remain pending CELIKOM check.
+- Current outputs: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-98-20261202.csv` (98 ready), `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` (346 manual recovery), `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-17-20261202.csv` (17 excluded/held). Strict production IMPORTABLE remains 0.
+- No production DB writes/imports/approvals/requests/tombstones/ledger changes.
+
+Next action: continue only from saved read-only evidence. The 15 clear candidates and 2 pending-SHA candidates are the highest-value next checks; do not rerun source scans.
