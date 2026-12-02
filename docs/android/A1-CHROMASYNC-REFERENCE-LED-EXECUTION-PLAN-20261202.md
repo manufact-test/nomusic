@@ -26,25 +26,18 @@ The outer APK contains:
 - embedded LibXposed module app.mywave.injector 3.0.1 / versionCode 52;
 - module scope targeting app.chromasync.yamclone.
 
-The recovered module-side behavior is a **two-level source replacement**, not a second player:
+The recovered module-side behavior is a **two-level source replacement**, not a second player. The exact mode/argument semantics are now recorded in [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md):
 
-1. Lc/pr.<init> prepares reflected host classes, methods and constructors.
-2. Lc/rr.b registers three Lc/mr LibXposed Chain interceptors and a separate Lc/w9 player-path interceptor.
-3. The same Lc/mr.b Chain handler is installed on three reflected host methods:
-   - LVN7.if(LaC7;)LAA4$d;
-   - LOxa.goto(LyEa;)Ljava/lang/Object;
-   - LlLb.if(LdA9;LQAa;LOf6;LgA9;)LIr8.
-4. Lc/mr.b reads Chain arguments, recognizes dataSourceFactory and mediaItem, resolves the source binding through Lc/rr.a, changes the argument array and calls Chain.proceed(args).
-5. Lc/pr.a creates dynamic proxies.
-6. Lc/nr.c is the Factory Proxy handler; it returns a DataSource-side proxy when the host requests a DataSource.
-7. Lc/or.c implements DataSource/file operations backed by RandomAccessFile, including DataSpec position/length, bounded reads, EOF, seek/open position and close.
-8. The file/identity bridge is separate from the proxies:
-   - Lc/tm: final/partial file, opaque handle and operation ID;
-   - Lc/qr: real File, original Track and duration;
-   - Lc/ly: donor Track, local ID, modified Track and queue-item relationship;
-   - Lc/w9: separate player-path interception / URI-from-file path.
+1. Lc/pr.<init> prepares reflected host classes, methods, constructors and the EXO_PLAYER enum.
+2. Lc/rr.b registers the same Lc/mr Chain handler in modes 0/1/2 plus a separate Lc/w9 player-path hook.
+3. Mode 2: LVN7.if(LaC7;)LAA4$d; reads args[0] and returns EXO_PLAYER for a matched binding; otherwise Chain.proceed().
+4. Mode 1: LOxa.goto(LyEa;)Object reads args[0], substitutes qr.b and calls Chain.proceed(args).
+5. Mode 0: LlLb.if(LdA9;LQAa;LOf6;LgA9;)LIr8; reads args[0] and args[2], creates a Factory Proxy and returns a rebuilt child/source object; it does not call Chain.proceed(args) on this branch.
+6. Lc/pr.a creates dynamic proxies. Lc/nr is the Factory Proxy handler; it creates a DataSource-side proxy implementing the embedded host DataSource interface.
+7. Lc/or implements DataSource/file operations backed by RandomAccessFile, including DataSpec range/position, bounded reads, EOF, seek/open position and close.
+8. The identity/materialization bridge is separate: Lc/tm stores operation/file state; Lc/qr binds a File to a donor/source object and duration; Lc/ly carries queue item and donor/local Track/playable metadata; Lc/rr.a resolves the current playable/queue binding; Lc/w9 is a separate coroutine/player-path URI-from-file hook.
 
-Do not reduce the competitor mechanism to Factory Proxy alone. It consists of hook registration/target preparation, Chain argument replacement, Factory Proxy, DataSource Proxy, and selected-track/file/queue identity binding.
+**Do not conflate the two replacement operations:** Chain.proceed(args) is the mode-1 MediaItem-like argument replacement. The mode-0 Factory Proxy is inserted into a reconstructed LIr8 child/source object.
 
 Detailed prior evidence:
 - A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md, sections 3, 8 and 12.
@@ -65,15 +58,12 @@ The outer ChromaSync configuration contains sigBypassLevel=2. This is not an app
 
 | ChromaSync role | #170gpr evidence/candidate | Current status |
 |---|---|---|
-| Module registration / reflected target preparation | No direct Yandex-host equivalent expected; ChromaSync performs this in its own module (Lc/pr, Lc/rr) | Module-side behavior known; CELIKOM registration target must be independently designed after host target selection |
-| Chain method receiving mediaItem and dataSourceFactory, replacing argument before proceed | Lnro.<init> callers and source construction around Lo4y.a/b/c, Lal8.c, Lmro.c; Lcq7.i0 / Lcq7.A Factory construction | Structural candidates only; none is a selected Chain-equivalent hook |
-| Factory contract | Le48; Lga4 implements Le48; separate active-router Lkc6 implements Le48 | Host Factory roles proven; exact Chain target and selected instance still unresolved |
-| DataSource contract / reader | Lm48 DataSource; Lv38 inherited Reader; Lha4 is a concrete Lm48 implementation on the Lga4.d → Le48.a → Lha4 path | Local Factory→DataSource chain proven for that route; active selected playback identity not proven |
-| Router / source composition | Lyzt has injected Lal8 Q9j router; Lal8.c → Lxkw.Q → Lm98.i → inner Q9j.c(Wzi) | Static router/selector path proven; actual Factory branch for current audio not proven |
-| Composite child selection | Lgdj receives inner Q9j result at child array slot 0 plus Lnro and Lvus; Lgdj.a/g(Wzi) forward to slot 0; Lgdj.o() resolves a dynamic child index for period creation | Wzi capability/update path to child 0 proven; active playback child selected by o() remains unknown |
-| Alternate-file source I/O | Lal8-stored Lkc6 has selector 2 → Lkg8; static Lnro → Lkg8 → Lkro → Lhro → Lttt open/read/close chain | Static child branch and same-delegate I/O proven; not proof that this is the current audible child |
-| Selected Track/file/queue binding | Existing Yandex Track/Wzi/queue and CELIKOM identity evidence; ChromaSync Lc/qr, Lc/ly, Lc/tm are the reference roles | Exact current M0() Wzi → setter Wzi identity remains unknown; source binding not connected |
-| Strict pre-decoder point | MediaPeriod/renderer/sample-stream evidence exists in older #120/#170 investigations | Current #170 selected source → actual DataSource → pre-decoder boundary not proven |
+| Player-type gate: return EXO_PLAYER for a matched item | #170 already uses the native Yandex ExoPlayer engine; Lyzt and Lfxc own the current-item/source-setter path. No separate enum hook is established or needed. | NO_EQUIVALENT_FOUND |
+| MediaItem-like argument replacement | Lyzt.y/U(Wzi) pass Wzi into the injected Lal8.c router; the returned Lt9j reaches the same Lfxc player setter. Wzi is a Yandex model, not Media3 MediaItem; M0-return → setter-Wzi same-object witnesses remain 0. | CANDIDATE_NEEDS_IDENTITY |
+| Child source construction with replacement Factory | Lal8.c(Wzi) resolves URI/MIME to an inner Q9j Factory and builds a composite. Its inner Factory result is child slot 0; Lnro and Lvus are separate children; Lgdj.o() selects a dynamic child for period creation. | CANDIDATE_NEEDS_IDENTITY |
+| Factory → DataSource Proxy contract | #170 uses Yandex Le48 Factory → Lm48 DataSource → Lv38 Reader, not a publisher-defined Media3 DataSource.Factory contract. Static Lnro/Lkg8/Lkro/Lhro/Lttt and separate Lga4.d/Lha4 paths exist, but the active selected instance is not joined. | CANDIDATE_NEEDS_IDENTITY |
+| Selected Track/file/queue binding | M0/current-item and source setters share an engine, but exact Wzi object identity is not joined; no ChromaSync-equivalent queue-item → selected Wzi → local file binding is proven. | UNKNOWN_MISSING_EVIDENCE |
+| Strict active pre-decoder point | The setter is upstream of source preparation, but active composite child, selected DataSource and Extractor/SampleStream/Renderer/DecoderInputBuffer chain are not joined. | UNKNOWN_MISSING_EVIDENCE |
 
 ### Important #170 findings to preserve
 
@@ -90,52 +80,20 @@ The outer ChromaSync configuration contains sigBypassLevel=2. This is not an app
 - Lnro is a Yandex custom Lt9j source abstraction. Its direct Media3 MediaSource assignability and the actual Media3 adapter remain unproven.
 - Lwmi.G may replace the Lumi delegate and writes the gate read by Lwmi.g(Wzi); the post-prepare delegate remains open. This is secondary unless needed to close the selected source identity path.
 
-## 4. Immediate next work — one bounded competitor-to-host mapping pass
+## 4. Completed bounded competitor-to-host crosswalk — 02.12.2026
 
-Do **not** begin with another broad Yandex class search. Start from the known ChromaSync module behavior and map its exact roles into #170.
+The requested target-role mapping is complete and recorded with exact module instruction evidence in [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md).
 
-### Deliverable A — ChromaSync target semantics
+Confirmed:
+- The three Chain modes and exact #120 targets are recovered.
+- Argument positions are mode-specific: LVN7 args[0]; LOxa args[0]; LlLb args[0] plus args[2].
+- The only Chain.proceed(args) call is in the LOxa MediaItem-like replacement branch. The LlLb Factory branch constructs/returns a replacement child/source object containing the Factory Proxy.
+- ChromaSync's selected Track/file/queue binding is separate from the Proxy handlers and is resolved through the current playable/queue context.
+- The strongest #170 candidate is Lyzt.y/U → Lal8.c(Wzi) → the selected inner Q9j.c(Wzi), not Lnro.<init> or Lga4.d by name.
 
-For each of the three #120 targets:
-- LVN7.if(LaC7;)LAA4$d;
-- LOxa.goto(LyEa;)Ljava/lang/Object;
-- LlLb.if(LdA9;LQAa;LOf6;LgA9;)LIr8;
+**Decision: NO-GO for Proxy activation and owner APK.** The exact current-item M0 Wzi → setter Wzi identity is still missing (0 same-object witnesses); Lgdj.o's dynamic active child and its exact Factory/DataSource are unresolved; the strict active pre-decoder chain is not joined.
 
-recover from the retained module/host audit:
-1. reflected target class and exact method descriptor;
-2. which argument positions contain the original MediaItem and DataSource.Factory (or the semantic equivalents);
-3. which of the three Chain registrations uses the target;
-4. what Lc/mr.b changes and what remains unchanged before Chain.proceed(args);
-5. how Lc/rr.a resolves the selected-track/file binding;
-6. how the separate Lc/w9 player-path hook relates to those three Chain targets.
-
-If any semantic mapping is not in the retained report, identify the exact missing evidence. Do not invent an argument index.
-
-### Deliverable B — exact #170 counterparts
-
-Compare the three #120 target roles with #170 by parameter/return contract, call graph, Factory creation and pre-prepare timing. Use the existing sanitized #170 artifacts first:
-- CI #26 artifact #15598775487;
-- CI #29 artifact #15607792063;
-- prior signed artifact #15582701564 / #15538811922 where relevant.
-
-Do not download Yandex again or rerun the broad six-DEX scan just to recover already-retained facts. Standing owner authorization permits a new bounded signed-source workflow if the retained evidence genuinely lacks the exact method body/field/register needed.
-
-The output must be a strict crosswalk table with one of:
-- PROVEN_EQUIVALENT;
-- CANDIDATE_NEEDS_IDENTITY;
-- NO_EQUIVALENT_FOUND;
-- UNKNOWN_MISSING_EVIDENCE.
-
-Every row must cite an exact method/callsite/field/CFG witness and say why it is before source/decoder preparation. Lnro.<init> is not automatically the Chain hook. Lal8.c is not automatically the Chain hook. Lga4.d is a Factory→DataSource path, not automatically the hook.
-
-### Deliverable C — decision, not another endless chain
-
-At the end of this bounded pass, make one explicit decision:
-1. GO: an exact #170 pre-prepare Factory argument interception point and selected Track/source identity are proven; proceed to adapt the dormant two-level Proxy and run JVM + Android 13 gates; or
-2. NO-GO: state the precise missing host contract or identity edge and stop that branch; or
-3. ALTERNATE EXACT TARGET: a different #170 method is better matched to one of the three ChromaSync roles, with evidence.
-
-Do not report "we found another chain" without closing one of the crosswalk rows. No repeated broad searches, no unrelated Lwmi/renderer census unless it is the missing edge in a selected row.
+Next bounded work is limited to those missing edges using the retained #170 artifacts. Do not repeat URI/MIME selector, Lkg8, Lnro, Lga4 or general Yandex class-chain passes. If identity and active-child/Factory are proven, adapt the dormant Proxy to the exact Le48/Lm48/La58 contract, then run JVM + Android 13 ARM13 gates and prepare one private owner APK. Until then: no code activation and no APK.
 
 ## 5. Implementation gate after target proof
 
