@@ -91,6 +91,8 @@ Machine flags remain:
 - pre_decoder_prepare_boundary_proven=false
 - hook_callsite_selected=false
 
+Interpret the remaining flags carefully: factory_to_datasource_identity_proven=false does not negate the statically proven Lal8 → Lkc6 → Llc6 factory/read structure. It means the selected runtime Source has not yet been joined to the same Llc6 instance's actual open/read/close invocation. The separate Lnro → Lga4 → Lha4 → Lkro period proof does not close that active-source join.
+
 ## Next bounded work
 
 1. Continue from the two already-saved sanitized artifacts; no package redownload and no broad six-DEX rescan.
