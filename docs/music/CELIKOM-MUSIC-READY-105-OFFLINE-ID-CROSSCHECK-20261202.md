@@ -14,10 +14,7 @@
 Source: `Hazzz895/FckCensorData@10187b7af56f311fe141a3c9b75483798bf0f589/README.md`.  
 В README извлечено 1,523 строк с прямыми ссылками на Yandex track pages и artist pages.
 
-**22 из 105** ready candidates совпали одновременно по:
-- Yandex Track ID в прямой ссылке README;
-- исполнителю;
-- названию.
+**22 из 105** ready candidates совпали одновременно по Yandex Track ID, исполнителю и названию:
 
 | Yandex ID | Исполнитель | Название |
 |---:|---|---|
@@ -44,9 +41,20 @@ Source: `Hazzz895/FckCensorData@10187b7af56f311fe141a3c9b75483798bf0f589/README.
 | 151055441 | zavet | Blue Eyes |
 | 151055445 | zavet | Спокойно |
 
-Эти 22 записи получили `EXACT_PINNED_FKCENSOR_README_ID_ARTIST_TITLE_MATCH_LIVE_UNVERIFIED` в ready CSV. Это сильное source-backed подтверждение mapping, но не live API verification. У всех сохранён исходный live status (HTTP 451 или NOT_VERIFIED); он не переписывался.
+## 3. Pinned Kotzillac README — 3 exact matches
 
-## 3. Pinned ymc-replacements manifest — ещё 1 exact match
+Source: `kotzillac/FckCensorData@7789d954c802727e98ae72f1c4929dec590e0d01/README.md`.  
+В README 20 direct Yandex track links; **3** совпадают с текущими ready candidates по ID, artist и title:
+
+| Yandex ID | Исполнитель | Название |
+|---:|---|---|
+| 144998587 | NEXTIME | СВЕТЛАНА! |
+| 145242788 | паранойя | ALASKA PUFFER 2 |
+| 146150936 | NEXTIME | АНТИСВЕТЛАНА |
+
+Это те же три трека, чьи исходные Opus были преобразованы в MP3-производные. Оригиналы сохранены. Их ready CSV rows помечены source-backed, но live verification pending.
+
+## 4. Pinned ymc-replacements manifest — ещё 1 exact match
 
 - Manifest: 130 rows at commit `8935fe6e53a184371c51d7c148dd3ee262c6a061`.
 - Exact ID overlap with current ready list: **1**.
@@ -54,7 +62,12 @@ Source: `Hazzz895/FckCensorData@10187b7af56f311fe141a3c9b75483798bf0f589/README.
 
 Эта запись отмечена в ready CSV как pinned-manifest corroboration. Live Yandex verification остаётся pending.
 
-## 4. Canonical audio inventory
+## 5. Pinned D134 README — no exact ready-list ID matches
+
+Source: `d1343243423234/FckCensorData@d897323eaba8fc77333b8f2368b47460f51a79cf/README.md`.  
+В README 343 direct Yandex track links; exact ID overlap with the current 105 ready candidates: **0**.
+
+## 6. Canonical audio inventory
 
 The two split canonical inventory files contain 2,457 rows.
 
@@ -65,7 +78,7 @@ The two split canonical inventory files contain 2,457 rows.
 
 Conclusion: the 34 matches corroborate audio/artist/title identity only. They do **not** confirm the target Yandex Track IDs. Preserve the existing `STRONG_AUDIO_IDENTITY_ONLY_TARGET_ID_UNVERIFIED` status.
 
-## 5. Similar filenames are historical snapshots, not interchangeable lists
+## 7. Similar filenames are historical snapshots, not interchangeable lists
 
 | File | Meaning |
 |---|---|
@@ -81,8 +94,10 @@ Do not substitute the historical 101/105/106 lists for the current 105-DB-CLEAR 
 
 - Current ready list: 105 DB_CLEAR.
 - Pinned FkCensorData README exact ID/artist/title matches: **22**.
+- Pinned Kotzillac README exact ID/artist/title matches: **3**.
 - Pinned ymc-replacements manifest exact ID/artist/title matches: **1**.
-- **23/105 source-backed exact ID mappings** across the two pinned sources.
+- **26/105 source-backed exact ID mappings** across three pinned sources.
+- Pinned D134 README exact ID overlap: 0.
 - YMLiberty exact ID overlap: 0.
 - Canonical exact ID overlap: 0.
 - Canonical artist/title-only synthetic matches: 34 (not ID confirmation).
