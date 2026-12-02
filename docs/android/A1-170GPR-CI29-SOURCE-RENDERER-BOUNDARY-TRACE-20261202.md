@@ -264,13 +264,19 @@ This section records the additional data-flow analysis performed on artifact #15
 - The separate array-write record identifies that field as the array origin, uses an index returned by `Integer.intValue()`, and writes method parameter 2 (`Lh5v;`) as the element value.
 - This is the exact reason the identity-edge validator's old `INSTANCE_WRITE` assertion was false. The proper structural witness is field `INSTANCE_READ` + object-array element `WRITE`.
 
-### `Lgdj.o`: timeline key → dynamic child source
+### `Lgdj.o`: all child periods → one `Ledj` composite
 
-- The method first reads timeline child index 0 from the same `[Lh5v;` field and calls `Lh5v.b(Object)` with the object key stored in the incoming `Lr9j` parameter.
-- It uses a loop with a dynamic index; `Lh5v.l(int)` is called on the timeline child at that index. Its returned object is converted by `Lr9j.a(Object)`.
-- The same dynamic index reads the child source from `[Lt9j;` field token `8539343c66a423b20096`; the selected source receives `Lt9j.o(Lr9j;Lud8;J)`.
-- `ArrayList.get(int)` is also called with the dynamic index. The branch summary shows a loop condition comparing the incremented index with an array-length register and a back-edge.
-- This proves the static dynamic-selection algorithm, not the actual child selected for an active playback period.
+- The raw trace from artifact #15641324900 shows `Lgdj.o()` reading the `[Lt9j;` source array, taking its length, allocating a child-period array and initializing the loop index to 0.
+- It reads timeline child 0 from the `[Lh5v;` field and calls `Lh5v.b(Object)` with the object key from the incoming `Lr9j` parameter.
+- For every child index, it calls `Lh5v.l(int)` on that timeline child, converts the returned identifier with `Lr9j.a(Object)`, reads the corresponding `[Lt9j;` source at the same index and invokes `Lt9j.o(Lr9j;Lud8;J)`.
+- It stores every returned child period, increments the index and loops. After the loop it constructs one `Ledj` composite period. `Lgdj.o()` is therefore a fan-out builder; it does not choose one active child.
+
+### `Ledj.a`: runtime TrackGroup/SampleStream routing point
+
+- The retained CI #29 callsite summary shows `Ledj.a([Liyc;[Z[Ltuq;[ZJ)J` invoking `Lv1j.a([Liyc;[Z[Ltuq;[ZJ)J` on child periods at a dynamic index. This matches MediaPeriod `selectTracks`.
+- `Ledj` field token `e9e861e12f5a01b44cef` is a `HashMap` queried with the group object returned by `Liyc.o()`; the result is used as a child-index mapping.
+- Field token `c921a6d9531ab5f4af41` is an `IdentityHashMap` keyed by SampleStream object identity and stores/retrieves child indexes.
+- The actual child that supplies the current audio stream therefore depends on runtime TrackGroup/selection and SampleStream objects. The static mechanism is identified, but the current Track's child remains UNKNOWN.
 
 ### `Lal8.c`: conditional Wzi identity
 
@@ -285,3 +291,16 @@ This section records the additional data-flow analysis performed on artifact #15
 - The dynamic `Lgdj.o` source index is not joined to an actual active playback invocation.
 - The active child Factory and the exact DataSource instance receiving the first real open/read remain UNKNOWN. The static Lnro → Lkg8 → Lkro/Lhro/Lttt chain is not a substitute for this missing active-child join.
 - The ChromaSync Track/queue/local-file bridge and strict pre-decoder boundary remain unproven in #170.
+
+
+## 11. Selection-stage correction from focused artifact #15641324900 — 2026-12-02
+
+The new focused trace resolves the ambiguity in the previous description: `Lgdj.o()` is not a one-child selector.
+
+- It iterates over the entire `[Lt9j;` source array, resolves the corresponding timeline child for each index, calls `Lt9j.o(...)` for every child and stores all returned `Lv1j` child periods.
+- It then constructs one `Ledj` composite period from the complete child-period array.
+- The later `Ledj.a()` callsite summary from this CI #29 artifact shows child-period `Lv1j.a([Liyc;[Z[Ltuq;[ZJ)J` calls at a dynamic index. This matches MediaPeriod `selectTracks`.
+- The `HashMap` field token `e9e861e12f5a01b44cef` resolves the child index from the group object returned by `Liyc.o()`. The `IdentityHashMap` field token `c921a6d9531ab5f4af41` maps SampleStream object identity to child index.
+- The runtime-selected child is therefore determined at `Ledj.a()` from the actual TrackGroup/selection and SampleStream objects. The current active audio child's index remains UNKNOWN.
+
+This is a static pre-decoder selection point, not proof of an active stream reaching a specific DataSource or decoder. The queue/file identity bridge and first active open/read remain open.
