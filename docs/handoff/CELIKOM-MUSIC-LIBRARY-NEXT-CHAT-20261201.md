@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD на момент обновления: 76d19f3a541d87a65646cd027d4f87095234eb02
+HEAD перед финальным handoff-коммитом: d36b75f05bf92eeef234b2fc04a3d8dd99b0ff27
 
 ## Решение владельца
 
@@ -480,3 +480,22 @@ Owner stop directive remains in force: no new source/provider/API searches, repe
 - This is metadata-only, not audio fingerprinting or Yandex ID verification. No AUDIO_READY promotion, no deletions, no production DB/import/approval/ledger changes. IMPORTABLE remains 0.
 
 Next work remains limited to reconciling already saved audio and preparing the two owner-facing lists. The 50 audio-search rows and 7 metadata-identification rows remain separate; do not resume automated searches for the 56 unresolved metadata rows.
+
+
+## Update 2026-12-02 — saved-audio fingerprint reconciliation
+
+Owner directive still applies: no new music-source/provider/API searches, repeated scans, ID3 probes or downloads from music sites. The following work used only existing GitHub Actions artifacts.
+
+- Read-only Chromaprint v1 + normalized mono 8 kHz waveform comparison completed.
+- AUDIO_READY 17-row duplicate review: 4 groups have confirmed same-recording pairs; 3 groups remain unverified because their audio is in the large artifact 15514322382 (692,693,470 bytes), above the connector's 536,870,912-byte download cap; one 62.3 s «Ебашь, Альбина» file does not match the full track.
+- Smack That: provider IDs 15145352 and 7404559 are the same recording (waveform 0.97261); keep 15145352. Provider ID 11795650 is a distinct audio variant and stays on hold.
+- Blue Eyes: same recording (waveform 0.99989); keep 11876484 (320 kbps).
+- Сега — Винтовар: same recording (0.99985); keep 10674195.
+- Подворотня — мой дом: same recording (0.97012); keep 10674185.
+- Synthetic alternate review: four redundant encodes confirmed across Уле=Еле (two 192 kbps copies), Отравлен тобой, and Скучно. Seven alternate/mismatch files remain preserved; Утиль remains ambiguous.
+- SoundCloud: 5 of 15 MP3s are the same recordings as synthetic candidates; four shortened Valentin Strykalo alternatives are not matching excerpts. 9mice and CUPSIZE candidates are distinct recordings; retain separately.
+- Updated CSVs: `CELIKOM-MUSIC-FINAL-READY-DUPLICATE-REVIEW-17-20261202.csv`, `CELIKOM-MUSIC-FINAL-SYNTHETIC-ALTERNATE-REVIEW-11-20261202.csv`, `CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv`.
+- Full audit: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-AUDIT-20261202.md`.
+- No audio files were deleted. No production DB writes/imports/approvals/requests/tombstones/exceptions-ledger changes. `IMPORTABLE = 0`.
+
+Next action: continue only with existing evidence. The three unretrieved duplicate groups remain blocked by the oversized historical artifact; do not repeat source searches or download their URLs from music sites. Afterwards reconcile the final candidate and manual-search lists. Confirm current `main` HEAD before resuming.
