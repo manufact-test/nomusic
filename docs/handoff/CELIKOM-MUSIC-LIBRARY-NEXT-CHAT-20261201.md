@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: d36b75f05bf92eeef234b2fc04a3d8dd99b0ff27
+HEAD перед финальным handoff-коммитом: 19c07d1862cc9cfae8319a7c44e510bbd9b9f774
 
 ## Решение владельца
 
@@ -499,3 +499,8 @@ Owner directive still applies: no new music-source/provider/API searches, repeat
 - No audio files were deleted. No production DB writes/imports/approvals/requests/tombstones/exceptions-ledger changes. `IMPORTABLE = 0`.
 
 Next action: continue only with existing evidence. The three unretrieved duplicate groups remain blocked by the oversized historical artifact; do not repeat source searches or download their URLs from music sites. Afterwards reconcile the final candidate and manual-search lists. Confirm current `main` HEAD before resuming.
+
+
+### Small documentation correction — SoundCloud similarity columns
+
+The pre-existing `fingerprint_similarity` and `fingerprint_method` values retain their original spectral-chroma method and values. The new `chromaprint_similarity_vs_synthetic_or_group_max` column stores the separate Chromaprint measurements from this audit. Do not compare the two numeric columns as if they were the same algorithm.
