@@ -332,3 +332,15 @@ This proves the static current-item getter's engine/timeline/child-dispatch rout
 - Active child Factory → first DataSource instance/open/read, ChromaSync queue/file identity bridge, and strict pre-decoder boundary remain UNKNOWN.
 
 The overall decision remains **NO-GO** for HookSpec/Proxy/APK. No runtime source, BETA74 baseline, BETA48 NAV68 archive or owner device was changed.
+
+## Setter-side source wrapper identity — successful focused run #46966328747
+
+The latest bounded signed trace [#46966328747](https://github.com/manufact-test/nomusic/actions/runs/46966328747), sanitized artifact `#15654275911`, passed **14 unit tests**, verified five publisher-signed ARM64 splits and parsed all six DEX. It traced 132 methods / 4,254 instructions / 13 timeline implementors.
+
+New register-level evidence:
+- `Lyzt.S0(Lt9j)` invokes `Lyzt.f1(Lt9j, Class) → Lwxo`.
+- The returned `Lwxo` is moved into v2, then the same v2 is passed as the argument to `Lfxc.S0(Lt9j)`. This closes the setter-side same-object edge from wrapper construction to the concrete player engine.
+- `Lwxo.<init>` stores the exact `Lt9j`; `Lwxo.e/s/o` read that same field and delegate to the stored source. This is a transparent source wrapper, not proof of the active child selected for playback.
+- The artifact also re-traces `Lfxc.k1 → Liaj → Lwmi → Lexc`, `Lexc`'s stored `Lumi` timeline, and `Lavn`'s collection of `Laaj.a()` timeline children.
+
+This closes the **setter-side wrapper/source continuity** only. It does not join current-item M0 Wzi to setter Wzi, identify the dynamic active `Lavn` child, identify the selected `Ledj` MediaPeriod child and its first active Factory/DataSource open/read, establish the ChromaSync queue/file identity bridge, or prove the strict selected-stream → renderer/decoder boundary. Overall status remains **NO-GO** for HookSpec/Proxy/APK. BETA74 and archived BETA48 NAV68 are unchanged; no owner device or runtime source was touched.
