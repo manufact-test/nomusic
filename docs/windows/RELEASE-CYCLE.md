@@ -1,15 +1,11 @@
-# CURRENT STATUS — public stable 0.24.79.0 / P-256 seq26 LIVE (2 Dec 2026)
+# CURRENT STATUS — public stable 0.24.79.0 / P-256 seq26 LIVE; playback acceptance FAILED (2 Dec 2026)
 
 - Canonical `.github/release/windows-customer-stable.json`: **0.24.79 / sequence 26**, SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`, `owner_accepted=true`.
-- Protected Floki promotion: [workflow run #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) — **SUCCESS**. Exact signed owner artifact from run `46875169169` was reused.
-- Public HTTPS verification job `143443947969` passed: pinned P-256 signature, exact latest/version manifest and signature bytes, and both public EXE endpoints. Both downloaded EXE SHA-256 checks returned OK.
-- W203 source correction and regressions are committed to `main`; W98 integration, general CI, W188 compatibility, isolated x64 build and signed owner build all passed. See W203 for exact runs and source commits.
-- Owner confirmed 0.24.78 OTA installed but replacement was broken. 0.24.79 is now public; remaining acceptance is real owner-PC OTA **0.24.78 → 0.24.79** and audible confirmation that substitution works.
-- Do not ask owner to manually install a package or force-close CELIKOM. Do not call W203 accepted until the current decoder audibly uses the CELIKOM source.
-
-
----
-
+- Protected Floki promotion [workflow #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) succeeded; exact signed owner artifact was reused and public HTTPS signature/manifest/EXE checks passed.
+- Owner-PC screenshot and W55 diagnostic confirm 0.24.79 is installed; NativeIntegration ACTIVE, bridge enabled/signed in, NativeModule 0.24.32 matches, Supervisor Healthy, rollback attempts 0.
+- Owner reports that CELIKOM and Yandex show «Нету интереса» — 10AGE while paused, but after Play the audible song is «Как в 2010-м» — Татет, Ямыч Восточный Округ.
+- **Do not call 0.24.79 playback-accepted.** The actual queue entity and audible decoder source are not correlated by the current diagnostics.
+- Current incident and required work: [W204](W204-0.24.79-AUDIO-TRACK-IDENTITY-DIVERGENCE-20261202.md). Do not ask for manual install or force-close.
 
 ## 0. Next coordinated fix batch — W202 (after public 0.24.77)
 
