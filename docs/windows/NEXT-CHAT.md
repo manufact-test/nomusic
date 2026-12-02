@@ -1,22 +1,25 @@
-## CURRENT TASK — W205 (2 December 2026)
+## CURRENT TASK — W206 (2 December 2026)
 
-**Owner direction: use 0.24.77 as the known-good playback baseline. Do not preserve W202's blanket current-only resolver gates or W203's last-getter-wins Loading rebinding.** The focused repair is committed to main; full evidence and exact code/test history: [W205](W205-0.24.80-RESTORE-077-PLAYER-IDENTITY-AND-PREFETCH-20261202.md).
+**Confirmed regression: a transient prefetch failure remained in the deferred queue after the same track had later mapped successfully.** When that track became current, CELIKOM performed a redundant W76 `QUALITY_CHANGE` reload, producing `PLAYER_ENGINE_FAST_PAUSE`. The same sequence appears after VPN and on the first song after startup.
 
-- W60 selects the active VE only from playing/paused/stopped state, then reads transient Loading identity from that same selected instance.
-- W60 and the live media-provider hook now use the same selected VE.
-- W22 keeps per-track async isolation but allows an exact prefetched track B to receive its own mapping while A remains current. B cannot become current until Yandex's selected queue entity changes to B.
-- W202 expired-current-source 403 recovery and W227 VPN source-hold behavior remain. No forced Play/Pause/Seek or autoplay.
-- Final checks: W98 [46890297352](https://github.com/manufact-test/nomusic/actions/runs/46890297352), general CI [46890297370](https://github.com/manufact-test/nomusic/actions/runs/46890297370), x64 cross-build [46890297231](https://github.com/manufact-test/nomusic/actions/runs/46890297231), exact Yandex 5.129/W174 [46890572615](https://github.com/manufact-test/nomusic/actions/runs/46890572615) — all SUCCESS.
-- Signed owner candidate **0.24.80 / sequence 27** is ready: [run 46891747576](https://github.com/manufact-test/nomusic/actions/runs/46891747576), source `f48b9842bb9273e6b3b66328a50e608aedb3202a`, EXE SHA-256 `305bc0463d31be08195be0450b9344a53b1fb9cc7af3b00ec303e5abb0b6205d`. Public stable remains **0.24.79 / sequence 26** until protected promotion.
-- The tests do not prove audible playback. Owner acceptance must happen through the ordinary OTA path; do not ask for a manual installer or force-close.
+- Fix: on exact-track `SOURCE_ACTIVE_REPLACEMENT` or `SOURCE_ORIGINAL`, cancel that track's stale deferred candidate and any W76 recovery that has not entered its reload phase.
+- This is not a new strict VPN gate. W77 prefetch behavior, W227 source-hold, W202 per-track async isolation and the 0.24.77 baseline remain.
+- Code/test commit: `0e68d8708dffbb3b16d32b6dccfc7828b57651cb`.
+- Regression test `W205 successful later batch prefetch cancels stale deferred recovery before Next` passed.
+- General CI [46902068510](https://github.com/manufact-test/nomusic/actions/runs/46902068510), Windows integration [46902068350](https://github.com/manufact-test/nomusic/actions/runs/46902068350), and exact Yandex 5.129/W188 [46902068372](https://github.com/manufact-test/nomusic/actions/runs/46902068372) — all SUCCESS.
+- Candidate: **0.24.81 / sequence 28**. Public stable: **0.24.80 / sequence 27**, SHA-256 `305bc0463d31be08195be0450b9344a53b1fb9cc7af3b00ec303e5abb0b6205d`.
+- Owner diagnostic showed the redundant reload pattern, but did not prove the exact audible decoder track. Do not claim wrong-song playback fixed until the owner confirms actual sound after OTA.
+- The version bump triggers the signed owner-only 0.24.81 candidate build. For public OTA, reuse its exact artifact through the protected Floki release workflow; no manual install or forced close.
 
-## CURRENT RELEASE — CELIKOM Windows 0.24.79.0 / P-256 sequence 26 LIVE
+## CURRENT RELEASE — CELIKOM Windows 0.24.80.0 / P-256 sequence 27 LIVE
 
-- Public customer-stable record: **0.24.79 / sequence 26**, SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`, `owner_accepted=true`.
-- Protected Floki promotion: [workflow run #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) — SUCCESS. Exact signed owner artifact was reused; public HTTPS verification passed.
-- Owner-PC diagnostics confirm 0.24.79 is installed and the native integration/Supervisor are healthy.
-- **Playback acceptance for 0.24.79 FAILED:** CELIKOM/Yandex show «Нету интереса» — 10AGE while paused, but the owner hears «Как в 2010-м» — Татет, Ямыч Восточный Округ after Play.
-- Do not edit the customer-stable record or call 0.24.79 playback-accepted. Candidate 0.24.80/27 is the focused repair.
+- Customer-stable record: **0.24.80 / sequence 27**, SHA-256 `305bc0463d31be08195be0450b9344a53b1fb9cc7af3b00ec303e5abb0b6205d`, `owner_accepted=true`.
+- Protected release workflow [run 46893505673](https://github.com/manufact-test/nomusic/actions/runs/46893505673) — SUCCESS; public customer stable OTA verification passed.
+- 0.24.80 includes W205's restoration of the 0.24.77 player-selection behavior and permissive exact-track prefetch.
+
+## HISTORICAL INCIDENT — W205 / 0.24.80
+
+W205 restored the 0.24.77 player-selection semantics and unified current VE identity between W60 and the live media-provider hook. It is the baseline for W206, not the current release task. Full record: [W205](W205-0.24.80-RESTORE-077-PLAYER-IDENTITY-AND-PREFETCH-20261202.md).
 
 ## HISTORICAL INCIDENT — W204 (superseded by W205)
 

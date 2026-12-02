@@ -1,14 +1,25 @@
-# CURRENT STATUS — 0.24.79 / seq26 public stable; 0.24.80 / seq27 candidate prepared (2 Dec 2026)
+# CURRENT STATUS — 0.24.80 / seq27 public stable; 0.24.81 / seq28 owner candidate (2 Dec 2026)
 
-- Public customer-stable remains **0.24.79 / sequence 26**, SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`, `owner_accepted=true`.
-- Playback acceptance for 0.24.79 failed: owner reported that Yandex and CELIKOM showed 10AGE while the audible song after Play was «Как в 2010-м».
-- W205 restores the known-good 0.24.77 player-selection semantics, retains safe per-track resolver isolation, removes the blanket current-only prefetch block, and binds current identity/provider discovery to one selected VE. Full record: [W205](W205-0.24.80-RESTORE-077-PLAYER-IDENTITY-AND-PREFETCH-20261202.md).
-- Version surfaces are aligned to **0.24.80.0 / P-256 sequence 27**. The main push changing `.github/release/windows-owner-build.json` triggers the owner-only signed candidate build.
-- Final code/regression checks: W98 [46890297352](https://github.com/manufact-test/nomusic/actions/runs/46890297352), general CI [46890297370](https://github.com/manufact-test/nomusic/actions/runs/46890297370), Windows x64 cross-build [46890297231](https://github.com/manufact-test/nomusic/actions/runs/46890297231), exact Yandex 5.129/W174 [46890572615](https://github.com/manufact-test/nomusic/actions/runs/46890572615) — SUCCESS.
-- These are automated identity/mapping/compatibility checks, not audible proof. The owner requested ordinary OTA only: no manual installer, no forced close. After the exact signed candidate is approved for stable, the owner PC must receive it through the in-app OTA path and verify Pause → Play, Next, crossfade and VPN transitions.
-- Keep the 0.24.79 customer-stable record unchanged until protected promotion. Do not mark 0.24.80 playback-accepted until owner confirms actual sound.
+- Public customer stable is **0.24.80 / sequence 27**, SHA-256 `305bc0463d31be08195be0450b9344a53b1fb9cc7af3b00ec303e5abb0b6205d`, `owner_accepted=true`.
+- Protected release workflow [run 46893505673](https://github.com/manufact-test/nomusic/actions/runs/46893505673) completed successfully and verified the public customer-stable OTA over HTTPS.
+- Owner diagnostics confirmed a stale deferred-recovery candidate being promoted after the exact track had already received a successful source mapping. That caused a redundant W76 `QUALITY_CHANGE` reload and a near-immediate `PLAYER_ENGINE_FAST_PAUSE`; it matches the reported bad switch after VPN and first-song startup glitch.
+- W206 fix commit: `0e68d8708dffbb3b16d32b6dccfc7828b57651cb`. Exact-track `SOURCE_ACTIVE_REPLACEMENT` / `SOURCE_ORIGINAL` now cancels stale deferred candidates and pending recovery before reload.
+- Regression test passed in Windows integration CI. General CI [46902068510](https://github.com/manufact-test/nomusic/actions/runs/46902068510), Windows integration [46902068350](https://github.com/manufact-test/nomusic/actions/runs/46902068350), exact Yandex 5.129/W188 [46902068372](https://github.com/manufact-test/nomusic/actions/runs/46902068372) — all SUCCESS.
+- Version surfaces are aligned to **0.24.81.0 / P-256 sequence 28**. The version bump in `.github/release/windows-owner-build.json` triggers the owner-only signed build.
+- The logs prove a redundant reload pattern, not the exact audible decoder track. Do not claim wrong-song playback fixed until the owner confirms sound after OTA.
+- Keep the 0.24.80 customer-stable record unchanged until protected promotion of the exact 0.24.81 owner artifact. The owner requested ordinary in-app OTA only: no manual installer, no forced close.
 
-## W205 implementation and owner release path
+## W206 implementation and owner release path
+
+- Code/test commit: `0e68d8708dffbb3b16d32b6dccfc7828b57651cb`.
+- Owner build JSON, GUI, Supervisor, Inno installer and signed release workflow defaults now match **0.24.81 / sequence 28**.
+- Owner-only signed build starts from the version-bump commit. Record its exact run ID, source commit, EXE SHA-256, P-256 signature/fingerprint and artifact expiry after completion.
+- For public OTA, reuse that exact owner run in [windows-stable-signed-release.yml](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml) with version `0.24.81`, sequence `28`, `reuse_owner_run_id` set to the successful owner run, blank `expires_at`, `publish_target=floki`, and `publish_to_production=true`. Approve the protected production deployment. Never rebuild or substitute the artifact.
+- Verify customer-stable JSON, P-256 signature, manifest and both public EXE hashes over HTTPS before treating OTA as live.
+- After ordinary OTA, check first-song startup and Next after a VPN route change. The VPN-induced pause itself is not claimed fixed.
+
+## Historical W205 implementation and 0.24.80 release path
+
 
 - Code/test commits: `d5b023f5f93e38d2fedc6e8db073df153d01f930`, `04365f48d7e90709bbfe3e5b16aba5dff9655814`, `ab419948836e5ffeb83cee31dac4fbe2c786e109`, `8aa638734474d2e2fe1f468913b925f0862ad6f8`.
 - Owner build JSON is 0.24.80 / seq27; GUI, Supervisor, Inno installer and signed workflow defaults must all match before the owner build starts.
