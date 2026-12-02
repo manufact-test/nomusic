@@ -1,0 +1,25 @@
+{
+  "schema": "celikom-source-scan-receipt/v1",
+  "source": "Bandcamp",
+  "date": "2026-12-02",
+  "scope": {
+    "manual_recovery_named_rows": 22,
+    "unique_queries": 17
+  },
+  "results": {
+    "exact_track_pages": 4,
+    "manual_recovery_rows_with_exact_track_pages": 8,
+    "unique_queries_without_indexed_exact_match": 13,
+    "downloadable_audio_files": 0,
+    "audio_urls": 0
+  },
+  "status": "CLOSED_FOR_CURRENT_22_NAMED_ROWS_AS_METADATA_ONLY_SOURCE",
+  "download_option_displayed": false,
+  "license": "all rights reserved",
+  "redistribution_rights_confirmed": false,
+  "production_db_changed": false,
+  "importable": 0,
+  "result_csv": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-SCAN-20261202.csv",
+  "report": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-REPORT-20261202.md",
+  "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+}
