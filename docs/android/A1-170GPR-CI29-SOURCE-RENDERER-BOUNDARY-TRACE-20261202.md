@@ -203,7 +203,7 @@ Important updates to the initial conclusions:
 
 - A direct Livc.c source-setter path is now proven: Lq9j.c(Wzi) returns Lt9j, and that exact return is passed to ExoPlayer.R0.
 - The Lwmi/Lumi path is joined into the Lavn composite returned by Lc0n.W. Lc0n.W does not return Lvmi directly.
-- The Lumi delegate is Lvmi only when wrapped Lt9j.s() is null; the active branch is not yet proven.
+- Lt9j.s() defaults to null, and no concrete override exists among the 19 scanned Lt9j descendants, so Lwmi initially creates Lvmi from Lt9j.e(). The Lwgz.D → Lwmi.G callback can later replace Lumi and write the gate read by Lwmi.g(Wzi); the post-prepare delegate remains open.
 - The Lga4 → Lha4 DataSource path and Lha4.read byte boundary are established as a concrete candidate; the exact lazy-provider identity and decoder-facing boundary remain open.
 
 All prior restrictions remain in force: no APK download/full DEX rerun, no runtime changes, no hook selection, no ChromaSync activation.
