@@ -1523,5 +1523,54 @@
     "no_imports": true,
     "no_approvals": true,
     "live_yandex_id_verification_performed": false
+  },
+  "yandex_id_evidence_audit": {
+    "date": "2026-12-02",
+    "status": "BLOCKED_PENDING_RELIABLE_NONBLOCKED_INDEPENDENT_YANDEX_METADATA",
+    "evidence_scope": "saved CSV/JSON/reports/GitHub Actions artifacts only; no new provider requests",
+    "ready_audio_candidates": 98,
+    "celikom_db_clear": 98,
+    "live_yandex_id_verified": 0,
+    "live_yandex_metadata_verified": 0,
+    "current_live_check_status": {
+      "http_451_api_blocked": 17,
+      "not_verified": 81
+    },
+    "saved_yandex_verification_artifact": {
+      "workflow_run_id": 46677203560,
+      "artifact_id": 15504516855,
+      "candidate_count": 73,
+      "api_http_451_count": 73,
+      "fallback_http_200_generic_page_count": 73,
+      "artist_title_extracted_count": 0
+    },
+    "best_15_saved_hitmoz_corroboration": {
+      "candidate_count": 15,
+      "artist_title_duration_corroborated": 13,
+      "without_usable_hitmoz_corroboration": 2,
+      "min_duration_delta_ms": 35,
+      "max_duration_delta_ms": 463
+    },
+    "synthetic_sha_crosswalk": {
+      "file_level_sha_matches": 38,
+      "unique_source_ids": 35,
+      "unique_target_id_candidates": 35,
+      "target_ids_matching_ready_98": 34,
+      "matching_artist_title_and_sha": 34,
+      "canonical_conflict_id": "108484183"
+    },
+    "readme_id_candidates": {
+      "rows": 18,
+      "strong_exact_artist_title": 1,
+      "medium_artist_token_overlap": 1,
+      "title_only_different_artist": 16,
+      "verified": 0,
+      "album_tracklists_blocked_http_451": 63
+    },
+    "importable": 0,
+    "next_action": "Wait for a reliable independent non-blocked Yandex metadata source; do not repeat the saved blocked route or run new provider scans.",
+    "no_production_writes": true,
+    "no_imports": true,
+    "no_approvals": true
   }
 }

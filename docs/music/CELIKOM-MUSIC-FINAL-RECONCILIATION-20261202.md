@@ -213,3 +213,14 @@ Result:
 Report JSON: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-REPORT-20261202.json`; short result: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-RESULT-20261202.md`; workflow run: [46869268396](https://github.com/manufact-test/nomusic/actions/runs/46869268396).
 
 This is a CELIKOM duplicate/status clearance only. It does not validate live Yandex ID/artist/title. The strict production IMPORTABLE count remains 0.
+
+
+## 11. Offline Yandex ID evidence audit — 2026-12-02
+
+The saved verification artifact `46677203560` was reopened. Its 73 Yandex API attempts all returned HTTP 451; fallback HTTP 200 handlers/pages exposed only a generic Yandex Music page title and no artist/title metadata. The current 98-row ready list therefore remains 0/98 live ID verified and 0/98 live metadata verified (17 HTTP_451_API_BLOCKED; 81 NOT_VERIFIED).
+
+A saved-evidence comparison of the 35 synthetic SHA crosswalks against the 98 ready candidates found 34 target IDs with matching artist/title and exact audio SHA. The remaining ID, `108484183`, is a canonical conflict: the canonical inventory maps it to «Элджей — Хорошо», not «Валентин Стрыкало — Самый Лучший Друг». The conflict is now explicitly marked in the crosswalk CSV; keep the audio evidence, reject the candidate ID.
+
+Of the 15 best audio candidates, 13 have saved HitMoz artist/title corroboration with duration deltas of 35–463 ms; two have no usable HitMoz corroboration. This supports audio/metadata identity only and does not verify the Yandex IDs.
+
+Full details: `docs/music/CELIKOM-MUSIC-YANDEX-ID-EVIDENCE-AUDIT-20261202.md`. `IMPORTABLE = 0`; no new source/provider requests or production writes were made.

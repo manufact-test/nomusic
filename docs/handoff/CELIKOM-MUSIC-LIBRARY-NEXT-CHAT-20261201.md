@@ -578,3 +578,13 @@ Next action: continue only from saved read-only evidence. The 15 clear candidate
 - No production DB writes, ledger writes, imports, approvals, requests or tombstone changes.
 
 Next action: use the 98 DB-clear candidate rows for Yandex ID/artist/title verification when a reliable non-blocked source becomes available. Do not repeat provider/source scans.
+
+
+## 2026-12-02 — offline Yandex ID evidence audit
+
+- Added `docs/music/CELIKOM-MUSIC-YANDEX-ID-EVIDENCE-AUDIT-20261202.md`.
+- Re-opened saved artifact from run `46677203560` / artifact `15504516855`: all 73 Yandex API attempts returned HTTP 451; fallback handlers/pages returned HTTP 200 but only the generic Yandex Music title, with no artist/title metadata. Do not repeat this route.
+- Current 98 AUDIO_READY candidates remain 98/98 DB_CLEAR, but live Yandex ID and metadata verification remain 0/98; 17 rows record HTTP 451 and 81 remain NOT_VERIFIED.
+- Offline comparison of the 35 SHA crosswalk mappings against the 98-row ready list: 34 target IDs match artist/title and exact audio SHA; one ID (`108484183`) is a canonical conflict and is now explicitly marked `CONFLICT_WITH_CANONICAL_INVENTORY` in the 35-row crosswalk CSV. Keep its audio evidence, never use that ID for the Valentin Strykalo track.
+- In the saved 73-candidate artifact, 13/15 best candidates have HitMoz artist/title corroboration and duration deltas of 35–463 ms; two have no usable HitMoz corroboration. This supports metadata/audio identity only, not Yandex ID verification.
+- No new source/provider/API searches, no repeat scans/downloads, no production DB writes, imports, approvals, requests, tombstones or exceptions-ledger changes. `IMPORTABLE = 0`.
