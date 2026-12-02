@@ -84,19 +84,16 @@ function toDownloadInfo(original, trackId, url, mimeType, quality) {
  * consented integration component must discover it within Yandex.
  */
 export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date.now,
-  deadlineMs = DEFAULT_DEADLINE_MS, onEvent = () => {},
-  currentTrackId: readCurrentTrackId = null }) {
+  deadlineMs = DEFAULT_DEADLINE_MS, onEvent = () => {} }) {
   if (typeof resolve !== 'function' ||
       !(typeof allowedOrigin === 'string' || typeof allowedOrigin === 'function') ||
-      !Number.isInteger(deadlineMs) || deadlineMs < 10 || deadlineMs > 8000 ||
-      (readCurrentTrackId !== null && typeof readCurrentTrackId !== 'function'))
+      !Number.isInteger(deadlineMs) || deadlineMs < 10 || deadlineMs > 8000)
     throw new TypeError('W22_BAD_ADAPTER_CONTRACT');
 
-  let enabled = false, disposed = false, lifecycleRevision = 0, current = null;
+  let enabled = false, disposed = false, revision = 0, current = null;
   let prototype = null, originalSingle = null, originalBatch = null;
   let ownSingle = null, ownBatch = null;
   const pending = new Map();
-  const trackRevisions = new Map();
   const cache = new Map();
   const mappedTracks = new Set();
   const sourceClassifications = new Map();
@@ -138,64 +135,30 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     return id ? sourceClassifications.get(id) || 'UNKNOWN' : 'UNKNOWN';
   }
 
-  function trackRevisionFor(id) { return trackRevisions.get(id) || 0; }
-  function cancelTrack(id) {
-    if (!id) return;
-    trackRevisions.set(id, trackRevisionFor(id) + 1);
-    const op = pending.get(id);
-    if (op) {
-      op.abort.abort();
-      if (pending.get(id) === op) pending.delete(id);
-    }
-  }
-  function cancelAll() {
-    lifecycleRevision++;
+  function cancel() {
+    revision++;
     for (const op of pending.values()) op.abort.abort();
     pending.clear();
-    trackRevisions.clear();
-  }
-  function observedCurrentTrack() {
-    if (typeof readCurrentTrackId !== 'function')
-      return { available: false, observerAttached: false, id: null };
-    let raw;
-    try { raw = readCurrentTrackId(); }
-    catch { return { available: false, observerAttached: true, id: null }; }
-    // undefined means the pinned observer is not available (legacy fallback).
-    // null means it is attached but temporarily has no readable queue ID;
-    // preserve the last selected ID instead of treating a prefetch as current.
-    if (raw === undefined)
-      return { available: false, observerAttached: false, id: null };
-    if (raw === null)
-      return { available: false, observerAttached: true, id: null };
-    return { available: true, observerAttached: true, id: validId(raw) };
-  }
-  function syncCurrentTrack() {
-    const observed = observedCurrentTrack();
-    if (observed.available) trackChanged(observed.id);
-    return observed;
   }
   function removeCache() { cache.clear(); }
   function trackChanged(raw) {
     if (disposed) return;
     const id = validId(raw);
     if (current !== id) {
-      const previous = current;
       current = id;
-      // A real entity transition invalidates only work for the track that
-      // stopped being current. Other file-info prefetches keep their own jobs.
-      if (previous) cancelTrack(previous);
+      cancel();
       emit('TRACK_CHANGED', id);
       status = enabled ? 'ORIGINAL' : 'OFF';
     }
   }
   function enable() {
     if (disposed) return;
-    if (!enabled) { enabled = true; cancelAll(); status = 'ORIGINAL'; }
+    if (!enabled) { enabled = true; cancel(); status = 'ORIGINAL'; }
   }
   function disable() {
     if (disposed) return;
     enabled = false;
-    cancelAll(); removeCache(); status = 'OFF';
+    cancel(); removeCache(); status = 'OFF';
   }
   function original() { disable(); }
 
@@ -212,9 +175,8 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       until: grant ? grant.expiresAt - POSITIVE_SAFETY_MS : now() + NEGATIVE_TTL_MS
     });
   }
-  async function lookup(id, lifecycleAtStart, trackRevisionAtStart, background = false) {
-    if (!enabled || disposed || lifecycleAtStart !== lifecycleRevision ||
-        trackRevisionAtStart !== trackRevisionFor(id)) return null;
+  async function lookup(id, revisionAtStart, background = false) {
+    if (!enabled || disposed || revisionAtStart !== revision) return null;
     const cached = fromCache(id);
     if (cached !== undefined) {
       setClassification(id, cached ? 'ACTIVE_REPLACEMENT_CANDIDATE' : 'ORIGINAL');
@@ -222,12 +184,6 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       return cached;
     }
     let job = pending.get(id);
-    if (job && (job.lifecycleRevision !== lifecycleAtStart ||
-        job.trackRevision !== trackRevisionAtStart)) {
-      job.abort.abort();
-      if (pending.get(id) === job) pending.delete(id);
-      job = null;
-    }
     if (!job) {
       emit('RESOLVE_START', id);
       const abort = new AbortController();
@@ -244,21 +200,21 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         abort.signal.addEventListener('abort', () => resolveCancelled(null), { once: true });
       });
       const promise = Promise.race([request, timeout, cancelled]).then(grant => {
+        // Temporary local timeout/502 differs from an authoritative "not found".
+        // Never poison a negative cache with network failure. Schedule an
+        // independently bounded current-track recovery, not a second player.
         if (!abort.signal.aborted && grant?.transient === true) {
-          if (enabled && !disposed && lifecycleRevision === lifecycleAtStart &&
-              trackRevisionAtStart === trackRevisionFor(id)) {
-            setClassification(id, 'UNKNOWN');
-            emit(background ? 'RESOLVE_BACKGROUND_TRANSIENT' : 'RESOLVE_TRANSIENT', id);
-          }
+          setClassification(id, 'UNKNOWN');
+          emit(background ? 'RESOLVE_BACKGROUND_TRANSIENT' : 'RESOLVE_TRANSIENT', id);
           return null;
         }
         const origin = typeof allowedOrigin === 'function' ? allowedOrigin() : allowedOrigin;
         const validated = validateCelikomGrant(grant, id, origin, now());
         const usable = validated && (grant?.mimeType === 'audio/mpeg' || grant?.mimeType === 'audio/mp4')
           ? { ...grant, signedUrl: validated } : null;
-        if (!abort.signal.aborted && enabled && !disposed &&
-            lifecycleRevision === lifecycleAtStart &&
-            trackRevisionAtStart === trackRevisionFor(id)) {
+        if (!abort.signal.aborted && enabled && !disposed && revision === revisionAtStart) {
+          // Only a definitive catalog miss or a validated grant is cacheable.
+          // Rejected/malformed grant objects are not evidence of absence.
           if (usable || grant === null) setCache(id, usable);
           setClassification(id, grant === null ? 'ORIGINAL' :
             usable ? 'ACTIVE_REPLACEMENT_CANDIDATE' : 'UNKNOWN');
@@ -268,29 +224,18 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         clearTimeout(timer);
         if (pending.get(id)?.promise === promise) pending.delete(id);
       });
-      job = { promise, abort, lifecycleRevision: lifecycleAtStart,
-        trackRevision: trackRevisionAtStart };
+      job = { promise, abort };
       pending.set(id, job);
     }
     return job.promise;
   }
-  function revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart) {
-    if (!enabled || disposed || lifecycleRevision !== lifecycleAtStart ||
-        trackRevisionFor(id) !== trackRevisionAtStart) return false;
-    // Observe real queue transitions so stale current work is cancelled, but
-    // do not reject a valid file-info result merely because it belongs to a
-    // prefetched track rather than the current audible track.
-    syncCurrentTrack();
-    return enabled && !disposed && lifecycleRevision === lifecycleAtStart &&
-      trackRevisionFor(id) === trackRevisionAtStart;
-  }
+
   async function prime(rawTrackId) {
     const id = validId(rawTrackId);
     if (!id || !enabled || disposed) return false;
-    const lifecycleAtStart = lifecycleRevision;
-    const trackRevisionAtStart = trackRevisionFor(id);
-    const grant = await lookup(id, lifecycleAtStart, trackRevisionAtStart, true);
-    return !!(grant && revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart));
+    const rev = revision;
+    const grant = await lookup(id, rev, true);
+    return !!(grant && enabled && !disposed && rev === revision);
   }
   async function revalidate(rawTrackId) {
     const id = validId(rawTrackId);
@@ -303,25 +248,12 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       if (pending.get(id) === stale) pending.delete(id);
     }
     cache.delete(id);
-    const lifecycleAtStart = lifecycleRevision;
-    const trackRevisionAtStart = trackRevisionFor(id);
-    const grant = await lookup(id, lifecycleAtStart, trackRevisionAtStart, true);
-    return !!(grant && revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart));
+    const rev = revision;
+    const grant = await lookup(id, rev, true);
+    return !!(grant && enabled && !disposed && rev === revision);
   }
-  // An expired native 403 is stronger than a normal cache hit: discard the
-  // old signed grant and resolve again. The renderer caller independently
-  // verifies that this ID is still the exact current Yandex entity.
-  async function refreshExpired(rawTrackId) {
-    const id = validId(rawTrackId);
-    if (!id || !enabled || disposed) return false;
-    cache.delete(id);
-    const lifecycleAtStart = lifecycleRevision;
-    const trackRevisionAtStart = trackRevisionFor(id);
-    const grant = await lookup(id, lifecycleAtStart, trackRevisionAtStart, true);
-    return !!(grant && revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart));
-  }
-  function isLive(id, lifecycleAtStart, trackRevisionAtStart) {
-    return revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart);
+  function isLive(id, rev) {
+    return enabled && !disposed && revision === rev && current === id;
   }
   function attach(proto) {
     if (disposed || prototype || !proto || typeof proto.getFileInfo !== 'function')
@@ -333,24 +265,18 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     ownSingle = async function (params, ...rest) {
       const id = validId(params?.trackId);
       if (!enabled || !id || disposed) return originalSingle.call(this, params, ...rest);
-      const observed = syncCurrentTrack();
-      // Legacy endpoint fallback has no current-player observer. Keep its
-      // historical single-request behavior, but never infer current identity
-      // from a request while the pinned player observer is available.
-      if (!observed.observerAttached && id !== current) trackChanged(id);
+      if (id !== current) trackChanged(id);
       emit('NATIVE_FILEINFO_REQUEST', id);
-      const lifecycleAtStart = lifecycleRevision;
-      const trackRevisionAtStart = trackRevisionFor(id);
+      const rev = revision;
       const native = Promise.resolve().then(() => originalSingle.call(this, params, ...rest))
         .then(value => { emit('NATIVE_FILEINFO_OK', id); return { value }; },
               error => { emit('NATIVE_FILEINFO_ERROR', id); return { error }; });
-      const grant = await lookup(id, lifecycleAtStart, trackRevisionAtStart);
-      if (!grant || !isLive(id, lifecycleAtStart, trackRevisionAtStart)) {
-        if (isLive(id, lifecycleAtStart, trackRevisionAtStart))
+      const grant = await lookup(id, rev);
+      if (!grant || !isLive(id, rev)) {
+        if (isLive(id, rev))
           emit(classificationForTrack(id) === 'ORIGINAL' ? 'SOURCE_ORIGINAL' : 'SOURCE_UNKNOWN', id);
         const base = await native;
-        if (isLive(id, lifecycleAtStart, trackRevisionAtStart))
-          status = enabled ? 'ORIGINAL' : 'OFF';
+        if (rev === revision) status = enabled ? 'ORIGINAL' : 'OFF';
         if ('error' in base) throw base.error;
         return base.value;
       }
@@ -360,7 +286,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       const base = await native;
       clearTimeout(watch);
       if ('error' in base) throw base.error;
-      if (!isLive(id, lifecycleAtStart, trackRevisionAtStart)) return base.value;
+      if (!isLive(id, rev)) return base.value;
       const value = base.value;
       if (!value || typeof value !== 'object' || Array.isArray(value)) {
         emit('FILEINFO_SHAPE_MISSING', id);
@@ -401,25 +327,22 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         const ids = [...new Set(raw.map(validId).filter(Boolean))];
         if (!enabled || disposed || ids.length === 0) return originalBatch.call(this, params, ...rest);
         emit('SOURCE_BATCH_REQUEST', ids[0]);
-        syncCurrentTrack();
-        const lifecycleAtStart = lifecycleRevision;
-        // Batch is a prefetch surface. Its IDs are lookup keys, never player
-        // identity transitions; only the independently observed entity is current.
+        const rev = revision;
+        // Batch is often requested BEFORE any single file-info. Resolve a small
+        // bounded window to avoid falling back for every playlist/Next request.
+        // Continue requesting Yandex's own response in parallel.
         const native = Promise.resolve().then(() => originalBatch.call(this, params, ...rest))
           .then(value => ({ value }), error => ({ error }));
         const preferred = current && ids.includes(current) ? [current] : [];
         const selected = [...new Set([...preferred, ...ids])].slice(0, 3);
-        const revisions = new Map(selected.map(id => [id, trackRevisionFor(id)]));
-        const results = await Promise.all(selected.map(async id =>
-          [id, await lookup(id, lifecycleAtStart, revisions.get(id))]));
+        const results = await Promise.all(selected.map(async id => [id, await lookup(id, rev)]));
         const result = await native;
-        syncCurrentTrack();
-        if (!enabled || disposed || lifecycleRevision !== lifecycleAtStart) {
+        if (!enabled || disposed || revision !== rev) {
           if ('error' in result) throw result.error;
           return result.value;
         }
         const hits = results.filter(([id, grant]) => !!grant && ids.includes(id) &&
-          trackRevisionFor(id) === revisions.get(id) && fromCache(id) === grant);
+          fromCache(id) === grant);
         if (hits.length === 0) {
           for (const id of selected)
             emit(classificationForTrack(id) === 'ORIGINAL' ? 'SOURCE_ORIGINAL' : 'SOURCE_UNKNOWN', id);
@@ -485,7 +408,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     }
     prototype = null;
   }
-  const adapter = Object.freeze({ attach, prime, revalidate, refreshExpired, enable, disable, original,
+  const adapter = Object.freeze({ attach, prime, revalidate, enable, disable, original,
     trackChanged, hasMappedTrack, forgetMappedTrack, classificationForTrack, hasConfirmedOriginal, dispose,
     get status() { return status; },
     get enabled() { return enabled && !disposed; }

@@ -25,16 +25,6 @@ function currentEntity(state) {
   return { entry: current.entity, id: normalizedId, status };
 }
 
-function readCurrentEntityId(state) {
-  // The selected queue entity remains authoritative while Yandex reports
-  // transient states such as "loading". Playback eligibility is checked
-  // separately by currentEntity()/playable().
-  const rawId = state?.queueState?.currentEntity?.value?.entity?.data?.meta?.id;
-  const id = typeof rawId === "number" && Number.isSafeInteger(rawId)
-    ? String(rawId) : rawId;
-  return typeof id === "string" && EXACT_ID.test(id) ? id : null;
-}
-
 function playable(state) {
   const current = currentEntity(state);
   return !!current && ALLOWED_STATUS.has(current.status);
@@ -42,7 +32,7 @@ function playable(state) {
 
 export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
   let prototype = null, original = null, patchedGetter = null;
-  let current = null, providerCandidate = null, disposed = false, generation = 0;
+  let current = null, disposed = false, generation = 0;
   let chain = Promise.resolve();
   function note(code) {
     try { onEvent(code); } catch { /* diagnostic only */ }
@@ -67,14 +57,9 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
     const observedGet = function() {
       const state = descriptor.get.call(this);
       if (!disposed) {
-        // Capture the first VE exposing the player graph even while Yandex is
-        // Loading. This candidate is ONLY for locating the shared file-info
-        // provider prototype; current-track identity remains status-gated.
-        try {
-          if (!providerCandidate && state?.queueState && state?.playerState)
-            providerCandidate = new WeakRef(this);
-          if (currentEntity(state)) current = new WeakRef(this);
-        } catch {}
+        // The vendor getter must keep its exact return/throw behavior even if
+        // an exotic entity's metadata accessor rejects our observer.
+        try { if (currentEntity(state)) current = new WeakRef(this); } catch {}
       }
       return state;
     };
@@ -131,7 +116,6 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
     disposed = true;
     ++generation;
     current = null;
-    providerCandidate = null;
     if (prototype && original &&
         Object.getOwnPropertyDescriptor(prototype, "state")?.get === patchedGetter) {
       try { Object.defineProperty(prototype, "state", original); } catch {}
@@ -181,30 +165,7 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
     } catch { return null; }
   }
   function currentTrackId() { return currentTrack()?.id || ""; }
-  // Return the same VE instance selected by the status-gated observer. The
-  // provider hook must never independently choose a different player.
-  function currentPlayerInstance() {
-    if (disposed) return null;
-    return current?.deref() ?? null;
-  }
-  // Provider discovery may start before Yandex marks the first VE playable.
-  // Prefer the authoritative playable VE; use the first bootstrap candidate
-  // only to locate the shared provider prototype, never for track identity.
-  function providerDiscoveryPlayerInstance() {
-    if (disposed) return null;
-    return current?.deref() ?? providerCandidate?.deref() ?? null;
-  }
-  // Read transient queue identity from the already selected player only.
-  // Loading can hide the track from playback eligibility, but cannot nominate
-  // a secondary VE instance as the new authoritative player.
-  function currentEntityTrackId() {
-    if (disposed) return null;
-    const player = currentPlayerInstance();
-    if (!player) return null;
-    try { return readCurrentEntityId(player.state); } catch { return null; }
-  }
 
   return Object.freeze({attach, request, dispose, currentTrack, currentTrackId,
-    currentEntityTrackId, currentPlayerInstance, providerDiscoveryPlayerInstance,
     get attached() { return !!prototype && !disposed; }});
 }

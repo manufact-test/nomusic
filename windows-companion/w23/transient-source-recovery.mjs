@@ -105,9 +105,6 @@ export function createTransientSourceRecovery({
       attempt(id, job);
     }, delay);
   }
-  function hasPending(id) {
-    return typeof id === "string" && TRACK.test(id) && pending.has(id);
-  }
   function schedule(id) {
     if (typeof id !== "string" || !TRACK.test(id) ||
         !active() || pending.has(id) || pending.size >= 6) return false;
@@ -174,6 +171,6 @@ export function createTransientSourceRecovery({
     for (const job of pending.values()) if (job.timer !== null) clearTimer(job.timer);
     pending.clear();
   }
-  return Object.freeze({schedule, hasPending, cancel, cancelObsolete, confirmedCurrentSource, cancelTrack, setPaused,
+  return Object.freeze({schedule, cancel, cancelObsolete, confirmedCurrentSource, cancelTrack, setPaused,
     get pendingCount() {return pending.size;}});
 }

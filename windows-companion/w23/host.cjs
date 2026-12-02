@@ -65,12 +65,6 @@ const noisy = new Set(["TRACK_CHANGED", "RESOLVE_REQUEST", "GRANT_FOUND", "GRANT
   "SOURCE_DEFERRED_EXPIRED", "SOURCE_DEFERRED_SKIPPED",
   "NATIVE_TOGGLE_RELOAD_DIFFERENT_TRACK",
   "SOURCE_EXPIRED_NATIVE_403",
-  "SOURCE_EXPIRED_RECOVERY_DISPATCHED", "SOURCE_EXPIRED_RECOVERY_DISPATCH_FAILED",
-  "SOURCE_EXPIRED_403_REJECTED_NOT_CURRENT", "SOURCE_EXPIRED_403_REJECTED_DISABLED",
-  "SOURCE_EXPIRED_403_REJECTED_NOT_READY", "SOURCE_EXPIRED_403_DUPLICATE_THROTTLED",
-  "SOURCE_EXPIRED_403_ALREADY_RESTORED", "SOURCE_EXPIRED_403_RECOVERY_COALESCED",
-  "SOURCE_EXPIRED_403_RECOVERY_NOT_SCHEDULED", "SOURCE_EXPIRED_403_FRESH_GRANT_READY",
-  "SOURCE_EXPIRED_403_REFRESH_DEFERRED",
   "SOURCE_UNFETCHED_CURRENT_REFRESH",
   "SOURCE_UNFETCHED_CURRENT_REFRESH_OK",
   "SOURCE_UNFETCHED_CURRENT_REFRESH_DEFERRED",
@@ -1277,12 +1271,7 @@ function observeNativePlayback(view) {
               if (entry.method === "GET" && entry.expiredAtRequest &&
                   /^[1-9][0-9]{0,23}$/.test(entry.trackId || "")) {
                 void execute(view, ";window.__celikomBridgeNativeRecoverExpired?.(" +
-                  JSON.stringify(entry.trackId) + ")").then(result => {
-                    note(result === true ? "SOURCE_EXPIRED_RECOVERY_DISPATCHED" :
-                      "SOURCE_EXPIRED_RECOVERY_DISPATCH_FAILED", entry.trackId);
-                  });
-              } else if (entry.method === "GET" && entry.expiredAtRequest) {
-                note("SOURCE_EXPIRED_RECOVERY_DISPATCH_FAILED", id, "resource_id");
+                  JSON.stringify(entry.trackId) + ")");
               }
               const headers = params?.response?.headers || {};
               const contentType = Object.entries(headers).find(([k]) =>

@@ -1,8 +1,6 @@
-export function createLiveMediaProviderHook({onEvent = () => {}, getProviderPlayer = null} = {}) {
-  if (getProviderPlayer !== null && typeof getProviderPlayer !== "function")
-    throw new TypeError("W188_BAD_PROVIDER_PLAYER_PROVIDER");
+export function createLiveMediaProviderHook({onEvent = () => {}} = {}) {
   let playerPrototype = null, originalState = null, observedState = null;
-  let currentPlayer = null, lastSelectedPlayer = null, disposed = false;
+  let currentPlayer = null, disposed = false;
   let providerPrototype = null, originalSingleDescriptor = null;
   let originalBatchDescriptor = null, singleBridge = null, batchBridge = null;
   let adapterShim = null;
@@ -28,18 +26,12 @@ export function createLiveMediaProviderHook({onEvent = () => {}, getProviderPlay
         typeof Player.prototype.reloadEntity !== "function") return false;
     const descriptor = Object.getOwnPropertyDescriptor(Player.prototype, "state");
     if (!descriptor?.configurable || typeof descriptor.get !== "function" || descriptor.set !== undefined) return false;
-    if (typeof getProviderPlayer === "function") {
-      // W60 owns authoritative queue identity. This callback may return an
-      // early Loading-state bootstrap VE solely to locate the shared provider
-      // prototype; it never supplies current-track identity.
-      playerPrototype = Player.prototype;
-      note("LIVE_PLAYER_STATE_OBSERVER_READY");
-      return true;
-    }
     const getter = function() {
       const state = descriptor.get.call(this);
       if (!disposed && state?.queueState && state?.playerState &&
           currentPlayer?.deref() !== this) {
+        // Capture the player once, before the first track is selected; do not
+        // flood the bounded diagnostic queue on every UI state read.
         currentPlayer = new WeakRef(this);
         note("LIVE_PLAYER_INSTANCE_SEEN");
       }
@@ -53,16 +45,8 @@ export function createLiveMediaProviderHook({onEvent = () => {}, getProviderPlay
   }
   function findFileInfoProvider() {
     if (disposed) return null;
-    let player = null;
-    try {
-      player = typeof getProviderPlayer === "function"
-        ? getProviderPlayer() : currentPlayer?.deref();
-    } catch {}
+    const player = currentPlayer?.deref();
     if (!player) return null;
-    if (player !== lastSelectedPlayer) {
-      lastSelectedPlayer = player;
-      note("LIVE_PLAYER_INSTANCE_SEEN");
-    }
     const state = player.playbackState;
     if (!state?.queueState || !state?.playerState) return null;
     // Official 5.129: VE -> mediaController.currentMediaPlayer.value ->
@@ -165,7 +149,7 @@ export function createLiveMediaProviderHook({onEvent = () => {}, getProviderPlay
   }
   function dispose() {
     if (disposed) return;
-    disposed = true; currentPlayer = null; lastSelectedPlayer = null;
+    disposed = true; currentPlayer = null;
     if (providerPrototype && singleBridge && providerPrototype.getFileInfo === singleBridge) {
       try { Object.defineProperty(providerPrototype, "getFileInfo", originalSingleDescriptor); } catch {}
     }

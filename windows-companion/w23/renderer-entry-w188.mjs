@@ -24,9 +24,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   let apiOrigin = "", stopped = false, attached = false, stateSeen = false;
   let lastNativeState = null;
   let stateTransitionGeneration = 0;
-  // W207: initial late-attach recovery uses one host sampling window.
-  // The exact current entity and live provider are already observable here.
-  const INITIAL_CURRENT_SOURCE_SETTLE_MS = 500;
+  // W175: after native attach/enable, revalidate only the exact current
+  // PLAYING/PAUSED entity once after Yandex has settled its cached source.
   let initialCurrentSourceCheck = null;
   // W178: a newly selected current entity may have its original source cached
   // without a post-attach getFileInfo call. Never inspect prefetched tracks.
@@ -44,7 +43,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const MAX_QUEUE = 24;
   const diagnosticQueue = [];
   function report(code, trackId = null) {
-    if (!/^[A-Z0-9_]{3,48}$/.test(code)) return;
+    if (!/^[A-Z_]{3,48}$/.test(code)) return;
     const id = typeof trackId === "string" && /^[1-9][0-9]{0,17}$/.test(trackId)
       ? trackId : null;
     diagnosticQueue.push([code, id]);
@@ -106,15 +105,6 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const adapter = createNativeResourceAdapter({
     onEvent: (code, id) => {
       report(code, id);
-      // A transient prefetch is only a recovery candidate until Yandex later
-      // returns a usable source for that exact track. If a subsequent single
-      // or batch lookup maps it successfully, the old candidate must not be
-      // promoted when the song becomes current and trigger a redundant
-      // QUALITY_CHANGE/FAST_PAUSE.
-      if (code === "SOURCE_ACTIVE_REPLACEMENT" || code === "SOURCE_ORIGINAL") {
-        deferredRecovery?.cancel(id);
-        sourceRecovery?.cancelTrack(id);
-      }
       if (code === "RESOLVE_TRANSIENT" || code === "RESOLVE_TIMEOUT") {
         // A current already-mapped decoder is not a failed prefetch. Its
         // transient bridge timeout must not queue a delayed QUALITY_CHANGE.
@@ -129,8 +119,6 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       }
     },
     allowedOrigin: () => apiOrigin,
-    currentTrackId: () => playerSourceRefresh.attached
-      ? playerSourceRefresh.currentEntityTrackId() : undefined,
     resolve: (trackId, signal, opts = {}) => new Promise(resolve => {
       if (stopped || signal.aborted || pending.size >= MAX_QUEUE) {
         resolve(null); return;
@@ -172,13 +160,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     }
   };
   const playerSourceRefresh = createCurrentSourceRefresh({onEvent: report});
-  const liveMediaProviderHook = createLiveMediaProviderHook({
-    onEvent: report,
-    // This early VE is used only to discover the shared file-info provider
-    // prototype during Loading. W60's currentPlayerInstance remains the sole
-    // authority for queue identity and source reload eligibility.
-    getProviderPlayer: () => playerSourceRefresh.providerDiscoveryPlayerInstance()
-  });
+  const liveMediaProviderHook = createLiveMediaProviderHook({onEvent: report});
   let expiredSourceTrack = null, expiredSourceFailedTrack = null;
   let deferredSourceTrack = null, deferredSourceFailedTrack = null;
   let lastExpiredAttemptTrack = null, lastExpiredAttemptAt = 0;
@@ -304,8 +286,6 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       if (code === "SOURCE_DEFERRED_PROMOTED") {
         deferredSourceTrack = id;
         deferredSourceFailedTrack = null;
-        if (initialCurrentSourceCheck?.id === id)
-          initialCurrentSourceCheck = null;
       }
     }
   });
@@ -313,29 +293,16 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     const check = initialCurrentSourceCheck;
     if (!check || stopped || !attached || !adapter.enabled ||
         networkRecoveryPending || !playerSourceRefresh.attached ||
-        check.generation !== stateTransitionGeneration ||
-        Date.now() - check.startedAt < INITIAL_CURRENT_SOURCE_SETTLE_MS) return "";
+        Date.now() - check.startedAt < 3500) return "";
     const current = playerSourceRefresh.currentTrack();
     if (!current || (current.playbackState !== "PLAYING" &&
         current.playbackState !== "PAUSED")) return "";
-    // Bind the startup check to the entity that was current at initial attach.
-    // If Next happens during the short settle window, let W77/W178 own the
-    // new entity; never retarget the startup check and race its recovery.
-    if (check.id && current.id !== check.id) {
-      initialCurrentSourceCheck = null;
-      return "";
-    }
-    if (!check.id) check.id = current.id;
     // One bounded attempt per initial enable/attach generation. Existing
     // mappings, known-original songs and prefetched tracks never reload.
     initialCurrentSourceCheck = null;
     const trackId = current.id;
     if (adapter.hasMappedTrack(trackId) ||
-        adapter.classificationForTrack(trackId) !== "UNKNOWN" ||
-        deferredSourceTrack === trackId || sourceRecovery.hasPending(trackId)) {
-      initialCurrentSourceCheck = null;
-      return trackId;
-    }
+        adapter.classificationForTrack(trackId) !== "UNKNOWN") return trackId;
     report("NATIVE_INITIAL_SOURCE_REVALIDATE", trackId);
     void adapter.prime(trackId).then(found => {
       if (!found) {
@@ -379,8 +346,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         generation, attempted: false };
     }
     if (initialAttemptId === current.id) currentCatchup.attempted = true;
-    // W207's short initial-attach check owns the first current entity.
-    // W178 keeps its separate 3.5-second guard for later current IDs.
+    // The W175 initial attach check owns its first 3.5-second window.
+    // W178 gets one bounded attempt for each later current ID; no polling loop.
     if (deferredSourceTrack === current.id) {
       currentCatchup.attempted = true;
       return;
@@ -432,60 +399,21 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   // the main-process witness to request recovery of EXACT current track only.
   // Never touch another track, queue, pause button or URLs from CDP.
   window.__celikomBridgeNativeRecoverExpired = trackId => {
-    if (typeof trackId !== "string" || !/^[1-9][0-9]{0,23}$/.test(trackId)) return false;
-    const currentTrackId = playerSourceRefresh.currentTrackId();
-    if (currentTrackId !== trackId) {
-      report("SOURCE_EXPIRED_403_REJECTED_NOT_CURRENT", trackId);
-      return false;
-    }
-    if (!adapter.enabled) {
-      report("SOURCE_EXPIRED_403_REJECTED_DISABLED", trackId);
-      return false;
-    }
-    if (!attached || stopped || !playerSourceRefresh.attached) {
-      report("SOURCE_EXPIRED_403_REJECTED_NOT_READY", trackId);
-      return false;
-    }
+    if (typeof trackId !== "string" || !/^[1-9][0-9]{0,23}$/.test(trackId) ||
+        playerSourceRefresh.currentTrackId() !== trackId ||
+        !adapter.enabled || !attached || stopped) return false;
     // Yandex may retry the same stale URL in multiple range requests. Never
     // spawn unlimited recovery loops or repeatedly disturb a loaded player.
     const now = Date.now();
     if (lastExpiredAttemptTrack === trackId &&
-        now - lastExpiredAttemptAt < 60000) {
-      report("SOURCE_EXPIRED_403_DUPLICATE_THROTTLED", trackId);
-      return false;
-    }
-    // Record the observed 403 before asking the scheduler. Previously this
-    // event was emitted only after schedule() returned true, hiding an
-    // already-pending same-track recovery as though no 403 had been observed.
-    report("SOURCE_EXPIRED_NATIVE_403", trackId);
-    if (routeSourceReload.wasRestored(trackId)) {
-      lastExpiredAttemptTrack = trackId;
-      lastExpiredAttemptAt = now;
-      report("SOURCE_EXPIRED_403_ALREADY_RESTORED", trackId);
-      return true;
-    }
-    const alreadyPending = sourceRecovery.hasPending(trackId);
-    if (!alreadyPending && !sourceRecovery.schedule(trackId)) {
-      report("SOURCE_EXPIRED_403_RECOVERY_NOT_SCHEDULED", trackId);
-      return false;
-    }
+        now - lastExpiredAttemptAt < 60000) return false;
+    routeSourceReload.invalidate(trackId);
+    if (!sourceRecovery.schedule(trackId)) return false;
     lastExpiredAttemptTrack = trackId;
     lastExpiredAttemptAt = now;
     expiredSourceTrack = trackId;
     expiredSourceFailedTrack = null;
-    if (alreadyPending) report("SOURCE_EXPIRED_403_RECOVERY_COALESCED", trackId);
-    // Expired grants are already outside the adapter's 12-second cache safety
-    // window. Refresh immediately unless the route is in handoff; paused
-    // recovery will re-resolve after the validated route resumes.
-    if (!networkRecoveryPending) {
-      void adapter.refreshExpired(trackId).then(found => {
-        if (stopped || playerSourceRefresh.currentTrackId() !== trackId) return;
-        report(found ? "SOURCE_EXPIRED_403_FRESH_GRANT_READY" :
-          "SOURCE_EXPIRED_403_REFRESH_DEFERRED", trackId);
-      }, () => report("SOURCE_EXPIRED_403_REFRESH_DEFERRED", trackId));
-    } else {
-      report("SOURCE_EXPIRED_403_REFRESH_DEFERRED", trackId);
-    }
+    report("SOURCE_EXPIRED_NATIVE_403", trackId);
     return true;
   };
   // Only the actual current player entity, never a prefetched song.
@@ -666,8 +594,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       // Schedule one delayed check only for an initial/re-enabled current entity.
       initialCurrentSourceCheck = nextActive &&
         (!stateSeen || !currentTrackId || !wasAttached)
-          ? { id: currentTrackId || "", generation: transitionGeneration,
-              startedAt: Date.now() }
+          ? { generation: transitionGeneration, startedAt: Date.now() }
           : null;
       if (!nextActive) currentCatchup = null;
     }
@@ -820,12 +747,11 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     const current = playerSourceRefresh.currentTrack();
     const currentId = current?.id || "";
     // The provider may attach after the first native state was delivered.
-    // This is the W207 short initial-attach path without replaying SetState
-    // or issuing a duplicate QUALITY_CHANGE.
+    // This is the W175 initial-attach path without replaying SetState or
+    // issuing a duplicate QUALITY_CHANGE.
     initialCurrentSourceCheck = currentId &&
       (current?.playbackState === "PLAYING" || current?.playbackState === "PAUSED")
-        ? { id: currentId, generation: stateTransitionGeneration,
-            startedAt: Date.now() }
+        ? { generation: stateTransitionGeneration, startedAt: Date.now() }
         : null;
     currentCatchup = null;
     if (currentId && adapter.hasMappedTrack(currentId))
