@@ -65,7 +65,7 @@ jobs:
             -p test_native_source_renderer_report_schema.py -v
 
       - name: Download once, verify five official ARM64 splits, and census all six DEX
-        if: ${{ inputs.tests_only != true }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.tests_only != true }}
         shell: bash
         env:
           TMPDIR: ${{ runner.temp }}/celikom-170gpr-lo4y-ephemeral
@@ -77,7 +77,7 @@ jobs:
             --report "$REPORT_DIR/170gpr-source-renderer-boundary.json"
 
       - name: Validate sanitized report and print concise census
-        if: ${{ inputs.tests_only != true }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.tests_only != true }}
         shell: bash
         run: |
           set -euo pipefail
