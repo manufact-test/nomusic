@@ -88,7 +88,7 @@ Thus the competitor does not bind by title alone. It carries object references a
 | ChromaSync role | Exact #170 evidence / candidate | Status |
 |---|---|---|
 | Player-type gate: return \`EXO_PLAYER\` for a matched item | #170 already uses the native Yandex ExoPlayer engine: \`Lyzt\` delegates to \`Lfxc\`; current-item and source-setter paths share that engine. No separate equivalent enum hook is established or needed. | **NO_EQUIVALENT_FOUND** (native player route already exists) |
-| MediaItem-like replacement before source creation | \`Lyzt.y(Wzi,long)\` / \`Lyzt.U(Wzi)\` pass their exact Wzi parameter into the injected \`Lal8.c(Wzi)\` router; returned \`Lt9j\` is wrapped and passed to the \`Lfxc\` source setter. Wzi is a Yandex model, not Media3 MediaItem. M0-return → setter-Wzi same-object witnesses: 0. | **CANDIDATE_NEEDS_IDENTITY** |
+| MediaItem-like replacement before source creation | \`Lyzt.y(Wzi,long)\` / \`Lyzt.U(Wzi)\` pass their exact Wzi parameter into the injected \`Lal8.c(Wzi)\` router. The returned \`Lt9j\` is wrapped by \`Lyzt.f1 → Lwxo\`; \`Lyzt.S0\` passes that exact returned Lwxo register to \`Lfxc.S0\`. \`Lwxo.e/s/o\` delegate to the exact stored Lt9j. Wzi is a Yandex model, not Media3 MediaItem. M0-return → setter-Wzi same-object witnesses remain 0. | **CANDIDATE_NEEDS_IDENTITY** |
 | Child source construction with replacement Factory | \`Lal8.c(Wzi)\` resolves URI/MIME → \`Lm98.i\` → inner \`Q9j.c(Wzi)\`, then builds a composite. Inner Factory result is child slot 0; \`Lnro\` and \`Lvus\` are separate children. \`Lgdj.o()\` iterates every child source and creates every child period inside one Ledj composite; actual TrackGroup/SampleStream routing occurs later in Ledj.a() (MediaPeriod selectTracks). | **CANDIDATE_NEEDS_IDENTITY** |
 | Factory → DataSource Proxy contract | #170 uses Yandex \`Le48\` Factory → \`Lm48\` DataSource → \`Lv38\` Reader contracts, not publisher-defined Media3 \`DataSource.Factory\` / \`DataSource\` contracts. Static \`Lnro → Lkg8 → Lkro/Lhro/Lttt\` and separate \`Lga4.d → Le48.a → Lha4\` paths exist, but the active selected Factory/DataSource instance is not joined. | **CANDIDATE_NEEDS_IDENTITY** |
 | Selected Track/file/queue binding | \`Lyzt\` M0/current-item and source setter share an engine, but exact Wzi reference identity is not joined. The #170 artifacts do not provide a ChromaSync-equivalent queue-item → selected Wzi → local file binding. | **UNKNOWN_MISSING_EVIDENCE** |
@@ -123,3 +123,16 @@ The existing \`NativeProxyDataSourceFactory\` remains dormant. It already provid
 - No second player, PCM/AudioTrack, WebView, late substitution, signature bypass, \`sigBypassLevel=2\`, Passport/DRM/auth evasion or Play Protect weakening.
 - Official Yandex on the owner's phone remains untouched.
 - Standing owner authorization covers routine static analysis, signed-source acquisition, CI and private builds; no repeat permission request is needed.
+
+## 9. Successful setter-side wrapper identity trace — 2026-12-02
+
+Focused signed CI [#46966328747](https://github.com/manufact-test/nomusic/actions/runs/46966328747) passed 14/14 unit tests, verified five signed ARM64 splits and parsed six DEX. Sanitized artifact `#15654275911` contains 132 selected methods / 4,254 instructions / 13 timeline implementors.
+
+New exact edge:
+- `Lyzt.S0` calls `Lyzt.f1(Lt9j, Class) → Lwxo`; Dalvik `move-result-object` places the returned object in v2.
+- The next concrete setter call `Lfxc.S0(Lt9j)` receives that same v2. This proves same-object continuity of the wrapper from its construction to the engine setter.
+- `Lwxo.<init>` stores the exact `Lt9j`; `Lwxo.e/s/o` read that field and delegate to the stored source. This confirms the wrapper preserves one exact source object.
+
+This strengthens the MediaItem-like/source-setter row from a type-level path to an exact **setter-side wrapper identity** path. It does not prove that the Wzi returned by current-item `M0()` is the same Wzi passed into `Lyzt.y/U`, nor does it identify the dynamic active `Lavn` timeline child or active `Ledj` child/Factory/DataSource.
+
+Decision remains **NO-GO**. Keep the Proxy dormant. Next proof must join current-item Wzi → setter Wzi and then the runtime-selected child → its first active Factory/DataSource open/read; do not repeat already-closed wrapper, URI/MIME, Lkg8, Lnro or Lga4 passes.
