@@ -1,4 +1,4 @@
-# CELIKOM Android A1 — current continuation (2026-12-02, post-artifact review)
+# CELIKOM Android A1 — current continuation (2026-12-02, post-ChromaSync identity-edge trace)
 
 > This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
@@ -40,13 +40,26 @@ Primary plan: A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md. Full compe
 - #170 best candidate: Lyzt.y/U → Lal8.c(Wzi) → selected inner Q9j.c(Wzi). This is only a candidate until M0 Wzi → setter Wzi object identity and Lgdj.o dynamic child/Factory/DataSource are joined.
 - **Decision: NO-GO** for Proxy activation or owner APK. No runtime source changed; BETA74 remains baseline; BETA48 NAV68 remains preserved; official Yandex on the owner's phone untouched.
 
+## Latest bounded ChromaSync identity-edge trace — 02.12.2026
+
+Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md) before touching the new analyzer or CI.
+
+- Added a focused instruction-level analyzer for the exact ChromaSync → Yandex #170 identity/source edge. It verifies the pinned publisher-signed #170gpr ARM64 package (five official splits), parses six DEX files and traces 112 selected methods / 2,198 instructions across 13 timeline implementors.
+- New analyzer tests passed (6/6) in both initial runs. Signed acquisition, all five split signature checks, DEX parse and analyzer execution also passed.
+- CI runs #46941196635, #46941711672 and registered-workflow run #46942407530 are **FAILURE**, but the failure is the final validator's brittle assumption that Lgdj.D writes a field of exact type [Lh5v;. Do not report the focused trace as green.
+- The report was not retained in those runs because artifact upload was success-only. A follow-up edit now prints sanitized Lgdj.D / Lgdj.o / Lal8.c field/array shape and uploads the sanitized JSON even on validation failure.
+- After those runs, the exact Lgdj.D field assertion was removed, DEX field-opcode coverage was extended through 0x6D, and a unit test was added. These follow-up edits are **not yet CI-confirmed** at this checkpoint; check current Actions state.
+- Analyzer: android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py. Tests: android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py. Workflow: .github/workflows/android-a1-170gpr-chromasync-identity-edge-trace.yml.
+- Static trace completion is not runtime proof. Still open: M0 Wzi → setter Wzi same-object identity; Lal8.c input Wzi versus Lezi.a reconstructed Wzi; runtime Lgdj.o child index; active child Factory → first DataSource instance; selected Track/queue/file identity; strict pre-decoder boundary.
+- No hook selected, no Proxy activated, no APK built, no Android runtime code changed and no owner phone touched. BETA74 remains baseline; BETA48 NAV68 remains untouched.
+
 ## Repository and preserved baseline
 
 - Repository: manufact-test/nomusic.
 - Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
-- Last analyzer/workflow code checkpoint before the documentation-only handoff commits: a290971a1414ddc66b377c951999e0c0a0b1c359.
-- Verified live branch HEAD immediately before this final handoff-file update: cb2e122ac39defcbaac3c8310a675d48662a12ac. The five commits since the previously known a83972fceb9ab212f6551422075d467485bd8c39 (including this update) are documentation-only; compare confirmed no Android source/workflow changes. Verify live HEAD again before new work.
-- Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604. No Android runtime code or APK changed in this pass.
+- Last verified analyzer/test code HEAD before the documentation updates in this handoff: 0ac248b4d4847c115547e97db7f726594e9c3a56. This includes the focused ChromaSync trace analyzer, validator correction, full DEX field-opcode range and its added unit test. Verify the live branch HEAD and latest Actions runs before continuing.
+- This handoff adds documentation only; the analyzer/workflow follow-up still needs CI confirmation. No Android runtime source or APK changed.
+- Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604.
 - Preserve the positive BETA48 NAV68 archive untouched.
 - Standing owner authorization remains in A1-OWNER-STANDING-AUTHORIZATION-20261202.md. Routine signed-source acquisition, static analysis, CI, analyzer/tests and private builds are already authorized; do not ask for routine approval.
 
@@ -133,15 +146,16 @@ Machine flags remain:
 
 Interpret the remaining flags carefully: factory_to_datasource_identity_proven=false does not negate the statically proven Lal8-stored Lkc6 → Lnro/Lvus construction or the separate Lnro → Lkg8 → Lkro/Lhro/Lttt open/read/close chain. It means the active Lgdj child and its runtime DataSource invocation have not been identified. Lkc6 selector 2 returns Lkg8 (not Llc6). Lga4 → Lha4 is a separate Lo4y.c provenance route and must not be merged into Lal8's Lkc6 route.
 
-## Next bounded work — competitor-to-host mapping, not open-ended archaeology
+## Next bounded work — close the exact identity edge, not another broad pass
 
-1. Read the primary ChromaSync reference evidence and the new reference-led execution plan. Start from the module-side Chain targets and role semantics, not from another broad Yandex search.
-2. Recover the exact #120 semantics for the three hooked methods (target, parameter roles, argument indexes, Chain argument mutation, source-binding lookup and call timing) from the retained module audit.
-3. Build the #120 → #170 crosswalk for the same roles using sanitized artifacts #15598775487 and #15607792063. Identify the exact #170 host method whose argument can be replaced before source/decoder preparation. Do not assume Lnro.<init>, Lal8.c or Lga4.d is the hook simply because it appears in a source chain.
-4. Join the exact selected current Track/Wzi / queue identity to the setter and the chosen Factory/DataSource. Preserve the current gaps: M0() and setter share Lfxc engine, but exact Wzi identity is not proven; Lal8 inner Factory child is slot 0, while Lgdj.o() chooses a dynamic child for period creation.
-5. Produce one evidence-backed crosswalk row status per role: PROVEN_EQUIVALENT / CANDIDATE_NEEDS_IDENTITY / NO_EQUIVALENT_FOUND / UNKNOWN_MISSING_EVIDENCE. Then make a clear GO, NO-GO or alternate-target decision.
-6. Only after the exact #170 pre-prepare target and binding identity are proven, adapt the dormant two-level Proxy scaffold, run JVM + focused Android 13 ARM13 gates, and prepare one meaningful private owner APK. No scattershot diagnostic APKs.
-7. Do not repeat URI/MIME selector work, broad DEX scans, competitor launch tests or already-closed experiments. No unrelated Lwmi/renderer census unless it is the precise missing edge for a selected crosswalk row.
+1. Verify the live branch HEAD and latest Actions runs first. The follow-up commits after run #46942407530 are present but not yet CI-confirmed.
+2. If a new focused run exists, download/read its sanitized JSON artifact even if the workflow conclusion is red. The follow-up workflow is configured to upload the report on failure. Do not re-download #170gpr or repeat the six-DEX scan.
+3. Inspect the actual instruction evidence for Lgdj.D, Lgdj.o and Lal8.c. Reconcile the observed field types, field-write roles, array accesses and register/branch flow; fix assertions to match the verified trace rather than imposing a guessed field layout.
+4. Continue only the missing identity joins: current-item M0 Wzi → setter Wzi; setter Wzi → exact inner Factory input (unchanged or reconstructed by Lezi.a); dynamic Lgdj.o period key/index → actual child; that child → exact Factory/DataSource instance used on first open/read.
+5. Keep ChromaSync's separate queue/file identity bridge in scope. If #170 has no proven equivalent, record the missing evidence and remain NO-GO.
+6. Do not activate NativeProxyDataSourceFactory, select a HookSpec or build an APK until selected Track/source identity and the active pre-decoder boundary are proven. No diagnostic APK series.
+7. Do not repeat the already-closed URI/MIME selector, Lkg8/ Lnro static branch, broad DEX census, or competitor launch checks.
+
 
 ## Required reading
 
@@ -152,10 +166,11 @@ Interpret the remaining flags carefully: factory_to_datasource_identity_proven=f
 5. [Uploaded ChromaSync research and tests](ANDROID-A1-UPLOADED-CHROMASYNC-RESEARCH-AND-TESTS-20261111.md).
 6. [#170gpr active Lal8 router / composite / DataSource trace](A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md).
 7. [#170gpr CI29 source/renderer evidence](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md).
+8. [#170gpr ChromaSync identity-edge trace and CI status](A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md).
 8. [#170gpr semantic hook-candidate matrix](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md).
 9. [Source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
-10. [Owner standing authorization](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
-11. [Ready-to-send first message for the next chat](START-NEXT-CHAT-ANDROID-A1-2026-12-02-CHROMASYNC-REFERENCE.md).
+11. [Owner standing authorization](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
+12. [Ready-to-send first message for the next chat](START-NEXT-CHAT-ANDROID-A1-2026-12-02-CHROMASYNC-REFERENCE.md).
 
 ## Authorization and preservation
 
