@@ -1,9 +1,23 @@
-# CELIKOM Android A1 — current continuation (2026-12-03, conditional Wzi identity and source child 0)
+# CELIKOM Android A1 — current continuation (2026-12-03, runtime read-only setter/queue-engine witnesses)
 
 > This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
 
-## LATEST HANDOFF — source child 0 and conditional Wzi identity (2026-12-03)
+## LATEST HANDOFF — read-only setter / source / queue-engine runtime witnesses (2026-12-03)
+
+**Continue from this exact code checkpoint; do not redo closed DEX research or rebuild BETA48/BETA74.**
+
+- User approved moving from static evidence to the FIRST **real-world diagnostic APK**, then audible source-first replacement. Full audio-test APK **is not ready**: selected `Lavn/Ledj` child, Track→Queue→File, and active first DataSource open/read remain unproven. Do not equate synthetic JVM passes or a module-only APK with an audible Yandex test.
+- New host bridge proof from previously retained signed #170gpr JSON: `Lzaj.f(Lc0n;Lz4j;)V` calls `Lc0n.J0(List)` using `Lz4j.Lglf` at PC18; then `Lc0n.U(Wzi)` (PC34) or `Lc0n.y(Wzi,J)` (PC62) using a List.get element. The concrete `Lfxc` extends `Ls93`, which implements `Lc0n`, and `Lyzt.M0` accesses the exact `Lyzt.Lfxc` field. **Object-reference comparison of Zaj.f queue owner and Lyzt engine is now instrumented but not yet observed in real Android playback.** Queue ownership ≠ selected queue item ≠ selected audio stream.
+- New isolated read-only code: `NativeCurrentSourceIdentityWitness.java`, `HookSpec.findCurrentSourceContract`, `HookSpec.findQueueEngineContract`, and matching interceptors in `NativeHookEntry.java`. Four pinned #170gpr methods: `Lyzt.U(Wzi)`, `Lyzt.y(Wzi,J)`, `Lyzt.M0()`, `Lal8.c(Wzi)`, plus `Lzaj.f(Lc0n,Lz4j)` and uniquely typed `Lyzt.Lfxc` field. No args/results modified, no user ID/title/URL logging, no Proxy activated.
+- The one-thread exact setter→router reference, original setter success, optional M0 exact Wzi reference, and queue-argument same-engine reference are **separately reported**. Equality by title, `equals()` and asynchronous/ambiguous reentry cannot prove same-object. Reconstructed Wzi inside Lal8 is a different object, and the later active audio child is still unknown.
+- **JVM CI PASS:** #46986970157 (new queue-owner fixture); #46986218007 (older Proxy + setter fixture). The existing dormant `NativeProxyDataSourceFactory.createWithOriginalFallback` preserves untouched original Factory behavior on absent/stale/missing binding and passed synthetic DataSpec/seek/read tests.
+- **Android-only module compile:** `.github/workflows/android-a1-170gpr-current-source-observer-apk-smoke.yml`. Initial #46986334627 FAILED from Maven Central HTTP 429 before compiling Java. The latest run uses a temporary official Google Maven Central mirror and cancels stale builds. **Check actual latest CI result** before any claim of APK success. Even when built, its artifact is a permissionless LibXposed read-only **module**, not a playable Yandex clone or first-audio-trial APK.
+- Full focused source / code / statuses: [A1-170-READONLY-CURRENT-SOURCE-QUEUE-WITNESS-20261203.md](A1-170-READONLY-CURRENT-SOURCE-QUEUE-WITNESS-20261203.md).
+- **Next exact work:** confirm actual Android module compile, then obtain a narrow on-device/disposable-host observation of same Lyzt/Lfxc + Zaj.f queue receiver and M0/source router. Independently prove active `Lavn` child → `Ledj.a` selected stream → concrete Factory/DataSource first open/read and exact Track/Queue/local file. Only activate scoped, reversible Proxy with safe original fallback after these. Do not use competitor sigBypass2 or bypass DRM/auth/signature/Play Protect. No publisher Yandex download or broad DEX census.
+- BETA74 baseline, BETA48 NAV68 acoustic archive, owner phone and existing music pipeline **remain untouched**. ChromaSync Clone 3.0.1 remains the architecture reference; no duplicated player/PCM path.
+
+## PREVIOUS HANDOFF — source child 0 and conditional Wzi identity (2026-12-03)
 
 **Read this section and the linked proof before the older 2026-12-03 / 2026-12-02 notes below. No re-investigation of closed paths.**
 
