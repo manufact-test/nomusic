@@ -89,3 +89,12 @@ Check the same 17 named artist/title queries. Separate ordinary streaming from c
 ## Next: Internet Archive #22
 
 Assess official/rightsholder-published collections only. Search the same 17 named queries and check each item-level licence/uploader before treating it as usable. Do not download third-party commercial uploads without clear authorization.
+
+
+## Internet Archive #22 — blocked 2026-12-02
+
+17 named queries / 22 rows; no indexed exact results. Public Advanced Search API endpoint inaccessible through current browser route, so full catalogue not checked. No item IDs, audio URLs or licence checks. Reopen only when normal search/API access is available; verify uploader and explicit licence. Report: docs/music/CELIKOM-MUSIC-INTERNET-ARCHIVE-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Audius #23
+
+Assess the artist-upload platform Audius for the same 17 named queries. Distinguish streaming from creator-authorized downloads; check uploader identity and licence before any use.
