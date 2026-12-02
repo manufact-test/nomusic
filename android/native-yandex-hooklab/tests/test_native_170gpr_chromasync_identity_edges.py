@@ -119,6 +119,11 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
                     owner, name, descriptor, set(), set()
                 ))
 
+    def test_nonexistent_composite_timeline_i_method_is_not_selected(self):
+        self.assertFalse(method_selected(
+            "Lavn;", "i", "(Lg5v;Ld5v;IJ)ANDROID", set(), set()
+        ))
+
     def test_interface_declarations_are_not_required_as_concrete_bodies(self):
         self.assertFalse(method_selected(
             "Lc0n;", "W", "()Lh5v;", set(), set()
