@@ -252,3 +252,36 @@ The earlier interpretation that Lal8's selector-2 Lkc6 path returns Llc6 was inc
 - Lal8's Lkc6(Context) constructor writes selector 2, so it returns Lkg8.
 
 The same Lal8-created Lkc6 is stored in Lal8 field 34b0... and passed to both Lnro and Lvus children. The static Lnro Factory→DataSource→Lkro/Lhro/Lttt open/read/close chain is proven, but active Lgdj child selection remains unknown. Lga4→Lha4 is a separate Lo4y.c provenance route. See A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md for the reconciled chain.
+
+
+## 10. ChromaSync identity-edge reconciliation from this retained artifact — 2026-12-02
+
+This section records the additional data-flow analysis performed on artifact #15607792063. No signed package was re-downloaded; CI #26 artifact #15598775487 was also inspected for the current-item/setter witness count.
+
+### `Lgdj.D`: array element, not field assignment
+
+- The field access is a read of `Lgdj` field token `dc5305c26674600f22ed`, descriptor `[Lh5v;`.
+- The separate array-write record identifies that field as the array origin, uses an index returned by `Integer.intValue()`, and writes method parameter 2 (`Lh5v;`) as the element value.
+- This is the exact reason the identity-edge validator's old `INSTANCE_WRITE` assertion was false. The proper structural witness is field `INSTANCE_READ` + object-array element `WRITE`.
+
+### `Lgdj.o`: timeline key → dynamic child source
+
+- The method first reads timeline child index 0 from the same `[Lh5v;` field and calls `Lh5v.b(Object)` with the object key stored in the incoming `Lr9j` parameter.
+- It uses a loop with a dynamic index; `Lh5v.l(int)` is called on the timeline child at that index. Its returned object is converted by `Lr9j.a(Object)`.
+- The same dynamic index reads the child source from `[Lt9j;` field token `8539343c66a423b20096`; the selected source receives `Lt9j.o(Lr9j;Lud8;J)`.
+- `ArrayList.get(int)` is also called with the dynamic index. The branch summary shows a loop condition comparing the incremented index with an array-length register and a back-edge.
+- This proves the static dynamic-selection algorithm, not the actual child selected for an active playback period.
+
+### `Lal8.c`: conditional Wzi identity
+
+- The `Lezi.a()` method returns a fresh `Lwzi` allocation.
+- The inner `Lq9j.c(Wzi)` call argument register merges two origins: the original `Lal8.c` parameter and the fresh `Lezi.a()` result.
+- The branch at PC 164 uses the result of `Lnzi.equals()`. The equal path jumps to the Factory call and preserves the original Wzi; the other path executes reconstruction and passes the new Wzi.
+- No evidence identifies which branch executes for the current audio Track.
+
+### Current-item and active DataSource limits
+
+- CI #26 artifact #15598775487 shows `Lyzt.U` and `Lyzt.y` receive Wzi from their own caller parameters, while `Ls93.M0` callsites are separate. Same-object M0-return → setter-Wzi witnesses remain 0.
+- The dynamic `Lgdj.o` source index is not joined to an actual active playback invocation.
+- The active child Factory and the exact DataSource instance receiving the first real open/read remain UNKNOWN. The static Lnro → Lkg8 → Lkro/Lhro/Lttt chain is not a substitute for this missing active-child join.
+- The ChromaSync Track/queue/local-file bridge and strict pre-decoder boundary remain unproven in #170.
