@@ -2,6 +2,15 @@
 
 Continue the existing Windows work in `manufact-test/nomusic`, branch `main`. Do not restart the investigation or revert W206/W205/W203/W202.
 
+## W208 public OTA promotion — protected approval pending
+
+- The exact signed owner artifact was submitted to the existing main-branch stable-release workflow via protected dispatch. Dispatch trigger commit: `7f32afb5cf2ead8d2c0be982a6f1dc3c542e030b`.
+- Stable release workflow: [run 46930400169](https://github.com/manufact-test/nomusic/actions/runs/46930400169).
+- Its `prepare` job succeeded: source ancestry validated, exact prior owner transfer and release artifacts downloaded, byte identity/signature/hash re-verification passed, and the same artifacts were re-uploaded. No rebuild or re-sign occurred.
+- Floki production stage is queued at the `windows-stable-production` protected environment. This is the normal approval gate; no public promotion has occurred yet.
+- `verify_customer_stable` must complete successfully and confirm exact HTTPS bytes before calling 0.24.83 publicly live. Current customer-stable record remains 0.24.82 / seq29.
+- Once the protected deployment is approved, test the update through the existing CELIKOM updater on the owner's PC. Do not use the standalone installer.
+
 ## Current task — W208: cold-start MediaProvider attachment
 
 Owner has tested **0.24.82.0 / sequence 29** and reports the first Yandex song still takes several seconds after a full CELIKOM exit/relaunch. Stop → Start and subsequent tracks are normal. This is a confirmed user-visible regression; do not claim W207 fixed it.

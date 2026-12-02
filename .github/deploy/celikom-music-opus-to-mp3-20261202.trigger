@@ -1,1 +1,0 @@
-Read-only conversion of three already-collected, pinned Opus files into MP3 derivatives at 192 kbps. Original Opus files remain unchanged. No provider searches, Yandex API, database access or writes, imports, or approvals.

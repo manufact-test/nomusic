@@ -1,5 +1,13 @@
 # CURRENT STATUS — W208 fix committed; customer-stable 0.24.82 seq29 (2 Dec 2026)
 
+## W208 stable OTA publication request — approval pending
+
+- Protected release workflow [46930400169](https://github.com/manufact-test/nomusic/actions/runs/46930400169) was dispatched from main with version 0.24.83, sequence 30, target Floki, production=true, and `reuse_owner_run_id=46928539682`.
+- `prepare` completed successfully: trusted main ancestry verified, original signed owner artifacts were downloaded and re-verified, exact bytes re-uploaded. No rebuild/re-sign.
+- Floki publication stage is queued for protected `windows-stable-production` approval. It has not yet been published to the public stable feed.
+- Customer-stable record remains 0.24.82 / seq29 until the protected stage writes the approval record.
+- After approval, require the workflow's public HTTPS verification job to pass exact latest.json, signature, manifest, and installer SHA-256 checks. Then test through the CELIKOM updater on the owner's PC; do not install the standalone EXE manually.
+
 - Canonical customer-stable is **0.24.82 / sequence 29**, SHA-256 `367387cf956905c03abd629ec57025dfb27429cd18e469cfb885b2be7641e722`, `owner_accepted=true`. This is the version on the owner's PC and must remain unchanged during W208 validation.
 - Owner-build identity and all version surfaces now align to **0.24.83 / sequence 30** via commit `f26195328a8ecc82184ac6e6369cbd42e3eb3d4f`; the customer-stable record remains unchanged at 0.24.82 / seq29.
 - Signed owner-only candidate [run 46928539682](https://github.com/manufact-test/nomusic/actions/runs/46928539682) — SUCCESS. Installer SHA-256 `5ea267607052129d32ac4c94773a5a4eb0613da5bceb6717010f6179b1cfc17a`; owner ZIP SHA-256 `f0bfe50e7dcc459d114744eb9899cfb54ed16ab7903541ae5667482aed2ffec5`; P-256 fingerprint `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95`. Manifest signature and package digest independently verified.
