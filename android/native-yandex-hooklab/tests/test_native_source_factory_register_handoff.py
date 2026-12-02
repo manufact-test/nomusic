@@ -5,7 +5,8 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit_native_source_factory_register_handoff import (
     concrete_invoke_result_to_field,source_constructor_argument_flow,
-    factory_wrapper_constructor_handoff,factory_object_returned_field_stores
+    factory_wrapper_constructor_handoff,factory_object_returned_field_stores,
+    constructor_parameter_to_this_field_stores
 )
 
 
@@ -23,6 +24,56 @@ class FakeDex:
 
 
 class SourceFactoryRegisterHandoffTests(unittest.TestCase):
+    def test_factory_handoff_after_unrelated_branch_reaches_returned_wrapper(self):
+        methods=[
+            ("Lga4;","<init>","()V"),
+            ("Lchild;","<init>","(Lga4;)V"),
+        ]
+        code=[
+            0x0028,0,
+            0x0022,1,
+            0x1070,0,0x0000,
+            0x0122,2,
+            0x2070,1,0x0001,
+            0x0211,
+            0x000e,
+        ]
+        result=factory_wrapper_constructor_handoff(FakeDex(code,methods),0)
+        self.assertEqual(len(result),1)
+        self.assertEqual(result[0]["constructor_parameter_descriptor"],"Lga4;")
+        self.assertTrue(result[0]["returned_wrapper_instance_proven"])
+        self.assertEqual(result[0]["wrapper_receiver_register"],2)
+
+    def test_constructor_factory_parameter_stored_on_this_field(self):
+        dex=FakeDex([0x125b,0,0x000e])
+        dex.words[0]=3
+        dex.words[1]=2
+        key=("Lwrapper;","Ljava/lang/Object;","private")
+        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key), patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="joined-field"):
+            result=constructor_parameter_to_this_field_stores(dex,0,0)
+        self.assertEqual(result["status"],"WRAPPER_THIS_FIELD_STORE_CONFIRMED")
+        self.assertEqual(result["factory_parameter_register"],2)
+        self.assertEqual(result["wrapper_this_register"],1)
+        self.assertEqual(result["field_stores"][0]["field_identity_token"],"joined-field")
+
+    def test_constructor_field_store_rejects_non_this_receiver(self):
+        dex=FakeDex([0x025b,0,0x000e])
+        dex.words[0]=3
+        dex.words[1]=2
+        key=("Lwrapper;","Ljava/lang/Object;","private")
+        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key), patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="joined-field"):
+            result=constructor_parameter_to_this_field_stores(dex,0,0)
+        self.assertEqual(result["status"],"NO_DIRECT_THIS_FIELD_STORE_OBSERVED")
+
+    def test_constructor_factory_parameter_overwrite_invalidates_field_store(self):
+        dex=FakeDex([0x0212,0x125b,0,0x000e])
+        dex.words[0]=3
+        dex.words[1]=2
+        key=("Lwrapper;","Ljava/lang/Object;","private")
+        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key), patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="joined-field"):
+            result=constructor_parameter_to_this_field_stores(dex,0,0)
+        self.assertEqual(result["status"],"NO_DIRECT_THIS_FIELD_STORE_OBSERVED")
+
     def test_factory_object_stored_on_returned_wrapper_field(self):
         code=[0x0022,1, 0x0122,2, 0x105b,0, 0x0111]
         key=("Lwrapper;","Ljava/lang/Object;","private")
