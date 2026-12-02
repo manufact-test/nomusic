@@ -3,19 +3,21 @@
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-## Latest retained-artifact update — post-CI26 identity and engine trace (02.12.2026)
+## Latest signed-source update — CI #29 source/renderer boundary trace (02.12.2026)
 
-Full evidence: [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md).
+Full evidence: [A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md). Current continuation: [NEXT-CHAT.md](NEXT-CHAT.md).
 
-- Reused sanitized artifact #15598775487; no package re-download and no CI #26 rerun.
-- Lkc6.a packed-switch: key 0 → Llc6, key 1 → Lyx6, default → Lkg8. Lal8 constructor path selector is 2, so it returns Lkg8.
-- The exact Lkc6 object created by Lal8.<init> is passed into the delegating Lal8 constructor, stored in field token 34b0edd5cc75db7adc6a, then passed to Lnro.<init>. Identity proven.
-- Lnro stores the same Factory in token 2edd230a807c98aeb9d3. Its Le48.a() result is passed into Lkro, stored in token 1e726b9e10f1e6ed5e8c, forwarded through Lhro into Lttt, stored in token 056ba86940970650e899, and used by the same Lttt field for open/read/close. Static Lnro Factory → DataSource I/O identity proven.
-- Lxkw.Q recognizes RTSP/DASH/SmoothStreaming/HLS MIME values. Lm98.i uses Lwk8/Lxk8 providers, and the Q9j implementor census includes all four corresponding Media3 Factory classes. The top-level Q9j provider injected into Lyzt is Lal8; the inner MIME-specific provider and actual MediaSource instance remain unresolved.
-- Lal8.c creates a composite source array containing the inner Q9j.c result, Lnro and Lvus. Lgdj.o chooses a child by dynamic timeline key/index; Lnro/Lvus indexes and the active child remain unknown.
-- Lyzt.y/U → Q9j.c(Wzi) → Lt9j → Lwxo → Lfxc.R0/S0/V0 → E1 is traced. E1 updates internal Lh5v/Lvqm state. Lwxo is a Yandex wrapper; no concrete Media3 MediaSource adapter is proven.
-- M0 returns the current Wzi from the timeline, but same-object identity to setter input remains unproven. Lro7.i1 calls M0, then constructs Lelz from Lwzi.c(Uri) (Uri from Lw4y.A/Lglz), and passes Lelz to Lyzt.V0; that path is not the M0 object. Livc.c separately passes Q9j.c(new Wzi) to ExoPlayer.R0. Ltmi.i creates the period and then invokes Lv1j.k; this is period-level prepare, not strict decoder prepare.
-- No hook selected; Proxy dormant; BETA74 and BETA48 NAV68 preserved.
+- CI [#46887870068](https://github.com/manufact-test/nomusic/actions/runs/46887870068) completed with a final summary-validator failure (`KeyError: 'dynamic_owners'`). Analyzer compile/tests, signed split verification, six-DEX scan, artifact upload and ephemeral binary cleanup succeeded. Sanitized artifact #15607792063 is retained; no package re-download is needed to continue.
+- All five ARM64 splits verified, all six DEX scanned, 230,533 method bodies; direct-invoke census complete. Focused report: 2,027 methods / 11,100 callsites, zero focused overflow.
+- New exact static caller: `Llky.invokeSuspend` calls `Lo4y.c(Lxfs;, Ljgv;, Lwzi;)Lnro;` at ordinal 361. The Wzi argument is returned by `Lo4y.d(Ljgv;)` at ordinal 359, with no branch between producer and call. `Ljgv`'s `Lw010` field write/read joins by opaque field token, but the coroutine's runtime dispatch and selected-current-Track identity remain UNKNOWN.
+- `Lwmi` is traced as a Yandex `Lt9j` source wrapper. Its constructor reads source methods `r/s/e`, stores `Lumi` timeline and `Lvmi` Wzi-related state; wrapper methods delegate to the wrapped source. Do not claim a complete same-object `Lwmi → Lumi → Lexc/Lavn → M0` chain without a new field/value identity witness.
+- Top-level Yandex Q9j router injection into `Lyzt` and the `Lal8` inner factory lookup → source call are statically proven. The concrete MIME-selected provider/class-object origin is still unresolved.
+- The scanned publisher DEX do not define Media3 `MediaSource`, `MediaSource.Factory`, `DataSource` or `DataSource.Factory` contracts. Named DASH/HLS/RTSP/SmoothStreaming factory references are not proof of an instantiated/selected adapter. `media3_source_adapter_found=false`.
+- Current-item M0 and source setters share the same engine delegate, but no same-object Wzi witness joins M0 to setter. `selected_track_or_mediaitem_identity_proven=false`.
+- The static `Lnro` branch retains local Factory/period/DataSource proof, but is not joined to the active selected composite child. Strict pre-decoder/renderer boundary remains false. No hook selected; Proxy dormant; BETA74 and BETA48 NAV68 untouched.
+- Next: reuse artifact #15607792063; fix only the missing `dynamic_owners` summary field with a schema test; continue the `Llky → Lo4y.d → Lo4y.c` source origin and exact M0/setter identity. Do not re-download #170gpr or build an APK prematurely.
+
+---
 
 ## Previous continuation update — CI #26 initial interpretation (superseded by retained-artifact analysis)
 
