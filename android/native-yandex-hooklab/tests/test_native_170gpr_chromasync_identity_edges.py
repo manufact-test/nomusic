@@ -87,6 +87,23 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             "Lavn;", "toString", "()Ljava/lang/String;", implementors, signatures
         ))
 
+    def test_setter_to_source_wrapper_and_reconstruction_targets_are_traced(self):
+        targets = (
+            ("Lyzt;", "S0", "(Lt9j;)V"),
+            ("Lfxc;", "S0", "(Lt9j;)V"),
+            ("Lfxc;", "E1", "(JAVAIJZ)V"),
+            ("Lal8;", "c", "(Lwzi;)Lt9j;"),
+            ("Lwzi;", "a", "()Lezi;"),
+            ("Lezi;", "a", "()Lwzi;"),
+            ("Lwmi;", "<init>", "(Lt9j;Z)V"),
+            ("Lvmi;", "<init>", "(Lwzi;)V"),
+        )
+        for owner, name, descriptor in targets:
+            with self.subTest(owner=owner, name=name):
+                self.assertTrue(method_selected(
+                    owner, name, descriptor, set(), set()
+                ))
+
     def test_interface_declarations_are_not_required_as_concrete_bodies(self):
         self.assertFalse(method_selected(
             "Lc0n;", "W", "()Lh5v;", set(), set()
