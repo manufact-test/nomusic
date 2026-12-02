@@ -81,6 +81,14 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             "Lavn;", "toString", "()Ljava/lang/String;", implementors, signatures
         ))
 
+    def test_interface_declarations_are_not_required_as_concrete_bodies(self):
+        self.assertFalse(method_selected(
+            "Lc0n;", "W", "()Lh5v;", set(), set()
+        ))
+        self.assertFalse(method_selected(
+            "Lc0n;", "w0", "()I", set(), set()
+        ))
+
     def test_unrelated_method_is_not_selected(self):
         self.assertFalse(method_selected(
             "Lxq7;", "c", "(Lwzi;)Lt9j;", set(), set()
