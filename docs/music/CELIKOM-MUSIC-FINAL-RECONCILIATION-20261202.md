@@ -4,13 +4,26 @@
 Репозиторий: manufact-test/nomusic
 Ветка: main
 
+## Актуализация после extra-19 DB gate
+
+**Текущий owner-facing ready output: 101 MP3 / 101 Yandex Track ID-кандидат** — `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-101-20261202.csv`.
+
+- К предыдущему 98-row ready output добавлены три MP3-производные из pinned Opus-источников: NEXTIME — «СВЕТЛАНА!» (144998587), паранойя — «ALASKA PUFFER 2» (145242788), NEXTIME — «АНТИСВЕТЛАНА» (146150936). Все три прошли full decode и отдельный DB_CLEAR gate.
+- Отдельный read-only gate проверил 19 записей из MANUAL_RECOVERY: 7 DB_CLEAR, 12 BLOCKED; 11 из 12 blocked имеют SHA-256, совпадающий с существующими audio assets; Элджей — «Нелегал» (108484223) заблокирован из-за exceptions/mapping review.
+- Из 7 DB_CLEAR три уже включены в 101-row ready output. Четыре оставшихся (105628871, 113903143, 116665949, 72676433) остаются в MANUAL_RECOVERY: ID3/каталожные метаданные восстановлены, но full-decode подтверждение в доступных artifacts не найдено. Повторно скачивать их нельзя.
+- Все 19 уже входят в 346-row MANUAL_RECOVERY; это не дополнительные 19 записей. Три MP3-ready строки получили disposition `AUDIO_READY_DB_CLEAR_LIVE_YANDEX_VERIFY_PENDING`.
+- Полный отчёт DB gate: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-EXTRA19-REPORT-20261202.json`; workflow [46877692759](https://github.com/manufact-test/nomusic/actions/runs/46877692759). Три MP3-производные и full-decode evidence: workflow [46877052849](https://github.com/manufact-test/nomusic/actions/runs/46877052849).
+- Live Yandex ID/artist/title verification не выполнена. **IMPORTABLE = 0**. Никаких production DB writes, ledger writes, imports или approvals.
+
+Следовательно, ниже сохранена исходная reconciliation-сверка; для текущего owner-facing ready списка использовать 101-row CSV, а не старый 98-row snapshot.
+
 ## Главный вывод
 
 **Сейчас можно импортировать: 0 записей.** Это не означает, что нет аудио. Файлы уже собраны и проверены, но для кандидатов не хватает подтверждённого Yandex Track ID, независимой проверки метаданных или финальной проверки дубликатов.
 
 Важная коррекция предыдущего отчёта: список из 15 строк нельзя называть готовым к загрузке. Все 15 записей в validation run 46677203560 имеют статус MANUAL_RECOVERY: live Yandex ID не подтверждён, artist/title независимо не подтверждены. Старый файл FINAL-UPLOAD-CANDIDATES сохранён, но помечен как устаревший. Использовать вместо него FINAL-AUDIO-VALIDATED-15-CANDIDATES.
 
-## 1. AUDIO_READY — 115 файлов / 106 Yandex ID
+## 1. Исходный AUDIO_READY pool — 115 файлов / 106 Yandex ID (baseline до extra-19)
 
 | Группа | Файлов | Что означает |
 |---|---:|---|
