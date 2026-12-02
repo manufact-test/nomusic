@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: fe8d0e4becf1e60d784e07349ef8bfd44374ea0c
+HEAD перед финальным handoff-коммитом: b0d45602a238b59b9753c55872fbde9d0b2f4430
 
 ## Решение владельца
 
@@ -547,3 +547,8 @@ Next action: continue read-only verification of the 106 Yandex ID candidates and
 - Strict production IMPORTABLE remains 0. No production writes or imports.
 
 Next action: continue read-only ID verification from saved evidence, prioritizing the 35 exact-SHA crosswalks and resolving the `108484183` collision. Do not repeat source/provider scans.
+
+
+### Register integrity note
+
+The 346-row manual recovery CSV now explicitly persists all 35 exact-SHA candidate ID crosswalks in dedicated columns: candidate ID, evidence, verification status, source register and canonical collision check. One crosswalk (`108484183`) is marked `CONFLICT_WITH_CANONICAL_INVENTORY`; the other 34 remain unverified candidates.
