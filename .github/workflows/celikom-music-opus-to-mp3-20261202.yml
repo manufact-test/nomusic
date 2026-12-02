@@ -1,0 +1,46 @@
+name: CELIKOM create MP3 derivatives from recovered Opus audio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/deploy/celikom-music-opus-to-mp3-20261202.trigger'
+      - '.github/deploy/celikom-music-opus-to-mp3-20261202.py'
+      - '.github/workflows/celikom-music-opus-to-mp3-20261202.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-music-opus-to-mp3-20261202
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install FFmpeg
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+
+      - name: Convert pinned Opus sources to MP3 without touching originals
+        run: |
+          set -Eeuo pipefail
+          python3 .github/deploy/celikom-music-opus-to-mp3-20261202.py --output-dir "$RUNNER_TEMP/celikom-opus-to-mp3"
+
+      - name: Upload MP3 derivatives and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-opus-mp3-derivatives-${{ github.run_id }}
+          path: ${{ runner.temp }}/celikom-opus-to-mp3/
+          if-no-files-found: warn
+          retention-days: 30
