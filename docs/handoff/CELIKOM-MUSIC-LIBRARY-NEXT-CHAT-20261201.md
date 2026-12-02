@@ -1,65 +1,58 @@
-# CELIKOM — музыкальная библиотека: актуальная передача следующему чату
+# CELIKOM — актуальная передача по музыкальной библиотеке
 
-Дата обновления: 2026-12-02  
-Репозиторий: manufact-test/nomusic  
-Ветка: main  
-Исходный HEAD перед фиксацией pass 2: a8cc82dde2960551ce296d56d5e65b5f521b9615
+Дата обновления: 2026-12-02
+Репозиторий: manufact-test/nomusic
+Ветка: main
+HEAD на момент фиксации: 97f315d041f8df531a93f50930531b137f1265e2
 
-## Актуальная контрольная точка — 2 декабря 2026
+## ОБЯЗАТЕЛЬНОЕ РЕШЕНИЕ ВЛАДЕЛЬЦА — ПРИОРИТЕТ НАД ВСЕМИ СТАРЫМИ ИНСТРУКЦИЯМИ
 
-**Сейчас выполняется Phase 2 — восстановление artist/title для 56 оставшихся неопознанных строк MANUAL_RECOVERY.** Не возвращаться к YouTube, Yandex public API, HitMoz, SoundCloud или уже закрытым источникам без нового независимого маршрута.
+Владелец остановил дальнейшие поиски и технические проверки. **Не запускать новые source/provider/API searches, повторные scans, ID3 probes или эксперименты.** Не возвращаться к YouTube, Yandex API, HitMoz, SoundCloud и другим уже обработанным источникам. Не продолжать автоматическое восстановление оставшихся 56 метаданных.
 
-### Phase 1 — поиск новых источников: CLOSED
+С этого момента работаем только с тем, что уже сохранено: CSV, manifests, отчёты и GitHub Actions artifacts. Не скачивать повторно те же аудиофайлы. Никаких новых экспериментов.
 
-- Для текущих 22 именованных строк проверены 20 новых provider/source checks и отдельный sweep официальных artist/label pages.
-- Новых разрешённых MP3 для CELIKOM не получено.
-- Qobuz: 3 точных каталожных listing + 1 instrumental alternate; коммерческая покупка, права CELIKOM не предоставлены.
-- Amazon Music: metadata/duration references only; standard consumer terms prohibit third-party distribution/content-app use.
-- Bandcamp: четыре записи Валентина Стрыкало подтверждены по artist/album metadata и duration; all rights reserved, публичной кнопки покупки/скачивания не найдено.
-- Другие проверенные сервисы либо не содержат exact match, либо не дают разрешённого download route, либо заблокированы.
-- YouTube дал только страницы/ссылки; все audio extraction attempts заблокированы; **0 audio URLs и 0 MP3**. Это не источник пополнения, повторять не нужно.
-- API Яндекс Музыки ранее проверен: текущие публичные маршруты HTTP 451. Не повторять те же запросы.
+## Текущая сводка
 
-### Phase 2 — восстановление метаданных: IN PROGRESS
+- Новые источники: Phase 1 закрыта; новых разрешённых MP3 для 22 именованных записей не получено.
+- MANUAL_RECOVERY: 346 строк.
+- 230 synthetic IDs: 226 валидированных MP3-кандидатов для 212 записей; все 230 требуют сопоставления с реальным Yandex Track ID. Это не задача повторного скачивания.
+- Из 94 первоначально неопознанных записей восстановлены метаданные для 38 (37 HIGH + 1 MEDIUM); 56 остаются без artist/title: 49 community-report IDs без аудиоссылки и 7 audio-backed IDs без метаданных.
+- AUDIO_READY: 115 MP3-файлов / 106 Yandex IDs. Из них 15 — наиболее сильные кандидаты с подтверждёнными ID/name/SHA и чистой локальной проверкой; 12 ждут финальной CELIKOM duplicate check; 88 ждут независимого подтверждения Yandex ID.
+- YM Liberty: 8 новых валидированных кандидатов ожидают duplicate check; 2 potential-existing; 5 уже есть в AUDIO_READY.
+- SoundCloud: 15 валидированных MP3-кандидатов, но без подтверждённого Yandex ID; оставить в review.
+- IMPORTABLE = 0. Ни один импорт не выполнялся.
 
-| Контрольная точка | Восстановлено | Осталось без artist/title |
-|---|---:|---:|
-| Старт | 0/94 | 94 |
-| Pass 1 — точные README/Yandex Track ID mapping | 22 HIGH | 72 |
-| Pass 2 — embedded ID3 + независимые каталоги | 15 HIGH + 1 MEDIUM | **56** |
-| Всего | **37 HIGH + 1 MEDIUM = 38** | **56** |
+## Два пользовательских списка
 
-Pass 2:
-- Проверено 16 pinned source audio files / 12 source IDs; все файлы имели artist/title tags после корректного декодирования.
-- Четыре пары mirror copies совпали побайтно по SHA-256.
-- Получены 11 новых метаданных для audio-backed IDs; четыре более ранних ID3 findings добавлены в центральный реестр; один orphan-файл 108484223 декодирован как **Элджей — Нелегал**.
-- 57340475 — гнилаялирика — Кодеиновый рай оставлен MEDIUM: ID3v2 и ID3v1 согласны, зеркальные файлы идентичны, но независимую каталожную карточку пока не нашли.
-- 108484223 остаётся отдельным storage-metadata exception: теги и внешние каталоги подтверждают название/исполнителя, но storage metadata отсутствует; не повышать source ID до подтверждённого Yandex Track ID.
+1. **Что можно подготовить к загрузке:**
+   docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv
+   15 строк. Это upload candidates, а не уже импортированные записи; перед импортом нужен отдельный финальный CELIKOM gate.
 
-Evidence:
-- docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-20261202.csv
-- docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-REPORT-20261202.md
-- docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-ARTIFACT-RECEIPT-20261202.json
-- Центральный реестр: docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv
+2. **Что действительно нужно искать вручную:**
+   docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv
+   50 строк: 49 community-report IDs без audio link + одна именованная запись Серега Пират — TEAM SPIRIT.
 
-### Текущие счётчики каталога
+Полный рабочий реестр всех 346 строк с объяснением, что уже имеет аудио, что требует mapping, что требует метаданных и что требует ручного поиска:
+docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv
 
-- MANUAL_RECOVERY: 346 строк; 230 synthetic, 22 именованные несинтетические, 94 первоначально неопознанные.
-- Из 94 первоначально неопознанных 38 теперь имеют artist/title (37 HIGH + 1 MEDIUM); **56 остаются без artist/title**.
-- AUDIO_READY: 115 файлов / 106 реальных Yandex Track IDs — без изменений.
-- POTENTIAL: 90 audio-backed candidates; не повышать автоматически.
-- IMPORTABLE = 0.
-- 15 SoundCloud MP3-кандидатов остаются отдельно; Yandex target mapping/duplicate review не завершены.
-- Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger изменений.
+Сводный отчёт:
+docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md
 
-### Следующий шаг
+## Следующая работа
 
-Продолжить только Phase 2 для оставшихся 56 строк:
-1. 7 audio-backed rows без подтверждённых ID3 artist/title — проверить новые независимые metadata/fingerprint/manifest references, не скачивая и не анализируя повторно уже проверенные файлы.
-2. 49 community-report IDs без audio link — искать независимые metadata crosswalks по точным ID; не делать fuzzy guesses.
-3. Отдельно держать orphan/storage-metadata cases.
+Только reconciliation existing data:
+1. Свести и дедуплицировать уже полученные MP3, не скачивая их повторно.
+2. Сопоставить existing audio candidates с real Yandex Track IDs по сохранённым CSV/evidence.
+3. Разобрать варианты SoundCloud и четыре вероятных дубликата Валентина Стрыкало с synthetic archive.
+4. Подготовить финальную выдачу двух списков владельцу.
 
-**Не начинать объединение аудио и подготовку двух финальных списков, пока metadata recovery не завершён.** После закрытия Phase 2 — объединить аудиокандидаты, проверить дубликаты, затем подготовить два результата: всё, что можно загрузить, и отдельный список ручного восстановления.
+**Не запускать никакие новые поиски и проверки.** Не выполнять production DB writes, imports, approvals, requests, tombstones или exceptions-ledger changes.
+
+---
+
+## Историческая передача и выполненные проходы
+
+Ниже сохранена история предыдущих этапов. Она справочная и не отменяет директиву владельца выше.
 
 ## 1. Главное поручение владельца — не менять смысл задачи
  — не менять смысл задачи
