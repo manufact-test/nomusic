@@ -324,4 +324,60 @@ public final class HookSpec {
                 exactInstanceMethod(sourceRouter,"c",t9j,wzi));
     }
 
+
+    /**
+     * Independent queue-side read-only owner contract.
+     *
+     * Signed #170gpr: Lzaj.f(Lc0n;Lz4j;)V calls C0n.J0(list)
+     * and later C0n.U/y(Wzi). Lfxc extends Ls93, which implements Lc0n.
+     * Lyzt.M0 reads a concrete Lfxc field. No selected queue ITEM/file is
+     * derived from an owner/engine reference match alone.
+     */
+    public static final class QueueEngineContract {
+        public final Method queueCaller;
+        public final Field currentEngine;
+
+        private QueueEngineContract(Method caller,Field engine) {
+            queueCaller=caller;
+            currentEngine=engine;
+        }
+    }
+
+    public static QueueEngineContract findQueueEngineContract(
+            ClassLoader loader) throws ClassNotFoundException,NoSuchMethodException,
+            NoSuchFieldException {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_QUEUE_CLASSLOADER_UNAVAILABLE");
+        Class<?> player=Class.forName("yzt",false,loader);
+        Class<?> engine=Class.forName("fxc",false,loader);
+        Class<?> base=Class.forName("s93",false,loader);
+        Class<?> bridge=Class.forName("c0n",false,loader);
+        Class<?> queue=Class.forName("z4j",false,loader);
+        Class<?> queueCaller=Class.forName("zaj",false,loader);
+
+        if(!base.isAssignableFrom(engine)
+                || !bridge.isAssignableFrom(engine)) {
+            throw new NoSuchMethodException("FXC_NOT_EXACT_QUEUE_ENGINE");
+        }
+        Method f=queueCaller.getDeclaredMethod("f",bridge,queue);
+        if(f.getReturnType()!=void.class
+                || Modifier.isAbstract(f.getModifiers())
+                || f.getParameterCount()!=2) {
+            throw new NoSuchMethodException("QUEUE_CALLER_SHAPE_MISMATCH");
+        }
+        Field found=null;
+        for(Field field:player.getDeclaredFields()) {
+            if(Modifier.isStatic(field.getModifiers())
+                    || field.getType()!=engine)continue;
+            if(found!=null) {
+                throw new NoSuchFieldException("AMBIGUOUS_LYZT_ENGINE_FIELD");
+            }
+            found=field;
+        }
+        if(found==null)throw new NoSuchFieldException(
+                "LYZT_ENGINE_FIELD_MISSING");
+        found.setAccessible(true);
+        return new QueueEngineContract(f,found);
+    }
+
 }
