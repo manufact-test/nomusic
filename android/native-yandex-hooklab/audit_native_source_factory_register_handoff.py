@@ -27,7 +27,7 @@ from audit_native_register_bridge import (
     instructions, invoke_registers, move_object_registers
 )
 from audit_native_typed_wrapper_coroutines import method_profile,brief_type
-from audit_native_ga4_field_receiver import field_key
+from audit_native_ga4_field_receiver import field_key, field_identity_token
 from audit_native_ga4_field2_value_origins import discover_read_slot,source_register
 from trace_native_model_to_decoder import bounded_obfuscated
 import clone_native_splits_ephemeral as exact
@@ -126,6 +126,108 @@ def _method_parameter_at_word(proto, word_index):
         if current<word_index<current+width:return descriptor
         current+=width
     return None
+
+
+
+def _written_registers(op, words):
+    """Destination registers for bounded DEX alias invalidation."""
+    if op in (0x01, 0x04):
+        base=(words[0]>>8)&15
+        return (base,base+1) if op==0x04 else (base,)
+    if op in (0x02,0x05):
+        base=(words[0]>>8)&255
+        return (base,base+1) if op==0x05 else (base,)
+    if op in (0x03,0x06):
+        base=words[1]
+        return (base,base+1) if op==0x06 else (base,)
+    if op in (0x0a,0x0b,0x0c,0x0d,0x13,0x14,0x15,0x16,0x17,0x18,0x19,
+              0x1a,0x1b,0x1c,0x20,0x21,0x22,0x23,0x2d,0x2e,0x2f,0x30,0x31,
+              0x44,0x45,0x46,0x47,0x48,0x49,0x4a,
+              0x52,0x53,0x54,0x55,0x56,0x57,0x58,
+              0x60,0x61,0x62,0x63,0x64,0x65,0x66,
+              *range(0x90,0xb0),*range(0xd0,0xe3)):
+        base=(words[0]>>8)&255
+        if op in (0x16,0x17,0x18,0x19,0x45,0x47,0x49,0x53,0x61):
+            return (base,base+1)
+        return (base,)
+    if op in (*range(0x7b,0x90),*range(0xb0,0xd0)):
+        return ((words[0]>>8)&15,)
+    return None
+
+
+def factory_object_returned_field_stores(dex, code_off, factory_type="Lga4;"):
+    """Find factory objects stored in a field on the exact returned wrapper.
+
+    The proof is intentionally same-basic-block and fail-closed. It joins
+    field identity only; it does not claim runtime invocation or active track.
+    """
+    ins=list(instructions(dex,code_off))
+    factory_aliases=set()
+    candidates=[]
+    for i,(_,op,w) in enumerate(ins):
+        if op in (0x27,0x28,0x29,0x2a,0x2b,0x2c) or 0x32<=op<=0x3d:
+            break
+        if op==0x22:
+            dest=(w[0]>>8)&255
+            factory_aliases.discard(dest)
+            if dex.descriptor(w[1])==factory_type:
+                factory_aliases.add(dest)
+            continue
+        moved=move_object_registers(op,w)
+        if moved:
+            dest,source=moved
+            present=source in factory_aliases
+            factory_aliases.discard(dest)
+            if present:factory_aliases.add(dest)
+            continue
+        if op==0x5b:
+            source=(w[0]>>8)&15
+            target=(w[0]>>12)&15
+            if source in factory_aliases:
+                aliases={target}
+                for j in range(i+1,len(ins)):
+                    _,nextop,nw=ins[j]
+                    if nextop in (0x27,0x28,0x29,0x2a,0x2b,0x2c) or 0x32<=nextop<=0x3d:
+                        break
+                    if nextop==0x11:
+                        returned=(nw[0]>>8)&255
+                        if returned in aliases:
+                            key=field_key(dex,w[1])
+                            candidates.append({
+                                "factory_type":factory_type,
+                                "field_identity_token":field_identity_token(dex,w[1]),
+                                "field_owner_type":[brief_type(key[0]),brief_type(key[1])],
+                                "factory_value_register":source,
+                                "wrapper_object_register":target,
+                                "returned_wrapper_register":returned,
+                                "same_returned_wrapper_field_store":True,
+                                "same_basic_block":True,
+                            })
+                        break
+                    moved2=move_object_registers(nextop,nw)
+                    if moved2:
+                        dest2,source2=moved2
+                        present=source2 in aliases
+                        aliases.discard(dest2)
+                        if present:aliases.add(dest2)
+                        continue
+                    if nextop in (0x0e,0x0f,0x10):
+                        break
+                    written=_written_registers(nextop,nw)
+                    if written is None:
+                        break
+                    for reg in written:aliases.discard(reg)
+            continue
+        # These instructions have no register destination and preserve aliases.
+        if (op in INVOKES or op in (0x00,0x1d,0x1e,0x1f,0x24,0x25,0x26)
+                or 0x59<=op<=0x5f or 0x67<=op<=0x6d):
+            continue
+        written=_written_registers(op,w)
+        if written is None:
+            factory_aliases.clear()
+            break
+        for reg in written:factory_aliases.discard(reg)
+    return candidates[:MAX_RESULT_ROWS]
 
 
 def factory_wrapper_constructor_handoff(dex, code_off, factory_type="Lga4;"):
@@ -295,6 +397,7 @@ def source_local_witness(apks,primary):
                     }
                     if method[0]=="Lcq7;" and method[1]=="i0":
                         rec["factory_wrapper_constructor_handoffs"] = factory_wrapper_constructor_handoff(d,off)
+                        rec["factory_object_returned_field_stores"] = factory_object_returned_field_stores(d,off)
                         # Every matching (DEX-private) field slot has SAME
                         # logical key across splits, unlike raw field index.
                         rec["source_factory_result_to_primary_field"] = concrete_invoke_result_to_field(
