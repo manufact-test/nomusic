@@ -53,3 +53,12 @@ Next candidate is the 7digital digital download store. Check catalogue coverage 
 ## Next: eMusic #18
 
 Assess eMusic as a potentially active digital download catalogue. Check the same 17 named queries and its current territory/usage terms. Do not buy or download without owner authorization and a clear licensing basis.
+
+
+## eMusic #18 — closed 2026-12-02
+
+17 named queries / 22 rows; no indexed exact matches. eMusic support docs describe paid DRM-free downloads, but public Terms restrict use to personal/non-commercial and territories. No purchases or downloads. Not suitable for CELIKOM distribution without written rights. Report: docs/music/CELIKOM-MUSIC-EMUSIC-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Apple iTunes Store #19
+
+Check official Apple catalogue for the same 17 named queries. Distinguish streaming availability from an actual iTunes Store purchase/download. Do not buy files or treat personal purchases as redistribution permission.
