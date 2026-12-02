@@ -225,3 +225,15 @@ Still open:
 3. Upstream selected Track/metadata → Wzi construction at Livc.c ordinal 124.
 4. Post-prepare Lwmi.G callback behavior, the value/timing of its dab9 gate, and the later Lumi delegate.
 5. DataSource/MediaPeriod → SampleStream → audio Renderer → DecoderInputBuffer/pre-decoder boundary.
+
+## 10. Scope correction — direct Livc path versus injected Lal8 router
+
+Sections 1–9 record the direct Livc/Factory/Source analysis and its separate DataSource/MediaPeriod evidence. Do not assume that the Livc/Lga4 path is the active route used by the current audio item.
+
+The second saved artifact establishes the injected player route as Lyzt → Lal8 → Lxkw.Q → Lm98.i → inner Factory.c(Wzi), on the same Lfxc engine used by the M0/current-item and source-setter paths. Its active DataSource.Factory is Lkc6, whose selector-2 result is Llc6.
+
+The Lga4 → Lha4 read/period proof belongs to the separate static Lnro branch. It is not evidence that the active Lal8 route uses Lga4 or that Lnro is the selected main source.
+
+In the active Lal8.c path, the inner Factory call can receive either the setter Wzi parameter or a newly reconstructed Wzi returned by Lezi.a(). The retained artifact does not preserve the branch condition; exact setter-Wzi → Factory-Wzi identity remains open.
+
+Use A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md as the controlling checkpoint for the active router/DataSource path. Keep the two paths separate until a same-object join proves otherwise.
