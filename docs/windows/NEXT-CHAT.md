@@ -41,12 +41,17 @@ Regression tests:
 - General CI [46927549072](https://github.com/manufact-test/nomusic/actions/runs/46927549072) — SUCCESS.
 - Windows x64 cross-compile [46927548821](https://github.com/manufact-test/nomusic/actions/runs/46927548821) — SUCCESS.
 
-### Release gate
+### Signed owner candidate ready — 0.24.83 / seq30 (not public)
 
-- Customer-stable remains **0.24.82 / sequence 29**, SHA-256 `367387cf956905c03abd629ec57025dfb27429cd18e469cfb885b2be7641e722`, `owner_accepted=true`.
-- Do not change the customer-stable record.
-- After CI passes, align the owner-build version surfaces to **0.24.83 / sequence 30** and create a signed owner candidate.
-- Use the established owner-only/private OTA test path if available. Do not publish customer-stable until the owner accepts the cold-start test.
+- Main source/version commit: `f26195328a8ecc82184ac6e6369cbd42e3eb3d4f`. Owner-build JSON, GUI, Supervisor AssemblyVersion/FileVersion, Inno installer and signed workflow defaults all match 0.24.83 / sequence 30.
+- Owner-only P-256 build [run 46928539682](https://github.com/manufact-test/nomusic/actions/runs/46928539682) — **SUCCESS**. Exact source commit: `f26195328a8ecc82184ac6e6369cbd42e3eb3d4f`.
+- Standalone installer SHA-256: `5ea267607052129d32ac4c94773a5a4eb0613da5bceb6717010f6179b1cfc17a`.
+- Owner package ZIP SHA-256: `f0bfe50e7dcc459d114744eb9899cfb54ed16ab7903541ae5667482aed2ffec5`.
+- P-256 public-key fingerprint: `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95`. Manifest signature independently verified; installer SHA-256 matches the signed manifest.
+- Manifest expires `2026-12-09T16:47:00.664Z`. GitHub stable artifact `15634030522` and transfer artifact `15633985561` expire `2026-12-16T16:49:01Z` and `2026-12-16T16:48:57Z`.
+- Version-commit checks: Windows integration [46928540930](https://github.com/manufact-test/nomusic/actions/runs/46928540930), exact Yandex 5.129 [46928539685](https://github.com/manufact-test/nomusic/actions/runs/46928539685), general verification [46928540651](https://github.com/manufact-test/nomusic/actions/runs/46928540651), Windows x64 cross-compile [46928539863](https://github.com/manufact-test/nomusic/actions/runs/46928539863), inspect [46928540171](https://github.com/manufact-test/nomusic/actions/runs/46928540171), and Linux extension/server build [46928540930](https://github.com/manufact-test/nomusic/actions/runs/46928540930) — all **SUCCESS**.
+- `publish_floki`, `publish`, and `verify_customer_stable` were **SKIPPED**. Public customer-stable remains **0.24.82 / sequence 29**; 0.24.83 has not been published to users.
+- The owner test installer is ready. This is an owner-only standalone installer, not a public OTA release. Do not promote it to customer-stable until the owner accepts the cold-start test.
 
 Owner acceptance:
 1. Fully exit CELIKOM (not minimize to tray), reopen, press Start and play the first Yandex song.
