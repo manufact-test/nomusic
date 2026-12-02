@@ -214,6 +214,7 @@ jobs:
             "lf5u_provider_implementor_count": len(focused["factory_injection"]["lf5u_provider_implementors"]),
             "lyto_q9j_provider_get_match_count": len(focused["factory_injection"]["lyto_q9j_provider_get_matches"]),
             "lyto_q9j_provider_field_tokens": focused["factory_injection"]["lyto_q9j_provider_field_tokens"],
+            "lawc_provider_field_parameter_join_count": len(focused["factory_injection"]["lawc_provider_field_parameter_joins"]),
             "provider_class_candidates": focused["factory_injection"]["provider_class_candidates"],
             "provider_q9j_return_candidates": focused["factory_injection"]["provider_q9j_return_candidates"],
             "active_q9j_implementation_proven": focused["factory_injection"]["active_q9j_implementation_proven"],

@@ -18,6 +18,7 @@ from audit_native_lo4y_caller_provenance_arm64 import (
     _method_flag_profile,
     _focused_method_matches,
     _focused_call_matches,
+    _origin_matches_callsite,
 )
 
 
@@ -182,6 +183,20 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         self.assertTrue(_focused_method_matches(("Lprovider;", "get", "()Ljava/lang/Object;"), {"Lprovider;"}))
         self.assertTrue(_focused_call_matches(("Lf5u;", "get", "()Ljava/lang/Object;")))
         self.assertTrue(_focused_call_matches(("Lprovider;", "get", "()Ljava/lang/Object;"), {"Lprovider;"}))
+        callsite = {
+            "callee_signature": ["Lf5u;", "get", "()Ljava/lang/Object;"],
+            "invoke_ordinal": 469,
+        }
+        self.assertTrue(_origin_matches_callsite([{
+            "kind": "METHOD_RETURN",
+            "callee_signature": ["Lf5u;", "get", "()Ljava/lang/Object;"],
+            "callsite_ordinal": 469,
+        }], callsite))
+        self.assertFalse(_origin_matches_callsite([{
+            "kind": "METHOD_RETURN",
+            "callee_signature": ["Lf5u;", "get", "()Ljava/lang/Object;"],
+            "callsite_ordinal": 464,
+        }], callsite))
         self.assertTrue(_focused_call_matches(("Landroidx/media3/exoplayer/ExoPlayer;", "y", "(Lwzi;J)V")))
         self.assertTrue(_focused_call_matches(("Lt9j;", "o", "(Lr9j;Lud8;J)Lv1j;")))
         self.assertFalse(_focused_call_matches(("Lq9j;", "unrelated", "()V")))

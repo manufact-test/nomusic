@@ -269,6 +269,15 @@ def _origin_has_any_m0_method_return(origins):
     )
 
 
+def _origin_matches_callsite(origins, callsite):
+    return any(
+        origin.get("kind") == "METHOD_RETURN"
+        and origin.get("callee_signature") == callsite.get("callee_signature")
+        and origin.get("callsite_ordinal") == callsite.get("invoke_ordinal")
+        for origin in origins
+    )
+
+
 def _origin_field_tokens(origins, owner, field_type):
     return {
         origin.get("field_identity_token")
@@ -639,6 +648,7 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
                 "kind": "METHOD_RETURN",
                 "callee": _safe_profile(callee) if callee else None,
                 "callee_signature": list(callee) if callee else None,
+                "callsite_ordinal": prior[0] if callee else None,
                 "return_type": callee[2].split(")", 1)[-1] if callee else "UNKNOWN",
                 "branch_crossed": crossed_branch,
             })
@@ -3087,10 +3097,16 @@ def _scan_signed_splits(split_paths):
         {
             "provider_get_callsite": row,
             "lyzt_constructor_argument_register": argument["register"],
+            "matching_method_return_origins": [
+                origin for origin in argument["origin"]
+                if origin.get("kind") == "METHOD_RETURN"
+                and origin.get("callee_signature") == row.get("callee_signature")
+                and origin.get("callsite_ordinal") == row.get("invoke_ordinal")
+            ],
         }
         for row in lyto_lf5u_get_calls
         for argument in lyto_q9j_constructor_arguments
-        if row.get("result_register") == argument["register"]
+        if _origin_matches_callsite(argument["origin"], row)
     ]
     lyto_q9j_provider_field_tokens = {
         token
@@ -3103,6 +3119,28 @@ def _scan_signed_splits(split_paths):
         and row["field_type"] == "Lf5u;"
         and row["field_identity_token"] in lyto_q9j_provider_field_tokens
     ]
+    lawc_constructor_delegation_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lawc;"
+        and row["caller"]["method"] == "<init>"
+        and row["callee"]["owner"] == "Lawc;"
+        and row["callee"]["method"] == "<init>"
+    ]
+    lawc_provider_field_parameter_joins = [
+        {
+            "field_identity_token": write["field_identity_token"],
+            "field_parameter_index": origin.get("parameter_index"),
+            "constructor_delegation_callsite": call,
+            "constructor_argument_origin": argument["origin"],
+        }
+        for write in lawc_provider_field_writes
+        for origin in write["value_origin"]
+        if origin.get("kind") == "METHOD_PARAMETER"
+        for call in lawc_constructor_delegation_calls
+        for argument in call["arguments"]
+        if argument["parameter_index"] == origin.get("parameter_index")
+        and argument["type"] == "Lf5u;"
+    ]
     lawc_provider_field_value_origins = [
         {
             "field_identity_token": row["field_identity_token"],
@@ -3110,16 +3148,19 @@ def _scan_signed_splits(split_paths):
         }
         for row in lawc_provider_field_writes
     ]
+    provider_value_origins = [
+        origin
+        for row in lawc_provider_field_parameter_joins
+        for origin in row["constructor_argument_origin"]
+    ]
     provider_class_candidates = sorted({
         origin.get("type")
-        for row in lawc_provider_field_writes
-        for origin in row["value_origin"]
+        for origin in provider_value_origins
         if origin.get("kind") == "NEW_INSTANCE"
         and origin.get("type") in lf5u_implementors
     } | {
         origin.get("callee_signature", [None])[0]
-        for row in lawc_provider_field_writes
-        for origin in row["value_origin"]
+        for origin in provider_value_origins
         if origin.get("kind") == "METHOD_RETURN"
         and origin.get("callee_signature", [None])[0] in lf5u_implementors
     })
@@ -3280,7 +3321,10 @@ def _scan_signed_splits(split_paths):
             "lyto_q9j_provider_get_matches": lyto_q9j_provider_get_matches,
             "lyto_q9j_provider_field_tokens": sorted(lyto_q9j_provider_field_tokens),
             "lawc_provider_field_writes": lawc_provider_field_writes,
+            "lawc_constructor_delegation_calls": lawc_constructor_delegation_calls,
+            "lawc_provider_field_parameter_joins": lawc_provider_field_parameter_joins,
             "lawc_provider_field_value_origins": lawc_provider_field_value_origins,
+            "provider_value_origins": provider_value_origins,
             "provider_class_candidates": provider_class_candidates,
             "provider_get_method_traces": provider_get_method_traces,
             "provider_q9j_return_candidates": provider_q9j_return_candidates,
