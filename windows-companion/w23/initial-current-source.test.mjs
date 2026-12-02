@@ -73,12 +73,16 @@ function signedGrant(id="123"){
    audioUrl:origin+"/api/v1/audio/"+id+"?token="+"a".repeat(64)+"&expires="+expires,
    expiresAt:expires*1000};
 }
-test("W175 cached current Yandex source revalidates only exact approved track after settling",async()=>{
+test("W207 initial late attach revalidates exact approved track within one host sample window",async()=>{
  const r=harness(),w=r.window;
  w.__celikomBridgeNativeCheckDeferred();
  assert.equal(w.__celikomBridgeNativeDrain().length,0);
  assert.deepEqual(r.player.reasons,[]);
- r.clock.now+=4000;
+ r.clock.now+=499;
+ w.__celikomBridgeNativeCheckDeferred();await tick();
+ assert.equal(w.__celikomBridgeNativeDrain().length,0,
+   "initial revalidation must not run before the 500ms settle window");
+ r.clock.now+=1;
  w.__celikomBridgeNativeCheckDeferred();await tick();
  const pending=w.__celikomBridgeNativeDrain();
  assert.equal(pending.length,1);assert.equal(pending[0].trackId,"123");

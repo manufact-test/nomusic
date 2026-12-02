@@ -24,8 +24,9 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   let apiOrigin = "", stopped = false, attached = false, stateSeen = false;
   let lastNativeState = null;
   let stateTransitionGeneration = 0;
-  // W175: after native attach/enable, revalidate only the exact current
-  // PLAYING/PAUSED entity once after Yandex has settled its cached source.
+  // W207: initial late-attach recovery uses one host sampling window.
+  // The exact current entity and live provider are already observable here.
+  const INITIAL_CURRENT_SOURCE_SETTLE_MS = 500;
   let initialCurrentSourceCheck = null;
   // W178: a newly selected current entity may have its original source cached
   // without a post-attach getFileInfo call. Never inspect prefetched tracks.
@@ -307,7 +308,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     const check = initialCurrentSourceCheck;
     if (!check || stopped || !attached || !adapter.enabled ||
         networkRecoveryPending || !playerSourceRefresh.attached ||
-        Date.now() - check.startedAt < 3500) return "";
+        Date.now() - check.startedAt < INITIAL_CURRENT_SOURCE_SETTLE_MS) return "";
     const current = playerSourceRefresh.currentTrack();
     if (!current || (current.playbackState !== "PLAYING" &&
         current.playbackState !== "PAUSED")) return "";
@@ -360,8 +361,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         generation, attempted: false };
     }
     if (initialAttemptId === current.id) currentCatchup.attempted = true;
-    // The W175 initial attach check owns its first 3.5-second window.
-    // W178 gets one bounded attempt for each later current ID; no polling loop.
+    // W207's short initial-attach check owns the first current entity.
+    // W178 keeps its separate 3.5-second guard for later current IDs.
     if (deferredSourceTrack === current.id) {
       currentCatchup.attempted = true;
       return;
@@ -800,8 +801,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     const current = playerSourceRefresh.currentTrack();
     const currentId = current?.id || "";
     // The provider may attach after the first native state was delivered.
-    // This is the W175 initial-attach path without replaying SetState or
-    // issuing a duplicate QUALITY_CHANGE.
+    // This is the W207 short initial-attach path without replaying SetState
+    // or issuing a duplicate QUALITY_CHANGE.
     initialCurrentSourceCheck = currentId &&
       (current?.playbackState === "PLAYING" || current?.playbackState === "PAUSED")
         ? { generation: stateTransitionGeneration, startedAt: Date.now() }
