@@ -1169,6 +1169,19 @@ test("W198 VPN Next during route recovery is revalidated only when the same curr
   const events=[...candidateEvents,...recoveryEvents,...r.window.__celikomBridgeNativeDrainDiagnostics()];
   assert.ok(events.some(x=>x[0]==="SOURCE_DEFERRED_PROMOTED"&&x[1]==="456"));
   assert.ok(events.some(x=>x[0]==="SOURCE_RECOVERY_RELOAD_OK"&&x[1]==="456"));
+
+  // A later expired-range callback for the same track must not invalidate the
+  // successful route reload or start a second source refresh.
+  assert.equal(r.window.__celikomBridgeNativeRecoverExpired("456"),true);
+  const expiredEvents=r.window.__celikomBridgeNativeDrainDiagnostics();
+  assert.ok(expiredEvents.some(x=>
+    x[0]==="SOURCE_EXPIRED_403_ALREADY_RESTORED"&&x[1]==="456"),
+    JSON.stringify(expiredEvents));
+  await new Promise(resolve=>setTimeout(resolve,900));
+  assert.equal(r.window.__celikomBridgeNativeDrain().length,0,
+    "a completed route reload must suppress any new expired-source resolve");
+  assert.deepEqual(player.reloadReasons,["QUALITY_CHANGE"],
+    "expired retry must not reload the already-restored current source twice");
   r.handlers.beforeunload();
 });
 
