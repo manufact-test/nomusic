@@ -1648,7 +1648,12 @@
     "fkcensor_readme_rows": 1523,
     "fkcensor_readme_exact_id_artist_title_matches": 22,
     "fkcensor_readme_commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
-    "source_backed_exact_id_mappings_total": 23,
-    "source_backed_mappings_live_verified": false
+    "source_backed_exact_id_mappings_total": 26,
+    "source_backed_mappings_live_verified": false,
+    "kotzillac_readme_rows": 20,
+    "kotzillac_readme_exact_id_artist_title_matches": 3,
+    "kotzillac_readme_commit": "7789d954c802727e98ae72f1c4929dec590e0d01",
+    "d134_readme_rows": 343,
+    "d134_readme_exact_id_overlaps": 0
   }
 }
