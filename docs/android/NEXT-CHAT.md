@@ -86,7 +86,7 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 
 3. **The later child/stream routing is in `Ledj.a()` (`MediaPeriod.selectTracks`).**
    - The retained CI #29 callsite summary shows `Ledj.a([Liyc;[Z[Ltuq;[ZJ)J` invoking `Lv1j.a` on a child-period array element at a dynamic loop index. The signature matches the MediaPeriod `selectTracks` contract.
-   - A `HashMap` field token `e9e861e12f5a01b44cef` is queried with the group object returned by `Liyc.o()`, producing a child-index mapping.
+   - `Ledj.e()` populates `HashMap` field token `e9e861e12f5a01b44cef` with composite/wrapper `Lajv` TrackGroup → underlying child `Lajv` TrackGroup mappings. `Ledj.a()` looks up the selected group object returned by `Liyc.o()` to map it back to the child group.
    - An `IdentityHashMap` field token `c921a6d9531ab5f4af41` maps SampleStream object identity to child index through `get/put`.
    - This statically identifies the selection mechanism. Which child actually supplies the current audio stream depends on runtime TrackGroup/selection and SampleStream objects and remains **UNKNOWN**. The strict selected-stream → renderer/decoder join is still open.
 
