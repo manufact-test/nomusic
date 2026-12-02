@@ -1,99 +1,103 @@
-# CELIKOM — сверка уже собранной музыкальной библиотеки
+# CELIKOM — итоговая сверка уже собранной музыкальной библиотеки
 
 Дата: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
 
-## Важное решение владельца
+## Главный вывод
 
-С 2 декабря остановлены все новые поиски источников, повторные проверки репозиториев, API, ID3 и дополнительные эксперименты. Этот документ фиксирует только уже сохранённые результаты. Новые проверки не запускать.
+**Сейчас можно импортировать: 0 записей.** Это не означает, что нет аудио. Файлы уже собраны и проверены, но для кандидатов не хватает подтверждённого Yandex Track ID, независимой проверки метаданных или финальной проверки дубликатов.
 
-## 1. Итог по загрузке
+Важная коррекция предыдущего отчёта: список из 15 строк нельзя называть готовым к загрузке. Все 15 записей в validation run 46677203560 имеют статус MANUAL_RECOVERY: live Yandex ID не подтверждён, artist/title независимо не подтверждены. Старый файл FINAL-UPLOAD-CANDIDATES сохранён, но помечен как устаревший. Использовать вместо него FINAL-AUDIO-VALIDATED-15-CANDIDATES.
 
-### 15 приоритетных upload-кандидатов
+## 1. AUDIO_READY — 115 файлов / 106 Yandex ID
 
-Сформирован отдельный CSV из 15 записей CATALOG-CORROBORATED, каждая сопоставлена с конкретным MP3 из READY-TO-UPLOAD по Yandex Track ID и SHA-256.
+| Группа | Файлов | Что означает |
+|---|---:|---|
+| Лучшие аудиокандидаты | 15 | MP3 и локальная проверка ID/name/SHA чистые, но live Yandex ID и метаданные не подтверждены |
+| Ожидают финальной CELIKOM duplicate check | 12 | Аудио есть, но нельзя пропускать через импорт до проверки дубликатов |
+| Ожидают независимого подтверждения Yandex ID | 88 | Целевой ID пока кандидат; не считать подтверждённым |
+| **Всего** | **115** | **Ни один файл не является importable сейчас** |
 
-Для всех 15:
-- исполнитель, название и Yandex Track ID подтверждены;
-- MP3 прошёл декодирование, проверку длительности и SHA-256;
-- локальная проверка CLEAR_ID_NAME_SHA256;
-- исходный файл и прямая ссылка сохранены.
+Список 15 лучших аудиокандидатов: docs/music/CELIKOM-MUSIC-FINAL-AUDIO-VALIDATED-15-CANDIDATES-20261202.csv.
+Полный список с 115 файлами остаётся в docs/music/CELIKOM-MUSIC-CATALOG-READY-TO-UPLOAD-20261201.csv.
 
-**Это 15 лучших кандидатов на загрузку, но не 15 уже импортированных записей.** Финальный live CELIKOM gate не выполнен; в CATALOG-IMPORTABLE по-прежнему 0. Не выполнять import без отдельного разрешения.
+## 2. Synthetic archive — 226 MP3 сведены без повторного скачивания
 
-Файл: docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv.
+- 230 synthetic source IDs; 226 валидированных MP3 для 212 source queries.
+- 18 source records не получили отдельного dynamic MP3-кандидата, но исходные аудиофайлы и pinned source URLs сохранены в репозитории.
+- Найдено **38 точных SHA-256 совпадений** между synthetic MP3 и файлами из AUDIO_READY candidate pool. Это 35 уникальных synthetic source IDs и 35 Yandex ID candidates. Важно: все эти Yandex IDs всё ещё имеют статус SINGLE_TARGET_ID_CANDIDATE_PENDING_INDEPENDENT_VERIFICATION. Это дедупликация между двумя наборами кандидатов, а не доказательство, что записи уже импортированы в production.
+- После удаления повторных копий между наборами остаётся 188 synthetic MP3 для 177 source IDs.
+- Из этих 188 файлов выделено: 177 первичных кандидатов, 4 лишних encode той же записи и 7 альтернативных/ошибочных вариантов, которые нужно держать отдельно.
 
-### Остальные 100 строк из прежнего AUDIO_READY
+Файлы сверки:
+- docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-RECONCILED-226-20261202.csv — все 226 файлов и решение по каждому.
+- docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-PRIMARY-177-20261202.csv — один лучший MP3 на каждый из 177 ещё не сопоставленных source IDs.
+- docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-ALTERNATE-REVIEW-11-20261202.csv — 4 дублирующих encode и 7 альтернатив/несовпадений.
+- docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-SHA-CROSSWALK-38-20261202.csv — 38 file-level точных совпадений.
+- docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-UNVERIFIED-ID-MAPPINGS-35-20261202.csv — 35 уникальных crosswalk mappings; целевые ID не подтверждены.
 
-В прежнем CATALOG-READY-TO-UPLOAD лежит 115 MP3-файлов для 106 Yandex Track IDs. Это название файла слишком оптимистично: реально готовность распределена так:
+## 3. Что удалось восстановить из уже сохранённых README mapping
 
-| Статус | Файлов |
-|---|---:|
-| 15 — точный ID/name/SHA, локальный duplicate check чистый | 15 |
-| 12 — MP3 валиден, но финальный CELIKOM duplicate check ожидает | 12 |
-| 88 — MP3 валиден, но Yandex target ID пока только кандидат и не подтверждён независимо | 88 |
-| **Всего** | **115** |
+- 35 synthetic IDs получили Yandex ID candidates через точное совпадение MP3 SHA с AUDIO_READY candidate pool. Ни один из этих ID пока не прошёл live verification.
+- Из 18 сохранённых README track-ID candidate rows по 8 source queries есть 1 сильный кандидат с точным artist/title: Scally Milano — «Гнида», Yandex ID candidate 97277430. Его поддерживают README direct track link, совпадающие artist/title и близкая длительность исходного файла (164400 ms), файла-кандидата Hitmos (164441 ms) и source file с ID 97277430 (164446 ms). Но verification status остаётся UNVERIFIED_HTTP_451 — импорт запрещён.
+- Ещё один средний кандидат: Автостопом по фазе сна — «Сонный паралич», ID 149446018; совпадает название и есть artist-token overlap, но live verification отсутствует.
+- Остальные 16 title-only кандидатов имеют несовпадающих исполнителей; не использовать их для mapping.
+- 63 README album mappings сохранены, но все 63 album tracklists заблокированы HTTP 451. Album ID нельзя подставлять вместо Track ID.
 
-То есть **100 файлов уже существуют и валидированы, но пока не должны считаться готовыми к импорту**.
+Список восьми source queries и 18 track-ID candidates: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-README-TRACK-ID-CANDIDATES-8-20261202.csv.
 
-### Дополнительные аудиокандидаты
+## 4. SoundCloud — 15 файлов, но новых песен не добавилось
 
-- YM Liberty: 8 новых валидированных MP3-кандидатов с Yandex ID; финальная проверка дубликатов не выполнена. Ещё 2 строки имеют статус potential_existing, 5 уже входят в существующий AUDIO_READY — повторно не добавлять.
-- SoundCloud: 15 валидированных MP3-кандидатов. Из них 7 exact, 1 exact title/artist variant, 1 possible artist mismatch, 1 slowed, 1 snippet и 4 alternative versions. SoundCloud ID не является Yandex ID; все 15 оставить в review. Четыре версии Валентина Стрыкало имеют сильные признаки аудиодубликатов с synthetic archive по длительности, но не объединять автоматически.
-- Эти файлы уже сохранены в отдельных CSV/Actions artifacts. Повторно искать и скачивать их не нужно.
+- 5 файлов оказались теми же записями, что уже есть в synthetic archive. Это подтверждено сравнением аудиоспектрального отпечатка и длительности; similarity 0.9329–0.9583, разница длительности 48–64 ms. В эту пятёрку входит «Ты Не Такая» — предыдущая сверка её пропустила.
+- 4 других файла Валентина Стрыкало — альтернативные/укороченные версии; не добавлять как отдельные песни.
+- 3 результата 9mice: два имеют сходство 0.8913 и остаются одной группой на review; третий заметно отличается.
+- 3 результата CUPSIZE — три разные версии/фрагмента, попарное сходство ниже 0.17; оставить на review.
+- У SoundCloud-кандидатов нет подтверждённого Yandex Track ID. Новых importable записей: 0.
 
-## 2. Synthetic archive — аудио уже получено, проблема в ID
+Файл: docs/music/CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv.
 
-- 230 записей с synthetic ID.
-- 226 валидированных MP3-кандидатов для 212 записей.
-- 18 записей не получили отдельного dynamic MP3-кандидата; исходные source entries сохранены.
-- Все 230 требуют сопоставления с реальным Yandex Track ID.
-- Это не список из 230 песен, которые надо заново искать или скачивать вручную.
+## 5. YM Liberty — 15 проверенных аудиофайлов, 0 новых importable tracks
 
-CSV: docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv.
-Артефакты исходного прохода: GitHub Actions run 46703879342, восемь audio artifacts, retention 14 дней от даты создания. MP3 в Git не коммитились.
+- 5 записей уже представлены в AUDIO_READY candidate pool.
+- 2 имеют статус potential_existing; оставить на review.
+- Из 8 строк со статусом new_candidate семь имеют preflight reason track_exists — ID уже присутствует в canonical preflight.
+- Одна строка, CUPSIZE — «семнадцать ножевых» (ID 155807913), имеет file_too_large_or_invalid_size; в preflight заголовок указан как «17». Это конфликт метаданных/источника, не готовая запись для импорта.
 
-## 3. MANUAL_RECOVERY — что действительно осталось
+Файл: docs/music/CELIKOM-MUSIC-FINAL-YMLIBERTY-RECONCILED-15-20261202.csv.
 
-Всего 346 строк:
-- 230 synthetic ID — аудиокандидаты/исходные файлы существуют, нужен mapping реального Yandex ID.
-- 116 обычных записей: 22 изначально именованные + 94 изначально неопознанные.
+## 6. Дубликаты внутри AUDIO_READY
 
-Из 94 неопознанных:
-- 38 восстановлены: 37 HIGH + 1 MEDIUM.
-- 56 остаются без artist/title:
-  - 49 community-report IDs без аудиоссылки плюс одна именованная запись Серега Пират — TEAM SPIRIT — это реальная ручная задача поиска аудио (50 строк);
-  - 7 audio-backed IDs — исходный файл есть, но метаданные не установлены; повторно скачивать файл не нужно.
+Восемь Yandex IDs имеют 17 MP3-кандидатов, то есть 9 дополнительных файлов сверх одного на ID.
+- Для 57956215 («Сега - Винтовар») fingerprint подтвердил одну запись; оставлять один файл.
+- Для 153910904 («Подворотня - мой дом») fingerprint подтвердил одну запись; оставлять один файл.
+- Для 18079494 («Ебашь, Альбина») один файл — полный трек 168.44 s, второй — 62.302 s snippet. Snippet не считать полноценной версией.
+- Ещё пять групп пока требуют fingerprint review; не удалять и не выбирать файл автоматически.
 
-Один отдельный orphan: 108484223 — Элджей, «Нелегал». Название подтверждено, но storage metadata отсутствует; держать в отдельном mapping review.
+Файл: docs/music/CELIKOM-MUSIC-FINAL-READY-DUPLICATE-REVIEW-17-20261202.csv.
 
-Полный построчный список с итоговым действием для каждой строки:
-docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv.
+## 7. Ручная часть
 
-## 4. Что считать окончательными числами
+- MANUAL_RECOVERY: 346 строк.
+- Из 94 первоначально неопознанных записей восстановлены метаданные для 38 (37 HIGH + 1 MEDIUM).
+- 56 остаются без artist/title: 49 community-report IDs без audio link и 7 audio-backed IDs, где нужно вручную установить метаданные.
+- Отдельный список реального ручного поиска аудио содержит 50 строк: 49 community-report IDs плюс Серега Пират — TEAM SPIRIT.
+- Отдельный список идентификации метаданных содержит 7 строк; повторно скачивать эти файлы не нужно.
+- Orphan 108484223 — Элджей, «Нелегал»: artist/title есть, но storage metadata отсутствует; оставить в mapping review.
 
-| Показатель | Значение |
-|---|---:|
-| Приоритетные upload-кандидаты | 15 |
-| Строго importable сейчас | **0** |
-| Другие валидированные файлы в старом AUDIO_READY, ожидающие проверок | 100 |
-| Новые YM Liberty кандидаты, ожидающие duplicate check | 8 |
-| SoundCloud MP3-кандидаты на review | 15 |
-| Synthetic records | 230 |
-| Synthetic validated MP3 candidates | 226 |
-| MANUAL_RECOVERY всего | 346 |
-| Метаданные восстановлены из 94 неизвестных | 38 |
-| Всё ещё без artist/title | 56 |
-| Из них действительно без audio link | 49 |
-| Из них audio-backed, но без metadata | 7 |
+Файлы:
+- docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv
+- docs/music/CELIKOM-MUSIC-FINAL-MANUAL-METADATA-IDENTIFICATION-7-20261202.csv
+- docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv
 
-## 5. Что делаем дальше — только с имеющимися данными
+## 8. Что делать дальше
 
-1. Сверяем и дедуплицируем уже полученные MP3-кандидаты: 115 AUDIO_READY, 226 synthetic, 15 SoundCloud и 8 новых YM Liberty. Не скачиваем повторно.
-2. Разбираем target-ID mapping и варианты, используя уже сохранённые CSV и evidence.
-3. Готовим ровно два пользовательских списка: что можно передавать на загрузку после финального внутреннего gate; и что действительно нужно искать/получать вручную.
-4. 50 ручных аудиопоисков собраны в отдельный CSV; 7 audio-backed unknown остаются задачей идентификации метаданных, а не скачивания.
-5. IMPORTABLE остаётся 0 до отдельного финального gate. Production DB, approvals, requests, tombstones и exceptions ledger не трогать.
+Работаем только с уже сохранёнными файлами и evidence. Новые provider/API/source searches и повторные скачивания запрещены.
+1. Не запускать импорт: IMPORTABLE остаётся 0.
+2. Использовать 35 SHA crosswalk mappings и сильный README candidate 97277430 только как кандидаты; не ставить VERIFIED без независимого подтверждения.
+3. Держать 177 primary synthetic MP3 в отдельном списке до разрешения mapping реальных Yandex Track IDs.
+4. Не смешивать 4 redundant encodes и 7 alternate/mismatch файлов с primary candidates.
+5. Сохранить 50 ручных аудиопоисков и 7 задач идентификации метаданных отдельными списками.
+6. Production DB, imports, approvals, requests, tombstones и exceptions ledger не менять.
 
-Никаких новых source/provider/API/metadata probes.
+Итог: аудиофайлы собраны и дедуплицированы на уровне имеющихся артефактов. Блокер теперь не поиск аудио, а подтверждение реальных Yandex Track IDs и финальный CELIKOM gate.
