@@ -475,3 +475,13 @@ Documentation-only checkpoint commits were made after the analysis artifact:
 - Do not assume that initial Lvmi remains active after preparation: Lwgz.H registers the source callback path, Lwgz.D dispatches to Lwmi.G(Lh5v), and G can replace Lwmi.Lumi and write the gate field read by Lwmi.g(Wzi).
 - The exact G() boolean value, callback timing, later Lumi delegate, and whether g(Wzi) runs remain open. The previous idea that g(Wzi) is permanently disabled was incorrect.
 - Read section 7 of the companion addendum for exact evidence and remaining proof requirements.
+
+### Factory/Wzi and MediaPeriod follow-up — 2026-12-02
+
+This supersedes earlier notes that exact Wzi identity was still open:
+
+- All five Factory branches are now mapped to concrete Source classes: DASH→Lp28, SmoothStreaming→Lllt, HLS→Lf7f, RTSP→Lgpq, fallback Lmro→Lnro.
+- Each concrete Source constructor stores the exact Wzi passed by its Factory adapter, and Source.e() returns that same field. With Lt9j.s() defaulting to null, the initial Lvmi is created from the exact Factory-input Wzi.
+- The source path is traced to MediaPeriod creation (Lv1j): HLS→Lw6f, Smooth→Lklt, DASH→Ll28, RTSP→Lepq/Ldpq, fallback→Lkro.
+- Remaining gaps: upstream Track→Wzi construction, direct Livc.c URI selector branch table, Lndu.getValue()→Lga4 identity, post-prepare Lwmi.G callback behavior, and MediaPeriod→SampleStream→Renderer/Decoder boundary.
+- Exact details and evidence field tokens are in sections 8–9 of the companion addendum. Do not redownload the APK or rerun full DEX analysis.
