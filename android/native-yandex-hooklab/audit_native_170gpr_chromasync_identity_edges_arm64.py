@@ -75,7 +75,7 @@ FIELD_OPS = {
 }
 TYPE_OPS = {0x1F, 0x20, 0x22, 0x23}
 BRANCH_OPS = {0x28, 0x29, 0x2A, 0x2B, 0x2C} | set(range(0x32, 0x3E))
-MAX_METHODS = 120
+MAX_METHODS = 180
 MAX_INSTRUCTIONS_PER_METHOD = 700
 MAX_TOTAL_INSTRUCTIONS = 20000
 
@@ -190,7 +190,7 @@ def scan_signed_splits(split_paths: list[Path]) -> dict:
         with zipfile.ZipFile(apk_path) as apk:
             names = sorted(
                 name for name in apk.namelist()
-                if re.fullmatch(r"classes[0-9]*\\.dex", name)
+                if re.fullmatch(r"classes[0-9]*\.dex", name)
             )
             for entry in names:
                 info = apk.getinfo(entry)
