@@ -1,8 +1,58 @@
-# CELIKOM Windows — NEXT CHAT HANDOFF (W207)
+# CELIKOM Windows — NEXT CHAT HANDOFF (W208)
 
 Continue the existing Windows work in `manufact-test/nomusic`, branch `main`. Do not restart the investigation or revert W206/W205/W203/W202.
 
-## Current task — W207: first-song startup delay
+## Current task — W208: cold-start MediaProvider attachment
+
+Owner has tested **0.24.82.0 / sequence 29** and reports the first Yandex song still takes several seconds after a full CELIKOM exit/relaunch. Stop → Start and subsequent tracks are normal. This is a confirmed user-visible regression; do not claim W207 fixed it.
+
+### Root cause found in the 0.24.82 W55 diagnostic
+
+W205 tied live MediaProvider discovery to W60's status-gated `currentPlayerInstance()`. W60 selects current identity only when the VE has a playable status. On the first cold launch, the player remains in Yandex Loading while the MediaProvider is already needed.
+
+The 0.24.82 trace:
+- 16:17:42.106 — W60 observer ready.
+- 16:17:42.193 — Yandex player engine starts.
+- 16:17:42.249 — native state received.
+- 16:17:42.858 — renderer still reports OFF because provider hook is not attached.
+- 16:17:49.931–49.932 — first VE is finally selected; MediaProvider is found and hook attaches.
+- 16:17:53.309 — first resolve request; grant delivered at 16:17:53.611.
+- 16:17:54.542 — first source mapping.
+
+The key delay is before provider attachment (~7.7s after engine start), not in PHP. W207's 500ms settle guard could not fix this earlier attachment gap.
+
+### W208 fix committed to main
+
+Code commits:
+- `00b22678176222e404ebe8ffcb769a84ef7d0a6b` — W60 captures a first VE provider-discovery candidate during Loading.
+- `58fbbcf485683759d8074887856fabedaa63668e` — names the callback `getProviderPlayer` to make its provider-only role explicit.
+- `edfc86bbe2e8977f012e0c46e016f7de3d5cd4df` — renderer uses the candidate to attach the shared provider prototype early.
+
+The candidate is used only to discover the shared file-info provider prototype. W60's status-gated current player, track identity and reload eligibility remain authoritative. When a playable VE exists, provider discovery prefers it. Do not revert to last-getter-wins identity or remove the Loading/secondary-player safeguards.
+
+Regression tests:
+- `7f5cf000993d22409a41c7bb183997669b3c5293` — W60 candidate remains separate from current identity.
+- `ad59042bf0114906f716714c7807bc1abdf51c46` — provider hook attaches from a Loading candidate, including secondary-first observation.
+- `2918b35b42750bec85609e97ce5378afd4580757` — bundled renderer verifies first-track mapping during Loading and exact secondary prefetch without identity takeover.
+
+**CI is pending.** Verify the current main HEAD and run/inspect W60, live-provider, renderer-relay, full Windows integration, exact Yandex 5.129/W188, general CI and Windows x64 checks before creating a release candidate.
+
+### Release gate
+
+- Customer-stable remains **0.24.82 / sequence 29**, SHA-256 `367387cf956905c03abd629ec57025dfb27429cd18e469cfb885b2be7641e722`, `owner_accepted=true`.
+- Do not change the customer-stable record.
+- After CI passes, align the owner-build version surfaces to **0.24.83 / sequence 30** and create a signed owner candidate.
+- Use the established owner-only/private OTA test path if available. Do not publish customer-stable until the owner accepts the cold-start test.
+
+Owner acceptance:
+1. Fully exit CELIKOM (not minimize to tray), reopen, press Start and play the first Yandex song.
+2. Repeat across three cold launches; first-song replacement must not have the previous multi-second delay.
+3. Test Next once.
+4. If any launch still lags, collect W55 immediately after that cold launch.
+
+Preserve W206/W205/W203/W202, W77 prefetch, W227 route source-hold, no forced Play/Pause/Seek, no queue mutation, no player restart, and the 500ms host sampling cadence. No PHP/backend change is indicated.
+
+## Historical task — W207: initial source settle guard (superseded by W208)
 
 Owner's latest diagnostic is W55 from **0.24.81.0**, NativeModuleVersion **0.24.32**, native module matches app, bridge enabled/signed in, rollback healthy, previous 0.24.80 seq27 -> target 0.24.81 seq28, rollback attempts 0. An earlier diagnostic from 0.24.80 shows the preceding baseline.
 
@@ -80,7 +130,7 @@ Preserve W206 and all earlier safeguards. Mapping alone is not audible proof: th
 - Owner diagnostic showed the redundant reload pattern, but did not prove the exact audible decoder track. Do not claim wrong-song playback fixed until the owner confirms actual sound after OTA.
 - Signed owner candidate is ready: [run 46903011496](https://github.com/manufact-test/nomusic/actions/runs/46903011496), source `c4d04f25f4e5a1ddb030aaecc612cd5799be29c4`, installer SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, transfer ZIP SHA-256 `3855c1bb53e1b3ca690939adf46c0bad371ed3297bb0f7e442d3c0c5ff5d7e0f`. For public OTA, reuse this exact artifact through the protected Floki release workflow; no manual install or forced close.
 
-## CURRENT RELEASE — CELIKOM Windows 0.24.80.0 / P-256 sequence 27 LIVE
+## HISTORICAL RELEASE — CELIKOM Windows 0.24.80.0 / P-256 sequence 27
 
 - Customer-stable record: **0.24.80 / sequence 27**, SHA-256 `305bc0463d31be08195be0450b9344a53b1fb9cc7af3b00ec303e5abb0b6205d`, `owner_accepted=true`.
 - Protected release workflow [run 46893505673](https://github.com/manufact-test/nomusic/actions/runs/46893505673) — SUCCESS; public customer stable OTA verification passed.
