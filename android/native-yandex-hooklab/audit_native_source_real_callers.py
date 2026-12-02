@@ -22,7 +22,7 @@ from inspect_android_host import Dex,DexError,DEX_MAX
 from trace_native_callers import method_definitions,INVOKES
 from audit_native_register_bridge import (instructions, move_object_registers,
     invoke_registers, instruction_successors)
-from audit_native_ga4_field_receiver import field_key
+from audit_native_ga4_field_receiver import field_key, field_identity_token
 from audit_native_typed_wrapper_coroutines import (
     method_profile,profile_tracked_results,brief_type
 )
@@ -184,6 +184,7 @@ def source_wrapper_field_projections(d,code_off):
                 "wrapper_result_word_register":wrapper_reg,
                 "projection_declared_owner":brief_type(field[0]),
                 "projection_declared_type":brief_type(field[1]),
+                "field_identity_token":field_identity_token(d,words[1]),
                 "projection_cast_types":cast_types,
                 "distinct_object_identity_from_wrapper":True,
                 "projected_field_may_flow_events":[{
@@ -883,6 +884,41 @@ def classify_semantic_hook_candidates(method_profiles, factory_report=None):
                 )
             )
         ),
+    }
+
+
+
+def classify_wrapper_field_identity_join(method_profiles, factory_report):
+    """Join Lcq7.i0 returned-wrapper field store to Lo4y.c projected field."""
+    local=factory_report.get("source_local_flow",{})
+    witnesses=local.get("method_witnesses",[])
+    builder=next((x for x in witnesses
+                  if x.get("method",{}).get("owner")=="Lcq7;"
+                  and x.get("method",{}).get("method")=="i0"),None)
+    consumer=next((x for x in method_profiles
+                   if x.get("method",{}).get("owner")=="Lo4y;"
+                   and x.get("method",{}).get("method")=="c"),None)
+    stores=(builder or {}).get("factory_object_returned_field_stores",[])
+    projections=(consumer or {}).get("wrapper_field_projection",[])
+    producer_tokens={x.get("field_identity_token") for x in stores
+                     if x.get("same_returned_wrapper_field_store") is True}
+    consumer_tokens={
+        x.get("field_identity_token") for x in projections
+        if any(e.get("callee")=="Lnro;-><init>" and e.get("argument_word")==2
+               for e in x.get("projected_field_may_flow_events",[]))
+    }
+    joined=sorted((producer_tokens & consumer_tokens)-{None})
+    return {
+        "status": ("SAME_RETURNED_WRAPPER_FIELD_SLOT_JOINED"
+                   if joined else "WRAPPER_FIELD_IDENTITY_JOIN_NOT_PROVEN"),
+        "matched_field_token_count":len(joined),
+        "matched_field_tokens":joined,
+        "producer_returned_wrapper_store_count":len(stores),
+        "consumer_factory_slot_projection_count":len(consumer_tokens),
+        "same_field_slot_join_proven":bool(joined),
+        "same_runtime_wrapper_instance_proven":False,
+        "active_track_or_runtime_call_proven":False,
+        "pre_decoder_prepare_proven":False,
     }
 
 
