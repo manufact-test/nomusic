@@ -222,3 +222,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 18 | eMusic — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate paid digital download catalogue. First verify current retail availability and the same 17 named queries; record any territory and personal-use restrictions. No purchases or downloads without owner authorization and a clear licensing basis.
+
+
+## 18 | eMusic — 2026-12-02 named backlog check
+
+**CLOSED — NO INDEXED MATCH / PERSONAL NON-COMMERCIAL TERMS.** 22 named rows / 17 unique queries; 0 indexed exact matches. eMusic documents paid DRM-free downloads, but its public Terms restrict content to personal, non-commercial use and restrict access by territory. No purchases/downloads; no redistribution rights for CELIKOM. Result CSV and report saved under docs/music/CELIKOM-MUSIC-EMUSIC-*-20261202.*
+
+## 19 | Apple iTunes Store / Apple Music catalogue — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Verify whether exact target releases are listed and whether any purchase/download is available in supported territories. Distinguish Apple Music streaming from iTunes Store purchases. No purchase/download without owner authorization; no assumption that personal purchases grant CELIKOM redistribution rights.
