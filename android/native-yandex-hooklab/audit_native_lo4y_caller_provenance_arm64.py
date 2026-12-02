@@ -53,6 +53,9 @@ LE48 = "Le48;"
 LGA4 = "Lga4;"
 LHA4 = "Lha4;"
 LM48 = "Lm48;"
+LE93 = "Le93;"
+LT9J = "Lt9j;"
+LGYI = "Lgyi;"
 MEDIA3_MEDIA_SOURCE = "Landroidx/media3/exoplayer/source/MediaSource;"
 MEDIA3_DATA_SOURCE = "Landroidx/media3/datasource/DataSource;"
 EXO2_MEDIA_SOURCE = "Lcom/google/android/exoplayer2/source/MediaSource;"
@@ -825,6 +828,9 @@ def _scan_signed_splits(split_paths):
     candidate_method_traces = []
     player_source_calls = []
     lga4_factory_calls = []
+    lgyi_method_summaries = []
+    lgyi_player_invokes = []
+    lgyi_t0_callers = []
     source_type_refs = set()
     lo4y_d_summary = None
     method_handle_callers = []
@@ -927,7 +933,7 @@ def _scan_signed_splits(split_paths):
                         lk77_field_refs.add((field_index, field_type))
                     if owner == LGLZ:
                         lglz_field_refs.add((field_index, field_type))
-                    if owner in (LNRO, LE48, LGA4, LHA4):
+                    if owner in (LNRO, LE48, LGA4, LHA4, LE93, LM48, LT9J, LGYI):
                         source_type_refs.add((owner, field_type))
 
                 for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
@@ -1014,6 +1020,11 @@ def _scan_signed_splits(split_paths):
                                 dex, body, code_off, method,
                                 {LNRO, LE48, LGA4, LHA4, MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE}
                             ))
+                    if method[0] == LGYI:
+                        lgyi_method_summaries.append(_summarize_generic_method(
+                            dex, body, code_off, method,
+                            {LNRO, LE48, LGA4, LHA4, LE93, LM48, LT9J, MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE}
+                        ))
                     if method[0] == LHA4:
                         if method[1] in ("<init>", "read", "open", "close", "d", "f"):
                             candidate_method_traces.append(_summarize_generic_method(
@@ -1046,6 +1057,49 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
+                            if method[0] == LGYI:
+                                if callee[1] in ("setMediaSource", "setMediaItem", "setMediaItems", "setMediaSources", "setPlaylist", "prepare"):
+                                    registers = invoke_registers(op, words)
+                                    params = _unbounded_param_types(callee[2])
+                                    word = 0 if op in (0x71,0x77) else 1
+                                    args = []
+                                    for parameter_index, descriptor in enumerate(params):
+                                        register = registers[word] if len(registers) > word else None
+                                        args.append({
+                                            "parameter_index": parameter_index,
+                                            "type": descriptor,
+                                            "register": register,
+                                            "origin": _trace_register_origin(dex, body, method, code_off, ordinal, register) if register is not None else [{"kind":"CALLSITE_REGISTER_MISSING"}],
+                                        })
+                                        word += 2 if descriptor in ("J","D") else 1
+                                    lgyi_player_invokes.append({
+                                        "caller": _safe_profile(method),
+                                        "callee": _safe_profile(callee),
+                                        "callee_signature": list(callee),
+                                        "invoke_ordinal": ordinal,
+                                        "arguments": args,
+                                    })
+                            if callee[0] == LGYI and callee[1] == "T0":
+                                registers = invoke_registers(op, words)
+                                params = _unbounded_param_types(callee[2])
+                                word = 0 if op in (0x71,0x77) else 1
+                                args = []
+                                for parameter_index, descriptor in enumerate(params):
+                                    register = registers[word] if len(registers) > word else None
+                                    args.append({
+                                        "parameter_index": parameter_index,
+                                        "type": descriptor,
+                                        "register": register,
+                                        "origin": _trace_register_origin(dex, body, method, code_off, ordinal, register) if register is not None else [{"kind":"CALLSITE_REGISTER_MISSING"}],
+                                    })
+                                    word += 2 if descriptor in ("J","D") else 1
+                                lgyi_t0_callers.append({
+                                    "caller": _safe_profile(method),
+                                    "invoke_ordinal": ordinal,
+                                    "invoke_kind": _opcode_kind(op),
+                                    "arguments": args,
+                                })
+
                             if method[0] == LGA4 and (callee[0] in (LE48, LHA4) or callee[1] == "<init>"):
                                 registers = invoke_registers(op, words)
                                 receiver_register = registers[0] if registers else None
@@ -1114,7 +1168,7 @@ def _scan_signed_splits(split_paths):
                                     "invoke_kind": _opcode_kind(op),
                                     "arguments": args,
                                 })
-                            if callee[1] in ("setMediaSource", "prepare") or (callee[0] in (MEDIA3_MEDIA_SOURCE, EXO2_MEDIA_SOURCE) and callee[1] in ("prepareSource", "createPeriod")):
+                            if callee[1] in ("setMediaSource", "setMediaItem", "setMediaItems", "setMediaSources", "setPlaylist", "prepare") or (callee[0] in (MEDIA3_MEDIA_SOURCE, EXO2_MEDIA_SOURCE) and callee[1] in ("prepareSource", "createPeriod")):
                                 registers = invoke_registers(op, words)
                                 params = _unbounded_param_types(callee[2])
                                 word = 0 if op in (0x71,0x77) else 1
@@ -1131,6 +1185,7 @@ def _scan_signed_splits(split_paths):
                                 player_source_calls.append({
                                     "caller": _safe_profile(method),
                                     "callee": _safe_profile(callee),
+                                    "callee_signature": list(callee),
                                     "invoke_kind": _opcode_kind(op),
                                     "invoke_ordinal": ordinal,
                                     "arguments": args,
@@ -1977,6 +2032,16 @@ def _scan_signed_splits(split_paths):
             "lha4_assignable_to_exoplayer2_data_source": _is_assignable(relationships, LHA4, EXO2_DATA_SOURCE),
             "lga4_assignable_to_le48": _is_assignable(relationships, LGA4, LE48),
             "lm48_assignable_to_le48": _is_assignable(relationships, LM48, LE48),
+            "le93_direct_parents": list(relationships.get(LE93)[1]) if relationships.get(LE93) else [],
+            "le93_assignable_to_media3_media_source": _is_assignable(relationships, LE93, MEDIA3_MEDIA_SOURCE),
+            "lm48_direct_parents": list(relationships.get(LM48)[1]) if relationships.get(LM48) else [],
+            "lm48_assignable_to_media3_data_source": _is_assignable(relationships, LM48, MEDIA3_DATA_SOURCE),
+            "lt9j_direct_parents": list(relationships.get(LT9J)[1]) if relationships.get(LT9J) else [],
+            "lt9j_assignable_to_media3_media_source": _is_assignable(relationships, LT9J, MEDIA3_MEDIA_SOURCE),
+            "lgyi_direct_parents": list(relationships.get(LGYI)[1]) if relationships.get(LGYI) else [],
+            "lgyi_methods": lgyi_method_summaries[:100],
+            "lgyi_player_invokes": lgyi_player_invokes[:MAX_CALLERS],
+            "lgyi_t0_callers": lgyi_t0_callers[:MAX_CALLERS],
             "lnro_methods": lnro_method_summaries[:120],
             "lnro_constructor_field_writes": lnro_constructor_field_writes,
             "lnro_factory_field_reads": lnro_factory_field_reads,
@@ -2124,6 +2189,8 @@ def main():
         "lnro_factory_field_joins": len(report["factory_to_datasource"]["lnro_factory_field_join_tokens"]),
         "lnro_factory_invokes_using_stored_field": len(report["factory_to_datasource"]["lnro_factory_invokes_using_stored_field"]),
         "player_source_calls": report["factory_to_datasource"]["player_source_call_count"],
+        "lgyi_player_invokes": len(report["factory_to_datasource"]["lgyi_player_invokes"]),
+        "lgyi_t0_callers": len(report["factory_to_datasource"]["lgyi_t0_callers"]),
         "lnro_constructor_callers": report["factory_to_datasource"]["lnro_constructor_caller_count"],
         "lga4_factory_calls": len(report["factory_to_datasource"]["lga4_factory_calls"]),
         "llky_uri_field_joins": len(report["uri_resolution"]["llky_coroutine_capture"]["constructor_to_invoke_suspend_same_field_tokens"]),

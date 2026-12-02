@@ -119,6 +119,8 @@ jobs:
             "lnro_constructor_callers": report["factory_to_datasource"]["lnro_constructor_caller_count"],
             "lga4_factory_calls": len(report["factory_to_datasource"]["lga4_factory_calls"]),
             "player_source_calls": report["factory_to_datasource"]["player_source_call_count"],
+            "lgyi_player_invokes": len(report["factory_to_datasource"]["lgyi_player_invokes"]),
+            "lgyi_t0_callers": len(report["factory_to_datasource"]["lgyi_t0_callers"]),
             "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
             "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
             "lw010_is_media3_mediaitem": report["lw010_track_candidate"]["assignable_to_media3_mediaitem"],
