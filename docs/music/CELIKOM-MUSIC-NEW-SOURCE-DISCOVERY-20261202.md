@@ -179,3 +179,8 @@ Check the two Ivan Dorn remix queries first, then the remaining 17 named queries
 ## Next: Official artist / label download pages #32
 
 Search the same 17 named queries on official artist, label, publisher and distributor pages only. Exclude fan re-uploads and streaming-only pages. Require explicit download permission and rights for CELIKOM distribution.
+
+
+## Bandcamp addendum — exact duration corroboration
+
+Official Валентин Стрыкало Bandcamp album tracklist confirms four requested songs with durations within 1 second of existing target audio: Лишь Однажды 2:55 vs 175,773 ms (773 ms delta); Все Решено 3:11 vs 191,413 ms (413 ms); Рустем 3:36 vs 216,160 ms (160 ms); Песня Для Девочек 4:19 vs 259,573 ms (573 ms). These cover 8 MANUAL_RECOVERY rows. This is strong same-recording metadata/duration corroboration, not a SHA/audio comparison. Album page states all rights reserved and exposes no public purchase/download control. Contact: https://strikalo.bandcamp.com/contact. No audio acquired.
