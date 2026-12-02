@@ -120,6 +120,9 @@ jobs:
           assert focused["factory_injection"]["lyto_lyzt_constructor_callsites"]
           assert focused["factory_injection"]["lyto_q9j_constructor_argument_registers"]
           assert focused["factory_injection"]["lyto_lf5u_get_callsites"]
+          assert focused["factory_injection"]["active_q9j_factory_types"] == ["Lal8;"]
+          assert focused["factory_injection"]["lal8_inner_factory_callsites"]
+          assert focused["factory_injection"]["lal8_inner_q9j_source_callsites"]
           assert len(report["factory_to_datasource"]["lnro_constructor_callers"]) == 5
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
@@ -218,6 +221,16 @@ jobs:
             "provider_class_candidates": focused["factory_injection"]["provider_class_candidates"],
             "provider_q9j_return_candidates": focused["factory_injection"]["provider_q9j_return_candidates"],
             "active_q9j_implementation_proven": focused["factory_injection"]["active_q9j_implementation_proven"],
+            "active_q9j_factory_types": focused["factory_injection"]["active_q9j_factory_types"],
+            "lal8_inner_factory_call_count": len(focused["factory_injection"]["lal8_inner_factory_callsites"]),
+            "lal8_inner_factory_to_source_witness_count": len(focused["factory_injection"]["lal8_inner_factory_to_source_call_witnesses"]),
+            "lal8_inner_factory_witnesses": focused["factory_injection"]["lal8_inner_factory_to_source_call_witnesses"],
+            "lal8_lm98_field_tokens": focused["factory_injection"]["lal8_lm98_field_tokens"],
+            "lm98_lookup_return_origins": focused["factory_injection"]["lm98_lookup_return_origins"],
+            "lal8_lnro_constructor_call_count": len(focused["factory_injection"]["lal8_lnro_constructor_callsites"]),
+            "factory_to_datasource_identity_proven": report["proof_limits"]["factory_to_datasource_identity_proven"],
+            "pre_decoder_prepare_boundary_proven": report["proof_limits"]["pre_decoder_prepare_boundary_proven"],
+            "media3_source_adapter_found": report["proof_limits"]["media3_source_adapter_found"],
             "ttt_open_read_close_counts": {
                 "open": len(focused["loader_chain"]["ttt_open_callsites"]),
                 "read": len(focused["loader_chain"]["ttt_read_callsites"]),

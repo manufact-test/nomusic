@@ -142,6 +142,9 @@ FOCUSED_METHOD_NAMES_BY_OWNER = {
     "Lyto;": None,
     "Lf5u;": None,
     "Lawc;": None,
+    "Lai8;": None,
+    "Lm98;": None,
+    "Lxkw;": ("Q",),
 }
 FOCUSED_ALL_METHOD_OWNERS = frozenset(
     owner for owner, names in FOCUSED_METHOD_NAMES_BY_OWNER.items()
@@ -177,6 +180,9 @@ FOCUSED_CALL_NAMES_BY_OWNER = {
     "Lyto;": None,
     "Lf5u;": None,
     "Lawc;": None,
+    "Lai8;": None,
+    "Lm98;": None,
+    "Lxkw;": ("Q",),
 }
 FOCUSED_ALL_CALL_OWNERS = frozenset(
     owner for owner, names in FOCUSED_CALL_NAMES_BY_OWNER.items()
@@ -187,7 +193,7 @@ FOCUSED_TYPES = {
     "Lt9j;", "Lnro;", "Le93;", "Le48;", "Lm48;", "Lha4;", "Lhro;",
     "Lv38;", "Lga4;", "Lkro;", "Lv1j;", "Lwzi;", "Ltmi;", "Lvqm;",
     "Lavn;", "Lixc;", "Lbns;", "Lttt;", "Lh5v;", "Liaj;", "Lexc;",
-    "Lyto;", "Lf5u;", "Lawc;",
+    "Lyto;", "Lf5u;", "Lawc;", "Lai8;", "Lm98;", "Lxkw;",
 }
 MAX_FOCUSED_METHODS = 1400
 MAX_FOCUSED_CALLS = 6500
@@ -1235,7 +1241,7 @@ def _scan_signed_splits(split_paths):
                         else:
                             focused_method_overflow += 1
                         if (
-                            method[0] in ("Lkro;", "Lha4;", "Lhro;", "Lyzt;", "Lro7;", "Lal8;", "Lmro;", "Ltmi;", "Lttt;", "Liaj;", "Lvqm;", "Lfxc;", "Lyto;", "Lawc;")
+                            method[0] in ("Lkro;", "Lha4;", "Lhro;", "Lyzt;", "Lro7;", "Lal8;", "Lmro;", "Ltmi;", "Lttt;", "Liaj;", "Lvqm;", "Lfxc;", "Lyto;", "Lawc;", "Lai8;", "Lm98;")
                             or method[0] in focused_dynamic_owners
                         ) and method[1] == "<init>":
                             for field_ordinal, (field_pc, field_op, field_words) in enumerate(body):
@@ -1258,6 +1264,8 @@ def _scan_signed_splits(split_paths):
                                     or method[0] == "Lyto;" and field_type == "Lf5u;"
                                     or method[0] == "Lawc;" and field_type == "Lf5u;"
                                     or method[0] in focused_dynamic_owners and field_type in ("Lf5u;", "Lq9j;", "Ljava/lang/Object;")
+                                    or method[0] == "Lal8;" and field_type == "Lm98;"
+                                    or method[0] in ("Lai8;", "Lm98;")
                                 )
                                 if not wanted_field:
                                     continue
@@ -1409,7 +1417,7 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
-                            if _focused_call_matches(callee, focused_dynamic_owners) or method[0] == "Lawc;":
+                            if _focused_call_matches(callee, focused_dynamic_owners) or method[0] in ("Lawc;", "Lai8;", "Lm98;"):
                                 focused_call_site_count += 1
                                 if len(focused_call_sites) < MAX_FOCUSED_CALLS:
                                     focused_call_sites.append(_focused_callsite_row(
@@ -3189,6 +3197,97 @@ def _scan_signed_splits(split_paths):
         and len(provider_class_candidates) == 1
         and len(provider_q9j_return_candidates) == 1
     )
+
+    lal8_inner_factory_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lal8;"
+        and row["caller"]["method"] == "c"
+        and row["callee"]["owner"] == "Lm98;"
+        and row["callee"]["method"] == "i"
+    ]
+    lal8_inner_q9j_source_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lal8;"
+        and row["caller"]["method"] == "c"
+        and row["callee"]["owner"] == "Lq9j;"
+        and row["callee"]["method"] == "c"
+    ]
+    lal8_inner_factory_to_source_call_witnesses = [
+        {
+            "factory_lookup_callsite": factory_call,
+            "source_factory_callsite": source_call,
+            "same_inner_factory_return_object_proven": _origin_matches_callsite(
+                source_call["receiver_origin"], factory_call
+            ),
+        }
+        for factory_call in lal8_inner_factory_calls
+        for source_call in lal8_inner_q9j_source_calls
+        if _origin_matches_callsite(source_call["receiver_origin"], factory_call)
+    ]
+    lal8_lm98_field_tokens = {
+        token for row in lal8_inner_factory_calls
+        for token in _origin_field_tokens(row["receiver_origin"], "Lal8;", "Lm98;")
+    }
+    lal8_lm98_constructor_field_writes = [
+        row for row in focused_constructor_field_writes
+        if row["method"]["owner"] == "Lal8;"
+        and row["field_type"] == "Lm98;"
+        and row["field_identity_token"] in lal8_lm98_field_tokens
+    ]
+    lal8_lm98_field_value_origins = [
+        {
+            "field_identity_token": row["field_identity_token"],
+            "value_origin": row["value_origin"],
+        }
+        for row in lal8_lm98_constructor_field_writes
+    ]
+    lai8_field_tokens_read_by_lal8 = {
+        origin.get("field_identity_token")
+        for row in lal8_lm98_constructor_field_writes
+        for origin in row["value_origin"]
+        if origin.get("kind") == "INSTANCE_FIELD_READ"
+        and origin.get("field_owner") == "Lai8;"
+        and origin.get("field_identity_token")
+    }
+    lai8_constructor_field_writes = [
+        row for row in focused_constructor_field_writes
+        if row["method"]["owner"] == "Lai8;"
+        and row["field_identity_token"] in lai8_field_tokens_read_by_lal8
+    ]
+    lm98_method_traces = [
+        row for row in focused_method_traces
+        if row["method"]["owner"] == "Lm98;"
+    ]
+    lm98_lookup_method_traces = [
+        row for row in lm98_method_traces
+        if row["method"]["method"] == "i"
+    ]
+    lm98_constructor_field_writes = [
+        row for row in focused_constructor_field_writes
+        if row["method"]["owner"] == "Lm98;"
+    ]
+    lm98_lookup_return_origins = [
+        {
+            "method": row["method"],
+            "return_object_sites": row["body"].get("return_object_sites", []),
+            "field_accesses": row["body"].get("all_field_accesses", []),
+            "calls": row["body"].get("all_call_targets", []),
+        }
+        for row in lm98_lookup_method_traces
+    ]
+    lal8_lnro_constructor_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lal8;"
+        and row["caller"]["method"] == "c"
+        and row["callee"]["owner"] == "Lnro;"
+        and row["callee"]["method"] == "<init>"
+    ]
+    lal8_lnro_factory_argument_origins = [
+        argument["origin"]
+        for row in lal8_lnro_constructor_calls
+        for argument in row["arguments"]
+        if argument["type"] == "Le48;"
+    ]
     ls93_m0_return_wzi_fields = [
         origin
         for method in focused_method_traces
@@ -3329,6 +3428,20 @@ def _scan_signed_splits(split_paths):
             "provider_get_method_traces": provider_get_method_traces,
             "provider_q9j_return_candidates": provider_q9j_return_candidates,
             "active_q9j_implementation_proven": active_q9j_implementation_proven,
+            "active_q9j_factory_types": provider_q9j_return_candidates,
+            "lal8_inner_factory_callsites": lal8_inner_factory_calls,
+            "lal8_inner_q9j_source_callsites": lal8_inner_q9j_source_calls,
+            "lal8_inner_factory_to_source_call_witnesses": lal8_inner_factory_to_source_call_witnesses,
+            "lal8_lm98_field_tokens": sorted(lal8_lm98_field_tokens),
+            "lal8_lm98_constructor_field_writes": lal8_lm98_constructor_field_writes,
+            "lal8_lm98_field_value_origins": lal8_lm98_field_value_origins,
+            "lai8_field_tokens_read_by_lal8": sorted(lai8_field_tokens_read_by_lal8),
+            "lai8_constructor_field_writes": lai8_constructor_field_writes,
+            "lm98_method_traces": lm98_method_traces,
+            "lm98_lookup_return_origins": lm98_lookup_return_origins,
+            "lm98_constructor_field_writes": lm98_constructor_field_writes,
+            "lal8_lnro_constructor_callsites": lal8_lnro_constructor_calls,
+            "lal8_lnro_factory_argument_origins": lal8_lnro_factory_argument_origins,
         },
         "period_adapter": {
             "ltmi_source_constructor_field_tokens": sorted(ltmi_source_field_tokens),
@@ -3397,7 +3510,7 @@ def _scan_signed_splits(split_paths):
             "lnro_media_source_to_datasource_open_read_close_proven": lnro_media_source_to_datasource_open_read_close_proven,
             "period_to_datasource_prepare_boundary_proven": period_to_datasource_prepare_boundary_proven,
             "decoder_facing_prepare_boundary_status": (
-                "MEDIA_SOURCE_CREATE_PERIOD_TO_MEDIA_PERIOD_PREPARE_TO_SAME_DATASOURCE_OPEN_READ_CLOSE_JOINED"
+                "LNRO_YANDEX_SOURCE_CREATE_PERIOD_TO_MEDIA_PERIOD_PREPARE_AND_SAME_DATASOURCE_OPEN_READ_CLOSE_JOINED"
                 if period_to_datasource_prepare_boundary_proven else
                 "PERIOD_PREPARE_IDENTIFIED_LOADER_CHAIN_PARTIALLY_TRACED"
             ),
@@ -3725,14 +3838,16 @@ def _scan_signed_splits(split_paths):
             "all_coroutine_runtime_dispatch_proven": False,
             "selected_track_or_mediaitem_identity_proven": False,
             "active_playback_invocation_proven": False,
-            "factory_to_datasource_identity_proven": (
+            "factory_to_datasource_identity_proven": False,
+            "pre_decoder_prepare_boundary_proven": False,
+            "media3_source_adapter_found": False,
+            "active_yandex_q9j_router_factory_proven": active_q9j_implementation_proven,
+            "lnro_branch_factory_to_datasource_open_read_close_proven": lnro_media_source_to_datasource_open_read_close_proven,
+            "lnro_branch_period_prepare_boundary_proven": period_to_datasource_prepare_boundary_proven,
+            "lal8_inner_factory_to_source_call_proven": bool(lal8_inner_factory_to_source_call_witnesses),
+            "yandex_source_period_contract_proven": bool(
                 lnro_media_source_to_datasource_open_read_close_proven
-                and active_q9j_implementation_proven
-            ),
-            "pre_decoder_prepare_boundary_proven": period_to_datasource_prepare_boundary_proven,
-            "media3_source_adapter_found": (
-                lnro_media_source_to_datasource_open_read_close_proven
-                and active_q9j_implementation_proven
+                and ltmi_prepare_after_create_period_proven
             ),
             "hook_callsite_selected": False,
         },
