@@ -135,13 +135,13 @@ Do not merge these separate chains into one end-to-end runtime proof.
 
 ## 7. Next work
 
-1. Fix the workflow summary validator's nonexistent `focused_trace.dynamic_owners` lookup. Prefer a schema test and an explicit allowlist of report fields. Do not make the job green by suppressing the entire validation step.
-2. Reuse artifact #15607792063 for the next analysis. Do not download the same signed package again or rerun the broad six-DEX scan until the retained report is exhausted.
-3. Trace the `Llky.invokeSuspend → Lo4y.d → Lo4y.c` coroutine state and the origin of `Ljgv`/its `Lw010` field. Prove or reject selected-current-Track identity.
-4. Resolve the class-object origin and MIME/provider selection in `Lm98.i` and `Lal8.c`, using the retained raw traces. Treat AndroidX Media3 class references as unresolved until a concrete loaded/defined adapter is found.
-5. Continue the exact M0-return → setter-Wzi reference join.
-6. Keep the static `Lnro` branch separate from the active selected source; find the first strict renderer/decoder-facing boundary only with an exact identity/value-flow chain.
-7. No hook selection and no APK until the selected Track/Wzi → setter → Factory → DataSource → pre-decoder chain is proven.
+1. Continue from sanitized artifact #15607792063. Do not download the signed package again or repeat the broad six-DEX scan.
+2. Trace the URI-present path Lxkw.P(uri), then join its selector value to the already proven Lm98.i(int) class-object mapping.
+3. Resolve whether the Lh5v object returned by Lc0n.W() can be the exact Lvmi instance created by the relevant Lwmi wrapper. Follow the Lumi timeline/composite registration and require a same-object witness before calling this active.
+4. Continue the exact current-item M0-return → source-setter Wzi reference join. The same player engine delegate is proven; the same Wzi reference is not.
+5. Join the selected Factory object to the actual DataSource and active composite child; locate a strict renderer/decoder-facing prepare boundary only through exact identity/value flow.
+6. Do not select a hook or build an APK until selected Track/Wzi → setter → Factory → DataSource → pre-decoder boundary is proven. Keep the static Lnro branch separate from the active selected source.
+7. Do not carry forward the unsupported Ls4q.r decoder-hook claim; the retained artifact has no such method in its focused Ls4q census.
 
 ## 8. Preservation
 
@@ -151,3 +151,41 @@ Do not merge these separate chains into one end-to-end runtime proof.
 - Publisher binaries were not uploaded/committed and were deleted from the ephemeral CI workspace.
 - Standing owner authorization remains in force. Do not ask for routine approval.
 - ChromaSync Proxy remains dormant.
+
+
+## 9. Post-artifact review and CI follow-up (2026-12-02)
+
+### Static MIME-to-Factory selector
+
+The retained raw DEX trace resolves the static selector path:
+
+- Lal8.c calls Lxkw.Q(Uri, String) at ordinal 25; its integer return is passed directly to Lm98.i(int) at ordinal 47.
+- Lxkw.Q first uses Lxkw.P(uri) when the URI is non-null. Its MIME fallback maps:
+  - application/dash+xml → 0
+  - application/vnd.ms-sstr+xml → 1
+  - application/x-mpegURL → 2
+  - application/x-rtsp → 3
+  - unrecognized/default → 4
+- Lm98.i maps 0 → DashMediaSource.Factory, 1 → SsMediaSource.Factory, 2 → HlsMediaSource.Factory, 3 → RtspMediaSource.Factory; 4 uses a separate generic fallback path. The explicit Class objects pass through Class.asSubclass(Lq9j.class).
+- This proves the static MIME/class selector, not active runtime Factory selection. The URI-present Lxkw.P(uri) path still needs its scheme/extension mapping traced. The four AndroidX Media3 Factory class definitions remain absent from the six scanned DEX; class references do not prove a loaded or selected adapter.
+
+### Wzi value flow into M0
+
+- Lwmi.<init> obtains Wzi from Lt9j.e() and passes it to Lvmi.<init>(Wzi); Lvmi extends Lh5v and stores the value in field token 61d363fdedd8fd0c449f.
+- Lvmi.m reads that field and passes the value to Lg5v.b. Lg5v.b writes the argument into its Wzi field token 34322aa1892b4c1e932f.
+- Ls93.M0 invokes Lh5v.m on the object returned by Lc0n.W(), then reads the same Lg5v field token and returns it.
+- This is a concrete static value-flow path through a Lvmi implementation. It does **not** prove that Lc0n.W() returns the exact Lvmi created by the Lwmi wrapper, or that the wrapper is the active composite child. The two Wzi field tokens differ; the value crosses the method argument and is then stored in Lg5v.
+
+### Correction
+
+A previous message attributed a decoder-facing method/signature to Ls4q.r. That claim is withdrawn: in the retained report's focused census, Ls4q has i() and y(float, float), not r(). Do not rely on either previously stated signature or treat Ls4q as a selected decoder hook without separate evidence.
+
+### Workflow repair and green validation
+
+- The original CI #29 failure remains historical: the report-summary step tried to read nonexistent focused_trace.dynamic_owners.
+- The current summary uses android/native-yandex-hooklab/report_schema.py and fails closed on missing emitted fields or wrong types. A dedicated no-download workflow was added at .github/workflows/android-a1-renderer-schema-tests.yml.
+- First test run [#46903980914](https://github.com/manufact-test/nomusic/actions/runs/46903980914) failed only because a redundant grep self-check matched its own literal in the workflow; the four test groups had already passed. The self-check was removed.
+- Latest no-download run [#46904434382](https://github.com/manufact-test/nomusic/actions/runs/46904434382) — **SUCCESS**: analyzer/schema compile plus 17 + 28 + 16 + 4 = **65 tests passed**.
+- The signed-source workflow has not been rerun. No new publisher package was downloaded for this follow-up, no APK was built, and the Android runtime/owner phone were untouched.
+- Verified branch HEAD after these changes: a290971a1414ddc66b377c951999e0c0a0b1c359.
+
