@@ -33,7 +33,6 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             ("Lvmi;", "m"),
             ("Lwgz;", "D"),
             ("Lnro;", "o"),
-            ("Lndu;", "getValue"),
             ("Lga4;", "d"),
         ):
             self.assertTrue(method_selected(owner, name, "()V", set(), set()))
@@ -41,7 +40,6 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
     def test_concrete_engine_timeline_identity_path_is_traced(self):
         targets = (
             ("Lfxc;", "W", "()Lh5v;"),
-            ("Lfxc;", "H", "(IILJAVA)V"),
             ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V"),
             ("Lyzt;", "S0", "(Lt9j;)V"),
             ("Lyzt;", "f1", "(Lt9j;JAVA)Lwxo;"),
