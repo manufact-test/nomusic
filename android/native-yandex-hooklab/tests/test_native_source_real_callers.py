@@ -165,9 +165,10 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         sink=("Lero;","<init>","(Lga4;)V")
         code=[0x0071,0,0,0x010c,0x1154,0,0x1070,1,0x0001,0x000e]
         key=("Lwrapper;","Lga4;","private")
-        with patch("audit_native_source_real_callers.field_key",return_value=key):
+        with patch("audit_native_source_real_callers.field_key",return_value=key), patch("audit_native_source_real_callers.field_identity_token",return_value="opaque-token"):
             result=source_wrapper_field_projections(
                 CodeDex(code,[producer,sink]),0)
+        self.assertEqual(result[0]["field_identity_token"],"opaque-token")
         self.assertTrue(result[0]["distinct_object_identity_from_wrapper"])
         self.assertEqual(result[0]["projected_field_may_flow_events"][0]
                          ["argument_word"],0)
