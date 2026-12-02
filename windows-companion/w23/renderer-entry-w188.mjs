@@ -43,7 +43,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const MAX_QUEUE = 24;
   const diagnosticQueue = [];
   function report(code, trackId = null) {
-    if (!/^[A-Z_]{3,48}$/.test(code)) return;
+    if (!/^[A-Z0-9_]{3,48}$/.test(code)) return;
     const id = typeof trackId === "string" && /^[1-9][0-9]{0,17}$/.test(trackId)
       ? trackId : null;
     diagnosticQueue.push([code, id]);

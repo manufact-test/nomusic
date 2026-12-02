@@ -11,12 +11,16 @@ const makeGrant = (id="123") => ({
   audioUrl:origin+"/api/v1/audio/"+id+"?token="+"a".repeat(64)+"&expires="+expiry,
   expiresAt:expiry*1000
 });
-const makeGrantWithExpiry = (id, expiresAt, token="a") => ({
-  trackId:id,approved:true,entitled:true,mimeType:"audio/mpeg",
-  audioUrl:origin+"/api/v1/audio/"+id+"?token="+token.repeat(64)+
-    "&expires="+Math.floor(expiresAt/1000),
-  expiresAt
-});
+const makeGrantWithExpiry = (id, expiresAt, token="a") => {
+  const expirySeconds=Math.floor(expiresAt/1000);
+  const normalizedExpiresAt=expirySeconds*1000;
+  return {
+    trackId:id,approved:true,entitled:true,mimeType:"audio/mpeg",
+    audioUrl:origin+"/api/v1/audio/"+id+"?token="+token.repeat(64)+
+      "&expires="+expirySeconds,
+    expiresAt:normalizedExpiresAt
+  };
+};
 function createRenderer({
   hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false,clock=Date
 }={}) {

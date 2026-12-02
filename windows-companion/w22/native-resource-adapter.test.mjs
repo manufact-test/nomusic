@@ -506,7 +506,7 @@ test('W202 batch prefetch never rewrites the observed current-player identity',a
 test('W202 expired-source refresh bypasses cached signed URL and reuses the exact current track',async()=>{
   let fakeNow=now,current='27323613',calls=0;
   const dynamicGrant=(id,token,ttl)=>{
-    const expiresAt=fakeNow+ttl;
+    const expiresAt=Math.floor((fakeNow+ttl)/1000)*1000;
     const audioUrl='https://api.celikom.example/api/v1/audio/22?token='+
       token.repeat(64)+'&expires='+Math.floor(expiresAt/1000);
     return grant(id,{audioUrl,expiresAt});
