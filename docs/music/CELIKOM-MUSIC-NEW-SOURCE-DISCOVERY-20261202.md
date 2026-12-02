@@ -80,3 +80,12 @@ Assess whether direct consumer downloads remain available in the relevant territ
 ## Next: Audiomack #21
 
 Check the same 17 named artist/title queries. Separate ordinary streaming from creator-enabled file downloads. Only treat a download as available if the creator explicitly enables it; no redistribution without separate rights.
+
+
+## Audiomack #21 — closed 2026-12-02
+
+17 named queries / 22 rows. Official CUPSIZE album includes exact «ты уебалась головой», uploaded by CUPSIZE and ℗ Copper Pipes, but Audiomack says the rightsholder has not made it available in the current country. No download option. Exact pages for 9mice/Kai Angel «щ», Серега Пират «team spirit» and Валентин Стрыкало «Ты не такая» are third-party uploads with no rights evidence and no public download option. No downloads or audio URLs. Do not bypass the region block or use third-party uploads. Report: docs/music/CELIKOM-MUSIC-AUDIOMACK-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Internet Archive #22
+
+Assess official/rightsholder-published collections only. Search the same 17 named queries and check each item-level licence/uploader before treating it as usable. Do not download third-party commercial uploads without clear authorization.
