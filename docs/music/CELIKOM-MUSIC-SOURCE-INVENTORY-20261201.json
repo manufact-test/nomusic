@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 18,
-    "active_source": "eMusic #18 — next new source candidate; verify store availability, target catalogue matches and rights/territory terms.",
+    "active_source_number": 19,
+    "active_source": "Apple iTunes Store / Apple Music catalogue #19 — next new source candidate; distinguish purchase/download from streaming and verify territories/rights.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -887,6 +887,27 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-7DIGITAL-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-7DIGITAL-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-7DIGITAL-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "emusic": {
+      "status": "CLOSED_NO_INDEXED_MATCH_PERSONAL_NONCOMMERCIAL_TERMS",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "indexed_exact_matches": 0,
+      "validated_audio_files": 0,
+      "audio_urls": 0,
+      "paid_downloads_documented": true,
+      "public_terms_personal_noncommercial_only": true,
+      "territory_restrictions": [
+        "US",
+        "Canada",
+        "EU member states",
+        "Norway",
+        "Switzerland"
+      ],
+      "redistribution_rights_confirmed": false,
+      "result_csv": "docs/music/CELIKOM-MUSIC-EMUSIC-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-EMUSIC-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-EMUSIC-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
