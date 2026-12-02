@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-Source HEAD в начале текущего продолжения: 4b98097835aa69673c04cfe4d4a9e3ba668f78f0. После него сохранены DB-only report (94955ee8) и обновлённый owner-facing summary (53b21e9); текущий HEAD следующему чату проверить заново.
+HEAD перед финальным обновлением handoff: 08f9e04f08c2ded9cfc9001bcd302308b743c1fe. В продолжении сохранены DB-only report, 101-row ready list и обновлённые summary/register; следующий чат обязан проверить фактический main HEAD.
 
 ## Решение владельца
 
@@ -12,7 +12,7 @@ Source HEAD в начале текущего продолжения: 4b98097835a
 ## Реальное состояние
 
 - **IMPORTABLE = 0.** 15 лучших аудиокандидатов не являются готовыми к импорту: validation run 46677203560 пометил все 15 как MANUAL_RECOVERY из-за неподтверждённого live Yandex ID и artist/title.
-- AUDIO_READY: 115 raw MP3 / 106 Yandex ID candidates. After audio fingerprint deduplication: 106 preferred primary files, 7 redundant copies excluded, 2 alternate/mismatch variants held. Of the 106 primary files, 24 await the final CELIKOM gate and 82 additionally await independent Yandex ID/artist/title verification.
+- AUDIO_READY: актуальный owner-facing список — **101 MP3 / 101 Yandex Track ID-кандидат** (`docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-101-20261202.csv`). Это прежние 98 DB_CLEAR файлов плюс 3 полностью декодированные MP3-производные из Opus; все 101 DB_CLEAR. Ещё 4 DB_CLEAR-кандидата из extra-19 остаются в MANUAL_RECOVERY до full-decode подтверждения. Live Yandex ID/artist/title verification по-прежнему не выполнена; IMPORTABLE = 0.
 - Synthetic archive: 226 MP3 для 212 из 230 source IDs. Найдено 38 точных SHA совпадений с AUDIO_READY candidate pool (35 source IDs; target IDs не подтверждены). После дедупликации между пулами остаётся 188 MP3 для 177 source IDs: 177 primary, 4 redundant encodes, 7 alternate/mismatch review.
 - Сохранённые README mapping дают 18 track-ID candidate rows по 8 source queries: 1 exact artist/title candidate (Scally Milano — Гнида / 97277430), 1 artist-token overlap candidate и 16 title-only candidates. Все unverified; 63 album tracklists заблокированы HTTP 451.
 - SoundCloud: 5/15 — те же записи, что synthetic; 4 альтернативные версии Валентина Стрыкало; 3 9mice review; 3 CUPSIZE review. Новых ID/песен для импорта нет.
@@ -33,7 +33,8 @@ Source HEAD в начале текущего продолжения: 4b98097835a
 
 ## Рабочие файлы
 
-1. 15 лучших аудиокандидатов (НЕ импортировать): docs/music/CELIKOM-MUSIC-FINAL-AUDIO-VALIDATED-15-CANDIDATES-20261202.csv
+1. Актуальный ready output: 101 MP3 / 101 Yandex ID-кандидат — docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-101-20261202.csv.
+2. 15 лучших аудиокандидатов (НЕ импортировать без live Yandex verification): docs/music/CELIKOM-MUSIC-FINAL-AUDIO-VALIDATED-15-CANDIDATES-20261202.csv
 2. 177 primary synthetic MP3, ждут real Yandex ID: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-PRIMARY-177-20261202.csv
 3. Все 226 synthetic MP3 с dedup status: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-RECONCILED-226-20261202.csv
 4. 38 exact SHA matches: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-SHA-CROSSWALK-38-20261202.csv
@@ -619,7 +620,7 @@ Next action: use the 98 DB-clear candidate rows for Yandex ID/artist/title verif
 - DB-only run `46877692759`: 7 DB_CLEAR, 12 BLOCKED. Из 12 — 11 имеют audio SHA, уже присутствующий в CELIKOM; 1 конфликтует с exceptions ledger.
 - 7 DB_CLEAR добавлены к прежним 98.
 - Из 38 metadata-recovery записей: 19 pinned GitHub audio, 2 HF MP3 potential_existing, 3 HTML redirects, 14 metadata-only/missing raw audio.
-- 53 candidate ID roles размечены. 13 play_id значений — stand-ins, не target track IDs.
+- 53 candidate ID roles размечены; дополнительно 7 source-track ID mappings отмечены отдельно. 13 play_id значений — stand-ins, не target track IDs.
 
 ### Документы
 - `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv`
