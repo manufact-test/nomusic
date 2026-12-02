@@ -1319,6 +1319,9 @@
       "orphan_storage_metadata_review": 1
     },
     "user_facing_files": [
+      "docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-ACTION-QUEUE-72-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md",
       "docs/music/CELIKOM-MUSIC-FINAL-AUDIO-VALIDATED-15-CANDIDATES-20261202.csv",
       "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv",
       "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-METADATA-IDENTIFICATION-7-20261202.csv",
@@ -1327,7 +1330,21 @@
     "detailed_working_register": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
     "report": "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md",
     "no_production_writes": true,
-    "no_imports_or_approvals": true
+    "no_imports_or_approvals": true,
+    "final_two_outputs": {
+      "generated_on": "2026-12-02",
+      "importable_records": 0,
+      "manual_action_records": 72,
+      "breakdown": {
+        "validated_audio_needs_yandex_id_and_metadata_verification": 15,
+        "manual_audio_search": 50,
+        "manual_metadata_identification": 7
+      },
+      "importable_csv": "docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv",
+      "manual_action_csv": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-ACTION-QUEUE-72-20261202.csv",
+      "summary": "docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md",
+      "note": "15 audio files are validated but not importable. All remain MANUAL_RECOVERY until live Yandex ID, artist/title and CELIKOM duplicate gate are verified."
+    }
   },
   "final_synthetic_canonical_metadata_crosscheck": {
     "generated_on": "2026-12-02",
