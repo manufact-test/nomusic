@@ -1,10 +1,27 @@
-# CELIKOM Android A1 — current continuation (2026-12-02, post-ChromaSync identity-edge trace)
+# CELIKOM Android A1 — current continuation (2026-12-03, M0/setter identity reconciliation)
 
 > This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
-## LATEST HANDOFF — successful setter/source identity trace (2026-12-02)
 
-**This is the newest checkpoint. Read this section first; do not restart the investigation.**
+## LATEST HANDOFF — retained-artifact M0/setter identity reconciliation (2026-12-03)
+
+**This section supersedes the 2026-12-02 next-task wording below. Read it first.**
+
+- Live code baseline at the start of this continuation was `0f1d23eb932a8bed7191b7c6163ec79391e8690a` on branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. The current changes are documentation-only.
+- Reconciled the already-retained artifacts `#15654275911`, `#15645969107`, `#15607792063` and `#15598775487`. No Yandex package was downloaded again; no broad DEX census or Android runtime work was run.
+- Getter is proven: `Lyzt.M0 → Ls93.M0 → Lh5v.m → Lg5v.Wzi`. Setter parameter continuity is separately proven: `Lro7.U/y → Lyzt.U/y → Lq9j.c(Wzi)`.
+- **Same-object identity is still UNKNOWN.** The 24 getter callsites and 11 setter callsites have zero common caller methods; M0-to-setter identity witnesses = 0; same-player receiver witnesses = 0; M0-produced Wzi field token `b7701b6578ebddcacf57` is not consumed by a setter.
+- A concrete alternate setter edge was identified: `Lz4j.Lglf → List.get → Wzi → Lc0n.U/y` inside `Lzaj.f`. The missing source is the writer/populator of `Lz4j.Lglf` and the caller/dispatch edge into `Lzaj.f`. The retained sanitized artifacts do not contain those DEX instructions.
+- `Lro7.U/y` are thin entry wrappers; their upstream caller is absent from the retained direct-call evidence. Do not invent an origin for their Wzi parameter.
+- Detailed evidence and the exact bounded trace specification are in [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md), final section **“Retained-artifact reconciliation: exact M0 → setter identity gap — 2026-12-03”**.
+- Because the instruction is not to redownload Yandex, the missing constructor/list-writer/caller trace was **not** run. If the already-downloaded signed DEX becomes available without a new acquisition, trace only `Lz4j.Lglf` writes, list `add/set` producers, and direct/method-handle/`invoke-custom` callers of `Lzaj.f`. Do not rerun six-DEX census.
+- After identity is proven, continue the next requested join: runtime-selected `Lavn` timeline child → selected `Ledj` MediaPeriod child → active Factory/DataSource → first active open/read. Keep ChromaSync Track → queue item → local-file identity as a separate mandatory gate.
+- **NO-GO remains:** no HookSpec, no Proxy, no APK, no Android runtime changes. BETA74 baseline; BETA48 NAV68 untouched.
+
+
+## PREVIOUS CHECKPOINT — successful setter/source identity trace (2026-12-02)
+
+**Historical checkpoint. The 2026-12-03 retained-artifact reconciliation above supersedes its next-task status.**
 
 - Latest successful focused signed CI: [#46966328747](https://github.com/manufact-test/nomusic/actions/runs/46966328747), source/analyzer checkpoint `b71728827516c9f8ec491db2b948db63bb3740aa`.
 - Sanitized artifact: `#15654275911`. Result: **SUCCESS**, 14/14 unit tests, five publisher-signed ARM64 splits verified, six DEX parsed, 132 selected methods / 4,254 instructions / 13 timeline implementors.
@@ -19,11 +36,11 @@
 
 ### Next chat — exact task
 
-1. Verify live branch HEAD and read this handoff plus the four updated documents above.
-2. **Do not rerun** the successful signed trace, redownload Yandex, repeat the broad six-DEX census, or redo the already-closed wrapper/URI/MIME/Lkg8/Lnro/Lga4 passes. Use retained artifacts `#15654275911`, `#15645969107`, `#15607792063` and `#15598775487`.
-3. Continue the single missing identity edge: prove whether the Wzi returned by current-item `M0()` is the same object passed into `Lyzt.y/U`. Search existing caller/register/field-origin evidence first. If static evidence cannot prove it, specify the exact caller and minimum additional bounded trace needed; do not guess.
-4. Only after that, join the runtime-selected `Lavn` timeline child and `Ledj` MediaPeriod child to the active Factory/DataSource first open/read. Keep ChromaSync Track → queue item → local-file identity and selected-stream → renderer/decoder as separate explicit gates.
-5. Keep Proxy dormant and NO-GO until every identity/active-child gate is proven. No APK or runtime patch in this pass.
+1. Verify the live branch HEAD and read the 2026-12-03 reconciliation section plus the linked identity-edge trace addendum.
+2. Do not redownload Yandex, rerun the six-DEX census, or repeat closed passes. The four retained artifacts have already been inspected.
+3. Do not claim M0 Wzi and setter Wzi are identical. The exact missing edge is `Lz4j.Lglf` list population → `Lzaj.f` caller/dispatch → `List.get` result → `Lc0n.U/y`; the external caller of `Lro7.U/y` is also absent. Only trace these exact edges if the already-downloaded signed DEX becomes available without another acquisition.
+4. Once the identity question is genuinely closed, join the runtime-selected `Lavn` timeline child and `Ledj` MediaPeriod child to the active Factory/DataSource first open/read. Preserve ChromaSync Track → queue item → local-file identity as its own mandatory gate.
+5. Keep Proxy dormant and NO-GO until the identity and active-source gates are proven. No APK or Android runtime patch in this pass.
 
 ## MANDATORY NORTH STAR — CHROMASYNC REFERENCE FIRST
 
