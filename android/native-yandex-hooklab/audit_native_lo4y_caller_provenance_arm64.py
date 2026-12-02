@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Read-only signed #170gpr census for Lo4y.c callers and Lwzi provenance.
+"""Read-only signed #170gpr trace for source, Factory, ExoPlayer and item identity.
 
 Scans every defined method body in all six publisher-signed DEX files.
-Reports direct invoke sites, DEX method-handle/call-site references, bounded
-reflection candidates, coroutine-shaped callers, and local origins of the
-Lwzi argument. It does not claim active playback or selected-track identity.
+Reports source/Factory hierarchy, ExoPlayer and current-item contracts, direct
+invoke origins, method-handle/call-site references, coroutine callers, and
+the boundary before decoder preparation. It never infers runtime selection
+from a static type or URI alone.
 No vendor strings, field names, URLs, media, APK, XAPK or DEX bytes are emitted.
 """
 from __future__ import annotations
@@ -56,6 +57,9 @@ LM48 = "Lm48;"
 LE93 = "Le93;"
 LT9J = "Lt9j;"
 LV38 = "Lv38;"
+LC0N = "Lc0n;"
+WZI = "Lwzi;"
+LJGV = "Ljgv;"
 LGYI = "Lgyi;"
 MEDIA3_MEDIA_SOURCE = "Landroidx/media3/exoplayer/source/MediaSource;"
 MEDIA3_DATA_SOURCE = "Landroidx/media3/datasource/DataSource;"
@@ -72,7 +76,7 @@ EXO2_PLAYER = "Lcom/google/android/exoplayer2/Player;"
 EXO2_EXOPLAYER = "Lcom/google/android/exoplayer2/ExoPlayer;"
 EXO2_MEDIA_ITEM = "Lcom/google/android/exoplayer2/MediaItem;"
 SOURCE_SIGNATURE_TYPES = frozenset({
-    LNRO, LE48, LGA4, LHA4, LM48, LE93, LT9J, LV38,
+    LNRO, LE48, LGA4, LHA4, LM48, LE93, LT9J, LV38, LC0N, WZI, LJGV, LW010,
     MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, MEDIA3_MEDIA_SOURCE_FACTORY,
     MEDIA3_DATA_SOURCE_FACTORY, MEDIA3_PLAYER, MEDIA3_EXOPLAYER, MEDIA3_MEDIA_ITEM,
     EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE, EXO2_MEDIA_SOURCE_FACTORY,
@@ -94,7 +98,10 @@ MEDIA_API_OWNERS = frozenset({
 MAX_SOURCE_API_CALLS = 600
 MAX_SOURCE_HIERARCHY_CLASSES = 160
 MAX_SOURCE_HIERARCHY_METHODS = 240
-WZI = "Lwzi;"
+MAX_PLAYER_HIERARCHY_METHODS = 220
+MAX_FACTORY_HIERARCHY_METHODS = 160
+MAX_PLAYER_CONTRACT_CALLS = 1200
+MAX_FACTORY_CONTRACT_CALLS = 500
 MAX_METHOD_BODIES = 1_000_000
 MAX_ORIGINS = 12
 MAX_CALLERS = 200
@@ -897,6 +904,12 @@ def _scan_signed_splits(split_paths):
     source_api_calls = []
     source_api_call_counts = Counter()
     source_api_call_overflow = 0
+    player_contract_calls = []
+    player_contract_call_counts = Counter()
+    player_contract_call_overflow = 0
+    factory_contract_calls = []
+    factory_contract_call_counts = Counter()
+    factory_contract_call_overflow = 0
     lo4y_d_summary = None
     method_handle_callers = []
     reflection_candidates = []
@@ -1130,6 +1143,83 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
+                            proto_has_player_source_type = any(
+                                token in callee[2] for token in (LT9J, WZI, LM48, LE48)
+                            )
+                            if callee[0] in (LC0N, MEDIA3_EXOPLAYER, LT9J, LE48) or proto_has_player_source_type:
+                                player_contract_call_counts[(callee[0], callee[1], callee[2])] += 1
+                                if len(player_contract_calls) < MAX_PLAYER_CONTRACT_CALLS:
+                                    registers = invoke_registers(op, words)
+                                    params = _unbounded_param_types(callee[2])
+                                    word = 0 if op in (0x71, 0x77) else 1
+                                    args = []
+                                    for parameter_index, descriptor in enumerate(params):
+                                        register = registers[word] if len(registers) > word else None
+                                        args.append({
+                                            "parameter_index": parameter_index,
+                                            "type": descriptor,
+                                            "register": register,
+                                            "origin": (
+                                                _trace_register_origin(dex, body, method, code_off, ordinal, register)
+                                                if register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                            ),
+                                        })
+                                        word += 2 if descriptor in ("J", "D") else 1
+                                    receiver_register = (
+                                        registers[0] if op not in (0x71, 0x77) and registers else None
+                                    )
+                                    player_contract_calls.append({
+                                        "caller": _safe_profile(method),
+                                        "callee": _safe_profile(callee),
+                                        "callee_signature": list(callee),
+                                        "invoke_kind": _opcode_kind(op),
+                                        "invoke_ordinal": ordinal,
+                                        "receiver_origin": (
+                                            _trace_register_origin(dex, body, method, code_off, ordinal, receiver_register)
+                                            if receiver_register is not None else [{"kind": "STATIC_OR_MISSING_RECEIVER"}]
+                                        ),
+                                        "arguments": args,
+                                    })
+                                else:
+                                    player_contract_call_overflow += 1
+                            if callee[0] == LE48 or (
+                                callee[1] == "a" and callee[2] == "()Lm48;"
+                            ):
+                                factory_contract_call_counts[(callee[0], callee[1], callee[2])] += 1
+                                if len(factory_contract_calls) < MAX_FACTORY_CONTRACT_CALLS:
+                                    registers = invoke_registers(op, words)
+                                    params = _unbounded_param_types(callee[2])
+                                    word = 0 if op in (0x71, 0x77) else 1
+                                    args = []
+                                    for parameter_index, descriptor in enumerate(params):
+                                        register = registers[word] if len(registers) > word else None
+                                        args.append({
+                                            "parameter_index": parameter_index,
+                                            "type": descriptor,
+                                            "register": register,
+                                            "origin": (
+                                                _trace_register_origin(dex, body, method, code_off, ordinal, register)
+                                                if register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                            ),
+                                        })
+                                        word += 2 if descriptor in ("J", "D") else 1
+                                    receiver_register = (
+                                        registers[0] if op not in (0x71, 0x77) and registers else None
+                                    )
+                                    factory_contract_calls.append({
+                                        "caller": _safe_profile(method),
+                                        "callee": _safe_profile(callee),
+                                        "callee_signature": list(callee),
+                                        "invoke_kind": _opcode_kind(op),
+                                        "invoke_ordinal": ordinal,
+                                        "receiver_origin": (
+                                            _trace_register_origin(dex, body, method, code_off, ordinal, receiver_register)
+                                            if receiver_register is not None else [{"kind": "STATIC_OR_MISSING_RECEIVER"}]
+                                        ),
+                                        "arguments": args,
+                                    })
+                                else:
+                                    factory_contract_call_overflow += 1
                             if callee[1] in MEDIA_API_METHODS and (
                                 callee[0] in MEDIA_API_OWNERS
                                 or callee[0].startswith(("Landroidx/media3/", "Lcom/google/android/exoplayer2/"))
@@ -1596,6 +1686,8 @@ def _scan_signed_splits(split_paths):
     hierarchy_targets = {
         "yandex_media_source_base": LT9J,
         "yandex_data_source_base": LV38,
+        "yandex_datasource_factory_base": LE48,
+        "yandex_player_base": LC0N,
         "media3_media_source": MEDIA3_MEDIA_SOURCE,
         "media3_media_source_factory": MEDIA3_MEDIA_SOURCE_FACTORY,
         "media3_data_source": MEDIA3_DATA_SOURCE,
@@ -1633,6 +1725,178 @@ def _scan_signed_splits(split_paths):
         if label in ("yandex_media_source_base", "yandex_data_source_base"):
             relevant_hierarchy_owners.update(descendants)
             relevant_hierarchy_owners.add(target_type)
+
+    factory_descendants = _transitive_descendants(relationships, LE48)
+    factory_hierarchy_owners = set(factory_descendants) | {LE48}
+    player_exoplayer_descendants = _transitive_descendants(relationships, MEDIA3_EXOPLAYER)
+    player_base_descendants = _transitive_descendants(relationships, LC0N)
+    player_hierarchy_owners = (
+        set(player_exoplayer_descendants) | set(player_base_descendants)
+        | {LC0N, MEDIA3_EXOPLAYER}
+    )
+    player_interface_method_refs = set()
+    factory_interface_method_refs = set()
+    for apk in split_paths:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                dex = Dex(archive.read(entry.filename))
+                for method_index in range(dex.method_count):
+                    method_ref = dex.method(method_index)
+                    if method_ref[0] in (LC0N, MEDIA3_EXOPLAYER):
+                        player_interface_method_refs.add(tuple(method_ref))
+                    if method_ref[0] == LE48:
+                        factory_interface_method_refs.add(tuple(method_ref))
+
+    player_hierarchy_methods = []
+    player_hierarchy_method_count = 0
+    player_noarg_void_method_defs = []
+    player_focus_types = set(SOURCE_SIGNATURE_TYPES) | {
+        LC0N, MEDIA3_EXOPLAYER, LT9J, LV38, LE48, LM48, WZI,
+    }
+    for apk in split_paths:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                dex = Dex(archive.read(entry.filename))
+                for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
+                    method = dex.method(method_index)
+                    if method[0] not in player_hierarchy_owners:
+                        continue
+                    player_hierarchy_method_count += 1
+                    if not _unbounded_param_types(method[2]) and method[2].endswith(")V"):
+                        if len(player_noarg_void_method_defs) < 400:
+                            player_noarg_void_method_defs.append(_safe_profile(method))
+                    include_body = (
+                        any(token in method[2] for token in (LT9J, WZI, LM48, LE48))
+                        or method[1] in ("R0", "S0", "V0")
+                    )
+                    if include_body and len(player_hierarchy_methods) < MAX_PLAYER_HIERARCHY_METHODS:
+                        body = list(instructions(dex, code_off))
+                        player_hierarchy_methods.append({
+                            "method": _safe_profile(method),
+                            "access_flags": _method_flag_profile(access_flags),
+                            "instruction_count": len(body),
+                            "body": _summarize_generic_method(
+                                dex, body, code_off, method, player_focus_types
+                            ),
+                        })
+
+    factory_producer_methods = []
+    factory_producer_method_count = 0
+    factory_producer_targets = {
+        ("Lcq7;", "D"), ("Lcq7;", "T"), ("Lcq7;", "i0"), ("Leyc;", "a"),
+    }
+    for apk in split_paths:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                dex = Dex(archive.read(entry.filename))
+                for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
+                    method = dex.method(method_index)
+                    if (method[0], method[1]) not in factory_producer_targets:
+                        continue
+                    factory_producer_method_count += 1
+                    body = list(instructions(dex, code_off))
+                    factory_producer_methods.append({
+                        "method": _safe_profile(method),
+                        "access_flags": _method_flag_profile(access_flags),
+                        "instruction_count": len(body),
+                        "body": _summarize_generic_method(
+                            dex, body, code_off, method, player_focus_types
+                        ),
+                    })
+
+    factory_implementor_call_sites = [
+        row for row in factory_contract_calls
+        if row["callee_signature"][0] in factory_hierarchy_owners
+    ]
+    factory_constructor_calls = [
+        row for row in player_contract_calls
+        if row["callee_signature"][0] in factory_hierarchy_owners
+        and row["callee_signature"][1] == "<init>"
+    ]
+    factory_producer_methods.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["method"]["param_count"]
+    ))
+    factory_hierarchy_methods = []
+    factory_hierarchy_method_count = 0
+    for apk in split_paths:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                dex = Dex(archive.read(entry.filename))
+                for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
+                    method = dex.method(method_index)
+                    if method[0] not in factory_hierarchy_owners:
+                        continue
+                    factory_hierarchy_method_count += 1
+                    if len(factory_hierarchy_methods) < MAX_FACTORY_HIERARCHY_METHODS:
+                        body = list(instructions(dex, code_off))
+                        factory_hierarchy_methods.append({
+                            "method": _safe_profile(method),
+                            "access_flags": _method_flag_profile(access_flags),
+                            "instruction_count": len(body),
+                            "body": _summarize_generic_method(
+                                dex, body, code_off, method, player_focus_types
+                            ),
+                        })
+
+    player_hierarchy_methods.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["method"]["param_count"]
+    ))
+    factory_hierarchy_methods.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["method"]["param_count"]
+    ))
+    player_noarg_void_method_defs = sorted(player_noarg_void_method_defs, key=lambda row: (
+        row["owner"], row["method"], row["param_count"]
+    ))
+    player_interface_method_refs = sorted(player_interface_method_refs)
+    factory_interface_method_refs = sorted(factory_interface_method_refs)
+
+    player_contract_call_counts_sorted = [
+        {"owner": owner, "method": name, "signature": signature, "callsite_count": count}
+        for (owner, name, signature), count in sorted(
+            player_contract_call_counts.items(), key=lambda item: (-item[1], item[0])
+        )[:300]
+    ]
+    factory_contract_call_counts_sorted = [
+        {"owner": owner, "method": name, "signature": signature, "callsite_count": count}
+        for (owner, name, signature), count in sorted(
+            factory_contract_call_counts.items(), key=lambda item: (-item[1], item[0])
+        )[:200]
+    ]
+    player_source_setter_calls = [
+        row for row in player_contract_calls
+        if row["callee_signature"][0] in player_hierarchy_owners
+        and LT9J in row["callee_signature"][2]
+    ]
+    player_current_item_calls = [
+        row for row in player_contract_calls
+        if row["callee_signature"][0] in player_hierarchy_owners
+        and WZI in row["callee_signature"][2]
+    ]
+    source_item_match_calls = [
+        row for row in player_contract_calls
+        if row["callee_signature"][0] in relevant_hierarchy_owners
+        and row["callee_signature"][1] in ("a", "g")
+        and WZI in row["callee_signature"][2]
+    ]
+    player_noarg_void_calls = [
+        row for row in player_contract_calls
+        if row["callee_signature"][0] in player_hierarchy_owners
+        and row["callee_signature"][2] == "()V"
+    ]
+    factory_contract_calls.sort(key=lambda row: (
+        row["caller"]["owner"], row["caller"]["method"], row["invoke_ordinal"]
+    ))
+    player_contract_calls.sort(key=lambda row: (
+        row["caller"]["owner"], row["caller"]["method"], row["invoke_ordinal"]
+    ))
 
     source_hierarchy_methods = []
     source_hierarchy_method_count = 0
@@ -2232,6 +2496,20 @@ def _scan_signed_splits(split_paths):
             "public_source_api_call_overflow": source_api_call_overflow,
             "public_source_api_call_counts": source_api_counts,
             "public_source_api_calls": source_api_calls,
+            "player_hierarchy_method_count": player_hierarchy_method_count,
+            "player_hierarchy_methods": player_hierarchy_methods,
+            "player_interface_method_refs": [
+                _safe_profile(method) for method in player_interface_method_refs
+            ],
+            "player_noarg_void_method_definitions": player_noarg_void_method_defs,
+            "player_contract_call_count": sum(player_contract_call_counts.values()),
+            "player_contract_call_overflow": player_contract_call_overflow,
+            "player_contract_call_counts": player_contract_call_counts_sorted,
+            "player_contract_calls": player_contract_calls,
+            "player_source_setter_calls": player_source_setter_calls,
+            "player_current_item_calls": player_current_item_calls,
+            "source_item_match_calls": source_item_match_calls,
+            "player_noarg_void_calls": player_noarg_void_calls,
             "source_signature_method_definition_count": len(source_signature_method_defs),
             "source_signature_method_definitions": source_signature_method_defs,
             "source_api_field_reference_count": len(source_api_field_refs),
@@ -2269,8 +2547,23 @@ def _scan_signed_splits(split_paths):
             "lnro_factory_invokes_using_stored_field": lnro_factory_invokes_using_stored_field,
             "lnro_constructor_callers": lnro_constructor_callers[:MAX_CALLERS],
             "lnro_constructor_caller_count": len(lnro_constructor_callers),
+            "factory_implementor_count": hierarchy_census["yandex_datasource_factory_base"]["assignable_descendant_count"],
+            "factory_implementors": hierarchy_census["yandex_datasource_factory_base"]["assignable_descendants"],
             "lga4_lha4_method_traces": candidate_method_traces[:160],
             "lga4_factory_calls": lga4_factory_calls[:MAX_CALLERS],
+            "factory_hierarchy_method_count": factory_hierarchy_method_count,
+            "factory_hierarchy_methods": factory_hierarchy_methods,
+            "factory_interface_method_refs": [
+                _safe_profile(method) for method in factory_interface_method_refs
+            ],
+            "factory_contract_call_count": sum(factory_contract_call_counts.values()),
+            "factory_contract_call_overflow": factory_contract_call_overflow,
+            "factory_contract_call_counts": factory_contract_call_counts_sorted,
+            "factory_contract_calls": factory_contract_calls,
+            "factory_implementor_call_sites": factory_implementor_call_sites,
+            "factory_constructor_calls": factory_constructor_calls,
+            "factory_producer_method_count": factory_producer_method_count,
+            "factory_producer_methods": factory_producer_methods,
             "player_source_calls": player_source_calls[:MAX_CALLERS],
             "player_source_call_count": len(player_source_calls),
         },
@@ -2416,6 +2709,27 @@ def main():
         "media3_media_source_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_media_source"]["assignable_descendant_count"],
         "media3_data_source_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_data_source"]["assignable_descendant_count"],
         "media3_player_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_player"]["assignable_descendant_count"],
+        "media3_exoplayer_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_exoplayer"]["assignable_descendant_count"],
+        "yandex_player_base_descendants": report["source_adapter_boundary"]["hierarchy_census"]["yandex_player_base"]["assignable_descendant_count"],
+        "yandex_factory_implementors": report["factory_to_datasource"]["factory_implementor_count"],
+        "player_hierarchy_methods": report["source_adapter_boundary"]["player_hierarchy_method_count"],
+        "player_interface_method_refs": report["source_adapter_boundary"]["player_interface_method_refs"],
+        "player_contract_call_count": report["source_adapter_boundary"]["player_contract_call_count"],
+        "player_source_setter_calls": report["source_adapter_boundary"]["player_source_setter_calls"][:120],
+        "player_current_item_calls": report["source_adapter_boundary"]["player_current_item_calls"][:120],
+        "source_item_match_calls": report["source_adapter_boundary"]["source_item_match_calls"][:120],
+        "player_noarg_void_method_definitions": report["source_adapter_boundary"]["player_noarg_void_method_definitions"][:160],
+        "player_noarg_void_calls": report["source_adapter_boundary"]["player_noarg_void_calls"][:160],
+        "factory_hierarchy_method_count": report["factory_to_datasource"]["factory_hierarchy_method_count"],
+        "factory_implementor_call_count": len(report["factory_to_datasource"]["factory_implementor_call_sites"]),
+        "factory_constructor_call_count": len(report["factory_to_datasource"]["factory_constructor_calls"]),
+        "factory_producer_method_count": report["factory_to_datasource"]["factory_producer_method_count"],
+        "factory_hierarchy_methods": report["factory_to_datasource"]["factory_hierarchy_methods"][:120],
+        "factory_contract_call_count": report["factory_to_datasource"]["factory_contract_call_count"],
+        "factory_contract_calls": report["factory_to_datasource"]["factory_contract_calls"][:120],
+        "factory_implementor_call_sites": report["factory_to_datasource"]["factory_implementor_call_sites"][:120],
+        "factory_constructor_calls": report["factory_to_datasource"]["factory_constructor_calls"][:120],
+        "factory_producer_methods": report["factory_to_datasource"]["factory_producer_methods"],
         "source_api_call_count": report["source_adapter_boundary"]["public_source_api_call_count"],
         "source_signature_methods": report["source_adapter_boundary"]["source_signature_method_definition_count"],
         "yandex_source_hierarchy_methods": report["source_adapter_boundary"]["yandex_source_hierarchy_method_count"],

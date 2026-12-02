@@ -15,6 +15,7 @@ from audit_native_lo4y_caller_provenance_arm64 import (
     _argument_word_for_parameter,
     _transitive_descendants,
     _class_flag_profile,
+    _method_flag_profile,
 )
 
 
@@ -147,6 +148,19 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         self.assertEqual(
             _class_flag_profile(0x10),
             {"interface": False, "abstract": False, "final": True},
+        )
+
+    def test_method_flag_profile_uses_method_access_bits(self):
+        self.assertEqual(
+            _method_flag_profile(0x8 | 0x10 | 0x400),
+            {
+                "static": True,
+                "private": False,
+                "final": True,
+                "native": False,
+                "abstract": True,
+                "synthetic": False,
+            },
         )
 
     def test_invoke_kinds_cover_virtual_interface_static_and_custom(self):

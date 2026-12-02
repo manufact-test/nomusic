@@ -1,4 +1,4 @@
-name: "CELIKOM A1 - signed #170gpr source adapter and player-boundary census"
+name: "CELIKOM A1 - signed #170gpr source, player setter and selected-item identity trace"
 
 on:
   push:
@@ -94,6 +94,13 @@ jobs:
           assert report["source_adapter_boundary"]["lnro_is_yandex_media_source_descendant"] is True
           assert report["source_adapter_boundary"]["lha4_is_yandex_data_source_descendant"] is True
           assert report["source_adapter_boundary"]["yandex_source_hierarchy_method_count"] > 0
+          assert report["source_adapter_boundary"]["hierarchy_census"]["media3_exoplayer"]["assignable_descendant_count"] >= 1
+          assert report["source_adapter_boundary"]["hierarchy_census"]["yandex_player_base"]["class_defined"] is True
+          assert report["source_adapter_boundary"]["hierarchy_census"]["yandex_datasource_factory_base"]["class_defined"] is True
+          assert report["source_adapter_boundary"]["player_hierarchy_method_count"] > 0
+          assert report["source_adapter_boundary"]["player_contract_call_count"] > 0
+          assert report["factory_to_datasource"]["factory_hierarchy_method_count"] > 0
+          assert report["factory_to_datasource"]["factory_contract_call_count"] > 0
           assert "media3_media_source" in report["source_adapter_boundary"]["hierarchy_census"]
           assert "media3_data_source" in report["source_adapter_boundary"]["hierarchy_census"]
           assert "media3_player" in report["source_adapter_boundary"]["hierarchy_census"]
@@ -136,6 +143,20 @@ jobs:
             "source_api_call_overflow": report["source_adapter_boundary"]["public_source_api_call_overflow"],
             "source_signature_methods": report["source_adapter_boundary"]["source_signature_method_definition_count"],
             "yandex_source_hierarchy_methods": report["source_adapter_boundary"]["yandex_source_hierarchy_method_count"],
+            "media3_exoplayer_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_exoplayer"]["assignable_descendant_count"],
+            "yandex_player_base_descendants": report["source_adapter_boundary"]["hierarchy_census"]["yandex_player_base"]["assignable_descendant_count"],
+            "yandex_factory_implementors": report["factory_to_datasource"]["factory_implementor_count"],
+            "player_hierarchy_methods": report["source_adapter_boundary"]["player_hierarchy_method_count"],
+            "player_contract_calls": report["source_adapter_boundary"]["player_contract_call_count"],
+            "player_source_setter_call_count": len(report["source_adapter_boundary"]["player_source_setter_calls"]),
+            "player_current_item_call_count": len(report["source_adapter_boundary"]["player_current_item_calls"]),
+            "source_item_match_call_count": len(report["source_adapter_boundary"]["source_item_match_calls"]),
+            "player_noarg_void_call_count": len(report["source_adapter_boundary"]["player_noarg_void_calls"]),
+            "factory_hierarchy_methods": report["factory_to_datasource"]["factory_hierarchy_method_count"],
+            "factory_contract_calls": report["factory_to_datasource"]["factory_contract_call_count"],
+            "factory_producer_methods": report["factory_to_datasource"]["factory_producer_method_count"],
+            "factory_implementor_call_count": len(report["factory_to_datasource"]["factory_implementor_call_sites"]),
+            "factory_constructor_call_count": len(report["factory_to_datasource"]["factory_constructor_calls"]),
             "media3_source_descendant_classes": report["source_adapter_boundary"]["hierarchy_census"]["media3_media_source"]["assignable_descendants"],
             "media3_data_source_descendant_classes": report["source_adapter_boundary"]["hierarchy_census"]["media3_data_source"]["assignable_descendants"],
             "media3_player_descendant_classes": report["source_adapter_boundary"]["hierarchy_census"]["media3_player"]["assignable_descendants"],
@@ -143,6 +164,19 @@ jobs:
             "source_signature_method_definitions": report["source_adapter_boundary"]["source_signature_method_definitions"][:120],
             "yandex_source_hierarchy_methods_sample": report["source_adapter_boundary"]["yandex_source_hierarchy_methods"][:120],
             "source_api_calls_sample": report["source_adapter_boundary"]["public_source_api_calls"][:120],
+            "player_source_setter_calls": report["source_adapter_boundary"]["player_source_setter_calls"][:80],
+            "player_current_item_calls": report["source_adapter_boundary"]["player_current_item_calls"][:80],
+            "source_item_match_calls": report["source_adapter_boundary"]["source_item_match_calls"][:80],
+            "player_noarg_void_method_definitions": report["source_adapter_boundary"]["player_noarg_void_method_definitions"][:120],
+            "player_noarg_void_calls": report["source_adapter_boundary"]["player_noarg_void_calls"][:80],
+            "factory_implementors": report["factory_to_datasource"]["factory_implementors"],
+            "factory_hierarchy_methods_sample": report["factory_to_datasource"]["factory_hierarchy_methods"][:100],
+            "factory_contract_calls": report["factory_to_datasource"]["factory_contract_calls"][:80],
+            "factory_implementor_call_sites": report["factory_to_datasource"]["factory_implementor_call_sites"][:80],
+            "factory_constructor_calls": report["factory_to_datasource"]["factory_constructor_calls"][:80],
+            "factory_producer_methods": report["factory_to_datasource"]["factory_producer_methods"],
+            "player_hierarchy_methods_sample": report["source_adapter_boundary"]["player_hierarchy_methods"][:100],
+            "player_interface_method_refs": report["source_adapter_boundary"]["player_interface_method_refs"],
             "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
             "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
             "lw010_is_media3_mediaitem": report["lw010_track_candidate"]["assignable_to_media3_mediaitem"],
