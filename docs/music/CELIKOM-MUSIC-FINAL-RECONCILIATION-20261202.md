@@ -148,3 +148,16 @@ The 15 MP3s are validated audio, not importable records. All remain `MANUAL_RECO
 
 
 The central 346-row `CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` now also carries the audio-fingerprint status, audit reference, summary and duplicate action for all 15 affected synthetic/SoundCloud source rows. Other rows remain unchanged.
+
+
+## 12. Corrected owner-facing two-output package and completed duplicate review
+
+The final output split is:
+1. **106 preferred AUDIO_READY MP3 files / 106 Yandex Track ID candidates** — `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv`. Built from the original 115 audio rows after excluding 7 confirmed redundant encodes and holding 2 non-primary variants.
+2. **346 manual-recovery records** — `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv`. This is the complete central register and includes the 177 synthetic audio/ID-mapping cases; the former 72-row action queue was only a subset.
+
+The 17-file variant review is complete: 6 full same-recording duplicate pairs, 1 partial group (Smack That), and 1 full-track/nonmatching-short-audio group. All six MP3s previously thought unavailable for Anna Shoy, Bounce and Soul (Remix) were retrieved from artifact 15511502100. No pending audio retrieval remains in this review.
+
+Seven redundant encodes and two hold variants are listed separately in `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv`; none were deleted. Full pairwise evidence: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv`.
+
+The production-importable list remains 0 because the 106 AUDIO_READY candidates still require the appropriate live Yandex ID/artist/title and final CELIKOM gate. No production writes or imports were performed.
