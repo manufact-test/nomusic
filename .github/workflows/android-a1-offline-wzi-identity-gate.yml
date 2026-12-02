@@ -38,7 +38,7 @@ jobs:
       - name: Retrieve retained sanitized JSON artifacts only
         shell: bash
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/retained-wzi"
@@ -75,6 +75,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-offline-wzi-identity-gate
-          path: \${{ runner.temp }}/retained-wzi/identity-gate.json
+          path: ${{ runner.temp }}/retained-wzi/identity-gate.json
           if-no-files-found: ignore
           retention-days: 30
