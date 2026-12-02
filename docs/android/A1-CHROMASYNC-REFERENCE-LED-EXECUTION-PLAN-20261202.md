@@ -60,7 +60,7 @@ The outer ChromaSync configuration contains sigBypassLevel=2. This is not an app
 |---|---|---|
 | Player-type gate: return EXO_PLAYER for a matched item | #170 already uses the native Yandex ExoPlayer engine; Lyzt and Lfxc own the current-item/source-setter path. No separate enum hook is established or needed. | NO_EQUIVALENT_FOUND |
 | MediaItem-like argument replacement | Lyzt.y/U(Wzi) pass Wzi into the injected Lal8.c router; the returned Lt9j reaches the same Lfxc player setter. Wzi is a Yandex model, not Media3 MediaItem; M0-return → setter-Wzi same-object witnesses remain 0. | CANDIDATE_NEEDS_IDENTITY |
-| Child source construction with replacement Factory | Lal8.c(Wzi) resolves URI/MIME to an inner Q9j Factory and builds a composite. Its inner Factory result is child slot 0; Lnro and Lvus are separate children; Lgdj.o() selects a dynamic child for period creation. | CANDIDATE_NEEDS_IDENTITY |
+| Child source construction with replacement Factory | Lal8.c(Wzi) resolves URI/MIME to an inner Q9j Factory and builds a composite. Its inner Factory result is child slot 0; Lnro and Lvus are separate children; Lgdj.o() iterates all child sources and creates all child periods in one Ledj composite; later Ledj.a() routes MediaPeriod.selectTracks using TrackGroup/SampleStream identity. | CANDIDATE_NEEDS_IDENTITY |
 | Factory → DataSource Proxy contract | #170 uses Yandex Le48 Factory → Lm48 DataSource → Lv38 Reader, not a publisher-defined Media3 DataSource.Factory contract. Static Lnro/Lkg8/Lkro/Lhro/Lttt and separate Lga4.d/Lha4 paths exist, but the active selected instance is not joined. | CANDIDATE_NEEDS_IDENTITY |
 | Selected Track/file/queue binding | M0/current-item and source setters share an engine, but exact Wzi object identity is not joined; no ChromaSync-equivalent queue-item → selected Wzi → local file binding is proven. | UNKNOWN_MISSING_EVIDENCE |
 | Strict active pre-decoder point | The setter is upstream of source preparation, but active composite child, selected DataSource and Extractor/SampleStream/Renderer/DecoderInputBuffer chain are not joined. | UNKNOWN_MISSING_EVIDENCE |
@@ -73,7 +73,7 @@ The outer ChromaSync configuration contains sigBypassLevel=2. This is not an app
 - Lal8 is the provider-resolved Q9j router injected into Lyzt.
 - Lxkw.Q(uri,mime) → Lm98.i(selector) is statically traced. URI/MIME selector mapping is already documented; do not repeat it.
 - In Lal8.c, the inner Q9j Factory result is stored at Lgdj child array slot 0. Lnro and Lvus are separate composite children; their indices are not yet established.
-- Lgdj.a(Wzi) and Lgdj.g(Wzi) forward to child 0. Lgdj.o() selects a child dynamically from timeline/period identity. Do not infer the playback child from the Wzi forwarding methods.
+- Lgdj.a(Wzi) and Lgdj.g(Wzi) forward to child 0. Lgdj.o() fans out period creation across all children; Ledj.a() later performs TrackGroup/SampleStream routing. Do not infer the active audio child from the Wzi forwarding methods.
 - Lal8's own Lkc6 object is stored in field token 34b0... and passed to Lnro and Lvus. Its selector mapping is key 0→Llc6, key 1→Lyx6, default→Lkg8; constructor selector 2 therefore returns Lkg8.
 - The static Lnro branch stores its exact Le48, calls Le48.a() to obtain Lm48, and forwards that same object through Lkro/Lhro/Lttt; the same Lttt field is used for open/read/close. Lgdj active child selection is still unknown.
 - Lga4.d → Le48.a → Lha4 is a separate local Factory/DataSource candidate, especially associated with the Lo4y.c structural path. Do not merge it with Lal8's Lkc6 → Lkg8 branch.
@@ -91,7 +91,7 @@ Confirmed:
 - ChromaSync's selected Track/file/queue binding is separate from the Proxy handlers and is resolved through the current playable/queue context.
 - The strongest #170 candidate is Lyzt.y/U → Lal8.c(Wzi) → the selected inner Q9j.c(Wzi), not Lnro.<init> or Lga4.d by name.
 
-**Decision: NO-GO for Proxy activation and owner APK.** The exact current-item M0 Wzi → setter Wzi identity is still missing (0 same-object witnesses); Lgdj.o's dynamic active child and its exact Factory/DataSource are unresolved; the strict active pre-decoder chain is not joined.
+**Decision: NO-GO for Proxy activation and owner APK.** The exact current-item M0 Wzi → setter Wzi identity is still missing (0 same-object witnesses); Ledj.a's runtime TrackGroup/SampleStream selection and the selected child's exact Factory/DataSource are unresolved; the strict active selected-stream → decoder chain is not joined.
 
 Next bounded work is limited to those missing edges using the retained #170 artifacts. Do not repeat URI/MIME selector, Lkg8, Lnro, Lga4 or general Yandex class-chain passes. If identity and active-child/Factory are proven, adapt the dormant Proxy to the exact Le48/Lm48/La58 contract, then run JVM + Android 13 ARM13 gates and prepare one private owner APK. Until then: no code activation and no APK.
 
