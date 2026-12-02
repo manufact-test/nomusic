@@ -269,3 +269,15 @@ Full details: `docs/music/CELIKOM-MUSIC-YANDEX-ID-EVIDENCE-AUDIT-20261202.md`. `
 - 2 README candidates, всё ещё заблокированных HTTP 451.
 
 Live Yandex ID/metadata verification для текущих 105 кандидатов остаётся 0/105. **IMPORTABLE = 0.**
+
+
+## 14. Offline ID cross-check of the current 105 ready candidates
+
+Compared the 105 current IDs against already saved inventories:
+- YMLiberty normalized inventory (1,508 rows): 0 exact ID overlaps.
+- Pinned ymc-replacements manifest (130 rows): 1 exact ID + artist/title match — 146081953, Досвидошь — «Нркт». The ready CSV now records this pinned-source corroboration; live Yandex remains HTTP 451.
+- Canonical audio inventory (2,457 rows): 0 exact ID overlaps; 34 artist/title matches. All 34 canonical rows use synthetic `600000001...` IDs, have blank `other_id`, and their Yandex URLs point to synthetic IDs. These corroborate audio/metadata identity only, not target Yandex Track IDs.
+
+The 34 synthetic matches correspond to the existing exact-SHA crosswalk and remain `TARGET_ID_UNVERIFIED`. Current live verification remains 0/105; IMPORTABLE remains 0.
+
+Details: `docs/music/CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
