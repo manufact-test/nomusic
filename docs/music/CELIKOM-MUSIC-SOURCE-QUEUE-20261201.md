@@ -330,3 +330,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 30 | Juno Download — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate DJ/electronic download store. First check the two Ivan Dorn remix queries, then the remaining named backlog. Verify exact version, territory and purchase/download status; no purchase without owner authorization and CELIKOM distribution rights.
+
+
+## 30 | Juno Download — 2026-12-02 named backlog check
+
+**CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries, including both Ivan Dorn remix targets; 0 indexed exact matches or downloadable products. No audio URLs or downloads. Report/CSV saved under docs/music/CELIKOM-MUSIC-JUNO-*-20261202.*
+
+## 31 | Traxsource — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate paid DJ/electronic download store. Check the two Ivan Dorn remix queries first, then the remaining named backlog. Verify exact version and download availability; no purchase without owner authorization and CELIKOM redistribution rights.
