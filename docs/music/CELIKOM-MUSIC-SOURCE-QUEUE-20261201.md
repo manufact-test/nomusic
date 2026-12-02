@@ -179,3 +179,12 @@ Report: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261
 - Report: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md; receipt: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json.
 - **Next queue item: #8 Yandex public API.** The previous HTTP 451 routes are closed; do not repeat without a materially new authorized access path.
 
+
+
+## 13 | Qobuz — 2026-12-02 named backlog scan
+
+**CLOSED — COMMERCIAL CATALOGUE REFERENCE ONLY.** 22 named MANUAL_RECOVERY rows / 17 unique queries checked. Three exact listings (CUPSIZE — ты уебалась головой; GUF — Три нити; WOKAWÓNA — Он гениален), one instrumental alternate (кис-кис — подруга instrumental), 18 rows without an indexed exact listing. Qobuz offers paid downloads; no files downloaded, no purchase made, and no CELIKOM redistribution rights confirmed. Do not scrape streams or infer redistribution rights from personal purchase. Result CSV and report are saved under docs/music/CELIKOM-MUSIC-QOBUZ-*-20261202.*
+
+## Owner phase priority — 2026-12-02
+
+Owner explicitly set the project order: (1) discover genuinely new sources, (2) recover metadata for the 94 unnamed rows, (3) consolidate and deduplicate existing audio, (4) prepare final ready/manual lists. Therefore the known Yandex public API route #8 remains parked because its previous routes are HTTP 451; do not repeat it. Continue source discovery through newly appended sources #14 onward until phase 1 is closed. This is an owner-directed phase priority, not a claim that queue item #8 has been technically resolved.
