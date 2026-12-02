@@ -1,0 +1,29 @@
+{
+  "schema": "celikom-source-scan-receipt/v1",
+  "source": "NaviMusic",
+  "date": "2026-12-02",
+  "scope": {
+    "manual_recovery_named_rows": 22,
+    "unique_queries": 17
+  },
+  "results": {
+    "indexed_exact_matches": 0,
+    "validated_audio_files": 0,
+    "audio_urls": 0
+  },
+  "status": "CLOSED_NO_INDEXED_MATCH_AND_PERSONAL_USE_ONLY_TERMS",
+  "source_type": "paid_label_store",
+  "advertised_formats": [
+    "MP3",
+    "FLAC",
+    "WAV"
+  ],
+  "purchase_attempted": false,
+  "public_offer_personal_use_only": true,
+  "redistribution_rights_confirmed": false,
+  "production_db_changed": false,
+  "importable": 0,
+  "result_csv": "docs/music/CELIKOM-MUSIC-NAVIMUSIC-NAMED-BACKLOG-SCAN-20261202.csv",
+  "report": "docs/music/CELIKOM-MUSIC-NAVIMUSIC-NAMED-BACKLOG-REPORT-20261202.md",
+  "manual_recovery": "docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv"
+}
