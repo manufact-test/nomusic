@@ -6,7 +6,25 @@ Date: 02.12.2026 (latest CI #26 source/Factory/period trace)
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-## Latest signed #170gpr source/Factory/period trace — CI #26
+## Latest retained-artifact follow-up — 02.12.2026
+
+Detailed evidence: [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md).
+
+PROVEN:
+- Lkc6.a switch: key 0 → Llc6; key 1 → Lyx6; default → Lkg8. Lal8 path selector 2 selects Lkg8.
+- Lal8-created Lkc6 is the exact object stored in Lal8 field token 34b0 and passed into Lnro.
+- The Lnro Factory result is the same Lm48 object passed into Lkro, forwarded through Lhro to Lttt, and used by the same Lttt field for open/read/close.
+- Lyzt.y/U passes its exact Wzi parameter into Q9j.c; returned Lt9j is wrapped by Lwxo and reaches Lfxc setters/E1.
+- Ltmi.i creates an Lv1j period before calling Lv1j.k prepare.
+
+UNKNOWN / FAIL-CLOSED:
+- The exact Wzi object returned by current-item M0 and supplied to Lyzt.y/U is not joined (0 witnesses).
+- Lal8.c builds a composite source with inner Q9j source, Lnro and Lvus; the active child is unknown.
+- Runtime playback invocation, concrete selected Media3 adapter and strict decoder/renderer-facing prepare boundary are unknown.
+
+No hook selected. ChromaSync Proxy remains dormant. BETA74 and BETA48 NAV68 remain untouched; no APK built.
+
+## Previous signed #170gpr source/Factory/period trace — CI #26 initial interpretation (superseded)
 
 [CI #26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) — **SUCCESS**. Sanitized artifact `#15598775487`; analyzer commit `3d1afb732d946af65e34bdf30645fd5786f7de9b`. Five signed ARM64 splits, six DEX, 230,533 method bodies. Full evidence: [A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
 

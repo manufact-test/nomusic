@@ -4,7 +4,11 @@
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-## 1. Exact signed-source run and evidence handling
+## Latest post-artifact interpretation
+
+The detailed follow-up in [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md) supersedes earlier uncertainty about the Lkc6 switch mapping, the Lal8-created Factory identity, and the static Lnro Factory-to-DataSource I/O identity. It does not prove active playback, selected Wzi identity, a concrete selected Media3 adapter, or the strict decoder-facing prepare boundary.
+
+## 1. Original CI #26 evidence record (see latest interpretation above)
 
 - Analyzer/source commit: `3d1afb732d946af65e34bdf30645fd5786f7de9b`.
 - Workflow [CI #26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) — **SUCCESS**.
@@ -31,7 +35,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 ### `Lkc6.a() → Le48.a() → Lm48`
 
 - `Lkc6.a() → Lm48` calls its delegate `Le48.a() → Lm48`, then returns one of three wrapper implementations: `Lkg8`, `Lyx6`, or `Llc6`.
-- The selection is controlled by an integer field and a decoded packed switch with keys `0` and `1` plus a default branch. One constructor path writes selector value `2`. The exact switch-key-to-wrapper mapping still needs a direct instruction/target join; do not guess it from return-site order.
+- The selection is controlled by an integer field and a decoded packed switch with keys `0` and `1` plus a default branch. One constructor path writes selector value `2`. Post-artifact analysis resolves key 0 → Llc6, key 1 → Lyx6, default → Lkg8. The Lal8 constructor path writes selector 2, therefore selects Lkg8. See the post-artifact follow-up report for the PC/block proof.
 - `Lkg8` is a Context-aware scheme-handling wrapper around `Lm48`; its open path checks URI schemes and includes reflective/custom-scheme branches.
 - `Lyx6` wraps `Lm48` with a connectivity gate and can raise Yandex `NoConnectionDataSourceException`; its read path delegates to `Lv38.read`.
 - `Llc6` wraps `Lm48` and a cache/file component `Lirs`; its open/read/close body includes `FileInputStream`, URI and position state, and fallback/delegation to `Lm48` / `Lv38`. This is a concrete local-file/cache wrapper candidate.
@@ -98,3 +102,29 @@ Machine proof flags: `active_yandex_q9j_router_factory_proven=true`, `lal8_inner
 - Preserve the positive BETA48 NAV68 archive untouched.
 - No APK built, no runtime implementation changed, no owner phone touched, no public release.
 - Standing owner authorization from 02.12.2026 remains in force. Do not ask for routine per-step approval.
+
+
+## Post-artifact addendum — exact Factory identity and engine input
+
+The retained artifact #15598775487 was re-opened and analyzed without re-downloading the signed package or repeating CI #26.
+
+- Lkc6.a switch mapping is resolved: key 0 → Llc6; key 1 → Lyx6; default → Lkg8. Lal8's constructor path sets selector 2, so it selects Lkg8.
+- The Lkc6 instance created in Lal8.<init> is the same object stored in Lal8 field token 34b0edd5cc75db7adc6a and passed into Lnro.<init>. Lnro then stores that same Factory in field token 2edd230a807c98aeb9d3.
+- Lnro.o's Lm48 result is the same object passed into Lkro, stored in Lkro field 1e726b9e10f1e6ed5e8c, passed through Lhro to Lttt, stored in Lttt field 056ba86940970650e899, and used by that field for open/read/close.
+- Lyzt.y/U → Q9j.c(Wzi) → Lt9j → Lwxo → Lfxc.R0/S0/V0 → E1 is statically traced. E1 updates internal Lh5v/Lvqm timeline state. M1 is a Looper/thread guard.
+- Lal8.c creates a composite source array containing the inner Q9j.c result, Lnro and Lvus. The active child and live branch remain unknown.
+- Current-item M0 returns a Wzi from the internal timeline, but no same-object witness reaches the Wzi parameter of Lyzt.y/U.
+- Ltmi.i creates an Lv1j period and then calls Lv1j.k. Period-create-before-prepare is proven; strict decoder/renderer-facing prepare remains unknown.
+
+Updated scoped flags:
+- static_lal8_lkc6_lnro_factory_identity_proven=true
+- static_lnro_factory_to_datasource_io_identity_proven=true
+- static_period_create_before_prepare_proven=true
+- selected_track_or_mediaitem_identity_proven=false
+- active_playback_invocation_proven=false
+- active_composite_child_proven=false
+- concrete_selected_media3_adapter_found=false
+- strict_pre_decoder_prepare_boundary_proven=false
+- hook_callsite_selected=false
+
+The broad selected_factory_to_datasource_identity_proven flag remains false: the proven static Lnro path has not been joined to the active player-selected source. No hook is selected; Proxy remains dormant; BETA74 and BETA48 NAV68 are untouched; no APK was built.

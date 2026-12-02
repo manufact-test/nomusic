@@ -3,7 +3,21 @@
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-## Current continuation update — CI #26: MIME router, DataSource wrappers and period path
+## Latest retained-artifact update — post-CI26 identity and engine trace (02.12.2026)
+
+Full evidence: [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md).
+
+- Reused sanitized artifact #15598775487; no package re-download and no CI #26 rerun.
+- Lkc6.a packed-switch: key 0 → Llc6, key 1 → Lyx6, default → Lkg8. Lal8 constructor path selector is 2, so it returns Lkg8.
+- The exact Lkc6 object created by Lal8.<init> is passed into the delegating Lal8 constructor, stored in field token 34b0edd5cc75db7adc6a, then passed to Lnro.<init>. Identity proven.
+- Lnro stores the same Factory in token 2edd230a807c98aeb9d3. Its Le48.a() result is passed into Lkro, stored in token 1e726b9e10f1e6ed5e8c, forwarded through Lhro into Lttt, stored in token 056ba86940970650e899, and used by the same Lttt field for open/read/close. Static Lnro Factory → DataSource I/O identity proven.
+- Lm98.i uses reflection-backed Lwk8/Lxk8 providers constrained by Media3 RTSP/HLS/SmoothStreaming/DASH Factory classes. Concrete Class origins and selected provider remain unknown.
+- Lal8.c creates a composite source array containing the inner Q9j.c result, Lnro and Lvus. Active child and runtime branch remain unknown.
+- Lyzt.y/U → Q9j.c(Wzi) → Lt9j → Lwxo → Lfxc.R0/S0/V0 → E1 is traced. E1 updates internal Lh5v/Lvqm state. Lwxo is a Yandex wrapper; no concrete Media3 MediaSource adapter is proven.
+- M0 returns the current Wzi from the timeline, but same-object identity to the setter input remains unproven. Ltmi.i creates the period and then invokes Lv1j.k; this is period-level prepare, not strict decoder prepare.
+- No hook selected; Proxy dormant; BETA74 and BETA48 NAV68 preserved.
+
+## Previous continuation update — CI #26 initial interpretation (superseded by retained-artifact analysis)
 
 Latest evidence: [CI #26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) — **SUCCESS**, sanitized artifact `#15598775487`, analyzer commit `3d1afb732d946af65e34bdf30645fd5786f7de9b`. Full report: [A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
 

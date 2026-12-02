@@ -1,52 +1,53 @@
 # CELIKOM Android A1 — current continuation (2026-12-02)
 
-> Это актуальная контрольная точка после CI #26. Всё ниже первого разделителя — исторические сведения; не считать их текущим статусом, если они противоречат этому блоку.
+> Актуальная контрольная точка после повторного анализа уже сохранённого artifact #15598775487. Исторические блоки ниже не переопределяют этот статус.
 
 ## Repository and preserved baseline
 
-- Repository: `manufact-test/nomusic`.
-- Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Latest analyzer/source commit before this documentation update: `3d1afb732d946af65e34bdf30645fd5786f7de9b`.
-- Runtime baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. Runtime CELIKOM не менялся.
+- Repository: manufact-test/nomusic.
+- Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
+- Analyzer/source commit: 3d1afb732d946af65e34bdf30645fd5786f7de9b.
+- Branch HEAD before this documentation-only update: 232a58b6d479ddc3f512d23d2dfa8632b5fa2f6a.
+- Runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604. Runtime CELIKOM не менялся.
 - Preserve the positive BETA48 NAV68 archive untouched.
-- Latest signed-source follow-up: [CI #26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) — **SUCCESS**; sanitized artifact `#15598775487`.
-- All five official ARM64 splits and six DEX verified; 230,533 defined method bodies scanned. Only sanitized JSON retained; publisher binaries deleted.
+- CI #26 / run #46870699309 — SUCCESS; sanitized artifact #15598775487. This retained artifact was inspected; the signed package was not downloaded again and CI #26 was not repeated.
+- All five official ARM64 splits and six DEX were verified; 230,533 method bodies scanned. Only sanitized JSON retained.
 - No APK was built, no owner phone was touched, no runtime implementation changed.
 
-## New evidence after CI #26
+## New proof after retained-artifact analysis
 
-- `Lal8.c(Wzi)` performs a MIME-driven route through `Lxkw.Q(Uri,String)`, `Lm98.i(int) → Lq9j`, then `Lq9j.c(Wzi) → Lt9j`. The inner factory return is joined to its source-construction call. `Lm98.i` references Media3 RTSP/HLS/SmoothStreaming/DASH factories through `Lxk8/Lwk8` wrappers.
-- `Lal8.c` also calls `Lnro.<init>`; its `Le48` argument comes from the exact stored `Lal8` field token `34b0edd5cc75db7adc6a`. Its `Wzi` argument traces to `Lwzi.d(String)`. Do not equate this with the separate `Q9j.c(Wzi)` input or current-item `M0()`.
-- `Lkc6.a()` calls a delegate `Le48.a() → Lm48` and returns one of three DataSource wrappers: `Lkg8`, `Lyx6`, `Llc6`. A packed switch with keys 0/1 plus default is decoded; exact key-to-wrapper mapping and identity to the `Le48` field passed to `Lnro` remain unresolved.
-- `Lgdj` has a keyed child-source map (`Lh5v[]`) and creates child periods via `Lt9j.o()`; treat this as composite-source machinery, not proof of active selected-item identity.
-- Strongest new route: `Lnro.o` reads its constructor-stored `Le48` field (token `2edd230a807c98aeb9d3`), calls `Le48.a() → Lm48`, passes the result into `Lkro`; `Ltmi.i` creates the period and then calls prepare; `Lkro.D → Lhro → Lttt` leads to a same-field `Lm48` open/read/close path.
-- Strict proof flags now establish `lnro_branch_factory_to_datasource_open_read_close` and `lnro_branch_period_prepare_boundary`. They do **not** establish that this is the active player-selected source or the strict pre-decoder boundary.
-- New positive join: current-item `M0()` and source setter share the same player engine delegate. Critical gap remains: no same-object `Wzi` witness from `M0()` to setter (`m0_to_setter_identity_witnesses=0`).
+- Packed-switch Lkc6.a resolved: key 0 → Llc6; key 1 → Lyx6; default → Lkg8. The Lal8 constructor path sets selector 2, therefore selects Lkg8.
+- The exact Lkc6 object created in Lal8.<init> is passed to the delegating Lal8 constructor, stored in field 34b0edd5cc75db7adc6a, and passed to Lnro.<init>. Identity proven.
+- The same Lm48 returned by Lnro's stored Le48 Factory is passed into Lkro, stored, forwarded through Lhro to Lttt, and used by the same Lttt field for open/read/close. Static Lnro Factory → DataSource I/O identity proven.
+- MIME router Lm98.i uses reflection-backed Lwk8/Lxk8 providers constrained by Media3 RTSP/HLS/SmoothStreaming/DASH Factory types. Concrete Class origins and selected provider remain unknown.
+- Lal8.c builds a composite source array containing the inner Q9j.c result, Lnro and Lvus. The active composite child and live branch remain unknown.
+- Lyzt.y/U pass their Wzi parameter unchanged into Q9j.c; the returned Lt9j is wrapped in Lwxo and reaches Lfxc.R0/S0/V0 → E1. E1 builds internal Lh5v/Lvqm timeline state. Lwxo is a Yandex source wrapper, not a proven Media3 MediaSource.
+- Ls93.M0 returns the current Wzi from the internal timeline, and Lyzt/Lro7 delegate to the same player engine. Same-object identity from M0 return to setter input is still unproven (0 witnesses).
+- Ltmi.i creates an Lv1j period and then invokes Lv1j.k prepare. This proves period-create-before-prepare, not the strict decoder/renderer-facing boundary.
 
-Detailed evidence: [CI #26 source/Factory/period trace](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md), [updated caller/Factory/player trace](A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md).
+Detailed evidence: [post-artifact identity and engine trace](A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md), [CI #26 source/Factory/period trace](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
 
 ## Current proof status
 
-- **PROVEN:** signed target; complete direct-invoke census; MIME router factory-to-source static route; `Lnro` Factory field to `Lm48`; `Lnro` period creation/prepare ordering; same `Lttt` DataSource field for open/read/close; shared player engine delegate for `M0` and setter.
-- **UNKNOWN:** same selected `Wzi` object; runtime active playback; exact `Lkc6` selector mapping and join to `Lnro` Factory; selected Factory/DataSource identity; concrete selected Media3 adapter; strict pre-decoder prepare.
-- **NO HOOK SELECTED.** ChromaSync Proxy stays dormant.
+- PROVEN: signed target; packed-switch mapping; Lal8-created Lkc6 identity through Lnro; static Lnro Factory-result-to-DataSource open/read/close identity; period creation before prepare; setter Wzi parameter to Q9j.c; static Yandex Lt9j-to-player-engine input.
+- UNKNOWN: same selected Wzi object from M0 to setter; active playback invocation; active Lal8 composite child; concrete selected Media3 adapter; strict decoder/renderer-facing pre-decoder prepare.
+- NO HOOK SELECTED. ChromaSync Proxy stays dormant.
 
 ## Next bounded work
 
-1. Reuse artifact `#15598775487`; do not re-download the same signed package or repeat CI #26.
-2. Resolve `Lkc6` switch targets and join/reject the `Lkc6` instance to the exact `Le48` field passed by `Lal8.c` into `Lnro`.
-3. Trace `Lm98.i → Lwk8/Lxk8 → Media3 factory` and identify the concrete adapter, without assuming the class reference alone proves it.
-4. Prove exact `Wzi` object identity from current-item `M0()` through `Lyzt.y/U` and `Lq9j.c`.
-5. Inspect `Lfxc.E1/M1`, `Lwxo`, and `Lro7` to determine the engine's actual source input.
-6. Complete selected-source → Factory → DataSource → period → strict pre-decoder prepare. Only then select a source-first hook and adapt the dormant Proxy.
+1. Continue with artifact #15598775487; do not re-download the same signed package or repeat CI #26.
+2. Resolve concrete Class-object origins and selected provider in Lm98.i / Lwk8 / Lxk8.
+3. Prove which Lal8.c composite child is active and whether Lnro.o runs during actual playback.
+4. Join the exact Wzi reference from current-item M0 through the external setter caller into Lyzt.y/U and Q9j.c.
+5. Trace period prepare to the renderer/decoder-facing boundary.
+6. Only then select a source-first hook and adapt the dormant Proxy. No APK is needed yet.
 
 ## Authorization and preservation
 
-- Standing owner authorization dated 02.12.2026 covers routine signed-source acquisition, DEX analysis, CI/workflows, code/tests and private APK builds. Do not ask for routine per-step approval.
+- Standing owner authorization dated 02.12.2026 covers routine signed-source downloads, DEX analysis, CI/workflows, code/tests and private APK builds. Do not ask for routine per-step approval.
 - BETA74 remains the runtime baseline; BETA48 NAV68 remains archived and untouched.
 - Do not install/reinstall on the owner's phone, clear data, publish publicly, merge to main/stable, deploy production, or alter Windows/OTA/backend.
 - No PCM/AudioTrack, second player, own decoder, late mixing, manual seek/clock, or weakened Track/MediaItem/queue identity checks.
-
 ---
 
 

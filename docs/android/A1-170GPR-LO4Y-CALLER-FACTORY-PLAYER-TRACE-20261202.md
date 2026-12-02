@@ -1,6 +1,18 @@
 # CELIKOM Android A1 — #170gpr caller, Factory and player-boundary trace (2026-12-02)
 
-## Latest signed #170gpr Factory/DataSource/period follow-up — CI #26
+## Latest post-artifact follow-up — 02.12.2026
+
+See [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md).
+
+- Lkc6 switch resolved: key 0 → Llc6, key 1 → Lyx6, default → Lkg8; Lal8 path selector 2 selects Lkg8.
+- Exact Lkc6 identity from Lal8.<init> through Lal8 field token 34b0 to Lnro.<init> is PROVEN.
+- Exact static Lnro Factory result → Lkro field → Lhro → Lttt field → open/read/close identity is PROVEN.
+- Lyzt.y/U → Q9j.c(Wzi) → Lt9j → Lwxo → Lfxc setters → E1 is statically traced. Lwxo is a Yandex source wrapper; E1 builds internal Lh5v/Lvqm timeline state.
+- Lal8.c creates a composite containing the inner factory source, Lnro and Lvus; active child remains unknown.
+- M0 returns current Wzi from the timeline, but the same Java reference is not joined to the setter Wzi. Active playback, concrete selected Media3 adapter and strict decoder prepare remain unknown.
+- No hook selected; Proxy dormant; BETA74 unchanged; no APK built and owner phone untouched.
+
+## Previous signed #170gpr Factory/DataSource/period follow-up — CI #26 (superseded by post-artifact analysis)
 
 See the complete, self-contained report: [A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
 
@@ -192,3 +204,12 @@ No relevant direct setMediaSource call was established. The other prepare hits w
 - BETA48 NAV68 remains archived and untouched.
 - No PCM/AudioTrack path, second player, own decoder, late mixing, or manual seek synchronization.
 - The owner standing authorization dated 2026-12-02 permits repeat signed-source downloads, CI/workflows, Android code/test changes, ChromaSync integration, and private APK builds without per-run approval. Continue to avoid user-data deletion, phone reinstall, public APK publication, and production changes.
+
+
+## Post-artifact correction to CI #26 status
+
+The earlier CI #26 summary above was written before the retained JSON was used to complete the joins. Its statements that the Lkc6 switch mapping and Lkc6-to-Lal8/ Lnro identity were unresolved are superseded.
+
+The static Lal8 → Lnro Factory identity and the Lnro Factory-result-to-DataSource open/read/close identity are now proven. This does not promote the Lnro branch to an active playback path: Lal8.c constructs a composite source with multiple children, and the selected child is unknown.
+
+The source setter path is also traced through Lwxo and Lfxc.E1. The M0 → setter same-Wzi object identity remains unproven (zero witnesses); no concrete selected Media3 adapter or strict decoder-facing prepare boundary has been found. Do not select a hook.
