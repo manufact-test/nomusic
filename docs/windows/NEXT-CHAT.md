@@ -1,4 +1,65 @@
-## CURRENT TASK — W206 (2 December 2026)
+# CELIKOM Windows — NEXT CHAT HANDOFF (W207)
+
+Continue the existing Windows work in `manufact-test/nomusic`, branch `main`. Do not restart the investigation or revert W206/W205/W203/W202.
+
+## Current task — W207: first-song startup delay
+
+Owner's latest diagnostic is W55 from **0.24.81.0**, NativeModuleVersion **0.24.32**, native module matches app, bridge enabled/signed in, rollback healthy, previous 0.24.80 seq27 -> target 0.24.81 seq28, rollback attempts 0. An earlier diagnostic from 0.24.80 shows the preceding baseline.
+
+The owner reports a repeatable delay only on the first Yandex song after fully exiting/reopening CELIKOM and pressing Start. Subsequent tracks are normal.
+
+### Evidence and diagnosis
+
+In the 0.24.81 diagnostic:
+- 15:06:10.505Z Start button handler ran.
+- 15:06:11.894Z bridge enabled.
+- 15:06:20.254–20.257Z live Yandex player and MediaProvider were found; resource hook attached; diagnostic says `NATIVE_LATE_ATTACH_WAITING_FOR_FILEINFO`.
+- 15:06:23.312Z first native state received.
+- 15:06:24.235Z first `RESOLVE_REQUEST`; grant delivered at 15:06:24.353Z.
+- 15:06:24.844Z old `NATIVE_INITIAL_SOURCE_REVALIDATE` then source reload/mapping completed. This is roughly 4.6s after provider attach and aligns with the old 3.5s initial settle guard plus host sampling.
+- The visible resolve->grant path after request is about 118ms. No evidence that the PHP resolver is creating the multi-second wait. The wait happens before/around the first renderer source check.
+
+The host main process (`windows-companion/w23/host.cjs`) already samples playback state every 500ms. Do not change its cadence without new evidence. PHP backend files `ResolveService.php` and `AudioController.php` were inspected; no backend defect is indicated by these diagnostics. Do not add speculative backend changes.
+
+### W207 code already committed to main
+
+Current main HEAD at handoff preparation: `cc1a3fe634275bbe263e4a1964cbf17c18711d52`.
+
+Files:
+- `windows-companion/w23/renderer-entry-w188.mjs`
+- `windows-companion/w23/initial-current-source.test.mjs`
+
+Changes:
+- Initial late-attach settle window reduced from 3500ms to 500ms.
+- Initial check is bound to the exact track ID captured at attach and its state-transition generation; if Next changes the current track during the settle window, the startup check is cancelled rather than retargeted.
+- It yields if the same track already has a mapped source, deferred recovery or W76 recovery pending; deferred promotion also cancels the startup check. This prevents competing reload paths.
+- No queue manipulation, forced Play, autoplay, or player restart was added.
+
+Two W207 regression tests passed in Windows integration run 46913719762 attempt 1:
+1. exact approved initial track revalidates within one host sample window;
+2. initial check does not retarget a Next song during settle.
+The full source/VPN/403/audio regression step passed (203 tests, 0 failures). The run's later unrelated W110 named-pipe watchdog simulation failed with `System.IO.IOException: The pipe is being closed`. A rerun of that failed job (attempt 2) is in progress; inspect its final result before release.
+
+Other checks for HEAD `cc1a3fe...`:
+- General CI [46913719389](https://github.com/manufact-test/nomusic/actions/runs/46913719389) — SUCCESS.
+- Exact Yandex 5.129/W188 [46913719250](https://github.com/manufact-test/nomusic/actions/runs/46913719250) — SUCCESS.
+- Isolated Windows x64 cross-build [46913719096](https://github.com/manufact-test/nomusic/actions/runs/46913719096) — SUCCESS.
+
+### Release state and next actions
+
+Canonical `.github/release/windows-customer-stable.json` currently says **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`. `.github/release/windows-owner-build.json` also says 0.24.81 / seq28. The old NEXT-CHAT/RELEASE-CYCLE docs were stale and have been reconciled in this W207 handoff.
+
+Next candidate after all required CI passes: **0.24.82 / sequence 29**. Do not bump version surfaces or sign/build until the Windows integration rerun is green. Use the existing protected release flow and current signing policy; do not publish customer-stable without owner acceptance.
+
+After producing the signed owner build, give the owner the OTA candidate. Test:
+1. Fully exit CELIKOM (not just minimize to tray), reopen it and press Start.
+2. Start the first Yandex song; note time from Start/first playback to CELIKOM source mapping and whether the song is replaced without the multi-second wait.
+3. Repeat for three cold CELIKOM launches.
+4. Then test Next once to ensure the startup fix did not delay or interfere with later tracks.
+5. If still delayed, collect fresh diagnostics immediately after one cold launch; do not ask the owner to run unrelated tests.
+
+Preserve W206 and all earlier safeguards. Do not call mapping alone audible proof: the diagnostics explicitly say replacement audible proof is unavailable.
+## PREVIOUS TASK — W206 (superseded by W207)
 
 **Confirmed regression: a transient prefetch failure remained in the deferred queue after the same track had later mapped successfully.** When that track became current, CELIKOM performed a redundant W76 `QUALITY_CHANGE` reload, producing `PLAYER_ENGINE_FAST_PAUSE`. The same sequence appears after VPN and on the first song after startup.
 

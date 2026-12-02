@@ -1,4 +1,15 @@
-# CURRENT STATUS — 0.24.80 / seq27 public stable; 0.24.81 / seq28 owner candidate (2 Dec 2026)
+# CURRENT STATUS — W207 / 0.24.81 seq28 stable; 0.24.82 seq29 pending (2 Dec 2026)
+
+- Canonical customer-stable record: **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`.
+- Owner diagnostic W55 confirms the installed app is 0.24.81.0 / native module 0.24.32, bridge enabled, rollback healthy, previous 0.24.80 seq27 -> target 0.24.81 seq28, rollback attempts 0.
+- W207 addresses the repeatable first-song delay after a cold CELIKOM launch. The initial renderer source settle guard was 3500ms; it is now 500ms, bound to the exact first current track and cancelled/yielded when Next or an existing recovery path takes ownership.
+- Code/test HEAD: `cc1a3fe634275bbe263e4a1964cbf17c18711d52`. W207 tests and the full source/VPN/403/audio regression step passed in Windows integration run 46913719762 attempt 1; that run later failed only at W110 named-pipe watchdog simulation (`System.IO.IOException: The pipe is being closed`). Failed-job rerun attempt 2 is pending.
+- General CI [46913719389](https://github.com/manufact-test/nomusic/actions/runs/46913719389), exact Yandex 5.129/W188 [46913719250](https://github.com/manufact-test/nomusic/actions/runs/46913719250), and isolated Windows x64 cross-build [46913719096](https://github.com/manufact-test/nomusic/actions/runs/46913719096) — SUCCESS.
+- Visible resolve->grant path in the owner's trace takes about 118ms after the first request. The multi-second delay is before/around the renderer's initial source check, not evidence of slow PHP resolution. Main-process host sampling is already 500ms; PHP `ResolveService`/`AudioController` were inspected and do not justify a speculative backend patch.
+- Next candidate, only after required CI is green: **0.24.82 / sequence 29**. Do not change release version surfaces or sign a build before the W110 rerun and all required checks pass.
+- Full evidence, code scope, CI status and next-chat instructions: [W207](W207-0.24.82-FIRST-TRACK-STARTUP-LATENCY-20261202.md).
+
+## HISTORICAL STATUS — W206 before W207 (2 Dec 2026)
 
 - Public customer stable is **0.24.80 / sequence 27**, SHA-256 `305bc0463d31be08195be0450b9344a53b1fb9cc7af3b00ec303e5abb0b6205d`, `owner_accepted=true`.
 - Protected release workflow [run 46893505673](https://github.com/manufact-test/nomusic/actions/runs/46893505673) completed successfully and verified the public customer-stable OTA over HTTPS.
