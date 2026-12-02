@@ -1261,14 +1261,31 @@
         "weak_title_only": 16
       },
       "album_tracklists": 63,
-      "album_tracklists_blocked_http_451": 63
+      "album_tracklists_blocked_http_451": 63,
+      "audio_fingerprint_review": {
+        "alternate_review_files": 11,
+        "confirmed_redundant_encodes": 4,
+        "alternate_or_mismatch_hold_files": 7,
+        "confirmed_redundant_groups": [
+          "Уле=Еле",
+          "Отравлен тобой",
+          "Скучно"
+        ],
+        "ambiguous_group": [
+          "Утиль"
+        ],
+        "note": "No files deleted; redundant copies remain in source artifacts."
+      }
     },
     "soundcloud": {
       "validated_mp3_candidates": 15,
       "same_recording_as_synthetic": 5,
       "fingerprint_similarity_range": "0.9329-0.9583",
       "alternative_or_unmapped_review": 10,
-      "new_yandex_id_mappings": 0
+      "new_yandex_id_mappings": 0,
+      "chromaprint_confirmed_same_recording_as_synthetic": 5,
+      "waveform_correlation_range": "0.90371-0.95144",
+      "short_alternates_not_same_recording_excerpt": 4
     },
     "ym_liberty": {
       "validated_audio_files": 15,
@@ -1281,9 +1298,13 @@
     "ready_duplicate_review": {
       "yandex_ids": 8,
       "files": 17,
-      "confirmed_same_recording_groups": 2,
-      "full_track_plus_snippet_groups": 1,
-      "pending_fingerprint_groups": 5
+      "groups_with_confirmed_same_recording_pairs": 4,
+      "groups_with_partial_same_recording_and_alternate_variant": 1,
+      "groups_pending_audio_retrieval": 3,
+      "groups_with_nonmatching_short_audio_hold": 1,
+      "retrieved_files_reviewed": 11,
+      "files_not_available_in_retrieved_artifacts": 6,
+      "note": "Audio-only duplicate comparison. CELIKOM production duplicate gate and live Yandex ID mapping remain unverified."
     },
     "manual_recovery": {
       "records": 346,
@@ -1337,5 +1358,58 @@
     },
     "note": "Metadata-only reconciliation. Not an audio fingerprint check or Yandex ID verification. No promotion, deletion, or production changes.",
     "file": "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-CANONICAL-METADATA-CROSSCHECK-177-20261202.csv"
+  },
+  "audio_fingerprint_audit": {
+    "generated_on": "2026-12-02",
+    "report": "docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-AUDIT-20261202.md",
+    "method": "Chromaprint v1 Hamming similarity (±15 s alignment, >=60 s overlap) plus normalized mono 8 kHz waveform cross-correlation",
+    "ready_audio_review": {
+      "yandex_ids": 8,
+      "files": 17,
+      "retrieved_files_reviewed": 11,
+      "not_retrieved": 6,
+      "confirmed_same_recording_groups": 4,
+      "pending_audio_retrieval_groups": 3,
+      "nonmatching_short_audio_groups": 1
+    },
+    "synthetic_alternates": {
+      "files": 11,
+      "redundant_encodes_confirmed": 4,
+      "alternate_or_mismatch_hold": 7
+    },
+    "soundcloud": {
+      "files": 15,
+      "same_recording_as_synthetic_confirmed": 5,
+      "short_alternates_not_same_recording_excerpt": 4
+    },
+    "no_files_deleted": true,
+    "no_production_writes": true,
+    "importable": 0,
+    "input_artifacts": {
+      "synthetic_audio": [
+        15518942867,
+        15519846033,
+        15518658268,
+        15520195760,
+        15518848165,
+        15518538432,
+        15520435561,
+        15520020981
+      ],
+      "ready_audio": [
+        15516987080,
+        15517306800,
+        15516101349
+      ],
+      "soundcloud": [
+        15538408016,
+        15538534933
+      ],
+      "hitmos_fkcensor": [
+        15532927867,
+        15531723662
+      ],
+      "large_unretrieved_artifact": 15514322382
+    }
   }
 }
