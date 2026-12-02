@@ -116,3 +116,18 @@
 Вывод: по этой metadata-сверке нет оснований исключать какой-либо из 177 primary MP3 как уже имеющийся approved/track_exists трек. Два ID-кандидата остаются только evidence для ручной проверки; ничего не промотировано и не удалено. `IMPORTABLE = 0`.
 
 Полная построчная ведомость: `docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-CANONICAL-METADATA-CROSSCHECK-177-20261202.csv`.
+
+
+## 10. Audio fingerprint reconciliation of saved MP3 artifacts (2026-12-02)
+
+Completed read-only audio comparison using Chromaprint v1 and normalized mono 8 kHz waveform correlation. This compares saved audio binaries only; it does not verify Yandex Track IDs or the CELIKOM production catalogue.
+
+- AUDIO_READY 17-row review: 4 groups now have confirmed same-recording pairs (Smack That partial group, Blue Eyes, Сега — Винтовар, Подворотня — мой дом); 3 groups remain unverified because their binaries are not in the retrieved artifact set (Анна Шой, Bounce, Soul (Remix)); «Ебашь, Альбина» has a 62.3-second file that does not match the full recording and is held as a nonmatching short-audio candidate.
+- Synthetic alternate review: 4 redundant encodes confirmed across 3 source groups (Уле=Еле: two redundant 192 kbps encodes; Отравлен тобой: one; Скучно: one). The remaining 7 alternate/mismatch files stay in review; «Утиль» remains ambiguous.
+- SoundCloud: all 5 same-recording links to synthetic are confirmed by both Chromaprint and waveform correlation. The 4 shortened Valentin Strykalo alternatives are not matching excerpts of the full synthetic recordings. The 9mice and CUPSIZE groups contain distinct audio candidates and are not auto-merged.
+- No audio was deleted. Redundant copies remain archived but are excluded from duplicate ingestion. All alternate/mismatch candidates remain preserved.
+- The large 101-pass artifact (15514322382; 692,693,470 bytes) exceeds the connector download limit (536,870,912 bytes), so the three corresponding AUDIO_READY duplicate groups cannot yet be fingerprinted from locally retrieved binaries.
+
+Detailed audit: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-AUDIT-20261202.md`. Updated row-level registers: `CELIKOM-MUSIC-FINAL-READY-DUPLICATE-REVIEW-17-20261202.csv`, `CELIKOM-MUSIC-FINAL-SYNTHETIC-ALTERNATE-REVIEW-11-20261202.csv`, and `CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv`.
+
+`IMPORTABLE = 0`; no production DB writes, imports, approvals, requests, tombstones or exceptions-ledger changes.
