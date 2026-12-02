@@ -111,17 +111,46 @@ with open(sys.argv[2],"w",encoding="utf-8") as f:
 PY
 
 fetch_one() {
- local line="$1" id url size sha duration host file actual
+ local line="$1" id url size sha duration host file actual ip ok ips ua
  IFS=$'\t' read -r id url size sha duration <<< "$line"
  [[ "$id" =~ ^[1-9][0-9]{0,19}$ && "$size" =~ ^[0-9]+$ && "$duration" =~ ^[0-9]+$ && "$sha" =~ ^[a-f0-9]{64}$ ]]
  host="${url#https://}"; host="${host%%/*}"
  case "$host" in dwc1.hitmos.fm|raw.githubusercontent.com) ;; *) echo "CELIKOM_READY91_HOST_REFUSED=$host"; return 1 ;; esac
  file="$stage/$id.mp3"
- curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 --retry-all-errors --connect-timeout 10 --max-time 180 \
-  --output "$file" "$url"
- [[ -f "$file" && ! -L "$file" && "$(stat -c%s "$file")" == "$size" ]] || { echo "CELIKOM_READY91_SIZE_MISMATCH=$id"; return 1; }
- actual="$(sha256sum "$file" | cut -d' ' -f1)"
- [[ "$actual" == "$sha" ]] || { echo "CELIKOM_READY91_SHA256_MISMATCH=$id"; return 1; }
+ ips="185.199.108.133 185.199.109.133 185.199.110.133 185.199.111.133"
+ ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ ok=0
+ if [[ "$host" == "raw.githubusercontent.com" ]]; then
+  for ip in $ips; do
+   rm -f -- "$file"
+   if curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 1 --retry-all-errors --connect-timeout 10 --max-time 180 \
+    --resolve "raw.githubusercontent.com:443:$ip" --user-agent "$ua" \
+    --output "$file" "$url"; then
+    if [[ -f "$file" && ! -L "$file" && "$(stat -c%s "$file")" == "$size" ]]; then
+     actual="$(sha256sum "$file" | cut -d' ' -f1)"
+     if [[ "$actual" == "$sha" ]]; then ok=1; break; fi
+    fi
+   fi
+  done
+ else
+  rm -f -- "$file"
+  if curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 --retry-all-errors --connect-timeout 10 --max-time 180 \
+   --user-agent "$ua" \
+   --header 'Accept: text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8' \
+   --header 'Accept-Language: ru-RU,ru;q=0.9,en;q=0.8' \
+   --referer 'https://rus.hitmos.fm/' \
+   --output "$file" "$url"; then
+   if [[ -f "$file" && ! -L "$file" && "$(stat -c%s "$file")" == "$size" ]]; then
+    actual="$(sha256sum "$file" | cut -d' ' -f1)"
+    if [[ "$actual" == "$sha" ]]; then ok=1; fi
+   fi
+  fi
+ fi
+ if [[ "$ok" != 1 ]]; then
+  rm -f -- "$file"
+  echo "CELIKOM_READY91_FETCH_OR_HASH_FAILED=$id"
+  return 1
+ fi
 }
 export -f fetch_one
 export stage
