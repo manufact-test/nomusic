@@ -754,7 +754,7 @@
       "publish source-specific report and counters"
     ],
     "active_source_number": 33,
-    "active_source": "Phase 2 — metadata recovery for 94 MANUAL_RECOVERY rows without artist/title. Do not start audio consolidation/final lists until phase 2 is complete.",
+    "active_source": "Phase 2 — metadata recovery for 72 remaining MANUAL_RECOVERY rows without artist/title. 22/94 recovered with high confidence in pass 1.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -1112,5 +1112,21 @@
       "importable": 0,
       "next_phase": "PHASE_2_RECOVER_METADATA_FOR_94_UNNAMED_MANUAL_RECOVERY_ROWS"
     }
+  },
+  "metadata_recovery": {
+    "phase": 2,
+    "pass": 1,
+    "status": "IN_PROGRESS",
+    "starting_unnamed_rows": 94,
+    "recovered_rows": 22,
+    "remaining_unnamed_rows": 72,
+    "high_confidence_matches": 22,
+    "source_breakdown": {
+      "Diramix/FckCensorData": 17,
+      "kotzillac/FckCensorData": 3,
+      "gagayhhad-tech/ym-liberty-db": 2
+    },
+    "fuzzy_matches_promoted": 0,
+    "next_action": "Continue metadata recovery for remaining 72 unnamed rows using independent metadata sources; do not start audio consolidation/final lists."
   }
 }
