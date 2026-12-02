@@ -19,8 +19,8 @@
 - Packed-switch Lkc6.a resolved: key 0 → Llc6; key 1 → Lyx6; default → Lkg8. The Lal8 constructor path sets selector 2, therefore selects Lkg8.
 - The exact Lkc6 object created in Lal8.<init> is passed to the delegating Lal8 constructor, stored in field 34b0edd5cc75db7adc6a, and passed to Lnro.<init>. Identity proven.
 - The same Lm48 returned by Lnro's stored Le48 Factory is passed into Lkro, stored, forwarded through Lhro to Lttt, and used by the same Lttt field for open/read/close. Static Lnro Factory → DataSource I/O identity proven.
-- MIME router Lm98.i uses reflection-backed Lwk8/Lxk8 providers constrained by Media3 RTSP/HLS/SmoothStreaming/DASH Factory types. Concrete Class origins and selected provider remain unknown.
-- Lal8.c builds a composite source array containing the inner Q9j.c result, Lnro and Lvus. The active composite child and live branch remain unknown.
+- MIME router Lxkw.Q recognizes RTSP, DASH, SmoothStreaming and HLS MIME values; Lm98.i uses Lwk8/Lxk8 providers. The Q9j implementor census includes all four corresponding Media3 Factory classes. The top-level Q9j provider injected into Lyzt is Lal8; the inner MIME-specific provider is selected by Lm98.i. Exact selected provider and MediaSource instance remain unknown.
+- Lal8.c builds a composite source array containing the inner Q9j.c result, Lnro and Lvus. Lgdj.o dispatches to a child by dynamic timeline key/index; the Lnro/Lvus indexes and active child remain unknown.
 - Lyzt.y/U pass their Wzi parameter unchanged into Q9j.c; the returned Lt9j is wrapped in Lwxo and reaches Lfxc.R0/S0/V0 → E1. E1 builds internal Lh5v/Lvqm timeline state. Lwxo is a Yandex source wrapper, not a proven Media3 MediaSource.
 - Ls93.M0 returns the current Wzi from the internal timeline, and Lyzt/Lro7 delegate to the same player engine. Same-object identity from M0 return to setter input is still unproven (0 witnesses).
 - Ltmi.i creates an Lv1j period and then invokes Lv1j.k prepare. This proves period-create-before-prepare, not the strict decoder/renderer-facing boundary.
@@ -29,7 +29,7 @@ Detailed evidence: [post-artifact identity and engine trace](A1-170GPR-CI26-POST
 
 ## Current proof status
 
-- PROVEN: signed target; packed-switch mapping; Lal8-created Lkc6 identity through Lnro; static Lnro Factory-result-to-DataSource open/read/close identity; period creation before prepare; setter Wzi parameter to Q9j.c; static Yandex Lt9j-to-player-engine input.
+- PROVEN: signed target; Media3 Factory Q9j implementor candidates; packed-switch mapping; Lal8-created Lkc6 identity through Lnro; static Lnro Factory-result-to-DataSource open/read/close identity; period creation before prepare; setter Wzi parameter to Q9j.c; static Yandex Lt9j-to-player-engine input.
 - UNKNOWN: same selected Wzi object from M0 to setter; active playback invocation; active Lal8 composite child; concrete selected Media3 adapter; strict decoder/renderer-facing pre-decoder prepare.
 - NO HOOK SELECTED. ChromaSync Proxy stays dormant.
 
@@ -37,7 +37,7 @@ Detailed evidence: [post-artifact identity and engine trace](A1-170GPR-CI26-POST
 
 1. Continue with artifact #15598775487; do not re-download the same signed package or repeat CI #26.
 2. Resolve concrete Class-object origins and selected provider in Lm98.i / Lwk8 / Lxk8.
-3. Prove which Lal8.c composite child is active and whether Lnro.o runs during actual playback.
+3. Resolve the concrete MIME-selected Q9j factory and prove which Lal8.c/Lgdj composite child is active and whether Lnro.o runs during actual playback.
 4. Join the exact Wzi reference from current-item M0 through the external setter caller into Lyzt.y/U and Q9j.c.
 5. Trace period prepare to the renderer/decoder-facing boundary.
 6. Only then select a source-first hook and adapt the dormant Proxy. No APK is needed yet.

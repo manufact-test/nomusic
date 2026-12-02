@@ -213,3 +213,10 @@ The earlier CI #26 summary above was written before the retained JSON was used t
 The static Lal8 → Lnro Factory identity and the Lnro Factory-result-to-DataSource open/read/close identity are now proven. This does not promote the Lnro branch to an active playback path: Lal8.c constructs a composite source with multiple children, and the selected child is unknown.
 
 The source setter path is also traced through Lwxo and Lfxc.E1. The M0 → setter same-Wzi object identity remains unproven (zero witnesses); no concrete selected Media3 adapter or strict decoder-facing prepare boundary has been found. Do not select a hook.
+
+
+## Media3 Factory/Q9j census and dynamic composite dispatch
+
+The retained artifact's Q9j implementor census includes the RTSP, HLS, SmoothStreaming and DASH Media3 Factory classes referenced by Lm98.i. Lwk8/Lxk8 are reflective Lf5u providers; Lal8 is the top-level Q9j provider injected into Lyzt, while Lm98.i resolves the inner MIME-specific Q9j provider.
+
+Lal8.c then builds a composite source containing the inner Q9j source, Lnro and Lvus. Lgdj.o chooses a child by dynamic timeline key/index. The artifact does not join that index to the Lnro/Lvus array slots, so neither the concrete selected factory nor the active composite child is proven. The MediaSource instance created by a selected factory remains untraced.

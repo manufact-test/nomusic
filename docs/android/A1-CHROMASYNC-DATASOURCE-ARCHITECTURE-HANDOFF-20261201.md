@@ -11,8 +11,8 @@ Full evidence: [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](
 - Lkc6.a packed-switch: key 0 → Llc6, key 1 → Lyx6, default → Lkg8. Lal8 constructor path selector is 2, so it returns Lkg8.
 - The exact Lkc6 object created by Lal8.<init> is passed into the delegating Lal8 constructor, stored in field token 34b0edd5cc75db7adc6a, then passed to Lnro.<init>. Identity proven.
 - Lnro stores the same Factory in token 2edd230a807c98aeb9d3. Its Le48.a() result is passed into Lkro, stored in token 1e726b9e10f1e6ed5e8c, forwarded through Lhro into Lttt, stored in token 056ba86940970650e899, and used by the same Lttt field for open/read/close. Static Lnro Factory → DataSource I/O identity proven.
-- Lm98.i uses reflection-backed Lwk8/Lxk8 providers constrained by Media3 RTSP/HLS/SmoothStreaming/DASH Factory classes. Concrete Class origins and selected provider remain unknown.
-- Lal8.c creates a composite source array containing the inner Q9j.c result, Lnro and Lvus. Active child and runtime branch remain unknown.
+- Lxkw.Q recognizes RTSP/DASH/SmoothStreaming/HLS MIME values. Lm98.i uses Lwk8/Lxk8 providers, and the Q9j implementor census includes all four corresponding Media3 Factory classes. The top-level Q9j provider injected into Lyzt is Lal8; the inner MIME-specific provider and actual MediaSource instance remain unresolved.
+- Lal8.c creates a composite source array containing the inner Q9j.c result, Lnro and Lvus. Lgdj.o chooses a child by dynamic timeline key/index; Lnro/Lvus indexes and the active child remain unknown.
 - Lyzt.y/U → Q9j.c(Wzi) → Lt9j → Lwxo → Lfxc.R0/S0/V0 → E1 is traced. E1 updates internal Lh5v/Lvqm state. Lwxo is a Yandex wrapper; no concrete Media3 MediaSource adapter is proven.
 - M0 returns the current Wzi from the timeline, but same-object identity to the setter input remains unproven. Ltmi.i creates the period and then invokes Lv1j.k; this is period-level prepare, not strict decoder prepare.
 - No hook selected; Proxy dormant; BETA74 and BETA48 NAV68 preserved.

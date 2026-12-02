@@ -153,3 +153,40 @@ The broad flag selected_factory_to_datasource_identity_proven remains false beca
 6. Only after selected source → Factory → DataSource → Period → strict pre-decoder prepare is continuous may a source-first hook be selected and the dormant ChromaSync Proxy be adapted.
 
 No APK is needed at this stage.
+
+## 4A. Media3 Factory classes are confirmed Q9j implementations
+
+The artifact's Q9j implementor census includes these four concrete Media3 factory classes:
+- androidx.media3.exoplayer.rtsp.RtspMediaSource.Factory
+- androidx.media3.exoplayer.hls.HlsMediaSource.Factory
+- androidx.media3.exoplayer.smoothstreaming.SsMediaSource.Factory
+- androidx.media3.exoplayer.dash.DashMediaSource.Factory
+
+The MIME router Lxkw.Q explicitly recognizes:
+- application/x-rtsp
+- application/dash+xml
+- application/vnd.ms-sstr+xml
+- application/x-mpegURL
+
+It also calls the URI/path classifier Lxkw.P, whose retained constants include rtsp, rtspt, m3u8, isml, mpd, ism and format-specific query tokens.
+
+The provider relationship is:
+- Lwk8 and Lxk8 are Lf5u provider implementors.
+- Lwk8.get uses the Class object plus Le48 and reflectively instantiates a Q9j implementation through Lal8.f(Class, Le48), using a constructor that accepts Le48.
+- Lxk8.get reflectively instantiates its Class object through a no-argument constructor.
+- The Q9j implementor census includes the four Media3 Factory classes above, and Lm98.i references those same class types before returning an inner Q9j provider.
+- The top-level Q9j provider injected into Lyzt is Lal8; Lal8.c then resolves an inner MIME-specific Q9j provider through Lm98.i.
+
+This confirms that the Media3 Factory classes participate in the Yandex Q9j factory contract and that Lwk8/Lxk8 are the reflective provider layer. It does not identify which MIME provider/class was selected for an actual playback item. The actual MediaSource instance or decoder-facing adapter created inside the selected factory's c(Wzi) implementation is not present in the retained method trace. Keep:
+- media3_factory_q9j_implementors_found=true
+- selected_media3_factory_adapter_proven=false
+- media3_media_source_instance_proven=false
+
+## 4B. Lgdj child selection is dynamic, not a fixed Lnro route
+
+- Lgdj stores the Lt9j[] child-source array in field token 8539343c66a423b20096 and an Lh5v[] child-timeline array in token dc5305c26674600f22ed.
+- Lgdj.a(Wzi) checks child sources by delegating a(Wzi) across the array.
+- Lgdj.o resolves a child identifier from the period/timeline key, consults the child mapping and reads a Lt9j[] element at a dynamic index before delegating Lt9j.o(...).
+- The Lgdj.o array index has unresolved/unknown register provenance. In Lal8.c the Lnro and Lvus array-write indexes are also unresolved; only the inner Q9j.c result is proven at index 0.
+
+Therefore the active Lgdj child cannot be named from this artifact. Lnro is one constructed child, not a proven active child or a proven playback invocation.
