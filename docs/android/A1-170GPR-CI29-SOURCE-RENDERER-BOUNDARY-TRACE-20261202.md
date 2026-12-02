@@ -207,3 +207,21 @@ Important updates to the initial conclusions:
 - The Lga4 → Lha4 DataSource path and Lha4.read byte boundary are established as a concrete candidate; the exact lazy-provider identity and decoder-facing boundary remain open.
 
 All prior restrictions remain in force: no APK download/full DEX rerun, no runtime changes, no hook selection, no ChromaSync activation.
+
+## Factory/Wzi identity and MediaPeriod follow-up — 2026-12-02
+
+The earlier statements that the same Wzi reference from current-item M0() to the Livc.c setter was unknown remain correct for that upstream join. They are superseded only for the narrower, now-proven path **from the Wzi argument passed to Livc.c's Factory call through the concrete Source and initial Lvmi**.
+
+The companion addendum sections 8–9 now establish:
+
+- DASH → Lp28, SmoothStreaming → Lllt, HLS → Lf7f, RTSP → Lgpq, fallback Lmro → Lnro.
+- Each concrete Source stores the Factory-input Wzi and its e() method returns that same field. The initial Lwmi constructor takes the Lt9j.s()==null path and creates Lvmi from that exact e() result.
+- Lc0n.W() returns the Lavn composite, not Lvmi directly. Lavn contains the Lumi child reference created through Lwmi; Lwmi.G can later replace Lumi after a source timeline callback.
+- The Factory-specific source paths are traced to MediaPeriod return type Lv1j: HLS→Lw6f, Smooth→Lklt, DASH→Ll28, RTSP→Lepq/Ldpq, fallback→Lkro.
+- The remaining DataSource identity gap is Lndu.getValue() versus Livc's Lga4 constructor parameter. The MediaPeriod→SampleStream→Renderer/Decoder boundary is not present in the artifact.
+
+Keep these distinctions:
+- Factory-input Wzi → Source.e() → initial Lvmi: **PROVEN**.
+- Upstream selected Track/current-item M0() → Livc.c Wzi construction: **OPEN**.
+- DataSource Factory value → concrete Lga4 instance: **OPEN**.
+- Post-prepare Lumi delegate and renderer/decoder boundary: **OPEN**.
