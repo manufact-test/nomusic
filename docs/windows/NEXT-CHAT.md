@@ -1,6 +1,18 @@
+## URGENT CURRENT INCIDENT — W203 (2 December 2026)
+
+**0.24.78 OTA installed successfully, but owner reports music replacement is broken. Do not treat 0.24.78 as playback-accepted.**
+
+- Owner diagnostic: `Вставленный текст(20261202-113932).txt`, 11:39:27 UTC.
+- The diagnostic shows NativeIntegration ACTIVE and mapping events, but no decoder URL match or audible replacement proof. It also records `TRACK_CHANGED` without an ID at 11:39:19.741Z.
+- Root cause found: W202 passed the status-limited W60 `currentTrackId()` into the strict W22 adapter gate. During transient Yandex loading, the ID becomes empty and the adapter treats that as no current entity, rejecting current-track substitution.
+- W203 fix is committed to `main`: read exact queue entity ID independently of playback status; keep playback/reload eligibility status-limited.
+- Source commits: `f2e267252fe04ebdf84621884755f771367bbb9c`, `b0dbc5b9c54e88add9bfb7e3e48033035b2a2265`; regression tests: `709ade163c808405ecddfd6210117b222f60423f`, `202c5c265f9a0bde8194bb75f3f4088cf7dc839a`.
+- W203 specification and acceptance gate: [W203](W203-0.24.79-TRANSIENT-CURRENT-IDENTITY-20261202.md). CI/test results must be recorded before version bump and release.
+- Target hotfix: **0.24.79.0 / P-256 sequence 26**. Do not ask the owner to retest 0.24.78; wait for the signed 0.24.79 OTA.
+
 ## Current release handoff — 2 December 2026
 
-**CELIKOM Windows 0.24.78.0 / P-256 sequence 25 is publicly promoted and verified.**
+**CELIKOM Windows 0.24.78.0 / P-256 sequence 25 is publicly promoted and HTTPS-verified, but playback acceptance failed on the owner PC.**
 
 - Signed owner build: [run 46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820) — SUCCESS; exact signed bytes reused, not rebuilt.
 - Protected stable promotion: [workflow run #56](https://github.com/manufact-test/nomusic/actions/runs/46870919073) — SUCCESS.
@@ -10,9 +22,9 @@
 - The grey `publish` job was correctly skipped: it is the Hostinger publisher path. Floki publication runs through the successful reusable stage workflow; the HTTPS verification job confirms the public Floki customer feed.
 - W188 exact Yandex 5.129.0 compatibility, full Windows W98, general CI, isolated Windows x64 build and signed owner build all passed. See W202 for exact run IDs and technical findings.
 
-### Remaining verification — owner's PC
+### Owner-PC OTA — installed; playback acceptance failed
 
-Only the real installed OTA remains to be confirmed: **0.24.77 → 0.24.78**. Do not manually install the package or force-close the app. Let the normal background download and safe-point update flow run. Confirm session/sign-in retained, NativeIntegration ACTIVE, Supervisor Healthy, no rollback, and music continues without forced close.
+The owner confirmed 0.24.78 arrived through OTA and installed. The updater/session path worked, but music replacement did not. This is now tracked as W203. Do not call 0.24.78 playback-accepted and do not ask the owner to repeat the same test.
 
 
 ---
