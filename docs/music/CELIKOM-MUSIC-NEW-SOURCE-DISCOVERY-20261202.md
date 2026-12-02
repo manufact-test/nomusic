@@ -98,3 +98,12 @@ Assess official/rightsholder-published collections only. Search the same 17 name
 ## Next: Audius #23
 
 Assess the artist-upload platform Audius for the same 17 named queries. Distinguish streaming from creator-authorized downloads; check uploader identity and licence before any use.
+
+
+## Audius #23 — blocked 2026-12-02
+
+Audius API documents GET /tracks/search with has_downloads=true and GET /tracks/{track_id}/download. However, 17 indexed searches produced no results; public API search and normal search page were inaccessible through current browser route. No track IDs, audio URLs or downloads. Reopen when normal API access is available; verify uploader and licence. Report: docs/music/CELIKOM-MUSIC-AUDIUS-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Jamendo #24
+
+Check Jamendo's licensed independent music catalogue against the same 17 named queries. Inspect item-level terms; a general platform licence is not sufficient unless it explicitly covers commercial redistribution inside CELIKOM.
