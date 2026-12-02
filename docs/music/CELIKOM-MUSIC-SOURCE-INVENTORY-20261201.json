@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 26,
-    "active_source": "SoundClick #26 — next artist-upload platform; verify uploader identity, explicit download permission and rights.",
+    "active_source_number": 27,
+    "active_source": "ReverbNation #27 — next artist-upload platform; verify official uploader and creator-enabled downloads.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -1021,6 +1021,21 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-FMA-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-FMA-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-FMA-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "soundclick": {
+      "status": "BLOCKED_ROBOTS_CURRENT_ROUTE",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "search_queries_attempted": 17,
+      "indexed_exact_matches": 0,
+      "track_ids": 0,
+      "audio_urls": 0,
+      "downloads": 0,
+      "robots_block": true,
+      "bypass_attempted": false,
+      "result_csv": "docs/music/CELIKOM-MUSIC-SOUNDCLICK-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-SOUNDCLICK-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-SOUNDCLICK-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
