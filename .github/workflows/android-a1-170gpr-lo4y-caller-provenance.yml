@@ -85,6 +85,8 @@ jobs:
           assert report["proof_limits"]["selected_track_or_mediaitem_identity_proven"] is False
           assert report["source_object_origin"]["lo4y_d_producer"] is not None
           assert report["source_object_origin"]["ljgv_model"]["class_defined"] is True
+          assert report["lk77_suspending_source"]["direct_caller_count"] > 0
+          assert "lw010_track_candidate" in report
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
           assert report["handling"]["publisher_dex_bytes_uploaded"] is False
@@ -100,6 +102,8 @@ jobs:
             "lo4y_d_callers": report["source_object_origin"]["lo4y_d_direct_caller_count"],
             "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
             "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
+            "lw010_is_media3_mediaitem": report["lw010_track_candidate"]["assignable_to_media3_mediaitem"],
+            "ljgv_lw010_field_joins": len(report["source_object_origin"]["ljgv_model"]["constructor_to_lo4y_d_same_lw010_field_tokens"]),
             "selected_track_identity_proven": False,
             "hook_callsite_selected": False,
             "only_sanitized_json_retained": True
