@@ -1,93 +1,103 @@
-# CELIKOM Android A1 — current continuation (2026-12-02)
+# CELIKOM Android A1 — current continuation (2026-12-02, post-artifact review)
 
-> Актуальная точка после CI #29 и сохранения sanitized artifact #15607792063. Этот блок supersedes прежние статусы в исторической части ниже.
+> This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
 ## Repository and preserved baseline
 
-- Repository: `manufact-test/nomusic`.
-- Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Latest code/analyzer/workflow checkpoint before this documentation-only handoff: `f82806de9301d02e78405e58017486840fcd6196`. Verify the live branch HEAD before work.
-- Runtime baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. Runtime CELIKOM не менялся.
+- Repository: manufact-test/nomusic.
+- Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
+- Verified branch HEAD at this handoff: a290971a1414ddc66b377c951999e0c0a0b1c359.
+- Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604. No Android runtime code or APK changed in this pass.
 - Preserve the positive BETA48 NAV68 archive untouched.
-- Standing owner authorization: `A1-OWNER-STANDING-AUTHORIZATION-20261202.md`. Routine signed-source acquisition, static analysis, CI, code/tests and private builds are already authorized; do not ask for routine per-step approval.
+- Standing owner authorization remains in A1-OWNER-STANDING-AUTHORIZATION-20261202.md. Routine signed-source acquisition, static analysis, CI, analyzer/tests and private builds are already authorized; do not ask for routine approval.
 
-## Latest signed-source pass — CI #29
+## CI #29 artifact — already downloaded and reviewed
 
-- Workflow [CI #29 / run #46887870068](https://github.com/manufact-test/nomusic/actions/runs/46887870068) — **completed with failure in the final report-summary validator**, not in source acquisition or DEX analysis.
-- Exact Yandex Music 2026.10.3 #170gpr, versionCode 24026531, package `ru.yandex.music`, ABI arm64-v8a.
-- All five signed ARM64 splits and all six DEX verified; official signer SHA-256 and pinned base APK SHA-256 matched.
-- All 230,533 defined method bodies scanned; direct-invoke caller census complete. Focused trace: 2,027 methods, 11,100 callsites, zero method/callsite/constructor-field/primitive-field overflow.
-- Sanitized artifact #15607792063, `celikom-a1-yandex-170gpr-source-renderer-boundary`, retained successfully. It contains eight raw instruction traces for Lal8.c, Lm98.i, Loxc.N/j/v/y0, Lwmi.<init>, Lxkw.Q.
-- Exact failure: `KeyError: 'dynamic_owners'` in the workflow's final "Validate sanitized report and print concise census" step. The report schema has no `focused_trace.dynamic_owners` key. The artifact upload, ephemeral binary cleanup and no-publisher-binary assertion all succeeded.
-- Do not classify CI #29 as a successful green workflow. The source scan/report is usable; the summary validator needs a schema-correct fix before any rerun.
-- No APK built, no owner phone touched, no CELIKOM runtime changed. Publisher APK/XAPK/DEX inputs were deleted after the audit; only sanitized JSON retained.
+- Original signed-source workflow: [CI #29 / run #46887870068](https://github.com/manufact-test/nomusic/actions/runs/46887870068). Its historical conclusion remains **FAILURE**, isolated to the final report-summary validator (KeyError: 'dynamic_owners'); acquisition, signature verification, six-DEX scan, sanitized artifact upload and ephemeral binary cleanup all completed.
+- Exact target: Yandex Music 2026.10.3 #170gpr, versionCode 24026531, package ru.yandex.music, ABI arm64-v8a; five signed splits and all six DEX verified.
+- Sanitized artifact #15607792063 (celikom-a1-yandex-170gpr-source-renderer-boundary) has now been downloaded and parsed. It contains one sanitized JSON report with eight retained raw instruction traces. Do **not** download the signed package again or repeat the broad six-DEX scan just to recover this evidence.
+- Detailed evidence and the exact proof limits are in [A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md).
 
-Detailed evidence and exact limits: [A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md).
+## CI/schema repair — completed and green
 
-## New proof after CI #29
+- The missing focused_trace.dynamic_owners lookup was removed from the report-summary path. The current validator uses android/native-yandex-hooklab/report_schema.py and checks keys actually emitted by the analyzer; missing keys and wrong types fail closed.
+- The main signed-source workflow now has an explicit workflow_dispatch tests_only guard. The separate .github/workflows/android-a1-renderer-schema-tests.yml workflow runs compile + focused tests without downloading publisher binaries.
+- First dedicated test run [#46903980914](https://github.com/manufact-test/nomusic/actions/runs/46903980914) failed only at a redundant grep self-check that matched its own literal pattern in the workflow file. All four Python test groups had already passed. That self-check was removed.
+- Latest dedicated no-download CI [#46904434382](https://github.com/manufact-test/nomusic/actions/runs/46904434382) — **SUCCESS**. py_compile passed; test groups: 17 + 28 + 16 + 4 = **65 tests passed**.
+- The signed-source workflow was **not** rerun. CI #29 remains historically red; its evidence is usable and the summary-schema bug has since been repaired/tested separately.
 
-### Lo4y.c caller and Wzi origin
+## New static proof from artifact #15607792063
 
-- Target: `Lo4y.c(Lxfs;, Ljgv;, Lwzi;)Lnro;` — static/final method, 55 instructions. Its Wzi input is parameter index 2, entry register v10.
-- Complete direct-invoke census found exactly one direct caller: `Llky.invokeSuspend`, invoke ordinal 361.
-- The Wzi argument at that call is register v1 and has a same-method, no-branch origin from the return of `Lo4y.d(Ljgv;)Lwzi;` at ordinal 359.
-- `Lo4y.d` has four direct callsites in `Llky.invokeSuspend` (ordinals 332, 344, 359, 366). Their `Ljgv` origins include coroutine `Lk77.w` return paths and the continuation parameter; those paths cross branches.
-- `Ljgv` stores a `Lw010` field that `Lo4y.d` reads by the same opaque field token. `Lo4y.d` builds/returns Wzi values through URI conversion and Wzi construction paths. This is a useful static source-origin bridge, **not** proof that the value is the selected current Track or the exact object returned by M0.
-- Actual coroutine dispatch/runtime invocation remains unproven. `selected_track_or_mediaitem_identity_proven=false`.
+### MIME / Factory selector
 
-### Source wrapper and Media3 boundary
+- In Lal8.c(Lwzi;), Lxkw.Q(Uri, String) is called at invoke ordinal 25. Its returned integer flows directly into Lm98.i(int) at invoke ordinal 47.
+- Lxkw.Q is URI-first: a non-null URI goes through Lxkw.P(uri); if the URI is absent, the MIME fallback compares these exact strings and produces these selector values:
 
-- CI #29 retained focused bodies for `Lwmi`. Its constructor accepts `Lt9j`, delegates to `Lwgz`, reads source methods `r/s/e`, and constructs/stores internal `Lumi` / `Lvmi` state. Its `a(Wzi)` and `g(Wzi)` methods delegate to the wrapped `Lt9j` while maintaining internal timeline state.
-- Treat `Lwmi` as a Yandex source wrapper. CI #29 does **not** by itself prove a complete `Lwmi → Lumi → Lexc/Lavn → Ls93.M0` same-object chain. Do not repeat that whole chain as proven without a field-identity join.
-- The packaged DEX defines the Yandex ExoPlayer interface and four implementations, but does not define the AndroidX Media3 `MediaSource`, `MediaSource.Factory`, `DataSource` or `DataSource.Factory` contracts in the scanned package.
-- The named AndroidX Media3 DASH/HLS/RTSP/SmoothStreaming Factory class references are not defined in the six scanned DEX (`class_defined=false`). They remain reflection/class-reference candidates, not proven selected runtime adapters.
-- Yandex source/DataSource hierarchy census: 19 Yandex MediaSource descendants, 40 Yandex DataSource descendants and 17 Yandex DataSource.Factory descendants. This is not equivalent to finding a concrete Media3 source adapter.
+| MIME type | Selector |
+|---|---:|
+| application/dash+xml | 0 |
+| application/vnd.ms-sstr+xml | 1 |
+| application/x-mpegURL | 2 |
+| application/x-rtsp | 3 |
+| Unrecognized / fallback | 4 |
 
-## Current proof status
+- Lm98.i(int) statically maps 0 → DashMediaSource.Factory, 1 → SsMediaSource.Factory, 2 → HlsMediaSource.Factory, 3 → RtspMediaSource.Factory; value 4 follows a separate generic fallback path. The four explicit class objects are passed through Class.asSubclass(Lq9j.class) before wrapper/provider construction.
+- This proves the **static selector mapping and class-object provenance**, not runtime invocation or the active selected Factory. The AndroidX Media3 Factory class definitions are still absent from the six scanned DEX; their class references are present, but that does not prove a loaded/active adapter.
+- The URI-specific Lxkw.P(uri) mapping (scheme/extension branches) remains a bounded follow-up; do not assume the MIME fallback is the common runtime path.
+
+### Wzi value flow into the M0 result — local candidate path
+
+- Lwmi.<init>(Lt9j;, boolean) calls Lt9j.e() (Wzi return) and passes that value to Lvmi.<init>(Wzi). Lvmi extends Lh5v and stores Wzi in its own field (opaque token 61d363fdedd8fd0c449f).
+- Lvmi.m(int, Lg5v, long) reads that Wzi field and passes the value as parameter 1 to Lg5v.b(..., Wzi, ...).
+- Lg5v.b writes the incoming Wzi to its own field (opaque token 34322aa1892b4c1e932f).
+- Ls93.M0() obtains an Lh5v receiver via Lc0n.W(), invokes Lh5v.m(... ) with its Lg5v holder, then reads that same Lg5v Wzi field token and returns it. This gives a concrete static value-flow path through one Lvmi implementation.
+- Important: the Lvmi and Lg5v fields have **different** tokens. The same value is passed through a call argument and then stored in the Lg5v field; do not describe it as one field token shared across all classes.
+- Still unproven: whether Lc0n.W() returns the exact Lvmi instance created/held by this Lwmi wrapper, whether this wrapper is the active composite child, and whether this invocation is active playback. Treat this as a proven local candidate path, not an end-to-end active runtime chain.
+
+## Correction to avoid carrying forward a false hook lead
+
+The previous message's statement about Ls4q.r is withdrawn. In the retained #170gpr artifact, the focused census for Ls4q contains i() and y(float, float); it does not contain an Ls4q.r method. Do not rely on either the earlier Format[]/SampleStream claim or the later alternative signature attributed to Ls4q.r unless a separate concrete method/ref is found. No renderer/decoder hook is selected.
+
+## Current strict proof status
 
 | Question | Status |
 |---|---|
-| Signed #170gpr target and all five ARM64 splits verified | **PROVEN** |
-| Complete direct-invoke caller census across six DEX | **PROVEN** |
-| `Lo4y.c` Wzi argument comes from `Lo4y.d` in its one direct caller | **PROVEN statically** |
-| Runtime execution of the `Llky` coroutine path | **UNKNOWN** |
-| `Ljgv` is the currently selected Track/MediaItem | **UNKNOWN** |
-| Same Wzi object from current-item M0 reaches source setter | **UNKNOWN** |
-| M0 and setter use the same player engine delegate | **PROVEN** |
-| Active Yandex Q9j router Factory injected into Lyzt | **PROVEN statically** |
-| Lal8 inner Factory lookup-to-source call | **PROVEN statically** |
-| Concrete MIME-selected Media3 Factory/MediaSource adapter | **NOT FOUND / UNKNOWN** |
-| Static Lnro branch: Factory/period/DataSource path | **PROVEN locally; not joined to active selected playback source** |
-| Period creation before Yandex period prepare | **PROVEN** |
-| Strict decoder/renderer-facing pre-decoder prepare boundary | **UNKNOWN** |
-| Active playback invocation / active composite child | **UNKNOWN** |
-| Source-first hook selected | **NO** |
+| Signed #170gpr target, five ARM64 splits, six DEX | **PROVEN** |
+| Complete direct-invoke census | **PROVEN** |
+| Lo4y.c caller and immediate Lo4y.d Wzi producer | **PROVEN statically** |
+| Lal8.c → Lxkw.Q → Lm98.i MIME/class selector mapping | **PROVEN statically** |
+| Local Lwmi → Lvmi → Lg5v → Ls93.M0 Wzi value-flow candidate | **PROVEN statically; active object identity UNKNOWN** |
+| Runtime coroutine dispatch / active playback invocation | **UNKNOWN** |
+| Ljgv/Lw010 is selected current Track | **UNKNOWN** |
+| Same Wzi reference from current-item M0 to source setter | **UNKNOWN** |
+| Same player engine delegate for M0 and setter | **PROVEN** |
+| Active Yandex Q9j router Factory injection | **PROVEN statically** |
+| Concrete loaded/selected Media3 source adapter | **NOT FOUND / UNKNOWN** |
+| Static Lnro Factory/period/DataSource path | **PROVEN locally; not joined to active selected source** |
+| Strict renderer/decoder-facing pre-prepare boundary | **UNKNOWN** |
+| Hook callsite selected | **NO** |
 
-Machine flags from CI #29:
-- `active_yandex_q9j_router_factory_proven=true`
-- `lal8_inner_factory_to_source_call_proven=true`
-- `lnro_branch_factory_to_datasource_open_read_close_proven=true`
-- `lnro_branch_period_prepare_boundary_proven=true`
-- `yandex_source_period_contract_proven=true`
-- `same_player_engine_delegate_for_m0_and_source_setter=true`
-- `selected_track_or_mediaitem_identity_proven=false`
-- `active_playback_invocation_proven=false`
-- `factory_to_datasource_identity_proven=false`
-- `media3_source_adapter_found=false`
-- `pre_decoder_prepare_boundary_proven=false`
-- `hook_callsite_selected=false`
+Machine flags remain:
+- active_yandex_q9j_router_factory_proven=true
+- lal8_inner_factory_to_source_call_proven=true
+- lnro_branch_factory_to_datasource_open_read_close_proven=true
+- lnro_branch_period_prepare_boundary_proven=true
+- same_player_engine_delegate_for_m0_and_source_setter=true
+- selected_track_or_mediaitem_identity_proven=false
+- active_playback_invocation_proven=false
+- factory_to_datasource_identity_proven=false
+- media3_source_adapter_found=false
+- pre_decoder_prepare_boundary_proven=false
+- hook_callsite_selected=false
 
-Important nuance: the CI #29 descriptive `decoder_facing_prepare_boundary_status` string describes a Yandex source → period prepare/DataSource path. It does not override the strict false `pre_decoder_prepare_boundary_proven` flag.
+## Next bounded work
 
-## Next bounded work — continue from artifact #15607792063
-
-1. Read the CI #29 evidence document and inspect the retained artifact #15607792063. Do not re-download the same signed package or repeat the broad six-DEX scan just to recover the existing report.
-2. Fix the workflow's report-summary bug: remove or correctly derive the nonexistent `focused_trace.dynamic_owners` field. Add a schema-level test so the validator fails on real proof regressions, not a missing summary key. Do not hide the failure or blindly rerun the signed-source workflow.
-3. Analyze `Llky.invokeSuspend → Lo4y.d(Ljgv;) → Lo4y.c(..., Wzi)` with exact coroutine state/field origins. Determine whether the `Ljgv/Lw010` value corresponds to the selected queue item; keep the answer UNKNOWN until identity is proven.
-4. Use the retained raw traces for `Lal8.c`, `Lm98.i`, `Lxkw.Q` and `Lwmi.<init>` to resolve the actual class-object/MIME provider path. Do not assume the previous verbal selector table (0/1/2/3/4) is established by CI #29.
-5. Continue the exact current-item M0 → setter Wzi identity join. Same engine delegate is proven, same Wzi object is not.
-6. Keep the static `Lnro` → `Lkro/Lhro/Lttt` path separate from the active composite child and selected player source. Identify the strict renderer/decoder-facing prepare boundary only from an exact call/value-flow join.
-7. Select no hook and build no APK until selected Track/Wzi → source setter → Factory → DataSource → pre-decoder boundary is proven. ChromaSync Proxy stays dormant.
+1. Continue from artifact #15607792063; no package redownload and no broad six-DEX rescan.
+2. Trace the URI-present path Lxkw.P(uri) and confirm scheme/extension → selector values → Lm98.i class-object mapping. The MIME fallback table is already statically established.
+3. Prove or reject whether Lc0n.W() can return the exact Lvmi instance created by the relevant Lwmi wrapper. Follow object identity through Lumi, timeline/composite registration and the active player; keep UNKNOWN until the same-object join is explicit.
+4. Continue exact current-item M0-return → source-setter Wzi identity. Same player engine delegate is proven; same Wzi reference is not.
+5. Join the selected Factory object to its actual DataSource, active composite child and strict renderer/decoder-facing prepare boundary. Keep the static Lnro branch separate until the selected-source identity is proven.
+6. No hook selection and no APK until selected Track/Wzi → setter → Factory → DataSource → pre-decoder boundary is proven. ChromaSync Proxy remains dormant.
 
 ## Required reading
 
@@ -102,6 +112,7 @@ Important nuance: the CI #29 descriptive `decoder_facing_prepare_boundary_status
 - Routine technical work remains covered by standing owner authorization. Do not ask again for permission to download a signed source, run CI, modify analyzer/tests or prepare a private APK.
 - Do not install/reinstall on the owner's phone, clear data, delete user data, publish publicly, merge to main/stable, deploy production, or alter Windows/OTA/backend.
 - BETA74 remains the runtime baseline; BETA48 NAV68 remains archived and untouched.
+- No APK built, no owner phone touched, no Android runtime code changed in this pass.
 - No PCM/AudioTrack, second player, own decoder, late mixing, manual seek/clock, or weakened Track/MediaItem/queue identity checks.
 
 ---
