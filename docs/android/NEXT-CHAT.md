@@ -57,53 +57,59 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 
 ### Live branch and Actions
 
-- Live branch HEAD before this documentation update: `0794022189a07b911f57f0d6f54c6eb1de9d02ec`; it was the documentation-only handoff commit.
-- Latest focused runs remain `#46941196635`, `#46941711672`, and registered-workflow run `#46942407530`. No later run exists for the follow-up analyzer/test/workflow commits.
-- All three focused runs have **zero retained artifacts**. The report was generated in the runner, but the old validator failed before the success-only upload step.
-- Run `#46942407530` log confirms the failing assertion was exactly the guessed `Lgdj.D` field type/role check. The analyzer, signed-source acquisition, five split signature checks, six-DEX parse and 112-method/2,198-instruction trace all completed first.
-- The current workflow repair commits are `be42842601811ddb12d6d6a3ccb65cbeac4311b4` (registered workflow) and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886` (standalone focused workflow). The registered validator now checks the actual array write; both focused artifact steps use `always()`. The standalone workflow no longer self-triggers on a workflow-only edit. These repairs are not CI-confirmed yet.
-- Do not trigger a new signed-source run merely to recreate the already-retained #170 package. No publisher package was re-downloaded in this continuation.
+- The first live-ref check confirmed HEAD `0794022189a07b911f57f0d6f54c6eb1de9d02ec`. After the follow-up analyzer/test commits, three new focused runs appeared: `#46948783902`, `#46948801854`, and `#46949911106`.
+- Latest run `#46949911106` is **SUCCESS** (head SHA `729c1fe9f0738e110f02dd021f86bc5337d87b5a`). All steps passed: compile, focused tests, signed-source acquisition, signature verification, six-DEX parse, trace, validator, artifact upload and ephemeral cleanup.
+- Its retained artifact is `#15641324900`, ZIP `celikom-a1-yandex-170gpr-chromasync-identity-edge-trace`; the ZIP contains sanitized JSON (243,403 bytes). Report coverage: five signed splits, six DEX, 112 methods, 2,198 instructions, 13 timeline implementors.
+- The earlier runs `#46941196635`, `#46941711672`, and `#46942407530` remain historical FAILUREs caused by the old `Lgdj.D` field-write assertion. They had zero artifacts.
+- The successful #469499 run completed before the latest workflow-hardening commits. The registered workflow was then aligned to the real array-write structure, and both focused upload steps were changed to `always()` in `be42842601811ddb12d6d6a3ccb65cbeac4311b4` and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886`. Those final workflow edits are not yet CI-confirmed. No new run was triggered by this continuation.
+- The #469499 Actions job had already executed its configured signed-source acquisition before I found the run. I did not manually download the publisher package or launch another signed-source run.
 
-### Existing sanitized artifacts inspected — no package download
+### Existing sanitized artifacts inspected
 
-- CI #29 artifact `15607792063` was downloaded and parsed from its retained ZIP; its 54.4 MB JSON contains callsite origins, array-write origins, branch-site origins, method summaries and eight raw instruction traces.
-- CI #26 artifact `15598775487` was also downloaded and parsed. It independently retains the player-engine/current-item/source-setter census and still has zero M0-return → setter-Wzi same-object witnesses.
-- No APK/XAPK/DEX package was downloaded again. No broad DEX scan was run.
+- CI #29 artifact `15607792063` was parsed; its JSON contains callsite origins, array-write origins, branch-site origins, method summaries and eight raw instruction traces.
+- CI #26 artifact `15598775487` was parsed for the player-engine/current-item/source-setter census; it still has zero M0-return → setter-Wzi same-object witnesses.
+- Focused artifact #469499 / `15641324900` was downloaded and parsed. No broad six-DEX scan was repeated by this continuation.
 
-### Recovered identity and child-selection details
+### Recovered identity and composite-child selection
 
 1. **`Lgdj.D` is an array-element write, not a field assignment.**
-   - The method reads the existing `Lgdj` field token `dc5305c26674600f22ed`, type `[Lh5v;`.
-   - Its array write uses that field as the array origin; the index comes from `Integer.intValue()`; the value comes from method parameter 2, type `Lh5v;`.
-   - This is why the old validator's `field.role == INSTANCE_WRITE` requirement was false. Correct evidence is `INSTANCE_READ` of the array field plus `aput-object` / array role `WRITE`.
+   - It reads the existing `Lgdj` field token `dc5305c26674600f22ed`, type `[Lh5v;`.
+   - At PC 73 it performs `aput-object`: array register 2, index register 7, value register 9. The index comes from `Integer.intValue()` at PC 69; the value is method parameter 2 (`Lh5v;`).
+   - Correct evidence is `INSTANCE_READ` of the array field plus array role `WRITE`, not `INSTANCE_WRITE` of the field itself.
 
-2. **`Lgdj.o()` has a statically recovered dynamic timeline-to-source lookup.**
-   - It reads the same timeline-array field token `dc5305c26674600f22ed`; `Lh5v.b(Object)` is called on child timeline index 0 using the object field from the `Lr9j` method parameter.
-   - A loop uses a dynamic child index. `Lh5v.l(int)` is called on the timeline child at that index; `Lr9j.a(Object)` creates the child period identifier.
-   - The same dynamic index reads the `[Lt9j;` child-source field token `8539343c66a423b20096`, then calls `Lt9j.o(...)` on that selected source. `ArrayList.get(int)` also receives that dynamic index.
-   - The branch-site summary shows a loop comparison (`if-ge`) between an incremented index register and an array-length register, followed by a back-edge. The static selection algorithm is proven; the actual index selected for the owner's playback period remains **UNKNOWN**.
+2. **`Lgdj.o()` fans out to every child; it does not select one child.**
+   - PC 0 reads the `[Lt9j;` child-source array; PC 2 obtains its length; PC 3 allocates the child-period array; PC 5 reads the `[Lh5v;` timeline array; PC 7 initializes the loop index to 0.
+   - PC 8 reads timeline child 0 and PC 12 calls `Lh5v.b(Object)` with the key object from the incoming `Lr9j`.
+   - The loop at PC 16 compares the current index against the child-source array length. For each index it calls `Lh5v.l(int)` on the timeline child, converts the returned identifier with `Lr9j.a(Object)`, reads the `[Lt9j;` source at the same index and calls `Lt9j.o(...)` at PC 38.
+   - Each returned child period is stored in the `Lv1j[]` array; PC 62 increments the index and PC 64 loops back. After the loop, PC 73 constructs a single `Ledj` composite period containing the child periods.
+   - Therefore the dynamic index in `Lgdj.o()` is an enumeration index, not the final active-audio-child selector.
 
-3. **`Lal8.c()` conditionally preserves or reconstructs the Factory-input Wzi.**
-   - `Lwzi.a() → Lezi.a()` returns a newly allocated `Lwzi` object.
-   - The argument register passed to inner `Lq9j.c(Wzi)` has two merged origins: the original `Lal8.c` method parameter and the return of `Lezi.a()`.
-   - The branch at PC 164 tests the result of `Lnzi.equals()`. The equal branch jumps to the Factory call and skips reconstruction; the other path executes `Lezi.a()` and passes its new Wzi.
-   - Therefore setter-Wzi → Factory-input same-object identity is conditional, not universally proven. Which branch runs for the current track remains **UNKNOWN**.
+3. **The later child/stream routing is in `Ledj.a()` (`MediaPeriod.selectTracks`).**
+   - The retained CI #29 callsite summary shows `Ledj.a([Liyc;[Z[Ltuq;[ZJ)J` invoking `Lv1j.a` on a child-period array element at a dynamic loop index. The signature matches the MediaPeriod `selectTracks` contract.
+   - A `HashMap` field token `e9e861e12f5a01b44cef` is queried with the group object returned by `Liyc.o()`, producing a child-index mapping.
+   - An `IdentityHashMap` field token `c921a6d9531ab5f4af41` maps SampleStream object identity to child index through `get/put`.
+   - This statically identifies the selection mechanism. Which child actually supplies the current audio stream depends on runtime TrackGroup/selection and SampleStream objects and remains **UNKNOWN**. The strict selected-stream → renderer/decoder join is still open.
+
+4. **`Lal8.c()` conditionally preserves or reconstructs the Factory-input Wzi.**
+   - At PC 164, `if-nez` branches on the result of `Lnzi.equals()`. The true branch jumps to the Factory call at PC 180 and preserves the original Wzi in register 1.
+   - The fall-through path executes `Lwzi.a()` at PC 166, then `Lezi.a()` at PC 176. `Lezi.a()` returns a newly allocated `Lwzi`; the new object is passed to `Lq9j.c(Wzi)` at PC 180.
+   - Setter-Wzi → Factory-input identity is therefore conditional. The actual branch for the current track remains **UNKNOWN**.
 
 ### Proof limits unchanged
 
 - Current-item M0 Wzi → setter Wzi: **UNKNOWN** (zero same-object witnesses).
-- Runtime-selected `Lgdj.o()` child index: **UNKNOWN**.
+- Actual child supplying the current audio stream through `Ledj.a()`: **UNKNOWN**.
 - Selected child → exact Factory/DataSource receiving first active open/read: **UNKNOWN**.
 - ChromaSync-equivalent Track/queue/local-file identity bridge in #170: **UNKNOWN**.
-- Strict active pre-decoder boundary: **UNKNOWN**.
+- Strict active selected-stream → decoder boundary: **UNKNOWN**. `Ledj.a()` is a static pre-decoder selection point, not proof of the active stream.
 - ChromaSync Proxy stays dormant; no HookSpec, APK, device install or runtime change.
 
 ## Repository and preserved baseline
 
 - Repository: manufact-test/nomusic.
 - Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
-- Last verified analyzer/test code HEAD before the documentation updates in this handoff: 0ac248b4d4847c115547e97db7f726594e9c3a56. This includes the focused ChromaSync trace analyzer, validator correction, full DEX field-opcode range and its added unit test. Verify the live branch HEAD and latest Actions runs before continuing.
-- This handoff adds documentation only; the analyzer/workflow follow-up still needs CI confirmation. No Android runtime source or APK changed.
+- Latest successful focused trace commit: 729c1fe9f0738e110f02dd021f86bc5337d87b5a (run #46949911106; artifact #15641324900). Later workflow-hardening commits: be42842601811ddb12d6d6a3ccb65cbeac4311b4 and 2a49fbbba1741d19a4ddbcedfd03de88d1b78886; these need no-download CI confirmation.
+- This continuation updated the focused CI validators/upload conditions and the evidence docs only. The latest analyzer/test trace passed in #469499; the subsequent workflow-hardening edits are not yet CI-confirmed. No Android runtime source, APK or device state changed.
 - Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604.
 - Preserve the positive BETA48 NAV68 archive untouched.
 - Standing owner authorization remains in A1-OWNER-STANDING-AUTHORIZATION-20261202.md. Routine signed-source acquisition, static analysis, CI, analyzer/tests and private builds are already authorized; do not ask for routine approval.
