@@ -38,3 +38,12 @@ No real selected `Ledj` source/decoder proof, no authorized Proxy/HookSpec repla
 ## Guardrails
 
 Source-first, one Yandex player, no PCM mixer, no second audio engine. No arbitrary retries after pause/VPN, no forced restarts. Keep the original route alive when a binding is absent; never install a speculative Proxy on a queue prefetch child. No source/title/URL telemetry or private song data in CI.
+
+
+## Verified Android module build (2026-12-03)
+
+- **CI #46987154469 SUCCESS**, checkpoint `634961db36f56b3b805ba2657ede9a396e1d516d`; all steps passed, including Android Gradle `:app:assembleDebug`, module no-mutation policy assertions and artifact upload.
+- Artifact ID **#15662926471**, name `celikom-a1-170gpr-readonly-source-observer-module-not-playback-test`, contains 117,902-byte `app-debug.apk`; inspected separately. SHA256: `4104b8a6983f5bdbf0b40a72e3edbb5f7666953e73bdb541c68aee009331f0cb`.
+- APK contains `classes.dex`, `classes2.dex` and LibXposed `META-INF/xposed/{java_init.list,module.prop,scope.list}`. Scope is `ru.yandex.music` and initializer is `pro.celikom.yandex.nativehooklab.NativeHookEntry`.
+- **This is NOT the first usable audio-test APK.** It is a read-only LibXposed module with no launcher; it cannot attach to the unpatched official Yandex app by simply installing it, and does not contain Yandex or any audio replacement activation. Do **not** ask the owner to install it as if it were the replacement player. This build proves Android packaging/compilation only, not a functional hook on the target, queue selection, decoder path or audible replacement.
+- Historical #46986334627 Gradle failure was external Maven HTTP 429; the ephemeral Google-hosted mirror fixed dependency retrieval in #46987154469. The app repo's committed `settings.gradle.kts` was not changed; mirror injection was CI-runner-only.
