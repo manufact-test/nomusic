@@ -113,7 +113,7 @@ FOCUSED_METHOD_NAMES_BY_OWNER = {
     "Lq9j;": None,
     "Lyzt;": ("<init>", "M0", "U", "y", "f1", "R0", "S0", "V0"),
     "Lfxc;": None,
-    "Ls93;": ("M0",),
+    "Ls93;": None,
     "Lro7;": ("<init>", "M0", "U", "y", "R0", "S0", "V0", "h1", "i1"),
     "Lwxc;": ("M0", "U", "y", "R0", "S0", "V0"),
     "Lal8;": None,
@@ -158,6 +158,15 @@ FOCUSED_METHOD_NAMES_BY_OWNER = {
     "Lvus;": None,
     "Lnzi;": None,
     "Lt9j;": None,
+    "Leef;": None,
+    "Laj8;": None,
+    "Lkg8;": None,
+    "Lyx6;": None,
+    "Llc6;": None,
+    "Lya4;": None,
+    "Lfy6;": None,
+    "Lirs;": None,
+    "Lc0n;": None,
 }
 FOCUSED_ALL_METHOD_OWNERS = frozenset(
     owner for owner, names in FOCUSED_METHOD_NAMES_BY_OWNER.items()
@@ -167,7 +176,7 @@ FOCUSED_CALL_NAMES_BY_OWNER = {
     "Lq9j;": ("c",),
     "Lyzt;": ("<init>", "M0", "U", "y", "f1", "R0", "S0", "V0"),
     "Lfxc;": None,
-    "Ls93;": ("M0",),
+    "Ls93;": None,
     "Lro7;": ("<init>", "M0", "U", "y", "R0", "S0", "V0"),
     "Lwxo;": ("<init>",),
     "Lnro;": ("<init>", "o"),
@@ -209,6 +218,15 @@ FOCUSED_CALL_NAMES_BY_OWNER = {
     "Lvus;": None,
     "Lnzi;": None,
     "Lt9j;": None,
+    "Leef;": None,
+    "Laj8;": None,
+    "Lkg8;": None,
+    "Lyx6;": None,
+    "Llc6;": None,
+    "Lya4;": None,
+    "Lfy6;": None,
+    "Lirs;": None,
+    "Lc0n;": None,
 }
 FOCUSED_ALL_CALL_OWNERS = frozenset(
     owner for owner, names in FOCUSED_CALL_NAMES_BY_OWNER.items()
@@ -222,9 +240,10 @@ FOCUSED_TYPES = {
     "Lyto;", "Lf5u;", "Lawc;", "Lai8;", "Lm98;", "Lxkw;",
     "Lkc6;", "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;", "Lg5v;", "Lh5v;",
     "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;", "Lt9j;",
+    "Leef;", "Laj8;", "Lkg8;", "Lyx6;", "Llc6;", "Lya4;", "Lfy6;", "Lirs;", "Lc0n;",
 }
-MAX_FOCUSED_METHODS = 2400
-MAX_FOCUSED_CALLS = 10000
+MAX_FOCUSED_METHODS = 3200
+MAX_FOCUSED_CALLS = 14000
 EXPECTED_XAPK_SHA256 = "90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3"
 
 
@@ -672,6 +691,8 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
             for pred in prior:
                 work.append((pred, current_reg, crossed_branch, level + 1))
             continue
+        if op == 0x1F and ((words[0] >> 8) & 0xFF) == current_reg:  # check-cast preserves the object register
+            continue
         if op in (0x0A, 0x0B, 0x0C) and ((words[0] >> 8) & 0xFF) == current_reg:
             callee = None
             if prior:
@@ -764,8 +785,18 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
             })
             continue
         if op == 0x46 and ((words[0] >> 8) & 0xFF) == current_reg:  # aget-object
+            array_register = words[1] & 0xFF
+            index_register = (words[1] >> 8) & 0xFF
             origins.append({
                 "kind": "ARRAY_ELEMENT_READ",
+                "array_register": array_register,
+                "index_register": index_register,
+                "array_origin": _trace_register_origin(
+                    dex, body, method, code_off, index, array_register, depth + 1
+                ),
+                "index_origin": _trace_register_origin(
+                    dex, body, method, code_off, index, index_register, depth + 1
+                ),
                 "branch_crossed": crossed_branch,
             })
             continue
@@ -1182,6 +1213,9 @@ def _scan_signed_splits(split_paths):
     focused_constructor_field_write_overflow = 0
     focused_array_writes = []
     focused_array_write_overflow = 0
+    focused_primitive_field_writes = []
+    focused_primitive_field_write_overflow = 0
+    focused_branch_sites = []
     focused_return_value_sites = []
     focused_constant_sites = []
     focused_item_field_writes = []
@@ -1242,11 +1276,18 @@ def _scan_signed_splits(split_paths):
     lf5u_implementors = sorted(_transitive_descendants(relationships, "Lf5u;"))
     lezi_implementors = sorted(_transitive_descendants(relationships, "Lezi;"))
     ly6d_implementors = sorted(_transitive_descendants(relationships, "Ly6d;"))
+    lh5v_implementors = sorted(_transitive_descendants(relationships, "Lh5v;"))
+    lc0n_implementors = sorted(_transitive_descendants(relationships, "Lc0n;"))
+    ls93_implementors = sorted(_transitive_descendants(relationships, "Ls93;"))
     focused_dynamic_owners = (
         set(q9j_implementors) | set(lf5u_implementors)
         | set(lezi_implementors) | set(ly6d_implementors)
+        | set(lh5v_implementors) | set(lc0n_implementors) | set(ls93_implementors)
     )
-    if len(focused_dynamic_owners) > 1000:
+    focused_player_timeline_owners = (
+        set(lh5v_implementors) | set(lc0n_implementors) | set(ls93_implementors)
+    )
+    if len(focused_dynamic_owners) > 1800:
         raise DexError("FOCUSED_FACTORY_PROVIDER_OWNER_LIMIT")
 
     for apk in split_paths:
@@ -1327,9 +1368,11 @@ def _scan_signed_splits(split_paths):
                                 "Ltmi;", "Lttt;", "Liaj;", "Lvqm;", "Lfxc;", "Lyto;", "Lawc;",
                                 "Lai8;", "Lm98;", "Lkc6;", "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;",
                                 "Lg5v;", "Lh5v;", "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;",
-                                "Lnro;", "Lwxo;"
+                                "Lnro;", "Lwxo;", "Laj8;", "Lkg8;", "Lyx6;", "Llc6;", "Lya4;",
+                                "Lfy6;", "Lirs;", "Leef;"
                             )
                             or method[0] in focused_dynamic_owners
+                            or method[0] in focused_player_timeline_owners
                         ) and method[1] == "<init>":
                             for field_ordinal, (field_pc, field_op, field_words) in enumerate(body):
                                 if field_op != 0x5B:
@@ -1355,8 +1398,10 @@ def _scan_signed_splits(split_paths):
                                     or method[0] in (
                                         "Lai8;", "Lm98;", "Lkc6;", "Ly6d;", "Lzw6;", "Lwzi;",
                                         "Lezi;", "Lg5v;", "Lh5v;", "Lgdj;", "Lqc5;", "Lnc5;",
-                                        "Lvus;", "Lnzi;", "Lnro;", "Lwxo;"
+                                        "Lvus;", "Lnzi;", "Lnro;", "Lwxo;", "Laj8;", "Lkg8;",
+                                        "Lyx6;", "Llc6;", "Lya4;", "Lfy6;", "Lirs;", "Leef;"
                                     )
+                                    or method[0] in focused_player_timeline_owners
                                 )
                                 if not wanted_field:
                                     continue
@@ -1388,6 +1433,31 @@ def _scan_signed_splits(split_paths):
                                     focused_constructor_field_writes.append(row)
                                 else:
                                     focused_constructor_field_write_overflow += 1
+                    if method[0] == "Lkc6;" and method[1] == "<init>":
+                        for field_ordinal, (field_pc, field_op, field_words) in enumerate(body):
+                            if field_op not in (0x59, 0x5A, 0x5C, 0x5D, 0x5E, 0x5F):
+                                continue
+                            field_owner, field_type = field_at(dex, field_words[1])
+                            if field_owner != "Lkc6;" or field_type != "I":
+                                continue
+                            value_register = (field_words[0] >> 8) & 0xF
+                            receiver_register = (field_words[0] >> 12) & 0xF
+                            receiver_origin = _entry_parameter_for_register(
+                                dex, code_off, method, receiver_register
+                            )
+                            focused_primitive_field_writes.append({
+                                "method": _safe_profile(method),
+                                "field_identity_token": _field_identity_token(dex, field_words[1]),
+                                "field_owner": field_owner,
+                                "field_type": field_type,
+                                "ordinal": field_ordinal,
+                                "receiver_is_this": bool(
+                                    receiver_origin and receiver_origin.get("kind") == "INSTANCE_RECEIVER"
+                                ),
+                                "value_origin": _trace_register_origin(
+                                    dex, body, method, code_off, field_ordinal, value_register
+                                ),
+                            })
                     if any(token in method[2] for token in SOURCE_SIGNATURE_TYPES):
                         if len(source_signature_method_defs) < 1200:
                             source_signature_method_defs.append({
@@ -1539,7 +1609,7 @@ def _scan_signed_splits(split_paths):
                                 "register": (words[0] >> 8) & 0xFF,
                                 "value": dex.string(string_index),
                             })
-                        if method[0] in ("Lxkw;", "Lm98;") and op in (0x12, 0x13, 0x14, 0x15):
+                        if method[0] in ("Lxkw;", "Lm98;", "Lkc6;", "Lgdj;") and op in (0x12, 0x13, 0x14, 0x15):
                             if op == 0x12:
                                 literal = (words[0] >> 12) & 0xF
                                 value = (literal ^ 0x8) - 0x8
@@ -1563,7 +1633,7 @@ def _scan_signed_splits(split_paths):
                                 "register": register,
                                 "value": value,
                             })
-                        if method[0] == "Lxkw;" and method[1] == "Q" and op == 0x0F:
+                        if method[0] in ("Lxkw;", "Lkc6;", "Lgdj;") and op == 0x0F:
                             register = words[0] & 0xFF
                             focused_return_value_sites.append({
                                 "method": _safe_profile(method),
@@ -1573,15 +1643,58 @@ def _scan_signed_splits(split_paths):
                                     dex, body, method, code_off, ordinal, register
                                 ),
                             })
+                        if method[0] in ("Lkc6;", "Lgdj;", "Lm98;", "Lxkw;") and op in range(0x28, 0x3E):
+                            branch_registers = []
+                            branch_target = None
+                            if op == 0x28:
+                                offset = (words[0] >> 8) & 0xFF
+                                offset = (offset ^ 0x80) - 0x80
+                                branch_target = ordinal + offset
+                            elif op == 0x29:
+                                offset = words[1] & 0xFFFF
+                                offset = (offset ^ 0x8000) - 0x8000
+                                branch_target = ordinal + offset
+                            elif op == 0x2A:
+                                offset = (words[1] | (words[2] << 16)) & 0xFFFFFFFF
+                                offset = (offset ^ 0x80000000) - 0x80000000
+                                branch_target = ordinal + offset
+                            elif op in range(0x32, 0x38):
+                                branch_registers = [
+                                    (words[0] >> 8) & 0xF,
+                                    (words[0] >> 12) & 0xF,
+                                ]
+                                offset = words[2] & 0xFFFF
+                                offset = (offset ^ 0x8000) - 0x8000
+                                branch_target = ordinal + offset
+                            elif op in range(0x38, 0x3E):
+                                branch_registers = [(words[0] >> 8) & 0xFF]
+                                offset = words[1] & 0xFFFF
+                                offset = (offset ^ 0x8000) - 0x8000
+                                branch_target = ordinal + offset
+                            focused_branch_sites.append({
+                                "method": _safe_profile(method),
+                                "ordinal": ordinal,
+                                "opcode": op,
+                                "branch_registers": branch_registers,
+                                "branch_register_origins": [
+                                    _trace_register_origin(
+                                        dex, body, method, code_off, ordinal, register
+                                    )
+                                    for register in branch_registers
+                                ],
+                                "branch_target_ordinal": branch_target,
+                            })
                         if op in INVOKES:
                             callee = dex.method(words[1])
                             if (
                                 _focused_call_matches(callee, focused_dynamic_owners)
+                                or method[0] in focused_dynamic_owners
                                 or method[0] in (
                                     "Lawc;", "Lai8;", "Lm98;", "Lal8;", "Lxkw;", "Lkc6;",
                                     "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;", "Lg5v;", "Lh5v;",
                                     "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;", "Lt9j;",
-                                    "Lnro;", "Lwxo;"
+                                    "Lnro;", "Lwxo;", "Laj8;", "Lkg8;", "Lyx6;", "Llc6;",
+                                    "Lya4;", "Lfy6;", "Lirs;", "Lc0n;", "Ls93;"
                                 )
                             ):
                                 focused_call_site_count += 1
@@ -2809,6 +2922,13 @@ def _scan_signed_splits(split_paths):
         row["method"]["owner"], row["method"]["method"],
         row["field_identity_token"], row["ordinal"]
     ))
+    focused_primitive_field_writes.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"],
+        row["field_identity_token"], row["ordinal"]
+    ))
+    focused_branch_sites.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["ordinal"]
+    ))
     focused_array_writes.sort(key=lambda row: (
         row["method"]["owner"], row["method"]["method"], row["ordinal"]
     ))
@@ -3475,6 +3595,73 @@ def _scan_signed_splits(split_paths):
         row["method"] for row in focused_method_traces
         if row["method"]["owner"] == "Lv1j;"
     ]
+    kc6_selector_field_tokens = {
+        row["field_identity_token"]
+        for method in focused_method_traces
+        if method["method"]["owner"] == "Lkc6;" and method["method"]["method"] == "a"
+        for row in method["body"].get("all_field_accesses", [])
+        if row["field_owner"] == "Lkc6;" and row["field_type"] == "I" and row["operation"] == "READ"
+    }
+    kc6_selector_field_writes = [
+        row for row in focused_primitive_field_writes
+        if row["field_identity_token"] in kc6_selector_field_tokens
+    ]
+    kc6_factory_return_sites = [
+        row for method in focused_method_traces
+        if method["method"]["owner"] == "Lkc6;" and method["method"]["method"] == "a"
+        for row in method["body"].get("return_object_sites", [])
+    ]
+    kc6_delegate_factory_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lkc6;" and row["caller"]["method"] == "a"
+        and row["callee"]["owner"] == "Le48;" and row["callee"]["method"] == "a"
+    ]
+    gdj_child_source_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lgdj;" and row["caller"]["method"] == "o"
+        and row["callee"]["owner"] == "Lt9j;" and row["callee"]["method"] == "o"
+    ]
+    gdj_child_lookup_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lgdj;" and row["caller"]["method"] == "o"
+        and row["callee"]["owner"] == "Lh5v;" and row["callee"]["method"] in ("b", "l")
+    ]
+    lh5v_implementation_methods = [
+        row for row in focused_method_traces
+        if row["method"]["owner"] in lh5v_implementors
+    ]
+    lc0n_implementation_methods = [
+        row for row in focused_method_traces
+        if row["method"]["owner"] in lc0n_implementors
+    ]
+    ls93_implementation_methods = [
+        row for row in focused_method_traces
+        if row["method"]["owner"] in ls93_implementors
+    ]
+    current_item_lh5v_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Ls93;" and row["caller"]["method"] == "M0"
+        and row["callee"]["owner"] == "Lh5v;" and row["callee"]["method"] == "m"
+    ]
+    current_item_lg5v_writes = [
+        row for row in focused_call_sites
+        if row["callee"]["owner"] == "Lg5v;" and row["callee"]["method"] == "b"
+        and row["caller"]["owner"] in lh5v_implementors
+    ]
+    current_item_source_e_calls = [
+        row for row in focused_call_sites
+        if row["callee"]["owner"] in ("Lnro;", "Lwxo;", "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;")
+        and row["callee"]["method"] == "e"
+    ]
+    lnro_wzi_constructor_field_tokens = sorted({
+        row["field_identity_token"]
+        for row in focused_constructor_field_writes
+        if row["method"]["owner"] == "Lnro;" and row["field_type"] == WZI
+    })
+    lnro_e_method_traces = [
+        row for row in focused_method_traces
+        if row["method"]["owner"] == "Lnro;" and row["method"]["method"] == "e"
+    ]
     period_engine_calls = [
         row for row in focused_call_sites if row["callee"]["owner"] == "Lv1j;"
     ]
@@ -3499,6 +3686,9 @@ def _scan_signed_splits(split_paths):
         "array_write_count": len(focused_array_writes),
         "array_write_overflow": focused_array_write_overflow,
         "array_writes": focused_array_writes,
+        "primitive_field_writes": focused_primitive_field_writes,
+        "primitive_field_write_overflow": focused_primitive_field_write_overflow,
+        "branch_sites": focused_branch_sites,
         "constant_sites": focused_constant_sites,
         "primitive_return_value_sites": focused_return_value_sites,
         "method_overflow": focused_method_overflow,
@@ -3672,6 +3862,23 @@ def _scan_signed_splits(split_paths):
                 row for row in focused_method_traces
                 if row["method"]["owner"] in ("Lg5v;", "Lh5v;")
             ],
+            "lh5v_implementors": lh5v_implementors,
+            "lc0n_implementors": lc0n_implementors,
+            "ls93_implementors": ls93_implementors,
+            "lh5v_implementation_methods": lh5v_implementation_methods,
+            "lc0n_implementation_methods": lc0n_implementation_methods,
+            "ls93_implementation_methods": ls93_implementation_methods,
+            "current_item_lh5v_callsites": current_item_lh5v_calls,
+            "current_item_lg5v_writes": current_item_lg5v_writes,
+            "current_item_source_e_callsites": current_item_source_e_calls,
+            "lnro_wzi_constructor_field_tokens": lnro_wzi_constructor_field_tokens,
+            "lnro_e_method_traces": lnro_e_method_traces,
+            "kc6_selector_field_tokens": sorted(kc6_selector_field_tokens),
+            "kc6_selector_field_writes": kc6_selector_field_writes,
+            "kc6_factory_return_sites": kc6_factory_return_sites,
+            "kc6_delegate_factory_callsites": kc6_delegate_factory_calls,
+            "gdj_child_source_callsites": gdj_child_source_calls,
+            "gdj_child_lookup_callsites": gdj_child_lookup_calls,
         },
         "period_adapter": {
             "ltmi_source_constructor_field_tokens": sorted(ltmi_source_field_tokens),

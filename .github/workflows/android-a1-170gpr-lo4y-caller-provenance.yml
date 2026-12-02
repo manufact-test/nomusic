@@ -126,6 +126,10 @@ jobs:
           assert focused["factory_injection"]["lal8_data_source_factory_constructors"]
           assert focused["array_write_overflow"] == 0
           assert focused["factory_injection"]["lal8_scheme_selector_method_traces"]
+          assert focused["factory_injection"]["kc6_selector_field_tokens"]
+          assert focused["factory_injection"]["kc6_delegate_factory_callsites"]
+          assert focused["factory_injection"]["gdj_child_source_callsites"]
+          assert focused["array_write_overflow"] == 0
           assert len(report["factory_to_datasource"]["lnro_constructor_callers"]) == 5
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
@@ -237,6 +241,17 @@ jobs:
             "media_item_conversion_method_count": len(focused["factory_injection"]["media_item_conversion_methods"]),
             "source_wrapper_method_count": len(focused["factory_injection"]["source_wrapper_methods"]),
             "current_item_timeline_method_count": len(focused["factory_injection"]["current_item_timeline_methods"]),
+            "lh5v_implementors": focused["factory_injection"]["lh5v_implementors"],
+            "lc0n_implementors": focused["factory_injection"]["lc0n_implementors"],
+            "current_item_lh5v_call_count": len(focused["factory_injection"]["current_item_lh5v_callsites"]),
+            "current_item_lg5v_write_call_count": len(focused["factory_injection"]["current_item_lg5v_writes"]),
+            "current_item_source_e_call_count": len(focused["factory_injection"]["current_item_source_e_callsites"]),
+            "lnro_wzi_constructor_field_tokens": focused["factory_injection"]["lnro_wzi_constructor_field_tokens"],
+            "kc6_selector_field_writes": focused["factory_injection"]["kc6_selector_field_writes"],
+            "kc6_factory_return_sites": focused["factory_injection"]["kc6_factory_return_sites"],
+            "gdj_child_source_callsites": focused["factory_injection"]["gdj_child_source_callsites"],
+            "gdj_child_lookup_callsites": focused["factory_injection"]["gdj_child_lookup_callsites"],
+            "primitive_field_write_overflow": focused["primitive_field_write_overflow"],
             "lm98_lookup_return_origins": focused["factory_injection"]["lm98_lookup_return_origins"],
             "lal8_lnro_constructor_call_count": len(focused["factory_injection"]["lal8_lnro_constructor_callsites"]),
             "factory_to_datasource_identity_proven": report["proof_limits"]["factory_to_datasource_identity_proven"],
