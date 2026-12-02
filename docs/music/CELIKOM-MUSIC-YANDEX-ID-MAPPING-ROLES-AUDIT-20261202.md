@@ -53,3 +53,11 @@ Pinned README определяет поле `id` manifest как Yandex Music tr
 ## Отдельно: 7 source-track ID mappings
 
 Семь DB_CLEAR записей в ready list используют собственный `source_track_id` как source-backed ID mapping. Они отмечены в manual recovery отдельным полем `source_track_id_mapping_status` и **не входят** в число 53 незакрытых target-ID candidates выше. Live Yandex verification для них также остаётся pending.
+
+
+## Дополнительный offline cross-check текущего ready list
+
+Из 105 ready IDs:
+- YMLiberty normalized inventory (1,508 rows): 0 ID overlaps.
+- Pinned ymc-replacements manifest (130 rows): один точный ID/artist/title match — 146081953, Досвидошь — «Нркт». Эта запись помечена в ready CSV как pinned-manifest corroboration, live verification pending.
+- Canonical inventory (2,457 rows): 0 exact ID overlaps, 34 artist/title matches. Все 34 canonical rows используют synthetic `600000001...` IDs, имеют пустой `other_id`, а их `yandex_url` ведёт на synthetic ID. Поэтому они подтверждают аудио/метаданные, но не Yandex Track ID.
