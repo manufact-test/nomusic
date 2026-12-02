@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_on": "2026-12-01",
+  "generated_on": "2026-12-02",
   "canonical_source": {
     "repository": "fcensor-data/FkCensorData",
     "root_commit": "1c5608202d490da1db90520e174d8d89d6117bde",
@@ -85,7 +85,10 @@
     "docs/music/CELIKOM-MUSIC-HITMOS-FKCENSOR-RAW-ARTIFACT-RECEIPTS-20261201.json",
     "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-VALIDATED-AUDIO-CANDIDATES-20261202.csv",
     "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md",
-    "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json"
+    "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json",
+    "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-REPORT-20261202.md",
+    "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-ARTIFACT-RECEIPT-20261202.json"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -102,7 +105,8 @@
     "Updated 1 Dec 2026: use CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md as the only ordered source queue. Work one source at a time and do not switch until its raw results, downloads, failures, central catalogue merge and report are complete.",
     "2026-12-01: FkCensorData README album-tracklist pass closed as BLOCKED after new Yandex API/page route; see CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md.",
     "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes.",
-    "Updated 2026-12-02: SoundCloud source #6 CLOSED for the current 22 named MANUAL_RECOVERY rows. 17 queries / 635 results / 15 independently validated MP3 candidates; SoundCloud evidence merged into MANUAL_RECOVERY and a separate candidate catalogue. No AUDIO_READY or IMPORTABLE promotion; four likely duplicate pairs against synthetic audio require comparison. Next active source #7 YouTube."
+    "Updated 2026-12-02: SoundCloud source #6 CLOSED for the current 22 named MANUAL_RECOVERY rows. 17 queries / 635 results / 15 independently validated MP3 candidates; SoundCloud evidence merged into MANUAL_RECOVERY and a separate candidate catalogue. No AUDIO_READY or IMPORTABLE promotion; four likely duplicate pairs against synthetic audio require comparison. Next active source #7 YouTube.",
+    "2026-12-02 metadata recovery pass 2: 16 additional records recovered from pinned source audio tags and external catalogue corroboration (15 HIGH, 1 MEDIUM); 108484223 decoded as Элджей — Нелегал but remains without storage metadata; 56 unnamed rows remain. AUDIO_READY and IMPORTABLE unchanged."
   ],
   "catalogue_state": {
     "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
@@ -1115,18 +1119,41 @@
   },
   "metadata_recovery": {
     "phase": 2,
-    "pass": 1,
+    "pass": 2,
     "status": "IN_PROGRESS",
     "starting_unnamed_rows": 94,
-    "recovered_rows": 22,
-    "remaining_unnamed_rows": 72,
-    "high_confidence_matches": 22,
-    "source_breakdown": {
-      "Diramix/FckCensorData": 17,
-      "kotzillac/FckCensorData": 3,
-      "gagayhhad-tech/ym-liberty-db": 2
-    },
+    "recovered_rows": 38,
+    "remaining_unnamed_rows": 56,
+    "high_confidence_matches": 37,
+    "medium_confidence_matches": 1,
+    "passes": [
+      {
+        "pass": 1,
+        "starting_rows": 94,
+        "recovered_rows": 22,
+        "high_confidence_matches": 22,
+        "medium_confidence_matches": 0,
+        "source_breakdown": {
+          "Diramix/FckCensorData": 17,
+          "kotzillac/FckCensorData": 3,
+          "gagayhhad-tech/ym-liberty-db": 2
+        }
+      },
+      {
+        "pass": 2,
+        "starting_rows": 72,
+        "recovered_rows": 16,
+        "high_confidence_matches": 15,
+        "medium_confidence_matches": 1,
+        "source_breakdown": {
+          "pinned_source_audio_ID3v2_ID3v1_plus_external_catalog": 15,
+          "pinned_source_audio_ID3v2_ID3v1_only_pending_external_corroboration": 1,
+          "orphan_108484223_ID3_endian_recovery": 1
+        }
+      }
+    ],
     "fuzzy_matches_promoted": 0,
-    "next_action": "Continue metadata recovery for remaining 72 unnamed rows using independent metadata sources; do not start audio consolidation/final lists."
+    "metadata_guessed": 0,
+    "next_action": "Continue metadata recovery for remaining 56 unnamed rows using independent metadata sources; do not start audio consolidation/final lists."
   }
 }
