@@ -89,7 +89,7 @@ Thus the competitor does not bind by title alone. It carries object references a
 |---|---|---|
 | Player-type gate: return \`EXO_PLAYER\` for a matched item | #170 already uses the native Yandex ExoPlayer engine: \`Lyzt\` delegates to \`Lfxc\`; current-item and source-setter paths share that engine. No separate equivalent enum hook is established or needed. | **NO_EQUIVALENT_FOUND** (native player route already exists) |
 | MediaItem-like replacement before source creation | \`Lyzt.y(Wzi,long)\` / \`Lyzt.U(Wzi)\` pass their exact Wzi parameter into the injected \`Lal8.c(Wzi)\` router; returned \`Lt9j\` is wrapped and passed to the \`Lfxc\` source setter. Wzi is a Yandex model, not Media3 MediaItem. M0-return → setter-Wzi same-object witnesses: 0. | **CANDIDATE_NEEDS_IDENTITY** |
-| Child source construction with replacement Factory | \`Lal8.c(Wzi)\` resolves URI/MIME → \`Lm98.i\` → inner \`Q9j.c(Wzi)\`, then builds a composite. Inner Factory result is child slot 0; \`Lnro\` and \`Lvus\` are separate children. \`Lgdj.o()\` selects a dynamic child index for period creation. | **CANDIDATE_NEEDS_IDENTITY** |
+| Child source construction with replacement Factory | \`Lal8.c(Wzi)\` resolves URI/MIME → \`Lm98.i\` → inner \`Q9j.c(Wzi)\`, then builds a composite. Inner Factory result is child slot 0; \`Lnro\` and \`Lvus\` are separate children. \`Lgdj.o()\` iterates every child source and creates every child period inside one Ledj composite; actual TrackGroup/SampleStream routing occurs later in Ledj.a() (MediaPeriod selectTracks). | **CANDIDATE_NEEDS_IDENTITY** |
 | Factory → DataSource Proxy contract | #170 uses Yandex \`Le48\` Factory → \`Lm48\` DataSource → \`Lv38\` Reader contracts, not publisher-defined Media3 \`DataSource.Factory\` / \`DataSource\` contracts. Static \`Lnro → Lkg8 → Lkro/Lhro/Lttt\` and separate \`Lga4.d → Le48.a → Lha4\` paths exist, but the active selected Factory/DataSource instance is not joined. | **CANDIDATE_NEEDS_IDENTITY** |
 | Selected Track/file/queue binding | \`Lyzt\` M0/current-item and source setter share an engine, but exact Wzi reference identity is not joined. The #170 artifacts do not provide a ChromaSync-equivalent queue-item → selected Wzi → local file binding. | **UNKNOWN_MISSING_EVIDENCE** |
 | Strict active pre-decoder boundary | Source setter is upstream of source preparation; \`Ltmi.i\` proves period creation before period-level prepare, and \`Lha4.read\` is a DataSource byte boundary. The active composite child, selected DataSource and Extractor/SampleStream/Renderer/DecoderInputBuffer chain are not joined. | **UNKNOWN_MISSING_EVIDENCE** |
@@ -100,7 +100,7 @@ Use the source-first path \`Lyzt.y/U → Lal8.c(Wzi) → selected inner Q9j.c(Wz
 
 - \`Lyzt.y/U\` is the best player/source-setter entry because it receives Wzi and routes the returned native source to the same Lfxc engine.
 - \`Lal8.c\` is the best current router/source-construction candidate because it selects the inner Factory family and builds the source composition.
-- \`Lgdj.o()\` prevents assuming that child slot 0 is the child used for playback. The inner Factory, \`Lnro\` and \`Lvus\` must remain distinct until the selected child is proven.
+- \`Lgdj.o()\` creates periods for all children; it does not identify the active audio child. Ledj.a() later maps wrapper TrackGroups back to child TrackGroups and tracks SampleStream identity. The inner Factory, \`Lnro\` and \`Lvus\` must remain distinct until the selected child is proven.
 - \`Livc.c\` is a separate direct Wzi → Factory → ExoPlayer.R0 path; it constructs a Wzi locally and is not joined to the current selected Track. Do not merge it with the injected \`Lal8\` route.
 - \`Lo4y.c → Lnro\` and \`Lga4.d → Lha4\` remain separate static candidates, not proof of the active setter source.
 
@@ -109,7 +109,7 @@ Use the source-first path \`Lyzt.y/U → Lal8.c(Wzi) → selected inner Q9j.c(Wz
 Do not activate the Proxy or build an APK until all of these are closed:
 
 1. Exact same-object identity from current-item \`M0()\` Wzi to the Wzi passed into \`Lyzt.y/U\` (currently zero witnesses).
-2. The runtime/dynamic \`Lgdj.o()\` child index joined to the actual selected source and its exact Factory.
+2. The runtime/dynamic \`Lgdj.o()\` TrackGroup/SampleStream selection in Ledj.a() joined to the actual child source and its exact Factory/DataSource.
 3. The selected \`Le48\` Factory joined to the exact \`Lm48\` instance used for first open/read on that playback.
 4. A strict active source → DataSource → pre-decoder path, not merely a static period or byte-read branch.
 
