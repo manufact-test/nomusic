@@ -92,7 +92,18 @@
     "docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv",
     "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv",
     "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
-    "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md"
+    "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md",
+    "docs/music/CELIKOM-MUSIC-FINAL-AUDIO-VALIDATED-15-CANDIDATES-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-PRIMARY-177-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-RECONCILED-226-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-SHA-CROSSWALK-38-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-UNVERIFIED-ID-MAPPINGS-35-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-README-TRACK-ID-CANDIDATES-8-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-ALTERNATE-REVIEW-11-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-READY-DUPLICATE-REVIEW-17-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-YMLIBERTY-RECONCILED-15-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-METADATA-IDENTIFICATION-7-20261202.csv"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -111,20 +122,25 @@
     "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes.",
     "Updated 2026-12-02: SoundCloud source #6 CLOSED for the current 22 named MANUAL_RECOVERY rows. 17 queries / 635 results / 15 independently validated MP3 candidates; SoundCloud evidence merged into MANUAL_RECOVERY and a separate candidate catalogue. No AUDIO_READY or IMPORTABLE promotion; four likely duplicate pairs against synthetic audio require comparison. Next active source #7 YouTube.",
     "2026-12-02 metadata recovery pass 2: 16 additional records recovered from pinned source audio tags and external catalogue corroboration (15 HIGH, 1 MEDIUM); 108484223 decoded as Элджей — Нелегал but remains without storage metadata; 56 unnamed rows remain. AUDIO_READY and IMPORTABLE unchanged.",
-    "2026-12-02 owner directive: stop all new source/provider/API/metadata probes; reconcile existing data only. Final reconciliation: 15 high-confidence upload candidates (not importable until final gate), 50 manual audio-search tasks, 56 unnamed rows (49 without audio link + 7 audio-backed without metadata), 226 synthetic validated MP3 candidates across 212 rows, 15 SoundCloud MP3 candidates, 8 new YM Liberty validated candidates."
+    "2026-12-02 owner directive: stop all new source/provider/API/metadata probes; reconcile existing data only. Final reconciliation: 15 high-confidence upload candidates (not importable until final gate), 50 manual audio-search tasks, 56 unnamed rows (49 without audio link + 7 audio-backed without metadata), 226 synthetic validated MP3 candidates across 212 rows, 15 SoundCloud MP3 candidates, 8 new YM Liberty validated candidates.",
+    "2026-12-02 reconciliation correction: 15 best audio candidates are NOT importable; validation run 46677203560 marks all 15 MANUAL_RECOVERY because live Yandex ID and metadata are not verified. The former FINAL-UPLOAD-CANDIDATES file is superseded by FINAL-AUDIO-VALIDATED-15-CANDIDATES.",
+    "Synthetic reconciliation: 38 exact-SHA file matches across candidate pools, 35 unique synthetic IDs; all matched Yandex IDs are unverified candidates. After cross-pool dedup: 177 primary candidates, 4 redundant encodes, 7 alternate/mismatch review files.",
+    "SoundCloud correction: five, not four, files are the same recordings as synthetic candidates; Ты Не Такая is the fifth. YM Liberty's eight new_candidate files do not yield new tracks: seven track IDs are preflight track_exists and one has file-size/title conflict."
   ],
   "catalogue_state": {
-    "owner_goal": "Stop new source discovery and technical probes. Reconcile already collected audio, IDs, duplicates and produce the two user-facing lists.",
+    "owner_goal": "Stop all new source/provider/API searches. Reconcile only the already saved MP3 files, candidate IDs, duplicates and manual lists.",
     "external_audio_backed_candidates": 90,
     "metadata_enriched_shortlist": 48,
     "manual_recovery_unique_track_ids": 346,
     "manual_recovery_source_records": 346,
     "fully_validated_importable_count": 0,
     "checks_still_required": [
-      "Reconcile and deduplicate only the already saved MP3 files and candidate manifests; do not download again.",
-      "Resolve target Yandex Track ID mappings using saved CSV/evidence only.",
-      "Prepare the two user-facing lists: upload candidates and manual audio search.",
-      "Keep IMPORTABLE at zero until a separate final CELIKOM gate."
+      "Do not import: live Yandex ID and metadata verification remain unavailable for the 15 best audio candidates.",
+      "Use the existing 35 exact-SHA crosswalks as candidate mappings only; all 35 Yandex IDs remain independently unverified.",
+      "Keep 177 primary synthetic MP3 candidates separate until real Yandex Track IDs can be established from saved evidence.",
+      "Keep 4 redundant encodes and 7 alternate/mismatch files out of the primary synthetic list.",
+      "Resolve 8 AUDIO_READY duplicate groups only from saved files/evidence; 5 groups still lack a confirmed fingerprint comparison.",
+      "Keep 50 manual audio searches and 7 manual metadata identification tasks separate."
     ],
     "files": [
       "docs/music/CELIKOM-MUSIC-CATALOG-IMPORTABLE-20261201.csv",
@@ -205,11 +221,50 @@
     "ym_liberty_new_validated_candidates": 8,
     "soundcloud_validated_mp3_candidates": 15,
     "final_reconciliation_files": [
-      "docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-AUDIO-VALIDATED-15-CANDIDATES-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-PRIMARY-177-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-RECONCILED-226-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-SHA-CROSSWALK-38-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-UNVERIFIED-ID-MAPPINGS-35-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-README-TRACK-ID-CANDIDATES-8-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-ALTERNATE-REVIEW-11-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-READY-DUPLICATE-REVIEW-17-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-YMLIBERTY-RECONCILED-15-20261202.csv",
       "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-METADATA-IDENTIFICATION-7-20261202.csv",
       "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
       "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md"
-    ]
+    ],
+    "best_audio_candidates_not_importable": 15,
+    "best_audio_candidates_live_yandex_id_verified": 0,
+    "best_audio_candidates_metadata_live_verified": 0,
+    "synthetic_records": 230,
+    "synthetic_dynamic_mp3_files": 226,
+    "synthetic_source_records_without_dynamic_mp3": 18,
+    "synthetic_exact_sha_matches_to_audio_ready_candidate_pool": 38,
+    "synthetic_unique_source_ids_with_sha_crosswalk": 35,
+    "synthetic_unique_source_ids_remaining_for_mapping": 177,
+    "synthetic_primary_candidates_after_dedup": 177,
+    "synthetic_redundant_same_recording_encodes": 4,
+    "synthetic_alternate_or_mismatch_review_files": 7,
+    "soundcloud_same_recording_as_synthetic": 5,
+    "soundcloud_alternative_or_unmapped_review": 10,
+    "ym_liberty_validated_audio_files": 15,
+    "ym_liberty_already_audio_ready": 5,
+    "ym_liberty_potential_existing": 2,
+    "ym_liberty_track_exists_preflight": 7,
+    "ym_liberty_file_too_large_metadata_conflict": 1,
+    "ym_liberty_new_importable": 0,
+    "manual_audio_search_tasks": 50,
+    "manual_metadata_identification_tasks": 7,
+    "readme_track_id_candidate_rows": 18,
+    "readme_track_id_candidate_source_queries": 8,
+    "readme_exact_artist_title_track_id_candidates": 1,
+    "readme_artist_token_overlap_track_id_candidates": 1,
+    "readme_title_only_track_id_candidates": 16,
+    "ready_duplicate_review_yandex_ids": 8,
+    "ready_duplicate_review_files": 17
   },
   "external_source_discovery": {
     "fork_repositories_examined": 14,
@@ -773,7 +828,7 @@
       "publish source-specific report and counters"
     ],
     "active_source_number": 33,
-    "active_source": "PAUSED_BY_OWNER — Phase 2 metadata recovery stopped after pass 2; 56 unnamed rows remain. Current owner-directed work is reconciliation of existing data only.",
+    "active_source": "PAUSED_BY_OWNER — source and metadata searches stopped; only reconciliation of already collected files and evidence is allowed.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -816,7 +871,7 @@
       "last_closed_source_validated_mp3_files": 0
     },
     "last_closed_source_possible_metadata_candidates": 20,
-    "owner_phase_priority": "STOP_NEW_SOURCE_DISCOVERY_AND_TECHNICAL_PROBES; RECONCILE_EXISTING_AUDIO_ONLY",
+    "owner_phase_priority": "STOP_NEW_SOURCE_DISCOVERY_AND_TECHNICAL_PROBES; RECONCILE_EXISTING_DATA_ONLY",
     "no_new_provider_scans": true
   },
   "updated_on": "2026-12-02",
@@ -1170,40 +1225,64 @@
     ],
     "fuzzy_matches_promoted": 0,
     "metadata_guessed": 0,
-    "next_action": "Do not run further source or metadata probes. Reconcile existing audio and mappings only; 49 community-report IDs lack audio links, 7 audio-backed rows still lack artist/title."
+    "next_action": "No further metadata/source probes. Reconcile only existing files and mapping evidence; 50 records need manual audio search, 7 audio-backed records need manual metadata identification."
   },
   "final_reconciliation": {
     "date": "2026-12-02",
-    "status": "ACTIVE_EXISTING_DATA_ONLY",
+    "status": "RECONCILED_EXISTING_DATA_ONLY",
     "new_source_searches": "STOPPED_BY_OWNER",
+    "importable_count": 0,
     "audio_ready": {
       "files": 115,
       "distinct_yandex_ids": 106,
-      "high_confidence_upload_candidates": 15,
-      "pending_celikom_duplicate_check": 12,
-      "pending_yandex_id_verification": 88,
-      "importable": 0
+      "best_audio_candidates": 15,
+      "best_audio_candidates_live_yandex_id_verified": 0,
+      "pending_final_celikom_duplicate_check_files": 12,
+      "pending_yandex_track_id_verification_files": 88
     },
-    "ym_liberty": {
-      "new_validated_candidates": 8,
-      "potential_existing": 2,
-      "already_audio_ready": 5
+    "synthetic": {
+      "source_records": 230,
+      "dynamic_mp3_files": 226,
+      "source_records_with_downloads": 212,
+      "source_records_without_dynamic_mp3": 18,
+      "exact_sha_file_matches_to_audio_ready_candidates": 38,
+      "unique_synthetic_source_ids_in_crosswalk": 35,
+      "matched_yandex_id_candidates_all_unverified": true,
+      "remaining_source_ids_for_mapping": 177,
+      "primary_audio_candidates_after_dedup": 177,
+      "redundant_same_recording_encodes": 4,
+      "alternate_or_mismatch_review_files": 7,
+      "readme_track_id_candidates": {
+        "rows": 18,
+        "source_queries": 8,
+        "strong_exact_artist_title": 1,
+        "medium_artist_token_overlap": 1,
+        "weak_title_only": 16
+      },
+      "album_tracklists": 63,
+      "album_tracklists_blocked_http_451": 63
     },
     "soundcloud": {
       "validated_mp3_candidates": 15,
-      "exact": 7,
-      "exact_title_artist_variant": 1,
-      "possible_artist_mismatch": 1,
-      "slowed": 1,
-      "snippet": 1,
-      "alternative_versions": 4
+      "same_recording_as_synthetic": 5,
+      "fingerprint_similarity_range": "0.9329-0.9583",
+      "alternative_or_unmapped_review": 10,
+      "new_yandex_id_mappings": 0
     },
-    "synthetic": {
-      "records": 230,
-      "validated_dynamic_mp3_files": 226,
-      "records_with_dynamic_downloads": 212,
-      "records_without_dynamic_candidate": 18,
-      "real_yandex_id_mapping_required": 230
+    "ym_liberty": {
+      "validated_audio_files": 15,
+      "already_audio_ready": 5,
+      "potential_existing": 2,
+      "preflight_track_exists": 7,
+      "file_size_metadata_conflict": 1,
+      "new_importable": 0
+    },
+    "ready_duplicate_review": {
+      "yandex_ids": 8,
+      "files": 17,
+      "confirmed_same_recording_groups": 2,
+      "full_track_plus_snippet_groups": 1,
+      "pending_fingerprint_groups": 5
     },
     "manual_recovery": {
       "records": 346,
@@ -1213,11 +1292,15 @@
       "remaining_unnamed": 56,
       "community_report_without_audio_link": 49,
       "audio_backed_without_metadata": 7,
-      "manual_audio_search_tasks": 50
+      "manual_audio_search_tasks": 50,
+      "manual_metadata_identification_tasks": 7,
+      "orphan_storage_metadata_review": 1
     },
     "user_facing_files": [
-      "docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv",
-      "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv"
+      "docs/music/CELIKOM-MUSIC-FINAL-AUDIO-VALIDATED-15-CANDIDATES-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-METADATA-IDENTIFICATION-7-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-PRIMARY-177-20261202.csv"
     ],
     "detailed_working_register": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
     "report": "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md",
