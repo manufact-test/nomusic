@@ -348,3 +348,8 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 32 | Official artist / label download pages — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Search the same 17 named queries for official artist, label, publisher or distributor pages that explicitly offer authorized downloads. Exclude fan re-uploads and streaming-only pages; verify any explicit download permission and rights for CELIKOM distribution.
+
+
+## Bandcamp duration addendum — 2026-12-02
+
+Official artist album track durations now corroborate four requested Strikalo recordings against existing audio candidates within 1 second: Лишь Однажды (delta 773 ms), Все Решено (413 ms), Рустем (160 ms), Песня Для Девочек (573 ms). This covers 8 MANUAL_RECOVERY rows. Strong metadata/duration evidence only, not a byte/audio comparison. Album remains all rights reserved; no public purchase/download control is visible. Contact route: https://strikalo.bandcamp.com/contact. No audio acquired.
