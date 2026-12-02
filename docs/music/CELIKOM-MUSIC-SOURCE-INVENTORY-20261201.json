@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 28,
-    "active_source": "hearthis.at #28 — next DJ/artist-upload platform; verify artist ownership, explicit downloads and redistribution rights.",
+    "active_source_number": 29,
+    "active_source": "Beatport #29 — next DJ/electronic download store; first verify the two Ivan Dorn remix variants, then other named targets.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -1049,6 +1049,18 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-REVERBNATION-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-REVERBNATION-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-REVERBNATION-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "hearthis": {
+      "status": "CLOSED_NO_MATCH_FOR_CURRENT_NAMED_BACKLOG",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "indexed_exact_matches": 0,
+      "target_track_pages": 0,
+      "audio_urls": 0,
+      "downloads": 0,
+      "result_csv": "docs/music/CELIKOM-MUSIC-HEARTHIS-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-HEARTHIS-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-HEARTHIS-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
