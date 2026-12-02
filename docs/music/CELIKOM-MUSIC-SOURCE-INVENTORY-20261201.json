@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 15,
-    "active_source": "Amplitone #15 — new artist-direct purchase/download catalogue; current public site route needs assessment. Do not repeat known blocked Yandex API #8 before owner phase 1 closes.",
+    "active_source_number": 16,
+    "active_source": "NaviMusic #16 — next new source to assess; first establish whether it is a catalogue/download source, then search the current 22 named rows.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -836,6 +836,25 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-BANDCAMP-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "amplitone": {
+      "status": "BLOCKED_CLOSED_FOR_CURRENT_ROUTE",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "indexed_exact_matches": 0,
+      "validated_audio_files": 0,
+      "audio_urls": 0,
+      "source_type": "artist_direct_paid_download_store",
+      "advertised_formats": [
+        "FLAC",
+        "WAV",
+        "MP3"
+      ],
+      "direct_site_open": "FAILED",
+      "direct_http_access": "FAILED",
+      "report": "docs/music/CELIKOM-MUSIC-AMPLITONE-NAMED-BACKLOG-REPORT-20261202.md",
+      "result_csv": "docs/music/CELIKOM-MUSIC-AMPLITONE-NAMED-BACKLOG-SCAN-20261202.csv",
+      "receipt": "docs/music/CELIKOM-MUSIC-AMPLITONE-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
