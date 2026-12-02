@@ -66,6 +66,8 @@ public final class NativeHookEntry extends XposedModule {
     private boolean setterUHooked;
     private boolean setterYHooked;
     private boolean currentGetterHooked;
+    private HookSpec.QueueEngineContract queueEngineContract;
+    private boolean queueCallerHooked;
     private boolean readerMethodHooked;
     private final Set<String> readerSourceMethodsHooked = new HashSet<>();
     private String processName;
@@ -113,7 +115,8 @@ public final class NativeHookEntry extends XposedModule {
                         && (!targetHooked || !metadataHooked || !playbackStateHooked
                             || !sourceFactoryHooked || !sourceRouterHooked
                             || !setterUHooked || !setterYHooked
-                            || !currentGetterHooked || sourceLifecycleHooked.size() < 16
+                            || !currentGetterHooked || !queueCallerHooked
+                            || sourceLifecycleHooked.size() < 16
                             || sourceConstructorHooks.size() < 2
                             || !ownerBuilderHooked
                             || !readerMethodHooked || readerSourceMethodsHooked.size() < 3)) {
@@ -405,6 +408,32 @@ public final class NativeHookEntry extends XposedModule {
      * audio child, or that its first DataSource.open/read used these bytes.
      */
     private synchronized void armCurrentSourceIdentityWitness(ClassLoader loader) {
+        if(queueEngineContract==null) {
+            try {
+                queueEngineContract=HookSpec.findQueueEngineContract(loader);
+            } catch(Throwable ignored) {
+                // Missing queue owner contract is a bounded UNKNOWN, never
+                // permission to infer a selected track from name/metadata.
+            }
+        }
+        if(queueEngineContract!=null && !queueCallerHooked) {
+            try {
+                hook(queueEngineContract.queueCaller)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        try {
+                            List<Object> args=chain.getArgs();
+                            currentSourceWitness.queueCallerObserved(
+                                    args!=null && args.size()==2?args.get(0):null);
+                        } catch(Throwable ignored) {}
+                        return chain.proceed();
+                    });
+                queueCallerHooked=true;
+            } catch(Throwable ignored) {
+                log(Log.WARN,TAG,"observer: exact Zaj.f queue owner unavailable");
+            }
+        }
+
         final HookSpec.CurrentSourceContract contract;
         try {
             contract=HookSpec.findCurrentSourceContract(loader);
@@ -445,6 +474,7 @@ public final class NativeHookEntry extends XposedModule {
                             List<Object> args=chain.getArgs();
                             scope=currentSourceWitness.begin(chain.getThisObject(),
                                     args!=null && args.size()==1?args.get(0):null);
+                            recordCurrentEngine(chain.getThisObject());
                         } catch(Throwable ignored) {}
                         boolean returned=false;
                         try {
@@ -474,6 +504,7 @@ public final class NativeHookEntry extends XposedModule {
                             List<Object> args=chain.getArgs();
                             scope=currentSourceWitness.begin(chain.getThisObject(),
                                     args!=null && args.size()==2?args.get(0):null);
+                            recordCurrentEngine(chain.getThisObject());
                         } catch(Throwable ignored) {}
                         boolean returned=false;
                         try {
@@ -500,6 +531,7 @@ public final class NativeHookEntry extends XposedModule {
                     .intercept(chain -> {
                         Object result=chain.proceed();
                         try {
+                            recordCurrentEngine(chain.getThisObject());
                             currentSourceWitness.currentItemReturned(
                                     chain.getThisObject(),result);
                         } catch(Throwable ignored) {}
@@ -509,6 +541,16 @@ public final class NativeHookEntry extends XposedModule {
             } catch(Throwable ignored) {
                 log(Log.WARN,TAG,"observer: exact Lyzt.M0 witness unavailable");
             }
+        }
+    }
+
+    private void recordCurrentEngine(Object player) {
+        if(player==null || queueEngineContract==null)return;
+        try {
+            currentSourceWitness.engineObserved(
+                    queueEngineContract.currentEngine.get(player));
+        } catch(Throwable ignored) {
+            // An unrecognized/split classloader is UNKNOWN, not a match.
         }
     }
 
@@ -522,7 +564,10 @@ public final class NativeHookEntry extends XposedModule {
                     +" M0-same-wzi-ref="+s.getterSameReference
                     +" M0-different-wzi-ref="+s.getterDifferentReference
                     +" M0-unbound="+s.getterUnbound
-                    +" NO_SELECTED_CHILD_NO_AUDIO_PROOF");
+                    +" queue-same-engine="+s.queueSameEngine
+                    +" queue-other-engine="+s.queueOtherEngine
+                    +" queue-unbound="+s.queueUnbound
+                    +" NO_SELECTED_TRACK_NO_AUDIO_PROOF");
         }
     }
 
