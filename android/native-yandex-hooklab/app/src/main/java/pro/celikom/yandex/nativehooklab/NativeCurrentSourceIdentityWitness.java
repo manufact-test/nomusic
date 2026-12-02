@@ -57,6 +57,7 @@ public final class NativeCurrentSourceIdentityWitness {
             acceptedEpoch=-1;
             committedPlayer=new WeakReference<>(null);
             committedWzi=new WeakReference<>(null);
+            observedEngine=new WeakReference<>(null);
             if(parent!=null) {
                 parent.eligible=false;
                 nested++;
