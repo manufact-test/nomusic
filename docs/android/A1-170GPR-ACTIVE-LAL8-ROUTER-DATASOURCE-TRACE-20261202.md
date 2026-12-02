@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — Lal8 router, composite source and DataSource trace (2026-12-02)
 
+> **Strategy scope:** this is supporting #170 host evidence, not the project north star. ChromaSync Clone 3.0.1 is the primary competitor reference. Use A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md to map its exact Chain/Factory/DataSource/Track-binding roles into #170. Do not select any class in this report as a hook merely because its local chain is proven; the exact ChromaSync-role equivalent, selected-item identity and pre-prepare timing must be established.
+>
+
 ## Evidence and scope
 
 This report reconciles the already-retained signed #170gpr artifacts:
