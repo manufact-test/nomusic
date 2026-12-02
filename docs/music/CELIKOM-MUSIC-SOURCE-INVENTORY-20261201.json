@@ -88,7 +88,11 @@
     "docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json",
     "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-20261202.csv",
     "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-REPORT-20261202.md",
-    "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-ARTIFACT-RECEIPT-20261202.json"
+    "docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-ARTIFACT-RECEIPT-20261202.json",
+    "docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -106,21 +110,21 @@
     "2026-12-01: FkCensorData README album-tracklist pass closed as BLOCKED after new Yandex API/page route; see CELIKOM-MUSIC-FKCENSORDATA-ALBUM-RECOVERY-REPORT-20261201.md.",
     "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes.",
     "Updated 2026-12-02: SoundCloud source #6 CLOSED for the current 22 named MANUAL_RECOVERY rows. 17 queries / 635 results / 15 independently validated MP3 candidates; SoundCloud evidence merged into MANUAL_RECOVERY and a separate candidate catalogue. No AUDIO_READY or IMPORTABLE promotion; four likely duplicate pairs against synthetic audio require comparison. Next active source #7 YouTube.",
-    "2026-12-02 metadata recovery pass 2: 16 additional records recovered from pinned source audio tags and external catalogue corroboration (15 HIGH, 1 MEDIUM); 108484223 decoded as Элджей — Нелегал but remains without storage metadata; 56 unnamed rows remain. AUDIO_READY and IMPORTABLE unchanged."
+    "2026-12-02 metadata recovery pass 2: 16 additional records recovered from pinned source audio tags and external catalogue corroboration (15 HIGH, 1 MEDIUM); 108484223 decoded as Элджей — Нелегал but remains without storage metadata; 56 unnamed rows remain. AUDIO_READY and IMPORTABLE unchanged.",
+    "2026-12-02 owner directive: stop all new source/provider/API/metadata probes; reconcile existing data only. Final reconciliation: 15 high-confidence upload candidates (not importable until final gate), 50 manual audio-search tasks, 56 unnamed rows (49 without audio link + 7 audio-backed without metadata), 226 synthetic validated MP3 candidates across 212 rows, 15 SoundCloud MP3 candidates, 8 new YM Liberty validated candidates."
   ],
   "catalogue_state": {
-    "owner_goal": "unbounded search of all useful sources; separate audio-ready from manual-recovery; no import until owner explicitly asks",
+    "owner_goal": "Stop new source discovery and technical probes. Reconcile already collected audio, IDs, duplicates and produce the two user-facing lists.",
     "external_audio_backed_candidates": 90,
     "metadata_enriched_shortlist": 48,
     "manual_recovery_unique_track_ids": 346,
     "manual_recovery_source_records": 346,
     "fully_validated_importable_count": 0,
     "checks_still_required": [
-      "complete FkCensorData README mapping: retrieve all 63 album tracklists and map exact artist/title to real Yandex Track IDs; verify the direct track candidate and review 16 title-only matches",
-      "after source queue items #1–#6 are closed for the current scope, run a YouTube-only pass (#7) through the same 22 named MANUAL_RECOVERY rows; do not repeat completed 101/230 scans",
-      "recover artist/title for 94 MANUAL_RECOVERY rows that still lack metadata, preserving the source and failure reason for each row",
-      "perform final read-only CELIKOM duplicate/status check for each AUDIO_READY Yandex ID before any separately authorized import",
-      "keep IMPORTABLE at zero and do not write production DB, approvals, requests, tombstones or exceptions ledger"
+      "Reconcile and deduplicate only the already saved MP3 files and candidate manifests; do not download again.",
+      "Resolve target Yandex Track ID mappings using saved CSV/evidence only.",
+      "Prepare the two user-facing lists: upload candidates and manual audio search.",
+      "Keep IMPORTABLE at zero until a separate final CELIKOM gate."
     ],
     "files": [
       "docs/music/CELIKOM-MUSIC-CATALOG-IMPORTABLE-20261201.csv",
@@ -170,8 +174,8 @@
     "dynamic_scan_ambiguous_target_queries": 5,
     "dynamic_scan_no_audio_queries": 14,
     "dynamic_scan_raw_source_match_rows": 2479,
-    "manual_recovery_with_artist_title": 252,
-    "manual_recovery_without_artist_title": 94,
+    "manual_recovery_with_artist_title": 290,
+    "manual_recovery_without_artist_title": 56,
     "synthetic_audio_records": 230,
     "synthetic_unique_artist_title_queries": 229,
     "potential_audio_backed_candidates": 90,
@@ -194,7 +198,18 @@
       "mp3": 6,
       "flac": 1,
       "aac": 1
-    }
+    },
+    "upload_candidates_high_confidence": 15,
+    "pending_final_celikom_duplicate_check_files": 12,
+    "pending_yandex_track_id_verification_files": 88,
+    "ym_liberty_new_validated_candidates": 8,
+    "soundcloud_validated_mp3_candidates": 15,
+    "final_reconciliation_files": [
+      "docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md"
+    ]
   },
   "external_source_discovery": {
     "fork_repositories_examined": 14,
@@ -758,7 +773,7 @@
       "publish source-specific report and counters"
     ],
     "active_source_number": 33,
-    "active_source": "Phase 2 — metadata recovery for 72 remaining MANUAL_RECOVERY rows without artist/title. 22/94 recovered with high confidence in pass 1.",
+    "active_source": "PAUSED_BY_OWNER — Phase 2 metadata recovery stopped after pass 2; 56 unnamed rows remain. Current owner-directed work is reconciliation of existing data only.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -801,7 +816,8 @@
       "last_closed_source_validated_mp3_files": 0
     },
     "last_closed_source_possible_metadata_candidates": 20,
-    "owner_phase_priority": "New-source discovery (owner phase 1) precedes known blocked Yandex API #8. Do not repeat HTTP 451 route."
+    "owner_phase_priority": "STOP_NEW_SOURCE_DISCOVERY_AND_TECHNICAL_PROBES; RECONCILE_EXISTING_AUDIO_ONLY",
+    "no_new_provider_scans": true
   },
   "updated_on": "2026-12-02",
   "manual_recovery_youtube_named_backlog_status": "22 named rows updated; 94 unnamed rows excluded; 230 synthetic rows excluded; 0 YouTube MP3 validated.",
@@ -1120,7 +1136,7 @@
   "metadata_recovery": {
     "phase": 2,
     "pass": 2,
-    "status": "IN_PROGRESS",
+    "status": "PAUSED_BY_OWNER",
     "starting_unnamed_rows": 94,
     "recovered_rows": 38,
     "remaining_unnamed_rows": 56,
@@ -1154,6 +1170,58 @@
     ],
     "fuzzy_matches_promoted": 0,
     "metadata_guessed": 0,
-    "next_action": "Continue metadata recovery for remaining 56 unnamed rows using independent metadata sources; do not start audio consolidation/final lists."
+    "next_action": "Do not run further source or metadata probes. Reconcile existing audio and mappings only; 49 community-report IDs lack audio links, 7 audio-backed rows still lack artist/title."
+  },
+  "final_reconciliation": {
+    "date": "2026-12-02",
+    "status": "ACTIVE_EXISTING_DATA_ONLY",
+    "new_source_searches": "STOPPED_BY_OWNER",
+    "audio_ready": {
+      "files": 115,
+      "distinct_yandex_ids": 106,
+      "high_confidence_upload_candidates": 15,
+      "pending_celikom_duplicate_check": 12,
+      "pending_yandex_id_verification": 88,
+      "importable": 0
+    },
+    "ym_liberty": {
+      "new_validated_candidates": 8,
+      "potential_existing": 2,
+      "already_audio_ready": 5
+    },
+    "soundcloud": {
+      "validated_mp3_candidates": 15,
+      "exact": 7,
+      "exact_title_artist_variant": 1,
+      "possible_artist_mismatch": 1,
+      "slowed": 1,
+      "snippet": 1,
+      "alternative_versions": 4
+    },
+    "synthetic": {
+      "records": 230,
+      "validated_dynamic_mp3_files": 226,
+      "records_with_dynamic_downloads": 212,
+      "records_without_dynamic_candidate": 18,
+      "real_yandex_id_mapping_required": 230
+    },
+    "manual_recovery": {
+      "records": 346,
+      "non_synthetic_records": 116,
+      "originally_unnamed": 94,
+      "metadata_recovered": 38,
+      "remaining_unnamed": 56,
+      "community_report_without_audio_link": 49,
+      "audio_backed_without_metadata": 7,
+      "manual_audio_search_tasks": 50
+    },
+    "user_facing_files": [
+      "docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv",
+      "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv"
+    ],
+    "detailed_working_register": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
+    "report": "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md",
+    "no_production_writes": true,
+    "no_imports_or_approvals": true
   }
 }
