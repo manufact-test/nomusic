@@ -59,14 +59,14 @@
 | 2 | `gagayhhad-tech/ym-liberty-db` — snapshot `d4d206511a858dfa814cef188da7686fa633a842` | **CLOSED — SNAPSHOT ПРОЙДЕН** | Проверены 1 508 list entries, 61 report IDs; связанный HF dataset закреплён на commit `98e599c9fc7735b374557c275cc478c925f2ccc8`. | Не повторять тот же snapshot. Новые commits — отдельный новый проход, только если HEAD изменился. |
 | 3 | Hugging Face `naloz/YMliberty` — commit `98e599c9fc7735b374557c275cc478c925f2ccc8` | **CLOSED — SNAPSHOT ПРОЙДЕН** | Проверены 632 HF entries; 15 HF audio files скачаны и полностью декодированы; отсутствующих среди этих 15 нет. Ещё 8 canonical audio files проверены отдельно (6 MP3, 1 FLAC, 1 AAC). | Не повторять тот же commit. Новую revision фиксировать отдельно и проходить целиком. |
 | 4 | Hitmos.fm — rus.hitmos.fm, direct files dwc1.hitmos.fm | **CLOSED — 22 NAMED MANUAL_RECOVERY ROWS ПРОЙДЕНЫ** | 22 named rows / 17 queries. Reused 5 validated MP3s from corrected 101-pass (covering 10 rows with ambiguous target mappings). Remaining 12 queries searched Hitmos-only in two passes: 101 search phrases, 101 raw HTML pages, 1,700 deduplicated result rows, 0 search errors. 5 new exact MP3s validated; 1 review-only MP3; 6 unresolved queries have failure rows. | Do not repeat this Hitmos backlog. Six failures and one review-only candidate are preserved in MANUAL_RECOVERY. 94 rows without artist/title remain outside this search and require metadata recovery. Reopen Hitmos only for a new source snapshot or new evidence. |
-| 5 | HitMoz — API bakha.me/hitmoz/search, parser Shukurov777/hitmoz-parser, mirrors | **BLOCKED — CLOSED FOR CURRENT 22-ROW SCOPE** | 22 named rows / 17 queries. Base pass: 495 results, 58 exact metadata candidates (62 possible); 7 base queries returned 404. Variant pass: 22 queries / 346 results / 1 additional exact candidate (q032, HitMoz ID 65721670). Total: 59 unique exact metadata IDs. | 58 direct MP3 GETs + 9 distinct /get/cuts/ preview GETs returned HTTP 403; 0 validated HitMoz MP3s. All candidate IDs, URLs, raw results and failures are saved. Do not repeat the same API/session/preview routes. Reopen only with a materially new access route. **Next active source: #6 SoundCloud.** |
+| 5 | HitMoz — API bakha.me/hitmoz/search, parser Shukurov777/hitmoz-parser, mirrors | **BLOCKED — CLOSED FOR CURRENT 22-ROW SCOPE** | 22 named rows / 17 queries. Base pass: 495 results, 58 exact metadata candidates (62 possible); 7 base queries returned 404. Variant pass: 22 queries / 346 results / 1 additional exact candidate (q032, HitMoz ID 65721670). Total: 59 unique exact metadata IDs. | 58 direct MP3 GETs + 9 distinct /get/cuts/ preview GETs returned HTTP 403; 0 validated HitMoz MP3s. All candidate IDs, URLs, raw results and failures are saved. Do not repeat the same API/session/preview routes. Reopen only with a materially new access route. SoundCloud #6 is now CLOSED for the current named backlog; do not repeat. |
 | 6 | SoundCloud | **CLOSED — 22 NAMED ROWS ПРОЙДЕНЫ** | 22 named MANUAL_RECOVERY rows / 17 queries. 635 search results; 19 exact/strong + 4 possible candidates. Direct API fallback: 22 previously found IDs, 8 DRM blocks. 15 new MP3 files validated (3 search + 12 direct API); raw results, failures, IDs, URLs, manifest and audio candidates saved. | Не повторять этот SoundCloud pass. 15 MP3 находятся в отдельном candidate catalogue, не AUDIO_READY: Yandex target mapping остаётся неразрешённым для части записей; четыре Strikalo files требуют duplicate comparison с synthetic archive. 94 unnamed rows остаются отдельной metadata-recovery задачей. |
-| 7 | `YouTube` | **BLOCKED — CLOSED FOR CURRENT 22-ROW SCOPE** | 22 named rows / 17 queries; 34 YouTube-only searches; 320 page-search references retained for traceability; no usable audio obtained. | 40 audio extraction attempts blocked by YouTube sign-in/bot challenge (one age gate); 0 audio URLs, 0 validated MP3. 43 failure rows saved. 49 metadata pairings with SoundCloud candidates retained for review; 19 within 5 seconds. Manual Recovery updated for 22 rows. Do not repeat without a materially new authorized route. **Next active source: #8 Yandex public API.** |
+| 7 | `YouTube` | **BLOCKED — CLOSED FOR CURRENT 22-ROW SCOPE** | 22 named rows / 17 queries; 34 YouTube-only searches; 320 page-search references retained for traceability; no usable audio obtained. | 40 audio extraction attempts blocked by YouTube sign-in/bot challenge (one age gate); 0 audio URLs, 0 validated MP3. 43 failure rows saved. 49 metadata pairings with SoundCloud candidates retained for review; 19 within 5 seconds. Manual Recovery updated for 22 rows. Do not repeat without a materially new authorized route. Yandex public API #8 remains BLOCKED/CLOSED for the known routes; current owner-directed work is Phase 2 metadata recovery. |
 | 8 | Yandex public API route `api.music.yandex.ru` / `api.music.yandex.net` | **BLOCKED — CLOSED FOR CURRENT ROUTES** | 229 synthetic search requests returned HTTP 451; 18/18 album tracklist requests and 18/18 candidate Track ID metadata requests returned HTTP 451. Public pages returned region-blocked content. | Do not repeat the same API/page requests. Explore only a materially new, authorized access route. If no new route is available, retain BLOCKED status and preserve all 63 album mappings and 18 candidate IDs in MANUAL_RECOVERY. |
 | 9 | Canonical archive `fcensor-data/FkCensorData`, root snapshot `1c5608202d490da1db90520e174d8d89d6117bde`; 17 child segments | **CLOSED — AUDIO INVENTORY / PREFLIGHT** | Полный inventory: 2 457 audio files; 2 456 storage IDs. 17 child segments и их commits перечислены ниже. 63 выбранных трека предыдущего preflight импортированы как replacements 2149–2211 и подтверждены approved. | Не повторять полный инвентарь. Synthetic 230 mapping остаётся открытым отдельной задачей №1; файл без storage metadata `108484223` остаётся отдельной ручной записью. |
 | 10 | Основные внешние FckCensorData mirrors/repos (см. раздел 4) | **CLOSED — SNAPSHOT ПРОЙДЕН** | Внешние деревья, README/list metadata и noncanonical IDs собраны; шесть новых ID пришли из S4YN3X. | Не сканировать повторно те же pinned commits. Только изменившийся commit или новая конкретная запись может открыть источник заново. |
 | 11 | Дополнительные форки FckCensorData (см. раздел 5) | **CLOSED — HEAD RECHECK ПРОЙДЕН** | 14 forks/mirrors исследованы; семь дополнительных HEAD rechecks не дали новых ID сверх существующего POTENTIAL. | Не повторять тот же snapshot. |
-| 12 | Дополнительный поиск новых публичных источников (GitHub/Hugging Face и другие открытые каталоги) | **CLOSED — 20 NEW-SOURCE CHECKS + OFFICIAL ARTIST/LABEL SWEEP** | Уже найденные источники перечислены в этой очереди. | Начать только после закрытия пунктов 1–7. Каждый новый репозиторий/dataset оформлять отдельным пунктом и закрывать до следующего. |
+| 12 | Дополнительный поиск новых публичных источников (GitHub/Hugging Face и другие открытые каталоги) | **CLOSED — 20 NEW-SOURCE CHECKS + OFFICIAL ARTIST/LABEL SWEEP** | Уже найденные источники перечислены в этой очереди. | Phase 1 completed: 20 appended new-source checks plus official artist/label sweep. Do not reopen without new snapshot or evidence. Current task is metadata recovery. |
 
 ## 4. Основные внешние каталоги, уже проверенные на закреплённых snapshot
 
@@ -151,7 +151,7 @@
 
 Источники №1–6 закрыты для текущих границ. Hitmos.fm и HitMoz не повторять. SoundCloud #6 также CLOSED для 22 именованных MANUAL_RECOVERY строк: 635 результатов, 15 новых валидированных MP3, direct API fallback, candidate catalogue, обновлённый MANUAL_RECOVERY и artifact receipt сохранены.
 
-**Следующий пункт очереди — №8 Yandex public API.** YouTube #7 полностью закрыт как BLOCKED для текущих 22 named rows после нового YouTube-indexed search route. Не повторять те же yt-dlp запросы или полные 101/230 scans без нового разрешённого маршрута. Для Yandex API не повторять прежние HTTP 451 запросы; рассматривать только действительно новый авторизованный маршрут. 94 строки без artist/title остаются отдельной задачей восстановления метаданных.
+**Историческая контрольная точка после YouTube #7.** YouTube был закрыт как BLOCKED: аудио не получено. Yandex API #8 также BLOCKED для известных HTTP 451 маршрутов. После этого владелец перевёл работу на поиск новых источников, который теперь закрыт; текущая задача — Phase 2 metadata recovery, 56 строк без artist/title.
 
 
 ## 10. Update 2026-12-02 — SoundCloud named backlog CLOSED
@@ -164,20 +164,20 @@ Source #6 SoundCloud закрыт для текущего набора из 22 �
 
 Report: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md`. Candidate catalogue: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-VALIDATED-AUDIO-CANDIDATES-20261202.csv`. Artifact receipt: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json`. Actions runs: `46742039732` (search) and `46745349099` (direct API fallback).
 
-**Next active source: #8 Yandex public API.** YouTube #7 is BLOCKED/CLOSED for the current 22 named rows. Do not rerun the same YouTube extraction route, SoundCloud, Hitmos.fm, HitMoz or completed 101/230 scans. For Yandex, do not repeat the known HTTP 451 route; only a materially new authorized route may be tested. Keep `IMPORTABLE = 0`; no production writes/imports/approvals/ledger changes.
+**Historical checkpoint after YouTube #7.** YouTube returned no audio; Yandex API #8 remains blocked on the known HTTP 451 routes. The owner-directed new-source discovery phase has since been completed. Current task is Phase 2 metadata recovery; 56 rows remain without artist/title. Keep `IMPORTABLE = 0`; no production writes/imports/approvals/ledger changes.
 
 
 ## Update 2026-12-02 — YouTube #7 named backlog closed as BLOCKED
 
 - Scope: 22 named MANUAL_RECOVERY rows / 17 unique queries; 94 unnamed rows and 230 synthetic rows excluded.
-- New YouTube-only pass: 34 search calls, 320 result rows, 193 unique Video IDs, 40 yt-dlp candidates (21 exact, 5 strong, 14 possible).
+- New YouTube-only pass: 34 search calls and 320 page-search result rows were retained for traceability. Audio extraction was blocked; no audio URLs or MP3 were obtained.
 - Additional YouTube-indexed search found q091 CUPSIZE in a compilation at 32:23 (wSBuQCpeQBg); page/audio access remained blocked.
 - 40 candidate audio extraction attempts were blocked by sign-in/bot verification (one age gate); 0 direct audio URLs, 0 validated MP3. 43 failures are saved.
 - Metadata duplicate review: 0 AUDIO_READY metadata matches; 49 SoundCloud candidate pairings across 24 YouTube Video IDs, including 19 pairings within 5 seconds. No SHA comparison was possible and nothing was deleted.
 - MANUAL_RECOVERY updated for all 22 named rows. AUDIO_READY remains 115 files / 106 Yandex IDs; IMPORTABLE remains 0.
 - Actions run 46751284388, artifact 15541664891, SHA-256 7beb76c38cc54ef7ec1b582737785386f5b2e956d990a751bac7355845c0e208, 833,667 bytes, retention until 2026-12-15 21:42:49 UTC.
 - Report: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md; receipt: docs/music/CELIKOM-MUSIC-YOUTUBE-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json.
-- **Next queue item: #8 Yandex public API.** The previous HTTP 451 routes are closed; do not repeat without a materially new authorized access path.
+- Yandex public API #8 remains BLOCKED/CLOSED for the known HTTP 451 routes; do not repeat without a materially new authorized access path. Current task is Phase 2 metadata recovery.
 
 
 
@@ -187,30 +187,30 @@ Report: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261
 
 ## Owner phase priority — 2026-12-02
 
-Owner explicitly set the project order: (1) discover genuinely new sources, (2) recover metadata for the 94 unnamed rows, (3) consolidate and deduplicate existing audio, (4) prepare final ready/manual lists. Therefore the known Yandex public API route #8 remains parked because its previous routes are HTTP 451; do not repeat it. Continue source discovery through newly appended sources #14 onward until phase 1 is closed. This is an owner-directed phase priority, not a claim that queue item #8 has been technically resolved.
+Owner explicitly set the project order: (1) discover genuinely new sources, (2) recover metadata for the 94 unnamed rows, (3) consolidate and deduplicate existing audio, (4) prepare final ready/manual lists. Phase 1 new-source discovery is now CLOSED after the 20 appended checks and official artist/label sweep. Phase 2 metadata recovery is active; 56 rows remain. Yandex public API #8 remains parked because its known routes return HTTP 451.
 
 
 ## 14 | Bandcamp — 2026-12-02 named backlog scan
 
 **CLOSED — METADATA/CATALOGUE ONLY; NO DOWNLOAD ROUTE.** 22 named MANUAL_RECOVERY rows / 17 unique queries checked. One official Валентин Стрыкало album lists four exact requested tracks (Песня Для Девочек, Рустем, Все Решено, Лишь Однажды), covering 8 source rows. 13 other unique queries had no indexed exact listing. Checked public pages state “all rights reserved” and show no purchase/download control. No audio file or audio URL acquired. Do not scrape streams; request authorized files/licence from rightsholder. Result CSV and report saved under docs/music/CELIKOM-MUSIC-BANDCAMP-*-20261202.*
 
-**Current owner-directed discovery phase:** Qobuz #13 and Bandcamp #14 are closed for the current 22 named rows. Next newly discovered source to assess: Amplitone #15. Existing known Yandex API #8 remains parked until phase 1 new-source discovery is closed.
+**Historical planning note — superseded:** Qobuz #13, Bandcamp #14 and Amplitone #15 were early entries in the new-source phase. The entire Phase 1 is now closed; Phase 2 metadata recovery is active.
 
 
 ## 15 | Amplitone — 2026-12-02 named backlog check
 
 **BLOCKED — CLOSED FOR CURRENT ROUTE.** 22 named MANUAL_RECOVERY rows / 17 unique queries. Public landing page describes artist-direct paid downloads in FLAC/WAV/MP3. No exact indexed results for the backlog; direct site open and direct HTTP access both failed. This is not proof of absence. 0 audio files / URLs. Do not try hidden endpoints or scrape; reopen only with a normal accessible route. Result CSV and report saved under docs/music/CELIKOM-MUSIC-AMPLITONE-*-20261202.*
 
-## 16 | NaviMusic — NEXT NEW SOURCE
+## 16 | NaviMusic — CLOSED
 
-**NOT STARTED.** Candidate public music catalogue / store at navimusic.ru. Check what the site actually provides, then search the same 17 unique named queries / 22 rows. Do not begin metadata recovery for the 94 unnamed rows during source-discovery phase.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate public music catalogue / store at navimusic.ru. Check what the site actually provides, then search the same 17 unique named queries / 22 rows. Do not begin metadata recovery for the 94 unnamed rows during source-discovery phase.
 
 
 ## 16 | NaviMusic / Navigator Records — 2026-12-02 named backlog scan
 
 **CLOSED — NO INDEXED MATCH / PERSONAL-USE-ONLY TERMS.** 22 named MANUAL_RECOVERY rows / 17 unique queries checked; 0 indexed exact matches. The Digital catalogue advertises paid MP3/FLAC/WAV downloads, but the public offer defines use as personal/family/household and explicitly excludes business use. No purchase or download made. Not suitable for CELIKOM distribution without a separate written licence. Result CSV and report saved under docs/music/CELIKOM-MUSIC-NAVIMUSIC-*-20261202.*
 
-## 17 | 7digital — NEXT NEW SOURCE CANDIDATE
+## 17 | 7digital — CLOSED
 
 **NOT STARTED.** Candidate digital download store. First verify whether it currently lists any of the 17 unique named artist/title queries and what rights/territory restrictions apply. Do not purchase or download without owner authorization and a clear licensing basis. Keep the 94 unnamed rows outside this source pass.
 
@@ -219,7 +219,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NOT A VIABLE NEW DIRECT STORE.** 22 named rows / 17 unique queries; 0 indexed exact matches. Help Centre still documents downloads for purchases, but current recordJet FAQ (18 Aug 2026) says 7digital itself is no longer supplied as a store. Direct homepage could not be opened. No files or purchases. Reopen only if new catalogue supply resumes or a specific target product page is discovered. Report/CSV saved under docs/music/CELIKOM-MUSIC-7DIGITAL-*-20261202.*
 
-## 18 | eMusic — NEXT NEW SOURCE CANDIDATE
+## 18 | eMusic — CLOSED
 
 **NOT STARTED.** Candidate paid digital download catalogue. First verify current retail availability and the same 17 named queries; record any territory and personal-use restrictions. No purchases or downloads without owner authorization and a clear licensing basis.
 
@@ -228,7 +228,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO INDEXED MATCH / PERSONAL NON-COMMERCIAL TERMS.** 22 named rows / 17 unique queries; 0 indexed exact matches. eMusic documents paid DRM-free downloads, but its public Terms restrict content to personal, non-commercial use and restrict access by territory. No purchases/downloads; no redistribution rights for CELIKOM. Result CSV and report saved under docs/music/CELIKOM-MUSIC-EMUSIC-*-20261202.*
 
-## 19 | Apple iTunes Store / Apple Music catalogue — NEXT NEW SOURCE CANDIDATE
+## 19 | Apple iTunes Store / Apple Music catalogue — CLOSED
 
 **NOT STARTED.** Verify whether exact target releases are listed and whether any purchase/download is available in supported territories. Distinguish Apple Music streaming from iTunes Store purchases. No purchase/download without owner authorization; no assumption that personal purchases grant CELIKOM redistribution rights.
 
@@ -237,7 +237,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — METADATA/RETAIL REFERENCE ONLY; PERSONAL NON-COMMERCIAL TERMS.** 22 named rows / 17 queries. Exact listings: WOKAWÓNA — Он гениален (iTunes Store available); DJ NARODNII — Ты моя... (multiple 2026 editions; one iTunes listing, target version unresolved); Valentin Strykalo — Всё решено (track appears in Apple playlist; 17-track album explicitly available in iTunes Store); Ivan Dorn — Стыцамэн (SkyOffice Remix) (exact Apple Music page, purchase not confirmed). Additional candidates: six Strikalo rows for Лишь Однажды / Рустем / Песня Для Девочек likely on the same purchasable album, but Apple page's tracklist is not exposed; one possible Apollo Monkeys version (3:32 vs target 3:33.267); one кис-кис instrumental alternate; nine rows with no indexed exact match. Apple's terms limit content to personal, non-commercial use and grant no commercial/promotional rights. No purchases/downloads. Not a CELIKOM redistribution source without separate written rights. Report/CSV saved under docs/music/CELIKOM-MUSIC-APPLE-*-20261202.*
 
-## 20 | Amazon Digital Music / MP3 Store — NEXT NEW SOURCE CANDIDATE
+## 20 | Amazon Digital Music / MP3 Store — CLOSED
 
 **NOT STARTED.** Verify whether a direct consumer download store still sells the target tracks in relevant territories, and distinguish downloadable purchases from Amazon Music streaming. Check current usage terms; no purchases/downloads without owner authorization and separate rights for CELIKOM distribution.
 
@@ -246,7 +246,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — METADATA/DURATION REFERENCE ONLY; PERSONAL NON-COMMERCIAL TERMS.** 22 named rows / 17 queries. Strong close-duration candidates: WOKAWÓNA — Он гениален (1:47 vs target 1:47.755, delta 0.755 s); Валентин Стрыкало — Всё решено (3:11 vs target 3:11.413, delta 0.413 s). Other Strikalo album tracks found with duration deltas: Ты не такая 2.733 s, Лишь однажды 3.773 s, Рустем 5.160 s, Песня для девочек 5.573 s. Also Стыцамэн (SkyOffice Remix) in a community playlist; кис-кис instrumental alternate; multiple DJ NARODNII Ты моя... releases unresolved. Amazon Digital Music Store exists and purchased music can be downloaded, but target-product MP3 purchase was not verified because store pages are blocked; public track pages were streaming catalogue only. Terms restrict all services/content to personal, non-commercial use and prohibit distributing to third parties or operating a content app/service. No purchases/downloads. Report/CSV saved under docs/music/CELIKOM-MUSIC-AMAZON-*-20261202.*
 
-## 21 | Audiomack — NEXT NEW SOURCE CANDIDATE
+## 21 | Audiomack — CLOSED
 
 **NOT STARTED.** Candidate artist-upload platform with optional creator-enabled downloads. Check the same 17 named queries; distinguish playable streams from tracks whose uploader explicitly enables downloads. No downloading unless the artist's download permission is clearly present, and no use in CELIKOM without redistribution rights.
 
@@ -255,7 +255,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO AUTHORIZED DOWNLOAD ROUTE FOUND.** 22 named rows / 17 queries. Official CUPSIZE artist-uploaded album contains «ты уебалась головой» but Audiomack says the rightsholder has not made it available in the current country; no download option displayed. Exact pages for 9mice/Kai Angel «щ», Серега Пират «team spirit», and Валентин Стрыкало «Ты не такая» are third-party user uploads without rights evidence and no public download option. No downloads, no audio URLs. Do not bypass region restriction or use third-party uploads. Report/CSV saved under docs/music/CELIKOM-MUSIC-AUDIOMACK-*-20261202.*
 
-## 22 | Internet Archive — NEXT NEW SOURCE CANDIDATE
+## 22 | Internet Archive — BLOCKED/CLOSED FOR CURRENT ROUTE
 
 **NOT STARTED.** Assess official/rightsholder-published music collections only. Search the same 17 named queries; inspect item-level licence and uploader before treating any audio as usable. Do not download user-uploaded commercial recordings without clear authorization.
 
@@ -264,7 +264,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **BLOCKED / INCOMPLETE — CURRENT ROUTE.** 22 named rows / 17 unique queries; no indexed exact matches. Public Advanced Search API endpoint was inaccessible via current browser route, so the full catalogue was not queried. No item IDs, audio URLs, downloads or licence checks. Reopen only when the normal search/API route works. Future candidates must be official/rightsholder-published or carry an explicit usable licence; no third-party commercial uploads. Report/CSV saved under docs/music/CELIKOM-MUSIC-INTERNET-ARCHIVE-*-20261202.*
 
-## 23 | Audius — NEXT NEW SOURCE CANDIDATE
+## 23 | Audius — BLOCKED/CLOSED FOR CURRENT ROUTE
 
 **NOT STARTED.** Candidate artist-upload platform. Check the same 17 named queries; distinguish streams from creator-authorized downloads and inspect uploader identity/licensing. Do not treat user-uploaded commercial recordings as authorized by default.
 
@@ -273,7 +273,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **BLOCKED / INCOMPLETE — CURRENT ROUTE.** 22 named rows / 17 unique queries; no indexed exact results. Audius API documents GET /tracks/search with has_downloads=true and GET /tracks/{track_id}/download, but the public API search and normal search page were inaccessible through current browser route. No track IDs, audio URLs, downloads or licence checks. Reopen only when a normal API route is available; downloadable does not equal redistributable. Report/CSV saved under docs/music/CELIKOM-MUSIC-AUDIUS-*-20261202.*
 
-## 24 | Jamendo — NEXT NEW SOURCE CANDIDATE
+## 24 | Jamendo — CLOSED
 
 **NOT STARTED.** Candidate licensed independent-music catalogue. Check the same 17 named queries; inspect track-level licence terms and whether the rights grant commercial redistribution in a third-party app. No use based on a general platform licence alone.
 
@@ -282,7 +282,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries; 0 indexed exact matches. Jamendo Music offers per-track Creative Commons downloads; Jamendo Licensing sells project-specific synchronization licences. The standard online licence does not cover mobile apps; app uses require specific national/international licence scope and do not provide a general raw-track redistribution right. No candidate, downloads or licences. Report/CSV saved under docs/music/CELIKOM-MUSIC-JAMENDO-*-20261202.*
 
-## 25 | Free Music Archive (FMA) — NEXT NEW SOURCE CANDIDATE
+## 25 | Free Music Archive (FMA) — CLOSED
 
 **NOT STARTED.** Candidate independent/Creative Commons catalogue. Check the same 17 named queries; verify track-level licence, uploader and explicit commercial redistribution rights. Do not assume that a public download is commercially reusable.
 
@@ -291,7 +291,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries; 0 indexed exact matches. No candidate items to inspect for uploader or item-level CC licence. No downloads or audio URLs. FMA remains a possible source for unrelated CC music, but each track's commercial redistribution rights must be verified individually. Report/CSV saved under docs/music/CELIKOM-MUSIC-FMA-*-20261202.*
 
-## 26 | SoundClick — NEXT NEW SOURCE CANDIDATE
+## 26 | SoundClick — BLOCKED/CLOSED
 
 **NOT STARTED.** Candidate artist-upload platform with possible creator-enabled downloads. Check the same 17 named queries; distinguish artist/rightsholder uploads from user re-uploads and verify explicit download and redistribution permission.
 
@@ -300,7 +300,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **BLOCKED — ROBOTS.TXT.** 22 named rows / 17 queries attempted. SoundClick domain blocked through current browser route; no indexed exact listing, track IDs, audio URLs, download controls or licences could be verified. No bypass or undocumented endpoint attempted. Reopen only via a normal public search route. Report/CSV saved under docs/music/CELIKOM-MUSIC-SOUNDCLICK-*-20261202.*
 
-## 27 | ReverbNation — NEXT NEW SOURCE CANDIDATE
+## 27 | ReverbNation — CLOSED
 
 **NOT STARTED.** Candidate artist-upload platform. Check the same 17 named queries; verify official uploader identity and whether downloads are enabled by the rights holder. Do not use third-party uploads without rights evidence.
 
@@ -309,7 +309,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries; only unrelated results returned. No target artist accounts, track pages, download controls or licence evidence. No downloads or audio URLs. Report/CSV saved under docs/music/CELIKOM-MUSIC-REVERBNATION-*-20261202.*
 
-## 28 | hearthis.at — NEXT NEW SOURCE CANDIDATE
+## 28 | hearthis.at — CLOSED
 
 **NOT STARTED.** Candidate DJ/artist-upload platform. Check the same 17 named queries; distinguish artist-owned releases from third-party uploads and verify explicit download and redistribution permission.
 
@@ -318,7 +318,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries; no indexed exact matches, target pages, download controls or licence evidence. No downloads or audio URLs. Reopen only if a specific target page appears through a new normal route. Report/CSV saved under docs/music/CELIKOM-MUSIC-HEARTHIS-*-20261202.*
 
-## 29 | Beatport — NEXT NEW SOURCE CANDIDATE
+## 29 | Beatport — CLOSED
 
 **NOT STARTED.** Candidate paid DJ/electronic download store. First check the two named remix queries (Иван Дорн — Стыцамэн (SkyOffice Remix); Иван Дорн — Синими, Жёлтыми, Красными (Apolo Monkeys Version)), then the remaining named backlog. Verify exact version and purchase availability; no purchase/download without owner authorization and CELIKOM distribution rights.
 
@@ -327,7 +327,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries, including both Ivan Dorn remixes; no exact target listing or downloadable product. A ZAVET artist catalogue was found, but requested track «1» is absent from the returned catalogue. Report/CSV saved under docs/music/CELIKOM-MUSIC-BEATPORT-*-20261202.*
 
-## 30 | Juno Download — NEXT NEW SOURCE CANDIDATE
+## 30 | Juno Download — CLOSED
 
 **NOT STARTED.** Candidate DJ/electronic download store. First check the two Ivan Dorn remix queries, then the remaining named backlog. Verify exact version, territory and purchase/download status; no purchase without owner authorization and CELIKOM distribution rights.
 
@@ -336,7 +336,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries, including both Ivan Dorn remix targets; 0 indexed exact matches or downloadable products. No audio URLs or downloads. Report/CSV saved under docs/music/CELIKOM-MUSIC-JUNO-*-20261202.*
 
-## 31 | Traxsource — NEXT NEW SOURCE CANDIDATE
+## 31 | Traxsource — CLOSED
 
 **NOT STARTED.** Candidate paid DJ/electronic download store. Check the two Ivan Dorn remix queries first, then the remaining named backlog. Verify exact version and download availability; no purchase without owner authorization and CELIKOM redistribution rights.
 
@@ -345,7 +345,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 **CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries, including both Ivan Dorn remixes; 0 indexed exact matches or downloadable products. No audio URLs or downloads. Report/CSV saved under docs/music/CELIKOM-MUSIC-TRAXSOURCE-*-20261202.*
 
-## 32 | Official artist / label download pages — NEXT NEW SOURCE CANDIDATE
+## 32 | Official artist / label download pages — CLOSED
 
 **NOT STARTED.** Search the same 17 named queries for official artist, label, publisher or distributor pages that explicitly offer authorized downloads. Exclude fan re-uploads and streaming-only pages; verify any explicit download permission and rights for CELIKOM distribution.
 
