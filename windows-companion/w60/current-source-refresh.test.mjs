@@ -194,6 +194,24 @@ test("W77: exact current ID guard rejects async stale track before source reload
   r.dispose();
 });
 
+test("W203 queue identity survives transient Yandex loading while reload eligibility stays strict",async()=>{
+  for (const status of ["loading","buffering","idle"]) {
+    const h=harness({status,trackId:"148222333"});
+    const r=createCurrentSourceRefresh();
+    assert.equal(r.attach(h.webpackRequire),true);
+    const player=new h.NativeYandexPlayback();
+    void player.state;
+    assert.equal(r.currentTrackId(),"",
+      "status-limited display/recovery identity must not claim playback");
+    assert.equal(r.currentEntityTrackId(),"148222333",
+      "the exact queue entity remains available to the source adapter");
+    assert.equal(await r.request(),false,
+      "a transient or idle player state must not trigger QUALITY_CHANGE");
+    assert.deepEqual(player.calls,[]);
+    r.dispose();
+  }
+});
+
 test("W141 stopped current entity is explicit but cannot trigger a reload",async()=>{
   const h=harness({status:"stopped",trackId:"34483761"}),r=createCurrentSourceRefresh();
   assert.equal(r.attach(h.webpackRequire),true);
