@@ -6,7 +6,7 @@
 - Code/test HEAD: `cc1a3fe634275bbe263e4a1964cbf17c18711d52`. W207 tests and the full source/VPN/403/audio regression step passed in Windows integration run 46913719762 attempt 1. Its W110 named-pipe watchdog simulation failed transiently (`System.IO.IOException: The pipe is being closed`); failed-job rerun attempt 2 passed. Windows integration [46913719762](https://github.com/manufact-test/nomusic/actions/runs/46913719762) — SUCCESS.
 - General CI [46913719389](https://github.com/manufact-test/nomusic/actions/runs/46913719389), exact Yandex 5.129/W188 [46913719250](https://github.com/manufact-test/nomusic/actions/runs/46913719250), and isolated Windows x64 cross-build [46913719096](https://github.com/manufact-test/nomusic/actions/runs/46913719096) — SUCCESS.
 - Visible resolve->grant path in the owner's trace takes about 118ms after the first request. The multi-second delay is before/around the renderer's initial source check, not evidence of slow PHP resolution. Main-process host sampling is already 500ms; PHP `ResolveService`/`AudioController` were inspected and do not justify a speculative backend patch.
-- Next candidate, only after required CI is green: **0.24.82 / sequence 29**. Do not change release version surfaces or sign a build until the next owner candidate is prepared; all required CI for W207 is now green.
+- All required CI for W207 is green. Next task: prepare signed owner candidate **0.24.82 / sequence 29** using the protected release flow. Do not publish customer-stable without owner acceptance.
 - Full evidence, code scope, CI status and next-chat instructions: [W207](W207-0.24.82-FIRST-TRACK-STARTUP-LATENCY-20261202.md).
 
 ## HISTORICAL STATUS — W206 before W207 (2 Dec 2026)

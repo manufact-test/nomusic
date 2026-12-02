@@ -23,7 +23,7 @@ The host main process (`windows-companion/w23/host.cjs`) already samples playbac
 
 ### W207 code already committed to main
 
-Current main HEAD at handoff preparation: `cc1a3fe634275bbe263e4a1964cbf17c18711d52`.
+Code/test commit: `cc1a3fe634275bbe263e4a1964cbf17c18711d52`. Verify live `main` HEAD before continuing; subsequent commits are documentation-only.
 
 Files:
 - `windows-companion/w23/renderer-entry-w188.mjs`
@@ -49,7 +49,7 @@ Other checks for HEAD `cc1a3fe...`:
 
 Canonical `.github/release/windows-customer-stable.json` currently says **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`. `.github/release/windows-owner-build.json` also says 0.24.81 / seq28. The old NEXT-CHAT/RELEASE-CYCLE docs were stale and have been reconciled in this W207 handoff.
 
-Next candidate after all required CI passes: **0.24.82 / sequence 29**. Do not bump version surfaces or sign/build until the next owner candidate is prepared; all required CI for W207 is now green. Use the existing protected release flow and current signing policy; do not publish customer-stable without owner acceptance.
+All required CI for W207 is green. Next task: prepare the signed owner candidate **0.24.82 / sequence 29** using the protected release flow and current signing policy. Do not publish customer-stable without owner acceptance.
 
 After producing the signed owner build, give the owner the OTA candidate. Test:
 1. Fully exit CELIKOM (not just minimize to tray), reopen it and press Start.
