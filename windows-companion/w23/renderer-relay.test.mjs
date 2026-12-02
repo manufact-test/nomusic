@@ -1240,7 +1240,8 @@ test("W202 file-info prefetch cannot cancel or relabel the actual current track"
   assert.equal(prefetchJob[0].trackId,"42884423");
   r.window.__celikomBridgeNativeReceive(prefetchJob[0].requestId,makeGrant("42884423"));
   const prefetchResult=await prefetchPending;
-  assert.equal(prefetchResult.downloadInfo.url,"https://official.yandex.example/stream");
+  assert.ok(prefetchResult.downloadInfo.url.includes("/api/v1/audio/42884423?"),
+    "the exact B prefetch may be mapped without becoming the current audible track");
   assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"27323613");
   assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"");
   r.window.__celikomBridgeNativeReceive(currentJob[0].requestId,makeGrant("27323613"));
