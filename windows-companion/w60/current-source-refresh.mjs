@@ -25,6 +25,16 @@ function currentEntity(state) {
   return { entry: current.entity, id: normalizedId, status };
 }
 
+function readCurrentEntityId(state) {
+  // The selected queue entity remains authoritative while Yandex reports
+  // transient states such as "loading". Playback eligibility is checked
+  // separately by currentEntity()/playable().
+  const rawId = state?.queueState?.currentEntity?.value?.entity?.data?.meta?.id;
+  const id = typeof rawId === "number" && Number.isSafeInteger(rawId)
+    ? String(rawId) : rawId;
+  return typeof id === "string" && EXACT_ID.test(id) ? id : null;
+}
+
 function playable(state) {
   const current = currentEntity(state);
   return !!current && ALLOWED_STATUS.has(current.status);
@@ -59,7 +69,7 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
       if (!disposed) {
         // The vendor getter must keep its exact return/throw behavior even if
         // an exotic entity's metadata accessor rejects our observer.
-        try { if (currentEntity(state)) current = new WeakRef(this); } catch {}
+        try { if (readCurrentEntityId(state)) current = new WeakRef(this); } catch {}
       }
       return state;
     };
@@ -165,7 +175,15 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
     } catch { return null; }
   }
   function currentTrackId() { return currentTrack()?.id || ""; }
+  // Adapter identity is the exact queue entity, independent of the transient
+  // playback status. "loading" must not look like an empty/no-current player.
+  function currentEntityTrackId() {
+    if (disposed) return null;
+    const player = current?.deref();
+    if (!player) return null;
+    try { return readCurrentEntityId(player.state); } catch { return null; }
+  }
 
-  return Object.freeze({attach, request, dispose, currentTrack, currentTrackId,
+  return Object.freeze({attach, request, dispose, currentTrack, currentTrackId, currentEntityTrackId,
     get attached() { return !!prototype && !disposed; }});
 }
