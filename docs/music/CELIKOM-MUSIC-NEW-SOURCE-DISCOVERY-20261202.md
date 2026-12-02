@@ -26,3 +26,12 @@ No new validated audio. Existing counters unchanged. No production writes or imp
 ## Next new source
 
 Amplitone (#15) is the next source to assess. Its public landing page describes artist-direct paid FLAC/WAV/MP3 purchases, but indexed search has not surfaced named-backlog matches and direct page access via current web route failed. Continue with a single Amplitone-only pass; do not switch to NaviMusic until Amplitone is closed.
+
+
+## Amplitone #15 — blocked 2026-12-02
+
+Amplitone advertises artist-direct paid purchases with FLAC/WAV/MP3 downloads. Checked 17 unique named queries; no indexed exact matches. Direct homepage open and direct HTTP access failed. No files or URLs obtained; cannot conclude absence. Closed this route as BLOCKED; do not reverse engineer hidden endpoints. Report: docs/music/CELIKOM-MUSIC-AMPLITONE-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: NaviMusic #16
+
+NaviMusic is the next source candidate to assess. Stay on this source only until it is closed. Search only the 22 named rows / 17 queries; the 94 unnamed rows remain excluded until source discovery is complete.
