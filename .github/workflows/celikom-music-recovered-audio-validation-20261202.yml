@@ -1,0 +1,50 @@
+name: CELIKOM validate recovered pinned audio candidates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/deploy/celikom-music-recovered-audio-validation-20261202.trigger'
+      - '.github/deploy/celikom-music-recovered-audio-validation-20261202.py'
+      - '.github/workflows/celikom-music-recovered-audio-validation-20261202.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-music-recovered-audio-validation-20261202
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout pinned project scripts
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install audio validation tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --disable-pip-version-check --quiet mutagen==1.47.0
+
+      - name: Validate only already-collected pinned audio files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 .github/deploy/celikom-music-recovered-audio-validation-20261202.py --output-dir "$RUNNER_TEMP/celikom-recovered-audio"
+
+      - name: Upload read-only validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-recovered-pinned-audio-\${{ github.run_id }}
+          path: \${{ runner.temp }}/celikom-recovered-audio/
+          if-no-files-found: warn
+          retention-days: 30
