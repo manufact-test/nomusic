@@ -40,7 +40,7 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             self.assertTrue(method_selected(owner, name, "()V", set(), set()))
 
     def test_timeline_implementor_requires_exact_interface_signature(self):
-        implementors = {"Lxk1;", "Lvmi;"}
+        implementors = {"Lavn;", "Lvmi;"}
         signatures = {
             ("b", "(Ljava/lang/Object;)I"),
             ("l", "(I)Ljava/lang/Object;"),
