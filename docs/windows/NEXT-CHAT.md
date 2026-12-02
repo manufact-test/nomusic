@@ -55,7 +55,7 @@ Canonical customer-stable remains **0.24.81 / sequence 28**, SHA-256 `576146c442
 - Standalone installer SHA-256: `367387cf956905c03abd629ec57025dfb27429cd18e469cfb885b2be7641e722`.
 - P-256 public-key fingerprint: `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95`; exact latest/version manifests and signatures match, and independent signature verification returned `Verified OK`.
 - Manifest expires `2026-12-09T15:41:16.953Z`.
-- GitHub artifacts: stable `15625317570` and transfer `15625029641`; both expire `2026-12-16T15:43:xxZ` (14-day retention).
+- GitHub artifacts: stable `15625317570` and transfer `15625029641`; stable artifact expires `2026-12-16T15:43:19Z`; transfer artifact expires `2026-12-16T15:43:15Z` (14-day retention).
 - The `prepare` signing/build job succeeded. Floki promotion, Hostinger publication and customer-stable verification jobs were **SKIPPED**. The customer-stable record was not changed.
 - Deliver the exact standalone EXE extracted from the stable artifact; do not rebuild or substitute it.
 
