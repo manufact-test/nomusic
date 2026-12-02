@@ -1,0 +1,80 @@
+name: "CELIKOM A1 - offline retained Wzi identity gate"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-offline-wzi-identity-gate.yml
+      - tools/android-native-gate1/a1_retained_wzi_identity_gate.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: a1-offline-retained-wzi
+  cancel-in-progress: false
+
+jobs:
+  retained-artifact-identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout evidence-only validator
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate Python syntax
+        run: python3 -m py_compile tools/android-native-gate1/a1_retained_wzi_identity_gate.py
+
+      - name: Retrieve retained sanitized JSON artifacts only
+        shell: bash
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/retained-wzi"
+          for id in 15654275911 15645969107 15607792063; do
+            curl --fail --silent --show-error --location --retry 2 \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" \
+              --output "$RUNNER_TEMP/retained-wzi/$id.zip"
+            unzip -tq "$RUNNER_TEMP/retained-wzi/$id.zip"
+          done
+
+      - name: Prove conditional Wzi identity only, fail closed on missing edges
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/android-native-gate1/a1_retained_wzi_identity_gate.py \
+            --latest "$RUNNER_TEMP/retained-wzi/15654275911.zip" \
+            --expanded "$RUNNER_TEMP/retained-wzi/15645969107.zip" \
+            --caller "$RUNNER_TEMP/retained-wzi/15607792063.zip" \
+            --out "$RUNNER_TEMP/retained-wzi/identity-gate.json"
+          python3 - "$RUNNER_TEMP/retained-wzi/identity-gate.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          result=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert result["verdict"] == "CONDITIONAL_WZI_IDENTITY_WITH_UNRESOLVED_RUNTIME_GATES"
+          assert result["same_object_M0_to_setter"] == "UNKNOWN"
+          assert result["hook_proxy_apk"] == "NO_GO"
+          assert "Lgdj_e_returns_child0_source_e" in result["proven_static_edges"]
+          PY
+
+      - name: Retain sanitized proof only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-offline-wzi-identity-gate
+          path: \${{ runner.temp }}/retained-wzi/identity-gate.json
+          if-no-files-found: ignore
+          retention-days: 30
