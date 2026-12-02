@@ -192,6 +192,34 @@ FOCUSED_METHOD_NAMES_BY_OWNER = {
     "Landroidx/media3/exoplayer/hls/HlsMediaSource$Factory;": None,
     "Landroidx/media3/exoplayer/rtsp/RtspMediaSource$Factory;": None,
     "Landroidx/media3/exoplayer/smoothstreaming/SsMediaSource$Factory;": None,
+    "Lp28;": None,
+    "Lf7f;": None,
+    "Lgpq;": None,
+    "Lllt;": None,
+    "Lv4q;": None,
+    "Ls4q;": None,
+    "Lfor;": None,
+    "Ly1j;": None,
+    "Lx1j;": None,
+    "Lm02;": None,
+    "Llk8;": None,
+    "Liyc;": None,
+    "Lx8n;": None,
+    "Lmxc;": None,
+    "Ld5v;": None,
+    "Lhxc;": None,
+    "Lphj;": None,
+    "Lblf;": None,
+    "Lwkf;": None,
+    "Lzun;": None,
+    "Landroidx/media3/exoplayer/Renderer;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAudioRenderer;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecVideoRenderer;": None,
+    "Landroidx/media3/exoplayer/audio/MediaCodecAudioRenderer;": None,
+    "Landroidx/media3/exoplayer/video/MediaCodecVideoRenderer;": None,
+    "Landroid/media/MediaCodec;": None,
 }
 FOCUSED_ALL_METHOD_OWNERS = frozenset(
     owner for owner, names in FOCUSED_METHOD_NAMES_BY_OWNER.items()
@@ -277,6 +305,34 @@ FOCUSED_CALL_NAMES_BY_OWNER = {
     "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;": None,
     "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;": None,
     "Landroid/media/MediaCodec;": None,
+    "Lp28;": None,
+    "Lf7f;": None,
+    "Lgpq;": None,
+    "Lllt;": None,
+    "Lv4q;": None,
+    "Ls4q;": None,
+    "Lfor;": None,
+    "Ly1j;": None,
+    "Lx1j;": None,
+    "Lm02;": None,
+    "Llk8;": None,
+    "Liyc;": None,
+    "Lx8n;": None,
+    "Lmxc;": None,
+    "Ld5v;": None,
+    "Lhxc;": None,
+    "Lphj;": None,
+    "Lblf;": None,
+    "Lwkf;": None,
+    "Lzun;": None,
+    "Landroidx/media3/exoplayer/Renderer;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAudioRenderer;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecVideoRenderer;": None,
+    "Landroidx/media3/exoplayer/audio/MediaCodecAudioRenderer;": None,
+    "Landroidx/media3/exoplayer/video/MediaCodecVideoRenderer;": None,
+    "Landroid/media/MediaCodec;": None,
 }
 FOCUSED_ALL_CALL_OWNERS = frozenset(
     owner for owner, names in FOCUSED_CALL_NAMES_BY_OWNER.items()
@@ -305,6 +361,34 @@ FOCUSED_TYPES = {
     "Landroidx/media3/exoplayer/Renderer;",
     "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;",
     "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;",
+    "Landroid/media/MediaCodec;",
+    "Lp28;",
+    "Lf7f;",
+    "Lgpq;",
+    "Lllt;",
+    "Lv4q;",
+    "Ls4q;",
+    "Lfor;",
+    "Ly1j;",
+    "Lx1j;",
+    "Lm02;",
+    "Llk8;",
+    "Liyc;",
+    "Lx8n;",
+    "Lmxc;",
+    "Ld5v;",
+    "Lhxc;",
+    "Lphj;",
+    "Lblf;",
+    "Lwkf;",
+    "Lzun;",
+    "Landroidx/media3/exoplayer/Renderer;",
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;",
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;",
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAudioRenderer;",
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecVideoRenderer;",
+    "Landroidx/media3/exoplayer/audio/MediaCodecAudioRenderer;",
+    "Landroidx/media3/exoplayer/video/MediaCodecVideoRenderer;",
     "Landroid/media/MediaCodec;",
 }
 MAX_FOCUSED_METHODS = 3800
@@ -1408,10 +1492,16 @@ def _scan_signed_splits(split_paths):
     lh5v_implementors = sorted(_transitive_descendants(relationships, "Lh5v;"))
     lc0n_implementors = sorted(_transitive_descendants(relationships, "Lc0n;"))
     ls93_implementors = sorted(_transitive_descendants(relationships, "Ls93;"))
+    lt9j_implementors = sorted(_transitive_descendants(relationships, LT9J))
+    lv4q_implementors = sorted(_transitive_descendants(relationships, "Lv4q;"))
+    ls4q_implementors = sorted(_transitive_descendants(relationships, "Ls4q;"))
+    lfor_implementors = sorted(_transitive_descendants(relationships, "Lfor;"))
     focused_dynamic_owners = (
         set(q9j_implementors) | set(lf5u_implementors)
         | set(lezi_implementors) | set(ly6d_implementors)
         | set(lh5v_implementors) | set(lc0n_implementors) | set(ls93_implementors)
+        | set(lt9j_implementors) | set(lv4q_implementors)
+        | set(ls4q_implementors) | set(lfor_implementors)
     )
     focused_player_timeline_owners = (
         set(lh5v_implementors) | set(lc0n_implementors) | set(ls93_implementors)
@@ -1498,7 +1588,7 @@ def _scan_signed_splits(split_paths):
                                 "Lai8;", "Lm98;", "Lkc6;", "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;",
                                 "Lg5v;", "Lh5v;", "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;",
                                 "Lnro;", "Lwxo;", "Laj8;", "Lkg8;", "Lyx6;", "Llc6;", "Lya4;",
-                                "Lfy6;", "Lirs;", "Leef;"
+                                "Lfy6;", "Lirs;", "Leef;", "Lwmi;"
                             )
                             or method[0] in focused_dynamic_owners
                             or method[0] in focused_player_timeline_owners
@@ -1518,6 +1608,8 @@ def _scan_signed_splits(split_paths):
                                     or method[0] == "Lhro;" and field_type == "Lttt;"
                                     or method[0] == "Lttt;" and field_type == LM48
                                     or method[0] == "Liaj;" and field_type in (LT9J, "Lwmi;")
+                                    or method[0] == "Lwmi;" and field_type == "Lumi;"
+                                    or method[0] in lt9j_implementors and field_type == WZI
                                     or method[0] == "Lvqm;" and field_type in ("Lh5v;", "Lr9j;", "Liaj;", "Lexc;", LT9J, WZI)
                                     or method[0] == "Lfxc;" and field_type in ("Lh5v;", "Lvqm;", "Liaj;", "Lq9j;")
                                     or method[0] == "Lyto;" and field_type == "Lf5u;"
@@ -1702,6 +1794,22 @@ def _scan_signed_splits(split_paths):
                             "field_read_count": sum(reads.values()),
                             "field_write_count": sum(writes.values()),
                             "continuation_signature": "Lkotlin/coroutines/Continuation;" in method[2],
+                        })
+
+                    if (method[0], method[1]) in {
+                        ("Lxkw;", "Q"), ("Lm98;", "i"), ("Lal8;", "c"),
+                        ("Lwmi;", "<init>"), ("Loxc;", "j"), ("Loxc;", "v"),
+                        ("Loxc;", "y0"), ("Loxc;", "N")
+                    }:
+                        focused_raw_instruction_traces.append({
+                            "method": _safe_profile(method),
+                            "instruction_count": len(body),
+                            "instructions": [
+                                {"ordinal": instruction_ordinal, "pc": instruction_pc,
+                                 "opcode": instruction_op, "words": instruction_words}
+                                for instruction_ordinal, (instruction_pc, instruction_op, instruction_words)
+                                in enumerate(body)
+                            ],
                         })
 
                     for ordinal, (pc, op, words) in enumerate(body):
@@ -4060,6 +4168,10 @@ def _scan_signed_splits(split_paths):
             "lh5v_implementors": lh5v_implementors,
             "lc0n_implementors": lc0n_implementors,
             "ls93_implementors": ls93_implementors,
+            "lt9j_implementors": lt9j_implementors,
+            "lv4q_implementors": lv4q_implementors,
+            "ls4q_implementors": ls4q_implementors,
+            "lfor_implementors": lfor_implementors,
             "lh5v_implementation_methods": lh5v_implementation_methods,
             "lc0n_implementation_methods": lc0n_implementation_methods,
             "ls93_implementation_methods": ls93_implementation_methods,
