@@ -1,15 +1,16 @@
-# CELIKOM Windows — signed release and OTA cycle (30 Nov 2026)
+# CELIKOM Windows — signed release and OTA cycle (updated 2 Dec 2026)
 
-# CURRENT STATUS — public stable 0.24.76.0 / P-256 seq23 LIVE (30 Nov 2026)
+# CURRENT STATUS — public stable 0.24.77.0 / P-256 seq24 LIVE (2 Dec 2026)
 
-- [PR #146](https://github.com/manufact-test/nomusic/pull/146) merged; all required checks passed. Signed owner-only candidate [run 46419878708](https://github.com/manufact-test/nomusic/actions/runs/46419878708) succeeded for **0.24.76 / seq23**. Exact EXE SHA-256: `a6387511fe7a59d7f91dc30fbbe02fa70cff1c0e8b45ae55877af4119bcd42d7`; P-256 manifest and EXE independently verified.
-- Owner approved protected production promotion. [Stable release run 46422299600](https://github.com/manufact-test/nomusic/actions/runs/46422299600) completed successfully; Floki stage and public customer HTTPS verification passed.
-- Current `.github/release/windows-customer-stable.json` is **0.24.76 / sequence 23**, SHA-256 above, `owner_accepted=true`.
-- Owner diagnostic `Вставленный текст(20261130-193336).txt` confirms app version **0.24.76.0**, previous 0.24.75 / target 0.24.76, `StableRollbackPhase=Healthy`, attempts 0, `NativeIntegration=ACTIVE`, `SignedIn=true`. The owner is using the public 0.24.76 build.
-- The next planned candidate after W201 is expected to be **0.24.77.0 / sequence 24**. See [W201](W201-NEXT-SESSION-0.24.77-FIX-BATCH-20261130.md) for the exact three authorized changes. Do not equate a PR merge to `main` with public OTA: main triggers the owner-only signed build; public promotion has a separate protected approval and HTTPS verification.
+- Canonical `.github/release/windows-customer-stable.json`: **0.24.77 / sequence 24**, SHA-256 `721959fffdc6981d270d0942ca908e5175c97f3b193cd1ff01fb55cb8beab480`, `owner_accepted=true`.
+- Owner PC diagnostic `Вставленный текст(20261202-100521).txt` (generated 10:04:51 UTC) confirms AppVersion 0.24.77.0, NativeIntegration ACTIVE, NativeModuleMatchesApp=true, bridge enabled, signed in, Supervisor Healthy, previous 0.24.76/seq23, target 0.24.77/seq24, rollback attempts 0.
+- Code HEAD read before the documentation-only handoff save: `2279fa34cb8e2ccc501bdd04eadf5c324a5594cb`; verify the live `main` HEAD before source work because this documentation update advances it.
+- Next release for W202 is **0.24.78.0 / P-256 sequence 25**. Full evidence, exact scope and acceptance criteria: [W202](W202-NEXT-SESSION-0.24.78-CURRENT-TRACK-EXPIRED-URL-FIX-20261202.md).
+- **Owner's W202 release authorization:** direct commit to `main`, no feature branch or PR. After targeted tests, full required CI and signed-candidate validation pass, promote the exact owner-build artifact to public stable. The owner will approve the protected production deployment. No separate owner-only install/test round is required for W202.
+- Do not equate a push to `main` with public OTA. Updating `.github/release/windows-owner-build.json` triggers the signed owner-only candidate build. Public promotion remains a separate protected workflow and requires the owner's deployment approval plus public HTTPS/signature/hash verification.
 
 
-**HISTORICAL RELEASE RECORD — 0.24.75 / P-256 seq22 (superseded by 0.24.76 / seq23):** Signed owner artifact [46311009882](https://github.com/manufact-test/nomusic/actions/runs/46311009882) was reused unchanged; [protected promotion 46312768005](https://github.com/manufact-test/nomusic/actions/runs/46312768005) succeeded, including public signed HTTPS/EXE verification. At the time of that release, the customer-stable record was 75/22 with SHA-256 `a23fd5555e7d2a287e28b99fd973fd75ede2490d1064b0abac5dfe5e1c7b4f5a`. The current record is 76/23 as documented at the top.
+**HISTORICAL RELEASE RECORD — 0.24.75 / P-256 seq22 (superseded by 0.24.76 / seq23):** Signed owner artifact [46311009882](https://github.com/manufact-test/nomusic/actions/runs/46311009882) was reused unchanged; [protected promotion 46312768005](https://github.com/manufact-test/nomusic/actions/runs/46312768005) succeeded, including public signed HTTPS/EXE verification. At the time of that release, the customer-stable record was 75/22 with SHA-256 `a23fd5555e7d2a287e28b99fd973fd75ede2490d1064b0abac5dfe5e1c7b4f5a`. The current record is now 77/24 as documented at the top.
 
 **74 immutable prerequisite also LIVE:** [protected 74 run 46312180002](https://github.com/manufact-test/nomusic/actions/runs/46312180002) SUCCESS including public HTTPS verification. The previous missing signed immutable 74 record is now available. Both GitHub protected human approvals are done. No further GitHub approval needed for 74→75.
 
@@ -19,7 +20,23 @@
 
 **VPN→Next rare pause:** left unchanged by explicit owner decision. No blind Play/timers/W23 audio changes; user intent cannot be proven from W54.
 
-## 0. Next coordinated fix batch — W201 (after public 0.24.76)
+## 0. Next coordinated fix batch — W202 (after public 0.24.77)
+
+The next Windows task is **W202**: fix the current-track/prefetch race in the native resource adapter and make expired-current-source 403 recovery work only for the exact current Yandex entity. W55 proves that `getFileInfo` for prefetch track `42884423` can cancel the pending resolve for current track `27323613`. It also records an expired signed CELIKOM URL and `invalid_audio_token` 403 followed by a fast pause, but the diagnostic cannot attribute that resource or pause to the current decoder; no accepted `SOURCE_EXPIRED_NATIVE_403` recovery event was recorded. Do not overstate the evidence.
+
+- Actual bundle entry: `windows-companion/w23/renderer-entry-w188.mjs` (selected by `windows-companion/w23/build.mjs`); do not patch only the older `renderer-entry.mjs`.
+- Keep `route-source-reload-coordinator.mjs` as the shared gate for route/deferred/403 source reloads. Preserve Yandex position and pause state through the existing `QUALITY_CHANGE` path; no speculative Play/Pause/Seek or generic retry timers.
+- Green status remains reserved for exact current decoder-source proof. Mapping, catalog status, HTTP 206 and route-source hold are not audible proof.
+- Required tests and diagnostic acceptance criteria are listed in W202. Add any new test file to the W98 CI node-test command.
+
+**W202 direct-main exception, explicitly authorized by owner:** commit the focused source/test/version changes directly to `main`; no PR or feature branch. Expected version is **0.24.78.0 / seq25**. Update owner-build JSON, GUI/Supervisor csproj versions, installer version and signed-release workflow defaults together. Verify the signed owner-build run, then dispatch the stable release workflow with the exact owner run reused and `publish_to_production=true`. The owner clicks **Review deployments → Approve and deploy**. Verify customer-stable JSON, public HTTPS manifest/signature/EXE hash, and actual owner-PC OTA **0.24.77 → 0.24.78**.
+
+If direct push is rejected or any CI/signing/public verification fails, stop and report the exact blocker. Do not silently fall back to a PR, bypass protection or publish unverified bytes.
+
+## Historical coordinated fix batch — W201 (0.24.77; superseded by W202)
+
+**Historical only.** The following W201 scope and PR/owner-candidate workflow are retained for audit context; they are not the current task. Do not repeat W201 work.
+
 
 The owner has finished collecting the current set of observations. The next chat is authorized to implement **exactly three Windows changes** in one coordinated batch:
 1. Restore the missing top border on the “Связь с поддержкой” panel.
