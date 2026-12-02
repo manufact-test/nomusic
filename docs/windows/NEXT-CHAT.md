@@ -7,7 +7,7 @@
 - W22 keeps per-track async isolation but allows an exact prefetched track B to receive its own mapping while A remains current. B cannot become current until Yandex's selected queue entity changes to B.
 - W202 expired-current-source 403 recovery and W227 VPN source-hold behavior remain. No forced Play/Pause/Seek or autoplay.
 - Final checks: W98 [46890297352](https://github.com/manufact-test/nomusic/actions/runs/46890297352), general CI [46890297370](https://github.com/manufact-test/nomusic/actions/runs/46890297370), x64 cross-build [46890297231](https://github.com/manufact-test/nomusic/actions/runs/46890297231), exact Yandex 5.129/W174 [46890572615](https://github.com/manufact-test/nomusic/actions/runs/46890572615) — all SUCCESS.
-- Candidate identity: **0.24.80 / sequence 27**. Public stable remains **0.24.79 / sequence 26** until the exact signed candidate is promoted through the protected workflow.
+- Signed owner candidate **0.24.80 / sequence 27** is ready: [run 46891747576](https://github.com/manufact-test/nomusic/actions/runs/46891747576), source `f48b9842bb9273e6b3b66328a50e608aedb3202a`, EXE SHA-256 `305bc0463d31be08195be0450b9344a53b1fb9cc7af3b00ec303e5abb0b6205d`. Public stable remains **0.24.79 / sequence 26** until protected promotion.
 - The tests do not prove audible playback. Owner acceptance must happen through the ordinary OTA path; do not ask for a manual installer or force-close.
 
 ## CURRENT RELEASE — CELIKOM Windows 0.24.79.0 / P-256 sequence 26 LIVE
