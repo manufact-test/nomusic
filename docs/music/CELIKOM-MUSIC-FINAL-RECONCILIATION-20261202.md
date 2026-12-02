@@ -145,3 +145,6 @@ The 72 manual actions consist of:
 - 7 existing audio files needing artist/title identification.
 
 The 15 MP3s are validated audio, not importable records. All remain `MANUAL_RECOVERY`. The 50-row and 7-row detailed lists and full 346-row register remain available unchanged.
+
+
+The central 346-row `CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` now also carries the audio-fingerprint status, audit reference, summary and duplicate action for all 15 affected synthetic/SoundCloud source rows. Other rows remain unchanged.
