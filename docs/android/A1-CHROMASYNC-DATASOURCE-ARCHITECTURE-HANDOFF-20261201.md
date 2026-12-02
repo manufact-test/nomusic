@@ -193,7 +193,7 @@ Target #170:
 
 ### Exact binary reuse and one-time re-fetch
 
-CI #59 compared the signed #170gpr ARM64 base APK against the previously signed ARMv7 base APK; all six DEX entry names and hashes matched. The one-time exact ARM64 re-fetch in CI #46734993813 then verified the same base APK SHA-256 and all five official split signatures. The XAPK/APK/DEX bytes were deleted after profiling; only the sanitized report artifact was retained. No further #170gpr download is authorized without separate owner approval.
+CI #59 compared the signed #170gpr ARM64 base APK against the previously signed ARMv7 base APK; all six DEX entry names and hashes matched. The one-time exact ARM64 re-fetch in CI #46734993813 then verified the same base APK SHA-256 and all five official split signatures. The XAPK/APK/DEX bytes were deleted after profiling; only the sanitized report artifact was retained. At the time of this historical checkpoint, no repeat download had yet been authorized. This restriction is superseded by the standing owner authorization dated 02.12.2026.
 
 ### ChromaSync's three relevant module-side roles
 
@@ -242,14 +242,14 @@ The classifier now reports the `Lo4y.a → Lcq7.D` and `Lo4y.b → Luiq.<init>` 
 
 ### Next bounded investigation
 
-1. The analyzer now captures direct `Lnro.<init>` invoke-register coordinates for each caller, plus the alternate `Lo4y.a/b` callsite windows. Download-free CI #46739788641 passes. Populate these coordinates from the signed target only after separate owner approval for a new exact fetch.
+1. The analyzer now captures direct `Lnro.<init>` invoke-register coordinates for each caller, plus the alternate `Lo4y.a/b` callsite windows. Download-free CI #46739788641 passes. Populate these coordinates from the signed target as needed; the standing owner authorization dated 02.12.2026 covers repeat signed-source acquisition.
 2. Trace the exact `Le48` value and its origin through `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`; keep the paths distinct until identity is proven.
 3. Resolve `Lal8.c` and `Lmro.c` as direct callers with no observed `i0` wrapper-field projection.
 4. Prove the selected Track/MediaItem/queue identity and actual pre-decoder prepare boundary.
-5. Keep Proxy dormant. The one-time #170gpr re-fetch has been consumed; do not download again without separate owner approval.
+5. Keep Proxy dormant. The original one-time workflow was consumed. This does not restrict later downloads: the standing owner authorization dated 02.12.2026 permits repeat signed-source acquisition.
 
 
-**Точка передачи:** latest source/audit update includes the exact ARM64 one-time acquisition workflow and alternate Factory-path classifier; always check the live branch HEAD. CI #46734993813 verified the signed target and profiled all five direct `Lnro.<init>` callers. `Lo4y.c` has the branch-crossing `Lcq7.i0` wrapper-field may-flow; `Lo4y.a/b` expose separate Factory-shaped paths (`Lcq7.D` and `Luiq.<init>`). Exact callsite argument registers, current Track identity and pre-decoder binding remain unproven. Sanitized report artifact #15536305411 is attached to CI #46734993813. The one-time download is consumed; do not redownload #170gpr without separate owner approval.
+**Точка передачи:** latest source/audit update includes the exact ARM64 one-time acquisition workflow and alternate Factory-path classifier; always check the live branch HEAD. CI #46734993813 verified the signed target and profiled all five direct `Lnro.<init>` callers. `Lo4y.c` has the branch-crossing `Lcq7.i0` wrapper-field may-flow; `Lo4y.a/b` expose separate Factory-shaped paths (`Lcq7.D` and `Luiq.<init>`). Exact callsite argument registers, current Track identity and pre-decoder binding remain unproven. Sanitized report artifact #15536305411 is attached to CI #46734993813. The original one-time workflow is historical. Repeat downloads are covered by the standing owner authorization dated 02.12.2026.
 
 
 ## 13. Previous caller-census correction (historical; superseded)
@@ -276,7 +276,7 @@ Findings:
 
 The full sanitized JSON report is artifact `celikom-a1-yandex-170gpr-arm64-five-caller-audit` (ID `15536305411`) attached to [workflow run #46734993813](https://github.com/manufact-test/nomusic/actions/runs/46734993813), retained until 31.12.2026. No third-party APK/XAPK/DEX bytes were uploaded or committed; this public repository retains only sanitized structural metadata. The downloaded package was deleted after analysis.
 
-**Next exact task:** use the corrected analyzer on the exact signed #170gpr source to capture all five `Lnro.<init>` argument-register coordinates and trace `Le48` origins through `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. The one-time download permission has been used; do not fetch again without separate owner approval. No hook selection, Proxy wiring, APK build or phone test is authorized by this static result.
+**Next exact task:** use the corrected analyzer on the exact signed #170gpr source to capture all five `Lnro.<init>` argument-register coordinates and trace `Le48` origins through `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. The original one-time workflow is historical. Repeat downloads are covered by the standing owner authorization dated 02.12.2026. No hook selection, Proxy wiring, APK build or phone test is authorized by this static result.
 
 
 ## 15. Exact constructor register capture correction (01.12.2026)
@@ -287,7 +287,7 @@ The analyzer was corrected at `c070a712b4203db1b37bccd55644f831a4e37ed7` to capt
 
 Download-free CI [#46739788641](https://github.com/manufact-test/nomusic/actions/runs/46739788641) passed (19 semantic-candidate + 8 Factory/DataSource tests). No APK download, Android runtime change, owner phone test or Proxy wiring occurred.
 
-The exact signed ARM64 #170gpr acquisition in CI #46734993813 is consumed; its retained artifact lacks these coordinates and the one-time workflow is disabled. A further signed acquisition requires separate owner approval. Until then, no hook is selected, source-first remains NOT_CONNECTED, and BETA74 remains the baseline.
+The exact signed ARM64 #170gpr acquisition in CI #46734993813 is historical and its one-time workflow is disabled. A new signed acquisition may be run under the standing owner authorization dated 02.12.2026; no per-run approval is required. At this checkpoint no hook was selected, source-first remained NOT_CONNECTED, and BETA74 remained the baseline.
 
 ## 16. Owner-approved exact signed ARM64 Factory register audit — CI #46741896923
 
@@ -334,7 +334,7 @@ The analyzer source now surfaces producer-return CFG may-flow separately from wr
 - No hook callsite is selected. No active Track/MediaItem identity, pre-decoder prepare boundary, or continuous hook → Factory → DataSource → selected-source chain is proven.
 - The two-level Proxy remains dormant. No APK was built and no owner phone test is requested from this result.
 - BETA74 remains the runtime baseline. No Android runtime, main/stable, Windows, OTA, backend or production changes.
-- The one-time signed workflow is disabled after the approved run. Do not fetch #170gpr again without separate owner approval.
+- The one-time signed workflow remains disabled as a historical pipeline. This is not a restriction: repeat #170gpr fetches are covered by the standing owner authorization dated 02.12.2026.
 
 Next bounded task: trace the `Lo4y.a → Lcq7.D` return into the `Le48;` Factory contract and correlate the `Lo4y.a` `Lwzi;` input to the exact selected Track/MediaItem. Resolve `Lo4y.b`, `Lo4y.c`, `Lal8.c` and `Lmro.c` as distinct alternatives. Then establish whether `Lnro` is the active source-construction path and locate the actual pre-decoder boundary. Only after the continuous identity chain is proven should the dormant Proxy be adapted and one meaningful owner APK prepared.
 
@@ -376,7 +376,7 @@ Owner-approved CI [#46741896923](https://github.com/manufact-test/nomusic/action
 - `Lal8.c` и `Lmro.c`: регистры v13 и v3 зафиксированы, происхождение неизвестно.
 - Внутренний вызов `Luiq.<init>` из `Lcq7.D` с `Le48;` в v13 — отдельный путь, не путать с вызовом из `Lo4y.b`.
 
-Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions/runs/46743675471) прошёл: 20 semantic-candidate tests + 8 Factory/DataSource tests. Одноразовый workflow повторного получения #170gpr отключён. Повторно скачивать target без отдельного разрешения владельца нельзя.
+Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions/runs/46743675471) прошёл: 20 semantic-candidate tests + 8 Factory/DataSource tests. Одноразовый workflow повторного получения #170gpr отключён как исторический конвейер. Это не ограничение на дальнейшую работу: повторные скачивания покрыты постоянным разрешением владельца от 02.12.2026.
 
 ### Следующая конкретная задача
 
@@ -390,7 +390,7 @@ Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions
 
 ### Жёсткие ограничения
 
-- Не скачивать #170gpr повторно без отдельного разрешения; не включать отключённый one-shot workflow.
+- Не включать старый одноразовый workflow; при необходимости создать новый многоразовый workflow. Повторное получение #170gpr разрешено постоянным разрешением владельца от 02.12.2026.
 - Не выбирать hook и не подключать Proxy по одному method-local may-flow.
 - Не менять BETA74, не собирать APK на текущем статическом результате, не трогать Honor 50.
 - Не использовать второй player, PCM/AudioTrack, позднюю подмену, ручную синхронизацию или обход seek.
@@ -459,7 +459,7 @@ No candidate is selected. The retained artifact does not prove that `Lnro` is th
 - Owner explicitly approved one bounded repeat acquisition after the retained reports proved insufficient. New isolated workflow [#46833517104](https://github.com/manufact-test/nomusic/actions/runs/46833517104) completed **SUCCESS** at analyzer commit `c1a3b6661cf2d4be67c7f80f3763aa992a031de0`.
 - Exact Yandex Music `ru.yandex.music` 2026.10.3 `#170gpr`, versionCode `24026531`, ARM64: all five publisher-signed splits verified against official signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`. Base APK SHA-256 remains `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`; XAPK SHA-256 `90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3`.
 - Only sanitized JSON artifact [`#15581795313`](https://github.com/manufact-test/nomusic/actions/runs/46833517104) retained (25,504 bytes; archive digest `sha256:99c3ccb597960924b73a46099b7e1f8a5a92910f6c573f561b7f30a2cbb8438d`). Artifact contains one JSON file only. APK/XAPK/DEX inputs were ephemeral and deleted; cleanup assertion passed.
-- New workflow `android-a1-170gpr-bounded-gap-audit.yml` is now marked **CONSUMED; DISABLED**. The previously consumed one-shot workflows remain disabled. No second repeat download is authorized without separate approval.
+- New workflow `android-a1-170gpr-bounded-gap-audit.yml` is now marked **CONSUMED; DISABLED**. The previously consumed one-shot workflows remain disabled. The one-shot workflow is historical; the standing owner authorization dated 02.12.2026 permits future repeat downloads without per-run approval.
 
 ### 20.2 Exact type compatibility is now proven
 
@@ -523,17 +523,19 @@ Download-free CI [#46834613515](https://github.com/manufact-test/nomusic/actions
 
 ### 20.8 Decision at the time of the first signed gap audit (superseded by section 21)
 
-The constructor-field join described as pending here was completed in CI #46836625121. The current decision and next bounded work are recorded in section 21.5: `Lo4y.c` remains the strongest structural candidate, but active playback invocation, selected Track/MediaItem identity, exact Factory-to-DataSource identity and the pre-decoder prepare boundary remain unproven. The one additional approved signed acquisition has now been consumed; any further signed-source download requires new explicit owner approval.
+The constructor-field join described as pending here was completed in CI #46836625121. The current decision and next bounded work are recorded in section 21.5: `Lo4y.c` remains the strongest structural candidate, but active playback invocation, selected Track/MediaItem identity, exact Factory-to-DataSource identity and the pre-decoder prepare boundary remain unproven. The one-shot acquisition is complete. Further signed-source downloads and analyses are covered by the standing owner authorization dated 02.12.2026; do not ask for per-run approval.
 
 ## 21. Signed wrapper Factory-field join — CI #46836625121 (02.12.2026)
 
 ### 21.1 Acquisition, signature and retention
 
+**Standing authorization:** the owner has permanently authorized repeat signed-source downloads, DEX extraction/analysis, CI reruns and implementation work without per-run approval. See [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md). Old one-shot workflows remain disabled only as historical pipeline records; create a new repeatable workflow when needed. Do not ask the owner again for routine technical work.
+
 - The owner-approved additional acquisition ran once in [CI #46836625121](https://github.com/manufact-test/nomusic/actions/runs/46836625121), **SUCCESS**.
 - Exact Yandex Music 2026.10.3 #170gpr, package ru.yandex.music, versionCode 24026531, ABI arm64-v8a. All five splits were independently verified against official signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`; base APK SHA-256 `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`; XAPK SHA-256 `90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3`.
 - Download-free preflight passed **28 real-caller tests + 16 Factory/DataSource tests** before acquisition.
 - Only sanitized JSON artifact [#15582701564](https://github.com/manufact-test/nomusic/actions/runs/46836625121) retained (25,836 bytes; ZIP digest `sha256:378acd9abab31005f81fd530bbcd7ca53f501fa379e29e6ed74d4cf317949cbb`). No APK/XAPK/DEX binaries were uploaded; temporary inputs were deleted and cleanup assertion passed.
-- The one-shot workflow `android-a1-170gpr-wrapper-field-join-once.yml` is now **CONSUMED; DISABLED**. This was the last separately approved signed-source acquisition. No further #170gpr download without new explicit owner approval.
+- The one-shot workflow `android-a1-170gpr-wrapper-field-join-once.yml` is now **CONSUMED; DISABLED**. This was the last separately approved signed-source acquisition. Further #170gpr downloads are covered by the standing owner authorization dated 02.12.2026; do not ask again.
 
 ### 21.2 Exact producer-side Factory → returned wrapper proof
 
