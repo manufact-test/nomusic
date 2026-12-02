@@ -1,4 +1,4 @@
-name: "CELIKOM A1 - signed #170gpr source, player setter and selected-item identity trace"
+name: "CELIKOM A1 - signed #170gpr MIME factory, source-to-timeline and prepare-boundary follow-up"
 
 on:
   push:
@@ -66,13 +66,13 @@ jobs:
           REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-lo4y-report"
           mkdir -p "$REPORT_DIR" "$TMPDIR"
           python3 android/native-yandex-hooklab/audit_native_lo4y_caller_provenance_arm64.py \
-            --report "$REPORT_DIR/170gpr-lo4y-caller-provenance.json"
+            --report "$REPORT_DIR/170gpr-source-timeline-bridge.json"
 
       - name: Validate sanitized report and print concise census
         shell: bash
         run: |
           set -euo pipefail
-          REPORT="$RUNNER_TEMP/celikom-170gpr-lo4y-report/170gpr-lo4y-caller-provenance.json"
+          REPORT="$RUNNER_TEMP/celikom-170gpr-lo4y-report/170gpr-source-timeline-bridge.json"
           python3 - "$REPORT" <<'PY'
           import json, sys
           from pathlib import Path
@@ -113,6 +113,13 @@ jobs:
           assert any(row["method"]["owner"] == "Lfxc;" and row["method"]["method"] == "k1" for row in focused["methods"])
           assert focused["loader_chain"]["kro_loader_constructor_callsites"]
           assert any(row["method"]["owner"] == "Lttt;" for row in focused["methods"])
+          assert any(row["method"]["owner"] == "Lwmi;" and row["method"]["method"] == "<init>" for row in focused["methods"])
+          assert any(row["method"]["owner"] == "Lumi;" for row in focused["methods"])
+          assert any(row["method"]["owner"] == "Lvmi;" for row in focused["methods"])
+          assert any(row["method"]["owner"] == "Loxc;" for row in focused["methods"])
+          assert any(row["kind"] == "CONST_CLASS" and row["method"]["owner"] == "Lm98;" for row in focused["constant_sites"])
+          assert any(row["method"]["owner"] == "Lal8;" and row["method"]["method"] == "c" for row in focused["branch_sites"])
+          assert any(row["method"]["owner"] == "Lxkw;" and row["method"]["method"] == "Q" for row in focused["primitive_return_value_sites"])
           assert any(row["method"]["owner"] == "Lh5v;" for row in focused["methods"])
           assert focused["period_adapter"]["ltmi_prepare_after_create_period_proven"] is True
           assert focused["loader_chain"]["lnro_media_source_to_datasource_open_read_close_proven"] is True
@@ -141,6 +148,7 @@ jobs:
           assert report["handling"]["celikom_runtime_changed"] is False
           print(json.dumps({
             "verdict": report["verdict"],
+            "follow_up_scope": "MIME Class register provenance; Lal8/Lgdj child-index CFG; Lwmi/Lumi/Lvmi timeline identity; Loxc period-to-renderer/decoder boundary",
             "defined_method_bodies_scanned": report["scan_coverage"]["defined_method_bodies_scanned"],
             "direct_invoke_callers": report["direct_invoke_caller_count"],
             "method_handle_candidates": report["method_handle_paths"]["candidate_count"],
@@ -285,8 +293,8 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-yandex-170gpr-source-adapter-boundary
-          path: ${{ runner.temp }}/celikom-170gpr-lo4y-report/170gpr-lo4y-caller-provenance.json
+          name: celikom-a1-yandex-170gpr-source-timeline-bridge
+          path: ${{ runner.temp }}/celikom-170gpr-lo4y-report/170gpr-source-timeline-bridge.json
           if-no-files-found: error
           retention-days: 30
 

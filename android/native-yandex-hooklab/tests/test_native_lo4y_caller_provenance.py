@@ -19,6 +19,7 @@ from audit_native_lo4y_caller_provenance_arm64 import (
     _focused_method_matches,
     _focused_call_matches,
     _origin_matches_callsite,
+    _trace_register_origin,
 )
 
 
@@ -38,6 +39,11 @@ class FakeDex:
         if offset == 102:
             return self.input_words
         raise ValueError("UNEXPECTED_U16")
+
+    def descriptor(self, index):
+        return {
+            7: "Landroidx/media3/exoplayer/hls/HlsMediaSource$Factory;"
+        }[index]
 
 
 class Lo4yCallerProvenanceTests(unittest.TestCase):
@@ -91,6 +97,47 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         )
         self.assertFalse(continuation)
         self.assertTrue(callback)
+
+    def test_const_class_register_origin_is_exact(self):
+        dex = FakeDex()
+        body = [
+            (100, 0x1C, [0x011C, 7]),  # const-class v1, type@7
+            (102, 0x6E, [0x106E, 1, 0x0000]),  # invoke-virtual {v1}, method@1
+        ]
+        origins = _trace_register_origin(
+            dex, body, ("Lm98;", "i", "(I)Lq9j;"), 100, 1, 1
+        )
+        self.assertEqual(origins[0]["kind"], "CONST_CLASS")
+        self.assertEqual(
+            origins[0]["type"],
+            "Landroidx/media3/exoplayer/hls/HlsMediaSource$Factory;",
+        )
+        self.assertEqual(origins[0]["pc"], 100)
+        self.assertEqual(origins[0]["ordinal"], 0)
+
+    def test_primitive_move_and_add_int_lit8_origins_are_traced(self):
+        dex = FakeDex()
+        move_body = [
+            (100, 0x12, [0x3112]),  # const/4 v1, #3
+            (101, 0x01, [0x2101]),  # move v2, v1
+            (102, 0x0F, [0x020F]),  # return v2
+        ]
+        move_origins = _trace_register_origin(
+            dex, move_body, ("Lxkw;", "Q", "(Ljava/lang/String;)I"), 100, 2, 2
+        )
+        self.assertEqual(move_origins[0]["kind"], "CONST_INT")
+        self.assertEqual(move_origins[0]["value"], 3)
+
+        add_body = [
+            (100, 0x12, [0x0112]),  # const/4 v1, #0
+            (101, 0xD8, [0x02D8, 0x0101]),  # add-int/lit8 v2, v1, #1
+            (103, 0x0F, [0x020F]),  # return v2
+        ]
+        add_origins = _trace_register_origin(
+            dex, add_body, ("Lal8;", "c", "()V"), 100, 2, 2
+        )
+        self.assertEqual(add_origins[0]["kind"], "ADD_INT_LITERAL")
+        self.assertEqual(add_origins[0]["computed_value"], 1)
 
     def test_static_wzi_parameter_register_layout(self):
         dex = FakeDex(registers=12, input_words=3)
@@ -194,6 +241,11 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         self.assertTrue(_focused_method_matches(("Lfj6;", "E", "(Ljava/lang/Object;Lt9j;)V")))
         self.assertTrue(_focused_method_matches(("Lza4;", "read", "([BII)I")))
         self.assertTrue(_focused_method_matches(("Ljr7;", "E", "([Ljava/lang/Object;)Lv6d;")))
+        self.assertTrue(_focused_method_matches(("Lwmi;", "<init>", "(Lt9j;Z)V")))
+        self.assertTrue(_focused_method_matches(("Lumi;", "<init>", "(Lh5v;Ljava/lang/Object;Ljava/lang/Object;)V")))
+        self.assertTrue(_focused_method_matches(("Lvmi;", "m", "(ILg5v;J)Lg5v;")))
+        self.assertTrue(_focused_method_matches(("Loxc;", "j", "()V")))
+        self.assertTrue(_focused_method_matches(("Landroidx/media3/exoplayer/hls/HlsMediaSource$Factory;", "createMediaSource", "(Landroidx/media3/common/MediaItem;)Landroidx/media3/exoplayer/source/MediaSource;")))
         self.assertTrue(_focused_method_matches(("Ltb3;", "m", "(ILg5v;J)Lg5v;"), {"Ltb3;"}))
         self.assertTrue(_focused_method_matches(("Lprovider;", "get", "()Ljava/lang/Object;"), {"Lprovider;"}))
         self.assertTrue(_focused_call_matches(("Lf5u;", "get", "()Ljava/lang/Object;")))

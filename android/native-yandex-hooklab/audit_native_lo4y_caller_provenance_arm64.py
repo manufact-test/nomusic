@@ -176,6 +176,18 @@ FOCUSED_METHOD_NAMES_BY_OWNER = {
     "Lwk8;": None,
     "Lxk8;": None,
     "Ldj8;": None,
+    "Lwmi;": None,
+    "Lwgz;": None,
+    "Lumi;": None,
+    "Lvmi;": None,
+    "Lmyd;": None,
+    "Lmc5;": None,
+    "Loxc;": None,
+    "Lujz;": None,
+    "Lw1j;": None,
+    "Lb4v;": None,
+    "Ledj;": None,
+    "Laaj;": None,
 }
 FOCUSED_ALL_METHOD_OWNERS = frozenset(
     owner for owner, names in FOCUSED_METHOD_NAMES_BY_OWNER.items()
@@ -245,6 +257,22 @@ FOCUSED_CALL_NAMES_BY_OWNER = {
     "Lwk8;": None,
     "Lxk8;": None,
     "Ldj8;": None,
+    "Lwmi;": None,
+    "Lwgz;": None,
+    "Lumi;": None,
+    "Lvmi;": None,
+    "Lmyd;": None,
+    "Lmc5;": None,
+    "Loxc;": None,
+    "Lujz;": None,
+    "Lw1j;": None,
+    "Lb4v;": None,
+    "Ledj;": None,
+    "Laaj;": None,
+    "Landroidx/media3/exoplayer/Renderer;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;": None,
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;": None,
+    "Landroid/media/MediaCodec;": None,
 }
 FOCUSED_ALL_CALL_OWNERS = frozenset(
     owner for owner, names in FOCUSED_CALL_NAMES_BY_OWNER.items()
@@ -260,6 +288,20 @@ FOCUSED_TYPES = {
     "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;", "Lt9j;",
     "Leef;", "Laj8;", "Lkg8;", "Lyx6;", "Llc6;", "Lya4;", "Lfy6;", "Lirs;", "Lc0n;",
     "Lfj6;", "Lr47;", "Lza4;", "Lk27;", "Ljr7;", "Lv6d;", "Lwk8;", "Lxk8;", "Ldj8;",
+    "Lwmi;", "Lwgz;", "Lumi;", "Lvmi;", "Lmyd;", "Lmc5;", "Loxc;", "Lujz;",
+    "Lw1j;", "Lb4v;", "Ledj;", "Laaj;",
+    "Landroidx/media3/exoplayer/dash/DashMediaSource$Factory;",
+    "Landroidx/media3/exoplayer/hls/HlsMediaSource$Factory;",
+    "Landroidx/media3/exoplayer/rtsp/RtspMediaSource$Factory;",
+    "Landroidx/media3/exoplayer/smoothstreaming/SsMediaSource$Factory;",
+    "Landroidx/media3/exoplayer/dash/DashMediaSource;",
+    "Landroidx/media3/exoplayer/hls/HlsMediaSource;",
+    "Landroidx/media3/exoplayer/rtsp/RtspMediaSource;",
+    "Landroidx/media3/exoplayer/smoothstreaming/SsMediaSource;",
+    "Landroidx/media3/exoplayer/Renderer;",
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecRenderer;",
+    "Landroidx/media3/exoplayer/mediacodec/MediaCodecAdapter;",
+    "Landroid/media/MediaCodec;",
 }
 MAX_FOCUSED_METHODS = 3800
 MAX_FOCUSED_CALLS = 18000
@@ -313,6 +355,8 @@ def _focused_callsite_row(dex, body, caller, code_off, ordinal, op, words, calle
         "callee_signature": list(callee),
         "invoke_kind": _opcode_kind(op),
         "invoke_ordinal": ordinal,
+        "callsite_pc": body[ordinal][0],
+        "receiver_register": receiver_register,
         "result_register": result_register,
         "receiver_origin": (
             _trace_register_origin(dex, body, caller, code_off, ordinal, receiver_register)
@@ -706,6 +750,17 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
             for pred in prior:
                 work.append((pred, moved[1], crossed_branch, level + 1))
             continue
+        primitive_move = None
+        if op == 0x01:  # move vA, vB
+            primitive_move = ((words[0] >> 8) & 0xF, (words[0] >> 12) & 0xF)
+        elif op == 0x02:  # move/from16 vAA, vBBBB
+            primitive_move = ((words[0] >> 8) & 0xFF, words[1])
+        elif op == 0x03:  # move/16 vAAAA, vBBBB
+            primitive_move = (words[1], words[2])
+        if primitive_move and primitive_move[0] == current_reg:
+            for pred in prior:
+                work.append((pred, primitive_move[1], crossed_branch, level + 1))
+            continue
         if op == 0x1F and ((words[0] >> 8) & 0xFF) == current_reg:  # check-cast
             for pred in prior:
                 work.append((pred, current_reg, crossed_branch, level + 1))
@@ -802,6 +857,36 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
                 "value": dex.string(string_index),
                 "branch_crossed": crossed_branch,
             })
+            continue
+        if op == 0x1C and ((words[0] >> 8) & 0xFF) == current_reg:  # const-class
+            origins.append({
+                "kind": "CONST_CLASS",
+                "type": dex.descriptor(words[1]),
+                "pc": pc,
+                "ordinal": index,
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if op == 0xD8 and ((words[0] >> 8) & 0xFF) == current_reg:  # add-int/lit8
+            source_register = words[1] & 0xFF
+            raw_literal = (words[1] >> 8) & 0xFF
+            literal = (raw_literal ^ 0x80) - 0x80
+            source_origins = _trace_register_origin(
+                dex, body, method, code_off, index, source_register, depth + 1
+            )
+            row = {
+                "kind": "ADD_INT_LITERAL",
+                "operator": "add-int/lit8",
+                "source_register": source_register,
+                "source_origins": source_origins[:4],
+                "literal": literal,
+                "pc": pc,
+                "ordinal": index,
+                "branch_crossed": crossed_branch,
+            }
+            if len(source_origins) == 1 and source_origins[0].get("kind") == "CONST_INT":
+                row["computed_value"] = source_origins[0]["value"] + literal
+            origins.append(row)
             continue
         if op == 0x46 and ((words[0] >> 8) & 0xFF) == current_reg:  # aget-object
             array_register = words[1] & 0xFF
@@ -1598,10 +1683,12 @@ def _scan_signed_splits(split_paths):
 
                     for ordinal, (pc, op, words) in enumerate(body):
                         if (
-                            method[0] in ("Lal8;", "Lgdj;", "Lfj6;")
-                            and method[1] in ("c", "<init>", "D", "y", "w", "E")
-                            and op == 0x4D
-                        ):
+                            (
+                                method[0] in ("Lal8;", "Lgdj;", "Lfj6;")
+                                and method[1] in ("c", "<init>", "D", "y", "w", "E")
+                            )
+                            or (method[0] == "Lavn;" and method[1] in ("<init>", "m"))
+                        ) and op == 0x4D:
                             value_register = (words[0] >> 8) & 0xFF
                             array_register = words[1] & 0xFF
                             index_register = (words[1] >> 8) & 0xFF
@@ -1625,16 +1712,26 @@ def _scan_signed_splits(split_paths):
                                 focused_array_writes.append(array_row)
                             else:
                                 focused_array_write_overflow += 1
-                        if method[0] in ("Lxkw;", "Lm98;", "Lal8;", "Lai8;") and op in (0x1A, 0x1B):
+                        if method[0] in ("Lxkw;", "Lm98;", "Lal8;", "Lai8;", "Lgdj;", "Lwmi;") and op in (0x1A, 0x1B):
                             string_index = words[1] if op == 0x1A else (words[1] | (words[2] << 16))
                             focused_constant_sites.append({
                                 "method": _safe_profile(method),
                                 "ordinal": ordinal,
+                                "pc": pc,
                                 "kind": "CONST_STRING",
                                 "register": (words[0] >> 8) & 0xFF,
                                 "value": dex.string(string_index),
                             })
-                        if method[0] in ("Lxkw;", "Lm98;", "Lkc6;", "Lgdj;", "Lai8;") and op in (0x12, 0x13, 0x14, 0x15):
+                        if method[0] in ("Lxkw;", "Lm98;", "Lal8;", "Lgdj;", "Lwmi;") and op == 0x1C:
+                            focused_constant_sites.append({
+                                "method": _safe_profile(method),
+                                "ordinal": ordinal,
+                                "pc": pc,
+                                "kind": "CONST_CLASS",
+                                "register": (words[0] >> 8) & 0xFF,
+                                "type": dex.descriptor(words[1]),
+                            })
+                        if method[0] in ("Lxkw;", "Lm98;", "Lkc6;", "Lgdj;", "Lai8;", "Lal8;", "Lwmi;") and op in (0x12, 0x13, 0x14, 0x15):
                             if op == 0x12:
                                 literal = (words[0] >> 12) & 0xF
                                 value = (literal ^ 0x8) - 0x8
@@ -1668,7 +1765,7 @@ def _scan_signed_splits(split_paths):
                                     dex, body, method, code_off, ordinal, register
                                 ),
                             })
-                        if method[0] == "Lkc6;" and method[1] == "a" and op in (0x2B, 0x2C):
+                        if method[0] in ("Lkc6;", "Lxkw;", "Lm98;", "Lal8;", "Lgdj;") and op in (0x2B, 0x2C):
                             raw_offset = (words[1] | (words[2] << 16)) & 0xFFFFFFFF
                             payload_offset = (raw_offset ^ 0x80000000) - 0x80000000
                             payload_pc = pc + payload_offset
@@ -1717,7 +1814,7 @@ def _scan_signed_splits(split_paths):
                                     "keys": keys,
                                     "targets": targets,
                                 })
-                        if method[0] in ("Lkc6;", "Lgdj;", "Lm98;", "Lxkw;", "Lfj6;") and op in range(0x28, 0x3E):
+                        if method[0] in ("Lkc6;", "Lgdj;", "Lm98;", "Lxkw;", "Lfj6;", "Lal8;", "Lqc5;", "Lnc5;", "Lwmi;", "Lavn;", "Loxc;") and op in range(0x28, 0x3E):
                             branch_registers = []
                             branch_target = None
                             if op == 0x28:
@@ -1777,7 +1874,10 @@ def _scan_signed_splits(split_paths):
                                     "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;", "Lg5v;", "Lh5v;",
                                     "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;", "Lt9j;",
                                     "Lnro;", "Lwxo;", "Laj8;", "Lkg8;", "Lyx6;", "Llc6;",
-                                    "Lya4;", "Lfy6;", "Lirs;", "Lc0n;", "Ls93;"
+                                    "Lya4;", "Lfy6;", "Lirs;", "Lc0n;", "Ls93;",
+                                    "Lwmi;", "Lwgz;", "Lumi;", "Lvmi;", "Lmyd;", "Lmc5;",
+                                    "Liaj;", "Lexc;", "Lavn;", "Loxc;", "Lujz;", "Lw1j;",
+                                    "Lb4v;", "Ledj;"
                                 )
                             ):
                                 focused_call_site_count += 1
