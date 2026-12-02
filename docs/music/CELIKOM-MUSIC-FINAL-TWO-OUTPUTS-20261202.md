@@ -13,6 +13,7 @@
 - Ещё 7 прошли аудиопроверку и новый DB-only gate: четыре ID3 MP3 и три MP3-производные из Opus.
 - Все 105 имеют уникальные track ID и audio SHA-256 внутри списка.
 - Все 105 имеют статус DB_CLEAR.
+- В дополнительной партии из 19 кандидатов: 7 DB_CLEAR, 12 BLOCKED (11 с SHA, уже существующим в CELIKOM; 1 конфликт exceptions ledger).
 - Live Yandex ID/artist/title verification: **0/105**.
 - Строгий production IMPORTABLE: **0**.
 
