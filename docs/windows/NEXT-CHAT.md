@@ -35,7 +35,11 @@ Regression tests:
 - `ad59042bf0114906f716714c7807bc1abdf51c46` — provider hook attaches from a Loading candidate, including secondary-first observation.
 - `2918b35b42750bec85609e97ce5378afd4580757` — bundled renderer verifies first-track mapping during Loading and exact secondary prefetch without identity takeover.
 
-**CI is pending.** Verify the current main HEAD and run/inspect W60, live-provider, renderer-relay, full Windows integration, exact Yandex 5.129/W188, general CI and Windows x64 checks before creating a release candidate.
+**CI on code/test checkpoint `2918b35b42750bec85609e97ce5378afd4580757`:**
+- Windows integration [46927548743](https://github.com/manufact-test/nomusic/actions/runs/46927548743) — SUCCESS; focused suite 206/206 and broader suite 528/528 passed, including all W208 tests.
+- Exact Yandex 5.129/W188 [46927549025](https://github.com/manufact-test/nomusic/actions/runs/46927549025) — SUCCESS.
+- General CI [46927549072](https://github.com/manufact-test/nomusic/actions/runs/46927549072) — SUCCESS.
+- Windows x64 cross-compile [46927548821](https://github.com/manufact-test/nomusic/actions/runs/46927548821) — still in progress at last check. Wait for success before owner build.
 
 ### Release gate
 
