@@ -264,6 +264,81 @@ def _return_object_alias(ins, start_index, register):
     return False,None
 
 
+
+def constructor_parameter_to_this_field_stores(dex, code_off, parameter_word):
+    """Trace one constructor parameter to iput-object on the constructor receiver."""
+    registers=dex.u16(code_off)
+    ins_size=dex.u16(code_off+2)
+    this_reg=registers-ins_size
+    parameter_reg=this_reg+1+parameter_word
+    if this_reg<0 or parameter_reg>=registers:
+        raise ValueError("WRAPPER_CONSTRUCTOR_PARAM_REGISTER_INVALID")
+    ins=list(instructions(dex,code_off))
+    positions={pc:i for i,(pc,_,_) in enumerate(ins)}
+    if not ins:
+        return {"status":"EMPTY_CONSTRUCTOR_BODY","field_stores":[]}
+    stack=[(ins[0][0],frozenset({parameter_reg}),frozenset({this_reg}),0)]
+    visited=set()
+    stores={}
+    truncated=False
+    while stack:
+        pc,factory_aliases,this_aliases,depth=stack.pop()
+        state=(pc,factory_aliases,this_aliases)
+        if state in visited:continue
+        visited.add(state)
+        if len(visited)>12000 or depth>240:
+            truncated=True
+            continue
+        idx=positions.get(pc)
+        if idx is None:continue
+        at,op,w=ins[idx]
+        factory_regs=set(factory_aliases)
+        this_regs=set(this_aliases)
+        if op==0x5b:
+            source=(w[0]>>8)&15
+            target=(w[0]>>12)&15
+            if source in factory_regs and target in this_regs:
+                key=field_key(dex,w[1])
+                token_field=field_identity_token(dex,w[1])
+                stores[token_field]={
+                    "field_identity_token":token_field,
+                    "field_owner_type":[brief_type(key[0]),brief_type(key[1])],
+                    "factory_parameter_register":parameter_reg,
+                    "wrapper_this_register":this_reg,
+                    "stored_value_register":source,
+                    "target_object_register":target,
+                    "same_factory_parameter_to_this_field":True,
+                }
+        moved=move_object_registers(op,w)
+        if moved:
+            dest,source=moved
+            has_factory=source in factory_regs
+            has_this=source in this_regs
+            factory_regs.discard(dest);this_regs.discard(dest)
+            if has_factory:factory_regs.add(dest)
+            if has_this:this_regs.add(dest)
+        elif op in INVOKES or op in (0x00,0x1d,0x1e,0x1f,0x24,0x25,0x26) or op==0x5b or 0x59<=op<=0x5f or 0x67<=op<=0x6d:
+            pass
+        else:
+            written=_written_registers(op,w)
+            if written is None:
+                continue
+            for dest in written:
+                factory_regs.discard(dest);this_regs.discard(dest)
+        if not factory_regs or not this_regs or idx+1>=len(ins):continue
+        for successor in instruction_successors(at,op,w,ins[idx+1][0]):
+            if successor in positions:
+                stack.append((successor,frozenset(factory_regs),
+                              frozenset(this_regs),depth+1))
+    return {
+        "factory_parameter_register":parameter_reg,
+        "wrapper_this_register":this_reg,
+        "status":"WRAPPER_THIS_FIELD_STORE_CONFIRMED" if stores else "NO_DIRECT_THIS_FIELD_STORE_OBSERVED",
+        "field_stores":list(stores.values())[:MAX_RESULT_ROWS],
+        "bounded_cfg_truncated":truncated,
+    }
+
+
 def factory_constructor_parameter_field_stores(apks, handoffs):
     """Trace the exact Lga4 constructor argument into fields on wrapper this."""
     wanted={}
@@ -288,82 +363,14 @@ def factory_constructor_parameter_field_stores(apks, handoffs):
                     token=_method_identity_token(method)
                     if token not in wanted:continue
                     if token in found:raise ValueError("DUPLICATE_WRAPPER_CONSTRUCTOR")
-                    registers=dex.u16(off)
-                    ins_size=dex.u16(off+2)
-                    this_reg=registers-ins_size
-                    parameter_reg=this_reg+1+wanted[token]
-                    if this_reg<0 or parameter_reg>=registers:
-                        raise ValueError("WRAPPER_CONSTRUCTOR_PARAM_REGISTER_INVALID")
-                    ins=list(instructions(dex,off))
-                    positions={pc:i for i,(pc,_,_) in enumerate(ins)}
-                    if not ins:
-                        found[token]={"constructor":bounded_obfuscated(method),
-                                      "status":"EMPTY_CONSTRUCTOR_BODY",
-                                      "field_stores":[]}
-                        continue
-                    stack=[(ins[0][0],frozenset({parameter_reg}),
-                            frozenset({this_reg}),0)]
-                    visited=set()
-                    stores={}
-                    truncated=False
-                    while stack:
-                        pc,factory_aliases,this_aliases,depth=stack.pop()
-                        state=(pc,factory_aliases,this_aliases)
-                        if state in visited:continue
-                        visited.add(state)
-                        if len(visited)>12000 or depth>240:
-                            truncated=True
-                            continue
-                        idx=positions.get(pc)
-                        if idx is None:continue
-                        at,op,w=ins[idx]
-                        factory_regs=set(factory_aliases)
-                        this_regs=set(this_aliases)
-                        if op==0x5b:
-                            source=(w[0]>>8)&15
-                            target=(w[0]>>12)&15
-                            if source in factory_regs and target in this_regs:
-                                key=field_key(dex,w[1])
-                                token_field=field_identity_token(dex,w[1])
-                                stores[token_field]={
-                                    "field_identity_token":token_field,
-                                    "field_owner_type":[brief_type(key[0]),brief_type(key[1])],
-                                    "factory_parameter_register":parameter_reg,
-                                    "wrapper_this_register":this_reg,
-                                    "stored_value_register":source,
-                                    "target_object_register":target,
-                                    "same_factory_parameter_to_this_field":True,
-                                }
-                        moved=move_object_registers(op,w)
-                        if moved:
-                            dest,source=moved
-                            has_factory=source in factory_regs
-                            has_this=source in this_regs
-                            factory_regs.discard(dest);this_regs.discard(dest)
-                            if has_factory:factory_regs.add(dest)
-                            if has_this:this_regs.add(dest)
-                        elif op in INVOKES or op in (0x00,0x1d,0x1e,0x1f,0x24,0x25,0x26) or op==0x5b or 0x59<=op<=0x5f or 0x67<=op<=0x6d:
-                            pass
-                        else:
-                            written=_written_registers(op,w)
-                            if written is None:
-                                continue
-                            for dest in written:
-                                factory_regs.discard(dest);this_regs.discard(dest)
-                        if not factory_regs or not this_regs or idx+1>=len(ins):continue
-                        for successor in instruction_successors(at,op,w,ins[idx+1][0]):
-                            if successor in positions:
-                                stack.append((successor,frozenset(factory_regs),
-                                              frozenset(this_regs),depth+1))
+                    trace=constructor_parameter_to_this_field_stores(
+                        dex,off,wanted[token]
+                    )
                     found[token]={
                         "constructor":bounded_obfuscated(method),
                         "constructor_identity_token":token,
                         "factory_parameter_word":wanted[token],
-                        "factory_parameter_register":parameter_reg,
-                        "wrapper_this_register":this_reg,
-                        "status":"WRAPPER_THIS_FIELD_STORE_CONFIRMED" if stores else "NO_DIRECT_THIS_FIELD_STORE_OBSERVED",
-                        "field_stores":list(stores.values())[:MAX_RESULT_ROWS],
-                        "bounded_cfg_truncated":truncated,
+                        **trace,
                     }
                     scanned+=1
                     if scanned>MAX_RESULT_ROWS:raise ValueError("WRAPPER_CONSTRUCTOR_AUDIT_LIMIT")
