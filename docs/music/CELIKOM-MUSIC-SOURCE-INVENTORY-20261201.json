@@ -835,7 +835,11 @@
       "redistribution_rights_confirmed": false,
       "result_csv": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-REPORT-20261202.md",
-      "receipt": "docs/music/CELIKOM-MUSIC-BANDCAMP-ARTIFACT-RECEIPT-20261202.json"
+      "receipt": "docs/music/CELIKOM-MUSIC-BANDCAMP-ARTIFACT-RECEIPT-20261202.json",
+      "duration_matches_within_1_second": 4,
+      "manual_rows_with_duration_evidence": 8,
+      "rights_status": "all rights reserved",
+      "contact_url": "https://strikalo.bandcamp.com/contact"
     },
     "amplitone": {
       "status": "BLOCKED_CLOSED_FOR_CURRENT_ROUTE",
