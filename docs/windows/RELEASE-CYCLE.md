@@ -1,4 +1,17 @@
-# CURRENT STATUS — W207 / 0.24.81 seq28 customer-stable; 0.24.82 seq29 signed owner candidate ready (2 Dec 2026)
+# CURRENT STATUS — W208 fix committed; customer-stable 0.24.82 seq29 (2 Dec 2026)
+
+- Canonical customer-stable is **0.24.82 / sequence 29**, SHA-256 `367387cf956905c03abd629ec57025dfb27429cd18e469cfb885b2be7641e722`, `owner_accepted=true`. This is the version on the owner's PC and must remain unchanged during W208 validation.
+- Owner-build identity remains **0.24.82 / sequence 29**. Do not bump version surfaces or alter the customer-stable record until W208 CI passes.
+- Owner's 0.24.82 W55 diagnostic confirms the first provider-hook attachment occurs about 7.7s after the first Yandex player-engine start. W205 coupled provider discovery to W60's status-gated current-player selection; the first VE is not selected while Yandex is Loading, so the first song's MediaProvider is intercepted late.
+- W208 adds a separate early provider-discovery candidate from the first VE exposing `queueState` and `playerState`, including during Loading. It is used only to locate the shared file-info provider prototype. W60's status-gated current identity and reload eligibility remain authoritative; a secondary Loading VE cannot steal current identity.
+- W208 code commits: `00b22678176222e404ebe8ffcb769a84ef7d0a6b`, `58fbbcf485683759d8074887856fabedaa63668e`, `edfc86bbe2e8977f012e0c46e016f7de3d5cd4df`.
+- W208 regression-test commits: `7f5cf000993d22409a41c7bb183997669b3c5293`, `ad59042bf0114906f716714c7807bc1abdf51c46`, `2918b35b42750bec85609e97ce5378afd4580757`.
+- **CI pending verification.** The added coverage exercises Loading-state provider discovery, secondary-first VE observation, the bundled renderer's first-song mapping during Loading, and exact prefetch without current-track takeover. Run/inspect full Windows integration, exact Yandex 5.129/W188, general CI and Windows x64 checks.
+- After CI passes, prepare a signed owner candidate **0.24.83 / sequence 30**. Prefer the established owner-only/private OTA test path; do not promote customer-stable before the owner confirms three cold starts and one Next transition.
+- No PHP/backend change, host polling cadence change, forced Play/Pause/Seek, queue mutation or player restart is part of W208.
+- Full W208 evidence and acceptance gate: [W208](W208-0.24.83-COLD-START-PROVIDER-ATTACH-20261202.md).
+
+## HISTORICAL STATUS — W207 before W208
 
 - Canonical customer-stable record remains **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`.
 - Owner-build identity and every version surface are aligned to **0.24.82 / sequence 29**: owner-build JSON, GUI csproj, Supervisor csproj including AssemblyVersion/FileVersion, Inno installer, and signed workflow defaults.
