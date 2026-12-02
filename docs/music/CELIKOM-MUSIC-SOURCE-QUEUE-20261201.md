@@ -258,3 +258,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 22 | Internet Archive — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Assess official/rightsholder-published music collections only. Search the same 17 named queries; inspect item-level licence and uploader before treating any audio as usable. Do not download user-uploaded commercial recordings without clear authorization.
+
+
+## 22 | Internet Archive — 2026-12-02 named backlog check
+
+**BLOCKED / INCOMPLETE — CURRENT ROUTE.** 22 named rows / 17 unique queries; no indexed exact matches. Public Advanced Search API endpoint was inaccessible via current browser route, so the full catalogue was not queried. No item IDs, audio URLs, downloads or licence checks. Reopen only when the normal search/API route works. Future candidates must be official/rightsholder-published or carry an explicit usable licence; no third-party commercial uploads. Report/CSV saved under docs/music/CELIKOM-MUSIC-INTERNET-ARCHIVE-*-20261202.*
+
+## 23 | Audius — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate artist-upload platform. Check the same 17 named queries; distinguish streams from creator-authorized downloads and inspect uploader identity/licensing. Do not treat user-uploaded commercial recordings as authorized by default.
