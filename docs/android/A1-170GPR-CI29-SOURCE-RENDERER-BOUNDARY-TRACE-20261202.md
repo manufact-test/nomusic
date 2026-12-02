@@ -232,9 +232,23 @@ The additional already-saved artifact celikom-a1-yandex-170gpr-source-factory-pe
 
 - The injected router is Lal8, held by Lyzt on the same Lfxc engine used by the M0/current-item and source-setter paths.
 - Lal8.c uses Lxkw.Q(uri, mime) → Lm98.i(selector) → the inner Factory.c(Wzi). Lxkw.Q computes the URI selector with P(uri) when present and lets recognized MIME strings override it. The URI scheme/extension/query mapping is now statically traced.
-- Lal8's active DataSource.Factory is Lkc6; its Context constructor sets selector 2, and Lkc6.a() returns Llc6. Llc6.read() is the identified cache/read boundary for this configuration.
+- Lal8 stores one exact Lkc6 object in field 34b0... and passes it to both Lnro and Lvus composite children. Lkc6.a() maps key 0→Llc6, key 1→Lyx6, default→Lkg8; Lal8's constructor writes selector 2, so the static Lnro/Lvus child path returns Lkg8.
 - The active Lal8.c inner Factory call may receive either the Wzi parameter or a newly reconstructed Wzi returned by Lezi.a(); the branch is not retained. The M0 current-item → Lyzt.U setter Wzi identity remains unknown.
 - Lal8.c separately constructs an Lnro child; this is not the selected inner Factory result. The static Lnro → Lkro → MediaPeriod.prepare and Lga4 → Lha4 read proof must not be treated as proof of the active main source.
-- The active selected source → Llc6.read() → MediaPeriod.prepare join, SampleStream/Extractor, audio Renderer and DecoderInputBuffer remain open.
+- The static Lnro branch is joined by identity through Lnro.o → Lkg8/Lm48 → Lkro → Lhro → Lttt, whose same stored Lm48 field is used for open/read/close; Ltmi.i creates the Lv1j period before invoking its period-level prepare.
+- This is not proof that Lnro is the active Lgdj child. The inner Q9j Factory result is child array slot 0; Lnro and Lvus are separate children with unresolved indices, and Lgdj.o selects by a dynamic child key/index.
+- The Lm98 Le48 field passed to reflective Lwk8 is not yet identity-joined to Lal8's Lkc6 field. The concrete selected Media3 provider/Source adapter remains unknown.
+- The active selected child → DataSource open/read → MediaPeriod.prepare join, SampleStream/Extractor, audio Renderer and DecoderInputBuffer remain open.
 
 See A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md for the controlling active-route checkpoint. Do not select a hook or build an APK.
+
+
+## Correction — Lkc6 selector and Lal8 composite scope
+
+The earlier interpretation that Lal8's selector-2 Lkc6 path returns Llc6 was incorrect. The retained packed-switch proof is:
+- key 0 → Llc6
+- key 1 → Lyx6
+- default → Lkg8
+- Lal8's Lkc6(Context) constructor writes selector 2, so it returns Lkg8.
+
+The same Lal8-created Lkc6 is stored in Lal8 field 34b0... and passed to both Lnro and Lvus children. The static Lnro Factory→DataSource→Lkro/Lhro/Lttt open/read/close chain is proven, but active Lgdj child selection remains unknown. Lga4→Lha4 is a separate Lo4y.c provenance route. See A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md for the reconciled chain.
