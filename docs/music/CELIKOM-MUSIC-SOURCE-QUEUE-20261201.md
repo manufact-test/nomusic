@@ -62,7 +62,7 @@
 | 5 | HitMoz — API bakha.me/hitmoz/search, parser Shukurov777/hitmoz-parser, mirrors | **BLOCKED — CLOSED FOR CURRENT 22-ROW SCOPE** | 22 named rows / 17 queries. Base pass: 495 results, 58 exact metadata candidates (62 possible); 7 base queries returned 404. Variant pass: 22 queries / 346 results / 1 additional exact candidate (q032, HitMoz ID 65721670). Total: 59 unique exact metadata IDs. | 58 direct MP3 GETs + 9 distinct /get/cuts/ preview GETs returned HTTP 403; 0 validated HitMoz MP3s. All candidate IDs, URLs, raw results and failures are saved. Do not repeat the same API/session/preview routes. Reopen only with a materially new access route. SoundCloud #6 is now CLOSED for the current named backlog; do not repeat. |
 | 6 | SoundCloud | **CLOSED — 22 NAMED ROWS ПРОЙДЕНЫ** | 22 named MANUAL_RECOVERY rows / 17 queries. 635 search results; 19 exact/strong + 4 possible candidates. Direct API fallback: 22 previously found IDs, 8 DRM blocks. 15 new MP3 files validated (3 search + 12 direct API); raw results, failures, IDs, URLs, manifest and audio candidates saved. | Не повторять этот SoundCloud pass. 15 MP3 находятся в отдельном candidate catalogue, не AUDIO_READY: Yandex target mapping остаётся неразрешённым для части записей; четыре Strikalo files требуют duplicate comparison с synthetic archive. 94 unnamed rows остаются отдельной metadata-recovery задачей. |
 | 7 | `YouTube` | **BLOCKED — CLOSED FOR CURRENT 22-ROW SCOPE** | 22 named rows / 17 queries; 34 YouTube-only searches; 320 page-search references retained for traceability; no usable audio obtained. | 40 audio extraction attempts blocked by YouTube sign-in/bot challenge (one age gate); 0 audio URLs, 0 validated MP3. 43 failure rows saved. 49 metadata pairings with SoundCloud candidates retained for review; 19 within 5 seconds. Manual Recovery updated for 22 rows. Do not repeat without a materially new authorized route. Yandex public API #8 remains BLOCKED/CLOSED for the known routes; current owner-directed work is Phase 2 metadata recovery. |
-| 8 | Yandex public API route `api.music.yandex.ru` / `api.music.yandex.net` | **BLOCKED — CLOSED FOR CURRENT ROUTES** | 229 synthetic search requests returned HTTP 451; 18/18 album tracklist requests and 18/18 candidate Track ID metadata requests returned HTTP 451. Public pages returned region-blocked content. | Do not repeat the same API/page requests. Explore only a materially new, authorized access route. If no new route is available, retain BLOCKED status and preserve all 63 album mappings and 18 candidate IDs in MANUAL_RECOVERY. |
+| 8 | Yandex public API route `api.music.yandex.ru` / `api.music.yandex.net` | **BLOCKED — CLOSED FOR CURRENT ROUTES** | 229 synthetic search requests returned HTTP 451; 18/18 album tracklist requests and 18/18 candidate Track ID metadata requests returned HTTP 451. Public pages returned region-blocked content. | Do not repeat the same API/page requests. The known routes remain BLOCKED/CLOSED; append a genuinely new authorized route only if one is independently discovered. Current owner-directed task is metadata recovery for 56 remaining unnamed rows. |
 | 9 | Canonical archive `fcensor-data/FkCensorData`, root snapshot `1c5608202d490da1db90520e174d8d89d6117bde`; 17 child segments | **CLOSED — AUDIO INVENTORY / PREFLIGHT** | Полный inventory: 2 457 audio files; 2 456 storage IDs. 17 child segments и их commits перечислены ниже. 63 выбранных трека предыдущего preflight импортированы как replacements 2149–2211 и подтверждены approved. | Не повторять полный инвентарь. Synthetic 230 mapping остаётся открытым отдельной задачей №1; файл без storage metadata `108484223` остаётся отдельной ручной записью. |
 | 10 | Основные внешние FckCensorData mirrors/repos (см. раздел 4) | **CLOSED — SNAPSHOT ПРОЙДЕН** | Внешние деревья, README/list metadata и noncanonical IDs собраны; шесть новых ID пришли из S4YN3X. | Не сканировать повторно те же pinned commits. Только изменившийся commit или новая конкретная запись может открыть источник заново. |
 | 11 | Дополнительные форки FckCensorData (см. раздел 5) | **CLOSED — HEAD RECHECK ПРОЙДЕН** | 14 forks/mirrors исследованы; семь дополнительных HEAD rechecks не дали новых ID сверх существующего POTENTIAL. | Не повторять тот же snapshot. |
@@ -212,7 +212,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 17 | 7digital — CLOSED
 
-**NOT STARTED.** Candidate digital download store. First verify whether it currently lists any of the 17 unique named artist/title queries and what rights/territory restrictions apply. Do not purchase or download without owner authorization and a clear licensing basis. Keep the 94 unnamed rows outside this source pass.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate digital download store. First verify whether it currently lists any of the 17 unique named artist/title queries and what rights/territory restrictions apply. Do not purchase or download without owner authorization and a clear licensing basis. Keep the 94 unnamed rows outside this source pass.
 
 
 ## 17 | 7digital — 2026-12-02 named backlog check
@@ -221,7 +221,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 18 | eMusic — CLOSED
 
-**NOT STARTED.** Candidate paid digital download catalogue. First verify current retail availability and the same 17 named queries; record any territory and personal-use restrictions. No purchases or downloads without owner authorization and a clear licensing basis.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate paid digital download catalogue. First verify current retail availability and the same 17 named queries; record any territory and personal-use restrictions. No purchases or downloads without owner authorization and a clear licensing basis.
 
 
 ## 18 | eMusic — 2026-12-02 named backlog check
@@ -230,7 +230,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 19 | Apple iTunes Store / Apple Music catalogue — CLOSED
 
-**NOT STARTED.** Verify whether exact target releases are listed and whether any purchase/download is available in supported territories. Distinguish Apple Music streaming from iTunes Store purchases. No purchase/download without owner authorization; no assumption that personal purchases grant CELIKOM redistribution rights.
+**SUPERSEDED — COMPLETED PASS BELOW.** Verify whether exact target releases are listed and whether any purchase/download is available in supported territories. Distinguish Apple Music streaming from iTunes Store purchases. No purchase/download without owner authorization; no assumption that personal purchases grant CELIKOM redistribution rights.
 
 
 ## 19 | Apple Music / iTunes Store — 2026-12-02 named backlog scan
@@ -239,7 +239,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 20 | Amazon Digital Music / MP3 Store — CLOSED
 
-**NOT STARTED.** Verify whether a direct consumer download store still sells the target tracks in relevant territories, and distinguish downloadable purchases from Amazon Music streaming. Check current usage terms; no purchases/downloads without owner authorization and separate rights for CELIKOM distribution.
+**SUPERSEDED — COMPLETED PASS BELOW.** Verify whether a direct consumer download store still sells the target tracks in relevant territories, and distinguish downloadable purchases from Amazon Music streaming. Check current usage terms; no purchases/downloads without owner authorization and separate rights for CELIKOM distribution.
 
 
 ## 20 | Amazon Music / Digital Music Store — 2026-12-02 named backlog scan
@@ -248,7 +248,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 21 | Audiomack — CLOSED
 
-**NOT STARTED.** Candidate artist-upload platform with optional creator-enabled downloads. Check the same 17 named queries; distinguish playable streams from tracks whose uploader explicitly enables downloads. No downloading unless the artist's download permission is clearly present, and no use in CELIKOM without redistribution rights.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate artist-upload platform with optional creator-enabled downloads. Check the same 17 named queries; distinguish playable streams from tracks whose uploader explicitly enables downloads. No downloading unless the artist's download permission is clearly present, and no use in CELIKOM without redistribution rights.
 
 
 ## 21 | Audiomack — 2026-12-02 named backlog scan
@@ -257,7 +257,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 22 | Internet Archive — BLOCKED/CLOSED FOR CURRENT ROUTE
 
-**NOT STARTED.** Assess official/rightsholder-published music collections only. Search the same 17 named queries; inspect item-level licence and uploader before treating any audio as usable. Do not download user-uploaded commercial recordings without clear authorization.
+**SUPERSEDED — COMPLETED PASS BELOW.** Assess official/rightsholder-published music collections only. Search the same 17 named queries; inspect item-level licence and uploader before treating any audio as usable. Do not download user-uploaded commercial recordings without clear authorization.
 
 
 ## 22 | Internet Archive — 2026-12-02 named backlog check
@@ -266,7 +266,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 23 | Audius — BLOCKED/CLOSED FOR CURRENT ROUTE
 
-**NOT STARTED.** Candidate artist-upload platform. Check the same 17 named queries; distinguish streams from creator-authorized downloads and inspect uploader identity/licensing. Do not treat user-uploaded commercial recordings as authorized by default.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate artist-upload platform. Check the same 17 named queries; distinguish streams from creator-authorized downloads and inspect uploader identity/licensing. Do not treat user-uploaded commercial recordings as authorized by default.
 
 
 ## 23 | Audius — 2026-12-02 named backlog check
@@ -275,7 +275,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 24 | Jamendo — CLOSED
 
-**NOT STARTED.** Candidate licensed independent-music catalogue. Check the same 17 named queries; inspect track-level licence terms and whether the rights grant commercial redistribution in a third-party app. No use based on a general platform licence alone.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate licensed independent-music catalogue. Check the same 17 named queries; inspect track-level licence terms and whether the rights grant commercial redistribution in a third-party app. No use based on a general platform licence alone.
 
 
 ## 24 | Jamendo — 2026-12-02 named backlog check
@@ -284,7 +284,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 25 | Free Music Archive (FMA) — CLOSED
 
-**NOT STARTED.** Candidate independent/Creative Commons catalogue. Check the same 17 named queries; verify track-level licence, uploader and explicit commercial redistribution rights. Do not assume that a public download is commercially reusable.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate independent/Creative Commons catalogue. Check the same 17 named queries; verify track-level licence, uploader and explicit commercial redistribution rights. Do not assume that a public download is commercially reusable.
 
 
 ## 25 | Free Music Archive (FMA) — 2026-12-02 named backlog check
@@ -293,7 +293,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 26 | SoundClick — BLOCKED/CLOSED
 
-**NOT STARTED.** Candidate artist-upload platform with possible creator-enabled downloads. Check the same 17 named queries; distinguish artist/rightsholder uploads from user re-uploads and verify explicit download and redistribution permission.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate artist-upload platform with possible creator-enabled downloads. Check the same 17 named queries; distinguish artist/rightsholder uploads from user re-uploads and verify explicit download and redistribution permission.
 
 
 ## 26 | SoundClick — 2026-12-02 named backlog check
@@ -302,7 +302,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 27 | ReverbNation — CLOSED
 
-**NOT STARTED.** Candidate artist-upload platform. Check the same 17 named queries; verify official uploader identity and whether downloads are enabled by the rights holder. Do not use third-party uploads without rights evidence.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate artist-upload platform. Check the same 17 named queries; verify official uploader identity and whether downloads are enabled by the rights holder. Do not use third-party uploads without rights evidence.
 
 
 ## 27 | ReverbNation — 2026-12-02 named backlog check
@@ -311,7 +311,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 28 | hearthis.at — CLOSED
 
-**NOT STARTED.** Candidate DJ/artist-upload platform. Check the same 17 named queries; distinguish artist-owned releases from third-party uploads and verify explicit download and redistribution permission.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate DJ/artist-upload platform. Check the same 17 named queries; distinguish artist-owned releases from third-party uploads and verify explicit download and redistribution permission.
 
 
 ## 28 | hearthis.at — 2026-12-02 named backlog check
@@ -320,7 +320,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 29 | Beatport — CLOSED
 
-**NOT STARTED.** Candidate paid DJ/electronic download store. First check the two named remix queries (Иван Дорн — Стыцамэн (SkyOffice Remix); Иван Дорн — Синими, Жёлтыми, Красными (Apolo Monkeys Version)), then the remaining named backlog. Verify exact version and purchase availability; no purchase/download without owner authorization and CELIKOM distribution rights.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate paid DJ/electronic download store. First check the two named remix queries (Иван Дорн — Стыцамэн (SkyOffice Remix); Иван Дорн — Синими, Жёлтыми, Красными (Apolo Monkeys Version)), then the remaining named backlog. Verify exact version and purchase availability; no purchase/download without owner authorization and CELIKOM distribution rights.
 
 
 ## 29 | Beatport — 2026-12-02 named backlog check
@@ -329,7 +329,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 30 | Juno Download — CLOSED
 
-**NOT STARTED.** Candidate DJ/electronic download store. First check the two Ivan Dorn remix queries, then the remaining named backlog. Verify exact version, territory and purchase/download status; no purchase without owner authorization and CELIKOM distribution rights.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate DJ/electronic download store. First check the two Ivan Dorn remix queries, then the remaining named backlog. Verify exact version, territory and purchase/download status; no purchase without owner authorization and CELIKOM distribution rights.
 
 
 ## 30 | Juno Download — 2026-12-02 named backlog check
@@ -338,7 +338,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 31 | Traxsource — CLOSED
 
-**NOT STARTED.** Candidate paid DJ/electronic download store. Check the two Ivan Dorn remix queries first, then the remaining named backlog. Verify exact version and download availability; no purchase without owner authorization and CELIKOM redistribution rights.
+**SUPERSEDED — COMPLETED PASS BELOW.** Candidate paid DJ/electronic download store. Check the two Ivan Dorn remix queries first, then the remaining named backlog. Verify exact version and download availability; no purchase without owner authorization and CELIKOM redistribution rights.
 
 
 ## 31 | Traxsource — 2026-12-02 named backlog check
@@ -347,7 +347,7 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 
 ## 32 | Official artist / label download pages — CLOSED
 
-**NOT STARTED.** Search the same 17 named queries for official artist, label, publisher or distributor pages that explicitly offer authorized downloads. Exclude fan re-uploads and streaming-only pages; verify any explicit download permission and rights for CELIKOM distribution.
+**SUPERSEDED — COMPLETED PASS BELOW.** Search the same 17 named queries for official artist, label, publisher or distributor pages that explicitly offer authorized downloads. Exclude fan re-uploads and streaming-only pages; verify any explicit download permission and rights for CELIKOM distribution.
 
 
 ## Bandcamp duration addendum — 2026-12-02
