@@ -308,10 +308,19 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     const check = initialCurrentSourceCheck;
     if (!check || stopped || !attached || !adapter.enabled ||
         networkRecoveryPending || !playerSourceRefresh.attached ||
+        check.generation !== stateTransitionGeneration ||
         Date.now() - check.startedAt < INITIAL_CURRENT_SOURCE_SETTLE_MS) return "";
     const current = playerSourceRefresh.currentTrack();
     if (!current || (current.playbackState !== "PLAYING" &&
         current.playbackState !== "PAUSED")) return "";
+    // Bind the startup check to the entity that was current at initial attach.
+    // If Next happens during the short settle window, let W77/W178 own the
+    // new entity; never retarget the startup check and race its recovery.
+    if (check.id && current.id !== check.id) {
+      initialCurrentSourceCheck = null;
+      return "";
+    }
+    if (!check.id) check.id = current.id;
     // One bounded attempt per initial enable/attach generation. Existing
     // mappings, known-original songs and prefetched tracks never reload.
     initialCurrentSourceCheck = null;
@@ -648,7 +657,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       // Schedule one delayed check only for an initial/re-enabled current entity.
       initialCurrentSourceCheck = nextActive &&
         (!stateSeen || !currentTrackId || !wasAttached)
-          ? { generation: transitionGeneration, startedAt: Date.now() }
+          ? { id: currentTrackId || "", generation: transitionGeneration,
+              startedAt: Date.now() }
           : null;
       if (!nextActive) currentCatchup = null;
     }
@@ -805,7 +815,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     // or issuing a duplicate QUALITY_CHANGE.
     initialCurrentSourceCheck = currentId &&
       (current?.playbackState === "PLAYING" || current?.playbackState === "PAUSED")
-        ? { generation: stateTransitionGeneration, startedAt: Date.now() }
+        ? { id: currentId, generation: stateTransitionGeneration,
+            startedAt: Date.now() }
         : null;
     currentCatchup = null;
     if (currentId && adapter.hasMappedTrack(currentId))
