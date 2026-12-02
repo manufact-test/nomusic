@@ -162,3 +162,41 @@ This closes the **static engine → Lavn composite timeline → child-dispatch �
 - Active child Factory → first DataSource instance/open/read, ChromaSync Track/queue/local-file identity bridge, and strict selected-stream → renderer/decoder boundary remain unproven.
 
 No HookSpec is selected, no Proxy is activated, no APK is built, and no Android runtime code is changed. BETA74 remains the runtime baseline; preserve BETA48 NAV68 untouched.
+
+## Latest successful setter/source-wrapper identity trace — 2026-12-02
+
+### Reproducible CI evidence
+
+- Focused signed run [#46966328747](https://github.com/manufact-test/nomusic/actions/runs/46966328747) completed **SUCCESS** on code checkpoint `b71728827516c9f8ec491db2b948db63bb3740aa`.
+- Sanitized artifact: `#15654275911`, `celikom-a1-yandex-170gpr-chromasync-identity-edge-trace`.
+- CI: **14/14 unit tests passed**; all five publisher-signed ARM64 splits verified; all six DEX parsed.
+- Focused coverage: **132 methods / 4,254 instructions / 13 timeline implementors**. This is a bounded trace, not a broad DEX census.
+- The run uploaded only the sanitized JSON artifact. Publisher APK/XAPK/DEX were not retained or uploaded; owner phone untouched; CELIKOM runtime unchanged.
+
+### Newly proven setter-source object continuity
+
+The retained trace now gives an exact register-level join through the player setter:
+
+1. `Lyzt.S0(Lt9j)` invokes `Lyzt.f1(Lt9j, Class) → Lwxo`.
+2. The call's `move-result-object` writes the returned `Lwxo` into register v2.
+3. `Lyzt.S0` reads its `Lfxc` engine field and calls `Lfxc.S0(Lt9j)` with that same v2 register. Thus the exact wrapper returned by `f1` is the object passed into the concrete engine setter; this is a same-object witness, not merely a matching type or nearby call.
+4. `Lwxo.<init>` stores the exact incoming `Lt9j` in its field. `Lwxo.e()`, `Lwxo.s()` and `Lwxo.o(...)` each read that same field and delegate to the corresponding method on the stored `Lt9j`.
+5. Therefore the setter's `Lwxo` is a transparent source wrapper around one exact `Lt9j` source object, and the same wrapper object reaches `Lfxc.S0`.
+
+The same bounded artifact re-traces the surrounding composition:
+- `Lfxc.k1()` builds `Liaj → Lwmi → Lexc` wrappers; `Lexc.<init>` stores the exact `Lwmi` and its `Lumi` timeline, and `Lexc.a()` returns that stored timeline.
+- The `Lavn(ArrayList, Lbns)` constructor calls `Laaj.a()` on each wrapper and stores the returned `Lh5v` timeline children.
+- `Lavn.m()` still resolves a dynamic child index. This artifact does not identify which child supplies the owner's current Track.
+
+### What this closes — and what it does not
+
+**Closed:** the setter-side source object is now continuous from `Lyzt.S0`'s wrapper construction into the same `Lfxc.S0` call, and the wrapper delegates to its exact stored `Lt9j`.
+
+**Still UNKNOWN / NO-GO:**
+- same-object identity between the current-item `M0()` Wzi and the Wzi passed into `Lyzt.y/U`;
+- which `Lavn` timeline child is active for the owner's current Track, including any post-prepare `Lwmi.G` delegate replacement;
+- which `Ledj` MediaPeriod child is selected by runtime TrackGroup/SampleStream identity, and its join to the active Factory/DataSource first open/read;
+- ChromaSync-equivalent selected Track → queue item → local-file identity binding;
+- strict selected-stream → renderer/decoder boundary.
+
+No HookSpec was selected, no Proxy was activated, no APK was built and no Android runtime code changed. BETA74 remains the runtime baseline; archived BETA48 NAV68 remains untouched.
