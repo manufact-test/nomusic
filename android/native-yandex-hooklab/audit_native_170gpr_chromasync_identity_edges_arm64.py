@@ -70,18 +70,17 @@ TARGET_METHODS = {
     "Lg5v;": {"b"},
     "Lvmi;": {"<init>", "m"},
     "Lavn;": None,
-    "Lumi;": None,
     "Lwgz;": {"D", "H"},
     # Existing Lal8 child/DataSource chain and lazy Factory identity.
     "Lnro;": {"<init>", "o"},
     "Lvus;": {"<init>", "o"},
-    "Lkg8;": {"<init>", "a", "b", "close", "read"},
+    "Lkg8;": None,
     "Lkro;": {"<init>", "D"},
     "Lhro;": {"<init>"},
-    "Lttt;": {"<init>", "open", "read", "close"},
+    "Lttt;": None,
     "Lndu;": {"getValue"},
     "Lga4;": {"<init>", "a", "d"},
-    "Lha4;": {"<init>", "open", "read", "close"},
+    "Lha4;": None,
     "Lkc6;": {"a"},
 }
 TIMELINE_METHOD_NAMES = frozenset({"b", "h", "l", "p"})
