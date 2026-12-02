@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: e2a9b076599f279af227a5d2e1518da2ade93a97
+HEAD перед финальным handoff-коммитом: 9a7f2922c972265fb8c90bd8556e95d2d8c135f3
 
 ## Решение владельца
 
@@ -12,12 +12,12 @@ HEAD перед финальным handoff-коммитом: e2a9b076599f279af22
 ## Реальное состояние
 
 - **IMPORTABLE = 0.** 15 лучших аудиокандидатов не являются готовыми к импорту: validation run 46677203560 пометил все 15 как MANUAL_RECOVERY из-за неподтверждённого live Yandex ID и artist/title.
-- AUDIO_READY: 115 MP3 / 106 ID candidates: 15 лучших аудиокандидатов, 12 файлов ждут duplicate check, 88 ждут независимого подтверждения Yandex ID.
+- AUDIO_READY: 115 raw MP3 / 106 Yandex ID candidates. After audio fingerprint deduplication: 106 preferred primary files, 7 redundant copies excluded, 2 alternate/mismatch variants held. Of the 106 primary files, 24 await the final CELIKOM gate and 82 additionally await independent Yandex ID/artist/title verification.
 - Synthetic archive: 226 MP3 для 212 из 230 source IDs. Найдено 38 точных SHA совпадений с AUDIO_READY candidate pool (35 source IDs; target IDs не подтверждены). После дедупликации между пулами остаётся 188 MP3 для 177 source IDs: 177 primary, 4 redundant encodes, 7 alternate/mismatch review.
 - Сохранённые README mapping дают 18 track-ID candidate rows по 8 source queries: 1 exact artist/title candidate (Scally Milano — Гнида / 97277430), 1 artist-token overlap candidate и 16 title-only candidates. Все unverified; 63 album tracklists заблокированы HTTP 451.
 - SoundCloud: 5/15 — те же записи, что synthetic; 4 альтернативные версии Валентина Стрыкало; 3 9mice review; 3 CUPSIZE review. Новых ID/песен для импорта нет.
 - YM Liberty: 5 уже AUDIO_READY, 2 potential-existing, 7 track_exists в preflight, 1 file-size/title conflict. Новых importable tracks нет.
-- В AUDIO_READY 8 ID имеют 17 файлов с вариантами: 2 группы подтверждены как одна запись, 1 группа содержит full track + snippet, 5 групп ждут fingerprint review.
+- В AUDIO_READY 8 ID имеют 17 файлов с вариантами: 6 full same-recording pairs confirmed, 1 partial Smack That group, 1 full-track/nonmatching-short group; all 17 files fingerprinted, 0 pending audio retrieval.
 - MANUAL_RECOVERY: 346 строк; 38 из 94 неизвестных метаданных восстановлены; 56 без artist/title. Ручной поиск аудио — 50 записей; ручная идентификация метаданных — 7 записей.
 
 ## Рабочие файлы
@@ -522,3 +522,17 @@ For next work, use the 72-row manual queue as the owner-facing task list; contin
 ### Central register update
 
 The 346-row `CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` now has four audio-fingerprint columns. Fifteen source rows were updated with confirmed duplicate/alternate decisions and a reference to the saved-audio audit. The other 331 rows were left unchanged.
+
+
+## Update 2026-12-02 — recovered six files and corrected final outputs
+
+- Retrieved corrected nine-target Hitmos artifact `15511502100` (69,940,352 bytes). It contains all six previously missing MP3s for Anna Shoy, Bounce and Soul (Remix). The oversized 101-pass artifact was not needed for these six files.
+- Fingerprint results: Anna Shoy 12034566 ↔ 12039669 = Chromaprint 1.00000 / waveform 1.00000; Bounce 9966022 ↔ 9881987 = 0.95363 / 0.96819; Soul (Remix) 11608713 ↔ 11121383 = 1.00000 / 1.00000.
+- All 17 files in the AUDIO_READY duplicate review are now retrieved and checked. Final disposition: 6 full same-recording duplicate pairs, 1 partial Smack That group, 1 full-track/nonmatching-short group; 0 pending audio retrieval.
+- Seven redundant same-recording files and two alternate/mismatch holds are excluded from the primary ready list but preserved. No files deleted.
+- **Correct final two outputs:** 106 preferred AUDIO_READY files / 106 Yandex ID candidates at `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv`; complete manual recovery at `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` (346 rows, including 177 synthetic ID-mapping cases). The old 72-row queue was only a subset and must not be used as the full manual list.
+- Excluded variants: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv`. Full 35-pair audit CSV: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv`.
+- The 106 ready rows are validated audio candidates, not production-import approvals. `IMPORTABLE = 0` until live Yandex ID/artist/title and final CELIKOM duplicate/status checks pass.
+- No production DB writes, imports, approvals, requests, tombstones or exceptions-ledger changes.
+
+Next action: continue read-only verification of the 106 Yandex ID candidates and CELIKOM duplicate/status gates from saved evidence; do not repeat source/provider scans.
