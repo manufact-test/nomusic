@@ -225,3 +225,16 @@ Keep these distinctions:
 - Upstream selected Track/current-item M0() → Livc.c Wzi construction: **OPEN**.
 - DataSource Factory value → concrete Lga4 instance: **OPEN**.
 - Post-prepare Lumi delegate and renderer/decoder boundary: **OPEN**.
+
+## Second-artifact correction — active Lal8 route and DataSource distinction
+
+The additional already-saved artifact celikom-a1-yandex-170gpr-source-factory-period.zip closes the active router/URI selector path and refines the earlier DataSource conclusion:
+
+- The injected router is Lal8, held by Lyzt on the same Lfxc engine used by the M0/current-item and source-setter paths.
+- Lal8.c uses Lxkw.Q(uri, mime) → Lm98.i(selector) → the inner Factory.c(Wzi). Lxkw.Q computes the URI selector with P(uri) when present and lets recognized MIME strings override it. The URI scheme/extension/query mapping is now statically traced.
+- Lal8's active DataSource.Factory is Lkc6; its Context constructor sets selector 2, and Lkc6.a() returns Llc6. Llc6.read() is the identified cache/read boundary for this configuration.
+- The active Lal8.c inner Factory call may receive either the Wzi parameter or a newly reconstructed Wzi returned by Lezi.a(); the branch is not retained. The M0 current-item → Lyzt.U setter Wzi identity remains unknown.
+- Lal8.c separately constructs an Lnro child; this is not the selected inner Factory result. The static Lnro → Lkro → MediaPeriod.prepare and Lga4 → Lha4 read proof must not be treated as proof of the active main source.
+- The active selected source → Llc6.read() → MediaPeriod.prepare join, SampleStream/Extractor, audio Renderer and DecoderInputBuffer remain open.
+
+See A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md for the controlling active-route checkpoint. Do not select a hook or build an APK.
