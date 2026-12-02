@@ -183,9 +183,17 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
                    }]}]
         factory={"source_local_flow":{"method_witnesses":[{
             "method":{"owner":"Lcq7;","method":"i0"},
-            "factory_object_returned_field_stores":[{
-                "field_identity_token":"same-field",
-                "same_returned_wrapper_field_store":True
+            "factory_wrapper_constructor_handoffs":[{
+                "constructor_identity_token":"ctor-1",
+                "returned_wrapper_instance_proven":True
+            }],
+            "wrapper_constructor_field_stores":[{
+                "constructor_identity_token":"ctor-1",
+                "status":"WRAPPER_THIS_FIELD_STORE_CONFIRMED",
+                "field_stores":[{
+                    "field_identity_token":"same-field",
+                    "same_factory_parameter_to_this_field":True
+                }]
             }]
         }]}}
         row=classify_wrapper_field_identity_join(profiles,factory)
@@ -204,9 +212,17 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
                    }]}]
         factory={"source_local_flow":{"method_witnesses":[{
             "method":{"owner":"Lcq7;","method":"i0"},
-            "factory_object_returned_field_stores":[{
-                "field_identity_token":"producer-field",
-                "same_returned_wrapper_field_store":True
+            "factory_wrapper_constructor_handoffs":[{
+                "constructor_identity_token":"ctor-1",
+                "returned_wrapper_instance_proven":True
+            }],
+            "wrapper_constructor_field_stores":[{
+                "constructor_identity_token":"ctor-1",
+                "status":"WRAPPER_THIS_FIELD_STORE_CONFIRMED",
+                "field_stores":[{
+                    "field_identity_token":"producer-field",
+                    "same_factory_parameter_to_this_field":True
+                }]
             }]
         }]}}
         row=classify_wrapper_field_identity_join(profiles,factory)
