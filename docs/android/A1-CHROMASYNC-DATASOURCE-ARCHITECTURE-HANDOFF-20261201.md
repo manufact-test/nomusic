@@ -575,3 +575,21 @@ This is a strong interprocedural static construction/field-slot/dataflow chain, 
 - Next source question: who invokes `Lo4y.c`, through which direct/interface/method-handle/coroutine path, and how its `Lwzi` argument is derived from the active selected item? Then join the `Lnro` Factory to `Lga4.d → Lha4` and resolve the first actual `MediaSource`/prepare boundary.
 - The signed source was deleted after this approved run. Caller-census/prepare analysis can be designed and unit-tested using retained evidence, but running it against #170gpr requires a **new separate owner approval**.
 - No hook selected, no Proxy activation, no APK, no BETA74 change and no Honor 50 retest. `SOURCE_FIRST=NOT_CONNECTED`; Proxy remains dormant.
+
+### 21.6 Caller census and URI origin — CI #46845783246 / #46847307089 (2026-12-02)
+
+- The direct Lo4y.c caller is in Llky.invokeSuspend. The same coroutine contains Lo4y.b, Lo4y.c, and Lo4y.a branches; all five known Lnro.<init> callers remain in scope (Lal8.c, Lmro.c, Lo4y.a/b/c).
+- Lk77.w has 963 direct callers and is a generic coroutine-context helper, not a track repository. Seven relevant callsites are in Llky.invokeSuspend; the callable argument is a Function2 lambda.
+- Lw4y.z(Uri) produces Lglz. The URI is nested in Lozi within a Lwzi object. The relevant Llky field store/read and the field used by the lambda constructor are joined by exact field-identity token. This is a URI-bearing Yandex model, but current selected queue Track/MediaItem identity remains UNKNOWN.
+
+### 21.7 Exact Factory field use and custom source abstractions — CI #46846714713 / #46847307089
+
+- Lnro.<init> stores the Le48 Factory parameter in an instance field. The exact field token 2edd230a807c98aeb9d3 is read by Lnro.o.
+- Lnro.o invokes Le48.a on that exact field value and receives Lm48. This proves object identity from constructor storage to Factory use.
+- Lga4 implements Le48; Lga4.d calls Le48.a and constructs Lha4. Lha4 extends Lm48, which extends Lv38.
+- Lnro extends Le93, which extends Lt9j. These are Yandex-side abstractions; direct Media3 MediaSource and DataSource assignability was not established.
+- Lgyi.T0 invokes Android MediaController.TransportControls.prepare (plus play/prepare-from-URI/search/mediaId). This is not ExoPlayer decoder preparation. The scan did not prove a relevant setMediaSource → prepare path.
+
+**Decision:** Factory-to-custom-source use is proven, but the Media3 adapter/player boundary and selected-current-item identity remain unresolved. Do not choose a hook or activate Proxy yet.
+
+**Authorization correction:** the earlier statement in §21.5 that another signed-source acquisition requires separate owner approval is superseded by A1-OWNER-STANDING-AUTHORIZATION-20261202.md. The owner has standing authorization for repeat signed-source downloads, CI/workflows, Android code/tests, ChromaSync integration, and private APK builds. No per-run approval is required. Existing safety limits remain: no user-data deletion, phone reinstall, public APK, or production change.

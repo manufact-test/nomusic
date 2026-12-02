@@ -244,3 +244,16 @@ The old constructor-handoff analyzer stopped at an earlier branch before `Lga4` 
 | `MediaSource → prepare` / decoder boundary | UNKNOWN |
 
 **Decision:** `Lo4y.c` is the strongest paired structural candidate, but it is not yet a selected hook. Next trace its callers and the origin of its `Lwzi` argument, then connect `Lnro` to `Lga4.d → Lha4` and the pre-decoder prepare boundary. This requires another signed-source acquisition, which is already covered by the standing owner authorization. Use a new repeatable/bounded workflow; do not ask for per-run approval. Proxy dormant; BETA74 unchanged.
+
+## Signed caller + Factory + player-boundary continuation — 2026-12-02
+
+CI #46847307089 / artifact #15587142396 verifies five official ARM64 splits and scans all six DEX.
+
+- All five direct Lnro.<init> callers are confirmed: Lal8.c, Lmro.c, Lo4y.a, Lo4y.b, Lo4y.c. The three Lo4y.a/b/c paths all occur inside Llky.invokeSuspend; do not select one solely from the strongest local flow.
+- URI provenance: Lw4y.z(Uri) → Lglz; the URI is nested in Lozi inside a Lwzi object. The relevant Llky field store/read is joined by exact identity token. This ties the path to a particular URI-bearing Yandex object, but does not yet prove current queue-item identity.
+- **Exact Factory object use:** Lnro.<init> stores its Le48 argument; Lnro.o reads the exact same field (token 2edd230a807c98aeb9d3) and calls Le48.a on that object. The call returns Lm48.
+- Lga4 implements Le48; Lga4.d calls Le48.a and constructs Lha4; Lha4 → Lm48 → Lv38 is the current Yandex-side read-source chain.
+- Lnro → Le93 → Lt9j is the current Yandex-side source chain. Direct Media3 MediaSource / DataSource assignability was not established.
+- Lgyi.T0 calls Android MediaController.TransportControls.prepare and play/prepare-from-URI/search/mediaId commands. This is not the decoder prepare boundary. No relevant setMediaSource chain has yet been proven.
+
+**Decision remains NO-GO for hook selection.** Next trace Lt9j implementors to the actual Media3/ExoPlayer source adapter and Lv38 implementors to the DataSource contract; then join the exact source to the real player setter/decoder prepare. Prove selected Track/MediaItem identity and compare all five callers. No Proxy integration or APK yet. BETA74 and BETA48 NAV68 remain untouched.

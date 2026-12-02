@@ -1,3 +1,27 @@
+# CELIKOM Android A1 — current continuation (2026-12-02)
+
+> This update supersedes earlier source-path assumptions below. Keep the historical notes, but use this section as the current checkpoint.
+
+- **Current source HEAD before documentation update:** 94685655af53d1dbad44fdabbe4ca42d14d4c13a.
+- **Latest signed-source audit:** CI #46847307089, artifact #15587142396. Five official ARM64 splits signature-verified; six DEX scanned.
+- **Exact Factory identity is now proven:** Lnro.<init> stores its Le48 parameter in a field; Lnro.o reads that exact field and calls Le48.a on the same object. The Factory call returns Lm48. See A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md.
+- **The MediaSource/player boundary is not yet proven.** Lnro → Le93 → Lt9j and Lha4 → Lm48 → Lv38 are Yandex-side abstractions; no direct Media3 assignability or relevant setMediaSource → decoder prepare chain has been established. Lgyi.T0 calls Android MediaController.TransportControls.prepare, not ExoPlayer decoder prepare.
+- **Track identity is not yet proven.** The Lo4y.c coroutine path resolves a URI nested in a Lwzi model through Lw4y.z(Uri) and a Lumen repository lambda. This is a specific URI-bearing object, but not yet proven to be the currently selected queue Track/MediaItem across Next/Previous/seek.
+- **Do not select Lo4y.c alone.** All five direct Lnro.<init> callers remain in scope: Lal8.c, Lmro.c, Lo4y.a, Lo4y.b, Lo4y.c. The same Llky.invokeSuspend contains Lo4y.b/c/a paths.
+
+## Next task
+
+Trace Lt9j implementors to the real Media3/ExoPlayer MediaSource adapter, Lv38 implementors to the actual DataSource contract, then connect the exact source object to the real player setter and decoder prepare. Compare all five constructor callers and prove selected-item identity before choosing the common source-first hook. Only then integrate ChromaSync Proxy, run JVM + Android 13 ARM13 tests, and build one private Honor 50 APK.
+
+## Preserve
+
+- BETA74 remains the runtime baseline.
+- BETA48 NAV68 archive remains untouched.
+- No PCM/AudioTrack, second player, own decoder, late mixing, manual seek sync, phone reinstall, public APK, or production changes.
+- Standing owner authorization dated 2026-12-02 removes the need for per-run approval for signed-source downloads, CI/workflows, Android code/tests, ChromaSync integration, and private APK builds. Do not ask again for those permitted operations.
+
+---
+
 # CURRENT STATUS — CELIKOM ANDROID A1 / CHROMASYNC SOURCE-FIRST (02.12.2026)
 
 - Repository: `manufact-test/nomusic`.
