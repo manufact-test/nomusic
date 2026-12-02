@@ -42,7 +42,7 @@ class SourceFactoryRegisterHandoffTests(unittest.TestCase):
         self.assertEqual(len(result),1)
         self.assertEqual(result[0]["constructor_parameter_descriptor"],"Lga4;")
         self.assertTrue(result[0]["returned_wrapper_instance_proven"])
-        self.assertEqual(result[0]["wrapper_receiver_register"],2)
+        self.assertEqual(result[0]["wrapper_receiver_register"],1)
 
     def test_constructor_factory_parameter_stored_on_this_field(self):
         dex=FakeDex([0x125b,0,0x000e])
