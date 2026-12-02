@@ -1,0 +1,50 @@
+# CELIKOM — аудит ролей Yandex ID-кандидатов
+
+Дата: 2026-12-02  
+Источник: только сохранённые crosswalk, manifest, README и текущий manual recovery CSV.
+
+В центральном реестре размечено **53 значения-кандидата**. Они не равнозначны подтверждённым Yandex Track ID.
+
+## 1. Exact SHA-256 audio crosswalk — 35
+
+- 38 file-level SHA matches дают 35 уникальных source IDs и 35 candidate IDs.
+- 34 candidate ID присутствуют в AUDIO_READY-98 с совпадающими artist/title и exact audio SHA.
+- Один конфликт: `108484183`. Canonical inventory связывает его с «Элджей — Хорошо», а synthetic audio относится к «Валентин Стрыкало — Самый Лучший Друг». ID заблокирован; audio evidence сохранён.
+- Остальные 34 остаются exact-SHA crosswalk candidates, но не live-verified Yandex IDs.
+
+## 2. play_id stand-ins — 13
+
+Pinned README репозитория `Sup4ik-cmd/ymc-replacements` определяет `play_id` как stand-in ID для треков, удалённых из каталога.
+
+- 11 из 13 значений подтверждаются полем `play_id` в pinned manifest.
+- 2 source IDs отсутствуют в manifest; их play_id остаются неподтверждёнными stand-ins.
+
+**Ни одно из этих 13 значений нельзя автоматически использовать как оригинальный target Yandex Track ID.** Они сохранены как playback stand-ins, а не как доказательство целевого ID.
+
+## 3. Прямые manifest ID — 3
+
+- 155659048
+- 42498657
+- 71139099
+
+Pinned README определяет поле `id` manifest как Yandex Music track ID. Manifest содержит ID и соответствующие artist/title. Это source-backed mapping, но live Yandex metadata всё ещё не проверена.
+
+## 4. FkCensorData README candidates — 2
+
+- 97277430 — Scally Milano — «Гнида»: точное совпадение исполнителя и названия в README.
+- 149446018 — Автостопом по фазе сна — «Сонный паралич»: совпадает название и есть artist-token overlap.
+
+Для обоих кандидатов Yandex API вернул HTTP 451; verified artist/title fields пустые. Первый остаётся сильным кандидатом, второй — средним. Ни один не подтверждён.
+
+## Итог
+
+| Роль | Количество |
+|---|---:|
+| Exact SHA crosswalk candidates | 35 |
+| play_id stand-ins | 13 |
+| Pinned manifest ID candidates | 3 |
+| FkCensorData README candidates | 2 |
+| **Всего размечено** | **53** |
+| Live Yandex ID/metadata verified | **0** |
+
+Роли и evidence внесены в `CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv`. Значения сохранены; stand-ins и конфликтующий ID не удалялись.
