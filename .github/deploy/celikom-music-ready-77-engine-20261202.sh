@@ -137,6 +137,19 @@ import hashlib,json,os,stat,sys,zipfile
 manifest_path,stage=sys.argv[1:]
 m=json.load(open(manifest_path,encoding="utf-8"))
 archives={}
+def parse_mpeg_header(data):
+ if len(data)!=4: return None
+ h=int.from_bytes(data,"big")
+ if (h&0xffe00000)!=0xffe00000: return None
+ version=(h>>19)&3;layer=(h>>17)&3;bitrate_index=(h>>12)&15;rate_index=(h>>10)&3
+ if version==1 or layer!=1 or bitrate_index<1 or bitrate_index>14 or rate_index==3: return None
+ bitrates=([0,32,40,48,56,64,80,96,112,128,160,192,224,256,320] if version==3 else [0,8,16,24,32,40,48,56,64,80,96,112,128,144])
+ rate=[44100,48000,32000][rate_index]
+ if version==2: rate//=2
+ if version==0: rate//=4
+ frame_bytes=int((144 if version==3 else 72)*bitrates[bitrate_index]*1000//rate)+((h>>9)&1)
+ if frame_bytes<24 or frame_bytes>1441: return None
+ return {"bytes":frame_bytes,"rate":rate,"version":version}
 for a in m["artifacts"]:
  path=os.path.join(stage,str(a["id"])+".zip")
  if not os.path.isfile(path) or os.path.islink(path): raise SystemExit("CELIKOM_READY77_ARTIFACT_MISSING "+str(a["id"]))
@@ -152,12 +165,34 @@ for c in m["candidates"]:
  mode=(info.external_attr>>16)&0o170000
  if mode==stat.S_IFLNK or info.is_dir(): raise SystemExit("CELIKOM_READY77_ARTIFACT_MEMBER_TYPE_REFUSED "+tid)
  if info.file_size!=c["size"]: raise SystemExit("CELIKOM_READY77_ARTIFACT_MEMBER_SIZE_MISMATCH "+tid)
+ raw=z.read(info)
+ if len(raw)!=c["size"] or hashlib.sha256(raw).hexdigest()!=c["sha256"]:
+  raise SystemExit("CELIKOM_READY77_AUDIO_SHA256_MISMATCH "+tid)
+ if tid=="24769676":
+  if len(raw)<10 or raw[:3]!=b"ID3" or raw[3] not in (2,3,4) or any(x&0x80 for x in raw[6:10]):
+   raise SystemExit("CELIKOM_READY77_ID3_PADDING_HEADER_REFUSED "+tid)
+  version=raw[3];flags=raw[5]
+  if flags & (0x3f if version==2 else 0x1f if version==3 else 0x0f):
+   raise SystemExit("CELIKOM_READY77_ID3_PADDING_FLAGS_REFUSED "+tid)
+  tag_size=(raw[6]<<21)|(raw[7]<<14)|(raw[8]<<7)|raw[9]
+  tag_end=10+tag_size+(10 if version==4 and (flags&0x10) else 0)
+  if tag_end<10 or tag_end>8*1024*1024 or tag_end>=len(raw)-1024:
+   raise SystemExit("CELIKOM_READY77_ID3_PADDING_BOUNDS_REFUSED "+tid)
+  frame_pos=None
+  for p in range(tag_end,min(tag_end+65536,len(raw)-8)):
+   first=parse_mpeg_header(raw[p:p+4])
+   if first is None: continue
+   next_pos=p+first["bytes"]
+   second=parse_mpeg_header(raw[next_pos:next_pos+4])
+   if second and second["rate"]==first["rate"] and second["version"]==first["version"]:
+    frame_pos=p
+    break
+  if frame_pos is None or raw[tag_end:frame_pos]!=bytes(frame_pos-tag_end):
+   raise SystemExit("CELIKOM_READY77_ID3_PADDING_NOT_ZERO_OR_FRAME_MISSING "+tid)
+  raw=raw[:tag_end]+raw[frame_pos:]
+  print("CELIKOM_READY77_LOSSLESS_ZERO_PADDING_REMOVED",tid,frame_pos-tag_end)
  out=os.path.join(stage,tid+".mp3")
- h=hashlib.sha256()
- with z.open(info,"r") as src,open(out,"xb") as dst:
-  for chunk in iter(lambda:src.read(1024*1024),b""):
-   dst.write(chunk);h.update(chunk)
- if h.hexdigest()!=c["sha256"]: raise SystemExit("CELIKOM_READY77_AUDIO_SHA256_MISMATCH "+tid)
+ with open(out,"xb") as dst: dst.write(raw)
 for z in archives.values(): z.close()
 for a in m["artifacts"]: os.remove(os.path.join(stage,str(a["id"])+".zip"))
 print("CELIKOM_READY77_AUDIO_EXTRACTED_AND_HASHED",len(m["candidates"]))
