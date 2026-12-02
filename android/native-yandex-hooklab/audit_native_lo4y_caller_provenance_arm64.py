@@ -46,6 +46,8 @@ LJGV = "Ljgv;"
 LLKY = "Llky;"
 LK77 = "Lk77;"
 LW010 = "Lw010;"
+LW4Y_Z = ("Lw4y;", "z", "(Landroid/net/Uri;)Lglz;")
+LGLZ = "Lglz;"
 WZI = "Lwzi;"
 MAX_METHOD_BODIES = 1_000_000
 MAX_ORIGINS = 12
@@ -710,6 +712,7 @@ def _summarize_generic_method(dex, body, code_off, method, focus_types):
     all_calls = []
     fields = []
     all_fields = []
+    type_operations = []
     for ordinal, (pc, op, words) in enumerate(body):
         if op == 0x11:
             register = (words[0] >> 8) & 0xFF
@@ -731,6 +734,18 @@ def _summarize_generic_method(dex, body, code_off, method, focus_types):
                 all_calls.append(row)
             if callee[0] in focus_types or any(t in callee[2] for t in focus_types):
                 calls.append(row)
+        elif op in (0x1C, 0x1F, 0x20, 0x22, 0x23):
+            type_operations.append({
+                "ordinal": ordinal,
+                "operation": {
+                    0x1C: "CONST_CLASS",
+                    0x1F: "CHECK_CAST",
+                    0x20: "INSTANCE_OF",
+                    0x22: "NEW_INSTANCE",
+                    0x23: "NEW_ARRAY",
+                }[op],
+                "type": dex.descriptor(words[1]),
+            })
         elif 0x52 <= op <= 0x6D:
             owner, field_type = field_at(dex, words[1])
             field_row = {
@@ -755,6 +770,7 @@ def _summarize_generic_method(dex, body, code_off, method, focus_types):
         "focus_call_targets": calls[:120],
         "all_field_accesses": all_fields,
         "focus_field_accesses": fields[:160],
+        "type_operations": type_operations[:240],
     }
 
 
@@ -765,6 +781,7 @@ def _scan_signed_splits(split_paths):
     target_definitions = []
     lo4y_d_definitions = []
     lk77_w_definitions = []
+    lw4y_z_definitions = []
     direct_callers = []
     lo4y_d_callers = []
     llky_constructor_callers = []
@@ -774,15 +791,23 @@ def _scan_signed_splits(split_paths):
     ljgv_defined_methods = []
     lk77_defined_methods = []
     lw010_defined_methods = []
+    lglz_defined_methods = []
     llky_field_refs = set()
     ljgv_field_refs = set()
     lw010_field_refs = set()
     lk77_field_refs = set()
+    lglz_field_refs = set()
     lk77_w_callers = []
     lk77_w_llky_callers = []
     ljgv_constructor_callers = []
     ljgv_constructor_writes = []
     lk77_w_summaries = []
+    lw4y_z_callers = []
+    lw4y_z_summary = None
+    llky_all_constructor_writes = []
+    llky_all_invoke_suspend_reads = []
+    llky_all_constructor_callers = []
+    llky_invoke_suspend_body = None
     lo4y_d_summary = None
     method_handle_callers = []
     reflection_candidates = []
@@ -822,6 +847,8 @@ def _scan_signed_splits(split_paths):
                         target_definitions.append((dex, access_flags, code_off))
                     if triple == LO4Y_D:
                         lo4y_d_definitions.append((dex, access_flags, code_off))
+                    if triple == LW4Y_Z:
+                        lw4y_z_definitions.append((dex, access_flags, code_off))
                     if triple[0] == LK77 and triple[1] == "w" and "Lkotlin/coroutines/Continuation;" in triple[2] and triple[2].endswith(")Ljava/lang/Object;"):
                         lk77_w_definitions.append((dex, triple, access_flags, code_off))
     if len(target_definitions) != 1:
@@ -880,6 +907,8 @@ def _scan_signed_splits(split_paths):
                         lw010_field_refs.add((field_index, field_type))
                     if owner == LK77:
                         lk77_field_refs.add((field_index, field_type))
+                    if owner == LGLZ:
+                        lglz_field_refs.add((field_index, field_type))
 
                 for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
                     all_method_definitions += 1
@@ -908,6 +937,19 @@ def _scan_signed_splits(split_paths):
                             "method": _safe_profile(method),
                             "instruction_count": len(body),
                         })
+                    if method[0] == LGLZ:
+                        lglz_defined_methods.append({
+                            "method": _safe_profile(method),
+                            "instruction_count": len(body),
+                        })
+                    if method == LW4Y_Z:
+                        lw4y_z_summary = _summarize_generic_method(
+                            dex, body, code_off, method, {LGLZ, LJGV, LW010, WZI}
+                        )
+                    if method[0] == LLKY and method[1] == "invokeSuspend":
+                        llky_invoke_suspend_body = _summarize_generic_method(
+                            dex, body, code_off, method, {LGLZ, LJGV, LW010, WZI}
+                        )
                     if method == LO4Y_D:
                         lo4y_d_summary = _summarize_lo4y_d(dex, body, code_off, method)
                     if method[0] == LK77 and method[1] == "w" and "Lkotlin/coroutines/Continuation;" in method[2]:
@@ -929,6 +971,21 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
+                            if callee == LW4Y_Z:
+                                registers = invoke_registers(op, words)
+                                lw4y_z_static = bool(next((flags for d, flags, co in lw4y_z_definitions), 0) & 0x8)
+                                uri_word = 0 if lw4y_z_static else 1
+                                uri_register = registers[uri_word] if len(registers) > uri_word else None
+                                lw4y_z_callers.append({
+                                    "caller": _safe_profile(method),
+                                    "invoke_kind": _opcode_kind(op),
+                                    "invoke_ordinal": ordinal,
+                                    "uri_argument_register": uri_register,
+                                    "uri_argument_origin": (
+                                        _trace_register_origin(dex, body, method, code_off, ordinal, uri_register)
+                                        if uri_register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                    ),
+                                })
                             if callee[0] == LK77 and callee[1] == "w" and "Lkotlin/coroutines/Continuation;" in callee[2]:
                                 registers = invoke_registers(op, words)
                                 params = _unbounded_param_types(callee[2])
@@ -958,6 +1015,31 @@ def _scan_signed_splits(split_paths):
                                 lk77_w_callers.append(caller_row)
                                 if method[0] == LLKY and method[1] == "invokeSuspend":
                                     lk77_w_llky_callers.append(caller_row)
+                            if callee[0] == LLKY and callee[1] == "<init>":
+                                registers = invoke_registers(op, words)
+                                params = _unbounded_param_types(callee[2])
+                                word = 1
+                                arguments = []
+                                for parameter_index, descriptor in enumerate(params):
+                                    register = registers[word] if len(registers) > word else None
+                                    arguments.append({
+                                        "parameter_index": parameter_index,
+                                        "type": descriptor,
+                                        "register": register,
+                                        "origin": (
+                                            _trace_register_origin(dex, body, method, code_off, ordinal, register)
+                                            if register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                        ),
+                                    })
+                                    word += 2 if descriptor in ("J", "D") else 1
+                                llky_all_constructor_callers.append({
+                                    "caller": _safe_profile(method),
+                                    "constructor": _safe_profile(callee),
+                                    "invoke_kind": _opcode_kind(op),
+                                    "invoke_ordinal": ordinal,
+                                    "arguments": arguments,
+                                })
+
                             if callee[0] == LJGV and callee[1] == "<init>":
                                 registers = invoke_registers(op, words)
                                 params = _unbounded_param_types(callee[2])
@@ -1059,6 +1141,46 @@ def _scan_signed_splits(split_paths):
                             })
                         elif op in (0xFC, 0xFD):
                             pass
+
+                    if method[0] == LLKY and method[1] == "<init>":
+                        for ordinal, (pc, op, words) in enumerate(body):
+                            if op == 0x5B:
+                                owner, field_type = field_at(dex, words[1])
+                                if owner == LLKY:
+                                    value_register = (words[0] >> 8) & 0xF
+                                    receiver_register = (words[0] >> 12) & 0xF
+                                    receiver_origin = _entry_parameter_for_register(
+                                        dex, code_off, method, receiver_register
+                                    )
+                                    is_this = bool(receiver_origin and receiver_origin.get("kind") == "INSTANCE_RECEIVER")
+                                    llky_all_constructor_writes.append({
+                                        "method": _safe_profile(method),
+                                        "field_slot_index": words[1],
+                                        "field_identity_token": _field_identity_token(dex, words[1]),
+                                        "field_type": field_type,
+                                        "ordinal": ordinal,
+                                        "receiver_is_this": is_this,
+                                        "value_origin": (
+                                            _trace_register_origin(dex, body, method, code_off, ordinal, value_register)
+                                            if is_this else [{"kind": "NON_THIS_RECEIVER"}]
+                                        ),
+                                    })
+                    if method[0] == LLKY and method[1] == "invokeSuspend":
+                        for ordinal, (pc, op, words) in enumerate(body):
+                            if op == 0x54:
+                                owner, field_type = field_at(dex, words[1])
+                                if owner == LLKY:
+                                    receiver_register = (words[0] >> 12) & 0xF
+                                    llky_all_invoke_suspend_reads.append({
+                                        "method": _safe_profile(method),
+                                        "field_slot_index": words[1],
+                                        "field_identity_token": _field_identity_token(dex, words[1]),
+                                        "field_type": field_type,
+                                        "ordinal": ordinal,
+                                        "receiver_origin": _trace_register_origin(
+                                            dex, body, method, code_off, ordinal, receiver_register
+                                        ),
+                                    })
 
                     if method[0] == LJGV:
                         for ordinal, (pc, op, words) in enumerate(body):
@@ -1188,6 +1310,18 @@ def _scan_signed_splits(split_paths):
         x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
     ))
     lk77_w_llky_callers.sort(key=lambda x: x["invoke_ordinal"])
+    lw4y_z_callers.sort(key=lambda x: (
+        x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
+    ))
+    llky_all_constructor_writes.sort(key=lambda x: (
+        x["method"]["method"], x["field_identity_token"], x["ordinal"]
+    ))
+    llky_all_invoke_suspend_reads.sort(key=lambda x: (
+        x["field_identity_token"], x["ordinal"]
+    ))
+    llky_all_constructor_callers.sort(key=lambda x: (
+        x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
+    ))
     ljgv_constructor_callers.sort(key=lambda x: (
         x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
     ))
@@ -1234,10 +1368,29 @@ def _scan_signed_splits(split_paths):
     ljgv_parent = relationships.get(LJGV)
     lk77_parent = relationships.get(LK77)
     lw010_parent = relationships.get(LW010)
+    lglz_parent = relationships.get(LGLZ)
     llky_field_types = sorted({field_type for _, field_type in llky_field_refs})
     ljgv_field_types = sorted({field_type for _, field_type in ljgv_field_refs})
     lk77_field_types = sorted({field_type for _, field_type in lk77_field_refs})
     lw010_field_types = sorted({field_type for _, field_type in lw010_field_refs})
+    lglz_field_types = sorted({field_type for _, field_type in lglz_field_refs})
+    llky_all_constructor_tokens = sorted({
+        row["field_identity_token"] for row in llky_all_constructor_writes
+        if row["method"]["method"] == "<init>" and row["receiver_is_this"]
+    })
+    llky_all_invoke_suspend_tokens = sorted({
+        row["field_identity_token"] for row in llky_all_invoke_suspend_reads
+    })
+    llky_all_capture_join_tokens = sorted(set(llky_all_constructor_tokens).intersection(llky_all_invoke_suspend_tokens))
+    llky_fields_used_by_lambda_constructor = sorted({
+        origin["field_identity_token"]
+        for caller_row in lambda_constructor_callers_for_llky
+        for argument in caller_row["arguments"]
+        for origin in argument["origin"]
+        if origin.get("kind") == "INSTANCE_FIELD_READ"
+        and origin.get("field_owner") == LLKY
+        and origin.get("field_identity_token")
+    })
     ljgv_constructor_slots = sorted({
         row["field_slot_index"] for row in ljgv_constructor_writes
         if row["method"]["method"] == "<init>" and row["receiver_is_this"]
@@ -1635,6 +1788,41 @@ def _scan_signed_splits(split_paths):
             "lambda_constructor_callers": lambda_constructor_callers[:MAX_CALLERS],
             "lambda_constructor_callers_for_llky": lambda_constructor_callers_for_llky[:120],
         },
+        "uri_resolution": {
+            "lw4y_z_definition_count": len(lw4y_z_definitions),
+            "lw4y_z_definition": {
+                "method": _safe_profile(LW4Y_Z),
+                "static": bool(lw4y_z_definitions and (lw4y_z_definitions[0][1] & 0x8)),
+            },
+            "lw4y_z_direct_callers": lw4y_z_callers[:MAX_CALLERS],
+            "lw4y_z_direct_caller_count": len(lw4y_z_callers),
+            "lw4y_z_body": lw4y_z_summary,
+            "lglz_model": {
+                "class_defined": lglz_parent is not None,
+                "direct_parents": list(lglz_parent[1]) if lglz_parent else [],
+                "field_type_kinds": lglz_field_types,
+                "field_reference_count": len(lglz_field_refs),
+                "defined_methods": lglz_defined_methods[:MAX_TYPED_METHODS],
+                "defined_method_count": len(lglz_defined_methods),
+            },
+            "llky_coroutine_capture": {
+                "constructor_field_writes": llky_all_constructor_writes,
+                "invoke_suspend_field_reads": llky_all_invoke_suspend_reads,
+                "constructor_to_invoke_suspend_same_field_tokens": llky_all_capture_join_tokens,
+                "fields_used_by_lambda_constructor": llky_fields_used_by_lambda_constructor,
+                "constructor_callers": llky_all_constructor_callers[:MAX_CALLERS],
+                "constructor_caller_count": len(llky_all_constructor_callers),
+                "invoke_suspend_type_operations": (
+                    llky_invoke_suspend_body["type_operations"] if llky_invoke_suspend_body else []
+                ),
+                "invoke_suspend_return_sites": (
+                    llky_invoke_suspend_body["return_object_sites"] if llky_invoke_suspend_body else []
+                ),
+                "invoke_suspend_focus_calls": (
+                    llky_invoke_suspend_body["focus_call_targets"] if llky_invoke_suspend_body else []
+                ),
+            },
+        },
         "lw010_track_candidate": {
             "class_defined": lw010_parent is not None,
             "direct_parents": list(lw010_parent[1]) if lw010_parent else [],
@@ -1730,6 +1918,8 @@ def main():
         "llky_relevant_lk77_w_callers": report["lk77_suspending_source"]["llky_relevant_caller_count"],
         "lambda_candidate_classes": len(report["lk77_suspending_source"]["lambda_candidate_classes"]),
         "lambda_llky_constructor_callers": len(report["lk77_suspending_source"]["lambda_constructor_callers_for_llky"]),
+        "uri_resolution_callers": report["uri_resolution"]["lw4y_z_direct_caller_count"],
+        "llky_uri_field_joins": len(report["uri_resolution"]["llky_coroutine_capture"]["constructor_to_invoke_suspend_same_field_tokens"]),
         "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
         "ljgv_lw010_field_joins": len(report["source_object_origin"]["ljgv_model"]["constructor_to_lo4y_d_same_lw010_field_slots"]),
         "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],

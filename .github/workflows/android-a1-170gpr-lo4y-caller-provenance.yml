@@ -87,6 +87,9 @@ jobs:
           assert report["source_object_origin"]["ljgv_model"]["class_defined"] is True
           assert report["lk77_suspending_source"]["direct_caller_count"] > 0
           assert report["lk77_suspending_source"]["llky_relevant_caller_count"] > 0
+          assert report["uri_resolution"]["lw4y_z_definition_count"] == 1
+          assert report["uri_resolution"]["lw4y_z_direct_caller_count"] > 0
+          assert report["uri_resolution"]["lglz_model"]["class_defined"] is True
           assert "lw010_track_candidate" in report
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
@@ -106,6 +109,10 @@ jobs:
             "lambda_candidate_classes": report["lk77_suspending_source"]["lambda_candidate_classes"],
             "lambda_producer_methods": len(report["lk77_suspending_source"]["lambda_producer_methods"]),
             "lambda_llky_constructor_callers": len(report["lk77_suspending_source"]["lambda_constructor_callers_for_llky"]),
+            "uri_resolution_callers": report["uri_resolution"]["lw4y_z_direct_caller_count"],
+            "llky_uri_field_joins": len(report["uri_resolution"]["llky_coroutine_capture"]["constructor_to_invoke_suspend_same_field_tokens"]),
+            "llky_uri_fields_used_by_lambda": report["uri_resolution"]["llky_coroutine_capture"]["fields_used_by_lambda_constructor"],
+            "llky_uri_constructor_callers": report["uri_resolution"]["llky_coroutine_capture"]["constructor_caller_count"],
             "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
             "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
             "lw010_is_media3_mediaitem": report["lw010_track_candidate"]["assignable_to_media3_mediaitem"],
