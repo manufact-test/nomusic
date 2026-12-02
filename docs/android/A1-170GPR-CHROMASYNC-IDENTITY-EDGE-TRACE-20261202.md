@@ -55,7 +55,7 @@ The analyzer is static. Its successful execution is not proof of runtime playbac
 
 Still open:
 1. Same-object identity from current-item `Ls93.M0()` Wzi to the Wzi passed into the source setter.
-2. Whether `Lal8.c(Wzi)` passes that exact Wzi to the inner Factory or passes a reconstructed Wzi through `Lezi.a()`.
+2. Which side of the proven `Lnzi.equals()` branch `Lal8.c(Wzi)` takes for the current Track: original Wzi or reconstructed Wzi through `Lezi.a()`.
 3. Which child actually supplies the current audio stream after `Lgdj.o()` fans out all child periods and `Ledj.a()` routes `MediaPeriod.selectTracks`.
 4. Which exact child Factory is selected at runtime and which DataSource instance receives the first active open/read.
 5. The selected Track/queue/local-file binding equivalent to ChromaSync's `rr.a` / `tm` / `qr` / `ly` identity bridge.
