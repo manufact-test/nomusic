@@ -256,7 +256,7 @@ The same Lal8-created Lkc6 is stored in Lal8 field 34b0... and passed to both Ln
 
 ## 10. ChromaSync identity-edge reconciliation from this retained artifact — 2026-12-02
 
-This section records the additional data-flow analysis performed on artifact #15607792063. No signed package was re-downloaded; CI #26 artifact #15598775487 was also inspected for the current-item/setter witness count.
+This section records the additional data-flow analysis performed on artifact #15607792063. CI #26 artifact #15598775487 was also inspected for the current-item/setter witness count. The later focused Actions run #46949911106 performed its configured signed-source acquisition before its sanitized artifact was retrieved; no separate publisher-package download was performed by this artifact analysis.
 
 ### `Lgdj.D`: array element, not field assignment
 
