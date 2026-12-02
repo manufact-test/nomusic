@@ -53,8 +53,6 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             ("Lfxc;", "E1", "(JAVAIJZ)V"),
             ("Lfxc;", "x1", "(Lvqm;Lh5v;ANDROID)Lvqm;"),
             ("Lfxc;", "w1", "(Lvqm;I)Lvqm;"),
-            ("Lfxc;", "y1", "(Lh5v;IJ)ANDROID"),
-            ("Lavn;", "i", "(Lg5v;Ld5v;IJ)ANDROID"),
             ("Lq9j;", "c", "(Lwzi;)Lt9j;"),
             ("Lwmi;", "<init>", "(Lt9j;Z)V"),
             ("Lt9j;", "e", "()Lwzi;"),
@@ -104,6 +102,19 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             ("Lezi;", "a", "()Lwzi;"),
             ("Lwmi;", "<init>", "(Lt9j;Z)V"),
             ("Lvmi;", "<init>", "(Lwzi;)V"),
+        )
+        for owner, name, descriptor in targets:
+            with self.subTest(owner=owner, name=name):
+                self.assertTrue(method_selected(
+                    owner, name, descriptor, set(), set()
+                ))
+
+    def test_period_uid_roundtrip_methods_are_traced(self):
+        targets = (
+            ("Lfxc;", "y1", "(Lh5v;IJ)ANDROID"),
+            ("Lfxc;", "x1", "(Lvqm;Lh5v;ANDROID)Lvqm;"),
+            ("Lfxc;", "w1", "(Lvqm;I)Lvqm;"),
+            ("Lavn;", "i", "(Lg5v;Ld5v;IJ)ANDROID"),
         )
         for owner, name, descriptor in targets:
             with self.subTest(owner=owner, name=name):
