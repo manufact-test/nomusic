@@ -1,6 +1,6 @@
 name: CELIKOM Windows 83 protected stable publish request
-# One-shot release dispatch. Cancel the superseded queued request, then dispatch
-# the exact signed 0.24.83 owner candidate through the existing protected flow.
+# One-shot release dispatch. Uses the exact signed owner candidate already built
+# from main; the stable workflow retains its existing protected production gate.
 on:
   push:
     branches: [main]
@@ -15,7 +15,7 @@ jobs:
   request-protected-83:
     if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-22.04
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - name: Verify the exact signed owner candidate and main ancestry
         env:
@@ -42,29 +42,6 @@ jobs:
             [.artifacts[] | select(.expired==false and
               (.name | startswith("CELIKOM-Windows-P256-transfer-0.24.83-")))] | length
           ' | grep -Fx 1
-
-      - name: Cancel the superseded queued 0.24.83 request
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          repo=manufact-test/nomusic
-          queued_run=46930400169
-          queued="$(gh api "repos/$repo/actions/runs/$queued_run")"
-          jq -e '
-            .id == 46930400169 and
-            .status == "queued" and
-            .path == ".github/workflows/windows-stable-signed-release.yml" and
-            .event == "workflow_dispatch"
-          ' <<<"$queued" >/dev/null
-          gh api --method POST "repos/$repo/actions/runs/$queued_run/cancel"
-          for attempt in $(seq 1 20); do
-            state="$(gh api "repos/$repo/actions/runs/$queued_run" --jq '.status + "|" + (.conclusion // "")')"
-            if [[ "$state" == "completed|cancelled" ]]; then break; fi
-            sleep 3
-          done
-          [[ "$state" == "completed|cancelled" ]]
 
       - name: Dispatch exact signed 0.24.83 through protected Floki stable flow
         env:

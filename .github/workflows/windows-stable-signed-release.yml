@@ -48,7 +48,7 @@ permissions:
 concurrency:
   # Push-triggered owner builds must not inherit the workflow_dispatch default version;
   # otherwise an obsolete approval-waiting run can hold the same concurrency slot forever.
-  group: celikom-windows-stable-release-${{ inputs.version || github.sha }}
+  group: celikom-windows-stable-release-${{ inputs.version || github.sha }}-${{ inputs.reuse_owner_run_id || 'build' }}
   cancel-in-progress: false
 
 jobs:
