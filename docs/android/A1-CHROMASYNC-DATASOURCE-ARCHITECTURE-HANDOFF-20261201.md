@@ -5,7 +5,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## 1. Точка сохранения
 
-- Exact signed ARM64 register audit: CI `#46741896923`, sanitized artifact `#15538811922`. Latest analyzer source commit: `d5ae707b1e15f62f7ffc97921274ad3fbcf4a169`; latest test commit: `c7bc694fe914f77f1097f372593de29f0f5cd769`. Subsequent commits are documentation/workflow-disable only. No Android runtime or owner APK was changed.
+- Original exact signed ARM64 register audit: CI `#46741896923`, artifact `#15538811922`. Latest owner-approved bounded signed gap audit: CI `#46833517104`, artifact `#15581795313`; all five #170gpr ARM64 splits verified. Follow-up analyzer is now branch-aware and unit-tested; see section 20. No Android runtime or owner APK was changed.
 - BETA74 owner/runtime baseline: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - Текущая работа — read-only анализ подписанного Yandex #170gpr и отдельный dormant JVM Proxy scaffold.
 - Никакой новый APK не выпускался, CELIKOM audio runtime не подключался, ChromaSync не устанавливался и не запускался, владелец телефон не тестировал.
@@ -450,3 +450,79 @@ No candidate is selected. The retained artifact does not prove that `Lnro` is th
 - Download-free workflow [android-a1-170gpr-factory-type-contract-unit.yml](../../.github/workflows/android-a1-170gpr-factory-type-contract-unit.yml) runs only Python compile and synthetic tests; it does not fetch Yandex or build APK. CI [#46759955554](https://github.com/manufact-test/nomusic/actions/runs/46759955554) SUCCESS 23 tests; CI [#46760161881](https://github.com/manufact-test/nomusic/actions/runs/46760161881) SUCCESS 26 tests, including the three `Lwzi` alias/negative tests. No publisher-signed source audit was executed by either workflow.
 - Retained old artifacts `#15538811922` and `#15536305411` lack the `Lkq7` definition/interfaces, full `Lo4y.a/c` entry-register/callee-flow metadata and the wrapper constructor field-identity join. They cannot retroactively populate these new checks. **Exact signed-target proof remains UNKNOWN.** No new hook selected; `SOURCE_FIRST=NOT_CONNECTED`; Proxy dormant; no phone APK and no owner phone test.
 - Next **bounded**, owner-authorized signed check, if separately approved: run the existing new analyzers against the pinned signed version; capture only the three contracts plus two `Lwzi → Lnro` local flows, and a narrow wrapper-constructor field assignment witness. Verify active `Lnro` selected-item/epoch and pre-prepare chain separately; static local results must not promote runtime claims. Do not reenable either consumed one-shot workflow, and do not download #170gpr again without separate explicit approval.
+
+
+## 20. First approved bounded signed gap audit — exact #170gpr results (02.12.2026)
+
+### 20.1 Acquisition and integrity
+
+- Owner explicitly approved one bounded repeat acquisition after the retained reports proved insufficient. New isolated workflow [#46833517104](https://github.com/manufact-test/nomusic/actions/runs/46833517104) completed **SUCCESS** at analyzer commit \`c1a3b6661cf2d4be67c7f80f3763aa992a031de0\`.
+- Exact Yandex Music \`ru.yandex.music\` 2026.10.3 \`#170gpr\`, versionCode \`24026531\`, ARM64: all five publisher-signed splits verified against official signer SHA-256 \`aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba\`. Base APK SHA-256 remains \`5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e\`; XAPK SHA-256 \`90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3\`.
+- Only sanitized JSON artifact [\`#15581795313\`](https://github.com/manufact-test/nomusic/actions/runs/46833517104) retained (25,504 bytes; archive digest \`sha256:99c3ccb597960924b73a46099b7e1f8a5a92910f6c573f561b7f30a2cbb8438d\`). Artifact contains one JSON file only. APK/XAPK/DEX inputs were ephemeral and deleted; cleanup assertion passed.
+- New workflow \`android-a1-170gpr-bounded-gap-audit.yml\` is now marked **CONSUMED; DISABLED**. The previously consumed one-shot workflows remain disabled. No second repeat download is authorized without separate approval.
+
+### 20.2 Exact type compatibility is now proven
+
+The new signed DEX hierarchy gate returned:
+
+| Child type | Expected contract | Exact signed DEX result |
+|---|---|---|
+| \`Lkq7;\` | \`Le48;\` Factory | \`ASSIGNABLE_BY_DEX_HIERARCHY\` |
+| \`Lga4;\` | \`Le48;\` Factory | \`ASSIGNABLE_BY_DEX_HIERARCHY\` |
+| \`Ldl8;\` | \`Le48;\` Factory | \`ASSIGNABLE_BY_DEX_HIERARCHY\` |
+
+This closes the earlier \`Lkq7 ↔ Le48\` uncertainty. \`Lkq7\` is compatible with the constructor's \`Le48\` Factory contract. It does **not** by itself prove selected-track identity or runtime use.
+
+### 20.3 Separate \`Lo4y.a\` path
+
+- \`Lo4y.a\` signature parameters are \`[Lxfs;, Ljgv;, Lwzi;, Lbgs;]\`; the \`Lwzi\` entry register is \`v13\`.
+- \`Lcq7.D\` returns \`Lkq7;\`; its result has a bounded CFG may-flow to \`Lnro.<init>\` Factory argument word 2 / register \`v5\` (producer invoke ordinal 12, move-result ordinal 13, move to Factory register ordinal 20, constructor ordinal 101).
+- Exact hierarchy now proves \`Lkq7\` assignable to \`Le48\`.
+- The new local alias trace did **not** find \`Lo4y.a\`'s \`Lwzi\` parameter flowing directly to the first \`Lnro\` constructor argument. This is a bounded negative result, not proof that no transformed/interprocedural route exists.
+- Verdict: valid Factory-slot candidate with compatible type; selected Track/MediaItem input and active invocation remain UNKNOWN.
+
+### 20.4 Stronger paired input/Factory candidate: \`Lo4y.c\`
+
+- \`Lo4y.c\` signature parameters are \`[Lxfs;, Ljgv;, Lwzi;]\`; the \`Lwzi\` entry register is \`v10\`.
+- The \`Lwzi\` object has a bounded method-local CFG may-flow into the first explicit \`Lnro.<init>\` argument at invoke ordinal 51; a conditional branch is crossed.
+- At ordinal 2, \`Lo4y.c\` calls \`Lcq7.i0\` with registers \`[v8,v9,v0]\`; the result is in \`v8\`. A field is read from that returned wrapper, cast to \`Lga4;\`, and its value has a branch-crossing may-flow into the same \`Lnro.<init>\` Factory argument word 2 / register \`v2\` at ordinal 51.
+- The projected field has opaque identity token \`7af6e64709b40e91beab\`, declared as a generic Object field and cast to \`Lga4;\`. The token is safe to compare across methods but does not reveal the private field name.
+- Therefore \`Lo4y.c\` is currently the strongest **structural** candidate: both the \`Lwzi\` input and the \`Lga4\` Factory projection reach the same \`Lnro.<init>\` callsite. Runtime invocation, selected queue/selection epoch and active source are still NOT proven.
+
+### 20.5 Producer-side wrapper construction and the remaining field join
+
+The bounded safe-operand window for \`Lcq7.i0\` shows:
+
+1. \`Lcq7.A\` result is placed in \`v5\` (ordinal 29).
+2. A concrete \`Lga4\` is created in \`v6\` (ordinal 31); its constructor is called at 32.
+3. Its internal fields are populated at 33, 35, 38 and 39; \`Lga4.h\` is called with \`v6\` at ordinal 40.
+4. \`v6\` is moved to \`v2\` at ordinal 41.
+5. A wrapper object is created in \`v4\` at ordinal 42; its constructor receives registers \`[v4,v1,v2]\` at ordinal 43.
+6. The wrapper receiver \`v4\` is returned at ordinal 44.
+
+This is evidence that the \`Lga4\` object is passed into the constructor of the object returned by \`Lcq7.i0\`. The current sanitized report does **not** include the wrapper constructor body, so it does not yet prove that the \`Lga4\` parameter is stored into the exact field later read by \`Lo4y.c\`.
+
+The earlier handoff analyzer stopped at an unrelated conditional branch before the \`Lga4\` allocation and therefore missed this constructor handoff. This was an analyzer limitation, not evidence that the handoff does not exist.
+
+### 20.6 DataSource and pre-decoder status
+
+- \`Lga4\` and \`Ldl8\` both satisfy \`Le48\`; \`Lga4.b/c → Lga4.d → Le48.a() → Lha4.<init>\` remains a confirmed local Factory-to-DataSource chain. The returned \`Lm48;\` reaches \`Lha4\` constructor argument word 3; \`Lha4.<init>\` has \`Lga4.d\` as its sole direct caller in the captured census.
+- The separate \`Lxq7.<init>(Lwzi;,Lkq7;)\` consumer reads a \`Ldl8\` field from \`Lkq7\` and calls \`Ldl8.a()\`; it is not joined to the \`Lo4y.c\` object and has no captured direct constructor caller.
+- \`Lnro\`'s direct superclass is \`Le93;\`; transitive MediaSource assignability and the actual \`setMediaSource → prepare\` boundary remain UNKNOWN.
+- Proof limits from the signed report remain false: \`hook_callsite_selected\`, \`selected_track_or_mediaitem_identity_proven\`, \`runtime_source_selection_proven\`, \`pre_decoder_prepare_binding_proven\`, \`decoder_prepare_boundary_proven\`, and \`continuous_hook_to_decoder_chain_proven\`.
+
+### 20.7 Corrected follow-up analyzer — unit-tested, not yet run on signed source
+
+After inspecting the report, the bounded analyzer was corrected to continue past branches that occur **before** the Factory object exists, then track the \`Lga4\` object into the wrapper constructor. It now:
+- captures a stable opaque constructor identity token and verifies that the constructor receiver is the wrapper object returned by \`Lcq7.i0\`;
+- locates that exact constructor across the signed DEX set;
+- derives the Factory parameter register from \`registers_size/ins_size\` and traces it to \`iput-object\` on constructor \`this\` across a bounded CFG;
+- compares the resulting field token with the \`Lo4y.c\` projected-field token, without claiming runtime activity.
+
+Download-free CI [#46834613515](https://github.com/manufact-test/nomusic/actions/runs/46834613515) and [#46834832609](https://github.com/manufact-test/nomusic/actions/runs/46834832609) both completed **SUCCESS**: 28 real-caller tests + 16 Factory/DataSource tests each. The tests include branch-before-allocation, constructor receiver/return identity, parameter-to-\`this\` field store, register overwrite and mismatched-field rejection. These are synthetic unit tests; the corrected pass has **not** yet been executed against signed #170gpr.
+
+### 20.8 Current decision and next bounded step
+
+- \`Lo4y.c\` is the strongest candidate to carry forward; \`Lo4y.a\` remains a separate compatible Factory route. Do not merge them.
+- No hook is selected. \`SOURCE_FIRST=NOT_CONNECTED\`. No Proxy activation, APK, BETA74 change or Honor 50 retest.
+- Next proof target: run the corrected constructor-field join on signed #170gpr; then identify how \`Lo4y.c\` is invoked (including method-handle/interface paths), resolve \`Lnro → MediaSource\` ancestry and locate the first \`setMediaSource/prepare\` boundary. This requires **one more separately approved signed-source acquisition** because the approved repeat in CI #46833517104 has already been consumed. Until approval, continue only with retained evidence and download-free tests.
