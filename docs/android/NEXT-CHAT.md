@@ -47,11 +47,56 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 - Added a focused instruction-level analyzer for the exact ChromaSync → Yandex #170 identity/source edge. It verifies the pinned publisher-signed #170gpr ARM64 package (five official splits), parses six DEX files and traces 112 selected methods / 2,198 instructions across 13 timeline implementors.
 - New analyzer tests passed (6/6) in both initial runs. Signed acquisition, all five split signature checks, DEX parse and analyzer execution also passed.
 - CI runs #46941196635, #46941711672 and registered-workflow run #46942407530 are **FAILURE**, but the failure is the final validator's brittle assumption that Lgdj.D writes a field of exact type [Lh5v;. Do not report the focused trace as green.
-- The report was not retained in those runs because artifact upload was success-only. A follow-up edit now prints sanitized Lgdj.D / Lgdj.o / Lal8.c field/array shape and uploads the sanitized JSON even on validation failure.
+- The three failed runs retained zero artifacts. The standalone workflow had the corrected shape summary but still used `success()` for upload; the registered workflow still had the obsolete `[Lh5v;` `INSTANCE_WRITE` assertion and `success()` upload. Both workflow paths have now been corrected in commits `be42842601811ddb12d6d6a3ccb65cbeac4311b4` and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886`; no signed-source rerun was triggered.
 - After those runs, the exact Lgdj.D field assertion was removed, DEX field-opcode coverage was extended through 0x6D, and a unit test was added. No Actions run is recorded yet for these follow-up commits; they are **not CI-confirmed** at this checkpoint.
 - Analyzer: android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py. Tests: android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py. Workflow: .github/workflows/android-a1-170gpr-chromasync-identity-edge-trace.yml.
 - Static trace completion is not runtime proof. Still open: M0 Wzi → setter Wzi same-object identity; Lal8.c input Wzi versus Lezi.a reconstructed Wzi; runtime Lgdj.o child index; active child Factory → first DataSource instance; selected Track/queue/file identity; strict pre-decoder boundary.
 - No hook selected, no Proxy activated, no APK built, no Android runtime code changed and no owner phone touched. BETA74 remains baseline; BETA48 NAV68 remains untouched.
+
+## Reconciliation after Actions and retained-artifact inspection — 02.12.2026
+
+### Live branch and Actions
+
+- Live branch HEAD before this documentation update: `0794022189a07b911f57f0d6f54c6eb1de9d02ec`; it was the documentation-only handoff commit.
+- Latest focused runs remain `#46941196635`, `#46941711672`, and registered-workflow run `#46942407530`. No later run exists for the follow-up analyzer/test/workflow commits.
+- All three focused runs have **zero retained artifacts**. The report was generated in the runner, but the old validator failed before the success-only upload step.
+- Run `#46942407530` log confirms the failing assertion was exactly the guessed `Lgdj.D` field type/role check. The analyzer, signed-source acquisition, five split signature checks, six-DEX parse and 112-method/2,198-instruction trace all completed first.
+- The current workflow repair commits are `be42842601811ddb12d6d6a3ccb65cbeac4311b4` (registered workflow) and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886` (standalone focused workflow). The registered validator now checks the actual array write; both focused artifact steps use `always()`. The standalone workflow no longer self-triggers on a workflow-only edit. These repairs are not CI-confirmed yet.
+- Do not trigger a new signed-source run merely to recreate the already-retained #170 package. No publisher package was re-downloaded in this continuation.
+
+### Existing sanitized artifacts inspected — no package download
+
+- CI #29 artifact `15607792063` was downloaded and parsed from its retained ZIP; its 54.4 MB JSON contains callsite origins, array-write origins, branch-site origins, method summaries and eight raw instruction traces.
+- CI #26 artifact `15598775487` was also downloaded and parsed. It independently retains the player-engine/current-item/source-setter census and still has zero M0-return → setter-Wzi same-object witnesses.
+- No APK/XAPK/DEX package was downloaded again. No broad DEX scan was run.
+
+### Recovered identity and child-selection details
+
+1. **`Lgdj.D` is an array-element write, not a field assignment.**
+   - The method reads the existing `Lgdj` field token `dc5305c26674600f22ed`, type `[Lh5v;`.
+   - Its array write uses that field as the array origin; the index comes from `Integer.intValue()`; the value comes from method parameter 2, type `Lh5v;`.
+   - This is why the old validator's `field.role == INSTANCE_WRITE` requirement was false. Correct evidence is `INSTANCE_READ` of the array field plus `aput-object` / array role `WRITE`.
+
+2. **`Lgdj.o()` has a statically recovered dynamic timeline-to-source lookup.**
+   - It reads the same timeline-array field token `dc5305c26674600f22ed`; `Lh5v.b(Object)` is called on child timeline index 0 using the object field from the `Lr9j` method parameter.
+   - A loop uses a dynamic child index. `Lh5v.l(int)` is called on the timeline child at that index; `Lr9j.a(Object)` creates the child period identifier.
+   - The same dynamic index reads the `[Lt9j;` child-source field token `8539343c66a423b20096`, then calls `Lt9j.o(...)` on that selected source. `ArrayList.get(int)` also receives that dynamic index.
+   - The branch-site summary shows a loop comparison (`if-ge`) between an incremented index register and an array-length register, followed by a back-edge. The static selection algorithm is proven; the actual index selected for the owner's playback period remains **UNKNOWN**.
+
+3. **`Lal8.c()` conditionally preserves or reconstructs the Factory-input Wzi.**
+   - `Lwzi.a() → Lezi.a()` returns a newly allocated `Lwzi` object.
+   - The argument register passed to inner `Lq9j.c(Wzi)` has two merged origins: the original `Lal8.c` method parameter and the return of `Lezi.a()`.
+   - The branch at PC 164 tests the result of `Lnzi.equals()`. The equal branch jumps to the Factory call and skips reconstruction; the other path executes `Lezi.a()` and passes its new Wzi.
+   - Therefore setter-Wzi → Factory-input same-object identity is conditional, not universally proven. Which branch runs for the current track remains **UNKNOWN**.
+
+### Proof limits unchanged
+
+- Current-item M0 Wzi → setter Wzi: **UNKNOWN** (zero same-object witnesses).
+- Runtime-selected `Lgdj.o()` child index: **UNKNOWN**.
+- Selected child → exact Factory/DataSource receiving first active open/read: **UNKNOWN**.
+- ChromaSync-equivalent Track/queue/local-file identity bridge in #170: **UNKNOWN**.
+- Strict active pre-decoder boundary: **UNKNOWN**.
+- ChromaSync Proxy stays dormant; no HookSpec, APK, device install or runtime change.
 
 ## Repository and preserved baseline
 
