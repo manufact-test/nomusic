@@ -1,61 +1,68 @@
 # CELIKOM — музыкальная библиотека: актуальная передача следующему чату
 
 Дата обновления: 2026-12-02  
-Репозиторий: `manufact-test/nomusic`  
-Рабочая ветка: `main`
+Репозиторий: manufact-test/nomusic  
+Ветка: main  
+Исходный HEAD перед фиксацией pass 2: a8cc82dde2960551ce296d56d5e65b5f521b9615
 
 ## Актуальная контрольная точка — 2 декабря 2026
 
-**Следующий активный источник: №8 Yandex public API route.** Источники №1–7 закрыты для текущих границ. Не повторять FkCensorData/Hitmos.fm/HitMoz/SoundCloud/YouTube и завершённые 101/230 scans без нового snapshot или действительно нового разрешённого маршрута доступа.
+**Сейчас выполняется Phase 2 — восстановление artist/title для 56 оставшихся неопознанных строк MANUAL_RECOVERY.** Не возвращаться к YouTube, Yandex public API, HitMoz, SoundCloud или уже закрытым источникам без нового независимого маршрута.
 
-### SoundCloud #6 — CLOSED для текущего named backlog
+### Phase 1 — поиск новых источников: CLOSED
 
-Пройден весь текущий именованный backlog: **22 MANUAL_RECOVERY строк / 17 уникальных artist-title запросов**.
+- Для текущих 22 именованных строк проверены 20 новых provider/source checks и отдельный sweep официальных artist/label pages.
+- Новых разрешённых MP3 для CELIKOM не получено.
+- Qobuz: 3 точных каталожных listing + 1 instrumental alternate; коммерческая покупка, права CELIKOM не предоставлены.
+- Amazon Music: metadata/duration references only; standard consumer terms prohibit third-party distribution/content-app use.
+- Bandcamp: четыре записи Валентина Стрыкало подтверждены по artist/album metadata и duration; all rights reserved, публичной кнопки покупки/скачивания не найдено.
+- Другие проверенные сервисы либо не содержат exact match, либо не дают разрешённого download route, либо заблокированы.
+- YouTube дал только страницы/ссылки; все audio extraction attempts заблокированы; **0 audio URLs и 0 MP3**. Это не источник пополнения, повторять не нужно.
+- API Яндекс Музыки ранее проверен: текущие публичные маршруты HTTP 451. Не повторять те же запросы.
 
-- SoundCloud search: 635 результатов; 19 exact/strong metadata-кандидатов, 4 possible, 612 nonmatch.
-- Основной маршрут: 490 HTTP 403, 3 DRM-protected, 139 обычных несовпадений.
-- Direct SoundCloud API fallback выполнен только по 22 ранее найденным candidate IDs; новых поисковых запросов не было. 8 IDs оказались DRM-protected.
-- Получено **15 новых валидированных MP3**: 3 из search pass и 12 из direct API fallback. Разбивка: 3 × 9mice «imya2», 3 × CUPSIZE «ты уебалась головой»/альтернативы, 9 × Валентин Стрыкало (пять песен с альтернативными версиями).
-- Все 15 файлов независимо перепроверены по MP3 codec, ffprobe metadata/duration, полному ffmpeg decode, size и SHA-256. Общий размер 64,157,870 bytes; все SHA-256 уникальны.
-- SHA-256 не совпадает с текущими 115 AUDIO_READY файлами и 230 synthetic audio files.
-- Четыре версии Валентина Стрыкало имеют совпадающие artist/title и разницу длительности 48–64 ms с synthetic archive. Вероятные re-encode/duplicate candidates; до сравнения аудио не сливать и не удалять.
-- Для всех 22 именованных строк добавлены SoundCloud-specific поля в MANUAL_RECOVERY. 94 unnamed rows без artist/title не трогались.
-- Создан отдельный каталог из 15 MP3-кандидатов. Они остаются `MANUAL_RECOVERY_AUDIO_CANDIDATE`, а не AUDIO_READY: SoundCloud IDs не являются Yandex IDs; для части записей target mapping неоднозначен.
-- `AUDIO_READY = 115 files / 106 Yandex IDs`; `IMPORTABLE = 0`.
+### Phase 2 — восстановление метаданных: IN PROGRESS
 
-### YouTube #7 — BLOCKED / CLOSED для текущего named backlog
+| Контрольная точка | Восстановлено | Осталось без artist/title |
+|---|---:|---:|
+| Старт | 0/94 | 94 |
+| Pass 1 — точные README/Yandex Track ID mapping | 22 HIGH | 72 |
+| Pass 2 — embedded ID3 + независимые каталоги | 15 HIGH + 1 MEDIUM | **56** |
+| Всего | **37 HIGH + 1 MEDIUM = 38** | **56** |
 
-Пройден весь текущий YouTube backlog: **22 MANUAL_RECOVERY строк / 17 уникальных artist-title запросов**.
+Pass 2:
+- Проверено 16 pinned source audio files / 12 source IDs; все файлы имели artist/title tags после корректного декодирования.
+- Четыре пары mirror copies совпали побайтно по SHA-256.
+- Получены 11 новых метаданных для audio-backed IDs; четыре более ранних ID3 findings добавлены в центральный реестр; один orphan-файл 108484223 декодирован как **Элджей — Нелегал**.
+- 57340475 — гнилаялирика — Кодеиновый рай оставлен MEDIUM: ID3v2 и ID3v1 согласны, зеркальные файлы идентичны, но независимую каталожную карточку пока не нашли.
+- 108484223 остаётся отдельным storage-metadata exception: теги и внешние каталоги подтверждают название/исполнителя, но storage metadata отсутствует; не повышать source ID до подтверждённого Yandex Track ID.
 
-- 34 YouTube-only search calls (два порядка слов × 10 результатов); 320 новых результатов / 193 unique Video IDs.
-- 40 candidate videos: 21 exact, 5 strong, 14 possible. Дополнительно YouTube-indexed search нашёл q091 CUPSIZE внутри compilation wSBuQCpeQBg на отметке 32:23.
-- Все 40 стандартных yt-dlp audio extraction attempts заблокированы YouTube sign-in/bot challenge; один ролик потребовал age confirmation. 0 audio URLs, 0 валидированных MP3, 43 failure rows.
-- Прямой YouTube page fetch для compilation candidate был throttled; standalone MP3 не получен.
-- Metadata/duration comparison: 0 metadata matches с 115 AUDIO_READY rows; 49 pairings с 15 SoundCloud candidates по 24 YouTube Video IDs. 19 pairings имеют разницу длительности до 5 секунд; 30 — совпадающие artist/title при другой длительности. Это только review flags: SHA-256 сравнить нельзя, ничего не удалять.
-- MANUAL_RECOVERY обновлён для всех 22 named rows; 94 unnamed rows и 230 synthetic rows не затрагивались.
-- AUDIO_READY остаётся 115 файлов / 106 Yandex IDs; IMPORTABLE = 0.
+Evidence:
+- docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-20261202.csv
+- docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-REPORT-20261202.md
+- docs/music/CELIKOM-MUSIC-UNNAMED-METADATA-RECOVERY-PASS2-ARTIFACT-RECEIPT-20261202.json
+- Центральный реестр: docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv
 
-### Документы и evidence SoundCloud
+### Текущие счётчики каталога
 
-- Отчёт: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261202.md`.
-- Artifact receipt: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-ARTIFACT-RECEIPT-20261202.json`.
-- 15 validated audio candidates: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-VALIDATED-AUDIO-CANDIDATES-20261202.csv`.
-- Обновлённый центральный список: `docs/music/CELIKOM-MUSIC-CATALOG-MANUAL-RECOVERY-20261201.csv`.
-- Единственная рабочая очередь: `docs/music/CELIKOM-MUSIC-SOURCE-QUEUE-20261201.md`.
-- Inventory: `docs/music/CELIKOM-MUSIC-SOURCE-INVENTORY-20261201.json`.
+- MANUAL_RECOVERY: 346 строк; 230 synthetic, 22 именованные несинтетические, 94 первоначально неопознанные.
+- Из 94 первоначально неопознанных 38 теперь имеют artist/title (37 HIGH + 1 MEDIUM); **56 остаются без artist/title**.
+- AUDIO_READY: 115 файлов / 106 реальных Yandex Track IDs — без изменений.
+- POTENTIAL: 90 audio-backed candidates; не повышать автоматически.
+- IMPORTABLE = 0.
+- 15 SoundCloud MP3-кандидатов остаются отдельно; Yandex target mapping/duplicate review не завершены.
+- Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger изменений.
 
-Actions evidence:
-- Search run [46742039732](https://github.com/manufact-test/nomusic/actions/runs/46742039732), artifact `15538408016`.
-- Direct API fallback run [46745349099](https://github.com/manufact-test/nomusic/actions/runs/46745349099), artifact `15538534933`.
-- Оба workflow завершились успешно; artifact ZIP SHA-256 и состав файлов сохранены в receipt. Retention artifacts — 14 дней.
+### Следующий шаг
 
-### Следующая задача — только Yandex public API (#8)
+Продолжить только Phase 2 для оставшихся 56 строк:
+1. 7 audio-backed rows без подтверждённых ID3 artist/title — проверить новые независимые metadata/fingerprint/manifest references, не скачивая и не анализируя повторно уже проверенные файлы.
+2. 49 community-report IDs без audio link — искать независимые metadata crosswalks по точным ID; не делать fuzzy guesses.
+3. Отдельно держать orphan/storage-metadata cases.
 
-YouTube #7 закрыт как BLOCKED для текущих 22 named rows. Прежний Yandex маршрут уже проверен: 229/229 synthetic search requests получили HTTP 451; 18/18 album tracklist requests и 18/18 candidate Track ID metadata requests также получили HTTP 451. **Не повторять те же запросы.** Искать только действительно новый, авторизованный маршрут доступа. Если такого маршрута нет, сохранить BLOCKED и перейти дальше по единой очереди.
-
-94 MANUAL_RECOVERY строк без artist/title — отдельная задача восстановления метаданных; не отправлять их в слепой поиск. Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger изменений. Не менять `IMPORTABLE = 0`.
+**Не начинать объединение аудио и подготовку двух финальных списков, пока metadata recovery не завершён.** После закрытия Phase 2 — объединить аудиокандидаты, проверить дубликаты, затем подготовить два результата: всё, что можно загрузить, и отдельный список ручного восстановления.
 
 ## 1. Главное поручение владельца — не менять смысл задачи
+ — не менять смысл задачи
 
 Нужно продолжать **массовый поиск песен и аудиофайлов**, а не разрабатывать новые сложные способы оценки каждого кандидата.
 
