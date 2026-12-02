@@ -1528,13 +1528,13 @@
     "date": "2026-12-02",
     "status": "BLOCKED_PENDING_RELIABLE_NONBLOCKED_INDEPENDENT_YANDEX_METADATA",
     "evidence_scope": "saved CSV/JSON/reports/GitHub Actions artifacts only; no new provider requests",
-    "ready_audio_candidates": 98,
-    "celikom_db_clear": 98,
+    "ready_audio_candidates": 105,
+    "celikom_db_clear": 105,
     "live_yandex_id_verified": 0,
     "live_yandex_metadata_verified": 0,
     "current_live_check_status": {
       "http_451_api_blocked": 17,
-      "not_verified": 81
+      "not_verified": 88
     },
     "saved_yandex_verification_artifact": {
       "workflow_run_id": 46677203560,
@@ -1568,9 +1568,57 @@
       "album_tracklists_blocked_http_451": 63
     },
     "importable": 0,
-    "next_action": "Wait for a reliable independent non-blocked Yandex metadata source; do not repeat the saved blocked route or run new provider scans.",
+    "next_action": "Confirm Yandex Track ID/artist/title mappings for the 105 DB_CLEAR audio candidates using reliable evidence; do not repeat HTTP 451 routes or start new provider scans.",
     "no_production_writes": true,
     "no_imports": true,
     "no_approvals": true
-  }
+  },
+  "metadata_recovery_audio_source_audit": {
+    "date": "2026-12-02",
+    "metadata_recovery_rows": 38,
+    "pinned_github_audio_blobs_full_decode": 19,
+    "original_mp3_sources": 16,
+    "original_opus_sources": 3,
+    "opus_mp3_derivatives": 3,
+    "huggingface_mp3_potential_existing": 2,
+    "html_redirect_only_no_audio": 3,
+    "metadata_only_or_missing_raw_audio": 14,
+    "audio_validation_run_id": 46878229596,
+    "audio_validation_artifact_id": 15601342145,
+    "opus_conversion_run_id": 46877052849,
+    "opus_conversion_artifact_id": 15601281056,
+    "extra19_db_gate_run_id": 46877692759,
+    "extra19_db_gate_artifact_id": 15600964869,
+    "extra19_db_clear": 7,
+    "extra19_blocked": 12,
+    "extra19_existing_audio_sha_conflicts": 11,
+    "extra19_exceptions_ledger_conflicts": 1,
+    "current_ready_audio_db_clear_total": 105,
+    "manual_recovery_registry_rows": 346,
+    "no_new_provider_searches": true,
+    "no_yandex_api_requests": true,
+    "no_database_writes": true,
+    "no_imports": true
+  },
+  "yandex_id_candidate_role_audit": {
+    "date": "2026-12-02",
+    "total_candidate_roles": 53,
+    "exact_sha_crosswalk_candidates": 35,
+    "crosswalk_target_ids_matching_ready98_by_artist_title_sha": 34,
+    "canonical_conflicts": 1,
+    "play_id_stand_ins": 13,
+    "play_id_manifest_confirmed": 11,
+    "play_id_manifest_row_missing": 2,
+    "pinned_source_manifest_track_id_candidates": 3,
+    "fkcensordata_readme_track_id_candidates": 2,
+    "live_yandex_id_verified": 0,
+    "do_not_use_play_id_as_target_track_id": true,
+    "conflicting_id": "108484183"
+  },
+  "current_final_audio_list": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv",
+  "current_manual_recovery_list": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
+  "importable": 0,
+  "production_writes": false,
+  "imports": false,
+  "approvals": false
 }
