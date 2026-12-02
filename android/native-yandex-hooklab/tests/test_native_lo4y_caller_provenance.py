@@ -20,6 +20,7 @@ from audit_native_lo4y_caller_provenance_arm64 import (
     _focused_call_matches,
     _origin_matches_callsite,
     _trace_register_origin,
+    _branch_target_pc,
 )
 
 
@@ -97,6 +98,13 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         )
         self.assertFalse(continuation)
         self.assertTrue(callback)
+
+    def test_dex_branch_targets_use_code_unit_pc_not_instruction_ordinal(self):
+        # DEX branch offsets are relative to the code-unit PC.
+        self.assertEqual(_branch_target_pc(44, 0x38, [0x0038, 69]), (113, 69))
+        self.assertEqual(_branch_target_pc(47, 0x32, [0x0032, 54]), (101, 54))
+        self.assertEqual(_branch_target_pc(100, 0x29, [0x0029, 33]), (133, 33))
+        self.assertEqual(_branch_target_pc(200, 0x2A, [0x002A, 0xFFFF, 0xFFFF]), (199, -1))
 
     def test_const_class_register_origin_is_exact(self):
         dex = FakeDex()

@@ -1,0 +1,41 @@
+name: "CELIKOM A1 - download-free native analyzer unit tests"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/audit_native_lo4y_caller_provenance_arm64.py
+      - android/native-yandex-hooklab/tests/test_native_lo4y_caller_provenance.py
+      - .github/workflows/android-a1-native-analyzer-unit-tests.yml
+  pull_request:
+    paths:
+      - android/native-yandex-hooklab/audit_native_lo4y_caller_provenance_arm64.py
+      - android/native-yandex-hooklab/tests/test_native_lo4y_caller_provenance.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-native-analyzer-unit-tests
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run download-free DEX analyzer unit tests
+        env:
+          PYTHONPATH: android/native-yandex-hooklab
+        run: |
+          python3 -m unittest discover -s android/native-yandex-hooklab/tests -p "test_native_lo4y_caller_provenance.py"

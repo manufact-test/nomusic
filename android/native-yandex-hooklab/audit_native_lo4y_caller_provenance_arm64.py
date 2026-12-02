@@ -330,6 +330,25 @@ def _focused_call_matches(callee, extra_owners=()):
     return name in FOCUSED_CALL_NAMES_BY_OWNER.get(owner, ())
 
 
+def _branch_target_pc(pc, op, words):
+    """Return (target_pc, signed_offset) using DEX code-unit PC semantics."""
+    if op == 0x28:  # goto/8, 10t
+        raw = (words[0] >> 8) & 0xFF
+        offset = (raw ^ 0x80) - 0x80
+    elif op == 0x29:  # goto/16, 20t
+        raw = words[1] & 0xFFFF
+        offset = (raw ^ 0x8000) - 0x8000
+    elif op == 0x2A:  # goto/32, 30t
+        raw = (words[1] | (words[2] << 16)) & 0xFFFFFFFF
+        offset = (raw ^ 0x80000000) - 0x80000000
+    elif 0x32 <= op <= 0x3D:  # if-* / if-*z, 22t / 21t
+        raw = words[1] & 0xFFFF
+        offset = (raw ^ 0x8000) - 0x8000
+    else:
+        return None, None
+    return pc + offset, offset
+
+
 def _focused_callsite_row(dex, body, caller, code_off, ordinal, op, words, callee):
     registers = invoke_registers(op, words)
     params = _unbounded_param_types(callee[2])
@@ -1820,34 +1839,16 @@ def _scan_signed_splits(split_paths):
                                 })
                         if method[0] in ("Lkc6;", "Lgdj;", "Lm98;", "Lxkw;", "Lfj6;", "Lal8;", "Lqc5;", "Lnc5;", "Lwmi;", "Lavn;", "Loxc;") and op in range(0x28, 0x3E):
                             branch_registers = []
-                            branch_target = None
-                            if op == 0x28:
-                                offset = (words[0] >> 8) & 0xFF
-                                offset = (offset ^ 0x80) - 0x80
-                                branch_target = pc + offset
-                            elif op == 0x29:
-                                offset = words[1] & 0xFFFF
-                                offset = (offset ^ 0x8000) - 0x8000
-                                branch_target = ordinal + offset
-                            elif op == 0x2A:
-                                offset = (words[1] | (words[2] << 16)) & 0xFFFFFFFF
-                                offset = (offset ^ 0x80000000) - 0x80000000
-                                branch_target = ordinal + offset
-                            elif op in range(0x32, 0x38):
+                            branch_target, branch_offset = _branch_target_pc(pc, op, words)
+                            if op in range(0x32, 0x38):
                                 branch_registers = [
                                     (words[0] >> 8) & 0xF,
                                     (words[0] >> 12) & 0xF,
                                 ]
-                                offset = words[1] & 0xFFFF
-                                offset = (offset ^ 0x8000) - 0x8000
-                                branch_target = pc + offset
                             elif op in (0x2B, 0x2C):
                                 branch_registers = [(words[0] >> 8) & 0xFF]
                             elif op in range(0x38, 0x3E):
                                 branch_registers = [(words[0] >> 8) & 0xFF]
-                                offset = words[1] & 0xFFFF
-                                offset = (offset ^ 0x8000) - 0x8000
-                                branch_target = ordinal + offset
                             focused_branch_sites.append({
                                 "method": _safe_profile(method),
                                 "ordinal": ordinal,
@@ -1861,6 +1862,7 @@ def _scan_signed_splits(split_paths):
                                     for register in branch_registers
                                 ],
                                 "branch_target_pc": branch_target,
+                                "branch_offset": branch_offset,
                                 "switch_payload_pc": (
                                     pc + (
                                         ((words[1] | (words[2] << 16)) & 0xFFFFFFFF)
