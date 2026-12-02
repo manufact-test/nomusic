@@ -34,6 +34,10 @@ public final class NativeCurrentSourceIdentityWitness {
     private final ThreadLocal<Scope> active=new ThreadLocal<>();
     private WeakReference<Object> committedPlayer=new WeakReference<>(null);
     private WeakReference<Object> committedWzi=new WeakReference<>(null);
+    // Exact Lyzt.Lfxc instance only. Identifies a queue-owner receiver,
+    // NEVER proves which Track/queue element/MediaPeriod supplied audio.
+    private WeakReference<Object> observedEngine=new WeakReference<>(null);
+    private int queueCalls,queueSameEngine,queueOtherEngine,queueUnbound;
     private long epoch;
     private long acceptedEpoch=-1;
     private int starts,nested,unscopedFactory,routerCalls,routerIdentityMatches;
@@ -121,6 +125,23 @@ public final class NativeCurrentSourceIdentityWitness {
         }
     }
 
+    /**
+     * Observe the exact concrete engine field used by Lyzt.M0 from this
+     * verified Lyzt instance. No queue metadata is read or retained.
+     */
+    public synchronized void engineObserved(Object engine) {
+        observedEngine=new WeakReference<>(engine);
+    }
+
+    /** Compare Zaj.f first Lc0n argument by reference only, not track ID. */
+    public synchronized void queueCallerObserved(Object engineArgument) {
+        queueCalls++;
+        Object engine=observedEngine.get();
+        if(engine==null || engineArgument==null)queueUnbound++;
+        else if(engine==engineArgument)queueSameEngine++;
+        else queueOtherEngine++;
+    }
+
     /** M0 returns Wzi after the original getter. Observation only. */
     public synchronized void currentItemReturned(Object player,Object item) {
         if(acceptedEpoch<0 || player==null || item==null
@@ -137,18 +158,21 @@ public final class NativeCurrentSourceIdentityWitness {
         return new Snapshot(starts,nested,unscopedFactory,routerCalls,
                 routerIdentityMatches,setterReturned,setterThrown,
                 uniqueRouterLinks,ambiguous,getterSameReference,
-                getterDifferentReference,getterUnbound);
+                getterDifferentReference,getterUnbound,queueCalls,
+                queueSameEngine,queueOtherEngine,queueUnbound);
     }
 
     public static final class Snapshot {
         public final int starts,nested,unscopedFactory,routerCalls,
                 routerIdentityMatches,setterReturned,setterThrown,
                 uniqueRouterLinks,ambiguous,getterSameReference,
-                getterDifferentReference,getterUnbound;
+                getterDifferentReference,getterUnbound,
+                queueCalls,queueSameEngine,queueOtherEngine,queueUnbound;
 
         private Snapshot(int starts,int nested,int unscoped,int routers,
                 int refs,int returned,int thrown,int unique,int ambiguous,
-                int getterSame,int getterDifferent,int getterUnbound) {
+                int getterSame,int getterDifferent,int getterUnbound,
+                int queueCalls,int queueSame,int queueOther,int queueUnbound) {
             this.starts=starts;
             this.nested=nested;
             this.unscopedFactory=unscoped;
@@ -161,6 +185,10 @@ public final class NativeCurrentSourceIdentityWitness {
             this.getterSameReference=getterSame;
             this.getterDifferentReference=getterDifferent;
             this.getterUnbound=getterUnbound;
+            this.queueCalls=queueCalls;
+            this.queueSameEngine=queueSame;
+            this.queueOtherEngine=queueOther;
+            this.queueUnbound=queueUnbound;
         }
     }
 }
