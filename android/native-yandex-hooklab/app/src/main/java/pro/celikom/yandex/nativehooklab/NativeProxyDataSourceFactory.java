@@ -207,16 +207,21 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
     private final DataSpecRangeReader rangeReader;
     private final UriFactory uriFactory;
     private final TransferListenerBridge transferEvents;
+    // The *original* publisher Factory: used only to preserve normal playback
+    // when an exact binding has not been admitted for this selection.
+    private final Object originalFactory;
 
     private NativeProxyDataSourceFactory(Class<?> sourceInterface, Layout layout,
             BindingResolver bindingResolver, DataSpecRangeReader rangeReader,
-            UriFactory uriFactory, TransferListenerBridge transferEvents) {
+            UriFactory uriFactory, TransferListenerBridge transferEvents,
+            Object originalFactory) {
         this.sourceInterface = sourceInterface;
         this.layout = layout;
         this.bindingResolver = bindingResolver;
         this.rangeReader = rangeReader;
         this.uriFactory = uriFactory;
         this.transferEvents = transferEvents;
+        this.originalFactory = originalFactory;
     }
 
     /**
@@ -234,8 +239,50 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         Layout layout = Layout.resolve(factoryInterface, sourceInterface, dataSpecClass);
         NativeProxyDataSourceFactory handler = new NativeProxyDataSourceFactory(
                 sourceInterface, layout, bindingResolver, rangeReader, uriFactory,
-                transferEvents == null ? NO_TRANSFER_EVENTS : transferEvents);
+                transferEvents == null ? NO_TRANSFER_EVENTS : transferEvents, null);
         return Proxy.newProxyInstance(loader, new Class<?>[]{factoryInterface}, handler);
+    }
+
+    /**
+     * Source-first fail-open construction. When the current selection cannot
+     * be bound to the exact Track/queue/local-file triple, leave the original
+     * Factory completely untouched. The caller must pass the original Factory
+     * instance from the SAME verified #170 host and selection. This is an
+     * unarmed helper and must not be used as evidence of playback selection.
+     */
+    public static Object createWithOriginalFallback(ClassLoader loader,
+            Class<?> factoryInterface, Class<?> sourceInterface,
+            Class<?> dataSpecClass, Object originalFactory,
+            BindingResolver bindingResolver, DataSpecRangeReader rangeReader,
+            UriFactory uriFactory, TransferListenerBridge transferEvents) {
+        if (loader == null || originalFactory == null
+                || bindingResolver == null || rangeReader == null
+                || uriFactory == null
+                || factoryInterface == null
+                || !factoryInterface.isInstance(originalFactory)) {
+            throw new IllegalArgumentException("ORIGINAL_FACTORY_REQUIRED");
+        }
+        Layout layout = Layout.resolve(
+                factoryInterface, sourceInterface, dataSpecClass);
+        NativeProxyDataSourceFactory handler = new NativeProxyDataSourceFactory(
+                sourceInterface, layout, bindingResolver, rangeReader, uriFactory,
+                transferEvents == null ? NO_TRANSFER_EVENTS : transferEvents,
+                originalFactory);
+        return Proxy.newProxyInstance(
+                loader, new Class<?>[]{factoryInterface}, handler);
+    }
+
+    private Object delegateToOriginal() throws Throwable {
+        if (originalFactory == null) {
+            throw new IllegalStateException("STALE_OR_MISSING_SOURCE_BINDING");
+        }
+        try {
+            // Not a proxy around the original DataSource: we give the host the
+            // exact object that its own Factory creates. No implicit retries.
+            return layout.factoryCreate.invoke(originalFactory);
+        } catch (java.lang.reflect.InvocationTargetException failure) {
+            throw failure.getCause();
+        }
     }
 
     @Override
@@ -251,9 +298,16 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         if (!method.equals(layout.factoryCreate)) {
             throw new UnsupportedOperationException("UNSUPPORTED_FACTORY_METHOD");
         }
-        Binding binding = bindingResolver.resolve();
-        if (binding == null || !binding.isCurrent()) {
-            throw new IllegalStateException("STALE_OR_MISSING_SOURCE_BINDING");
+        Binding binding;
+        try {
+            binding = bindingResolver.resolve();
+            if (binding == null || !binding.isCurrent()) {
+                return delegateToOriginal();
+            }
+        } catch (RuntimeException admissionError) {
+            // Resolver failure must not stop or restart original music.
+            if (originalFactory != null) return delegateToOriginal();
+            throw admissionError;
         }
         DataSourceHandler dataSource = new DataSourceHandler(
                 binding, layout, rangeReader, uriFactory, transferEvents);
