@@ -95,7 +95,7 @@ However:
 - `media3_source_adapter_found=false`.
 - The package does define the Yandex-extended ExoPlayer API and four implementations, as well as Yandex source/DataSource hierarchies: 19 Yandex MediaSource descendants, 40 Yandex DataSource descendants and 17 Yandex DataSource.Factory descendants.
 
-Therefore the earlier class-name references are not proof that one of those Media3 factory classes is present, instantiated, or selected at runtime. Do not carry forward an exact MIME selector table unless the raw signed instructions and actual class-object origin prove it.
+The original class-name references alone were not proof of runtime selection. The post-artifact review in §9 now proves the static MIME selector → integer → class-object mapping for the Lal8.c → Lxkw.Q → Lm98.i path. This still does not prove that the selected class is loaded or used by the active player at runtime.
 
 ## 5. M0, source setter, period and DataSource status
 
@@ -127,6 +127,8 @@ Do not merge these separate chains into one end-to-end runtime proof.
 | Same player engine delegate for M0 and setter | **PROVEN** |
 | Top-level Yandex Q9j router injection | **PROVEN statically** |
 | Lal8 inner factory lookup → Q9j.c source call | **PROVEN statically** |
+| Lal8.c → Lxkw.Q → Lm98.i MIME/class selector mapping | **PROVEN statically** |
+| Local Lwmi → Lvmi → Lg5v → Ls93.M0 Wzi value-flow candidate | **PROVEN statically; active object identity UNKNOWN** |
 | Concrete selected Media3 source adapter | **NOT FOUND** |
 | Static Lnro branch period/DataSource chain | **PROVEN locally** |
 | Static Lnro branch is active composite child | **UNKNOWN** |
@@ -187,5 +189,5 @@ A previous message attributed a decoder-facing method/signature to Ls4q.r. That 
 - First test run [#46903980914](https://github.com/manufact-test/nomusic/actions/runs/46903980914) failed only because a redundant grep self-check matched its own literal in the workflow; the four test groups had already passed. The self-check was removed.
 - Latest no-download run [#46904434382](https://github.com/manufact-test/nomusic/actions/runs/46904434382) — **SUCCESS**: analyzer/schema compile plus 17 + 28 + 16 + 4 = **65 tests passed**.
 - The signed-source workflow has not been rerun. No new publisher package was downloaded for this follow-up, no APK was built, and the Android runtime/owner phone were untouched.
-- Verified branch HEAD after these changes: a290971a1414ddc66b377c951999e0c0a0b1c359.
+- Analyzer/workflow code checkpoint before the documentation-only handoff commits: a290971a1414ddc66b377c951999e0c0a0b1c359. Fetch the live branch HEAD before new work.
 
