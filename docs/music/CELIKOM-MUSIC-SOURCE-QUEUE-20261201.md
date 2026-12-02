@@ -294,3 +294,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 26 | SoundClick — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate artist-upload platform with possible creator-enabled downloads. Check the same 17 named queries; distinguish artist/rightsholder uploads from user re-uploads and verify explicit download and redistribution permission.
+
+
+## 26 | SoundClick — 2026-12-02 named backlog check
+
+**BLOCKED — ROBOTS.TXT.** 22 named rows / 17 queries attempted. SoundClick domain blocked through current browser route; no indexed exact listing, track IDs, audio URLs, download controls or licences could be verified. No bypass or undocumented endpoint attempted. Reopen only via a normal public search route. Report/CSV saved under docs/music/CELIKOM-MUSIC-SOUNDCLICK-*-20261202.*
+
+## 27 | ReverbNation — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate artist-upload platform. Check the same 17 named queries; verify official uploader identity and whether downloads are enabled by the rights holder. Do not use third-party uploads without rights evidence.
