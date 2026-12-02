@@ -115,7 +115,7 @@ The static child/TrackGroup/SampleStream routing mechanism is identified, but th
 - Focused run #46949911106 completed **SUCCESS** on head `729c1fe9f0738e110f02dd021f86bc5337d87b5a`.
 - Sanitized artifact #15641324900 was downloaded and parsed. It contains 112 method traces / 2,198 instructions across six DEX and 13 timeline implementors; five signed splits were verified.
 - The run's Actions job performed its configured signed-source acquisition before the artifact was retrieved. No additional package download or new run was initiated by this continuation.
-- Subsequent workflow-hardening commits `be42842601811ddb12d6d6a3ccb65cbeac4311b4` and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886` correct the D-field/array-write validator and make both focused uploads use `always()`; these later edits are not yet CI-confirmed.
+- Subsequent workflow-hardening commits `be42842601811ddb12d6d6a3ccb65cbeac4311b4` and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886` correct the D-field/array-write validator and make both focused uploads use `always()`. The four new structural assertions were replayed against artifact #15641324900 and all passed; the workflow edits themselves are not yet CI-confirmed.
 
 ### Corrected child-selection model
 
