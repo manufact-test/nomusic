@@ -18,7 +18,7 @@ PROVEN:
 - Ltmi.i creates an Lv1j period before calling Lv1j.k prepare.
 
 UNKNOWN / FAIL-CLOSED:
-- The exact Wzi object returned by current-item M0 and supplied to Lyzt.y/U is not joined (0 witnesses).
+- The exact Wzi object returned by current-item M0 and supplied to Lyzt.y/U is not joined (0 witnesses). In Lro7.i1, M0 is called, but the later Lelz source uses Wzi from Lwzi.c(Uri), not the M0 result.
 - Lal8.c builds a composite source with inner Q9j source, Lnro and Lvus; the active child is unknown.
 - Runtime playback invocation, concrete selected Media3 adapter and strict decoder/renderer-facing prepare boundary are unknown.
 

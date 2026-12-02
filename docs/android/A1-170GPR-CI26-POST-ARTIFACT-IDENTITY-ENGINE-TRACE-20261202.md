@@ -190,3 +190,37 @@ This confirms that the Media3 Factory classes participate in the Yandex Q9j fact
 - The Lgdj.o array index has unresolved/unknown register provenance. In Lal8.c the Lnro and Lvus array-write indexes are also unresolved; only the inner Q9j.c result is proven at index 0.
 
 Therefore the active Lgdj child cannot be named from this artifact. Lnro is one constructed child, not a proven active child or a proven playback invocation.
+
+
+## 10. Additional player source-setter callers and a negative M0 identity result
+
+The complete direct-invoke caller census exposes several additional source-setter paths. They are static callsite evidence, not proof that any one callsite executed during the owner's playback session.
+
+### Livc.c → Q9j.c(Wzi) → ExoPlayer.R0
+
+- Livc.c creates a new Wzi object at allocation ordinal 124.
+- It calls Q9j.c(Wzi) at ordinal 135. The receiver origin is branch-crossed across the four Media3 Factory Q9j candidates (RTSP/HLS/SmoothStreaming/DASH) plus Lmro; the exact branch/provider is unresolved.
+- The Lt9j returned by Q9j.c is passed to the public ExoPlayer R0 setter at ordinal 139, using the player returned by Livc.d().
+- This is a separate direct source-to-player setter route. Its Wzi is a new allocation in Livc.c, not a proven M0 return.
+
+### Lro7.i1: M0 is called, but the Lelz source is built from another Wzi origin
+
+This method is particularly useful as a negative identity check:
+
+1. Lro7.i1 calls Ls93.M0 at ordinal 333 on engine field token acf056fdb3d671acf2be.
+2. Later it calls static Lwzi.c(Uri) at ordinal 424. Its Uri argument comes from field token 658aa845300694ecdc14 on the Lglz object returned by Lw4y.A at ordinal 421.
+3. The return from Lwzi.c(Uri), not the M0 result, is passed as parameter 3 to Lelz.<init> at ordinal 432.
+4. The Lelz object allocated at ordinal 429 is passed to Lyzt.V0 at ordinal 442.
+
+Thus this concrete caller uses the same engine for M0 and V0, but the Wzi used to construct the Lt9j source is independently obtained from Lwzi.c(Uri). It is not the M0 result register. This does not exclude other callers, but it does not supply the missing M0 → setter object-identity proof.
+
+### Other setter callsites
+
+- Lf41.F and Lfv.invoke pass the Lt9j result of Ly9j.A(Llaj) into public ExoPlayer V0/S0 setters. The Ly9j.A body was not retained in this artifact, so its source origin remains open.
+- Leec.invokeSuspend passes an Lt9j read from field token 10b63c40205d5321b902 to Lyzt.V0; its reaching definition is unresolved.
+- Lro7.i1 is a custom Lt9j construction path, while Livc.c is a Q9j factory path. These demonstrate multiple source-entry routes into the player API; do not assume all playback sources pass through one Q9j.c callsite.
+
+Updated fail-closed interpretation:
+- A source setter callsite and source object construction path are statically present.
+- The exact Wzi from M0 is not joined to the Wzi used by these source paths.
+- No callsite is promoted to an active playback invocation without runtime evidence.

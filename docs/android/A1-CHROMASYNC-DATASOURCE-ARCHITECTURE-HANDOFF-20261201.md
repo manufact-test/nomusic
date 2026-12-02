@@ -14,7 +14,7 @@ Full evidence: [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](
 - Lxkw.Q recognizes RTSP/DASH/SmoothStreaming/HLS MIME values. Lm98.i uses Lwk8/Lxk8 providers, and the Q9j implementor census includes all four corresponding Media3 Factory classes. The top-level Q9j provider injected into Lyzt is Lal8; the inner MIME-specific provider and actual MediaSource instance remain unresolved.
 - Lal8.c creates a composite source array containing the inner Q9j.c result, Lnro and Lvus. Lgdj.o chooses a child by dynamic timeline key/index; Lnro/Lvus indexes and the active child remain unknown.
 - Lyzt.y/U → Q9j.c(Wzi) → Lt9j → Lwxo → Lfxc.R0/S0/V0 → E1 is traced. E1 updates internal Lh5v/Lvqm state. Lwxo is a Yandex wrapper; no concrete Media3 MediaSource adapter is proven.
-- M0 returns the current Wzi from the timeline, but same-object identity to the setter input remains unproven. Ltmi.i creates the period and then invokes Lv1j.k; this is period-level prepare, not strict decoder prepare.
+- M0 returns the current Wzi from the timeline, but same-object identity to setter input remains unproven. Lro7.i1 calls M0, then constructs Lelz from Lwzi.c(Uri) (Uri from Lw4y.A/Lglz), and passes Lelz to Lyzt.V0; that path is not the M0 object. Livc.c separately passes Q9j.c(new Wzi) to ExoPlayer.R0. Ltmi.i creates the period and then invokes Lv1j.k; this is period-level prepare, not strict decoder prepare.
 - No hook selected; Proxy dormant; BETA74 and BETA48 NAV68 preserved.
 
 ## Previous continuation update — CI #26 initial interpretation (superseded by retained-artifact analysis)

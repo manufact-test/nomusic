@@ -220,3 +220,14 @@ The source setter path is also traced through Lwxo and Lfxc.E1. The M0 → sette
 The retained artifact's Q9j implementor census includes the RTSP, HLS, SmoothStreaming and DASH Media3 Factory classes referenced by Lm98.i. Lwk8/Lxk8 are reflective Lf5u providers; Lal8 is the top-level Q9j provider injected into Lyzt, while Lm98.i resolves the inner MIME-specific Q9j provider.
 
 Lal8.c then builds a composite source containing the inner Q9j source, Lnro and Lvus. Lgdj.o chooses a child by dynamic timeline key/index. The artifact does not join that index to the Lnro/Lvus array slots, so neither the concrete selected factory nor the active composite child is proven. The MediaSource instance created by a selected factory remains untraced.
+
+
+## Additional direct setter caller audit
+
+The artifact also exposes:
+- Livc.c allocates a new Wzi, calls Q9j.c on a branch-crossed Media3 Factory/Lmro receiver set, then passes the returned Lt9j to public ExoPlayer.R0.
+- Lro7.i1 calls Ls93.M0 on the shared engine, but its later Lelz.<init> Wzi argument comes from Lwzi.c(Uri), whose Uri comes from Lw4y.A/Lglz. It then passes Lelz to Lyzt.V0. This is not the M0 result object.
+- Lf41.F and Lfv.invoke pass Ly9j.A(Llaj) results to public ExoPlayer V0/S0; the Ly9j.A implementation body was not retained.
+- Leec.invokeSuspend passes an Lt9j from field token 10b63c40205d5321b902 to Lyzt.V0; reaching definition unresolved.
+
+These are distinct static source-entry routes, not proof of active runtime invocation. They reinforce that the player accepts multiple Lt9j source constructions; do not assume one Q9j.c route covers every item.
