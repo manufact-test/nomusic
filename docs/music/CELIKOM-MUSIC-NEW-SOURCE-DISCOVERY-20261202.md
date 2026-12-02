@@ -116,3 +116,12 @@ Check Jamendo's licensed independent music catalogue against the same 17 named q
 ## Next: Free Music Archive #25
 
 Check the same 17 named queries. Verify each item's uploader, CC licence and whether commercial redistribution in a third-party music app is expressly allowed. Public download alone is not enough.
+
+
+## Free Music Archive #25 — closed 2026-12-02
+
+17 named queries / 22 rows; no indexed exact matches. No candidate items to inspect for uploader or item-level CC licence. No downloads or audio URLs. Report: docs/music/CELIKOM-MUSIC-FMA-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: SoundClick #26
+
+Check the same 17 named queries. Distinguish artist/rightsholder uploads from user re-uploads; verify explicit download and redistribution permission before use.
