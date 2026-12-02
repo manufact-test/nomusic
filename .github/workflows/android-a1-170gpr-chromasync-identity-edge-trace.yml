@@ -1,0 +1,168 @@
+name: "CELIKOM A1 - bounded signed #170gpr ChromaSync identity-edge trace"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-170gpr-chromasync-identity-edge-trace.yml
+      - android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py
+      - android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py
+  workflow_dispatch:
+    inputs:
+      tests_only:
+        description: "Run compile and unit tests without acquiring signed source"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-170gpr-chromasync-identity-edge-trace
+  cancel-in-progress: false
+
+jobs:
+  focused-signed-trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout read-only analyzers
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install publisher signature verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+          command -v aapt
+          command -v apksigner
+
+      - name: Compile and test the bounded identity-edge tracer
+        shell: bash
+        env:
+          PYTHONPATH: android/native-yandex-hooklab
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py \
+            android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_170gpr_chromasync_identity_edges.py -v
+
+      - name: Acquire verified publisher source and trace only selected identity/source methods
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.tests_only != true }}
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}/celikom-170gpr-chromasync-ephemeral
+        run: |
+          set -euo pipefail
+          REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-chromasync-report"
+          mkdir -p "$REPORT_DIR" "$TMPDIR"
+          python3 android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py \
+            --report "$REPORT_DIR/chromasync-identity-edges.json"
+
+      - name: Validate the focused trace and print concise evidence
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.tests_only != true }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT="$RUNNER_TEMP/celikom-170gpr-chromasync-report/chromasync-identity-edges.json"
+          python3 - "$REPORT" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert report["verdict"] == "SIGNED_170GPR_BOUNDED_CHROMASYNC_IDENTITY_EDGE_TRACE"
+          assert report["publisher_target"]["publisher_signature_verified"] is True
+          assert report["publisher_target"]["signed_split_count"] == 5
+          coverage=report["coverage"]
+          assert coverage["signed_dex_count"] == 6
+          assert 1 <= coverage["focused_method_count"] <= 180
+          assert coverage["focused_instruction_count"] > 0
+          assert coverage["timeline_implementor_count"] > 0
+          traces=coverage["method_traces"]
+          def method(owner, name):
+              return next(row for row in traces
+                          if row["method"]["owner"] == owner
+                          and row["method"]["name"] == name)
+          gdj_o=method("Lgdj;", "o")
+          gdj_d=method("Lgdj;", "D")
+          lal8_c=method("Lal8;", "c")
+          method("Lezi;", "a")
+          method("Lm98;", "i")
+          method("Lyzt;", "U")
+          method("Ls93;", "M0")
+          calls={(ins["invoke"]["owner"], ins["invoke"]["method"])
+                 for row in (gdj_o, gdj_d)
+                 for ins in row["instructions"] if "invoke" in ins}
+          assert ("Lh5v;", "b") in calls
+          assert ("Lh5v;", "l") in calls
+          assert ("Lt9j;", "o") in calls
+          assert any(
+              "field" in ins and ins["field"]["type"] == "[Lh5v;"
+              and ins["field"]["role"] == "INSTANCE_WRITE"
+              for ins in gdj_d["instructions"]
+          )
+          assert any("array_access" in ins for ins in lal8_c["instructions"])
+          limits=report["proof_limits"]
+          assert limits["setter_wzi_to_inner_factory_same_object_proven"] is False
+          assert limits["current_m0_to_setter_same_object_proven"] is False
+          assert limits["runtime_selected_lgdj_child_proven"] is False
+          assert limits["active_factory_to_first_datasource_instance_proven"] is False
+          assert limits["selected_track_queue_file_identity_proven"] is False
+          assert limits["active_pre_decoder_boundary_proven"] is False
+          assert limits["celikom_runtime_changed"] is False
+          assert limits["owner_phone_touched"] is False
+          assert limits["publisher_apk_or_xapk_uploaded"] is False
+          assert limits["publisher_dex_bytes_uploaded"] is False
+          raw=Path(sys.argv[1]).read_text(encoding="utf-8")
+          assert "https://" not in raw
+          assert "com/yandex/" not in raw
+          print(json.dumps({
+              "verdict": report["verdict"],
+              "signed_splits": report["publisher_target"]["signed_split_count"],
+              "signed_dex": coverage["signed_dex_count"],
+              "focused_methods": coverage["focused_method_count"],
+              "focused_instructions": coverage["focused_instruction_count"],
+              "timeline_implementors": coverage["timeline_implementor_count"],
+              "trace_targets": [
+                  "Lgdj.o", "Lgdj.D", "Lal8.c", "Lezi.a",
+                  "Lm98.i", "Lyzt.U", "Ls93.M0"
+              ],
+              "runtime_identity_or_selection_proven": False,
+              "owner_phone_touched": False,
+              "publisher_binary_uploaded": False
+          }, sort_keys=True))
+          PY
+
+      - name: Retain sanitized focused JSON only
+        if: success() && (github.event_name != 'workflow_dispatch' || inputs.tests_only != true)
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-yandex-170gpr-chromasync-identity-edge-trace
+          path: ${{ runner.temp }}/celikom-170gpr-chromasync-report/chromasync-identity-edges.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Delete ephemeral signed-source inputs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/celikom-170gpr-chromasync-ephemeral"
+          REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-chromasync-report"
+          if [ -d "$REPORT_DIR" ] && find "$REPORT_DIR" -type f \( -name "*.apk" -o -name "*.xapk" -o -name "*.dex" \) | grep -q .; then
+            echo "PUBLISHER_BINARY_ARTIFACT_FOUND"
+            exit 1
+          fi
+          echo '{"publisher_apk_or_xapk_uploaded":false,"publisher_dex_bytes_uploaded":false,"owner_phone_touched":false,"celikom_runtime_changed":false}'
