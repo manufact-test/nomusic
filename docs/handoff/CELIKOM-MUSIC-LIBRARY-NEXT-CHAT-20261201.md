@@ -636,3 +636,12 @@ Next action: use the 98 DB-clear candidate rows for Yandex ID/artist/title verif
 ## Mainline merge checkpoint
 
 The 105-candidate audio/DB audit was merged to `main` in commit `64e8f96e6502c625696c287ad9dba7ab4ececd23`. The current canonical ready list is `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv`; do not revert to the historical 98-row or earlier dynamic-scan 105-row lists.
+
+
+## 2026-12-02 — offline cross-check of 105 ready IDs
+
+- YMLiberty normalized inventory (1,508 rows): 0 exact ID overlaps.
+- Pinned ymc-replacements manifest (130 rows): one exact ID/artist/title match — 146081953, Досвидошь — «Нркт». Added source evidence to the ready CSV; live Yandex remains HTTP 451.
+- Canonical inventory (2,457 rows): 0 exact ID overlaps, 34 artist/title matches to synthetic `600000001...` IDs with blank `other_id`; these are audio identity evidence only, not target Yandex ID confirmation.
+- Current ready list remains 105 DB_CLEAR, 0 live verified, IMPORTABLE=0.
+- Details: `docs/music/CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
