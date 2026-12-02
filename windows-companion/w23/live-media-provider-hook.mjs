@@ -1,6 +1,6 @@
-export function createLiveMediaProviderHook({onEvent = () => {}, getCurrentPlayer = null} = {}) {
-  if (getCurrentPlayer !== null && typeof getCurrentPlayer !== "function")
-    throw new TypeError("W188_BAD_CURRENT_PLAYER_PROVIDER");
+export function createLiveMediaProviderHook({onEvent = () => {}, getProviderPlayer = null} = {}) {
+  if (getProviderPlayer !== null && typeof getProviderPlayer !== "function")
+    throw new TypeError("W188_BAD_PROVIDER_PLAYER_PROVIDER");
   let playerPrototype = null, originalState = null, observedState = null;
   let currentPlayer = null, lastSelectedPlayer = null, disposed = false;
   let providerPrototype = null, originalSingleDescriptor = null;
@@ -28,9 +28,10 @@ export function createLiveMediaProviderHook({onEvent = () => {}, getCurrentPlaye
         typeof Player.prototype.reloadEntity !== "function") return false;
     const descriptor = Object.getOwnPropertyDescriptor(Player.prototype, "state");
     if (!descriptor?.configurable || typeof descriptor.get !== "function" || descriptor.set !== undefined) return false;
-    if (typeof getCurrentPlayer === "function") {
-      // W60 already observes this prototype and owns the authoritative VE
-      // selection. Do not install a second independent last-getter-wins observer.
+    if (typeof getProviderPlayer === "function") {
+      // W60 owns authoritative queue identity. This callback may return an
+      // early Loading-state bootstrap VE solely to locate the shared provider
+      // prototype; it never supplies current-track identity.
       playerPrototype = Player.prototype;
       note("LIVE_PLAYER_STATE_OBSERVER_READY");
       return true;
@@ -54,8 +55,8 @@ export function createLiveMediaProviderHook({onEvent = () => {}, getCurrentPlaye
     if (disposed) return null;
     let player = null;
     try {
-      player = typeof getCurrentPlayer === "function"
-        ? getCurrentPlayer() : currentPlayer?.deref();
+      player = typeof getProviderPlayer === "function"
+        ? getProviderPlayer() : currentPlayer?.deref();
     } catch {}
     if (!player) return null;
     if (player !== lastSelectedPlayer) {
