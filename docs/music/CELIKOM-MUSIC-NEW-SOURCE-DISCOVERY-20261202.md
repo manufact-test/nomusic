@@ -35,3 +35,12 @@ Amplitone advertises artist-direct paid purchases with FLAC/WAV/MP3 downloads. C
 ## Next: NaviMusic #16
 
 NaviMusic is the next source candidate to assess. Stay on this source only until it is closed. Search only the 22 named rows / 17 queries; the 94 unnamed rows remain excluded until source discovery is complete.
+
+
+## NaviMusic #16 — closed 2026-12-02
+
+NaviMusic / Navigator Records Digital store advertises paid MP3/FLAC/WAV downloads. Checked 17 named queries / 22 rows; no indexed exact match. Public offer limits the customer and use to personal/family/household needs and excludes business use (clauses 1.4, 12.4). No purchase or download. Not suitable for CELIKOM distribution without separate written licence. Report: docs/music/CELIKOM-MUSIC-NAVIMUSIC-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: 7digital #17
+
+Next candidate is the 7digital digital download store. Check catalogue coverage and terms for the same 17 named queries; do not purchase or download without explicit authorization and a clear licensing basis.
