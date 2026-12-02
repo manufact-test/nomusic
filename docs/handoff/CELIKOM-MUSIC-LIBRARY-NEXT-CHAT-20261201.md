@@ -631,3 +631,8 @@ Next action: use the 98 DB-clear candidate rows for Yandex ID/artist/title verif
 
 ### Следующий шаг
 Не запускать новые музыкальные источники, повторные scans или скачивания. Работать с подтверждением ID у 105 DB_CLEAR кандидатов. Не использовать play_id stand-ins как target IDs. Не добавлять 12 DB-blocked записей. Не менять production DB/ledgers; импортов и approvals не было.
+
+
+## Mainline merge checkpoint
+
+The 105-candidate audio/DB audit was merged to `main` in commit `64e8f96e6502c625696c287ad9dba7ab4ececd23`. The current canonical ready list is `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv`; do not revert to the historical 98-row or earlier dynamic-scan 105-row lists.
