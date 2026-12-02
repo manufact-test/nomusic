@@ -147,7 +147,7 @@ The new `classify_semantic_hook_candidates` analyzer keeps these proof limits ex
 
 ## Next investigation
 
-1. The bounded analyzer now records exact `Lnro.<init>` argument-register coordinates and callsite windows for `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. Download-free CI #46739788641 passes. The old signed report lacks these coordinates; a corrected signed run requires separate owner approval because the one-time acquisition is consumed.
+1. The bounded analyzer records exact `Lnro.<init>` argument-register coordinates and callsite windows for `Lo4y.a → Lcq7.D`, `Lo4y.b → Luiq.<init>`, and `Lo4y.c → Lcq7.i0`. Download-free CI #46739788641 passed; the corrected signed runs are recorded below. Further signed-source acquisition is covered by the standing owner authorization.
 2. Resolve `Lal8.c` and `Lmro.c` as direct callers without an observed `i0` wrapper projection. Do not dismiss them.
 3. Do not select `Lo4y.c` merely because it is the only observed `i0` wrapper-field may-flow; the alternate Factory-shaped paths remain unmodeled.
 3. Resolve the semantic class/API ancestry of `Lnro;` / `Le93;` and `Lwzi;` without assuming they are Media3 types from obfuscated names.
