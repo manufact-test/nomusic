@@ -3,67 +3,58 @@
 Дата: 2026-12-02  
 Репозиторий: `manufact-test/nomusic`, ветка `main`
 
-## 1. Готовые аудиофайлы с Yandex ID-кандидатами
+## 1. Готовые аудиокандидаты
 
-**101 MP3-файл для 101 Yandex Track ID-кандидата.**
+**105 уникальных MP3-кандидатов прошли текущий CELIKOM DB-only read-only gate.**
 
-Сформировано из 115 исходных AUDIO_READY MP3 после аудиодедупликации и CELIKOM-проверок плюс 3 дополнительных MP3-производных из pinned Opus-источников, прошедших full decode и DB_CLEAR:
-- 7 подтверждённых копий одной и той же записи исключены;
-- 2 отдельные/несовпадающие аудиоверсии оставлены в hold;
-- 1 конфликтующий Yandex ID `108484183` исключён: канонический реестр связывает его с «Элджей — Хорошо», а не с «Валентин Стрыкало — Самый Лучший Друг»;
-- 7 кандидатов уже присутствуют в CELIKOM `tracks`/`track_requests` либо имеют существующий audio SHA;
-- исходные 115 файлов и все альтернативы сохранены, ничего не удалялось.
+Текущая ведомость: [CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv](CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv).
 
-CSV: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-101-20261202.csv`. Предыдущая версия на 98 строк сохранена отдельно.
+- 98 кандидатов из предыдущей сверки.
+- Ещё 7 прошли аудиопроверку и новый DB-only gate: четыре ID3 MP3 и три MP3-производные из Opus.
+- Все 105 имеют уникальные track ID и audio SHA-256 внутри списка.
+- Все 105 имеют статус DB_CLEAR.
+- В дополнительной партии из 19 кандидатов: 7 DB_CLEAR, 12 BLOCKED (11 с SHA, уже существующим в CELIKOM; 1 конфликт exceptions ledger).
+- Live Yandex ID/artist/title verification: **0/105**.
+- Строгий production IMPORTABLE: **0**.
 
-<badge color="success">101/101 DB_CLEAR</badge>
+Новые 7 DB_CLEAR:
+- noLuvv.47 — «РАССВЕТ» (105628871)
+- NEEL feat. Logmarin & Nebezao — «Заплаканный Лондон» (113903143)
+- 2kizz — «Напиться» (116665949)
+- курящих нет — «Hellboy» (72676433)
+- NEXTIME — «СВЕТЛАНА!» (144998587)
+- паранойя — «ALASKA PUFFER 2» (145242788)
+- NEXTIME — «АНТИСВЕТЛАНА» (146150936)
 
-Все 101 кандидат прошёл DB-only read-only проверку текущей CELIKOM-базы:
-- конфликтов по ID, artist/title, requests, tombstones, exceptions и batch history — **0**;
-- совпадений SHA-256 с существующими audio assets — **0**;
-- дублей SHA-256 между самими 98 кандидатами — **0**.
+**Важно:** DB_CLEAR означает отсутствие конфликта в текущей CELIKOM-базе, но не подтверждает live Yandex ID. До подтверждения ID импорт запрещён.
 
-Отчёт по исходным 98 кандидатам: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-REPORT-20261202.json` (workflow [46869268396](https://github.com/manufact-test/nomusic/actions/runs/46869268396)). Ещё три MP3-производные добавлены после отдельного DB_CLEAR gate run [46877692759](https://github.com/manufact-test/nomusic/actions/runs/46877692759); сами файлы находятся в artifact [46877052849](https://github.com/manufact-test/nomusic/actions/runs/46877052849).
+Исторические файлы:
+- `CELIKOM-MUSIC-FINAL-READY-AUDIO-98-20261202.csv` — предыдущий снимок до добавления 7 новых кандидатов.
+- `CELIKOM-MUSIC-FINAL-READY-AUDIO-105-20261202.csv` — более ранний dynamic-scan список, не прошедший этот новый 19-кандидатный DB gate. Не использовать вместо актуального `105-DB-CLEAR`.
 
-**Важно:** live Yandex ID/artist/title verification не выполнена — Yandex API ранее возвращал HTTP 451. Поэтому AUDIO_READY не означает разрешение на production import. Строгий IMPORTABLE остаётся **0**.
+## 2. Полный реестр ручного восстановления
 
+**346 записей**: [CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv](CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv).
 
-### Дополнительная сверка 19 восстановленных аудиокандидатов
+Это полный recovery registry, а не число активных задач на скачивание. В нём сохранены:
+- 177 synthetic MP3-кандидатов, которым нужен подтверждённый Yandex Track ID;
+- 50 записей, где требуется ручное восстановление аудио;
+- 7 записей с аудио, но требующими восстановления исполнителя/названия;
+- 35 exact-SHA crosswalk mappings, из них один canonical ID conflict;
+- 13 play_id stand-ins, которые нельзя путать с target Track ID;
+- 3 source-manifest ID candidates и 2 FkCensorData README candidates;
+- новые аудио-validation и DB-gate статусы для 38 metadata-recovery записей.
 
-Отдельный read-only DB gate проверил 19 записей, которые уже присутствуют в центральном реестре MANUAL_RECOVERY. Это **не ещё 19 новых строк**: все кандидаты уже находятся в центральном MANUAL_RECOVERY. Три MP3-производные перенесены в новый 101-row AUDIO_READY; четыре оставшихся DB_CLEAR-кандидата ждут full-decode confirmation.
+## Сопутствующие проверки
 
-- **7 DB_CLEAR**, **12 BLOCKED**.
-- У 11 из 12 заблокированных SHA-256 совпадает с уже существующими аудиофайлами CELIKOM.
-- Оставшийся заблокированный случай — «Элджей — Нелегал» (108484223): конфликт с exceptions ledger / mapping review.
-- Все 7 DB_CLEAR: NEXTIME — «СВЕТЛАНА!» (144998587), паранойя — «ALASKA PUFFER 2» (145242788), NEXTIME — «АНТИСВЕТЛАНА» (146150936), noLuvv.47 — «РАССВЕТ» (105628871), NEEL, Logmarin, Nebezao — «Заплаканный Лондон» (113903143), 2kizz — «Напиться» (116665949), курящих нет — «Hellboy» (72676433).
-- Три NEXTIME/паранойя файла были Opus; MP3-производные созданы, полностью декодированы и **добавлены в актуальный список из 101 файла** в run [46877052849](https://github.com/manufact-test/nomusic/actions/runs/46877052849).
-- Четыре других DB_CLEAR-кандидата имеют восстановленные ID3/каталожные метаданные, но их отдельный full-decode результат ещё не подтверждён в доступных артефактах. Они остаются в MANUAL_RECOVERY и не включены в 101-row AUDIO_READY.
-- Live Yandex ID verification не выполнялась. DB_CLEAR означает только отсутствие конфликта в текущей базе, а не разрешение на импорт.
+- [DB-only gate для 19 кандидатов: 7 DB_CLEAR, 12 BLOCKED](CELIKOM-MUSIC-DB-ONLY-READONLY-EXTRA19-RESULT-20261202.md).
+- [Аудит аудио в 38 metadata-recovery записях](CELIKOM-MUSIC-METADATA-RECOVERY-AUDIO-SOURCE-AUDIT-20261202.md).
+- [Аудит ролей 53 Yandex ID-кандидатов](CELIKOM-MUSIC-YANDEX-ID-MAPPING-ROLES-AUDIT-20261202.md).
+- [Аудит доказательств Yandex ID](CELIKOM-MUSIC-YANDEX-ID-EVIDENCE-AUDIT-20261202.md).
+- [Полная итоговая сверка](CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md).
 
-Полный read-only отчёт: docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-EXTRA19-REPORT-20261202.json. Workflow: https://github.com/manufact-test/nomusic/actions/runs/46877692759. В этом проходе: 0 внешних provider-запросов, 0 записей в БД/ledger, 0 импортов и approvals.
+## Ограничения
 
+Никаких новых музыкальных источников, повторных поисков или скачиваний с провайдеров не выполнялось. Production DB, ledgers, requests, tombstones и exceptions не изменялись. Импортов и approvals не было.
 
-## 2. Полный список ручного восстановления
-
-**346 записей** — единый центральный реестр всех незакрытых случаев, включая:
-- 177 synthetic MP3-кандидатов, которым нужен реальный Yandex Track ID;
-- 50 записей, где нужен ручной поиск аудио;
-- 7 записей, где аудио уже есть, но нужно определить исполнителя/название;
-- 35 точных SHA-256 crosswalks к AUDIO_READY-кандидатам: 34 target ID совпадают с текущими ready-записями по artist/title и SHA-256, один ID `108484183` помечен как конфликт с canonical inventory. Ни один crosswalk не считается live-подтверждением Yandex ID;
-- остальные случаи: восстановленные метаданные с ожидающей проверкой, source-audio без валидированного MP3 и mapping/storage review.
-
-CSV: `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv`.
-
-## Сопутствующие файлы
-
-- 17 исключённых/удержанных файлов: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-17-20261202.csv`.
-- Конфликт ID `108484183`: `docs/music/CELIKOM-MUSIC-FINAL-ID-MAPPING-COLLISIONS-1-20261202.csv`.
-- Полная попарная аудиосверка 35 сравнений: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv`.
-- Подробный отчёт по аудиодубликатам: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-AUDIT-20261202.md`.
-- Результат DB-only проверки: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-RESULT-20261202.md`.
-- Аудит сохранённых доказательств Yandex ID: `docs/music/CELIKOM-MUSIC-YANDEX-ID-EVIDENCE-AUDIT-20261202.md`.
-- Технический пустой список production-importable: `docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv`.
-
-Старый 72-строчный action queue был лишь частичной выборкой и **не является полным ручным списком**. Для ручной работы использовать 346-строчный центральный реестр.
-
-Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger changes не выполнялось.
+Следующий этап — достоверная привязка Yandex Track ID для 105 DB_CLEAR кандидатов. До этого IMPORTABLE остаётся 0.

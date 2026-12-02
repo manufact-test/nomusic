@@ -237,3 +237,35 @@ A saved-evidence comparison of the 35 synthetic SHA crosswalks against the 98 re
 Of the 15 best audio candidates, 13 have saved HitMoz artist/title corroboration with duration deltas of 35–463 ms; two have no usable HitMoz corroboration. This supports audio/metadata identity only and does not verify the Yandex IDs.
 
 Full details: `docs/music/CELIKOM-MUSIC-YANDEX-ID-EVIDENCE-AUDIT-20261202.md`. `IMPORTABLE = 0`; no new source/provider requests or production writes were made.
+
+
+## 12. Дополнительные 19 pinned audio candidates — 2026-12-02
+
+Проверены 19 ранее собранных аудиокандидатов: 16 исходных MP3 и 3 Opus. Все 19 исходников прошли pinned Git blob SHA-1, размер и полный FFmpeg decode. Три Opus преобразованы в MP3 CBR 192 kbps; оригиналы сохранены, производные MP3 повторно декодированы и проверены по длительности и ID3.
+
+Новый DB-only read-only workflow `46877692759` дал:
+- 7 DB_CLEAR;
+- 12 BLOCKED;
+- 11 кандидатов имеют exact audio SHA, уже присутствующий в CELIKOM;
+- 1 кандидат конфликтует с exceptions ledger;
+- 0 дублей SHA внутри партии.
+
+Семь DB_CLEAR добавлены в актуальный список `CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv`. Вместе с прежними 98 получено 105 уникальных DB_CLEAR аудиокандидатов.
+
+## 13. Сверка 38 metadata-recovery записей и ID mapping roles
+
+В 38 metadata-recovery строках установлено:
+- 19 pinned GitHub audio blobs прошли полный decode (16 MP3 + 3 Opus; три Opus получили MP3-производные);
+- 2 HF MP3 валидны, но уже отмечены как potential_existing;
+- 3 pinned GitHub файла являются HTML redirect, а не аудио;
+- у 14 строк есть metadata/list.json, но аудиобайтов по pinned raw source нет.
+
+В central manual recovery CSV исправлено `audio_source_exists` и добавлены аудио-validation поля.
+
+Дополнительно размечены 53 Yandex ID-кандидата:
+- 35 exact-SHA crosswalk candidates (34 совпадают с AUDIO_READY-98 по artist/title/SHA, один canonical conflict);
+- 13 play_id stand-ins (11 подтверждены manifest, 2 не найдены в pinned manifest);
+- 3 прямых manifest ID candidates;
+- 2 README candidates, всё ещё заблокированных HTTP 451.
+
+Live Yandex ID/metadata verification для текущих 105 кандидатов остаётся 0/105. **IMPORTABLE = 0.**
