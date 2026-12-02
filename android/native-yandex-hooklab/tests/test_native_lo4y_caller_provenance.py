@@ -13,6 +13,8 @@ from audit_native_lo4y_caller_provenance_arm64 import (
     _safe_profile,
     _unbounded_param_types,
     _argument_word_for_parameter,
+    _transitive_descendants,
+    _class_flag_profile,
 )
 
 
@@ -123,6 +125,29 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         self.assertEqual(_argument_word_for_parameter(proto, 1, True), 2)
         self.assertEqual(_argument_word_for_parameter(proto, 2, True), 4)
         self.assertEqual(_argument_word_for_parameter(proto, 1, False), 1)
+
+    def test_transitive_descendants_follow_intermediate_source_wrappers(self):
+        relationships = {
+            "Lbase;": (0x400, ()),
+            "Lfactory;": (0x200, ("Lbase;",)),
+            "Ladapter;": (0x0, ("Lfactory;",)),
+            "Lleaf;": (0x10, ("Ladapter;",)),
+            "Lunrelated;": (0x0, ()),
+        }
+        self.assertEqual(
+            _transitive_descendants(relationships, "Lbase;"),
+            ["Ladapter;", "Lfactory;", "Lleaf;"],
+        )
+
+    def test_class_flag_profile_distinguishes_interface_abstract_and_final(self):
+        self.assertEqual(
+            _class_flag_profile(0x200 | 0x400),
+            {"interface": True, "abstract": True, "final": False},
+        )
+        self.assertEqual(
+            _class_flag_profile(0x10),
+            {"interface": False, "abstract": False, "final": True},
+        )
 
     def test_invoke_kinds_cover_virtual_interface_static_and_custom(self):
         self.assertEqual(_opcode_kind(0x6E), "INVOKE_VIRTUAL")

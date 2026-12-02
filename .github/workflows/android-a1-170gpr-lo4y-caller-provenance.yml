@@ -1,4 +1,4 @@
-name: "CELIKOM A1 - signed #170gpr Lo4y.c caller and Lwzi provenance census"
+name: "CELIKOM A1 - signed #170gpr source adapter and player-boundary census"
 
 on:
   push:
@@ -91,6 +91,12 @@ jobs:
           assert report["uri_resolution"]["lw4y_z_direct_caller_count"] > 0
           assert report["uri_resolution"]["lglz_model"]["class_defined"] is True
           assert report["factory_to_datasource"]["lnro_constructor_caller_count"] >= 5
+          assert report["source_adapter_boundary"]["lnro_is_yandex_media_source_descendant"] is True
+          assert report["source_adapter_boundary"]["lha4_is_yandex_data_source_descendant"] is True
+          assert report["source_adapter_boundary"]["yandex_source_hierarchy_method_count"] > 0
+          assert "media3_media_source" in report["source_adapter_boundary"]["hierarchy_census"]
+          assert "media3_data_source" in report["source_adapter_boundary"]["hierarchy_census"]
+          assert "media3_player" in report["source_adapter_boundary"]["hierarchy_census"]
           assert "lw010_track_candidate" in report
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
@@ -121,6 +127,22 @@ jobs:
             "player_source_calls": report["factory_to_datasource"]["player_source_call_count"],
             "lgyi_player_invokes": len(report["factory_to_datasource"]["lgyi_player_invokes"]),
             "lgyi_t0_callers": len(report["factory_to_datasource"]["lgyi_t0_callers"]),
+            "yandex_media_source_descendants": report["source_adapter_boundary"]["hierarchy_census"]["yandex_media_source_base"]["assignable_descendant_count"],
+            "yandex_data_source_descendants": report["source_adapter_boundary"]["hierarchy_census"]["yandex_data_source_base"]["assignable_descendant_count"],
+            "media3_media_source_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_media_source"]["assignable_descendant_count"],
+            "media3_data_source_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_data_source"]["assignable_descendant_count"],
+            "media3_player_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_player"]["assignable_descendant_count"],
+            "source_api_call_count": report["source_adapter_boundary"]["public_source_api_call_count"],
+            "source_api_call_overflow": report["source_adapter_boundary"]["public_source_api_call_overflow"],
+            "source_signature_methods": report["source_adapter_boundary"]["source_signature_method_definition_count"],
+            "yandex_source_hierarchy_methods": report["source_adapter_boundary"]["yandex_source_hierarchy_method_count"],
+            "media3_source_descendant_classes": report["source_adapter_boundary"]["hierarchy_census"]["media3_media_source"]["assignable_descendants"],
+            "media3_data_source_descendant_classes": report["source_adapter_boundary"]["hierarchy_census"]["media3_data_source"]["assignable_descendants"],
+            "media3_player_descendant_classes": report["source_adapter_boundary"]["hierarchy_census"]["media3_player"]["assignable_descendants"],
+            "source_api_call_counts": report["source_adapter_boundary"]["public_source_api_call_counts"],
+            "source_signature_method_definitions": report["source_adapter_boundary"]["source_signature_method_definitions"][:120],
+            "yandex_source_hierarchy_methods_sample": report["source_adapter_boundary"]["yandex_source_hierarchy_methods"][:120],
+            "source_api_calls_sample": report["source_adapter_boundary"]["public_source_api_calls"][:120],
             "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
             "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
             "lw010_is_media3_mediaitem": report["lw010_track_candidate"]["assignable_to_media3_mediaitem"],
@@ -135,7 +157,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-yandex-170gpr-lo4y-caller-provenance
+          name: celikom-a1-yandex-170gpr-source-adapter-boundary
           path: ${{ runner.temp }}/celikom-170gpr-lo4y-report/170gpr-lo4y-caller-provenance.json
           if-no-files-found: error
           retention-days: 30

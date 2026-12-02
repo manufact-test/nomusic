@@ -55,11 +55,45 @@ LHA4 = "Lha4;"
 LM48 = "Lm48;"
 LE93 = "Le93;"
 LT9J = "Lt9j;"
+LV38 = "Lv38;"
 LGYI = "Lgyi;"
 MEDIA3_MEDIA_SOURCE = "Landroidx/media3/exoplayer/source/MediaSource;"
 MEDIA3_DATA_SOURCE = "Landroidx/media3/datasource/DataSource;"
 EXO2_MEDIA_SOURCE = "Lcom/google/android/exoplayer2/source/MediaSource;"
 EXO2_DATA_SOURCE = "Lcom/google/android/exoplayer2/upstream/DataSource;"
+MEDIA3_MEDIA_SOURCE_FACTORY = "Landroidx/media3/exoplayer/source/MediaSource$Factory;"
+MEDIA3_DATA_SOURCE_FACTORY = "Landroidx/media3/datasource/DataSource$Factory;"
+MEDIA3_PLAYER = "Landroidx/media3/common/Player;"
+MEDIA3_EXOPLAYER = "Landroidx/media3/exoplayer/ExoPlayer;"
+MEDIA3_MEDIA_ITEM = "Landroidx/media3/common/MediaItem;"
+EXO2_MEDIA_SOURCE_FACTORY = "Lcom/google/android/exoplayer2/source/MediaSource$Factory;"
+EXO2_DATA_SOURCE_FACTORY = "Lcom/google/android/exoplayer2/upstream/DataSource$Factory;"
+EXO2_PLAYER = "Lcom/google/android/exoplayer2/Player;"
+EXO2_EXOPLAYER = "Lcom/google/android/exoplayer2/ExoPlayer;"
+EXO2_MEDIA_ITEM = "Lcom/google/android/exoplayer2/MediaItem;"
+SOURCE_SIGNATURE_TYPES = frozenset({
+    LNRO, LE48, LGA4, LHA4, LM48, LE93, LT9J, LV38,
+    MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, MEDIA3_MEDIA_SOURCE_FACTORY,
+    MEDIA3_DATA_SOURCE_FACTORY, MEDIA3_PLAYER, MEDIA3_EXOPLAYER, MEDIA3_MEDIA_ITEM,
+    EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE, EXO2_MEDIA_SOURCE_FACTORY,
+    EXO2_DATA_SOURCE_FACTORY, EXO2_PLAYER, EXO2_EXOPLAYER, EXO2_MEDIA_ITEM,
+})
+MEDIA_API_METHODS = frozenset({
+    "prepare", "prepareSource", "createPeriod", "releasePeriod", "releaseSource",
+    "maybeThrowSourceInfoRefreshError", "createMediaSource", "createDataSource",
+    "setMediaSource", "setMediaSources", "setMediaItem", "setMediaItems",
+    "open", "read", "getUri", "close", "getResponseHeaders",
+    "getCurrentMediaItem", "getMediaItemAt", "getCurrentMediaItemIndex",
+})
+MEDIA_API_OWNERS = frozenset({
+    MEDIA3_MEDIA_SOURCE, MEDIA3_DATA_SOURCE, MEDIA3_MEDIA_SOURCE_FACTORY,
+    MEDIA3_DATA_SOURCE_FACTORY, MEDIA3_PLAYER, MEDIA3_EXOPLAYER,
+    EXO2_MEDIA_SOURCE, EXO2_DATA_SOURCE, EXO2_MEDIA_SOURCE_FACTORY,
+    EXO2_DATA_SOURCE_FACTORY, EXO2_PLAYER, EXO2_EXOPLAYER,
+})
+MAX_SOURCE_API_CALLS = 600
+MAX_SOURCE_HIERARCHY_CLASSES = 160
+MAX_SOURCE_HIERARCHY_METHODS = 240
 WZI = "Lwzi;"
 MAX_METHOD_BODIES = 1_000_000
 MAX_ORIGINS = 12
@@ -323,6 +357,32 @@ def _is_assignable(relationships, child, expected):
             if parent not in seen:
                 stack.append(parent)
     return False
+
+
+def _transitive_descendants(relationships, target):
+    return sorted(
+        owner for owner in relationships
+        if owner != target and _is_assignable(relationships, owner, target)
+    )
+
+
+def _class_flag_profile(flags):
+    return {
+        "interface": bool(flags & 0x200),
+        "abstract": bool(flags & 0x400),
+        "final": bool(flags & 0x10),
+    }
+
+
+def _method_flag_profile(flags):
+    return {
+        "static": bool(flags & 0x8),
+        "private": bool(flags & 0x2),
+        "final": bool(flags & 0x10),
+        "native": bool(flags & 0x100),
+        "abstract": bool(flags & 0x400),
+        "synthetic": bool(flags & 0x1000),
+    }
 
 
 def _entry_parameter_for_register(dex, code_off, method, reg):
@@ -832,6 +892,11 @@ def _scan_signed_splits(split_paths):
     lgyi_player_invokes = []
     lgyi_t0_callers = []
     source_type_refs = set()
+    source_api_field_refs = set()
+    source_signature_method_defs = []
+    source_api_calls = []
+    source_api_call_counts = Counter()
+    source_api_call_overflow = 0
     lo4y_d_summary = None
     method_handle_callers = []
     reflection_candidates = []
@@ -933,8 +998,10 @@ def _scan_signed_splits(split_paths):
                         lk77_field_refs.add((field_index, field_type))
                     if owner == LGLZ:
                         lglz_field_refs.add((field_index, field_type))
-                    if owner in (LNRO, LE48, LGA4, LHA4, LE93, LM48, LT9J, LGYI):
+                    if owner in (LNRO, LE48, LGA4, LHA4, LE93, LM48, LT9J, LGYI, LV38):
                         source_type_refs.add((owner, field_type))
+                    if owner in SOURCE_SIGNATURE_TYPES or field_type in SOURCE_SIGNATURE_TYPES:
+                        source_api_field_refs.add((owner, field_type))
 
                 for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
                     all_method_definitions += 1
@@ -943,6 +1010,12 @@ def _scan_signed_splits(split_paths):
                     method = dex.method(method_index)
                     body = list(instructions(dex, code_off))
                     method_body_count += 1
+                    if any(token in method[2] for token in SOURCE_SIGNATURE_TYPES):
+                        if len(source_signature_method_defs) < 1200:
+                            source_signature_method_defs.append({
+                                "method": _safe_profile(method),
+                                "access_flags": _method_flag_profile(access_flags),
+                            })
                     if method[0] == LLKY:
                         llky_defined_methods.append({
                             "method": _safe_profile(method),
@@ -1057,6 +1130,44 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
+                            if callee[1] in MEDIA_API_METHODS and (
+                                callee[0] in MEDIA_API_OWNERS
+                                or callee[0].startswith(("Landroidx/media3/", "Lcom/google/android/exoplayer2/"))
+                            ):
+                                source_api_call_counts[(callee[0], callee[1], callee[2])] += 1
+                                if len(source_api_calls) < MAX_SOURCE_API_CALLS:
+                                    registers = invoke_registers(op, words)
+                                    params = _unbounded_param_types(callee[2])
+                                    word = 0 if op in (0x71, 0x77) else 1
+                                    args = []
+                                    for parameter_index, descriptor in enumerate(params):
+                                        register = registers[word] if len(registers) > word else None
+                                        args.append({
+                                            "parameter_index": parameter_index,
+                                            "type": descriptor,
+                                            "register": register,
+                                            "origin": (
+                                                _trace_register_origin(dex, body, method, code_off, ordinal, register)
+                                                if register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                            ),
+                                        })
+                                        word += 2 if descriptor in ("J", "D") else 1
+                                    receiver_register = (
+                                        registers[0] if op not in (0x71, 0x77) and registers else None
+                                    )
+                                    source_api_calls.append({
+                                        "caller": _safe_profile(method),
+                                        "callee": _safe_profile(callee),
+                                        "invoke_kind": _opcode_kind(op),
+                                        "invoke_ordinal": ordinal,
+                                        "receiver_origin": (
+                                            _trace_register_origin(dex, body, method, code_off, ordinal, receiver_register)
+                                            if receiver_register is not None else [{"kind": "STATIC_OR_MISSING_RECEIVER"}]
+                                        ),
+                                        "arguments": args,
+                                    })
+                                else:
+                                    source_api_call_overflow += 1
                             if method[0] == LGYI:
                                 if callee[1] in ("setMediaSource", "setMediaItem", "setMediaItems", "setMediaSources", "setPlaylist", "prepare"):
                                     registers = invoke_registers(op, words)
@@ -1479,6 +1590,96 @@ def _scan_signed_splits(split_paths):
                     reflection = _scan_reflection(dex, body, method)
                     if reflection:
                         reflection_candidates.append(reflection)
+
+    # Build the class hierarchy only after every signed DEX has contributed
+    # its definitions, then inspect concrete descendants and their bodies.
+    hierarchy_targets = {
+        "yandex_media_source_base": LT9J,
+        "yandex_data_source_base": LV38,
+        "media3_media_source": MEDIA3_MEDIA_SOURCE,
+        "media3_media_source_factory": MEDIA3_MEDIA_SOURCE_FACTORY,
+        "media3_data_source": MEDIA3_DATA_SOURCE,
+        "media3_data_source_factory": MEDIA3_DATA_SOURCE_FACTORY,
+        "media3_player": MEDIA3_PLAYER,
+        "media3_exoplayer": MEDIA3_EXOPLAYER,
+        "legacy_media_source": EXO2_MEDIA_SOURCE,
+        "legacy_media_source_factory": EXO2_MEDIA_SOURCE_FACTORY,
+        "legacy_data_source": EXO2_DATA_SOURCE,
+        "legacy_data_source_factory": EXO2_DATA_SOURCE_FACTORY,
+        "legacy_player": EXO2_PLAYER,
+        "legacy_exoplayer": EXO2_EXOPLAYER,
+    }
+    hierarchy_census = {}
+    relevant_hierarchy_owners = {LNRO, LE93, LT9J, LHA4, LM48, LV38, LGA4, LE48}
+    for label, target_type in hierarchy_targets.items():
+        row = relationships.get(target_type)
+        descendants = _transitive_descendants(relationships, target_type)
+        hierarchy_census[label] = {
+            "target_type": target_type,
+            "class_defined": row is not None,
+            "direct_parents": list(row[1]) if row else [],
+            "target_flags": _class_flag_profile(row[0]) if row else None,
+            "assignable_descendant_count": len(descendants),
+            "assignable_descendants": [
+                {
+                    "class": owner,
+                    "direct_parents": list(relationships[owner][1]),
+                    "flags": _class_flag_profile(relationships[owner][0]),
+                }
+                for owner in descendants[:MAX_SOURCE_HIERARCHY_CLASSES]
+            ],
+            "output_bounded": len(descendants) > MAX_SOURCE_HIERARCHY_CLASSES,
+        }
+        if label in ("yandex_media_source_base", "yandex_data_source_base"):
+            relevant_hierarchy_owners.update(descendants)
+            relevant_hierarchy_owners.add(target_type)
+
+    source_hierarchy_methods = []
+    source_hierarchy_method_count = 0
+    source_focus_types = set(SOURCE_SIGNATURE_TYPES) | {
+        LNRO, LE48, LGA4, LHA4, LM48, LE93, LT9J, LV38, LGYI,
+    }
+    for apk in split_paths:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                if entry.file_size > DEX_MAX:
+                    raise DexError("DEX_SIZE_LIMIT")
+                dex = Dex(archive.read(entry.filename))
+                for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
+                    method = dex.method(method_index)
+                    if method[0] not in relevant_hierarchy_owners:
+                        continue
+                    source_hierarchy_method_count += 1
+                    if len(source_hierarchy_methods) < MAX_SOURCE_HIERARCHY_METHODS:
+                        body = list(instructions(dex, code_off))
+                        source_hierarchy_methods.append({
+                            "method": _safe_profile(method),
+                            "access_flags": _method_flag_profile(access_flags),
+                            "instruction_count": len(body),
+                            "body": _summarize_generic_method(
+                                dex, body, code_off, method, source_focus_types
+                            ),
+                        })
+
+    source_hierarchy_methods.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["method"]["param_count"]
+    ))
+    source_signature_method_defs.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["method"]["param_count"]
+    ))
+    source_api_counts = [
+        {
+            "owner": owner,
+            "method": name,
+            "signature": signature,
+            "callsite_count": count,
+        }
+        for (owner, name, signature), count in sorted(
+            source_api_call_counts.items(), key=lambda item: (-item[1], item[0])
+        )[:240]
+    ]
 
     if dex_count != 6:
         raise ValueError("SIGNED_SIX_DEX_REQUIRED")
@@ -2021,6 +2222,24 @@ def _scan_signed_splits(split_paths):
             "lambda_constructor_callers": lambda_constructor_callers[:MAX_CALLERS],
             "lambda_constructor_callers_for_llky": lambda_constructor_callers_for_llky[:120],
         },
+        "source_adapter_boundary": {
+            "hierarchy_census": hierarchy_census,
+            "lnro_is_yandex_media_source_descendant": _is_assignable(relationships, LNRO, LT9J),
+            "lha4_is_yandex_data_source_descendant": _is_assignable(relationships, LHA4, LV38),
+            "yandex_source_hierarchy_method_count": source_hierarchy_method_count,
+            "yandex_source_hierarchy_methods": source_hierarchy_methods,
+            "public_source_api_call_count": sum(source_api_call_counts.values()),
+            "public_source_api_call_overflow": source_api_call_overflow,
+            "public_source_api_call_counts": source_api_counts,
+            "public_source_api_calls": source_api_calls,
+            "source_signature_method_definition_count": len(source_signature_method_defs),
+            "source_signature_method_definitions": source_signature_method_defs,
+            "source_api_field_reference_count": len(source_api_field_refs),
+            "source_api_field_references": [
+                {"field_owner": owner, "field_type": field_type}
+                for owner, field_type in sorted(source_api_field_refs)[:800]
+            ],
+        },
         "factory_to_datasource": {
             "lnro_class_defined": relationships.get(LNRO) is not None,
             "lnro_direct_parents": list(relationships.get(LNRO)[1]) if relationships.get(LNRO) else [],
@@ -2116,6 +2335,7 @@ def _scan_signed_splits(split_paths):
             "active_playback_invocation_proven": False,
             "factory_to_datasource_identity_proven": False,
             "pre_decoder_prepare_boundary_proven": False,
+            "media3_source_adapter_found": False,
             "hook_callsite_selected": False,
         },
         "handling": {
@@ -2191,6 +2411,14 @@ def main():
         "player_source_calls": report["factory_to_datasource"]["player_source_call_count"],
         "lgyi_player_invokes": len(report["factory_to_datasource"]["lgyi_player_invokes"]),
         "lgyi_t0_callers": len(report["factory_to_datasource"]["lgyi_t0_callers"]),
+        "yandex_media_source_descendants": report["source_adapter_boundary"]["hierarchy_census"]["yandex_media_source_base"]["assignable_descendant_count"],
+        "yandex_data_source_descendants": report["source_adapter_boundary"]["hierarchy_census"]["yandex_data_source_base"]["assignable_descendant_count"],
+        "media3_media_source_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_media_source"]["assignable_descendant_count"],
+        "media3_data_source_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_data_source"]["assignable_descendant_count"],
+        "media3_player_implementors": report["source_adapter_boundary"]["hierarchy_census"]["media3_player"]["assignable_descendant_count"],
+        "source_api_call_count": report["source_adapter_boundary"]["public_source_api_call_count"],
+        "source_signature_methods": report["source_adapter_boundary"]["source_signature_method_definition_count"],
+        "yandex_source_hierarchy_methods": report["source_adapter_boundary"]["yandex_source_hierarchy_method_count"],
         "lnro_constructor_callers": report["factory_to_datasource"]["lnro_constructor_caller_count"],
         "lga4_factory_calls": len(report["factory_to_datasource"]["lga4_factory_calls"]),
         "llky_uri_field_joins": len(report["uri_resolution"]["llky_coroutine_capture"]["constructor_to_invoke_suspend_same_field_tokens"]),
