@@ -1301,6 +1301,7 @@ def _scan_signed_splits(split_paths):
     lambda_class_summaries = []
     lambda_producer_summaries = []
     lambda_constructor_callers = []
+    lambda_constructor_callers_for_llky = []
     lambda_constructor_writes = []
     lambda_capture_field_writes = []
     capture_field_tokens = {
@@ -1323,7 +1324,7 @@ def _scan_signed_splits(split_paths):
                         method = dex.method(method_index)
                         body = list(instructions(dex, code_off))
                         if method[0] in lambda_candidate_classes:
-                            if method[1] in ("invokeSuspend", "invoke", "create", "<init>"):
+                            if method[1] in ("invokeSuspend", "invoke", "create"):
                                 lambda_class_summaries.append({
                                     "class": method[0],
                                     "method": _safe_profile(method),
@@ -1361,7 +1362,7 @@ def _scan_signed_splits(split_paths):
                                 dex, body, code_off, method, {LJGV, LW010, WZI}
                             ))
                         for ordinal, (pc, op, words) in enumerate(body):
-                            if op in (0x5B, 0x69):  # iput-object / sput-object
+                            if op in (0x5B, 0x67):  # iput-object / sput-object
                                 field_owner, field_type = field_at(dex, words[1])
                                 if (field_owner, field_type) in capture_field_shapes:
                                     field_token = _field_identity_token(dex, words[1])
@@ -1400,14 +1401,36 @@ def _scan_signed_splits(split_paths):
                                         ),
                                     })
                                     word += 2 if descriptor in ("J", "D") else 1
-                                lambda_constructor_callers.append({
+                                constructor_row = {
                                     "caller": _safe_profile(method),
                                     "constructor": _safe_profile(callee),
                                     "invoke_kind": _opcode_kind(op),
                                     "invoke_ordinal": ordinal,
                                     "arguments": arguments,
-                                })
+                                }
+                                lambda_constructor_callers.append(constructor_row)
+                                if method[0] == LLKY:
+                                    lambda_constructor_callers_for_llky.append(constructor_row)
 
+    lambda_class_summaries.sort(key=lambda x: (
+        x["class"],
+        {"invokeSuspend": 0, "invoke": 1, "create": 2}.get(x["method"]["method"], 9),
+        x["method"]["method"],
+    ))
+    lambda_constructor_callers_for_llky.sort(key=lambda x: x["invoke_ordinal"])
+    lambda_candidate_class_info = []
+    for candidate_class in sorted(lambda_candidate_classes):
+        parent = relationships.get(candidate_class)
+        candidate_writes = [
+            row for row in lambda_constructor_writes if row["class"] == candidate_class
+        ]
+        lambda_candidate_class_info.append({
+            "class": candidate_class,
+            "direct_parents": list(parent[1]) if parent else [],
+            "implements_function2": bool(parent and "Lkotlin/jvm/functions/Function2;" in parent[1]),
+            "implements_suspend_lambda": bool(parent and any("SuspendLambda" in p or "Continuation" in p for p in parent[1])),
+            "constructor_field_types": sorted({row["field_type"] for row in candidate_writes}),
+        })
     typed_calls = [{
         "callee": _safe_profile((owner, name, proto)),
         "callsite_count": count,
@@ -1602,6 +1625,7 @@ def _scan_signed_splits(split_paths):
             "llky_relevant_direct_callers": lk77_w_llky_callers,
             "llky_relevant_caller_count": len(lk77_w_llky_callers),
             "lambda_candidate_classes": sorted(lambda_candidate_classes),
+            "lambda_candidate_class_info": lambda_candidate_class_info,
             "lambda_capture_field_origins": lambda_capture_field_origins,
             "lambda_capture_field_writes": lambda_capture_field_writes[:MAX_CALLERS],
             "lambda_producer_methods": [list(x) for x in sorted(lambda_producer_methods)],
@@ -1609,6 +1633,7 @@ def _scan_signed_splits(split_paths):
             "lambda_class_summaries": lambda_class_summaries[:120],
             "lambda_constructor_field_writes": lambda_constructor_writes[:200],
             "lambda_constructor_callers": lambda_constructor_callers[:MAX_CALLERS],
+            "lambda_constructor_callers_for_llky": lambda_constructor_callers_for_llky[:120],
         },
         "lw010_track_candidate": {
             "class_defined": lw010_parent is not None,
@@ -1704,6 +1729,7 @@ def main():
         "lk77_w_callers": report["lk77_suspending_source"]["direct_caller_count"],
         "llky_relevant_lk77_w_callers": report["lk77_suspending_source"]["llky_relevant_caller_count"],
         "lambda_candidate_classes": len(report["lk77_suspending_source"]["lambda_candidate_classes"]),
+        "lambda_llky_constructor_callers": len(report["lk77_suspending_source"]["lambda_constructor_callers_for_llky"]),
         "llky_capture_field_joins": len(report["source_object_origin"]["llky_coroutine_class"]["constructor_to_invoke_suspend_same_field_slots"]),
         "ljgv_lw010_field_joins": len(report["source_object_origin"]["ljgv_model"]["constructor_to_lo4y_d_same_lw010_field_slots"]),
         "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
