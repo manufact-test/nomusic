@@ -26,8 +26,7 @@ class SourceFactoryRegisterHandoffTests(unittest.TestCase):
     def test_factory_object_stored_on_returned_wrapper_field(self):
         code=[0x0022,1, 0x0122,2, 0x105b,0, 0x0111]
         key=("Lwrapper;","Ljava/lang/Object;","private")
-        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key),
-             patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="same-field"):
+        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key), patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="same-field"):
             rows=factory_object_returned_field_stores(FakeDex(code),0)
         self.assertEqual(len(rows),1)
         self.assertTrue(rows[0]["same_returned_wrapper_field_store"])
@@ -36,24 +35,21 @@ class SourceFactoryRegisterHandoffTests(unittest.TestCase):
     def test_factory_object_field_store_not_joined_to_different_return_object(self):
         code=[0x0022,1, 0x0122,2, 0x105b,0, 0x0211]
         key=("Lwrapper;","Ljava/lang/Object;","private")
-        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key),
-             patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="same-field"):
+        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key), patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="same-field"):
             rows=factory_object_returned_field_stores(FakeDex(code),0)
         self.assertEqual(rows,[])
 
     def test_factory_object_field_store_not_joined_across_branch(self):
         code=[0x0022,1, 0x0122,2, 0x105b,0, 0x0028,1, 0x0111]
         key=("Lwrapper;","Ljava/lang/Object;","private")
-        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key),
-             patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="same-field"):
+        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key), patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="same-field"):
             rows=factory_object_returned_field_stores(FakeDex(code),0)
         self.assertEqual(rows,[])
 
     def test_factory_object_alias_overwrite_invalidates_wrapper_store(self):
         code=[0x0022,1, 0x0122,2, 0x0012, 0x105b,0, 0x0111]
         key=("Lwrapper;","Ljava/lang/Object;","private")
-        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key),
-             patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="same-field"):
+        with patch("audit_native_source_factory_register_handoff.field_key",return_value=key), patch("audit_native_source_factory_register_handoff.field_identity_token",return_value="same-field"):
             rows=factory_object_returned_field_stores(FakeDex(code),0)
         self.assertEqual(rows,[])
 
