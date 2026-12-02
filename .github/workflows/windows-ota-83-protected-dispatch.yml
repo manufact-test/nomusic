@@ -1,0 +1,35 @@
+name: CELIKOM Windows 83 protected stable publish request
+# One-shot initiation of the existing protected production approval flow.
+# This dispatch reuses the exact signed owner artifact; it does not rebuild or bypass approval.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-ota-83-protected-dispatch.yml"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  request-protected-83:
+    if: github.repository == 'manufact-test/nomusic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Request promotion of exact signed owner 0.24.83 (production approval required)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh workflow run windows-stable-signed-release.yml \
+            --repo manufact-test/nomusic \
+            --ref main \
+            -f version=0.24.83 \
+            -f sequence=30 \
+            -f reuse_owner_run_id=46928539682 \
+            -f publish_target=floki \
+            -F publish_to_production=true
+          echo "CELIKOM_SIGNED_0_24_83_PROTECTED_PUBLICATION_REQUESTED" >> "$GITHUB_STEP_SUMMARY"
+          echo "The existing windows-stable-production environment approval is required; public HTTPS verification must pass before declaring release complete." >> "$GITHUB_STEP_SUMMARY"
