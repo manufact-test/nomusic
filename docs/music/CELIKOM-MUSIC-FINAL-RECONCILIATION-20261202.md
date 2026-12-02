@@ -131,3 +131,17 @@ Completed read-only audio comparison using Chromaprint v1 and normalized mono 8 
 Detailed audit: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-AUDIT-20261202.md`. Updated row-level registers: `CELIKOM-MUSIC-FINAL-READY-DUPLICATE-REVIEW-17-20261202.csv`, `CELIKOM-MUSIC-FINAL-SYNTHETIC-ALTERNATE-REVIEW-11-20261202.csv`, and `CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv`.
 
 `IMPORTABLE = 0`; no production DB writes, imports, approvals, requests, tombstones or exceptions-ledger changes.
+
+
+## 11. Two final owner-facing outputs
+
+The requested split is now explicit:
+1. **Importable: 0 rows** — `docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv`. No candidate currently passes live Yandex Track ID verification, independent artist/title verification and final CELIKOM duplicate gate.
+2. **Manual action queue: 72 rows** — `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-ACTION-QUEUE-72-20261202.csv`.
+
+The 72 manual actions consist of:
+- 15 validated MP3 candidates awaiting live Yandex ID and artist/title verification;
+- 50 records needing manual audio search/obtaining audio (49 community-report rows plus «Серега Пират — TEAM SPIRIT»);
+- 7 existing audio files needing artist/title identification.
+
+The 15 MP3s are validated audio, not importable records. All remain `MANUAL_RECOVERY`. The 50-row and 7-row detailed lists and full 346-row register remain available unchanged.
