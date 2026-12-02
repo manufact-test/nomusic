@@ -76,6 +76,8 @@ jobs:
                   tags=APEv2(path)
                   return {str(k):plain(v) for k,v in tags.items()}
               except Exception as e:
+                  if "NoHeader" in type(e).__name__:
+                      return {}
                   return {"_error":type(e).__name__}
 
           rows=[]
@@ -101,7 +103,7 @@ jobs:
                       record["mutagen_all_tags"]={str(k):plain(v) for k,v in (audio.tags.items() if audio is not None and audio.tags else [])}
                       record["id3_all_frames"]=all_mutagen_frames(p)
                       record["ape_all_tags"]=all_ape(p)
-                      record["has_any_text_metadata"]=bool(record["mutagen_all_tags"] or record["id3_all_frames"] or record["ape_all_tags"])
+                      record["has_any_text_metadata"]=bool(record["mutagen_all_tags"] or record["ape_all_tags"] or any(any(k in frame for k in ("text","desc","url")) for frame in record["id3_all_frames"]))
                       record["status"]="INSPECTED"
                   except urllib.error.HTTPError as e:
                       record.update({"status":"HTTP_ERROR","http_status":e.code,"error":str(e)})
