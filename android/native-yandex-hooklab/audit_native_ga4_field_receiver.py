@@ -11,6 +11,7 @@ No vendor binary/media/strings exported. No live object flow or decoder claim.
 from __future__ import annotations
 
 from collections import defaultdict
+import hashlib
 import json
 import os
 import re
@@ -44,6 +45,13 @@ def field_key(dex,idx):
     private_name=dex.string(dex.u32(pos+4))
     # Name is handled only as a private join key. NEVER emit it.
     return (owner,typ,private_name)
+
+
+def field_identity_token(dex, idx):
+    """Stable non-reversible join token; never export private field names."""
+    key=field_key(dex,idx)
+    raw="\\0".join(key).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:20]
 
 
 def type_provenance_writes(dex,code_off,interesting):
