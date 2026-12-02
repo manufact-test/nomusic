@@ -65,7 +65,7 @@ TARGET_METHODS = {
     "Lwxo;": {"<init>", "e", "s", "o"},
     "Liaj;": {"<init>"},
     "Lexc;": {"<init>", "a"},
-    "Lavn;": {"<init>", "m", "g", "i"},
+    "Lavn;": {"<init>", "m", "g"},
     "Lvqm;": {"<init>", "i", "j"},
     "Lg5v;": {"b"},
     "Lvmi;": {"<init>", "m"},
