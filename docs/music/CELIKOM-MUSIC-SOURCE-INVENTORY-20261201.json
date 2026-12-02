@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 16,
-    "active_source": "NaviMusic #16 — next new source to assess; first establish whether it is a catalogue/download source, then search the current 22 named rows.",
+    "active_source_number": 17,
+    "active_source": "7digital #17 — next new source candidate; first check catalogue coverage and rights; no purchase/download without authorization.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -855,6 +855,25 @@
       "report": "docs/music/CELIKOM-MUSIC-AMPLITONE-NAMED-BACKLOG-REPORT-20261202.md",
       "result_csv": "docs/music/CELIKOM-MUSIC-AMPLITONE-NAMED-BACKLOG-SCAN-20261202.csv",
       "receipt": "docs/music/CELIKOM-MUSIC-AMPLITONE-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "navimusic": {
+      "status": "CLOSED_NO_INDEXED_MATCH_AND_PERSONAL_USE_ONLY_TERMS",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "indexed_exact_matches": 0,
+      "validated_audio_files": 0,
+      "audio_urls": 0,
+      "source_type": "paid_label_store",
+      "advertised_formats": [
+        "MP3",
+        "FLAC",
+        "WAV"
+      ],
+      "public_offer_personal_use_only": true,
+      "redistribution_rights_confirmed": false,
+      "result_csv": "docs/music/CELIKOM-MUSIC-NAVIMUSIC-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-NAVIMUSIC-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-NAVIMUSIC-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
