@@ -185,3 +185,35 @@ The follow-up used only sanitized artifact `#15538811922` (ZIP SHA-256 `2f842890
 | `Lal8.c`, `Lmro.c` | Factory-slot coordinates only; origins UNKNOWN |
 
 Do not merge `Lo4y.a` and `Lo4y.c`: they are distinct routes. No hook selected, no Proxy activation, no APK, no BETA74/runtime change. Full trace and exact register evidence are in [the architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), section 18.
+
+
+## Signed bounded gap audit — CI #46833517104 (02.12.2026)
+
+All five publisher-signed ARM64 #170gpr splits verified. Only sanitized JSON artifact #15581795313 retained; no APK/XAPK/DEX binaries retained. See section 20 of the architecture handoff for exact evidence and limits.
+
+### Type contracts
+
+| Type | Contract | Result |
+|---|---|---|
+| \`Lkq7;\` | \`Le48;\` | ASSIGNABLE_BY_DEX_HIERARCHY |
+| \`Lga4;\` | \`Le48;\` | ASSIGNABLE_BY_DEX_HIERARCHY |
+| \`Ldl8;\` | \`Le48;\` | ASSIGNABLE_BY_DEX_HIERARCHY |
+
+### Updated candidate matrix
+
+| Candidate | Selected-item input | Factory route | Current assessment |
+|---|---|---|---|
+| \`Lo4y.a\` | \`Lwzi\` entry register v13; no local alias flow to \`Lnro\` first argument observed | \`Lcq7.D → Lkq7 → Lnro\` Factory slot v5; exact type compatibility now proven | Compatible Factory candidate; selected Track and active call UNKNOWN |
+| \`Lo4y.c\` | \`Lwzi\` local CFG may-flows to \`Lnro\` first argument at ordinal 51 | Returned wrapper field cast to \`Lga4\` may-flows to Factory slot v2 at the same ordinal | Strongest structural candidate; constructor parameter-to-field join and active call still UNKNOWN |
+| \`Lo4y.b\` | Not joined | \`Luiq.<init>\` receives \`Le48\` in v7; no flow to \`Lnro\` slot v5 | Not selected |
+| \`Lal8.c\`, \`Lmro.c\` | Not joined | Constructor slot coordinates only | Not selected |
+
+### Additional evidence
+
+- \`Lcq7.i0\` is directly called by \`Lo4y.c\` and \`Locv.i0\`.
+- Its bounded window creates \`Lga4\`, moves it into a wrapper constructor argument, then returns that wrapper. The exact wrapper constructor field store was not in the retained report.
+- \`Lga4.b/c → Lga4.d → Lha4\` is a confirmed local DataSource chain.
+- \`Lnro\` direct superclass is \`Le93;\`; transitive MediaSource/prepare binding is still UNKNOWN.
+- No hook selected, no runtime source selection proven, no pre-decoder boundary proven, Proxy dormant, BETA74 unchanged.
+
+The old constructor-handoff analyzer stopped at an earlier branch before \`Lga4\` allocation. A branch-aware constructor/field analyzer is now unit-tested in CI #46834613515 and #46834832609 (28 + 16 tests, both SUCCESS), but has not yet been run against the signed source. A further signed acquisition requires separate explicit approval.
