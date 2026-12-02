@@ -294,3 +294,16 @@ These 23 mappings are source-backed, but live Yandex verification remains 0/105.
 YMLiberty normalized inventory had 0 ID overlaps. Canonical inventory had 0 exact ID overlaps and 34 artist/title matches to synthetic IDs only; those 34 do not confirm Yandex IDs.
 
 Full list: `docs/music/CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
+
+
+## 16. Три дополнительных pinned Kotzillac README mappings
+
+Pinned `kotzillac/FckCensorData` README at commit `7789d954c802727e98ae72f1c4929dec590e0d01` contains 20 direct Yandex track URLs. Three current ready candidates match ID, artist and title exactly:
+- 144998587 — NEXTIME — «СВЕТЛАНА!»
+- 145242788 — паранойя — ALASKA PUFFER 2
+- 146150936 — NEXTIME — «АНТИСВЕТЛАНА»
+
+Together with 22 exact mappings from the pinned Hazzz README and one from the ymc-replacements manifest, this brings source-backed exact ID mappings to **26/105**. Live Yandex verification remains 0/105; IMPORTABLE remains 0.
+
+Pinned D134 README (343 links) had 0 exact ID overlap with the ready list.
+Full details: `docs/music/CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
