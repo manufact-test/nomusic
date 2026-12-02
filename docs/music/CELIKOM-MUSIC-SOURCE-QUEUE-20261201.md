@@ -353,3 +353,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## Bandcamp duration addendum — 2026-12-02
 
 Official artist album track durations now corroborate four requested Strikalo recordings against existing audio candidates within 1 second: Лишь Однажды (delta 773 ms), Все Решено (413 ms), Рустем (160 ms), Песня Для Девочек (573 ms). This covers 8 MANUAL_RECOVERY rows. Strong metadata/duration evidence only, not a byte/audio comparison. Album remains all rights reserved; no public purchase/download control is visible. Contact route: https://strikalo.bandcamp.com/contact. No audio acquired.
+
+
+## 32 | Official artist / label pages — 2026-12-02 named backlog sweep
+
+**CLOSED — METADATA/RIGHTSHOLDER ROUTES ONLY; NO NEW AUTHORIZED MP3.** 22 named rows / 17 queries. Official sources: CUPSIZE on Zvuk (Copper Pipes rightsholder, streaming); Valentin Strykalo official Bandcamp (four tracks with durations matching existing target audio within 1 second, all rights reserved, no public download control); DJ NARODNII Telegram/BandLink (clean alternative only, not original); Serёga Pirate artist profile / Team Spirit video reference; Ivan Dorn Apple Music pages; WOKAWÓNA Apple/iTunes/Amazon retail; GUF Qobuz paid retail. Third-party download mirrors excluded. No audio files, no imports, IMPORTABLE = 0.
+
+## Owner phase transition — 2026-12-02
+
+**Phase 1 (new-source discovery for the current 22 named MANUAL_RECOVERY rows) is CLOSED.** The 20 appended new-source/provider checks plus official artist/label pages yielded no new authorized downloadable MP3. Several strong metadata/retail references and the Bandcamp duration corroboration were saved. Next owner-defined task is **Phase 2: recover metadata for the 94 MANUAL_RECOVERY rows without artist/title**. Do not mix in audio consolidation or final-list preparation until metadata recovery is complete.
