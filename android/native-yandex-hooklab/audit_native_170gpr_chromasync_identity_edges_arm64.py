@@ -51,19 +51,14 @@ TARGET_METHODS = {
     "Lro7;": {"M0", "U", "h1"},
     "Ls93;": {"M0", "U"},
     "Lgdj;": {"<init>", "D", "a", "e", "g", "o", "q", "t", "w", "y", "z"},
-    "Lfj6;": {"E", "q", "u", "v", "y", "z"},
     "Lwmi;": {"<init>", "F", "G", "I", "a", "g", "o", "t", "y"},
     "Lumi;": None,
-    "Lmyd;": None,
     "Lm98;": {"<init>", "i"},
-    "Lwk8;": None,
-    "Lxk8;": None,
     "Lq9j;": {"c"},
     "Lxkw;": {"Q", "d"},
     "Lh5v;": {"b", "h", "l", "p"},
     "Lt9j;": {"e", "o"},
     "Lr9j;": {"a"},
-    "Lfdj;": {"<init>"},
     "Ledj;": {"<init>", "a", "e"},
     # Concrete current-item M0 receiver and active timeline composition.
     "Lfxc;": {"H", "K1", "W", "k1", "w0", "t1", "S0", "E1", "x1", "w1", "y1"},
@@ -78,14 +73,9 @@ TARGET_METHODS = {
     # Existing Lal8 child/DataSource chain and lazy Factory identity.
     "Lnro;": {"<init>", "o"},
     "Lvus;": {"<init>", "o"},
-    "Lkg8;": None,
     "Lkro;": {"<init>", "D"},
     "Lhro;": {"<init>"},
-    "Lttt;": None,
     "Lga4;": {"<init>", "a", "d"},
-    "Lndu;": {"getValue"},
-    "Lha4;": None,
-    "Lkc6;": {"a"},
 }
 TIMELINE_METHOD_NAMES = frozenset({"b", "h", "l", "p"})
 FIELD_OPS = {
