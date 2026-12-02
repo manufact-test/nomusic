@@ -23,7 +23,7 @@ The active router method Lal8.c(Wzi) performs:
 
 Wzi URI + MIME → Lxkw.Q(uri, mime) → Lm98.i(selector) → selected inner Lq9j Factory → Factory.c(Wzi) → Source.
 
-Lxkw.Q checks the MIME type and falls back to Lxkw.P(uri) when MIME does not determine the type. The URI classifier handles RTSP schemes, path extensions and the special format= query values.
+Lxkw.Q computes Lxkw.P(uri) as the URI-based selector when a URI is present, then recognized MIME strings override that selector. If MIME is absent or unrecognized, the URI selector is retained; if neither yields a known type, selector 4 is used. The URI classifier handles RTSP schemes, path extensions and the special format= query values.
 
 The selector map is:
 
