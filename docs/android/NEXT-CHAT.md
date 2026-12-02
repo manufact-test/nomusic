@@ -1,20 +1,24 @@
-# CURRENT STATUS — CHROMASYNC SOURCE-FIRST TRANSFER TO YANDEX #170gpr (02.12.2026)
+# CURRENT STATUS — CELIKOM ANDROID A1 / CHROMASYNC SOURCE-FIRST (02.12.2026)
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Last verified branch HEAD before this final handoff pointer update: `7b5d477a6fb0550da317dde0d1159ff8254be0b6`. Verify the live HEAD before work.
-- Latest Android source/runtime checkpoint: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`; no Android runtime code changed in the signed #170gpr analysis.
-- Latest signed-source audit: CI [#46836625121](https://github.com/manufact-test/nomusic/actions/runs/46836625121), sanitized artifact `#15582701564`; all five publisher-signed #170gpr ARM64 splits verified. The exact Factory field written by the wrapper constructor is now joined to the exact field read by `Lo4y.c` and may-flowing to `Lnro.<init>` Factory slot. `Lwzi` also may-flows to the first argument of that same callsite. See section 21 of the architecture handoff.
-- Both bounded signed audit workflows are now CONSUMED; DISABLED. The last separately approved acquisition was used in CI #46836625121. No further #170gpr download without new explicit approval.
-- Honor 50 BETA74 NAV94 phone result is documented in [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md): S01 and S03–S07 SAME_SELECTION; S02/S08 MISSING; SOURCE_FIRST=NOT_CONNECTED. Do not repeat that test or request another diagnostic APK for the same hypothesis.
-- Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), then [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md), [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md), and the BETA74 phone-result handoff above.
-- No new APK was built from the ChromaSync static audit; BETA74 remains the existing owner/runtime baseline. No main/stable, Windows, OTA, backend or production changes.
-- 02.12 corrected branch-aware wrapper-constructor analyzer was run successfully on signed #170gpr in CI #46836625121. Download-free preflight: 28 real-caller + 16 Factory/DataSource tests passed. Exact wrapper constructor handoff, parameter-to-`this` field store, and field-token match with `Lo4y.c` are now proven statically.
-- 02.12 signed audit: `Lo4y.c` is now the strongest paired structural candidate. `Lcq7.i0` passes `Lga4` into a wrapper constructor, which stores it on `this`; `Lo4y.c` reads the exact same field from the returned wrapper. That value may-flows to `Lnro` Factory arg2 while `Lwzi` may-flows to arg1 at the same callsite. Active `Lo4y.c` invocation, selected Track/MediaItem identity, exact Factory→DataSource identity and pre-decoder prepare remain UNKNOWN. See section 21.
+- Last verified branch HEAD before this handoff update: `bcfb34aba4d1cf6136b65bd515bdb2f3c21c6cb7`. Verify the live HEAD before work.
+- Android runtime baseline: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. Preserve it and all positive archive results; no Android runtime code changed in the latest static audit.
+- Latest signed-source audit: CI [#46836625121](https://github.com/manufact-test/nomusic/actions/runs/46836625121), sanitized artifact `#15582701564`. All five publisher-signed Yandex #170gpr ARM64 splits verified. Exact Factory field written by the constructor of the wrapper returned from `Lcq7.i0` is joined by opaque field identity to the field read by `Lo4y.c`; that Factory value and `Lwzi` both may-flow to the same `Lnro.<init>` callsite.
+- **Permanent owner authorization:** [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md). The owner has authorized routine technical work without per-step approval: repeat signed APK/XAPK acquisition, DEX analysis, CI/workflow creation and reruns, code/tests, Proxy integration and private APK builds. Do not ask again for permission to perform these steps.
+- Old workflows marked `CONSUMED; DISABLED` are historical one-run pipelines only. Their `if: false` flags do not restrict further work. Create a new repeatable/bounded workflow when required; do not ask for another approval to download the signed source.
+- Latest owner phone baseline is Honor 50 / Android 13 / BETA74 NAV94. Its result is documented in [A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md). Do not repeat NAV94 or ask for another diagnostic APK for that same hypothesis.
+- Read first: [A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), [A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md), [A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md), and the BETA74 phone-result handoff above.
+- Current strongest candidate: `Lo4y.c`. Static constructor/field identity is now proven, but active invocation, selected Track/MediaItem identity, Factory→DataSource object identity and the actual pre-decoder prepare boundary remain UNKNOWN. Do not claim a hook is selected yet.
+- **Next task:** trace all callers of `Lo4y.c` (direct, interface, virtual, method-handle, coroutine/continuation paths); determine the origin and selected-item identity of its `Lwzi` argument; then join the exact `Lnro` Factory instance to `Lga4.d → Lha4` and locate the first actual `MediaSource / setMediaSource / prepare` boundary. Use the signed source again when needed; owner authorization is already granted.
+- Keep the five `Lnro.<init>` caller routes separate (`Lal8.c`, `Lmro.c`, `Lo4y.a/b/c`). Compare them rather than prematurely choosing `Lo4y.c`.
+- After the complete identity chain is proven, adapt the dormant ChromaSync Proxy, run consolidated JVM + Android 13 ARM13 gates, and build one meaningful private owner APK. No scattershot sequence of diagnostic APKs.
+- Do not install/reinstall on the owner's phone, clear app data, wipe user data, publish publicly, merge to main/stable, deploy production, or alter Windows/OTA/backend. Deliver a private APK for the owner to install and test.
+- No second player, PCM/AudioTrack, late mixing, custom decoder, manual seek/clock, or weakened Track/MediaItem/queue identity checks. Target remains one native Yandex player with full source-first replacement before decoder preparation.
 
-## Latest owner-approved signed ARM64 register audit (01.12.2026)
+## Historical signed ARM64 register audit — CI #46741896923 (01.12.2026)
 
-Owner approved one further exact acquisition. CI [#46741896923](https://github.com/manufact-test/nomusic/actions/runs/46741896923) completed **SUCCESS** using the corrected analyzer.
+At that historical stage the owner approved one additional exact acquisition. CI [#46741896923](https://github.com/manufact-test/nomusic/actions/runs/46741896923) completed **SUCCESS** using the corrected analyzer.
 
 - Exact Yandex Music 2026.10.3 #170gpr, versionCode 24026531, package ru.yandex.music, ABI arm64-v8a.
 - All five signed splits verified against official signer SHA-256 aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba.
@@ -47,7 +51,7 @@ Other routes remain separate:
 
 The analyzer now surfaces producer-return may-flow separately from wrapper-field projection. Source commit d5ae707b1e15f62f7ffc97921274ad3fbcf4a169; test commit c7bc694fe914f77f1097f372593de29f0f5cd769. Download-free CI [#46743675471](https://github.com/manufact-test/nomusic/actions/runs/46743675471) — SUCCESS: 20 semantic-candidate tests + 8 Factory/DataSource tests.
 
-Only sanitized JSON was retained as artifact [#15538811922](https://github.com/manufact-test/nomusic/actions/runs/46741896923), 30-day retention. Original XAPK/APK/DEX bytes were deleted; no publisher binaries were uploaded or committed. Owner phone and CELIKOM runtime were untouched. The one-time workflow is now disabled. Do not download #170gpr again without separate owner approval.
+Only sanitized JSON was retained as artifact [#15538811922](https://github.com/manufact-test/nomusic/actions/runs/46741896923), 30-day retention. Original XAPK/APK/DEX bytes were deleted; no publisher binaries were uploaded or committed. Owner phone and CELIKOM runtime were untouched. The one-time workflow is now disabled. This old one-run restriction is superseded by the standing owner authorization in [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md). Further signed-source acquisition is allowed without asking again.
 
 **Current decision:** no hook callsite selected; no active Track/MediaItem identity; no pre-decoder prepare boundary; no continuous hook → Factory → DataSource → selected source chain. Proxy remains dormant; no APK was built. BETA74 remains unchanged.
 
@@ -67,7 +71,7 @@ Corrected offline analyzer:
 
 Download-free CI [#46739788641](https://github.com/manufact-test/nomusic/actions/runs/46739788641) — SUCCESS: 19 semantic-candidate tests + 8 Factory/DataSource register-flow tests. No APK was downloaded; no owner phone or Android runtime was touched.
 
-**Important:** this is an analyzer capability fix, not a new signed-Yandex result. The only exact signed ARM64 #170gpr acquisition remains CI #46734993813 and its report still lacks the newly required coordinates. That one-time acquisition is consumed; its workflow is disabled. A fresh exact #170gpr source acquisition requires separate owner approval. Until then: no selected hook, no selected Track/MediaItem identity, no decoder-prepare boundary, Proxy dormant, BETA74 unchanged.
+**Important:** this is an analyzer capability fix, not a new signed-Yandex result. The only exact signed ARM64 #170gpr acquisition remains CI #46734993813 and its report still lacks the newly required coordinates. That one-time acquisition is consumed; its workflow is disabled. A fresh exact #170gpr source acquisition is now covered by the standing owner authorization; no per-run approval is required. The hook/Track/prepare proof gaps remain; Proxy dormant and BETA74 unchanged. Further source analysis may proceed under the standing owner authorization.
 
 ## Confirmed ChromaSync implementation
 
@@ -88,7 +92,7 @@ CI #46734993813 fetched the exact pinned ARM64 XAPK once, verified all five spli
 - All 5 splits verified with signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`; 6 DEX entries scanned.
 - The XAPK/APK/DEX bytes were deleted at the end of the run. Only the sanitized JSON audit report was retained as GitHub Actions artifact [#15536305411](https://github.com/manufact-test/nomusic/actions/runs/46734993813), 30-day retention. The repository is public, so no third-party binary was uploaded or committed.
 
-Do not re-fetch #170gpr again without separate owner approval.
+Further #170gpr re-fetches are covered by the standing owner authorization; do not ask again.
 
 ## Current #170gpr semantic mapping
 
@@ -118,7 +122,7 @@ No hook callsite is selected. Current Track/MediaItem identity, selected queue i
 4. Determine whether `Lo4y.a` is actually the active `Lnro` construction path. Keep `Lo4y.b`, `Lo4y.c`, `Lal8.c` and `Lmro.c` separate; do not choose a hook from a single candidate.
 5. Prove the same Factory object continues into `Lga4.d → Lha4` / DataSource and locate the actual pre-decoder prepare boundary. If the identity chain breaks, record the exact break as UNKNOWN/NO-GO.
 6. Only after hook → selected Track/MediaItem → Factory → DataSource → pre-prepare is proven, adapt the dormant Proxy and run consolidated JVM + Android 13 ARM13 gates. Then, if needed, prepare one meaningful owner APK.
-7. No further #170gpr download without separate owner approval. Keep BETA74 and all earlier positive results unchanged.
+7. Further #170gpr downloads are covered by the standing owner authorization; do not ask again. Keep BETA74 and all earlier positive results unchanged.
 
 **Architecture remains fixed:** one штатный Yandex player; full source-first replacement before decoder preparation. No second player, PCM/AudioTrack, equalizer, late mixing or weakened Track/MediaItem identity checks.
 
