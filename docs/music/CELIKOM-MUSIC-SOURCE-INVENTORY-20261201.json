@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 32,
-    "active_source": "Official artist / label download pages #32 — search only official/rightsholder pages with explicit download and redistribution permission.",
+    "active_source_number": 33,
+    "active_source": "Phase 2 — metadata recovery for 94 MANUAL_RECOVERY rows without artist/title. Do not start audio consolidation/final lists until phase 2 is complete.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -1101,6 +1101,16 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-TRAXSOURCE-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-TRAXSOURCE-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-TRAXSOURCE-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "phase1_status": "CLOSED_FOR_CURRENT_22_NAMED_MANUAL_RECOVERY_ROWS",
+    "phase1_summary": {
+      "new_source_checks": 20,
+      "official_artist_label_sweep": true,
+      "new_authorized_mp3_files": 0,
+      "bandcamp_duration_matched_tracks": 4,
+      "bandcamp_manual_rows_with_duration_evidence": 8,
+      "importable": 0,
+      "next_phase": "PHASE_2_RECOVER_METADATA_FOR_94_UNNAMED_MANUAL_RECOVERY_ROWS"
     }
   }
 }
