@@ -588,3 +588,30 @@ Next action: use the 98 DB-clear candidate rows for Yandex ID/artist/title verif
 - Offline comparison of the 35 SHA crosswalk mappings against the 98-row ready list: 34 target IDs match artist/title and exact audio SHA; one ID (`108484183`) is a canonical conflict and is now explicitly marked `CONFLICT_WITH_CANONICAL_INVENTORY` in the 35-row crosswalk CSV. Keep its audio evidence, never use that ID for the Valentin Strykalo track.
 - In the saved 73-candidate artifact, 13/15 best candidates have HitMoz artist/title corroboration and duration deltas of 35–463 ms; two have no usable HitMoz corroboration. This supports metadata/audio identity only, not Yandex ID verification.
 - No new source/provider/API searches, no repeat scans/downloads, no production DB writes, imports, approvals, requests, tombstones or exceptions-ledger changes. `IMPORTABLE = 0`.
+
+
+## 2026-12-02 — контрольная точка после аудио и DB-only проверки 19 кандидатов
+
+### Текущий результат
+- Актуальный ready list: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv`.
+- **105/105 DB_CLEAR**, 105 уникальных IDs и SHA-256.
+- **0/105** live Yandex ID/artist/title verified; `IMPORTABLE = 0`.
+- Manual recovery registry: 346 строк; в неё добавлены роли ID-кандидатов и фактические audio-source statuses.
+
+### Что сделано
+- 19 pinned GitHub audio blobs прошли source size/Git blob SHA-1 и полный FFmpeg decode: 16 MP3 + 3 Opus.
+- 3 Opus преобразованы в MP3 CBR 192 kbps; оригиналы сохранены, derivative MP3 проверены.
+- DB-only run `46877692759`: 7 DB_CLEAR, 12 BLOCKED. Из 12 — 11 имеют audio SHA, уже присутствующий в CELIKOM; 1 конфликтует с exceptions ledger.
+- 7 DB_CLEAR добавлены к прежним 98.
+- Из 38 metadata-recovery записей: 19 pinned GitHub audio, 2 HF MP3 potential_existing, 3 HTML redirects, 14 metadata-only/missing raw audio.
+- 53 candidate ID roles размечены. 13 play_id значений — stand-ins, не target track IDs.
+
+### Документы
+- `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv`
+- `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-EXTRA19-RESULT-20261202.md`
+- `docs/music/CELIKOM-MUSIC-METADATA-RECOVERY-AUDIO-SOURCE-AUDIT-20261202.md`
+- `docs/music/CELIKOM-MUSIC-YANDEX-ID-MAPPING-ROLES-AUDIT-20261202.md`
+- `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv`
+
+### Следующий шаг
+Не запускать новые музыкальные источники, повторные scans или скачивания. Работать с подтверждением ID у 105 DB_CLEAR кандидатов. Не использовать play_id stand-ins как target IDs. Не добавлять 12 DB-blocked записей. Не менять production DB/ledgers; импортов и approvals не было.
