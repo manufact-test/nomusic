@@ -29,8 +29,11 @@
 **Важно:** DB_CLEAR означает отсутствие конфликта в текущей CELIKOM-базе, но не подтверждает live Yandex ID. До подтверждения ID импорт запрещён.
 
 Исторические файлы:
-- `CELIKOM-MUSIC-FINAL-READY-AUDIO-98-20261202.csv` — предыдущий снимок до добавления 7 новых кандидатов.
-- `CELIKOM-MUSIC-FINAL-READY-AUDIO-105-20261202.csv` — более ранний dynamic-scan список, не прошедший этот новый 19-кандидатный DB gate. Не использовать вместо актуального `105-DB-CLEAR`.
+- `CELIKOM-MUSIC-FINAL-READY-AUDIO-98-20261202.csv` — предыдущий 98-row snapshot.
+- `CELIKOM-MUSIC-FINAL-READY-AUDIO-101-20261202.csv` — 98 + 3 Opus-to-MP3 derivatives; all DB_CLEAR, but does not include four subsequently full-decoded ID3 MP3s.
+- `CELIKOM-MUSIC-FINAL-READY-AUDIO-105-20261202.csv` — earlier dynamic-scan snapshot; 7 rows are not in the current DB_CLEAR list.
+- `CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv` — earlier pending snapshot; 8 additional rows are not in the current DB_CLEAR list, including conflict ID `108484183`.
+- The current canonical file is `CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv`.
 
 ## 2. Полный реестр ручного восстановления
 
@@ -51,6 +54,7 @@
 - [Аудит аудио в 38 metadata-recovery записях](CELIKOM-MUSIC-METADATA-RECOVERY-AUDIO-SOURCE-AUDIT-20261202.md).
 - [Аудит ролей 53 Yandex ID-кандидатов](CELIKOM-MUSIC-YANDEX-ID-MAPPING-ROLES-AUDIT-20261202.md).
 - [Аудит доказательств Yandex ID](CELIKOM-MUSIC-YANDEX-ID-EVIDENCE-AUDIT-20261202.md).
+- [Offline cross-check 105 IDs against saved YMLiberty, ymc manifest and canonical inventory](CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md).
 - [Полная итоговая сверка](CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md).
 
 ## Ограничения
