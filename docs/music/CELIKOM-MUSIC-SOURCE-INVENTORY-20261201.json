@@ -1146,9 +1146,9 @@
         "high_confidence_matches": 15,
         "medium_confidence_matches": 1,
         "source_breakdown": {
-          "pinned_source_audio_ID3v2_ID3v1_plus_external_catalog": 15,
-          "pinned_source_audio_ID3v2_ID3v1_only_pending_external_corroboration": 1,
-          "orphan_108484223_ID3_endian_recovery": 1
+          "audio_backed_ID3_with_external_catalog_corroboration": 14,
+          "orphan_108484223_ID3_endian_recovery_with_external_catalog": 1,
+          "ID3_only_pending_external_catalog_corroboration": 1
         }
       }
     ],
