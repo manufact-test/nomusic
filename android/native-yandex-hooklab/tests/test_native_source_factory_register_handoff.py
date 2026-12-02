@@ -35,7 +35,7 @@ class SourceFactoryRegisterHandoffTests(unittest.TestCase):
             0x1070,0,0x0000,
             0x0122,2,
             0x2070,1,0x0001,
-            0x0211,
+            0x0111,
             0x000e,
         ]
         result=factory_wrapper_constructor_handoff(FakeDex(code,methods),0)
