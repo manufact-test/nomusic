@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   signed-wrapper-field-join:
-    if: "\${{ github.ref == 'refs/heads/experiment/android-a1-metrica-init-state-observer-arm13-20261112' && startsWith(github.event.head_commit.message, 'ci(a1): execute approved signed wrapper-field join once') }}"
+    if: "${{ github.ref == 'refs/heads/experiment/android-a1-metrica-init-state-observer-arm13-20261112' && startsWith(github.event.head_commit.message, 'ci(a1): execute approved signed wrapper-field join once') }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -57,7 +57,7 @@ jobs:
       - name: Download once, verify exact publisher-signed ARM64 #170gpr, and run constructor-field join
         shell: bash
         env:
-          TMPDIR: \${{ runner.temp }}/celikom-170gpr-wrapper-join-ephemeral
+          TMPDIR: ${{ runner.temp }}/celikom-170gpr-wrapper-join-ephemeral
         run: |
           set -euo pipefail
           REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-wrapper-join-report"
@@ -110,7 +110,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-yandex-170gpr-wrapper-field-join
-          path: \${{ runner.temp }}/celikom-170gpr-wrapper-join-report/170gpr-wrapper-field-join.json
+          path: ${{ runner.temp }}/celikom-170gpr-wrapper-join-report/170gpr-wrapper-field-join.json
           if-no-files-found: error
           retention-days: 30
 
