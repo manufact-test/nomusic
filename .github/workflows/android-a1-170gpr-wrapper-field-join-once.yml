@@ -1,4 +1,4 @@
-name: "CELIKOM A1 - signed #170gpr wrapper-field join (ONE APPROVED RUN)"
+name: "CELIKOM A1 - signed #170gpr wrapper-field join (CONSUMED; DISABLED)"
 on:
   push:
     branches:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   signed-wrapper-field-join:
-    if: "${{ github.ref == 'refs/heads/experiment/android-a1-metrica-init-state-observer-arm13-20261112' && startsWith(github.event.head_commit.message, 'ci(a1): execute approved signed wrapper-field join once') }}"
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
