@@ -12,7 +12,7 @@ const makeGrant = (id="123") => ({
   expiresAt:expiry*1000
 });
 function createRenderer({
-  hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false,clock=Date
+  hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false
 }={}) {
   const logs=[],handlers={},intervals=[];
   const downloadInfo = (id,batch=false) => {
@@ -99,7 +99,7 @@ function createRenderer({
   };
   const context={
     window,console:{info:(...args)=>logs.push(args.join(" "))},
-    URL,AbortController,WeakRef,Date:clock,fetch:undefined,
+    URL,AbortController,WeakRef,fetch:undefined,
     setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval:()=>{},
     setTimeout,clearTimeout
   };
@@ -1208,45 +1208,5 @@ test("W152 My Wave track identity prevents preserving the previous song's decode
   await tick();
   assert.deepEqual(player.reloadReasons,[],
     "the original My Wave song is not reloaded as if it were the previous CELIKOM replacement");
-  r.handlers.beforeunload();
-});
-
-test("W209: expired GET on same long-paused track survives disabled VPN route until resume",async()=>{
-  let now=Date.now();
-  class Clock extends Date { static now(){return now;} }
-  const r=createRenderer({withPlayer:true,clock:Clock});
-  const p=new r.NativeYandexPlayer({trackId:"123",position:64.25});
-  const state=(enabled,pending)=>r.window.__celikomBridgeNativeSetState({
-    enabled,signedIn:true,apiOrigin:origin,networkRecoveryPending:pending,
-    preserveCurrentSource:true,preserveCurrentTrackId:"123"});
-  state(true,false); void p.state; r.runIntervals();
-  const first=new r.Resource().getFileInfo({trackId:"123"});
-  await tick();
-  const [request]=r.window.__celikomBridgeNativeDrain();
-  r.window.__celikomBridgeNativeReceive(request.requestId,makeGrant("123"));
-  await first;
-  r.window.__celikomBridgeNativeCheckDeferred();
-  p.snapshot.playerState.status.value="paused";
-  r.window.__celikomBridgeNativeCheckDeferred();
-  now+=61000;
-  state(false,true);
-  assert.deepEqual(p.reloadReasons,[]);
-  p.snapshot.playerState.status.value="playing";
-  assert.equal(r.window.__celikomBridgeNativeRecoverExpired("456"),false);
-  assert.equal(r.window.__celikomBridgeNativeRecoverExpired("123"),true);
-  r.window.__celikomBridgeNativeCheckDeferred();
-  assert.deepEqual(p.reloadReasons,[]);
-  state(true,true);
-  state(true,false);
-  await new Promise(resolve=>setTimeout(resolve,720));
-  const requests=r.window.__celikomBridgeNativeDrain();
-  assert.equal(requests.length,1);
-  assert.equal(requests[0].trackId,"123");
-  r.window.__celikomBridgeNativeReceive(requests[0].requestId,makeGrant("123"));
-  await new Promise(resolve=>setTimeout(resolve,220));
-  assert.deepEqual(p.reloadReasons,["QUALITY_CHANGE"]);
-  assert.equal(p.state.playerState.progress.value.position,64.25);
-  assert.equal(p.state.playerState.status.value,"playing");
-  assert.ok(r.window.__celikomBridgeNativeDrainDiagnostics().some(x=>x[0]==="SOURCE_EXPIRED_NATIVE_403"));
   r.handlers.beforeunload();
 });

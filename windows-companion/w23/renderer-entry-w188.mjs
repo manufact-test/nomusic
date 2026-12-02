@@ -43,7 +43,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const MAX_QUEUE = 24;
   const diagnosticQueue = [];
   function report(code, trackId = null) {
-    if (!/^[A-Z0-9_]{3,48}$/.test(code)) return;
+    if (!/^[A-Z_]{3,48}$/.test(code)) return;
     const id = typeof trackId === "string" && /^[1-9][0-9]{0,17}$/.test(trackId)
       ? trackId : null;
     diagnosticQueue.push([code, id]);
@@ -379,41 +379,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         report("NATIVE_CURRENT_CATCHUP_FAILED", id);
     });
   }
-  // Retain a confirmed expired GET only for the same long-paused track
-  // resuming during VPN revalidation. Never reload just because Pause ended.
-  let idleWitness = null, idleExpired = null;
-  function observeIdleResume() {
-    const current = playerSourceRefresh.currentTrack();
-    const now = Date.now();
-    if (!current || !["PLAYING", "PAUSED"].includes(current.playbackState) ||
-        !lastNativeState?.signedIn) {
-      idleWitness = idleExpired = null;
-      return;
-    }
-    if (idleWitness?.id !== current.id) {
-      idleExpired = null;
-      idleWitness = {id: current.id, state: current.playbackState,
-        pausedAt: 0, resumedAt: 0};
-    } else if (idleWitness.state !== current.playbackState) {
-      if (current.playbackState === "PAUSED") {
-        idleWitness.pausedAt = adapter.hasMappedTrack(current.id) ? now : 0;
-        idleWitness.resumedAt = 0;
-        idleExpired = null;
-      } else {
-        idleWitness.resumedAt = idleWitness.pausedAt &&
-          now - idleWitness.pausedAt >= 60000 ? now : 0;
-      }
-      idleWitness.state = current.playbackState;
-    }
-    if (idleExpired && (now - idleExpired.at >= 60000 ||
-        idleWitness.state !== "PLAYING")) idleExpired = null;
-    if (idleExpired && adapter.enabled && !networkRecoveryPending) {
-      const id = idleExpired.id;
-      if (window.__celikomBridgeNativeRecoverExpired(id)) idleExpired = null;
-    }
-  }
   window.__celikomBridgeNativeCheckDeferred = () => {
-    observeIdleResume();
     sourceRecovery.cancelObsolete(playerSourceRefresh.currentTrackId());
     const deferred = deferredRecovery.check();
     const initialAttemptId = checkInitialCurrentSource();
@@ -435,21 +401,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   window.__celikomBridgeNativeRecoverExpired = trackId => {
     if (typeof trackId !== "string" || !/^[1-9][0-9]{0,23}$/.test(trackId) ||
         playerSourceRefresh.currentTrackId() !== trackId ||
-        !attached || stopped) return false;
-    if (!adapter.enabled || networkRecoveryPending) {
-      const current = playerSourceRefresh.currentTrack();
-      const now = Date.now();
-      if (networkRecoveryPending && lastNativeState?.signedIn &&
-          current?.playbackState === "PLAYING" &&
-          idleWitness?.id === trackId && idleWitness.pausedAt &&
-          now - idleWitness.pausedAt >= 60000 &&
-          (idleWitness.state === "PAUSED" ||
-           (idleWitness.resumedAt && now - idleWitness.resumedAt < 60000))) {
-        if (!idleExpired) idleExpired = {id: trackId, at: now};
-        return true;
-      }
-      if (!adapter.enabled) return false;
-    }
+        !adapter.enabled || !attached || stopped) return false;
     // Yandex may retry the same stale URL in multiple range requests. Never
     // spawn unlimited recovery loops or repeatedly disturb a loaded player.
     const now = Date.now();
@@ -530,7 +482,6 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       }
     }
     if (originChanged) {
-      idleWitness = idleExpired = null;
       sourceRecovery.cancel();
       deferredRecovery.cancel();
       deferredSourceTrack = null;
@@ -570,7 +521,6 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         // until the existing bridge becomes enabled again.
         sourceRecovery.setPaused(true);
       } else {
-        idleWitness = idleExpired = null;
         sourceRecovery.cancel();
         deferredRecovery.cancel();
         deferredSourceTrack = null;
@@ -768,7 +718,6 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       }
     }
     stateSeen = true;
-    observeIdleResume();
     const status = adapter.enabled ? "NATIVE_CONNECTED" : "ORIGINAL";
     if (status !== lastReported) {
       lastReported = status;
