@@ -213,3 +213,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 17 | 7digital — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate digital download store. First verify whether it currently lists any of the 17 unique named artist/title queries and what rights/territory restrictions apply. Do not purchase or download without owner authorization and a clear licensing basis. Keep the 94 unnamed rows outside this source pass.
+
+
+## 17 | 7digital — 2026-12-02 named backlog check
+
+**CLOSED — NOT A VIABLE NEW DIRECT STORE.** 22 named rows / 17 unique queries; 0 indexed exact matches. Help Centre still documents downloads for purchases, but current recordJet FAQ (18 Aug 2026) says 7digital itself is no longer supplied as a store. Direct homepage could not be opened. No files or purchases. Reopen only if new catalogue supply resumes or a specific target product page is discovered. Report/CSV saved under docs/music/CELIKOM-MUSIC-7DIGITAL-*-20261202.*
+
+## 18 | eMusic — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate paid digital download catalogue. First verify current retail availability and the same 17 named queries; record any territory and personal-use restrictions. No purchases or downloads without owner authorization and a clear licensing basis.
