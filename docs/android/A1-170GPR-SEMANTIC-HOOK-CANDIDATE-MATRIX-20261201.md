@@ -187,7 +187,7 @@ The follow-up used only sanitized artifact `#15538811922` (ZIP SHA-256 `2f842890
 Do not merge `Lo4y.a` and `Lo4y.c`: they are distinct routes. No hook selected, no Proxy activation, no APK, no BETA74/runtime change. Full trace and exact register evidence are in [the architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), section 18.
 
 
-## Signed bounded gap audit — CI #46833517104 (02.12.2026)
+## Signed bounded gap audit — CI #46833517104 (historical snapshot; superseded by CI #46836625121)
 
 All five publisher-signed ARM64 #170gpr splits verified. Only sanitized JSON artifact #15581795313 retained; no APK/XAPK/DEX binaries retained. See section 20 of the architecture handoff for exact evidence and limits.
 
@@ -204,7 +204,7 @@ All five publisher-signed ARM64 #170gpr splits verified. Only sanitized JSON art
 | Candidate | Selected-item input | Factory route | Current assessment |
 |---|---|---|---|
 | `Lo4y.a` | `Lwzi` entry register v13; no local alias flow to `Lnro` first argument observed | `Lcq7.D → Lkq7 → Lnro` Factory slot v5; exact type compatibility now proven | Compatible Factory candidate; selected Track and active call UNKNOWN |
-| `Lo4y.c` | `Lwzi` local CFG may-flows to `Lnro` first argument at ordinal 51 | Returned wrapper field cast to `Lga4` may-flows to Factory slot v2 at the same ordinal | Strongest structural candidate; constructor parameter-to-field join and active call still UNKNOWN |
+| `Lo4y.c` | `Lwzi` local CFG may-flows to `Lnro` first argument at ordinal 51 | Returned wrapper field cast to `Lga4` may-flows to Factory slot v2 at the same ordinal | At this earlier audit the constructor field join was pending; section below now confirms it. Active call remains UNKNOWN |
 | `Lo4y.b` | Not joined | `Luiq.<init>` receives `Le48` in v7; no flow to `Lnro` slot v5 | Not selected |
 | `Lal8.c`, `Lmro.c` | Not joined | Constructor slot coordinates only | Not selected |
 
