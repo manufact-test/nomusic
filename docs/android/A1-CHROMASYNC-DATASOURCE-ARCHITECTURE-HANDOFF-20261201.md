@@ -5,6 +5,8 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## Latest signed-source update — CI #29 source/renderer boundary trace (02.12.2026)
 
+Exact ChromaSync module semantics and the #120 → #170 role crosswalk are closed in [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md). Decision: NO-GO for activation/APK until selected Wzi identity and active child/Factory/DataSource are joined.
+
 Full evidence: [A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md). Current continuation: [NEXT-CHAT.md](NEXT-CHAT.md).
 
 - CI [#46887870068](https://github.com/manufact-test/nomusic/actions/runs/46887870068) completed with a final summary-validator failure (`KeyError: 'dynamic_owners'`). Analyzer compile/tests, signed split verification, six-DEX scan, artifact upload and ephemeral binary cleanup succeeded. Sanitized artifact #15607792063 is retained; no package re-download is needed to continue.
@@ -664,7 +666,7 @@ The already recovered competitor mechanism has five linked parts:
 
 1. Module reflection/registration: Lc/pr and Lc/rr.
 2. Three Chain interceptors using Lc/mr, plus separate Lc/w9 player-path interceptor.
-3. Chain argument replacement: Lc/mr reads mediaItem and dataSourceFactory, resolves the selected source binding through Lc/rr.a, modifies the argument array and calls Chain.proceed(args).
+3. Three mode-specific Chain behaviors (exact argument/return semantics): mode 2 LVN7.if reads args[0] and returns EXO_PLAYER for a matched binding; mode 1 LOxa.goto replaces args[0] with qr.b and calls Chain.proceed(args); mode 0 LlLb.if reads args[0]/args[2], creates a Factory Proxy and returns a rebuilt LIr8 child/source object. The Factory branch does not call Chain.proceed(args).
 4. Two-level dynamic Proxy: Lc/pr.a creates proxies; Lc/nr handles Factory and creates DataSource Proxy; Lc/or implements DataSource/file operations backed by RandomAccessFile and DataSpec range semantics.
 5. Separate identity/materialization bridge: Lc/tm, Lc/qr and Lc/ly connect original Track, donor/local Track, queue item, file and operation state.
 
@@ -685,17 +687,18 @@ These are version-specific #120 descriptors. Do not copy them into the #170 Hook
 - Lnro is a Yandex custom Lt9j abstraction. Its Media3 MediaSource adapter / exact Chain-equivalent hook is not proven.
 - The current exact #170 pre-prepare hook argument and selected Track/source binding are not proven. No hook is selected; the two-level CELIKOM Proxy remains dormant.
 
-### Next bounded deliverable
+### Completed bounded deliverable — exact ChromaSync → #170 crosswalk
 
-Do not start with another broad Yandex search. First recover the exact semantics of the three #120 ChromaSync Chain targets and the separate Lc/w9 player-path hook from the retained module audit. Then map each role to an exact #170 method/callsite using the existing sanitized artifacts. Record a strict crosswalk:
-- PROVEN_EQUIVALENT;
-- CANDIDATE_NEEDS_IDENTITY;
-- NO_EQUIVALENT_FOUND;
-- UNKNOWN_MISSING_EVIDENCE.
+The exact three-target semantics, argument positions, mode mapping, separate identity bridge and #170 role table are now recorded in [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md).
 
-For every candidate, prove the exact argument role and why it is before source/decoder preparation. Do not select Lnro.<init>, Lal8.c or Lga4.d by name or by local chain alone. End the bounded pass with GO, NO-GO or a better exact target and the evidence for that decision.
+**Decision: NO-GO for Proxy activation and owner APK.** The strongest #170 candidate is Lyzt.y/U → Lal8.c(Wzi) → the selected inner Q9j.c(Wzi). It is not yet a safe hook because M0 Wzi → setter Wzi same-object identity is unproven, Lgdj.o()'s active child/Factory is unresolved, and the strict active pre-decoder chain is not joined.
 
-The implementation step after a GO is to adapt the already-existing dormant two-level Proxy scaffold to exact #170 interfaces and strict Track/MediaItem/Album/edition/queue-generation binding, then run JVM and Android 13 ARM13 gates. Only after those pass should one meaningful private owner APK be prepared.
+Do not repeat broad Yandex research or completed Lal8/Lkg8/Lnro/Lga4 selector and I/O passes. The next bounded work is only:
+1. prove exact current-item M0 Wzi → Lyzt setter Wzi object identity;
+2. resolve Lgdj.o()'s dynamic selected child and join its exact Factory to the DataSource instance used for first open/read;
+3. only after those pass, adapt the dormant Proxy to the exact #170 Le48/Lm48/La58 contract, run JVM + Android 13 ARM13 gates, and prepare one private owner APK.
+
+Until GO: no runtime code change, no Proxy activation, no APK, BETA74 unchanged and BETA48 NAV68 preserved.
 
 ### Evidence and safety wording
 
