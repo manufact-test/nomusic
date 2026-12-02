@@ -1,16 +1,12 @@
-# CURRENT STATUS — public stable 0.24.78.0 / P-256 seq25 LIVE; W203 hotfix in progress (2 Dec 2026)
+# CURRENT STATUS — public stable 0.24.79.0 / P-256 seq26 LIVE (2 Dec 2026)
 
-- Canonical `.github/release/windows-customer-stable.json`: **0.24.78 / sequence 25**, SHA-256 `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`, `owner_accepted=true`.
-- Protected stable promotion: [workflow run #56](https://github.com/manufact-test/nomusic/actions/runs/46870919073) — SUCCESS. The exact owner-signed artifacts from run `46866808820` were reused.
-- Public HTTPS verification of the signed manifest, signatures and EXE hashes passed.
-- Owner confirmed OTA 0.24.77 → 0.24.78 installed, but music replacement is broken. Do not treat the release as playback-accepted.
-- W203 root cause: W202's strict adapter gate received a status-limited currentTrackId; transient Yandex loading made it empty and blocked current-track mapping. The diagnostic records `TRACK_CHANGED` without an ID. See [W203](W203-0.24.79-TRANSIENT-CURRENT-IDENTITY-20261202.md).
-- W203 source correction and regressions are committed to `main`: `f2e267252fe04ebdf84621884755f771367bbb9c`, `b0dbc5b9c54e88add9bfb7e3e48033035b2a2265`, `709ade163c808405ecddfd6210117b222f60423f`, `202c5c265f9a0bde8194bb75f3f4088cf7dc839a`.
-- Final W98 Windows integration CI passed in run `46875169187`; both W203 regression tests passed. General CI passed in `46875169188`; W188 compatibility passed in `46874389201`; isolated Windows x64 cross-build passed in `46874389419`.
-- Signed owner candidate **0.24.79 / seq26** succeeded in run `46875169169`, source commit `46ebf3f52b67f50cab24158fdcca29f014650f93`; package SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`.
-- Remaining: dispatch the signed stable workflow with `reuse_owner_run_id=46875169169`, `publish_target=floki`, `publish_to_production=true`, then complete the protected deployment approval and public HTTPS verification. See W203 for exact details.
-- Next hotfix target after CI: **0.24.79 / P-256 sequence 26**. Do not edit the customer-stable record manually; use the signed owner artifact and protected Floki promotion.
-- Release source/version commit for 0.24.78: `bdc4b9d60ca118305c74bb0acce4299e9a25325c`. Verify current `main` HEAD before further work.
+- Canonical `.github/release/windows-customer-stable.json`: **0.24.79 / sequence 26**, SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`, `owner_accepted=true`.
+- Protected Floki promotion: [workflow run #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) — **SUCCESS**. Exact signed owner artifact from run `46875169169` was reused.
+- Public HTTPS verification job `143443947969` passed: pinned P-256 signature, exact latest/version manifest and signature bytes, and both public EXE endpoints. Both downloaded EXE SHA-256 checks returned OK.
+- W203 source correction and regressions are committed to `main`; W98 integration, general CI, W188 compatibility, isolated x64 build and signed owner build all passed. See W203 for exact runs and source commits.
+- Owner confirmed 0.24.78 OTA installed but replacement was broken. 0.24.79 is now public; remaining acceptance is real owner-PC OTA **0.24.78 → 0.24.79** and audible confirmation that substitution works.
+- Do not ask owner to manually install a package or force-close CELIKOM. Do not call W203 accepted until the current decoder audibly uses the CELIKOM source.
+
 
 ---
 
