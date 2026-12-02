@@ -90,10 +90,12 @@ jobs:
           assert coverage["focused_instruction_count"] > 0
           assert coverage["timeline_implementor_count"] > 0
           traces=coverage["method_traces"]
-          def method(owner, name):
+          def method(owner, name, descriptor=None):
               return next(row for row in traces
                           if row["method"]["owner"] == owner
-                          and row["method"]["name"] == name)
+                          and row["method"]["name"] == name
+                          and (descriptor is None or
+                               row["method"]["descriptor"] == descriptor))
           gdj_o=method("Lgdj;", "o")
           gdj_d=method("Lgdj;", "D")
           lal8_c=method("Lal8;", "c")
@@ -113,7 +115,7 @@ jobs:
           iaj_init=method("Liaj;", "<init>")
           lexc_init=method("Lexc;", "<init>")
           lexc_a=method("Lexc;", "a")
-          lavn_init=method("Lavn;", "<init>")
+          lavn_init=method("Lavn;", "<init>", "(JAVALbns;)V")
           lavn_m=method("Lavn;", "m")
           lvqm_i=method("Lvqm;", "i")
           lvqm_init=method("Lvqm;", "<init>")
