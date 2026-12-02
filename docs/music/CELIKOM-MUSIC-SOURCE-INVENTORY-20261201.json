@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 21,
-    "active_source": "Audiomack #21 — next artist-upload source; check the 17 named queries and only count creator-enabled downloads, not streaming.",
+    "active_source_number": 22,
+    "active_source": "Internet Archive #22 — next source; only official/rightsholder-published collections, inspect item licence/uploader before use.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -948,6 +948,22 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-AMAZON-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-AMAZON-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-AMAZON-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "audiomack": {
+      "status": "CLOSED_NO_AUTHORIZED_DOWNLOAD_ROUTE_FOUND",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "official_rightsholder_uploads_region_blocked_rows": 1,
+      "third_party_uploads_without_rights_rows": 4,
+      "no_indexed_exact_match_rows": 17,
+      "authorized_downloads": 0,
+      "audio_urls": 0,
+      "validated_audio_files": 0,
+      "regional_restriction_bypassed": false,
+      "third_party_uploads_downloaded": false,
+      "result_csv": "docs/music/CELIKOM-MUSIC-AUDIOMACK-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-AUDIOMACK-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-AUDIOMACK-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
