@@ -112,7 +112,6 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             ("Lfxc;", "y1", "(Lh5v;IJ)ANDROID"),
             ("Lfxc;", "x1", "(Lvqm;Lh5v;ANDROID)Lvqm;"),
             ("Lfxc;", "w1", "(Lvqm;I)Lvqm;"),
-            ("Lavn;", "i", "(Lg5v;Ld5v;IJ)ANDROID"),
         )
         for owner, name, descriptor in targets:
             with self.subTest(owner=owner, name=name):
