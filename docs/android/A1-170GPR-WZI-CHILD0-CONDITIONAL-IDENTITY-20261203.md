@@ -114,3 +114,20 @@ To prove same-object **for the owner's specific current track**, the missing wit
 3. Only after one-session identity is established, join `Lavn` selected timeline child → `Ledj.a` selected SampleStream child → concrete Factory/DataSource → first active open/read. Do not equate slot 0's displayed Wzi with selected audio child.
 4. Any future evidence acquisition must be strictly bounded to missing runtime value/caller edges. **No new publisher download, broad DEX census, runtime patch, diagnostic APK, HookSpec or Proxy in the present pass.**
 5. BETA74 remains baseline; BETA48 NAV68 archive is untouched. ChromaSync Clone 3.0.1 remains the architecture reference.
+
+
+## Offline GitHub Actions validation — 2026-12-03
+
+- Dedicated retained-artifact-only run [#46983725679](https://github.com/manufact-test/nomusic/actions/runs/46983725679) completed **SUCCESS** on code/workflow checkpoint `f07033ae73dbdffacb7b7d706748d1916906371f`.
+- All steps passed: checkout, Python syntax, download of three **previously retained sanitized JSON artifacts**, fail-closed identity gate, and report upload. **No publisher APK/XAPK/DEX was fetched or analyzed** by this CI.
+- Saved output artifact **#15661307456** (`celikom-a1-offline-wzi-identity-gate`) contains exactly one 951-byte sanitized `identity-gate.json`.
+- The report confirms nine static source/Wzi edges, including child-0 source `e()` and optional wrapper delegation; it explicitly returns `same_object_M0_to_setter: UNKNOWN` and `hook_proxy_apk: NO_GO`.
+- Earlier first attempt [#46983538059](https://github.com/manufact-test/nomusic/actions/runs/46983538059) failed because workflow expressions for the GitHub token were escaped as literals, causing artifact retrieval HTTP 401. Corrected in `f07033ae73dbdffacb7b7d706748d1916906371f`; do not repeat or mislabel the historical failure as an identity failure.
+
+To rerun the gate using the already-retained local ZIPs (without contacting the publisher):
+
+```bash
+python3 tools/android-native-gate1/a1_retained_wzi_identity_gate.py   --latest celikom-artifact-15654275911.zip   --expanded celikom-artifact-15645969107.zip   --caller celikom-artifact-15607792063.zip   --out identity-gate.json
+```
+
+The command is purely offline. The fourth saved artifact #15598775487 was separately inspected for caller provenance and is not required as an input to the nine-edge validator.
