@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: 9a7f2922c972265fb8c90bd8556e95d2d8c135f3
+HEAD перед финальным handoff-коммитом: fe8d0e4becf1e60d784e07349ef8bfd44374ea0c
 
 ## Решение владельца
 
@@ -529,10 +529,21 @@ The 346-row `CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` now has four audi
 - Retrieved corrected nine-target Hitmos artifact `15511502100` (69,940,352 bytes). It contains all six previously missing MP3s for Anna Shoy, Bounce and Soul (Remix). The oversized 101-pass artifact was not needed for these six files.
 - Fingerprint results: Anna Shoy 12034566 ↔ 12039669 = Chromaprint 1.00000 / waveform 1.00000; Bounce 9966022 ↔ 9881987 = 0.95363 / 0.96819; Soul (Remix) 11608713 ↔ 11121383 = 1.00000 / 1.00000.
 - All 17 files in the AUDIO_READY duplicate review are now retrieved and checked. Final disposition: 6 full same-recording duplicate pairs, 1 partial Smack That group, 1 full-track/nonmatching-short group; 0 pending audio retrieval.
-- Seven redundant same-recording files and two alternate/mismatch holds are excluded from the primary ready list but preserved. No files deleted.
-- **Correct final two outputs:** 106 preferred AUDIO_READY files / 106 Yandex ID candidates at `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv`; complete manual recovery at `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` (346 rows, including 177 synthetic ID-mapping cases). The old 72-row queue was only a subset and must not be used as the full manual list.
+- Seven redundant same-recording files, two alternate/mismatch holds and one candidate-ID conflict are excluded from the primary ready list but preserved. No files deleted.
+- **Correct final two outputs:** 105 preferred AUDIO_READY files / 105 Yandex ID candidates at `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv`; complete manual recovery at `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` (346 rows, including 177 synthetic ID-mapping cases). The old 72-row queue was only a subset and must not be used as the full manual list.
 - Excluded variants: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv`. Full 35-pair audit CSV: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv`.
 - The 106 ready rows are validated audio candidates, not production-import approvals. `IMPORTABLE = 0` until live Yandex ID/artist/title and final CELIKOM duplicate/status checks pass.
 - No production DB writes, imports, approvals, requests, tombstones or exceptions-ledger changes.
 
 Next action: continue read-only verification of the 106 Yandex ID candidates and CELIKOM duplicate/status gates from saved evidence; do not repeat source/provider scans.
+
+
+## Update 2026-12-02 — candidate Yandex ID cross-check
+
+- Read-only cross-check against the 2,457-row canonical audio inventory found 35 exact-SHA crosswalks from synthetic source IDs to AUDIO_READY Yandex ID candidates. These candidate IDs are now populated in the manual register, explicitly marked `UNVERIFIED_EXACT_SHA_CROSSWALK`.
+- One candidate ID conflict: `108484183` is proposed for «Валентин Стрыкало — Самый Лучший Друг» by the AUDIO_READY scan, but the canonical inventory already maps `108484183` to «Элджей — Хорошо» and marks preflight `rejected / track_exists`.
+- The audio itself is valid and SHA-matches synthetic source ID `600000001000018`; the target Yandex ID is not. The candidate is held, not imported.
+- Corrected ready output: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-20261202.csv` — 105 rows. Manual register: `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` — 346 rows. Excluded/held files: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-10-20261202.csv` — 10 rows. Collision evidence: `docs/music/CELIKOM-MUSIC-FINAL-ID-MAPPING-COLLISIONS-1-20261202.csv`.
+- Strict production IMPORTABLE remains 0. No production writes or imports.
+
+Next action: continue read-only ID verification from saved evidence, prioritizing the 35 exact-SHA crosswalks and resolving the `108484183` collision. Do not repeat source/provider scans.
