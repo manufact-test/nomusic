@@ -9,7 +9,7 @@
 - General CI [46902068510](https://github.com/manufact-test/nomusic/actions/runs/46902068510), Windows integration [46902068350](https://github.com/manufact-test/nomusic/actions/runs/46902068350), and exact Yandex 5.129/W188 [46902068372](https://github.com/manufact-test/nomusic/actions/runs/46902068372) — all SUCCESS.
 - Candidate: **0.24.81 / sequence 28**. Public stable: **0.24.80 / sequence 27**, SHA-256 `305bc0463d31be08195be0450b9344a53b1fb9cc7af3b00ec303e5abb0b6205d`.
 - Owner diagnostic showed the redundant reload pattern, but did not prove the exact audible decoder track. Do not claim wrong-song playback fixed until the owner confirms actual sound after OTA.
-- The version bump triggers the signed owner-only 0.24.81 candidate build. For public OTA, reuse its exact artifact through the protected Floki release workflow; no manual install or forced close.
+- Signed owner candidate is ready: [run 46903011496](https://github.com/manufact-test/nomusic/actions/runs/46903011496), source `c4d04f25f4e5a1ddb030aaecc612cd5799be29c4`, installer SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, transfer ZIP SHA-256 `3855c1bb53e1b3ca690939adf46c0bad371ed3297bb0f7e442d3c0c5ff5d7e0f`. For public OTA, reuse this exact artifact through the protected Floki release workflow; no manual install or forced close.
 
 ## CURRENT RELEASE — CELIKOM Windows 0.24.80.0 / P-256 sequence 27 LIVE
 

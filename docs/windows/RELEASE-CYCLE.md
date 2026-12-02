@@ -13,7 +13,7 @@
 
 - Code/test commit: `0e68d8708dffbb3b16d32b6dccfc7828b57651cb`.
 - Owner build JSON, GUI, Supervisor, Inno installer and signed release workflow defaults now match **0.24.81 / sequence 28**.
-- Owner-only signed build starts from the version-bump commit. Record its exact run ID, source commit, EXE SHA-256, P-256 signature/fingerprint and artifact expiry after completion.
+- Owner-only signed build completed: [run 46903011496](https://github.com/manufact-test/nomusic/actions/runs/46903011496), source `c4d04f25f4e5a1ddb030aaecc612cd5799be29c4`, installer SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, transfer ZIP SHA-256 `3855c1bb53e1b3ca690939adf46c0bad371ed3297bb0f7e442d3c0c5ff5d7e0f`, P-256 fingerprint `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95`, manifest expiry `2026-12-09T14:28:58.991Z`. Artifacts: transfer `15616211449`, stable `15617510336`; both expire 2026-12-16 14:30 UTC.
 - For public OTA, reuse that exact owner run in [windows-stable-signed-release.yml](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml) with version `0.24.81`, sequence `28`, `reuse_owner_run_id` set to the successful owner run, blank `expires_at`, `publish_target=floki`, and `publish_to_production=true`. Approve the protected production deployment. Never rebuild or substitute the artifact.
 - Verify customer-stable JSON, P-256 signature, manifest and both public EXE hashes over HTTPS before treating OTA as live.
 - After ordinary OTA, check first-song startup and Next after a VPN route change. The VPN-induced pause itself is not claimed fixed.
