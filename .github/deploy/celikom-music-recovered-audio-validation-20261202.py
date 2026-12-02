@@ -21,6 +21,10 @@ CANDIDATES = [
  {"id":"145242788","artist":"паранойя","title":"ALASKA PUFFER 2","repo":"kotzillac/FckCensorData","commit":"7789d954c802727e98ae72f1c4929dec590e0d01","path":"tracks/145242788","size":1751252,"blob":"3fc460141b93ef5fb1c1ce77886e7bb5308ac98d"},
  {"id":"146150936","artist":"NEXTIME","title":"АНТИСВЕТЛАНА","repo":"kotzillac/FckCensorData","commit":"7789d954c802727e98ae72f1c4929dec590e0d01","path":"tracks/146150936","size":1708187,"blob":"2e34272e5c81bf796304e639bafdb604c51a2c9d"},
  {"id":"108484223","artist":"Элджей","title":"Нелегал","repo":"fcensor-data/FkCensorData_12","commit":"8ac760e34349fb0bdf6b09483e959fb6f00d87e4","path":"tracks/108484223","size":6838775,"blob":"373cf3acd612a48c888bc5cd38d0c62d7ce44db0"},
+ {"id":"105628871","artist":"noLuvv.47","title":"РАССВЕТ","repo":"seuyh/FckCensorDataAdditional","commit":"ee1a28a535db578ceba4fab2347fb0aafec7646b","path":"tracks/105628871","size":5821346,"blob":"8fc001f83c9a8997376131d1bf0c14e149301235"},
+ {"id":"113903143","artist":"NEEL feat. Logmarin & Nebezao","title":"Заплаканный Лондон","repo":"seuyh/FckCensorDataAdditional","commit":"ee1a28a535db578ceba4fab2347fb0aafec7646b","path":"tracks/113903143","size":5857198,"blob":"20aa66fb5efcade3aa608ebbf81da5d525bd0364"},
+ {"id":"116665949","artist":"2kizz","title":"Напиться","repo":"seuyh/FckCensorDataAdditional","commit":"ee1a28a535db578ceba4fab2347fb0aafec7646b","path":"tracks/116665949","size":4940194,"blob":"b91a5c38da36d562563119f2a9bc9845048dad2f"},
+ {"id":"72676433","artist":"курящих нет","title":"Hellboy","repo":"seuyh/FckCensorDataAdditional","commit":"ee1a28a535db578ceba4fab2347fb0aafec7646b","path":"tracks/72676433","size":6153248,"blob":"9552b68d8feb6069c168496c533d57440f1b0896"},
 ]
 
 def git_blob_sha1(data):
@@ -93,7 +97,7 @@ def main():
             flat=dict(row); flat["id3_tags"]=json.dumps(row.get("id3_tags",{}),ensure_ascii=False,sort_keys=True); writer.writerow(flat)
     statuses={}
     for row in rows: statuses[row["validation_status"]]=statuses.get(row["validation_status"],0)+1
-    report={"schema":"celikom-pinned-recovered-audio-validation/v1","generated_at_utc":datetime.now(timezone.utc).isoformat(),"scope":"15 already-collected pinned GitHub source files only","no_provider_searches":True,"no_yandex_api_requests":True,"no_database_access":True,"no_database_writes":True,"no_imports":True,"no_approvals":True,"candidate_count":len(rows),"status_counts":statuses,"results":rows}
+    report={"schema":"celikom-pinned-recovered-audio-validation/v1","generated_at_utc":datetime.now(timezone.utc).isoformat(),"scope":"19 already-collected pinned GitHub source files only","no_provider_searches":True,"no_yandex_api_requests":True,"no_database_access":True,"no_database_writes":True,"no_imports":True,"no_approvals":True,"candidate_count":len(rows),"status_counts":statuses,"results":rows}
     (output/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("CELIKOM_RECOVERED_AUDIO_SUMMARY "+json.dumps({"candidate_count":len(rows),"status_counts":statuses,"failures":failures},ensure_ascii=False))
     return 1 if failures else 0
