@@ -145,3 +145,30 @@ No strict pre-decoder boundary is proven. Do not select a hook.
 7. Lwmi.G gate value and post-prepare Lumi delegate.
 
 No APK build, diagnostic install, runtime modification, full DEX rescan or hook selection. Keep BETA74 as runtime baseline, preserve BETA48 NAV68, and keep ChromaSync Proxy dormant.
+
+
+## 9. Identity-edge detail recovered from retained CI #29 artifact — 2026-12-02
+
+The existing sanitized artifact #15607792063 was re-parsed; no publisher package was downloaded again.
+
+### Child timeline registration — `Lgdj.D`
+
+- The relevant field is `Lgdj` field token `dc5305c26674600f22ed`, type `[Lh5v;`.
+- `Lgdj.D` reads this field and writes an element into the array. The array index originates from `Integer.intValue()`; the value originates from method parameter 2 (`Lh5v;`).
+- This is not an `iput-object` field write of `[Lh5v;`; it is an `aput-object` array-element write. The earlier validator expectation of field role `INSTANCE_WRITE` was therefore structurally wrong.
+
+### Dynamic child lookup — `Lgdj.o`
+
+- The same `[Lh5v;` field token is read. The method calls `Lh5v.b(Object)` on child timeline index 0, with the key object read from the incoming `Lr9j` parameter.
+- It loops with a dynamic index, calls `Lh5v.l(int)` on the timeline child at that index, then calls `Lr9j.a(Object)` on the returned identifier object.
+- The exact same dynamic index is used to read the child source from `Lgdj` field token `8539343c66a423b20096`, type `[Lt9j;`, and invoke `Lt9j.o(Lr9j;Lud8;J)`.
+- The loop branch summary shows an incremented index compared against an array-length register and a back-edge. The selection mechanism is statically proven; the runtime-selected child index remains UNKNOWN.
+
+### Factory-input Wzi branch — `Lal8.c`
+
+- `Lwzi.a()` returns `Lezi`; `Lezi.a()` returns a newly allocated `Lwzi`.
+- At the `Lq9j.c(Wzi)` callsite, the argument register has two origins: the original `Lal8.c` method parameter and the `Lezi.a()` return.
+- The branch at PC 164 is driven by `Lnzi.equals()`. If equal, control jumps to the Factory call and bypasses reconstruction; otherwise the method executes `Lezi.a()` and passes the reconstructed Wzi.
+- Thus the setter-Wzi → inner-Factory-input identity edge is conditional. The actual branch for the current track remains UNKNOWN.
+
+These details refine the static selection algorithm but do not prove active playback. The current-item M0 → setter same-object edge, runtime child index, active Factory/DataSource first open/read, queue/file identity bridge and strict pre-decoder boundary remain open.
