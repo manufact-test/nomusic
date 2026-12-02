@@ -1,7 +1,18 @@
 # CELIKOM Android A1 — #170gpr caller, Factory and player-boundary trace (2026-12-02)
 
+## Latest signed #170gpr Factory/DataSource/period follow-up — CI #26
 
-## Latest signed #170gpr source/player-setter census — CI #46851771485 (02.12.2026)
+See the complete, self-contained report: [A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
+
+- Workflow [CI #26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) — **SUCCESS**; sanitized artifact `#15598775487`; analyzer commit `3d1afb732d946af65e34bdf30645fd5786f7de9b`.
+- Five signed ARM64 splits and six DEX verified; 230,533 method bodies scanned; focused trace had 1,655 methods / 9,130 callsites and zero overflow.
+- New: `Lal8.c → Lm98.i(MIME) → Q9j.c(Wzi) → Lt9j`; three `Lkc6` DataSource wrapper candidates; `Lnro.o → Le48.a → Lm48 → Lkro → Lhro → Lttt` same-field open/read/close; `Ltmi` period creation followed by prepare; shared engine delegate for current-item `M0` and source setter.
+- Still UNKNOWN: same selected `Wzi` object, active playback invocation, identity between `Lkc6` and the `Le48` passed to `Lnro`, selected Factory/DataSource identity, concrete selected Media3 adapter and strict pre-decoder prepare. No hook selected.
+- Runtime baseline BETA74 unchanged; no APK built; owner phone untouched; publisher binaries deleted.
+
+
+
+## Previous checkpoint — CI #46851771485 (superseded by CI #26) (02.12.2026)
 
 - Analyzer/source commit: `7a12f1451016471ba2097e1b96f39a2cf8659076`.
 - Workflow: [CI #46851771485](https://github.com/manufact-test/nomusic/actions/runs/46851771485) — **SUCCESS**. Sanitized artifact: [#15589947437](https://github.com/manufact-test/nomusic/actions/runs/46851771485).

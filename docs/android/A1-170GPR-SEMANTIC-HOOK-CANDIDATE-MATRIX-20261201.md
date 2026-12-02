@@ -1,13 +1,39 @@
 # CELIKOM Android A1 — Yandex #170gpr semantic hook candidate matrix
 
-> **Standing owner authorization (02.12.2026):** repeat signed #170gpr acquisition, DEX analysis, CI/workflow creation and reruns, code changes and private APK builds are already authorized. No per-run approval is required. Old one-shot workflows remain disabled as historical records only; create a new repeatable workflow when needed. See [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
+> **Standing owner authorization (02.12.2026):** repeat signed #170gpr acquisition, DEX analysis, CI/workflow creation and reruns, code changes and private APK builds are already authorized. No per-run approval is required. Old one-shot workflows remain disabled as historical records only. See [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
 
-
-Date: 02.12.2026 (latest signed source/player-setter census)  
+Date: 02.12.2026 (latest CI #26 source/Factory/period trace)  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-## Latest signed #170gpr player/source-setter census — CI #46851771485 (02.12.2026)
+## Latest signed #170gpr source/Factory/period trace — CI #26
+
+[CI #26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) — **SUCCESS**. Sanitized artifact `#15598775487`; analyzer commit `3d1afb732d946af65e34bdf30645fd5786f7de9b`. Five signed ARM64 splits, six DEX, 230,533 method bodies. Full evidence: [A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
+
+Newly proven:
+- `Lal8.c → Lm98.i(MIME) → Lq9j.c(Wzi) → Lt9j` static source-factory route; Media3 RTSP/HLS/SmoothStreaming/DASH factory class references and `Lxk8/Lwk8` wrappers found.
+- `Lkc6.a()` delegates to `Le48.a() → Lm48` and constructs `Lkg8/Lyx6/Llc6` DataSource wrappers; packed-switch payload decoded.
+- `Lnro.o` uses its stored `Le48` field to create `Lm48`, passes it into `Lkro`; `Ltmi.i` creates period before prepare.
+- `Lkro.D → Lhro → Lttt` reaches same-field DataSource open/read/close.
+- Current-item `M0()` and source setter share the same player engine delegate.
+
+Still unknown:
+- Same selected `Wzi` object from `M0()` to setter / `Lq9j.c`.
+- Runtime active playback invocation.
+- Whether `Lkc6` is the same DataSource Factory as the `Le48` stored by `Lal8` and passed to `Lnro`.
+- Selected Factory/DataSource object identity and concrete selected Media3 adapter.
+- Strict pre-decoder prepare boundary.
+
+**Classification:** `STATIC_MIME_ROUTER_AND_LNRO_PERIOD_DATASOURCE_PATH_FOUND / SELECTED_ITEM_IDENTITY_UNKNOWN / ACTIVE_PLAYBACK_UNKNOWN / FACTORY_DATASOURCE_IDENTITY_UNKNOWN / PRE_DECODER_UNKNOWN`. No hook selected; Proxy dormant; BETA74 unchanged; no APK built and no owner phone touched.
+
+Next: resolve `Lkc6` switch and factory identity; trace `Lm98.i → Lwk8/Lxk8`; join exact `Wzi` from `M0` to setter; inspect `Lfxc.E1/M1` and `Lwxo`; complete the selected-source-to-pre-decoder chain.
+
+---
+
+Repository: `manufact-test/nomusic`  
+Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
+
+## Previous player/source-setter checkpoint — CI #25 (superseded by CI #26)
 
 The latest exact ARM64 signed audit is [CI #46851771485](https://github.com/manufact-test/nomusic/actions/runs/46851771485), sanitized artifact `#15589947437`. All five official splits and six DEX verified; 230,533 method bodies scanned. Analyzer/source commit: `7a12f1451016471ba2097e1b96f39a2cf8659076`.
 

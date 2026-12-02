@@ -1,3 +1,19 @@
+## PRIORITY UPDATE — SIGNED #170gpr CI #26 SOURCE/FACTORY/PERIOD EVIDENCE (02.12.2026)
+
+CI [#26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) succeeded; sanitized artifact `#15598775487`; analyzer commit `3d1afb732d946af65e34bdf30645fd5786f7de9b`. Full evidence is in [A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
+
+New static evidence now reaches further than the previous source-setter-only checkpoint:
+- MIME router: `Lal8.c → Lm98.i → Lq9j.c(Wzi) → Lt9j`, with Media3 RTSP/HLS/SmoothStreaming/DASH factory references.
+- DataSource wrappers: `Lkc6.a()` delegates to `Le48.a() → Lm48` and creates `Lkg8/Lyx6/Llc6` wrappers; exact branch mapping and identity to the selected `Lnro` Factory remain unresolved.
+- Period/DataSource: `Lnro.o → Le48.a → Lm48 → Lkro → Lhro → Lttt`; `Ltmi.i` creates a period then prepares it; `Lttt` uses one `Lm48` field for open/read/close.
+- Current-item `M0()` and source setters share the same engine delegate, but the same `Wzi` object is not joined.
+
+This is still static source/period evidence, not proof of live selected playback. Strict proof flags remain false for selected Track/MediaItem identity, active playback, selected Factory/DataSource identity, concrete selected Media3 adapter, pre-decoder prepare, and hook selection. Keep source-first implementation NOT_CONNECTED and ChromaSync Proxy dormant until the complete same-object chain is proven. BETA74 unchanged; no APK built; owner phone untouched.
+
+Immediate continuation: use artifact `#15598775487`; resolve `Lkc6` switch targets and its identity relative to `Lal8`'s stored `Le48`; trace `Lm98.i → Lwk8/Lxk8`; prove exact `Wzi` identity from `M0()` to setter; inspect `Lfxc.E1/M1` and `Lwxo`; then close the selected-source-to-pre-decoder chain. Do not revive PCM/AudioTrack, second-player or late-mixing approaches.
+
+---
+
 ## PRIORITY UPDATE — CHROMASYNC DATASOURCE ARCHITECTURE (01.12.2026, latest signed register audit)
 
 Основной исследовательский маршрут CELIKOM A1 — перенос архитектуры ChromaSync: LibXposed Chain → Factory Proxy → DataSource Proxy → локальный File/RandomAccessFile внутри штатной цепочки Yandex ExoPlayer.

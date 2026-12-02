@@ -1,47 +1,54 @@
 # CELIKOM Android A1 — current continuation (2026-12-02)
 
-> This is the authoritative current checkpoint. Everything below the separator is historical context; do not treat superseded checkpoints as current.
+> Это актуальная контрольная точка после CI #26. Всё ниже первого разделителя — исторические сведения; не считать их текущим статусом, если они противоречат этому блоку.
 
 ## Repository and preserved baseline
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Latest Android analyzer/source commit before this documentation commit: `7a12f1451016471ba2097e1b96f39a2cf8659076`.
-- Runtime baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. No Android runtime implementation changed in this audit.
+- Latest analyzer/source commit before this documentation update: `3d1afb732d946af65e34bdf30645fd5786f7de9b`.
+- Runtime baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. Runtime CELIKOM не менялся.
 - Preserve the positive BETA48 NAV68 archive untouched.
-- Latest exact signed-source audit: CI [#46851771485](https://github.com/manufact-test/nomusic/actions/runs/46851771485), sanitized artifact `#15589947437`. All five official ARM64 splits verified; six DEX scanned; 230,533 defined method bodies inspected. Only sanitized JSON was retained; downloaded publisher binaries were deleted.
-- Target: Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, ABI `arm64-v8a`; official signer and pinned base APK SHA-256 verified. Full hashes and counts are in [A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md](A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md).
+- Latest signed-source follow-up: [CI #26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) — **SUCCESS**; sanitized artifact `#15598775487`.
+- All five official ARM64 splits and six DEX verified; 230,533 defined method bodies scanned. Only sanitized JSON retained; publisher binaries deleted.
+- No APK was built, no owner phone was touched, no runtime implementation changed.
 
-## New source-to-player boundary evidence
+## New evidence after CI #26
 
-- The Yandex-extended `androidx.media3.exoplayer.ExoPlayer` interface exposes source-taking methods `R0(Lt9j;)`, `S0(Lt9j;)`, and `V0(Lt9j;, long)`. Four concrete implementations were found: `Lfxc`, `Lro7`, `Lwxc`, and `Lyzt`.
-- A concrete static conversion/setter path is now visible: `Lyzt.y(Lwzi;, J)` calls `Lq9j.c(Lwzi;) → Lt9j`, then `Lyzt.V0(Lt9j;, J)`. `Lyzt.U(Lwzi;)` similarly converts through `Lq9j.c` and calls `S0(Lt9j;)`. `Lro7` delegates these methods to `Lyzt`.
-- `Lyzt.R0/S0/V0` normalize the Yandex source through `f1`, which creates `Lwxo`; calls then delegate through `Lfxc.R0/S0/V0` to `Lfxc.E1`. The body of `E1` and the full `Lwxo`/engine relationship were not retained yet. `Lwxo` itself extends Yandex `Lt9j`; it is not proven to be Media3 `MediaSource`.
-- The current-item API `M0() → Lwzi` is present and has 39 retained caller observations. However, the same object identity between the value returned by `M0` and the `Lwzi` passed into `Lyzt.y/U` is NOT proven. `Lwzi` is a Yandex model, not a Media3 `MediaItem`.
-- `Lt9j` has 19 descendants (including `Lnro` and `Lwxo`); `Lv38` has 40 descendants; `Le48` has 17 Factory implementors and 33 observed `Le48.a() → Lm48` callsites. This does not yet prove the same selected source/Factory object reaches the actual DataSource open/read path.
-- The audit found no proven Media3 `MediaSource` or `DataSource` hierarchy in the packaged DEX and recorded zero direct calls to the scanned public Media3/ExoPlayer2 source APIs. Treat the real MediaSource/DataSource adapter boundary as UNKNOWN, not disproven.
-- `Lo4y.c` is a static method with one direct invoke caller in `Llky.invokeSuspend` (ordinal 361); its `Lwzi` argument is returned by `Lo4y.d(Ljgv;) → Lwzi`. This is a static provenance path, not proof that the branch runs during playback.
-- The broad player-contract collector saw 1,601 calls, retained 1,200 and overflowed 401. Do not treat the call sample as complete. The next audit must filter and retain the exact source-setter/current-item methods directly.
-- Proof flags remain false for active playback invocation, selected Track/MediaItem identity, Media3 source adapter, continuous Factory→DataSource identity, pre-decoder prepare boundary, and hook selection. No hook is selected.
+- `Lal8.c(Wzi)` performs a MIME-driven route through `Lxkw.Q(Uri,String)`, `Lm98.i(int) → Lq9j`, then `Lq9j.c(Wzi) → Lt9j`. The inner factory return is joined to its source-construction call. `Lm98.i` references Media3 RTSP/HLS/SmoothStreaming/DASH factories through `Lxk8/Lwk8` wrappers.
+- `Lal8.c` also calls `Lnro.<init>`; its `Le48` argument comes from the exact stored `Lal8` field token `34b0edd5cc75db7adc6a`. Its `Wzi` argument traces to `Lwzi.d(String)`. Do not equate this with the separate `Q9j.c(Wzi)` input or current-item `M0()`.
+- `Lkc6.a()` calls a delegate `Le48.a() → Lm48` and returns one of three DataSource wrappers: `Lkg8`, `Lyx6`, `Llc6`. A packed switch with keys 0/1 plus default is decoded; exact key-to-wrapper mapping and identity to the `Le48` field passed to `Lnro` remain unresolved.
+- `Lgdj` has a keyed child-source map (`Lh5v[]`) and creates child periods via `Lt9j.o()`; treat this as composite-source machinery, not proof of active selected-item identity.
+- Strongest new route: `Lnro.o` reads its constructor-stored `Le48` field (token `2edd230a807c98aeb9d3`), calls `Le48.a() → Lm48`, passes the result into `Lkro`; `Ltmi.i` creates the period and then calls prepare; `Lkro.D → Lhro → Lttt` leads to a same-field `Lm48` open/read/close path.
+- Strict proof flags now establish `lnro_branch_factory_to_datasource_open_read_close` and `lnro_branch_period_prepare_boundary`. They do **not** establish that this is the active player-selected source or the strict pre-decoder boundary.
+- New positive join: current-item `M0()` and source setter share the same player engine delegate. Critical gap remains: no same-object `Wzi` witness from `M0()` to setter (`m0_to_setter_identity_witnesses=0`).
+
+Detailed evidence: [CI #26 source/Factory/period trace](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md), [updated caller/Factory/player trace](A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md).
+
+## Current proof status
+
+- **PROVEN:** signed target; complete direct-invoke census; MIME router factory-to-source static route; `Lnro` Factory field to `Lm48`; `Lnro` period creation/prepare ordering; same `Lttt` DataSource field for open/read/close; shared player engine delegate for `M0` and setter.
+- **UNKNOWN:** same selected `Wzi` object; runtime active playback; exact `Lkc6` selector mapping and join to `Lnro` Factory; selected Factory/DataSource identity; concrete selected Media3 adapter; strict pre-decoder prepare.
+- **NO HOOK SELECTED.** ChromaSync Proxy stays dormant.
 
 ## Next bounded work
 
-1. Extend the read-only audit with a targeted method/callsite slice for `Lq9j.c`, `Lyzt.y/U/f1/R0/S0/V0`, `Lfxc.E1/M1`, `Lro7` delegators, and the complete `Lwxo` class hierarchy/body. Resolve what `E1` actually submits to the internal engine and where the real MediaSource is created.
-2. Join the exact `Lwzi` object returned by the player current-item accessor `M0()` to the same object passed into `Lyzt.y/U` and converted by `Lq9j.c`. Prove queue generation and correctness across Next/Previous/seek; do not equate URI or model type with selected-item identity.
-3. Trace `Le48 → Lm48 → Lha4 → Lv38` through the actual DataSource contract and first open/read/close, including URI, range and seek semantics. Join the exact same Factory/source object from the selected playback path.
-4. Compare all five `Lnro.<init>` caller routes (`Lal8.c`, `Lmro.c`, `Lo4y.a/b/c`) against the newly discovered player setter callers. Identify the active/common path without assuming `Lo4y.c` is the only one.
-5. Find the real decoder-facing prepare/period boundary and prove the same selected source crosses it. Only then select the source-first hook and adapt the dormant ChromaSync Proxy.
-6. After static identity is complete, run the consolidated JVM + Android 13 ARM13 gates and prepare one meaningful private Honor 50 APK. No scattershot diagnostic APK sequence.
+1. Reuse artifact `#15598775487`; do not re-download the same signed package or repeat CI #26.
+2. Resolve `Lkc6` switch targets and join/reject the `Lkc6` instance to the exact `Le48` field passed by `Lal8.c` into `Lnro`.
+3. Trace `Lm98.i → Lwk8/Lxk8 → Media3 factory` and identify the concrete adapter, without assuming the class reference alone proves it.
+4. Prove exact `Wzi` object identity from current-item `M0()` through `Lyzt.y/U` and `Lq9j.c`.
+5. Inspect `Lfxc.E1/M1`, `Lwxo`, and `Lro7` to determine the engine's actual source input.
+6. Complete selected-source → Factory → DataSource → period → strict pre-decoder prepare. Only then select a source-first hook and adapt the dormant Proxy.
 
-## Authorization and preservation rules
+## Authorization and preservation
 
-- Standing owner authorization dated 2026-12-02 already covers signed-source downloads, DEX analysis, CI/workflows, Android code/tests, ChromaSync integration and private APK builds. Do not ask for per-run permission for those routine operations.
+- Standing owner authorization dated 02.12.2026 covers routine signed-source acquisition, DEX analysis, CI/workflows, code/tests and private APK builds. Do not ask for routine per-step approval.
 - BETA74 remains the runtime baseline; BETA48 NAV68 remains archived and untouched.
+- Do not install/reinstall on the owner's phone, clear data, publish publicly, merge to main/stable, deploy production, or alter Windows/OTA/backend.
 - No PCM/AudioTrack, second player, own decoder, late mixing, manual seek/clock, or weakened Track/MediaItem/queue identity checks.
-- Do not install/reinstall on the owner's phone, clear app data, wipe user data, publish publicly, merge to main/stable, deploy production, or alter Windows/OTA/backend. Deliver a private APK for the owner to install and test.
-- Read first: [first message for the next chat](START-NEXT-CHAT-ANDROID-A1-2026-12-02-PLAYER-SETTER.md), [the latest signed-source trace](A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md), [ChromaSync architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), [semantic hook candidate matrix](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md), [source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md), and [BETA74 phone-result handoff](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md).
 
 ---
+
 
 # Historical checkpoint — superseded by the current continuation above (02.12.2026)
 

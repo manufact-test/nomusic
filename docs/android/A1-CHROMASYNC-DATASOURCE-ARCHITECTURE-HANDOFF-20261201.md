@@ -1,9 +1,26 @@
 # CELIKOM Android A1 — ChromaSync DataSource architecture handoff
-Дата обновления: 02.12.2026
-Repository: `manufact-test/nomusic`
+Дата обновления: 02.12.2026  
+Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-## Current continuation update — signed source/player-setter census (02.12.2026)
+## Current continuation update — CI #26: MIME router, DataSource wrappers and period path
+
+Latest evidence: [CI #26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) — **SUCCESS**, sanitized artifact `#15598775487`, analyzer commit `3d1afb732d946af65e34bdf30645fd5786f7de9b`. Full report: [A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
+
+- Five official ARM64 splits and six DEX verified; 230,533 method bodies scanned. Only sanitized JSON retained; signed publisher binaries deleted. Runtime BETA74 unchanged; no APK built; owner phone untouched.
+- New static MIME route: `Lal8.c(Wzi) → Lxkw.Q(Uri,String) → Lm98.i(int) → Lq9j.c(Wzi) → Lt9j`. `Lm98.i` references Media3 RTSP/HLS/SmoothStreaming/DASH factories via `Lxk8/Lwk8` wrappers. This proves the static route, not live branch selection or a selected Media3 adapter.
+- `Lkc6.a()` delegates to `Le48.a() → Lm48` and creates one of three `Lm48` wrappers: `Lkg8`, `Lyx6`, `Llc6`. The packed switch is decoded (keys 0/1 plus default), but exact key-to-wrapper mapping and the identity join to the `Le48` stored by `Lal8` remain open.
+- `Lal8.c` passes its stored `Le48` field (token `34b0edd5cc75db7adc6a`) to `Lnro.<init>`; its `Wzi` argument traces to `Lwzi.d(String)`. Do not equate this with the separate `Q9j.c(Wzi)` input or current-item `M0()`.
+- Strongest DataSource path: `Lnro.o` reads its constructor-stored Factory field (token `2edd230a807c98aeb9d3`), calls `Le48.a() → Lm48`, and passes the result into `Lkro`. `Ltmi.i` creates the period and then calls `Lv1j.k` prepare.
+- `Lkro.D → Lhro → Lttt` retains one `Lm48` field; `Lttt` uses that same field for open (`Lm48.b`), read (`Lv38.read`) and close (`Lm48.close`). CI proof flags establish the Lnro-branch factory-to-DataSource open/read/close and period-prepare ordering.
+- New player join: current-item `M0()` and source setters share the same engine delegate. But no same-object `Wzi` witness from `M0()` to setter exists; selected-item identity remains UNKNOWN.
+- Strict flags remain false for active playback invocation, selected Track/MediaItem identity, selected Factory/DataSource identity, concrete selected Media3 adapter, strict pre-decoder prepare and hook selection. ChromaSync Proxy remains dormant.
+
+**Next:** use artifact #15598775487; resolve `Lkc6` switch mapping and its identity relative to `Lal8`'s stored `Le48`; trace `Lm98.i → Lwk8/Lxk8`; prove exact `Wzi` identity from `M0` to setter; inspect `Lfxc.E1/M1` and `Lwxo`; finish the selected-source-to-pre-decoder chain. Do not select a hook before identity is complete.
+
+---
+
+## Previous continuation update — CI #25 (superseded by CI #26)
 
 Latest evidence supersedes any older statement below that no player-side source setter was found. The new bounded signed audit is [CI #46851771485](https://github.com/manufact-test/nomusic/actions/runs/46851771485), sanitized artifact `#15589947437`; analyzer/source commit `7a12f1451016471ba2097e1b96f39a2cf8659076`. Five official ARM64 splits and six DEX were verified; 230,533 method bodies were scanned. Only sanitized JSON was retained; binary inputs were deleted, the owner phone was untouched, and CELIKOM runtime was unchanged.
 
