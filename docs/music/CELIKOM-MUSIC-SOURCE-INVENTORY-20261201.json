@@ -1644,6 +1644,11 @@
     "canonical_other_id_populated_count": 0,
     "canonical_matches_verify_target_yandex_id": false,
     "live_yandex_id_verified": 0,
-    "importable": 0
+    "importable": 0,
+    "fkcensor_readme_rows": 1523,
+    "fkcensor_readme_exact_id_artist_title_matches": 22,
+    "fkcensor_readme_commit": "10187b7af56f311fe141a3c9b75483798bf0f589",
+    "source_backed_exact_id_mappings_total": 23,
+    "source_backed_mappings_live_verified": false
   }
 }
