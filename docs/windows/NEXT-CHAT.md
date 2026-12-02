@@ -1,3 +1,20 @@
+# CELIKOM Windows — NEXT CHAT HANDOFF (W209 — 0.24.77 эталон, ОДИН VPN/долгий простой fix)
+
+**НОВОЕ И ОБЯЗАТЕЛЬНОЕ РЕШЕНИЕ ВЛАДЕЛЬЦА от 02.12.2026:** НЕ продолжать исправлять 0.24.83 и НЕ накладывать сверху W202–W208. Вернуться к исходному **CELIKOM Windows 0.24.77**, где музыка/Next/подмена/UI работали нормально, и исправить **только редкий сбой** при длительном прослушивании/отсутствии пользователя, переподключении VPN/сети или одновременном VPN+Next: пауза/зависание/лаг/потеря правильной подмены. Не выдавать гипотезу (403, route, fast pause) за доказанную причину.
+
+**Прочитать первым:** [`W209-RETURN-02477-BASELINE-SINGLE-VPN-IDLE-RECOVERY-20261202.md`](W209-RETURN-02477-BASELINE-SINGLE-VPN-IDLE-RECOVERY-20261202.md). Там полный точный source/артефакты, diff Windows-runtime, ограничение объёма, тесты и порядок выпуска. Этот приоритет переопределяет устаревшие указания ниже продолжать 83 или сохранять поздние исправления W202–W208.
+
+- **Единственный runtime baseline:** `5252e315fb4965474b1f648bfa19bbdc505dd376` (0.24.77 / seq24, verified from GitHub source). P-256 owner build [46510951675](https://github.com/manufact-test/nomusic/actions/runs/46510951675) SUCCESS. Подписанный stable artifact `15422877765` жив до 14.12.2026.
+- **На момент handoff:** main HEAD до документации `3bd98220b42d715c3c9a84d3b837c8dac8342981`; фактический customer-stable **0.24.83 / seq30**. После этого handoff появились docs-only commits. Перепроверить текущий HEAD.
+- **Не переписывать весь репозиторий и не force-push.** Различающиеся после 77 Windows runtime ровно в шести файлах — `w22/native-resource-adapter.mjs`, `w23/host.cjs`, `w23/live-media-provider-hook.mjs`, `w23/renderer-entry-w188.mjs`, `w23/transient-source-recovery.mjs`, `w60/current-source-refresh.mjs`. Восстановить содержимое runtime **из точного 77** выборочно, затем одна доказанная узкая правка. Не импортировать audio/player post-77 код; не затрагивать Android/сервер/расширение.
+- **Всё непосредственно в `main`** без PR и тестовых веток, как требует владелец. Следующий релиз обязан быть выше публичного sequence (ожидаемо **0.24.84 / seq31**, не 0.24.77/seq24), собран и подписан штатным P-256 pipeline, опубликован штатным защищённым stable OTA после правильного GitHub approval. Никаких ручных EXE, старых Actions run, обхода подписи/sequence.
+- Не давать Yandex команды Play/Pause/Seek без проверенного основания, не менять настоящую ручную Pause, трек/очередь/позицию; не ломать хороший VPN/Next, первое подключение, статус и трей. Все аудиорегрессии = только owner-PC acceptance, CI недостаточно.
+- **ТЕКУЩАЯ РАБОТА ЭТОГО ЧАТА:** лишь фиксация handoff. Код, конфигурации версий и production stable не меняются.
+
+---
+
+## Архив ниже — W208 и предыдущие версии, НЕ инструкция продолжать их
+
 # CELIKOM Windows — NEXT CHAT HANDOFF (W208)
 
 Continue the existing Windows work in `manufact-test/nomusic`, branch `main`. Do not restart the investigation or revert W206/W205/W203/W202.
