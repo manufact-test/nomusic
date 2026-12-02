@@ -60,8 +60,9 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
             _reflection_classification(True, False, False, True, False),
             "TARGET_CLASS_REFLECTION_WITH_DYNAMIC_METHOD_NAME_CANDIDATE",
         )
-        self.assertIsNone(
-            _reflection_classification(False, False, True, True, True)
+        self.assertEqual(
+            _reflection_classification(False, False, True, True, True),
+            "METHOD_NAME_ONLY_REFLECTION_CANDIDATE",
         )
 
     def test_coroutine_and_callback_shapes_are_distinguished(self):
