@@ -1,0 +1,174 @@
+import pro.celikom.yandex.nativehooklab.HookSpec;
+import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness;
+import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Scope;
+import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Snapshot;
+
+import java.lang.reflect.Method;
+
+// Synthetic exact-host method SHAPES only; NEVER a publisher API substitute.
+final class wzi {}
+interface t9j {}
+final class yzt {
+    void U(wzi item) {}
+    void y(wzi item,long startUs) {}
+    wzi M0() {return null;}
+}
+final class al8 {
+    t9j c(wzi item) {return null;}
+}
+
+/** Pure JVM. No Android app, network, player or copyrighted source. */
+public final class NativeCurrentSourceIdentityWitnessTest {
+    private static int checks;
+    private static void yes(boolean condition,String name) {
+        checks++;
+        if(!condition)throw new AssertionError(name+" (#"+checks+")");
+    }
+    private static void eq(int expected,int got,String name) {
+        yes(expected==got,name+" expected="+expected+" actual="+got);
+    }
+    private static final class EqualsOnly {
+        @Override public boolean equals(Object other) {
+            return other instanceof EqualsOnly;
+        }
+        @Override public int hashCode(){return 1;}
+    }
+    private static final Object SOURCE=new Object();
+    private static final Object PLAYER=new Object();
+
+    private static void exactReflectionContract() throws Exception {
+        HookSpec.CurrentSourceContract contract=HookSpec.findCurrentSourceContract(
+                NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(contract.setterU.equals(yzt.class.getDeclaredMethod("U",wzi.class)),
+                "exact signed setter U descriptor");
+        yes(contract.setterY.equals(yzt.class.getDeclaredMethod(
+                "y",wzi.class,long.class)),"exact signed setter y descriptor");
+        yes(contract.getterM0.equals(yzt.class.getDeclaredMethod("M0")),
+                "exact signed M0 getter");
+        yes(contract.outerRouterC.equals(al8.class.getDeclaredMethod("c",wzi.class)),
+                "exact signed router");
+        for(Method m:new Method[]{
+                contract.setterU,contract.setterY,
+                contract.getterM0,contract.outerRouterC}) {
+            yes(!java.lang.reflect.Modifier.isStatic(m.getModifiers()),
+                    "no static method admitted");
+        }
+    }
+
+    private static void normalCurrentReferenceAndRebuiltWzi() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        Object item=new EqualsOnly(), rebuilt=new EqualsOnly();
+        Scope scope=w.begin(PLAYER,item);
+        w.routerReturned(item,SOURCE);
+        w.finish(scope,true);
+        w.currentItemReturned(PLAYER,item);
+        w.currentItemReturned(PLAYER,rebuilt);
+        Snapshot s=w.snapshot();
+        eq(1,s.uniqueRouterLinks,"setter nested exactly one router");
+        eq(1,s.routerIdentityMatches,"same object not equals");
+        eq(1,s.getterSameReference,"M0 original same reference");
+        eq(1,s.getterDifferentReference,"M0 rebuilt Wzi has new reference");
+        eq(0,s.ambiguous,"no ambiguity");
+    }
+
+    private static void equalityMustNeverBeAnIdentityProof() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        Object item=new EqualsOnly(), equalButOther=new EqualsOnly();
+        yes(item.equals(equalButOther),"fixture intentional equals equality");
+        Scope scope=w.begin(PLAYER,item);
+        w.routerReturned(equalButOther,SOURCE);
+        w.finish(scope,true);
+        w.currentItemReturned(PLAYER,item);
+        Snapshot s=w.snapshot();
+        eq(0,s.uniqueRouterLinks,"equals is not reference identity");
+        eq(1,s.ambiguous,"wrong router argument invalidates candidate");
+        eq(1,s.getterUnbound,"wrong argument never admitted");
+    }
+
+    private static void brokenAndMissingSettersFailClosed() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        Object item=new Object();
+        Scope s=w.begin(PLAYER,item);
+        w.routerReturned(item,SOURCE);
+        w.finish(s,false);
+        w.currentItemReturned(PLAYER,item);
+        eq(1,w.snapshot().setterThrown,"original setter exception counted");
+        eq(0,w.snapshot().uniqueRouterLinks,"thrown setter not admitted");
+
+        s=w.begin(PLAYER,item);
+        w.finish(s,true);
+        eq(0,w.snapshot().uniqueRouterLinks,"missing Lal8 call rejected");
+
+        s=w.begin(PLAYER,item);
+        w.routerReturned(item,null);
+        w.finish(s,true);
+        eq(0,w.snapshot().uniqueRouterLinks,"null Factory return rejected");
+
+        s=w.begin(PLAYER,item);
+        w.routerReturned(item,SOURCE);
+        w.routerReturned(item,SOURCE);
+        w.finish(s,true);
+        eq(0,w.snapshot().uniqueRouterLinks,"multiple routers ambiguous");
+
+        s=w.begin(null,item);
+        w.routerReturned(item,SOURCE);
+        w.finish(s,true);
+        eq(0,w.snapshot().uniqueRouterLinks,"missing owner not admitted");
+        eq(5,w.snapshot().ambiguous,"all invalid setters retained as ambiguous");
+    }
+
+    private static void nestedCallbacksAreNotCurrentSessionProof() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        Object outer=new Object(),inner=new Object();
+        Scope a=w.begin(PLAYER,outer);
+        Scope b=w.begin(PLAYER,inner);
+        w.routerReturned(inner,SOURCE);
+        w.finish(b,true);
+        w.routerReturned(outer,SOURCE);
+        w.finish(a,true);
+        eq(0,w.snapshot().uniqueRouterLinks,"nested setter never admitted");
+        eq(1,w.snapshot().nested,"reentrancy explicitly tracked");
+    }
+
+    private static void asyncRouterIsNeverInventedAsSynchronous() throws Exception {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        Object item=new Object();
+        Scope s=w.begin(PLAYER,item);
+        Thread other=new Thread(() -> w.routerReturned(item,SOURCE));
+        other.start();other.join();
+        w.finish(s,true);
+        eq(0,w.snapshot().uniqueRouterLinks,"async Lal8 is not same thread");
+        eq(1,w.snapshot().unscopedFactory,"async Lal8 unscoped");
+    }
+
+    private static void supersededAndWrongPlayerAreNotCurrent() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        Object item=new Object(),another=new Object();
+        Scope s=w.begin(PLAYER,item);
+        w.routerReturned(item,SOURCE);w.finish(s,true);
+        w.currentItemReturned(new Object(),item);
+        eq(1,w.snapshot().getterUnbound,"wrong player never authenticated");
+
+        s=w.begin(PLAYER,another);
+        // Earlier candidate invalidated immediately when Next begins.
+        w.currentItemReturned(PLAYER,item);
+        eq(2,w.snapshot().getterUnbound,"stale M0 cannot inherit last setter");
+        w.routerReturned(another,SOURCE);w.finish(s,true);
+        w.currentItemReturned(PLAYER,item);
+        eq(1,w.snapshot().getterDifferentReference,
+                "old Wzi not current candidate after Next");
+    }
+
+    public static void main(String[] args) throws Exception {
+        exactReflectionContract();
+        normalCurrentReferenceAndRebuiltWzi();
+        equalityMustNeverBeAnIdentityProof();
+        brokenAndMissingSettersFailClosed();
+        nestedCallbacksAreNotCurrentSessionProof();
+        asyncRouterIsNeverInventedAsSynchronous();
+        supersededAndWrongPlayerAreNotCurrent();
+        System.out.println("PASS: "+checks
+                +" read-only exact Lyzt/Lal8/M0 identity assertions"
+                +" (JVM only; selected Ledj/DataSource NOT PROVEN)");
+    }
+}
