@@ -195,3 +195,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 **CLOSED — METADATA/CATALOGUE ONLY; NO DOWNLOAD ROUTE.** 22 named MANUAL_RECOVERY rows / 17 unique queries checked. One official Валентин Стрыкало album lists four exact requested tracks (Песня Для Девочек, Рустем, Все Решено, Лишь Однажды), covering 8 source rows. 13 other unique queries had no indexed exact listing. Checked public pages state “all rights reserved” and show no purchase/download control. No audio file or audio URL acquired. Do not scrape streams; request authorized files/licence from rightsholder. Result CSV and report saved under docs/music/CELIKOM-MUSIC-BANDCAMP-*-20261202.*
 
 **Current owner-directed discovery phase:** Qobuz #13 and Bandcamp #14 are closed for the current 22 named rows. Next newly discovered source to assess: Amplitone #15. Existing known Yandex API #8 remains parked until phase 1 new-source discovery is closed.
+
+
+## 15 | Amplitone — 2026-12-02 named backlog check
+
+**BLOCKED — CLOSED FOR CURRENT ROUTE.** 22 named MANUAL_RECOVERY rows / 17 unique queries. Public landing page describes artist-direct paid downloads in FLAC/WAV/MP3. No exact indexed results for the backlog; direct site open and direct HTTP access both failed. This is not proof of absence. 0 audio files / URLs. Do not try hidden endpoints or scrape; reopen only with a normal accessible route. Result CSV and report saved under docs/music/CELIKOM-MUSIC-AMPLITONE-*-20261202.*
+
+## 16 | NaviMusic — NEXT NEW SOURCE
+
+**NOT STARTED.** Candidate public music catalogue / store at navimusic.ru. Check what the site actually provides, then search the same 17 unique named queries / 22 rows. Do not begin metadata recovery for the 94 unnamed rows during source-discovery phase.
