@@ -2,6 +2,33 @@
 
 > This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
+## MANDATORY NORTH STAR — CHROMASYNC REFERENCE FIRST
+
+**ChromaSync Clone 3.0.1 is the primary competitor/reference for CELIKOM Android A1.** The owner has explicitly reaffirmed this. CELIKOM is not inventing a new audio architecture from scratch: we are independently reproducing the competitor's in-process, source-first replacement behavior inside one native Yandex player.
+
+All Yandex #170gpr reverse engineering is subordinate to mapping the ChromaSync module's exact roles into the version-correct #170 host:
+1. reflected hook-target preparation and registration;
+2. Chain interception of host arguments carrying mediaItem / dataSourceFactory, replacement of the Factory argument, then Chain.proceed(args);
+3. Factory Proxy → DataSource Proxy;
+4. selected original Track / queue / file identity bridge and DataSpec-correct local-file reads.
+
+The recovered #120 host targets are:
+- LVN7.if(LaC7;)LAA4$d;
+- LOxa.goto(LyEa;)Ljava/lang/Object;
+- LlLb.if(LdA9;LQAa;LOf6;LgA9;)LIr8.
+They are **#120-only descriptors**, not valid #170 HookSpec targets. Map semantic roles, argument positions and call timing; never copy obfuscated names into #170.
+
+ChromaSync module roles already recovered: Lc/pr (reflection/proxy preparation), Lc/rr (registers three Lc/mr Chain hooks plus separate Lc/w9 player-path hook), Lc/mr (reads mediaItem/dataSourceFactory, resolves binding, replaces args and calls proceed), Lc/nr (Factory Proxy), Lc/or (DataSource/file I/O via RandomAccessFile), with Lc/tm/Lc/qr/Lc/ly as the separate file/Track/queue identity bridge. Do not reduce the mechanism to a Factory Proxy alone.
+
+**Do not drift into unrelated Yandex class-chain archaeology.** Every new audit must close one row in the ChromaSync→#170 role crosswalk or prove a specific identity edge needed by it. The next deliverable is an exact target-role crosswalk and a GO / NO-GO / alternate-target decision, not another list of classes.
+
+The owner's competitor reference is binding context. Our saved Android 13 CI proves stable native launch for measured windows, but those CI runs did not themselves prove audible replacement, login or every playback control. Do not use the narrower CI scope to dismiss the owner's working competitor reference, and do not spend time re-proving competitor launch.
+
+Do not copy the competitor APK/module code, signer or sigBypassLevel=2. CELIKOM remains independent and must not bypass publisher signature, Passport/auth, DRM or Play Protect. Keep the approved one-native-Yandex-player / source-first design.
+
+Primary plan: A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md. Full competitor mechanism: A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md.
+
+
 ## Repository and preserved baseline
 
 - Repository: manufact-test/nomusic.
@@ -94,25 +121,28 @@ Machine flags remain:
 
 Interpret the remaining flags carefully: factory_to_datasource_identity_proven=false does not negate the statically proven Lal8-stored Lkc6 → Lnro/Lvus construction or the separate Lnro → Lkg8 → Lkro/Lhro/Lttt open/read/close chain. It means the active Lgdj child and its runtime DataSource invocation have not been identified. Lkc6 selector 2 returns Lkg8 (not Llc6). Lga4 → Lha4 is a separate Lo4y.c provenance route and must not be merged into Lal8's Lkc6 route.
 
-## Next bounded work
+## Next bounded work — competitor-to-host mapping, not open-ended archaeology
 
-1. Continue from the two already-saved sanitized artifacts; no package redownload and no broad six-DEX rescan.
-2. Join the exact current Wzi returned through M0() to the Wzi parameter received by Lyzt.U(). Determine whether Lal8.c() forwards that parameter or passes the new Wzi reconstructed by Lezi.a().
-3. Keep the Lal8.c() source composition explicit: the selected inner Factory result is separate from the additional Lnro allocation. Do not label Lnro as the selected main source.
-4. Resolve the Lgdj child mapping/index: the inner Q9j result is array slot 0; Lnro and Lvus are separate children with unresolved slots. Keep the proven static Lal8 → Lnro → Lkc6.a() → Lkg8 → Lkro/Lhro/Lttt I/O/period path separate until the selected child is proven. Lga4 → Lha4 belongs to a different Lo4y.c route.
-5. Continue MediaPeriod → SampleStream → Extractor/Renderer → DecoderInputBuffer. No strict renderer/decoder boundary has been proven yet.
-6. Resolve Lwmi.G()'s boolean write value and post-prepare Lumi delegate; Lwmi.g(Wzi) is not permanently inactive.
-7. No hook selection and no APK until selected Track/Wzi → setter → Factory → DataSource → pre-decoder boundary is proven. ChromaSync Proxy remains dormant.
+1. Read the primary ChromaSync reference evidence and the new reference-led execution plan. Start from the module-side Chain targets and role semantics, not from another broad Yandex search.
+2. Recover the exact #120 semantics for the three hooked methods (target, parameter roles, argument indexes, Chain argument mutation, source-binding lookup and call timing) from the retained module audit.
+3. Build the #120 → #170 crosswalk for the same roles using sanitized artifacts #15598775487 and #15607792063. Identify the exact #170 host method whose argument can be replaced before source/decoder preparation. Do not assume Lnro.<init>, Lal8.c or Lga4.d is the hook simply because it appears in a source chain.
+4. Join the exact selected current Track/Wzi / queue identity to the setter and the chosen Factory/DataSource. Preserve the current gaps: M0() and setter share Lfxc engine, but exact Wzi identity is not proven; Lal8 inner Factory child is slot 0, while Lgdj.o() chooses a dynamic child for period creation.
+5. Produce one evidence-backed crosswalk row status per role: PROVEN_EQUIVALENT / CANDIDATE_NEEDS_IDENTITY / NO_EQUIVALENT_FOUND / UNKNOWN_MISSING_EVIDENCE. Then make a clear GO, NO-GO or alternate-target decision.
+6. Only after the exact #170 pre-prepare target and binding identity are proven, adapt the dormant two-level Proxy scaffold, run JVM + focused Android 13 ARM13 gates, and prepare one meaningful private owner APK. No scattershot diagnostic APKs.
+7. Do not repeat URI/MIME selector work, broad DEX scans, competitor launch tests or already-closed experiments. No unrelated Lwmi/renderer census unless it is the precise missing edge for a selected crosswalk row.
 
 ## Required reading
 
 1. This file.
-2. [CI #29 source/renderer boundary evidence](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md).
-3. [Active Lal8 router and Lkc6 DataSource trace](A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md).
-4. [Livc Factory identity and MediaPeriod addendum](A1-170GPR-LIVC-SETTER-IDENTITY-DATASOURCE-ADDENDUM-20261202.md).
-5. [ChromaSync DataSource architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md).
-6. [Owner standing authorization](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
-7. [Source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
+2. [ChromaSync reference-led execution plan](A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md).
+3. [ChromaSync DataSource architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md).
+4. [Offline structural comparison of the exact ChromaSync Clone 3.0.1 APK](ANDROID-A1-CHROMASYNC-APK-OFFLINE-COMPARISON-20261111.md).
+5. [Uploaded ChromaSync research and tests](ANDROID-A1-UPLOADED-CHROMASYNC-RESEARCH-AND-TESTS-20261111.md).
+6. [#170gpr active Lal8 router / composite / DataSource trace](A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md).
+7. [#170gpr CI29 source/renderer evidence](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md).
+8. [#170gpr semantic hook-candidate matrix](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md).
+9. [Source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
+10. [Owner standing authorization](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
 
 ## Authorization and preservation
 
