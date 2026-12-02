@@ -48,7 +48,7 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 - New analyzer tests passed (6/6) in both initial runs. Signed acquisition, all five split signature checks, DEX parse and analyzer execution also passed.
 - CI runs #46941196635, #46941711672 and registered-workflow run #46942407530 are **FAILURE**, but the failure is the final validator's brittle assumption that Lgdj.D writes a field of exact type [Lh5v;. Do not report the focused trace as green.
 - The three failed runs retained zero artifacts. The standalone workflow had the corrected shape summary but still used `success()` for upload; the registered workflow still had the obsolete `[Lh5v;` `INSTANCE_WRITE` assertion and `success()` upload. Both workflow paths have now been corrected in commits `be42842601811ddb12d6d6a3ccb65cbeac4311b4` and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886`; no signed-source rerun was triggered.
-- After those runs, the exact Lgdj.D field assertion was removed, DEX field-opcode coverage was extended through 0x6D, and a unit test was added. No Actions run is recorded yet for these follow-up commits; they are **not CI-confirmed** at this checkpoint.
+- After those runs, the exact Lgdj.D field assertion was removed, DEX field-opcode coverage was extended through 0x6D, and a unit test was added. Those analyzer/test changes passed the later focused runs #46948783902, #46948801854 and #46949911106. The subsequent workflow-only hardening commits after #469499 remain **not CI-confirmed**.
 - Analyzer: android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py. Tests: android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py. Workflow: .github/workflows/android-a1-170gpr-chromasync-identity-edge-trace.yml.
 - Static trace completion is not runtime proof. Still open: M0 Wzi → setter Wzi same-object identity; Lal8.c input Wzi versus Lezi.a reconstructed Wzi; runtime Lgdj.o child index; active child Factory → first DataSource instance; selected Track/queue/file identity; strict pre-decoder boundary.
 - No hook selected, no Proxy activated, no APK built, no Android runtime code changed and no owner phone touched. BETA74 remains baseline; BETA48 NAV68 remains untouched.
@@ -108,7 +108,7 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 
 - Repository: manufact-test/nomusic.
 - Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
-- Latest successful focused trace commit: 729c1fe9f0738e110f02dd021f86bc5337d87b5a (run #46949911106; artifact #15641324900). Later workflow-hardening commits: be42842601811ddb12d6d6a3ccb65cbeac4311b4 and 2a49fbbba1741d19a4ddbcedfd03de88d1b78886; these need no-download CI confirmation.
+- Latest successful focused trace commit: 729c1fe9f0738e110f02dd021f86bc5337d87b5a (run #46949911106; artifact #15641324900). Later workflow-hardening commits: be42842601811ddb12d6d6a3ccb65cbeac4311b4 and 2a49fbbba1741d19a4ddbcedfd03de88d1b78886; these need no-download CI confirmation. Current live branch HEAD is recorded by the latest branch-ref check; recheck it before the next change.
 - This continuation updated the focused CI validators/upload conditions and the evidence docs only. The latest analyzer/test trace passed in #469499; the subsequent workflow-hardening edits are not yet CI-confirmed. No Android runtime source, APK or device state changed.
 - Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604.
 - Preserve the positive BETA48 NAV68 archive untouched.
@@ -199,7 +199,7 @@ Interpret the remaining flags carefully: factory_to_datasource_identity_proven=f
 
 ## Next bounded work — close the exact identity edge, not another broad pass
 
-1. Verify the live branch HEAD and latest Actions runs first. The follow-up commits after run #46942407530 are present but not yet CI-confirmed.
+1. Verify the live branch HEAD and latest Actions runs first. The analyzer/test trace passed in #46949911106; only the later workflow-hardening commits remain unconfirmed. Do not trigger another signed-source acquisition merely to recheck those workflow-only edits.
 2. If a new focused run exists, download/read its sanitized JSON artifact even if the workflow conclusion is red. The follow-up workflow is configured to upload the report on failure. Do not re-download #170gpr or repeat the six-DEX scan.
 3. Inspect the actual instruction evidence for Lgdj.D, Lgdj.o and Lal8.c. Reconcile the observed field types, field-write roles, array accesses and register/branch flow; fix assertions to match the verified trace rather than imposing a guessed field layout.
 4. Continue only the missing identity joins: current-item M0 Wzi → setter Wzi; setter Wzi → exact inner Factory input (unchanged or reconstructed by Lezi.a); dynamic Lgdj.o period key/index → actual child; that child → exact Factory/DataSource instance used on first open/read.
