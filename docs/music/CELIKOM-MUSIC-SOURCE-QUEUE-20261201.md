@@ -276,3 +276,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 24 | Jamendo — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate licensed independent-music catalogue. Check the same 17 named queries; inspect track-level licence terms and whether the rights grant commercial redistribution in a third-party app. No use based on a general platform licence alone.
+
+
+## 24 | Jamendo — 2026-12-02 named backlog check
+
+**CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries; 0 indexed exact matches. Jamendo Music offers per-track Creative Commons downloads; Jamendo Licensing sells project-specific synchronization licences. The standard online licence does not cover mobile apps; app uses require specific national/international licence scope and do not provide a general raw-track redistribution right. No candidate, downloads or licences. Report/CSV saved under docs/music/CELIKOM-MUSIC-JAMENDO-*-20261202.*
+
+## 25 | Free Music Archive (FMA) — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate independent/Creative Commons catalogue. Check the same 17 named queries; verify track-level licence, uploader and explicit commercial redistribution rights. Do not assume that a public download is commercially reusable.
