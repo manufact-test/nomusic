@@ -1623,5 +1623,27 @@
   "production_writes": false,
   "imports": false,
   "approvals": false,
-  "music_audio_checkpoint_merge_commit": "64e8f96e6502c625696c287ad9dba7ab4ececd23"
+  "music_audio_checkpoint_merge_commit": "64e8f96e6502c625696c287ad9dba7ab4ececd23",
+  "ready_list_offline_id_crosscheck": {
+    "date": "2026-12-02",
+    "ready_candidate_count": 105,
+    "ymliberty_normalized_rows": 1508,
+    "ymliberty_exact_id_overlaps": 0,
+    "ymc_replacements_manifest_rows": 130,
+    "ymc_replacements_exact_id_artist_title_matches": 1,
+    "ymc_replacements_match": {
+      "id": "146081953",
+      "artist": "Досвидошь",
+      "title": "Нркт",
+      "live_yandex_verified": false
+    },
+    "canonical_inventory_rows": 2457,
+    "canonical_exact_track_id_overlaps": 0,
+    "canonical_artist_title_matches": 34,
+    "canonical_matches_are_synthetic_ids": true,
+    "canonical_other_id_populated_count": 0,
+    "canonical_matches_verify_target_yandex_id": false,
+    "live_yandex_id_verified": 0,
+    "importable": 0
+  }
 }
