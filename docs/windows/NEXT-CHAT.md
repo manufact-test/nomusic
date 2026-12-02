@@ -17,7 +17,7 @@
 - **Playback is not accepted:** owner reports a wrong audible track after Pause → Play. The unresolved issue is W204, not OTA installation.
 - Do not ask the owner to manually install 0.24.79 or force-close CELIKOM. The next owner test should happen only after a diagnostic/build can distinguish queue identity from the actual decoder source.
 
-## URGENT CURRENT INCIDENT — W203 (2 December 2026)
+## HISTORICAL INCIDENT — W203 (superseded by W204)
 
 **0.24.78 OTA installed successfully, but owner reports music replacement is broken. Do not treat 0.24.78 as playback-accepted.**
 
@@ -30,11 +30,11 @@
 - Source commits: `f2e267252fe04ebdf84621884755f771367bbb9c`, `b0dbc5b9c54e88add9bfb7e3e48033035b2a2265`; regression tests: `709ade163c808405ecddfd6210117b222f60423f`, `202c5c265f9a0bde8194bb75f3f4088cf7dc839a`.
 - W203 specification and acceptance gate: [W203](W203-0.24.79-TRANSIENT-CURRENT-IDENTITY-20261202.md). CI/test results must be recorded before version bump and release.
 - Publication is complete: [workflow run #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) — SUCCESS. The exact owner artifact from run `46875169169` was promoted; public P-256/manifest/EXE SHA verification passed. Canonical stable record is now 0.24.79 / seq26.
-- Remaining: owner-PC OTA `0.24.78 → 0.24.79` and audible replacement proof. Do not ask the owner to reinstall manually or retest 0.24.78.
+- Superseded by W204: owner-PC installation of 0.24.79 is confirmed, but Pause → Play produces a different audible track. Do not ask the owner to reinstall manually or retest 0.24.78.
 
-## Current release handoff — 2 December 2026
+## Historical release handoff — 0.24.78 / W202 (superseded by W203 and W204)
 
-**CELIKOM Windows 0.24.78.0 / P-256 sequence 25 is publicly promoted and HTTPS-verified, but playback acceptance failed on the owner PC.**
+**Historical state:** CELIKOM Windows 0.24.78.0 / P-256 sequence 25 was publicly promoted and HTTPS-verified, but playback acceptance failed. W203 superseded this release; W204 is the current playback incident.
 
 - Signed owner build: [run 46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820) — SUCCESS; exact signed bytes reused, not rebuilt.
 - Protected stable promotion: [workflow run #56](https://github.com/manufact-test/nomusic/actions/runs/46870919073) — SUCCESS.
@@ -51,9 +51,9 @@ The owner confirmed 0.24.78 arrived through OTA and installed. The updater/sessi
 
 ---
 
-# CELIKOM Windows — NEXT CHAT (2 Dec 2026)
+# Historical implementation handoff — W202/W203 (context only; current task is W204)
 
-## Current baseline
+## Historical baseline before W202/W203 releases
 
 - Scope: **CELIKOM Windows only**. Repository `manufact-test/nomusic`, target branch `main`.
 - Public customer stable: **0.24.79.0 / P-256 sequence 26**. Canonical record `.github/release/windows-customer-stable.json`; EXE SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`.
@@ -63,7 +63,7 @@ The owner confirmed 0.24.78 arrived through OTA and installed. The updater/sessi
 - Release mechanics and current stable status: [RELEASE-CYCLE](RELEASE-CYCLE.md).
 - W201 is historical and superseded by W202. Do not repeat W201 work or follow its old PR/candidate-test instructions for this task.
 
-## W202 status — source fixes and signed candidate complete
+## W202 completed implementation — preserve these fixes
 
 The two W202 source defects are fixed and covered by regressions. Do not repeat the investigation:
 
@@ -71,7 +71,7 @@ The two W202 source defects are fixed and covered by regressions. Do not repeat 
 - Numeric renderer diagnostics now retain `SOURCE_EXPIRED_NATIVE_403`; same-track recovery coalesces, the exact current grant is refreshed, and the existing `QUALITY_CHANGE` route is used without blind playback restarts.
 - Green source status still requires confirmed current-decoder URL evidence.
 
-## Critical implementation orientation
+## Implementation orientation (still relevant unless disproven)
 
 - Actual W23 build entry is `windows-companion/w23/renderer-entry-w188.mjs`, bundled by `windows-companion/w23/build.mjs`. Do not patch only the older `renderer-entry.mjs`.
 - Source fixes and regressions are committed to `main`; source/version commit is `bdc4b9d60ca118305c74bb0acce4299e9a25325c`. Always verify the live branch HEAD because music-library documentation commits may advance it independently.
