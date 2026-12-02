@@ -2,7 +2,7 @@
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Last verified branch HEAD before this final handoff pointer update: `f35dee2d60b582fa33f6d13bf053e25aa641ff11`. Verify the live HEAD before work.
+- Last verified branch HEAD before this final handoff pointer update: `7b5d477a6fb0550da317dde0d1159ff8254be0b6`. Verify the live HEAD before work.
 - Latest Android source/runtime checkpoint: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`; no Android runtime code changed in the signed #170gpr analysis.
 - Latest signed-source audit: CI [#46836625121](https://github.com/manufact-test/nomusic/actions/runs/46836625121), sanitized artifact `#15582701564`; all five publisher-signed #170gpr ARM64 splits verified. The exact Factory field written by the wrapper constructor is now joined to the exact field read by `Lo4y.c` and may-flowing to `Lnro.<init>` Factory slot. `Lwzi` also may-flows to the first argument of that same callsite. See section 21 of the architecture handoff.
 - Both bounded signed audit workflows are now CONSUMED; DISABLED. The last separately approved acquisition was used in CI #46836625121. No further #170gpr download without new explicit approval.
