@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: a1-170gpr-current-source-observer-smoke
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   compile-observer:
