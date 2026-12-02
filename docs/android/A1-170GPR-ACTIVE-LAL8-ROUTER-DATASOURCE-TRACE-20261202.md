@@ -15,7 +15,7 @@ The focused provenance trace establishes:
 - Lyzt.U(Wzi) / the related Lyzt.y(Wzi, long) path calls Lq9j.c(Wzi) and passes the resulting source to the Lfxc player engine.
 - Therefore Lal8 is not merely an isolated class candidate: it is the Q9j router injected into the traced player delegate.
 
-This proves the router and engine connection. It does **not** prove that a particular observed track/current item is the Wzi passed into this setter.
+Here, active means provider-resolved and injected into the traced player delegate; it does **not** mean that a particular Factory branch has been invoked for the current runtime audio track. This proves the router and engine connection, not the current item's Wzi identity.
 
 ## 2. URI/MIME → Factory selection
 
