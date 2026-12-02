@@ -3245,6 +3245,7 @@ def _scan_signed_splits(split_paths):
             "loader_close_callsites": loader_close_calls,
             "loader_source_open_read_close_same_field_proven": loader_source_open_read_close_same_field_proven,
             "loader_source_from_period_field_proven": loader_source_from_period_field_proven,
+            "lnro_media_source_to_datasource_open_read_close_proven": lnro_media_source_to_datasource_open_read_close_proven,
         },
         "player_engine": {
             "lyzt_engine_field_tokens": sorted(lyzt_engine_field_tokens),

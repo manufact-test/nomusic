@@ -117,8 +117,9 @@ jobs:
           assert focused["period_adapter"]["ltmi_prepare_after_create_period_proven"] is True
           assert focused["loader_chain"]["lnro_media_source_to_datasource_open_read_close_proven"] is True
           assert focused["period_boundary"]["period_to_datasource_prepare_boundary_proven"] is True
-          assert focused["factory_injection"]["lyto_q9j_provider_get_matches"]
-          assert focused["factory_injection"]["lyto_q9j_provider_field_tokens"]
+          assert focused["factory_injection"]["lyto_lyzt_constructor_callsites"]
+          assert focused["factory_injection"]["lyto_q9j_constructor_argument_registers"]
+          assert focused["factory_injection"]["lyto_lf5u_get_callsites"]
           assert len(report["factory_to_datasource"]["lnro_constructor_callers"]) == 5
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
