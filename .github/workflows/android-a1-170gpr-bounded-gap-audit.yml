@@ -1,0 +1,81 @@
+name: "CELIKOM A1 - bounded signed 170gpr gap audit (single approved run)"
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-170gpr-bounded-gap-audit.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-170gpr-bounded-gap-audit-once
+  cancel-in-progress: false
+
+jobs:
+  bounded-signed-gap-audit:
+    if: ${{ github.ref == 'refs/heads/experiment/android-a1-metrica-init-state-observer-arm13-20261112' && startsWith(github.event.head_commit.message, 'ci(a1): execute bounded signed 170gpr gap audit once') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout approved bounded analyzer
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install publisher signature verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+          command -v aapt
+          command -v apksigner
+
+      - name: Compile analyzers and run bounded tests before signed-source acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile android/native-yandex-hooklab/audit_native_ga4_field_receiver.py android/native-yandex-hooklab/audit_native_source_factory_register_handoff.py android/native-yandex-hooklab/audit_native_source_real_callers.py android/native-yandex-hooklab/audit_native_source_real_callers_arm64_once.py
+          python3 -m unittest discover -s android/native-yandex-hooklab/tests -p test_native_source_real_callers.py -v
+          python3 -m unittest discover -s android/native-yandex-hooklab/tests -p test_native_source_factory_register_handoff.py -v
+
+      - name: Download once, verify exact publisher-signed ARM64 #170gpr, and run bounded gap audit
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}/celikom-170gpr-bounded-gap-ephemeral
+        run: |
+          set -euo pipefail
+          REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-bounded-gap-report"
+          mkdir -p "$REPORT_DIR" "$TMPDIR"
+          python3 android/native-yandex-hooklab/audit_native_source_real_callers_arm64_once.py \
+            --report "$REPORT_DIR/170gpr-bounded-gap-audit.json"
+
+      - name: Retain sanitized type, selected-item ingress, Factory and DataSource evidence only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-yandex-170gpr-bounded-gap-audit
+          path: ${{ runner.temp }}/celikom-170gpr-bounded-gap-report/170gpr-bounded-gap-audit.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove ephemeral inputs and assert no publisher binaries were retained
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/celikom-170gpr-bounded-gap-ephemeral"
+          REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-bounded-gap-report"
+          if [ -d "$REPORT_DIR" ] && find "$REPORT_DIR" -type f \\
+              \( -name '*.apk' -o -name '*.xapk' -o -name '*.dex' \) | grep -q .; then
+            echo "PUBLISHER_BINARY_ARTIFACT_FOUND"
+            exit 1
+          fi
+          echo '{"publisher_apk_or_xapk_uploaded":false,"publisher_dex_bytes_uploaded":false,"owner_phone_touched":false,"celikom_runtime_changed":false}'
