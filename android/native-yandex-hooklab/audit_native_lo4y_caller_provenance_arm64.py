@@ -107,7 +107,128 @@ MAX_ORIGINS = 12
 MAX_CALLERS = 200
 MAX_TYPED_METHODS = 80
 MAX_REFLECTION_CANDIDATES = 80
+
+# Exact, bounded follow-up targets for the 02.12.2026 #170gpr source/player trace.
+FOCUSED_METHOD_NAMES_BY_OWNER = {
+    "Lq9j;": ("c",),
+    "Lyzt;": ("M0", "U", "y", "f1", "R0", "S0", "V0"),
+    "Lfxc;": ("M0", "E1", "M1", "R0", "S0", "V0"),
+    "Lro7;": ("M0", "U", "y", "R0", "S0", "V0", "h1", "i1"),
+    "Lwxc;": ("M0", "U", "y", "R0", "S0", "V0"),
+    "Lal8;": ("c",),
+    "Lmro;": ("c",),
+    "Lo4y;": ("a", "b", "c", "d"),
+    "Lnro;": None,
+    "Lga4;": None,
+    "Lha4;": None,
+    "Lkro;": None,
+    "Lwxo;": None,
+    "Le48;": None,
+    "Lm48;": None,
+    "Lv38;": None,
+    "Lv1j;": None,
+    "Lt9j;": ("o",),
+}
+FOCUSED_ALL_METHOD_OWNERS = frozenset(
+    owner for owner, names in FOCUSED_METHOD_NAMES_BY_OWNER.items()
+    if names is None
+)
+FOCUSED_CALL_NAMES_BY_OWNER = {
+    "Lq9j;": ("c",),
+    "Lyzt;": ("M0", "U", "y", "f1", "R0", "S0", "V0"),
+    "Lfxc;": ("M0", "E1", "M1", "R0", "S0", "V0"),
+    "Lro7;": ("M0", "U", "y", "R0", "S0", "V0"),
+    "Lwxo;": ("<init>",),
+    "Lnro;": ("<init>", "o"),
+    "Lga4;": ("a", "b", "c", "d"),
+    "Lha4;": ("<init>", "b", "f", "read", "close", "d", "getUri", "p"),
+    "Le48;": ("a",),
+    "Lm48;": ("b", "read", "close", "getUri", "p"),
+    "Lv38;": ("b", "read", "close", "getUri"),
+    "Lt9j;": ("o",),
+    "Lkro;": None,
+    "Lv1j;": None,
+}
+FOCUSED_ALL_CALL_OWNERS = frozenset(
+    owner for owner, names in FOCUSED_CALL_NAMES_BY_OWNER.items()
+    if names is None
+)
+FOCUSED_TYPES = {
+    "Lq9j;", "Lyzt;", "Lfxc;", "Lro7;", "Lwxc;", "Lwxo;",
+    "Lt9j;", "Lnro;", "Le93;", "Le48;", "Lm48;", "Lha4;",
+    "Lv38;", "Lga4;", "Lkro;", "Lv1j;", "Lwzi;",
+}
+MAX_FOCUSED_METHODS = 700
+MAX_FOCUSED_CALLS = 2400
+
 EXPECTED_XAPK_SHA256 = "90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3"
+
+
+def _focused_method_matches(method):
+    owner, name, _proto = method
+    if owner in FOCUSED_ALL_METHOD_OWNERS:
+        return True
+    return name in FOCUSED_METHOD_NAMES_BY_OWNER.get(owner, ())
+
+
+def _focused_call_matches(callee):
+    owner, name, proto = callee
+    if name == "M0" and proto == "()Lwzi;":
+        return True
+    if owner in FOCUSED_ALL_CALL_OWNERS:
+        return True
+    return name in FOCUSED_CALL_NAMES_BY_OWNER.get(owner, ())
+
+
+def _focused_callsite_row(dex, body, caller, code_off, ordinal, op, words, callee):
+    registers = invoke_registers(op, words)
+    params = _unbounded_param_types(callee[2])
+    word = 0 if op in (0x71, 0x77) else 1
+    arguments = []
+    for parameter_index, descriptor in enumerate(params):
+        register = registers[word] if len(registers) > word else None
+        arguments.append({
+            "parameter_index": parameter_index,
+            "type": descriptor,
+            "register": register,
+            "origin": (
+                _trace_register_origin(dex, body, caller, code_off, ordinal, register)
+                if register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+            ),
+        })
+        word += 2 if descriptor in ("J", "D") else 1
+    receiver_register = registers[0] if op not in (0x71, 0x77) and registers else None
+    return {
+        "caller": _safe_profile(caller),
+        "callee": _safe_profile(callee),
+        "callee_signature": list(callee),
+        "invoke_kind": _opcode_kind(op),
+        "invoke_ordinal": ordinal,
+        "receiver_origin": (
+            _trace_register_origin(dex, body, caller, code_off, ordinal, receiver_register)
+            if receiver_register is not None else [{"kind": "STATIC_OR_MISSING_RECEIVER"}]
+        ),
+        "arguments": arguments,
+    }
+
+
+def _origin_has_method_return(origins, owner, name, proto):
+    return any(
+        origin.get("kind") == "METHOD_RETURN"
+        and origin.get("callee_signature") == [owner, name, proto]
+        for origin in origins
+    )
+
+
+def _origin_field_tokens(origins, owner, field_type):
+    return {
+        origin.get("field_identity_token")
+        for origin in origins
+        if origin.get("kind") == "INSTANCE_FIELD_READ"
+        and origin.get("field_owner") == owner
+        and origin.get("field_type") == field_type
+        and origin.get("field_identity_token")
+    }
 
 
 def _rough_parameter_count(proto):
@@ -913,6 +1034,14 @@ def _scan_signed_splits(split_paths):
     lo4y_d_summary = None
     method_handle_callers = []
     reflection_candidates = []
+    focused_method_traces = []
+    focused_method_count = 0
+    focused_method_overflow = 0
+    focused_call_sites = []
+    focused_call_site_count = 0
+    focused_call_site_overflow = 0
+    focused_constructor_field_writes = []
+    focused_constructor_field_write_overflow = 0
     wzi_defined_methods = []
     wzi_new_instance_sites = []
     wzi_field_reads = Counter()
@@ -1023,6 +1152,54 @@ def _scan_signed_splits(split_paths):
                     method = dex.method(method_index)
                     body = list(instructions(dex, code_off))
                     method_body_count += 1
+                    if _focused_method_matches(method):
+                        focused_method_count += 1
+                        if len(focused_method_traces) < MAX_FOCUSED_METHODS:
+                            focused_method_traces.append({
+                                "method": _safe_profile(method),
+                                "access_flags": _method_flag_profile(access_flags),
+                                "instruction_count": len(body),
+                                "body": _summarize_generic_method(
+                                    dex, body, code_off, method, FOCUSED_TYPES
+                                ),
+                            })
+                        else:
+                            focused_method_overflow += 1
+                        if method[0] in ("Lkro;", "Lha4;") and method[1] == "<init>":
+                            for field_ordinal, (field_pc, field_op, field_words) in enumerate(body):
+                                if field_op != 0x5B:
+                                    continue
+                                field_owner, field_type = field_at(dex, field_words[1])
+                                if field_owner != method[0] or field_type != LM48:
+                                    continue
+                                value_register = (field_words[0] >> 8) & 0xF
+                                receiver_register = (field_words[0] >> 12) & 0xF
+                                receiver_origin = _entry_parameter_for_register(
+                                    dex, code_off, method, receiver_register
+                                )
+                                is_this = bool(
+                                    receiver_origin
+                                    and receiver_origin.get("kind") == "INSTANCE_RECEIVER"
+                                )
+                                row = {
+                                    "method": _safe_profile(method),
+                                    "field_slot_index": field_words[1],
+                                    "field_identity_token": _field_identity_token(dex, field_words[1]),
+                                    "field_owner": field_owner,
+                                    "field_type": field_type,
+                                    "ordinal": field_ordinal,
+                                    "receiver_is_this": is_this,
+                                    "value_origin": (
+                                        _trace_register_origin(
+                                            dex, body, method, code_off, field_ordinal, value_register
+                                        )
+                                        if is_this else [{"kind": "NON_THIS_RECEIVER"}]
+                                    ),
+                                }
+                                if len(focused_constructor_field_writes) < MAX_FOCUSED_METHODS:
+                                    focused_constructor_field_writes.append(row)
+                                else:
+                                    focused_constructor_field_write_overflow += 1
                     if any(token in method[2] for token in SOURCE_SIGNATURE_TYPES):
                         if len(source_signature_method_defs) < 1200:
                             source_signature_method_defs.append({
@@ -1143,6 +1320,14 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
+                            if _focused_call_matches(callee):
+                                focused_call_site_count += 1
+                                if len(focused_call_sites) < MAX_FOCUSED_CALLS:
+                                    focused_call_sites.append(_focused_callsite_row(
+                                        dex, body, method, code_off, ordinal, op, words, callee
+                                    ))
+                                else:
+                                    focused_call_site_overflow += 1
                             proto_has_player_source_type = any(
                                 token in callee[2] for token in (LT9J, WZI, LM48, LE48)
                             )
@@ -2307,6 +2492,240 @@ def _scan_signed_splits(split_paths):
         _safe_profile(x) for x in sorted(lw010_method_refs)
     ][:MAX_TYPED_METHODS]
 
+    focused_method_traces.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"],
+        row["method"]["param_count"], row["method"]["return_type"]
+    ))
+    focused_call_sites.sort(key=lambda row: (
+        row["callee"]["owner"], row["callee"]["method"],
+        row["caller"]["owner"], row["caller"]["method"], row["invoke_ordinal"]
+    ))
+    focused_constructor_field_writes.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"],
+        row["field_identity_token"], row["ordinal"]
+    ))
+    focused_class_relations = {}
+    for owner in sorted(FOCUSED_METHOD_NAMES_BY_OWNER):
+        relation = relationships.get(owner)
+        focused_class_relations[owner] = {
+            "class_defined": relation is not None,
+            "direct_parents": list(relation[1]) if relation else [],
+            "flags": _class_flag_profile(relation[0]) if relation else None,
+        }
+
+    lnro_o_factory_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lnro;"
+        and row["caller"]["method"] == "o"
+        and row["callee_signature"] == ["Le48;", "a", "()Lm48;"]
+    ]
+    lnro_o_period_constructor_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lnro;"
+        and row["caller"]["method"] == "o"
+        and row["callee"]["owner"] == "Lkro;"
+        and row["callee"]["method"] == "<init>"
+    ]
+    factory_result_to_period_constructor = any(
+        argument["type"] == LM48
+        and _origin_has_method_return(argument["origin"], "Le48;", "a", "()Lm48;")
+        for row in lnro_o_period_constructor_calls
+        for argument in row["arguments"]
+    )
+    lnro_factory_field_tokens = set(lnro_factory_field_join_tokens)
+    lnro_o_factory_receiver_field_tokens = {
+        token for row in lnro_o_factory_calls
+        for token in _origin_field_tokens(row["receiver_origin"], "Lnro;", LE48)
+    }
+    lnro_o_uses_stored_factory_field = bool(
+        lnro_factory_field_tokens.intersection(lnro_o_factory_receiver_field_tokens)
+    )
+
+    period_source_field_tokens = {
+        row["field_identity_token"]
+        for row in focused_constructor_field_writes
+        if row["method"]["owner"] == "Lkro;"
+        and row["receiver_is_this"]
+        and row["field_type"] == LM48
+    }
+    period_datasource_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lkro;"
+        and row["callee"]["owner"] in ("Lm48;", "Lv38;")
+        and row["callee"]["method"] in ("b", "read", "close", "getUri", "p")
+    ]
+    period_datasource_receiver_tokens = {
+        token for row in period_datasource_calls
+        for token in _origin_field_tokens(row["receiver_origin"], "Lkro;", LM48)
+    }
+    period_datasource_field_join_tokens = sorted(
+        period_source_field_tokens.intersection(period_datasource_receiver_tokens)
+    )
+    period_open_calls = [row for row in period_datasource_calls if row["callee"]["method"] == "b"]
+    period_read_calls = [row for row in period_datasource_calls if row["callee"]["method"] == "read"]
+    period_close_calls = [row for row in period_datasource_calls if row["callee"]["method"] == "close"]
+    period_open_field_tokens = {
+        token for row in period_open_calls
+        for token in _origin_field_tokens(row["receiver_origin"], "Lkro;", LM48)
+    }
+    period_read_field_tokens = {
+        token for row in period_read_calls
+        for token in _origin_field_tokens(row["receiver_origin"], "Lkro;", LM48)
+    }
+    period_close_field_tokens = {
+        token for row in period_close_calls
+        for token in _origin_field_tokens(row["receiver_origin"], "Lkro;", LM48)
+    }
+    period_source_open_read_close_same_field_proven = bool(
+        period_source_field_tokens
+        and period_open_field_tokens.intersection(period_source_field_tokens)
+        and period_read_field_tokens.intersection(period_source_field_tokens)
+        and period_close_field_tokens.intersection(period_source_field_tokens)
+        and period_open_field_tokens.intersection(period_read_field_tokens)
+        and period_open_field_tokens.intersection(period_close_field_tokens)
+    )
+
+    ha4_source_field_tokens = {
+        row["field_identity_token"]
+        for row in focused_constructor_field_writes
+        if row["method"]["owner"] == "Lha4;"
+        and row["receiver_is_this"]
+        and row["field_type"] == LM48
+    }
+    ha4_datasource_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lha4;"
+        and row["callee"]["owner"] in ("Lm48;", "Lv38;")
+        and row["callee"]["method"] in ("b", "read", "close", "getUri", "p")
+    ]
+    ha4_delegate_receiver_tokens = {
+        token for row in ha4_datasource_calls
+        for token in _origin_field_tokens(row["receiver_origin"], "Lha4;", LM48)
+    }
+    ha4_delegate_field_join_tokens = sorted(
+        ha4_source_field_tokens.intersection(ha4_delegate_receiver_tokens)
+    )
+    lga4_ha4_constructor_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lga4;"
+        and row["caller"]["method"] == "d"
+        and row["callee"]["owner"] == "Lha4;"
+        and row["callee"]["method"] == "<init>"
+    ]
+    ha4_factory_parameter_to_delegate_proven = False
+    for call in lga4_ha4_constructor_calls:
+        for argument in call["arguments"]:
+            if argument["type"] != LM48:
+                continue
+            if not _origin_has_method_return(argument["origin"], "Le48;", "a", "()Lm48;"):
+                continue
+            parameter_index = argument["parameter_index"]
+            for write in focused_constructor_field_writes:
+                if write["method"]["owner"] != "Lha4;" or not write["receiver_is_this"]:
+                    continue
+                if write["field_identity_token"] not in ha4_delegate_field_join_tokens:
+                    continue
+                if any(
+                    origin.get("kind") == "METHOD_PARAMETER"
+                    and origin.get("parameter_index") == parameter_index
+                    for origin in write["value_origin"]
+                ):
+                    ha4_factory_parameter_to_delegate_proven = True
+
+    selected_item_setter_calls = [
+        row for row in focused_call_sites
+        if row["callee"]["owner"] in ("Lyzt;", "Lro7;")
+        and row["callee"]["method"] in ("y", "U")
+        and "Lwzi;" in row["callee"]["param_types"]
+    ]
+    selected_item_m0_origin_calls = [
+        row for row in selected_item_setter_calls
+        if any(
+            argument["type"] == WZI
+            and _origin_has_method_return(
+                argument["origin"], row_origin_owner, "M0", "()Lwzi;"
+            )
+            for argument in row["arguments"]
+            for row_origin_owner in ("Lro7;", "Lyzt;", "Ls93;", "Lfxc;", "Lc0n;")
+        )
+    ]
+    selected_item_identity_proven = bool(selected_item_m0_origin_calls)
+
+    period_interface_methods = [
+        row["method"] for row in focused_method_traces
+        if row["method"]["owner"] == "Lv1j;"
+    ]
+    period_engine_calls = [
+        row for row in focused_call_sites if row["callee"]["owner"] == "Lv1j;"
+    ]
+    period_methods_calling_datasource = sorted({
+        (row["caller"]["owner"], row["caller"]["method"])
+        for row in period_datasource_calls
+    })
+    focused_trace = {
+        "method_count": focused_method_count,
+        "method_overflow": focused_method_overflow,
+        "methods": focused_method_traces,
+        "callsite_count": focused_call_site_count,
+        "callsite_overflow": focused_call_site_overflow,
+        "callsites": focused_call_sites,
+        "constructor_field_writes": focused_constructor_field_writes,
+        "constructor_field_write_overflow": focused_constructor_field_write_overflow,
+        "class_relations": focused_class_relations,
+        "selected_item_identity": {
+            "current_item_m0_callsites": [
+                row for row in focused_call_sites
+                if row["callee"]["method"] == "M0" and row["callee"]["return_type"] == WZI
+            ],
+            "setter_callsites": selected_item_setter_calls,
+            "m0_to_setter_identity_witnesses": selected_item_m0_origin_calls,
+            "selected_item_identity_proven": selected_item_identity_proven,
+        },
+        "factory_to_period": {
+            "lnro_o_factory_callsites": lnro_o_factory_calls,
+            "lnro_o_period_constructor_callsites": lnro_o_period_constructor_calls,
+            "lnro_constructor_factory_field_join_tokens": sorted(lnro_factory_field_tokens),
+            "lnro_o_factory_receiver_field_tokens": sorted(lnro_o_factory_receiver_field_tokens),
+            "lnro_o_uses_constructor_stored_factory_field": lnro_o_uses_stored_factory_field,
+            "factory_result_to_period_constructor_argument_proven": factory_result_to_period_constructor,
+            "period_source_constructor_field_tokens": sorted(period_source_field_tokens),
+            "period_source_datasource_callsites": period_datasource_calls,
+            "period_source_receiver_field_tokens": sorted(period_datasource_receiver_tokens),
+            "period_source_field_join_tokens": period_datasource_field_join_tokens,
+            "period_open_callsites": period_open_calls,
+            "period_read_callsites": period_read_calls,
+            "period_close_callsites": period_close_calls,
+            "period_source_open_read_close_same_field_proven": period_source_open_read_close_same_field_proven,
+        },
+        "datasource_wrapper": {
+            "lga4_implements_le48": _is_assignable(relationships, "Lga4;", LE48),
+            "lha4_implements_lm48": _is_assignable(relationships, "Lha4;", LM48),
+            "lha4_implements_lv38": _is_assignable(relationships, "Lha4;", LV38),
+            "lga4_to_ha4_constructor_callsites": lga4_ha4_constructor_calls,
+            "ha4_constructor_field_tokens": sorted(ha4_source_field_tokens),
+            "ha4_delegate_callsites": ha4_datasource_calls,
+            "ha4_delegate_receiver_field_tokens": sorted(ha4_delegate_receiver_tokens),
+            "ha4_delegate_field_join_tokens": ha4_delegate_field_join_tokens,
+            "factory_result_to_ha4_delegate_field_proven": ha4_factory_parameter_to_delegate_proven,
+        },
+        "period_boundary": {
+            "lnro_is_media_source_candidate": _is_assignable(relationships, LNRO, LT9J),
+            "lnro_create_period_signature": ["Lnro;", "o", "(Lr9j;Lud8;J)Lv1j;"],
+            "l_kro_implements_lv1j": _is_assignable(relationships, "Lkro;", "Lv1j;"),
+            "lv1j_interface_methods": period_interface_methods,
+            "lv1j_engine_callsites": period_engine_calls,
+            "period_methods_calling_datasource": [
+                {"owner": owner, "method": name}
+                for owner, name in period_methods_calling_datasource
+            ],
+            "decoder_facing_prepare_boundary_status": (
+                "PERIOD_FACTORY_TO_DATASOURCE_OPEN_READ_CLOSE_STATICALLY_JOINED"
+                if period_source_open_read_close_same_field_proven else
+                "PERIOD_OR_DATASOURCE_BOUNDARY_PARTIALLY_TRACED"
+            ),
+        },
+    }
+
     return {
         "verdict": "SIGNED_170GPR_LO4Y_C_CALLER_AND_WZI_PROVENANCE_CENSUS",
         "publisher_target": {
@@ -2518,6 +2937,7 @@ def _scan_signed_splits(split_paths):
                 for owner, field_type in sorted(source_api_field_refs)[:800]
             ],
         },
+        "focused_trace": focused_trace,
         "factory_to_datasource": {
             "lnro_class_defined": relationships.get(LNRO) is not None,
             "lnro_direct_parents": list(relationships.get(LNRO)[1]) if relationships.get(LNRO) else [],
@@ -2740,7 +3160,13 @@ def main():
         "ljgv_lw010_field_joins": len(report["source_object_origin"]["ljgv_model"]["constructor_to_lo4y_d_same_lw010_field_slots"]),
         "ljgv_is_media3_mediaitem": report["source_object_origin"]["ljgv_model"]["assignable_to_media3_mediaitem"],
         "lw010_is_media3_mediaitem": report["lw010_track_candidate"]["assignable_to_media3_mediaitem"],
-        "selected_current_track_identity_proven": False,
+        "selected_current_track_identity_proven": report["focused_trace"]["selected_item_identity"]["selected_item_identity_proven"],
+        "focused_method_count": report["focused_trace"]["method_count"],
+        "focused_method_overflow": report["focused_trace"]["method_overflow"],
+        "focused_callsite_count": report["focused_trace"]["callsite_count"],
+        "focused_callsite_overflow": report["focused_trace"]["callsite_overflow"],
+        "factory_result_to_period_constructor_argument_proven": report["focused_trace"]["factory_to_period"]["factory_result_to_period_constructor_argument_proven"],
+        "period_source_open_read_close_same_field_proven": report["focused_trace"]["factory_to_period"]["period_source_open_read_close_same_field_proven"],
         "hook_callsite_selected": False,
         "report_path": str(args.report),
     }, sort_keys=True, ensure_ascii=False))
