@@ -71,3 +71,12 @@ Check official Apple catalogue for the same 17 named queries. Distinguish stream
 ## Next: Amazon Digital Music / MP3 Store #20
 
 Assess whether direct consumer downloads remain available in the relevant territories. Distinguish MP3 purchases from Amazon Music streaming. Do not purchase or download without owner authorization and CELIKOM distribution rights.
+
+
+## Amazon Music / Digital Music Store #20 — closed 2026-12-02
+
+17 named queries / 22 rows. Strong close-duration candidates: WOKAWÓNA — Он гениален (1:47 vs target 1:47.755) and Valentin Strykalo — Всё решено (3:11 vs target 3:11.413). Other Strikalo titles appear on the album but have 2.7–5.6 second duration deltas. Also found Иван Дорн — Стыцамэн (SkyOffice Remix) in a community playlist, кис-кис instrumental alternate, and multiple DJ NARODNII versions. Amazon's Digital Music Store exists, but purchase availability for these individual products was not verified; accessible pages were streaming-only. Terms are personal/non-commercial and explicitly prohibit third-party distribution and operating a content app/service. No files downloaded. Report: docs/music/CELIKOM-MUSIC-AMAZON-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Audiomack #21
+
+Check the same 17 named artist/title queries. Separate ordinary streaming from creator-enabled file downloads. Only treat a download as available if the creator explicitly enables it; no redistribution without separate rights.
