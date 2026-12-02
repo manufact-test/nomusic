@@ -1613,7 +1613,9 @@
     "fkcensordata_readme_track_id_candidates": 2,
     "live_yandex_id_verified": 0,
     "do_not_use_play_id_as_target_track_id": true,
-    "conflicting_id": "108484183"
+    "conflicting_id": "108484183",
+    "source_track_id_metadata_mappings": 7,
+    "manual_candidate_role_rows": 53
   },
   "current_final_audio_list": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv",
   "current_manual_recovery_list": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
