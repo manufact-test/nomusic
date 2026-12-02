@@ -191,3 +191,19 @@ A previous message attributed a decoder-facing method/signature to Ls4q.r. That 
 - The signed-source workflow has not been rerun. No new publisher package was downloaded for this follow-up, no APK was built, and the Android runtime/owner phone were untouched.
 - Analyzer/workflow code checkpoint before the documentation-only handoff commits: a290971a1414ddc66b377c951999e0c0a0b1c359. Fetch the live branch HEAD before new work.
 
+---
+
+## Post-report addendum — 2026-12-02
+
+Further static evidence was recovered from the same existing artifact #15607792063. Read the companion report:
+
+- docs/android/A1-170GPR-LIVC-SETTER-IDENTITY-DATASOURCE-ADDENDUM-20261202.md
+
+Important updates to the initial conclusions:
+
+- A direct Livc.c source-setter path is now proven: Lq9j.c(Wzi) returns Lt9j, and that exact return is passed to ExoPlayer.R0.
+- The Lwmi/Lumi path is joined into the Lavn composite returned by Lc0n.W. Lc0n.W does not return Lvmi directly.
+- The Lumi delegate is Lvmi only when wrapped Lt9j.s() is null; the active branch is not yet proven.
+- The Lga4 → Lha4 DataSource path and Lha4.read byte boundary are established as a concrete candidate; the exact lazy-provider identity and decoder-facing boundary remain open.
+
+All prior restrictions remain in force: no APK download/full DEX rerun, no runtime changes, no hook selection, no ChromaSync activation.
