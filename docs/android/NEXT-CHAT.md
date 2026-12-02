@@ -73,8 +73,9 @@ The previous message's statement about Ls4q.r is withdrawn. In the retained #170
 | Same player engine delegate for M0 and setter | **PROVEN** |
 | Active Yandex Q9j router Factory injection | **PROVEN statically** |
 | Inner Factory → concrete Source call path | **PROVEN statically; actual branch for current audio UNKNOWN** |
-| Active Lal8 DataSource.Factory Lkc6 → Llc6.read boundary | **PROVEN statically; selected source → read invocation UNKNOWN** |
-| Static Lnro/Lga4/Lha4 period/DataSource path | **PROVEN for separate branch; not evidence of main selected source** |
+| Static Lal8-stored Lkc6 → Lnro/Lvus children; selector 2 → Lkg8; Lnro branch → Lkro/Lhro/Lttt open/read/close | **PROVEN statically; active composite child/runtime read UNKNOWN** |
+| Lal8 → Lnro → Lkc6/Lkg8 → Lkro/Lhro/Lttt open/read/close + period ordering | **PROVEN static branch; active child UNKNOWN** |
+| Separate Lo4y.c → Lnro / Lga4 → Lha4 path | **PROVEN static branch; not joined to active playback** |
 | Strict renderer/decoder-facing pre-prepare boundary | **UNKNOWN** |
 | Hook callsite selected | **NO** |
 
@@ -91,14 +92,14 @@ Machine flags remain:
 - pre_decoder_prepare_boundary_proven=false
 - hook_callsite_selected=false
 
-Interpret the remaining flags carefully: factory_to_datasource_identity_proven=false does not negate the statically proven Lal8 → Lkc6 → Llc6 factory/read structure. It means the selected runtime Source has not yet been joined to the same Llc6 instance's actual open/read/close invocation. The separate Lnro → Lga4 → Lha4 → Lkro period proof does not close that active-source join.
+Interpret the remaining flags carefully: factory_to_datasource_identity_proven=false does not negate the statically proven Lal8-stored Lkc6 → Lnro/Lvus construction or the separate Lnro → Lkg8 → Lkro/Lhro/Lttt open/read/close chain. It means the active Lgdj child and its runtime DataSource invocation have not been identified. Lkc6 selector 2 returns Lkg8 (not Llc6). Lga4 → Lha4 is a separate Lo4y.c provenance route and must not be merged into Lal8's Lkc6 route.
 
 ## Next bounded work
 
 1. Continue from the two already-saved sanitized artifacts; no package redownload and no broad six-DEX rescan.
 2. Join the exact current Wzi returned through M0() to the Wzi parameter received by Lyzt.U(). Determine whether Lal8.c() forwards that parameter or passes the new Wzi reconstructed by Lezi.a().
 3. Keep the Lal8.c() source composition explicit: the selected inner Factory result is separate from the additional Lnro allocation. Do not label Lnro as the selected main source.
-4. Trace the active Lal8 → Lkc6 → Llc6.read() path into the selected Source's createPeriod/MediaPeriod.prepare. The Lga4 → Lha4 proof belongs to the separate static Lnro path.
+4. Resolve the Lgdj child mapping/index: the inner Q9j result is array slot 0; Lnro and Lvus are separate children with unresolved slots. Keep the proven static Lal8 → Lnro → Lkc6.a() → Lkg8 → Lkro/Lhro/Lttt I/O/period path separate until the selected child is proven. Lga4 → Lha4 belongs to a different Lo4y.c route.
 5. Continue MediaPeriod → SampleStream → Extractor/Renderer → DecoderInputBuffer. No strict renderer/decoder boundary has been proven yet.
 6. Resolve Lwmi.G()'s boolean write value and post-prepare Lumi delegate; Lwmi.g(Wzi) is not permanently inactive.
 7. No hook selection and no APK until selected Track/Wzi → setter → Factory → DataSource → pre-decoder boundary is proven. ChromaSync Proxy remains dormant.
@@ -500,6 +501,16 @@ The existing celikom-a1-yandex-170gpr-source-factory-period.zip was inspected wi
 - Lal8.c uses Lxkw.Q(uri, mime) → Lm98.i(selector) → inner Factory.c(Wzi). Q computes P(uri) as the URI selector and lets recognized MIME values override it.
 - Lal8.c may pass either its Wzi parameter or a newly reconstructed Wzi from Wzi.a() → Lezi.a() into the inner Factory. The branch choice is not retained. The setter-input → Factory-input identity is therefore still UNKNOWN.
 - Lal8 creates an Lnro separately from the inner Factory result; the Lnro allocation is not proof that Lnro is the selected main audio source. The main Factory result is separately passed into Lnc5 and/or the Lgdj composition.
-- The active router's DataSource.Factory is Lkc6. Its Context constructor sets selector 2; Lkc6.a() then returns Llc6. Llc6.read() reads a cached FileInputStream when available and otherwise delegates to a Lza4 path whose open/read methods construct Lq1g. This looks cache-only/cache-first with a throwing placeholder upstream; do not assume a network fallback.
+- Lal8 stores one exact Lkc6 object in field 34b0... and passes it to both Lnro and Lvus composite children. Lkc6 selector mapping is key 0→Llc6, key 1→Lyx6, default→Lkg8; its Lal8 constructor writes selector 2, therefore the static Lnro/Lvus child path uses Lkg8. The earlier Llc6/cache-only conclusion was wrong and is superseded. The separate Lnro branch has exact Factory→Lm48→Lkro→Lhro→Lttt open/read/close identity and period-create-before-prepare ordering, but active Lgdj child selection remains unknown.
 - Lga4 → Lha4 and the joined Lnro → Lkro → MediaPeriod.prepare path are separate static-branch evidence, not proof of the active Lal8 source.
 - The second artifact leaves selected_current_track_identity_proven=false and pre_decoder_prepare_boundary_proven=false.
+
+### Correction to the previous Lal8 DataSource interpretation
+
+A retained-artifact recheck corrected the earlier Llc6 conclusion:
+- Lkc6.a(): key 0→Llc6; key 1→Lyx6; default→Lkg8.
+- Lal8's Lkc6(Context) constructor writes selector 2, so the exact Lal8-stored Factory passed to Lnro/Lvus returns Lkg8.
+- The static Lnro child then has a continuous same-object chain through Lkg8 → Lkro → Lhro → Lttt open/read/close and period creation/prepare.
+- This remains a static composite-child branch. Lgdj's runtime child index and active playback invocation are unknown.
+- Lm98's Le48 field passed to reflective Lwk8 is not yet identity-joined to Lal8's Lkc6 field. The Media3 adapter class is still unknown.
+- The previous claims that Llc6.read is the active boundary and that the selector-2 route is cache-only are withdrawn. See A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md.
