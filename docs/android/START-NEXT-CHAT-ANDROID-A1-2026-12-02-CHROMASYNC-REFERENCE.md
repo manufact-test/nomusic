@@ -27,11 +27,10 @@
 
 - GitHub: manufact-test/nomusic
 - Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
-- Перед работой проверь фактический HEAD. SHA 1ecd95384fbbaabd31568c9fd3ff9540a8924948 был последним известным HEAD при подготовке текста; после него созданы этот handoff-файл и ссылка на него в NEXT-CHAT.md. Считать его историческим, live HEAD проверить обязательно.
-- Последний source/analyzer/workflow checkpoint до текущих documentation-only commits: a290971a1414ddc66b377c951999e0c0a0b1c359.
-- Runtime baseline: BETA74, commit 1fab69ed64c83f393879b4d0fb94bf1b0eb79604.
+- Перед работой обязательно проверь фактический HEAD. Последний известный code/analyzer/test checkpoint до documentation-only handoff commits: `0ac248b4d4847c115547e97db7f726594e9c3a56`. После него добавлены документационные commits; SHA из этого сообщения не считать live HEAD.
+- Runtime baseline: BETA74, commit `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - BETA48 NAV68 — единственная архивная положительная акустическая версия; не трогать.
-- Последний dedicated no-download CI #46904434382 — SUCCESS, 65 тестов.
+- Dedicated no-download CI #46904434382 — SUCCESS, 65 tests. Новые focused ChromaSync tests — 6/6 прошли в двух signed-source runs, но эти workflow runs красные на финальном validator assertion; см. новый addendum.
 - ChromaSync Proxy scaffold уже есть, но он намеренно dormant. Proxy JVM CI #46720036619 — SUCCESS, 22 assertions.
 - Standing owner authorization в A1-OWNER-STANDING-AUTHORIZATION-20261202.md разрешает обычные signed-source downloads, DEX analysis, CI, code/tests и private APK builds. Не спрашивай повторное разрешение.
 
@@ -47,6 +46,16 @@
 8. docs/android/A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md
 9. docs/android/A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md
 10. docs/android/A1-OWNER-STANDING-AUTHORIZATION-20261202.md
+11. docs/android/A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md
+
+## Последний проход — bounded ChromaSync identity-edge trace (02.12.2026)
+
+- Added `audit_native_170gpr_chromasync_identity_edges_arm64.py`, its focused unit tests and a dedicated workflow.
+- Two runs (#46941196635 and #46941711672) successfully verified the pinned publisher-signed package (5 ARM64 splits), parsed all 6 DEX files and completed the selected trace: 112 methods, 2,198 instructions, 13 timeline implementors. All six focused tests passed.
+- Registered workflow run #46942407530 also ran the focused job; its broad Lo4y job was correctly skipped for the special trigger.
+- All three workflow runs are **FAILURE only at the final validator**: it assumed `Lgdj.D` must write a field of exact type `[Lh5v;` with role `INSTANCE_WRITE`. The actual emitted trace did not satisfy that hard-coded assumption. Do not mark the CI green or assume the analyzer failed.
+- Those reports were not retained because upload was success-only. Follow-up edits now remove the brittle assertion, print sanitized `Lgdj.D/Lgdj.o/Lal8.c` field/array shape, and attempt artifact upload even on failure. The DEX field opcode range was completed through `0x6D` and a test was added. **These follow-up edits still need CI confirmation.**
+- The next chat must inspect the retained sanitized JSON from the next successful trace execution, not redownload #170gpr. Details: `A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md`.
 
 ## Что уже доказано на #170gpr — не повторять с нуля
 
@@ -60,33 +69,18 @@
 - Lnro — Yandex custom Lt9j abstraction. Direct Media3 MediaSource adapter и точная pre-decoder boundary не доказаны.
 - Lwmi.G может заменить Lumi delegate и пишет gate, который читает Lwmi.g(Wzi); post-prepare delegate пока открыт. Не исследуй это без связи с выбранной ролью ChromaSync.
 
-## Текущая задача — ограниченный competitor-to-host crosswalk
+## Текущая задача — закрыть точную identity edge
 
-**Не начинай с ещё одного широкого поиска классов Яндекса.** Сначала восстанови семантику трёх известных #120 Chain targets из сохранённого ChromaSync module audit:
-- точный target descriptor;
-- какой параметр/аргумент является MediaItem;
-- какой параметр/аргумент является DataSource.Factory;
-- argument indexes;
-- что меняет Lc/mr до Chain.proceed(args);
-- как Lc/rr.a разрешает binding оригинального Track к локальному файлу;
-- как отдельный Lc/w9 player-path hook соотносится с тремя Chain targets.
+Не повторяй уже закрытый ChromaSync crosswalk, URI/MIME selector, broad six-DEX scan, Lkg8/Lnro static branch или competitor launch checks.
 
-Затем сопоставь эти роли с точными #170 методами по контракту, аргументам, call graph и моменту до source/decoder preparation. Используй сохранённые artifacts прежде нового signed acquisition.
+1. Сначала проверь live HEAD и последние Actions runs. Последние follow-up commits могут ещё не иметь CI результата.
+2. Если новый focused run уже есть, забери его sanitized JSON artifact даже при красном conclusion. Новый workflow настроен на upload отчёта при failure. Не скачивай #170gpr повторно.
+3. Разбери фактические instruction traces `Lgdj.D`, `Lgdj.o`, `Lal8.c`: поля, типы, write roles, array access, registers и branch/index flow. Исправляй validator под реальное доказательство, а не навязывай ожидаемую раскладку поля.
+4. Закрой только эти identity gaps: current-item `M0()` Wzi → setter Wzi; setter Wzi → exact inner Factory input (тот же объект или reconstruction через `Lezi.a()`); dynamic child index в `Lgdj.o()` → actual child; выбранный child → exact Factory/DataSource, который получает первый active open/read.
+5. Сохрани отдельный ChromaSync queue/file binding в crosswalk. Если эквивалент в #170 не доказан, честно зафиксируй UNKNOWN/NO-GO.
+6. Не активируй Proxy, не выбирай HookSpec и не собирай APK, пока не доказаны selected Track/source identity и active pre-decoder boundary.
 
-Для каждого target выдай строгий статус:
-- PROVEN_EQUIVALENT
-- CANDIDATE_NEEDS_IDENTITY
-- NO_EQUIVALENT_FOUND
-- UNKNOWN_MISSING_EVIDENCE
-
-Каждый вывод подкрепляй конкретным method/callsite/register/field/CFG witness. Не назначай Lnro.<init>, Lal8.c или Lga4.d hook только потому, что там найдена цепочка.
-
-Итог bounded pass должен быть одним из трёх:
-1. GO — exact #170 pre-prepare Factory argument interception point и selected Track/source identity доказаны; тогда адаптируй dormant Proxy и запускай JVM + Android 13 ARM13 gates.
-2. NO-GO — зафиксируй конкретный недостающий contract/identity edge и останови эту ветку.
-3. ALTERNATE EXACT TARGET — найди более точный #170 counterpart одной из ролей ChromaSync и докажи его.
-
-Не присылай очередное «нашли ещё одну цепочку» без закрытия строки crosswalk. Работай крупным блоком и сообщай результат по делу.
+Каждый вывод подкрепляй method/callsite/register/field/CFG witness. Не делай новые широкие проходы ради количества цепочек.
 
 ## После доказательства hook target
 
