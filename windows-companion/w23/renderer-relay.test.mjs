@@ -1555,3 +1555,58 @@ test("W204 secondary Loading VE cannot steal current identity and exact single p
   assert.deepEqual(secondary.reloadReasons,[]);
   r.handlers.beforeunload();
 });
+
+
+test("W208 cold-start Loading attaches the provider before first track identity becomes playable",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123",status:"loading"});
+  r.window.__celikomBridgeNativeSetState({
+    enabled:true,signedIn:true,apiOrigin:origin
+  });
+
+  // W60 sees the same Yandex state getter, but must not publish Loading as
+  // current-track identity. Its separate provider candidate enables early hook attachment.
+  void player.state;
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"");
+  r.runIntervals();
+
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const pending=provider.getFileInfo({trackId:"123"});
+  await tick();
+  const requests=r.window.__celikomBridgeNativeDrain();
+  assert.equal(requests.length,1,
+    "the first current-song file-info request must reach CELIKOM during Loading");
+  assert.equal(requests[0].trackId,"123");
+  r.window.__celikomBridgeNativeReceive(requests[0].requestId,makeGrant("123"));
+  const mapped=await pending;
+  assert.equal(mapped.downloadInfo.url,
+    makeGrant("123").audioUrl+"&celikom_native_query_guard=0");
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"",
+    "early provider attachment must not promote a Loading VE into current identity");
+
+  player.snapshot.playerState.status.value="playing";
+  void player.state;
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"123");
+
+  const secondary=new r.NativeYandexPlayer({trackId:"456",status:"loading"});
+  void secondary.state;
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"123",
+    "a secondary Loading VE cannot steal the selected current track");
+
+  // Its provider shares the pinned prototype, so a B prefetch is still exact
+  // and cannot relabel the active A queue entity.
+  const secondaryProvider=secondary.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const prefetch=secondaryProvider.getFileInfo({trackId:"456"});
+  await tick();
+  const prefetchRequests=r.window.__celikomBridgeNativeDrain();
+  assert.equal(prefetchRequests.length,1);
+  assert.equal(prefetchRequests[0].trackId,"456");
+  r.window.__celikomBridgeNativeReceive(prefetchRequests[0].requestId,makeGrant("456"));
+  const prefetched=await prefetch;
+  assert.equal(prefetched.downloadInfo.url,
+    makeGrant("456").audioUrl+"&celikom_native_query_guard=0");
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"123");
+  r.handlers.beforeunload();
+});
