@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — Yandex #170gpr semantic hook candidate matrix
 
+> **Strategy scope:** this is supporting #170 host evidence, not the project north star. ChromaSync Clone 3.0.1 is the primary competitor reference. Use A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md to map its exact Chain/Factory/DataSource/Track-binding roles into #170. Do not select any class in this report as a hook merely because its local chain is proven; the exact ChromaSync-role equivalent, selected-item identity and pre-prepare timing must be established.
+>
+
 > **Standing owner authorization (02.12.2026):** repeat signed #170gpr acquisition, DEX analysis, CI/workflow creation and reruns, code changes and private APK builds are already authorized. No per-run approval is required. Old one-shot workflows remain disabled as historical records only. See [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
 
 Date: 02.12.2026 (latest CI #26 source/Factory/period trace)  
