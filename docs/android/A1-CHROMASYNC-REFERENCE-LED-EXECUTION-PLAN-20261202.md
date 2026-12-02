@@ -139,3 +139,15 @@ Before doing technical work:
 5. state the next bounded deliverable in terms of a ChromaSync role being mapped to a #170 host counterpart.
 
 The project has one north star: **independently reproduce ChromaSync's source-first replacement behavior inside CELIKOM's single native Yandex player.** All other analysis is supporting work.
+
+## 8. Latest bounded result — setter/source wrapper continuity (2026-12-02)
+
+- Successful focused signed CI: [#46966328747](https://github.com/manufact-test/nomusic/actions/runs/46966328747), sanitized artifact `#15654275911`.
+- 14/14 unit tests passed; five publisher-signed ARM64 splits verified; six DEX parsed; 132 methods / 4,254 instructions / 13 timeline implementors.
+- New same-object proof: `Lyzt.S0` calls `Lyzt.f1 → Lwxo`; the returned Lwxo is moved into v2 and that same v2 is passed to `Lfxc.S0`. `Lwxo` stores the exact `Lt9j` and its `e/s/o` methods delegate to that stored object.
+- This closes setter-side source wrapper continuity. It does **not** close current-item M0 Wzi → setter Wzi identity, active `Lavn` child selection, runtime `Ledj` child → active Factory/DataSource, ChromaSync queue/file binding or strict pre-decoder routing.
+- Decision remains **NO-GO** for HookSpec/Proxy/APK. No runtime source changed; BETA74 remains baseline; BETA48 NAV68 and the owner's phone remain untouched.
+
+### Next bounded deliverable
+
+Do not repeat the successful wrapper trace. Use the retained artifacts to prove the exact current-item M0 Wzi → setter Wzi object edge. If the static artifacts cannot establish it, report the exact missing caller/register edge and identify the smallest focused trace needed. Only after that, join the runtime-selected `Lavn`/ `Ledj` child to its active Factory/DataSource. Do not start implementation or build an APK before those identity gates pass.
