@@ -136,3 +136,22 @@ SoundCloud (#6) **CLOSED для текущего 22-row named backlog**: пои�
 5. Сначала проверить существующие AUDIO_READY и SoundCloud candidate evidence на дубликаты. Не промотировать SoundCloud candidates без реального Yandex target mapping и duplicate review.
 6. Сохранить `IMPORTABLE = 0`; никаких production writes/imports/approvals/ledger changes без отдельной команды владельца.
 
+
+
+## Reconciliation addendum — 2026-12-02
+
+Пересверены сохранённые SoundCloud MP3 artifacts с 226 synthetic MP3. Исправление предыдущего подсчёта: точных по содержанию совпадений не четыре, а **пять**. Пропущенная пятая запись — «Ты Не Такая».
+
+| SoundCloud track ID | Песня | Synthetic source ID | Fingerprint similarity | Разница длительности |
+|---|---|---|---:|---:|
+| 646851468 | Валентин Стрыкало — Ты Не Такая | 600000001000024 | 0.9329 | 59 ms |
+| 646847007 | Валентин Стрыкало — Лишь однажды | 600000001000009 | 0.9541 | 48 ms |
+| 646847046 | Валентин Стрыкало — Всё решено | 600000001000006 | 0.9505 | 58 ms |
+| 646847061 | Валентин Стрыкало — Рустем | 600000001000004 | 0.9540 | 64 ms |
+| 646847070 | Валентин Стрыкало — Песня для девочек | 600000001000003 | 0.9583 | 49 ms |
+
+Все пять SoundCloud MP3 — повторные encodes уже имеющихся synthetic recordings. Не добавлять их как отдельные песни.
+
+Остальные десять файлов: четыре alternative/shortened версии Валентина Стрыкало; три 9mice-кандидата (два похожи между собой, similarity 0.8913; третий отличается); три CUPSIZE-кандидата (попарная similarity ниже 0.17). У всех остаётся статус review-only, target Yandex ID не подтверждён.
+
+Итог: SoundCloud дал 15 валидированных файлов, но **0 новых подтверждённых песен для импорта**. Полный построчный результат: docs/music/CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv.
