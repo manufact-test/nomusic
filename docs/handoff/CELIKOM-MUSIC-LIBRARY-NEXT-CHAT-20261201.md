@@ -3,50 +3,43 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD на момент фиксации: 97f315d041f8df531a93f50930531b137f1265e2
+HEAD на момент обновления: bd9f6fcd501f3bab926bcf74b5ee2e3ac5679ea8
 
-## ОБЯЗАТЕЛЬНОЕ РЕШЕНИЕ ВЛАДЕЛЬЦА — ПРИОРИТЕТ НАД ВСЕМИ СТАРЫМИ ИНСТРУКЦИЯМИ
+## Решение владельца
 
-Владелец остановил дальнейшие поиски и технические проверки. **Не запускать новые source/provider/API searches, повторные scans, ID3 probes или эксперименты.** Не возвращаться к YouTube, Yandex API, HitMoz, SoundCloud и другим уже обработанным источникам. Не продолжать автоматическое восстановление оставшихся 56 метаданных.
+Никаких новых source/provider/API searches, повторных сканирований, ID3 probes или повторных скачиваний. Работаем только с уже сохранёнными MP3, CSV, manifests, отчётами и GitHub Actions artifacts.
 
-С этого момента работаем только с тем, что уже сохранено: CSV, manifests, отчёты и GitHub Actions artifacts. Не скачивать повторно те же аудиофайлы. Никаких новых экспериментов.
+## Реальное состояние
 
-## Текущая сводка
+- **IMPORTABLE = 0.** 15 лучших аудиокандидатов не являются готовыми к импорту: validation run 46677203560 пометил все 15 как MANUAL_RECOVERY из-за неподтверждённого live Yandex ID и artist/title.
+- AUDIO_READY: 115 MP3 / 106 ID candidates: 15 лучших аудиокандидатов, 12 файлов ждут duplicate check, 88 ждут независимого подтверждения Yandex ID.
+- Synthetic archive: 226 MP3 для 212 из 230 source IDs. Найдено 38 точных SHA совпадений с AUDIO_READY candidate pool (35 source IDs; target IDs не подтверждены). После дедупликации между пулами остаётся 188 MP3 для 177 source IDs: 177 primary, 4 redundant encodes, 7 alternate/mismatch review.
+- Сохранённые README mapping дают 18 track-ID candidate rows по 8 source queries: 1 exact artist/title candidate (Scally Milano — Гнида / 97277430), 1 artist-token overlap candidate и 16 title-only candidates. Все unverified; 63 album tracklists заблокированы HTTP 451.
+- SoundCloud: 5/15 — те же записи, что synthetic; 4 альтернативные версии Валентина Стрыкало; 3 9mice review; 3 CUPSIZE review. Новых ID/песен для импорта нет.
+- YM Liberty: 5 уже AUDIO_READY, 2 potential-existing, 7 track_exists в preflight, 1 file-size/title conflict. Новых importable tracks нет.
+- В AUDIO_READY 8 ID имеют 17 файлов с вариантами: 2 группы подтверждены как одна запись, 1 группа содержит full track + snippet, 5 групп ждут fingerprint review.
+- MANUAL_RECOVERY: 346 строк; 38 из 94 неизвестных метаданных восстановлены; 56 без artist/title. Ручной поиск аудио — 50 записей; ручная идентификация метаданных — 7 записей.
 
-- Новые источники: Phase 1 закрыта; новых разрешённых MP3 для 22 именованных записей не получено.
-- MANUAL_RECOVERY: 346 строк.
-- 230 synthetic IDs: 226 валидированных MP3-кандидатов для 212 записей; все 230 требуют сопоставления с реальным Yandex Track ID. Это не задача повторного скачивания.
-- Из 94 первоначально неопознанных записей восстановлены метаданные для 38 (37 HIGH + 1 MEDIUM); 56 остаются без artist/title: 49 community-report IDs без аудиоссылки и 7 audio-backed IDs без метаданных.
-- AUDIO_READY: 115 MP3-файлов / 106 Yandex IDs. Из них 15 — наиболее сильные кандидаты с подтверждёнными ID/name/SHA и чистой локальной проверкой; 12 ждут финальной CELIKOM duplicate check; 88 ждут независимого подтверждения Yandex ID.
-- YM Liberty: 8 новых валидированных кандидатов ожидают duplicate check; 2 potential-existing; 5 уже есть в AUDIO_READY.
-- SoundCloud: 15 валидированных MP3-кандидатов, но без подтверждённого Yandex ID; оставить в review.
-- IMPORTABLE = 0. Ни один импорт не выполнялся.
+## Рабочие файлы
 
-## Два пользовательских списка
+1. 15 лучших аудиокандидатов (НЕ импортировать): docs/music/CELIKOM-MUSIC-FINAL-AUDIO-VALIDATED-15-CANDIDATES-20261202.csv
+2. 177 primary synthetic MP3, ждут real Yandex ID: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-PRIMARY-177-20261202.csv
+3. Все 226 synthetic MP3 с dedup status: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-RECONCILED-226-20261202.csv
+4. 38 exact SHA matches: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-SHA-CROSSWALK-38-20261202.csv
+5. 35 unique, но unverified ID mappings: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-UNVERIFIED-ID-MAPPINGS-35-20261202.csv
+6. 8 README source queries / 18 track-ID candidates: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-README-TRACK-ID-CANDIDATES-8-20261202.csv
+7. 4 duplicate encodes + 7 alternate/mismatch: docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-ALTERNATE-REVIEW-11-20261202.csv
+8. 17 files / 8 AUDIO_READY IDs with variants: docs/music/CELIKOM-MUSIC-FINAL-READY-DUPLICATE-REVIEW-17-20261202.csv
+9. SoundCloud: docs/music/CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv
+10. YM Liberty: docs/music/CELIKOM-MUSIC-FINAL-YMLIBERTY-RECONCILED-15-20261202.csv
+11. 50 manual audio searches: docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv
+12. 7 manual metadata identifications: docs/music/CELIKOM-MUSIC-FINAL-MANUAL-METADATA-IDENTIFICATION-7-20261202.csv
+13. Full 346-row register: docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv
+14. Summary: docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md
 
-1. **Что можно подготовить к загрузке:**
-   docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv
-   15 строк. Это upload candidates, а не уже импортированные записи; перед импортом нужен отдельный финальный CELIKOM gate.
+## Следующее действие
 
-2. **Что действительно нужно искать вручную:**
-   docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv
-   50 строк: 49 community-report IDs без audio link + одна именованная запись Серега Пират — TEAM SPIRIT.
-
-Полный рабочий реестр всех 346 строк с объяснением, что уже имеет аудио, что требует mapping, что требует метаданных и что требует ручного поиска:
-docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv
-
-Сводный отчёт:
-docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md
-
-## Следующая работа
-
-Только reconciliation existing data:
-1. Свести и дедуплицировать уже полученные MP3, не скачивая их повторно.
-2. Сопоставить existing audio candidates с real Yandex Track IDs по сохранённым CSV/evidence.
-3. Разобрать варианты SoundCloud и четыре вероятных дубликата Валентина Стрыкало с synthetic archive.
-4. Подготовить финальную выдачу двух списков владельцу.
-
-**Не запускать никакие новые поиски и проверки.** Не выполнять production DB writes, imports, approvals, requests, tombstones или exceptions-ledger changes.
+Продолжать только сверку уже сохранённых mapping evidence и подготовку итоговой библиотеки. 35 SHA mappings и Scally Milano — Гнида / 97277430 остаются candidate-only. Не ставить VERIFIED и не импортировать без независимой проверки. 177 primary synthetic IDs пока не имеют подтверждённого real Yandex ID. Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger changes.
 
 ---
 
