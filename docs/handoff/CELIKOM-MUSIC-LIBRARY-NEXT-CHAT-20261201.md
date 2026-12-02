@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: 94184dc427b21d46d4897c49da3e7c509d30f4e7
+Source HEAD в начале текущего продолжения: 4b98097835aa69673c04cfe4d4a9e3ba668f78f0. После него сохранены DB-only report (94955ee8) и обновлённый owner-facing summary (53b21e9); текущий HEAD следующему чату проверить заново.
 
 ## Решение владельца
 
@@ -19,6 +19,17 @@ HEAD перед финальным handoff-коммитом: 94184dc427b21d46d48
 - YM Liberty: 5 уже AUDIO_READY, 2 potential-existing, 7 track_exists в preflight, 1 file-size/title conflict. Новых importable tracks нет.
 - В AUDIO_READY 8 ID имеют 17 файлов с вариантами: 6 full same-recording pairs confirmed, 1 partial Smack That group, 1 full-track/nonmatching-short group; all 17 files fingerprinted, 0 pending audio retrieval.
 - MANUAL_RECOVERY: 346 строк; 38 из 94 неизвестных метаданных восстановлены; 56 без artist/title. Ручной поиск аудио — 50 записей; ручная идентификация метаданных — 7 записей.
+
+## Дополнительный read-only gate для 19 восстановленных аудиокандидатов
+
+- Workflow [46877692759](https://github.com/manufact-test/nomusic/actions/runs/46877692759) завершился успешно.
+- 19 записей уже входят в центральный MANUAL_RECOVERY; это не дополнительные 19 строк.
+- DB-only результат: **7 DB_CLEAR**, **12 BLOCKED**, **11** из заблокированных совпадают по SHA-256 с существующими audio assets; оставшийся конфликт — Элджей — «Нелегал» (108484223), исключения / mapping review.
+- 7 DB_CLEAR: NEXTIME — «СВЕТЛАНА!» (144998587), паранойя — «ALASKA PUFFER 2» (145242788), NEXTIME — «АНТИСВЕТЛАНА» (146150936), noLuvv.47 — «РАССВЕТ» (105628871), NEEL, Logmarin, Nebezao — «Заплаканный Лондон» (113903143), 2kizz — «Напиться» (116665949), курящих нет — «Hellboy» (72676433).
+- Три Opus-файла преобразованы в MP3 и полностью декодированы в run 46877052849. Четыре последних MP3 имеют восстановленные ID3/каталожные метаданные, но отдельное full-decode подтверждение в доступных артефактах не найдено.
+- В 19-кандидатном скане: 0 внешних provider-запросов, 0 Yandex API calls, 0 DB/ledger writes, 0 imports, 0 approvals. Live Yandex verification не выполнялась.
+- Отчёт сохранён: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-EXTRA19-REPORT-20261202.json`.
+- Не переносить 7 DB_CLEAR в AUDIO_READY: отсутствие конфликта в БД не подтверждает live Yandex ID. Все 19 остаются внутри 346-row MANUAL_RECOVERY до завершения обязательных проверок.
 
 ## Рабочие файлы
 
@@ -39,7 +50,11 @@ HEAD перед финальным handoff-коммитом: 94184dc427b21d46d48
 
 ## Следующее действие
 
-Продолжать только сверку уже сохранённых mapping evidence и подготовку итоговой библиотеки. 35 SHA mappings и Scally Milano — Гнида / 97277430 остаются candidate-only. Не ставить VERIFIED и не импортировать без независимой проверки. 177 primary synthetic IDs пока не имеют подтверждённого real Yandex ID. Никаких production DB writes, imports, approvals, requests, tombstones или exceptions-ledger changes.
+1. Не запускать новые provider/source searches, Yandex API, повторные скачивания или повторные ID3 probes. Работать только с уже сохранёнными файлами и artifacts.
+2. 98-row FINAL-READY-AUDIO и 346-row MANUAL-RECOVERY остаются двумя основными output lists. Не добавлять к ним новые counts без сверки.
+3. Семь DB_CLEAR из extra-19 остаются в MANUAL_RECOVERY. Три MP3-производные Opus уже полностью проверены; четыре новых MP3 (105628871, 113903143, 116665949, 72676433) остаются pending full-decode confirmation. Если подходящего уже сохранённого artifact нет — не скачивать повторно, оставить pending.
+4. 35 SHA mappings и Scally Milano — Гнида / 97277430 остаются candidate-only. Не ставить VERIFIED без независимого подтверждения live Yandex ID/artist/title.
+5. IMPORTABLE остаётся 0. Не менять production DB, approvals, requests, tombstones или exceptions ledger.
 
 ---
 
