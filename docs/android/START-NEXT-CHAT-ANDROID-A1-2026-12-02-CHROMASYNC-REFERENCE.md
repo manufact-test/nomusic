@@ -27,7 +27,7 @@
 
 - GitHub: manufact-test/nomusic
 - Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
-- Перед работой проверь фактический HEAD. Последний известный документационный checkpoint при подготовке handoff: 1ecd95384fbbaabd31568c9fd3ff9540a8924948.
+- Перед работой проверь фактический HEAD. SHA 1ecd95384fbbaabd31568c9fd3ff9540a8924948 был последним известным HEAD при подготовке текста; после него созданы этот handoff-файл и ссылка на него в NEXT-CHAT.md. Считать его историческим, live HEAD проверить обязательно.
 - Последний source/analyzer/workflow checkpoint до текущих documentation-only commits: a290971a1414ddc66b377c951999e0c0a0b1c359.
 - Runtime baseline: BETA74, commit 1fab69ed64c83f393879b4d0fb94bf1b0eb79604.
 - BETA48 NAV68 — единственная архивная положительная акустическая версия; не трогать.
