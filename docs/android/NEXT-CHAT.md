@@ -44,7 +44,8 @@ Primary plan: A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md. Full compe
 
 - Repository: manufact-test/nomusic.
 - Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
-- Last analyzer/workflow code checkpoint before the documentation-only handoff commits: a290971a1414ddc66b377c951999e0c0a0b1c359. Fetch the live branch HEAD before new work.
+- Last analyzer/workflow code checkpoint before the documentation-only handoff commits: a290971a1414ddc66b377c951999e0c0a0b1c359.
+- Verified live branch HEAD at this handoff: cb2e122ac39defcbaac3c8310a675d48662a12ac. Four commits after the previously known a83972fceb9ab212f6551422075d467485bd8c39 are documentation-only; compare confirmed no Android source/workflow changes.
 - Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604. No Android runtime code or APK changed in this pass.
 - Preserve the positive BETA48 NAV68 archive untouched.
 - Standing owner authorization remains in A1-OWNER-STANDING-AUTHORIZATION-20261202.md. Routine signed-source acquisition, static analysis, CI, analyzer/tests and private builds are already authorized; do not ask for routine approval.
