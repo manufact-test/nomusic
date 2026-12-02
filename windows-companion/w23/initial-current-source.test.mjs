@@ -100,6 +100,7 @@ test("W207 initial late attach revalidates exact approved track within one host 
 test("W207 initial attach check does not retarget a Next song during its settle window",async()=>{
  const r=harness(),w=r.window;
  r.player.snapshot.queueState.currentEntity.value.entity.data.meta.id="456";
+ void r.player.state;
  r.clock.now+=500;
  w.__celikomBridgeNativeCheckDeferred();await tick();
  assert.equal(w.__celikomBridgeNativeDrain().length,0,
