@@ -196,3 +196,20 @@ Of 24 ready candidates covered by the old validation snapshot:
 The other 74 candidates were not in that saved 73-candidate read-only scan; after removing the seven blocked rows and one prior ID collision, 72 remain in the single-candidate/unverified state and 9 remain pending CELIKOM gate.
 
 Current owner-facing outputs: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-98-20261202.csv` (98 rows), `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` (346 rows), `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-17-20261202.csv` (17 rows). `IMPORTABLE = 0`; no production writes or imports.
+
+
+## 15. Current CELIKOM DB-only read-only gate — 2026-12-02
+
+An isolated DB-only workflow was added and run: `46869268396`. It did not repeat any Yandex, Hitmos, SoundCloud or other provider/source scans. The PHP scanner used only the pinned 98-candidate manifest, current database and read-only ledger snapshots; its source contains no provider/network requests.
+
+Result:
+- 98 candidates checked; 98 DB_CLEAR; 0 blocked.
+- 0 candidate audio SHA matches in existing `audio_assets`.
+- 0 duplicate SHA groups within the 98 candidate set.
+- 0 ID/name conflicts in `tracks`, `track_requests`, tombstones, exceptions, batch history or remaining ledger.
+- Current snapshot: 2,194 tracks, 56 requests, 8 tombstones, 2,197 audio assets, 2,165 exception entries, 536 batch IDs; remaining ledger IDs indexed: 0.
+- No database writes, ledger writes, imports or approvals. External provider requests: 0.
+
+Report JSON: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-REPORT-20261202.json`; short result: `docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-RESULT-20261202.md`; workflow run: [46869268396](https://github.com/manufact-test/nomusic/actions/runs/46869268396).
+
+This is a CELIKOM duplicate/status clearance only. It does not validate live Yandex ID/artist/title. The strict production IMPORTABLE count remains 0.
