@@ -898,10 +898,17 @@ def classify_wrapper_field_identity_join(method_profiles, factory_report):
     consumer=next((x for x in method_profiles
                    if x.get("method",{}).get("owner")=="Lo4y;"
                    and x.get("method",{}).get("method")=="c"),None)
-    stores=(builder or {}).get("factory_object_returned_field_stores",[])
+    handoffs=(builder or {}).get("factory_wrapper_constructor_handoffs",[])
+    returned_handoff_tokens={x.get("constructor_identity_token") for x in handoffs
+                             if x.get("returned_wrapper_instance_proven") is True}
+    constructor_rows=(builder or {}).get("wrapper_constructor_field_stores",[])
+    stores=[(row,field) for row in constructor_rows
+            for field in row.get("field_stores",[])]
     projections=(consumer or {}).get("wrapper_field_projection",[])
-    producer_tokens={x.get("field_identity_token") for x in stores
-                     if x.get("same_returned_wrapper_field_store") is True}
+    producer_tokens={field.get("field_identity_token") for row,field in stores
+                     if row.get("constructor_identity_token") in returned_handoff_tokens
+                     and row.get("status")=="WRAPPER_THIS_FIELD_STORE_CONFIRMED"
+                     and field.get("same_factory_parameter_to_this_field") is True}
     consumer_tokens={
         x.get("field_identity_token") for x in projections
         if any(e.get("callee")=="Lnro;-><init>" and e.get("argument_word")==2
@@ -914,6 +921,7 @@ def classify_wrapper_field_identity_join(method_profiles, factory_report):
         "matched_field_token_count":len(joined),
         "matched_field_tokens":joined,
         "producer_returned_wrapper_store_count":len(stores),
+        "returned_wrapper_constructor_handoff_count":len(returned_handoff_tokens),
         "consumer_factory_slot_projection_count":len(consumer_tokens),
         "same_field_slot_join_proven":bool(joined),
         "same_runtime_wrapper_instance_proven":False,
