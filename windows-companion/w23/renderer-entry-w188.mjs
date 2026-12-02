@@ -120,7 +120,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     },
     allowedOrigin: () => apiOrigin,
     currentTrackId: () => playerSourceRefresh.attached
-      ? playerSourceRefresh.currentTrackId() : null,
+      ? (playerSourceRefresh.currentEntityTrackId() || "") : null,
     resolve: (trackId, signal, opts = {}) => new Promise(resolve => {
       if (stopped || signal.aborted || pending.size >= MAX_QUEUE) {
         resolve(null); return;
