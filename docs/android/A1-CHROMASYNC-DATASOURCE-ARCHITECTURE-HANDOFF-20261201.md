@@ -3,6 +3,33 @@
 Repository: `manufact-test/nomusic`
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
+## Current continuation update — signed source/player-setter census (02.12.2026)
+
+Latest evidence supersedes any older statement below that no player-side source setter was found. The new bounded signed audit is [CI #46851771485](https://github.com/manufact-test/nomusic/actions/runs/46851771485), sanitized artifact `#15589947437`; analyzer/source commit `7a12f1451016471ba2097e1b96f39a2cf8659076`. Five official ARM64 splits and six DEX were verified; 230,533 method bodies were scanned. Only sanitized JSON was retained; binary inputs were deleted, the owner phone was untouched, and CELIKOM runtime was unchanged.
+
+### Newly established static setter route
+
+- The Yandex-extended `androidx.media3.exoplayer.ExoPlayer` interface has `R0(Lt9j;)`, `S0(Lt9j;)`, and `V0(Lt9j;, long)`; four concrete implementations were found (`Lfxc`, `Lro7`, `Lwxc`, `Lyzt`).
+- `Lyzt.y(Lwzi;, J)` converts `Lwzi` through `Lq9j.c(Lwzi;) → Lt9j` and calls `V0`; `Lyzt.U(Lwzi;)` converts through the same function and calls `S0`.
+- `Lyzt.R0/S0/V0` create a Yandex wrapper `Lwxo` through `f1` and delegate to `Lfxc.R0/S0/V0`, which call `Lfxc.E1`. The `E1/M1` bodies are the immediate next target.
+- `Lwxo` extends Yandex `Lt9j`; it is not yet proven to be the actual Media3 `MediaSource`.
+
+### What remains unproven
+
+- The exact `Lwzi` returned by current-item `M0()` has not been joined by object identity to the `Lwzi` passed to `Lyzt.y/U`. `Lwzi` is not a Media3 `MediaItem`.
+- The signed DEX census found 19 descendants of `Lt9j`, 40 of `Lv38`, and 17 implementors of `Le48`; 33 `Le48.a() → Lm48` calls were observed. This does not establish the same selected Factory/source through first DataSource open/read.
+- No direct Media3 `MediaSource` or `DataSource` hierarchy/callsite was established in the packaged DEX. The actual adapter and decoder-facing prepare boundary remain UNKNOWN.
+- The broad player-call collector overflowed (1,601 total, 1,200 retained, 401 overflow); its sample is not exhaustive. Next audit must filter for exact setter/current-item methods.
+- `Lo4y.c` remains only a static candidate: one direct caller in `Llky.invokeSuspend` at ordinal 361, with its `Lwzi` argument returned by `Lo4y.d`. Runtime execution and selected queue identity are not proven.
+
+**Current decision:** a Yandex-source-to-player-setter method path is now PROVEN statically; active selected-item identity, MediaSource adapter, DataSource open/read identity, decoder prepare, and hook selection remain UNKNOWN. Keep Proxy dormant and BETA74 unchanged.
+
+**Next focused work:** retain `Lq9j.c`, `Lyzt.y/U/f1/R0/S0/V0`, `Lfxc.E1/M1`, `Lwxo`, and all `Lro7` delegators; join `M0()` to the exact setter `Lwzi`; then trace the same Factory/source through `Le48 → Lm48 → Lha4 → Lv38` to first open/read and decoder prepare. Compare all five `Lnro.<init>` callers. Do not select a hook before this chain is complete.
+
+See the detailed evidence matrix in [A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md](A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md).
+
+---
+
 ## 1. Точка сохранения
 
 - Original exact signed ARM64 register audit: CI `#46741896923`, artifact `#15538811922`. Latest signed audits: bounded type/ingress CI `#46833517104` and wrapper-field join CI `#46836625121`, artifact `#15582701564`. The exact Factory field written by the returned wrapper constructor is now joined to the exact field read by `Lo4y.c`; see section 21. No Android runtime or owner APK was changed.

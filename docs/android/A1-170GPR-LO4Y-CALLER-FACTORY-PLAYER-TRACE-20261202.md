@@ -1,6 +1,90 @@
 # CELIKOM Android A1 — #170gpr caller, Factory and player-boundary trace (2026-12-02)
 
-## Scope and evidence
+
+## Latest signed #170gpr source/player-setter census — CI #46851771485 (02.12.2026)
+
+- Analyzer/source commit: `7a12f1451016471ba2097e1b96f39a2cf8659076`.
+- Workflow: [CI #46851771485](https://github.com/manufact-test/nomusic/actions/runs/46851771485) — **SUCCESS**. Sanitized artifact: [#15589947437](https://github.com/manufact-test/nomusic/actions/runs/46851771485).
+- Target: Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, ABI `arm64-v8a`; five signed splits and all six DEX verified.
+- Official signer SHA-256: `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`.
+- Base APK SHA-256: `5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e`.
+- XAPK SHA-256: `90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3`.
+- Coverage: 230,533 defined method bodies across six DEX; direct-invoke caller census complete. Method-handle and invoke-custom scan completed; the scanned method-handle and call-site tables contained zero entries.
+
+### A. The Yandex-extended ExoPlayer source setter contract is now visible
+
+The signed DEX contains the `androidx.media3.exoplayer.ExoPlayer` interface and four concrete implementations: `Lfxc`, `Lro7`, `Lwxc`, and `Lyzt`. Its source-taking methods are:
+
+- `R0(Lt9j;)`
+- `S0(Lt9j;)`
+- `V0(Lt9j;, long)`
+
+These methods accept the Yandex source abstraction `Lt9j`, not a proven Media3 `MediaSource` descriptor.
+
+The strongest conversion path found in method bodies:
+
+1. `Lyzt.y(Lwzi;, J)` calls `Lq9j.c(Lwzi;) → Lt9j`.
+2. It passes the returned source to `Lyzt.V0(Lt9j;, J)`.
+3. `Lyzt.U(Lwzi;)` follows the same conversion and calls `S0(Lt9j;)`.
+4. `Lyzt.R0/S0/V0` call `f1`, which constructs `Lwxo` from the Yandex source and related arguments.
+5. The calls delegate through `Lfxc.R0/S0/V0`; those methods call `Lfxc.E1` after building a singleton source list.
+6. `Lro7` delegates its corresponding `R0/S0/V0/U/y` methods to `Lyzt`.
+
+This is a concrete static Yandex-source-to-player-setter route. It is not yet proof of a runtime-selected source or decoder preparation. The `Lfxc.E1/M1` bodies and complete `Lwxo` implementation/engine relationship were not retained and are the immediate next inspection targets.
+
+### B. The source wrapper is still Yandex-side
+
+- `Lt9j` has 19 assignable descendants, including `Lnro` and `Lwxo`.
+- `Lnro → Le93 → Lt9j`.
+- `Lwxo` directly extends `Lt9j` and `Ljhk`; it is not proven to implement Media3 `MediaSource`.
+- The DEX hierarchy census found no assignable implementation for the scanned Media3 `MediaSource` or ExoPlayer2 `MediaSource` descriptors; the class definition for the Media3 `MediaSource` descriptor was not present in the scanned DEX.
+- Public Media3/ExoPlayer2 source API callsites collected by this audit: **0**.
+
+This does not prove that no adapter exists in a dependency or runtime-loaded component. It means this signed-DEX pass did not establish the adapter. Do not mark the MediaSource boundary complete.
+
+### C. Current-item model and source conversion are related, but identity is still open
+
+- `Lwzi` is a Yandex model class with direct parent `Object`; it is not assignable to Media3 or ExoPlayer2 `MediaItem`.
+- The player-side `M0() → Lwzi` current-item accessor exists. The audit retained 39 caller observations around current-item access and forwarding.
+- The `Lyzt.y/U` methods accept `Lwzi` and convert it through `Lq9j.c`; however, the same Java object reference returned by `M0()` has not been joined to the exact `Lwzi` passed to those setters.
+- `Lq9j.c(Lwzi;) → Lt9j` has six callsites in the signed DEX. Their callers must be compared; do not assume one path is the only active path.
+- `Lo4y.c` remains a static candidate: its one direct invoke caller is `Llky.invokeSuspend`, ordinal 361; the `Lwzi` argument is returned by `Lo4y.d(Ljgv;) → Lwzi`. Static provenance is not proof of runtime branch execution or selected queue identity.
+
+### D. Factory/DataSource census and bounded-output limitation
+
+- `Le48` has 17 assignable Factory implementors.
+- The audit saw 33 `Le48.a() → Lm48` callsites with no Factory-call overflow.
+- The previously proven exact field join remains valid: `Lnro.<init>` stores its `Le48` parameter, `Lnro.o` reads that exact field (opaque field token `2edd230a807c98aeb9d3`) and calls `Le48.a`.
+- The Yandex `Lv38` reader/source hierarchy has 40 descendants. `Lha4 → Lm48 → Lv38` remains a local wrapper chain.
+- However, this audit did not establish assignability to the scanned Media3 `DataSource` descriptor or the same selected Factory/source object through the actual first open/read. The proof flag `factory_to_datasource_identity_proven` remains false.
+- The broad player-contract collector counted 1,601 calls, retained 1,200 and overflowed 401. Its sample is incomplete. A targeted, signature-filtered capture is required before using absence from the sample as evidence.
+
+### E. Proof status after this run
+
+| Question | Status |
+|---|---|
+| Five signed ARM64 splits and six DEX verified | **PROVEN** |
+| Complete direct-invoke caller census | **PROVEN** |
+| Yandex ExoPlayer source-taking contract `R0/S0/V0` accepts `Lt9j` | **PROVEN** |
+| Static `Lwzi → Lq9j.c → Lt9j → Lyzt.V0/S0` method path | **PROVEN** |
+| Same `Wzi` from current-item `M0()` reaches that setter | **UNKNOWN** |
+| Runtime invocation / active playback path | **UNKNOWN** |
+| Concrete Media3 `MediaSource` adapter | **UNKNOWN** |
+| Concrete Media3 `DataSource` contract and first open/read | **UNKNOWN** |
+| Same selected Factory/source object through DataSource | **UNKNOWN** |
+| Decoder-facing prepare/period boundary | **UNKNOWN** |
+| Source-first hook selected | **NO** |
+
+`proof_limits` remains fail-closed for active playback invocation, selected Track/MediaItem identity, Media3 source adapter, Factory→DataSource identity, pre-decoder prepare and hook selection.
+
+### F. Preservation and next inspection
+
+The run retained only sanitized JSON. Binary inputs were deleted after analysis; no publisher APK/XAPK or DEX bytes were uploaded; CELIKOM runtime was unchanged; the Honor 50 was not touched; no APK was built.
+
+Next, extend the bounded audit to retain `Lq9j.c`, `Lyzt.y/U/f1/R0/S0/V0`, `Lfxc.E1/M1`, all relevant `Lro7` delegators, and the full `Lwxo` hierarchy/method bodies. Then join the exact `Wzi` object between `M0()` and the source setter, trace `Le48/Lm48/Lha4/Lv38` to actual open/read/close, and identify the decoder prepare boundary. Keep ChromaSync Proxy dormant until the complete same-object chain is proven.
+
+
+## Previous checkpoint: caller, Factory and URI provenance (CI #46847307089)
 
 - Repository: manufact-test/nomusic
 - Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112

@@ -1,28 +1,49 @@
 # CELIKOM Android A1 — current continuation (2026-12-02)
 
-> This update supersedes earlier source-path assumptions below. Keep the historical notes, but use this section as the current checkpoint.
+> This is the authoritative current checkpoint. Everything below the separator is historical context; do not treat superseded checkpoints as current.
 
-- **Current source HEAD before documentation update:** 94685655af53d1dbad44fdabbe4ca42d14d4c13a.
-- **Latest signed-source audit:** CI #46847307089, artifact #15587142396. Five official ARM64 splits signature-verified; six DEX scanned.
-- **Exact Factory identity is now proven:** Lnro.<init> stores its Le48 parameter in a field; Lnro.o reads that exact field and calls Le48.a on the same object. The Factory call returns Lm48. See A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md.
-- **The MediaSource/player boundary is not yet proven.** Lnro → Le93 → Lt9j and Lha4 → Lm48 → Lv38 are Yandex-side abstractions; no direct Media3 assignability or relevant setMediaSource → decoder prepare chain has been established. Lgyi.T0 calls Android MediaController.TransportControls.prepare, not ExoPlayer decoder prepare.
-- **Track identity is not yet proven.** The Lo4y.c coroutine path resolves a URI nested in a Lwzi model through Lw4y.z(Uri) and a Lumen repository lambda. This is a specific URI-bearing object, but not yet proven to be the currently selected queue Track/MediaItem across Next/Previous/seek.
-- **Do not select Lo4y.c alone.** All five direct Lnro.<init> callers remain in scope: Lal8.c, Lmro.c, Lo4y.a, Lo4y.b, Lo4y.c. The same Llky.invokeSuspend contains Lo4y.b/c/a paths.
+## Repository and preserved baseline
 
-## Next task
+- Repository: `manufact-test/nomusic`.
+- Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+- Latest Android analyzer/source commit before this documentation commit: `7a12f1451016471ba2097e1b96f39a2cf8659076`.
+- Runtime baseline remains BETA74: `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. No Android runtime implementation changed in this audit.
+- Preserve the positive BETA48 NAV68 archive untouched.
+- Latest exact signed-source audit: CI [#46851771485](https://github.com/manufact-test/nomusic/actions/runs/46851771485), sanitized artifact `#15589947437`. All five official ARM64 splits verified; six DEX scanned; 230,533 defined method bodies inspected. Only sanitized JSON was retained; downloaded publisher binaries were deleted.
+- Target: Yandex Music `2026.10.3 #170gpr`, versionCode `24026531`, package `ru.yandex.music`, ABI `arm64-v8a`; official signer and pinned base APK SHA-256 verified. Full hashes and counts are in [A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md](A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md).
 
-Trace Lt9j implementors to the real Media3/ExoPlayer MediaSource adapter, Lv38 implementors to the actual DataSource contract, then connect the exact source object to the real player setter and decoder prepare. Compare all five constructor callers and prove selected-item identity before choosing the common source-first hook. Only then integrate ChromaSync Proxy, run JVM + Android 13 ARM13 tests, and build one private Honor 50 APK.
+## New source-to-player boundary evidence
 
-## Preserve
+- The Yandex-extended `androidx.media3.exoplayer.ExoPlayer` interface exposes source-taking methods `R0(Lt9j;)`, `S0(Lt9j;)`, and `V0(Lt9j;, long)`. Four concrete implementations were found: `Lfxc`, `Lro7`, `Lwxc`, and `Lyzt`.
+- A concrete static conversion/setter path is now visible: `Lyzt.y(Lwzi;, J)` calls `Lq9j.c(Lwzi;) → Lt9j`, then `Lyzt.V0(Lt9j;, J)`. `Lyzt.U(Lwzi;)` similarly converts through `Lq9j.c` and calls `S0(Lt9j;)`. `Lro7` delegates these methods to `Lyzt`.
+- `Lyzt.R0/S0/V0` normalize the Yandex source through `f1`, which creates `Lwxo`; calls then delegate through `Lfxc.R0/S0/V0` to `Lfxc.E1`. The body of `E1` and the full `Lwxo`/engine relationship were not retained yet. `Lwxo` itself extends Yandex `Lt9j`; it is not proven to be Media3 `MediaSource`.
+- The current-item API `M0() → Lwzi` is present and has 39 retained caller observations. However, the same object identity between the value returned by `M0` and the `Lwzi` passed into `Lyzt.y/U` is NOT proven. `Lwzi` is a Yandex model, not a Media3 `MediaItem`.
+- `Lt9j` has 19 descendants (including `Lnro` and `Lwxo`); `Lv38` has 40 descendants; `Le48` has 17 Factory implementors and 33 observed `Le48.a() → Lm48` callsites. This does not yet prove the same selected source/Factory object reaches the actual DataSource open/read path.
+- The audit found no proven Media3 `MediaSource` or `DataSource` hierarchy in the packaged DEX and recorded zero direct calls to the scanned public Media3/ExoPlayer2 source APIs. Treat the real MediaSource/DataSource adapter boundary as UNKNOWN, not disproven.
+- `Lo4y.c` is a static method with one direct invoke caller in `Llky.invokeSuspend` (ordinal 361); its `Lwzi` argument is returned by `Lo4y.d(Ljgv;) → Lwzi`. This is a static provenance path, not proof that the branch runs during playback.
+- The broad player-contract collector saw 1,601 calls, retained 1,200 and overflowed 401. Do not treat the call sample as complete. The next audit must filter and retain the exact source-setter/current-item methods directly.
+- Proof flags remain false for active playback invocation, selected Track/MediaItem identity, Media3 source adapter, continuous Factory→DataSource identity, pre-decoder prepare boundary, and hook selection. No hook is selected.
 
-- BETA74 remains the runtime baseline.
-- BETA48 NAV68 archive remains untouched.
-- No PCM/AudioTrack, second player, own decoder, late mixing, manual seek sync, phone reinstall, public APK, or production changes.
-- Standing owner authorization dated 2026-12-02 removes the need for per-run approval for signed-source downloads, CI/workflows, Android code/tests, ChromaSync integration, and private APK builds. Do not ask again for those permitted operations.
+## Next bounded work
+
+1. Extend the read-only audit with a targeted method/callsite slice for `Lq9j.c`, `Lyzt.y/U/f1/R0/S0/V0`, `Lfxc.E1/M1`, `Lro7` delegators, and the complete `Lwxo` class hierarchy/body. Resolve what `E1` actually submits to the internal engine and where the real MediaSource is created.
+2. Join the exact `Lwzi` object returned by the player current-item accessor `M0()` to the same object passed into `Lyzt.y/U` and converted by `Lq9j.c`. Prove queue generation and correctness across Next/Previous/seek; do not equate URI or model type with selected-item identity.
+3. Trace `Le48 → Lm48 → Lha4 → Lv38` through the actual DataSource contract and first open/read/close, including URI, range and seek semantics. Join the exact same Factory/source object from the selected playback path.
+4. Compare all five `Lnro.<init>` caller routes (`Lal8.c`, `Lmro.c`, `Lo4y.a/b/c`) against the newly discovered player setter callers. Identify the active/common path without assuming `Lo4y.c` is the only one.
+5. Find the real decoder-facing prepare/period boundary and prove the same selected source crosses it. Only then select the source-first hook and adapt the dormant ChromaSync Proxy.
+6. After static identity is complete, run the consolidated JVM + Android 13 ARM13 gates and prepare one meaningful private Honor 50 APK. No scattershot diagnostic APK sequence.
+
+## Authorization and preservation rules
+
+- Standing owner authorization dated 2026-12-02 already covers signed-source downloads, DEX analysis, CI/workflows, Android code/tests, ChromaSync integration and private APK builds. Do not ask for per-run permission for those routine operations.
+- BETA74 remains the runtime baseline; BETA48 NAV68 remains archived and untouched.
+- No PCM/AudioTrack, second player, own decoder, late mixing, manual seek/clock, or weakened Track/MediaItem/queue identity checks.
+- Do not install/reinstall on the owner's phone, clear app data, wipe user data, publish publicly, merge to main/stable, deploy production, or alter Windows/OTA/backend. Deliver a private APK for the owner to install and test.
+- Read first: [first message for the next chat](START-NEXT-CHAT-ANDROID-A1-2026-12-02-PLAYER-SETTER.md), [the latest signed-source trace](A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md), [ChromaSync architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), [semantic hook candidate matrix](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md), [source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md), and [BETA74 phone-result handoff](A1-BETA74-HONOR50-PHONE-RESULT-BETA75-HANDOFF-20261201.md).
 
 ---
 
-# CURRENT STATUS — CELIKOM ANDROID A1 / CHROMASYNC SOURCE-FIRST (02.12.2026)
+# Historical checkpoint — superseded by the current continuation above (02.12.2026)
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.

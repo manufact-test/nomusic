@@ -3,9 +3,31 @@
 > **Standing owner authorization (02.12.2026):** repeat signed #170gpr acquisition, DEX analysis, CI/workflow creation and reruns, code changes and private APK builds are already authorized. No per-run approval is required. Old one-shot workflows remain disabled as historical records only; create a new repeatable workflow when needed. See [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
 
 
-Date: 01.12.2026 (exact ARM64 five-caller profile update)  
+Date: 02.12.2026 (latest signed source/player-setter census)  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
+
+## Latest signed #170gpr player/source-setter census — CI #46851771485 (02.12.2026)
+
+The latest exact ARM64 signed audit is [CI #46851771485](https://github.com/manufact-test/nomusic/actions/runs/46851771485), sanitized artifact `#15589947437`. All five official splits and six DEX verified; 230,533 method bodies scanned. Analyzer/source commit: `7a12f1451016471ba2097e1b96f39a2cf8659076`.
+
+New static evidence:
+
+- Yandex-extended ExoPlayer source-taking methods: `R0(Lt9j;)`, `S0(Lt9j;)`, `V0(Lt9j;, J)`.
+- `Lyzt.y(Lwzi;, J) → Lq9j.c(Lwzi;) → Lt9j → Lyzt.V0`; `Lyzt.U(Lwzi;) → Lq9j.c(Lwzi;) → Lt9j → Lyzt.S0`.
+- `Lyzt.R0/S0/V0` wrap the Yandex source through `f1 → Lwxo` and delegate to `Lfxc`; `Lfxc.E1/M1` and the full `Lwxo` implementation remain to be inspected.
+- Four concrete ExoPlayer implementations: `Lfxc`, `Lro7`, `Lwxc`, `Lyzt`.
+- `M0() → Lwzi` current-item access exists, but same-object identity to the setter `Lwzi` is not proven. `Lwzi` is not Media3 `MediaItem`.
+- `Lt9j`: 19 descendants; `Lv38`: 40 descendants; `Le48`: 17 Factory implementors and 33 `a() → Lm48` callsites.
+- No Media3 `MediaSource` / `DataSource` hierarchy or direct source API call was established in the packaged DEX. The actual adapter and decoder prepare boundary remain UNKNOWN.
+- Player-contract collection is bounded and incomplete: 1,601 calls, 1,200 retained, 401 overflow. Use targeted method/callsite filtering in the next audit.
+- `Lo4y.c` has one direct static caller in `Llky.invokeSuspend` (ordinal 361); its `Lwzi` argument is returned by `Lo4y.d`. This is not runtime-selected-track proof.
+
+**Classification:** PLAYER_SOURCE_SETTER_METHOD_PATH_FOUND / SELECTED_ITEM_IDENTITY_UNKNOWN / MEDIA_SOURCE_ADAPTER_UNKNOWN / DATA_SOURCE_OPEN_IDENTITY_UNKNOWN / DECODER_PREPARE_UNKNOWN. No hook selected; Proxy remains dormant; BETA74 unchanged; no APK built and no owner phone touched.
+
+Next: capture `Lq9j.c`, `Lyzt.y/U/f1/R0/S0/V0`, `Lfxc.E1/M1`, `Lwxo`, and all `Lro7` delegators; join exact `M0()` object to the setter; trace the same Factory/source to DataSource open/read and decoder prepare; compare all five `Lnro.<init>` caller routes. Detailed report: [A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md](A1-170GPR-LO4Y-CALLER-FACTORY-PLAYER-TRACE-20261202.md).
+
+---
 
 ## Latest owner-approved signed register audit — CI #46741896923
 
