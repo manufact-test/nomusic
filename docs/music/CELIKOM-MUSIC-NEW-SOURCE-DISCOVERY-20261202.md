@@ -125,3 +125,12 @@ Check the same 17 named queries. Verify each item's uploader, CC licence and whe
 ## Next: SoundClick #26
 
 Check the same 17 named queries. Distinguish artist/rightsholder uploads from user re-uploads; verify explicit download and redistribution permission before use.
+
+
+## SoundClick #26 — blocked 2026-12-02
+
+17 named queries / 22 rows attempted. SoundClick domain blocked by robots.txt through current browser route. No track IDs, candidate URLs or licence details. No bypass. Report: docs/music/CELIKOM-MUSIC-SOUNDCLICK-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: ReverbNation #27
+
+Check the same 17 named queries. Verify official uploader identity and creator-enabled downloads; third-party uploads without rights evidence are not usable.
