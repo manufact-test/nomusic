@@ -1,0 +1,2686 @@
+{
+  "generated_on": "2026-12-02",
+  "github_workflow_run_id": 46869268396,
+  "github_workflow_url": "https://github.com/manufact-test/nomusic/actions/runs/46869268396",
+  "github_artifact_id": 15597936367,
+  "mode": "READ_ONLY_DB_ONLY",
+  "no_external_provider_requests": true,
+  "no_database_writes": true,
+  "no_ledger_writes": true,
+  "no_imports": true,
+  "no_approvals": true,
+  "report": {
+    "schema": 1,
+    "scan_completed": true,
+    "mode": "READ_ONLY_DB_ONLY",
+    "database": "celikom_cutover_20261124",
+    "candidate_count": 98,
+    "db_clear_count": 98,
+    "blocked_count": 0,
+    "audio_sha_matches_existing_assets": 0,
+    "candidate_sha_duplicate_groups": 0,
+    "live_yandex_id_verification_performed": false,
+    "external_provider_requests": 0,
+    "no_external_provider_requests": true,
+    "no_database_writes": true,
+    "no_ledger_writes": true,
+    "no_imports": true,
+    "no_approvals": true,
+    "exceptions_total": 2165,
+    "batches_total": 6,
+    "batch_track_ids_indexed": 536,
+    "remaining_candidate_ids_indexed": 0,
+    "live_yandex_tracks": 2194,
+    "live_yandex_requests": 56,
+    "live_yandex_tombstones": 8,
+    "audio_assets_indexed": 2197,
+    "results": [
+      {
+        "track_id": "107367770",
+        "artist": "Lida, Слава КПСС",
+        "title": "Смокиш",
+        "audio_sha256": "4d89820a15385ab4d473d2d23cc37a4d7307a1f72bd1269c04eb720807d2ce07",
+        "source_file": "tracks/107367770",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "111948550",
+        "artist": "Экспайн",
+        "title": "Кики",
+        "audio_sha256": "2d97c981a6f2d6f29bae6ff25cb3baaea61a9e7a553ab908ffaf5eae490959b3",
+        "source_file": "tracks/111948550",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "118851341",
+        "artist": "лучнадежды",
+        "title": "Толер (До предела)",
+        "audio_sha256": "1571da7c7bec22d42c66987d9d01e3e3c734e072ab42520801e47df48996c7c0",
+        "source_file": "tracks/118851341",
+        "source_provider": "GitHub",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "121004904",
+        "artist": "BOOKER",
+        "title": "Новогодняя",
+        "audio_sha256": "a1efe694894e2858210763acca82860f3a0b144cb55f35eae3048202ba791fee",
+        "source_file": "tracks/121004904",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "25785337",
+        "artist": "Loc-Dog",
+        "title": "Присел и пиздец",
+        "audio_sha256": "4731b03f6db953591de96789aaa04960b97f759bb505695236810e4792088159",
+        "source_file": "tracks/25785337",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "51039987",
+        "artist": "1.Kla$",
+        "title": "Я сошёл с ума",
+        "audio_sha256": "c9b31517f9640851d96cdc6db8a1746c3e69a70b93d23f921a194cc0a1242a05",
+        "source_file": "tracks/51039987",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "51040068",
+        "artist": "1.Kla$, CZAR",
+        "title": "Я хочу",
+        "audio_sha256": "259b3f9ee3828d7aebfea7e4995de7abe95036a6979d46593f197813b51d7100",
+        "source_file": "tracks/51040068",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "72521790",
+        "artist": "Loc-Dog х Koala х the First Station",
+        "title": "Любит небо",
+        "audio_sha256": "2464014b5bf7fcdf302441b165d80992d519bc8b7ea8720b2ae5f1959c265b30",
+        "source_file": "tracks/72521790",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "94960284",
+        "artist": "Loc-Dog, GUF",
+        "title": "Есть че вспомнить",
+        "audio_sha256": "cdec29e331cb12999ee9d15ab83b89d095286226906896486efb45fe23a85e3a",
+        "source_file": "tracks/94960284",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "41152828",
+        "artist": "RASA, kavabanga Depo kolibri",
+        "title": "Витамин",
+        "audio_sha256": "d031b53d872bf06d6b93b2cc7d5d3175fdfd8d0a3d1ae8d7b73da047e73fe16c",
+        "source_file": "tracks/41152828",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "50534118",
+        "artist": "УННВ",
+        "title": "С особым настроением",
+        "audio_sha256": "cf17cf1bd94d8c811dea59c3f0f1957b79d24a5adafd6ca5f2ccbc29d3d2cd54",
+        "source_file": "tracks/50534118",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "67304889",
+        "artist": "Natan, Ганвест",
+        "title": "Ананасовый сироп",
+        "audio_sha256": "aad50088ac04c920e6753fdb95e5393b3dd3bc4ecd65c2532976fb6a61072456",
+        "source_file": "tracks/67304889",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "111001123",
+        "artist": "две тысячи ярдов",
+        "title": "Невменоз",
+        "audio_sha256": "0340fa2fd012d485f64e453bad1e6f9baeaeaa615a030fffc797be8ec05f46e1",
+        "source_file": "tracks/111001123",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "113268472",
+        "artist": "две тысячи ярдов",
+        "title": "стимуляторы",
+        "audio_sha256": "6168f727f7458d8dbd904ea75d617fb59e8fc1e222aeccf96f69b543ca5a13b1",
+        "source_file": "tracks/113268472",
+        "source_provider": "GitHub + HitMoz",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "145467517",
+        "artist": "KURT GUETTO, TRAKOV",
+        "title": "Uno dos tres",
+        "audio_sha256": "da55795c271bdd496eb27f2af438bcf005884c8144a1055a43a30dd7ac36ecda",
+        "source_file": "tracks/145467517",
+        "source_provider": "GitHub",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "106555086",
+        "artist": "M()eSTRo, ChipaChip",
+        "title": "Анна Шой",
+        "audio_sha256": "f78ef7f2c2f5094e54865e03fa77100f75503a35f620956bb2f24410d8714409",
+        "source_file": "Hitmos.fm/song/12039669",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "24629098",
+        "artist": "Anacondaz",
+        "title": "Поколение",
+        "audio_sha256": "c5827aa5eebc04db2d1e34bf4f8700829001dee8faa6a62769ea776edb28ff9c",
+        "source_file": "Hitmos.fm/song/9987001",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "58978662",
+        "artist": "МУККА",
+        "title": "Мама, я пьян",
+        "audio_sha256": "aacec2610870455ae4ab7280df47950644797367adf72ed024f084f898de837d",
+        "source_file": "Hitmos.fm/song/11010879",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "118789629",
+        "artist": "Маленький ярче",
+        "title": "BESTIE",
+        "audio_sha256": "89b1002e5ab96eaff550ffbba4853cd581f580427847c274f5ff7441fced72b3",
+        "source_file": "Hitmos.fm/song/12363575",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "80585505",
+        "artist": "УННВ",
+        "title": "Активация",
+        "audio_sha256": "42ee18c074abd45556166a273fc031dda8ce5d11e54786d23f0a6299ab12cb96",
+        "source_file": "Hitmos.fm/song/12680916",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "34110860",
+        "artist": "Элджей",
+        "title": "Bounce",
+        "audio_sha256": "410d7feaa731e0b75e8db4d640ed8583c6de478701408ff45d7db0878e352251",
+        "source_file": "Hitmos.fm/song/9881987",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "63607808",
+        "artist": "4К",
+        "title": "Делаем дела",
+        "audio_sha256": "33c1df4ec942b2e5662c84df42e7ebd9c8b449eeddf695ee784aaddc45fdc256",
+        "source_file": "Hitmos.fm/song/11157354",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "47548139",
+        "artist": "Пика",
+        "title": "Ультрафиолет",
+        "audio_sha256": "706f10d2ce3f1a101cf29049a6c1a3bf1d3341d3c87a4066fe56be3bb5a88a13",
+        "source_file": "Hitmos.fm/song/12751112",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "53839015",
+        "artist": "YUNG TRAPPA, i61, Thomas Mraz",
+        "title": "Soul (Remix)",
+        "audio_sha256": "15f5caa2aa86639f817967f981455c24dac9c75cac47f87218d7ffb2f202e082",
+        "source_file": "Hitmos.fm/song/11608713",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "22436",
+        "artist": "Akon, Eminem",
+        "title": "Smack That",
+        "audio_sha256": "eaa2c9cb95b35642dfd3074ff0a6e4e95344fb91b44dc3e094bdd3414fbf197b",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q001_hitmos_fm_15145352.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "139871647",
+        "artist": "CUPSIZE, yasssenev",
+        "title": "Я ещё жив",
+        "audio_sha256": "d474a3eccd8a283b2664a74c497c1bbd37dfc2c6304af12240c8d15a50b062ff",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q002_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "142464338",
+        "artist": "CUPSIZE",
+        "title": "лиза, настя",
+        "audio_sha256": "b430dcc07a85323152376e01af3e6265c31c14ed140ca826de85f43c4b995725",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q003_hitmos_fm_12386927.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "142977153",
+        "artist": "тёмный принц",
+        "title": "natura",
+        "audio_sha256": "d765345f12c6056e47d3695a0e697deb316bc216ebfc6bd286de87bde37ef566",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q004_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150770314",
+        "artist": "тёмный принц, казу",
+        "title": "покой",
+        "audio_sha256": "03f90f3a16640e746df4bd4ede2a556e3a66aaaf49476bb16e2a9edf97f13c69",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q007_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150838963",
+        "artist": "zavet",
+        "title": "3 минуты после",
+        "audio_sha256": "c7d55de9c54299d499349e72771f89ac587b9378d36f93a6217b926a4a43d69f",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q009_hitmos_fm_11876495.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150838965",
+        "artist": "zavet",
+        "title": "Бал",
+        "audio_sha256": "74426e2c13d543b006866aa5e56c2e7b41e5b9d75cd16781936bbe76b1a0f7a7",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q010_hitmos_fm_11876458.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150838966",
+        "artist": "zavet",
+        "title": "Бедная лошадь",
+        "audio_sha256": "85e3d04afdf4ef662e24c5162d3ebc80845b2128fe91934c7730abc02ca8d0a2",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q011_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150838967",
+        "artist": "zavet",
+        "title": "Изящно",
+        "audio_sha256": "68198320157f5e2882934cb9f4014b8c0341acb0006ad9817d86b88ed0d828fe",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q012_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150838969",
+        "artist": "zavet",
+        "title": "Коренные зубы",
+        "audio_sha256": "b7f4df7fcd76bcbac859461cb8688eb30fcf45e11f9a938b69ee49a658697a5c",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q013_hitmos_fm_11876502.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150838970",
+        "artist": "zavet",
+        "title": "Не смотри в окно",
+        "audio_sha256": "2eebd5af4cd80f0579aec2d658af68de99f26919dbd16d3f3249c56ae849b77c",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q014_hitmos_fm_15362031.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150838971",
+        "artist": "zavet",
+        "title": "Озон",
+        "audio_sha256": "a30a3207d64f8aa52a5d9f6393f1b8c6110fdef1bca155bd2ac81df0215db243",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q015_hitmos_fm_11876507.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150838976",
+        "artist": "zavet",
+        "title": "Ямка",
+        "audio_sha256": "b3bbf5a0ff9b5a6eff73fc25ce50d1660a870353dfe344274df0dc4093b9334f",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q016_hitmos_fm_11876497.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055383",
+        "artist": "zavet",
+        "title": "Bandit",
+        "audio_sha256": "0b13b273837a1f1f56950be563047b80c27e54e37a25af9dc9aac0eec9b03d67",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q017_hitmos_fm_11876481.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055386",
+        "artist": "zavet",
+        "title": "В баре трибунал",
+        "audio_sha256": "2e22205e1ec4fb9d946d9649bcc568df4375b426737720050127c82e79c49692",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q018_hitmos_fm_11876443.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055388",
+        "artist": "zavet",
+        "title": "Вечный кайф",
+        "audio_sha256": "21d1d4cb354fef32e8871ef16a72e31b07cb3021d514cdca39583d56a405b2a8",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q019_hitmos_fm_11876467.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055418",
+        "artist": "zavet",
+        "title": "Красная чешуя",
+        "audio_sha256": "d9c1e75bb5786df995c5f8e525efb62672a19bc6a3a2227e3707b4f1f3ed35a1",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q020_hitmos_fm_11876480.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055422",
+        "artist": "zavet",
+        "title": "Брат, криминал",
+        "audio_sha256": "c9fa7886395d3641997208cc6dcb659e5298f175d375034d5333771d2073ad29",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q021_hitmos_fm_11876489.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055432",
+        "artist": "zavet",
+        "title": "НКВД",
+        "audio_sha256": "760aa2f205270736c4311d27075d80f620288d767d8d4e8d0da423347e72b994",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q022_hitmos_fm_11876439.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055438",
+        "artist": "zavet",
+        "title": "Return Me to the Pale Green Walls",
+        "audio_sha256": "e96b8882120b2964d1b127727478c6d504e3972eedbf01762a5454cdae51f5a3",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q023_hitmos_fm_11876474.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055441",
+        "artist": "zavet",
+        "title": "Blue Eyes",
+        "audio_sha256": "2f78b78815363079a043b991b85a29423c3e8c80824433255bce1128148f47d4",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q024_hitmos_fm_11876484.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151055445",
+        "artist": "zavet",
+        "title": "Спокойно",
+        "audio_sha256": "e67d8664908e94dd86012ed4524eb11e6ec28664c081ee45d06d5a27465f44e3",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q025_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "59213168",
+        "artist": "Иван Дорн",
+        "title": "Стыцамикс",
+        "audio_sha256": "ef3ff43b7531d58d038e3faf063de8eac714f97d42226510526b631c5b4a7619",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q029_hitmos_fm_9766489.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "77281348",
+        "artist": "Иван Дорн",
+        "title": "Стайлооо",
+        "audio_sha256": "0d91891cce7871b20ea6a0e4145246e6207fecb61928ee8d1e205a6f3635bc9b",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q030_hitmos_fm_7328980.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "93372934",
+        "artist": "Иван Дорн",
+        "title": "Идолом",
+        "audio_sha256": "d9efd783019d0415beadb3dbcae98b6f0498ecf159573dcf6f0a1ae24391cb11",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q031_hitmos_fm_7675124.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "144112588",
+        "artist": "Иван Дорн",
+        "title": "Стыцамэн",
+        "audio_sha256": "c412f98a0b0360c163b10d0f15b1f3df4895f7397edbd5c77d886046bb42a255",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q033_hitmos_fm_9766474.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "33909190",
+        "artist": "Иван Дорн",
+        "title": "Кричу",
+        "audio_sha256": "4d7679c9ff3e0d344a0a9aa14633c3e055d6ba019e774fc4ebadb395b80bc529",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q034_hitmos_fm_8953433.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "17195289",
+        "artist": "Иван Дорн",
+        "title": "Так сильно",
+        "audio_sha256": "ca6c53677e213879f6ab1e5ac0f810020a3201a8c24e2fef3d6cea647003eb00",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q035_hitmos_fm_8447780.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "43556777",
+        "artist": "Иван Дорн",
+        "title": "Северное сияние",
+        "audio_sha256": "692a830af0b35f2dfcee44bfb9c30468f4b53e58f55cad74ea8cda053fd03e55",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q036_hitmos_fm_7139907.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "59213170",
+        "artist": "Иван Дорн",
+        "title": "Школьное Окно",
+        "audio_sha256": "7c9a9be69a34fcfed4e48b0c4a71f8f5c0dfccc7b064561d56ea98aa35a00c1a",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q037_hitmos_fm_7245664.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "33909196",
+        "artist": "Иван Дорн",
+        "title": "Ненавижу",
+        "audio_sha256": "cfe3a31886c793eec1dd784735c6f899fa3526dfaeb2bf063caae7559cefd709",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q038_hitmos_fm_7705161.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "24769676",
+        "artist": "Иван Дорн",
+        "title": "Тем Более",
+        "audio_sha256": "a9c61d71af925cb2f9a2466ebcc111a0bbe13fd8d1074194cf02dd2c26ef6bbf",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q039_hitmos_fm_7177525.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "140634183",
+        "artist": "Иван Дорн",
+        "title": "Бигуди",
+        "audio_sha256": "a178ce144d14936610e4493de603262b847ecf009dd2ba66c22feb75d32feba8",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q040_hitmos_fm_7978418.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "15341560",
+        "artist": "Иван Дорн",
+        "title": "Оуе Пахатам",
+        "audio_sha256": "b601838559ae451ef07ea7d665aa85f437a91dc403e98238c8d3312094593c3c",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q041_hitmos_fm_9766493.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "139999932",
+        "artist": "Валентин Стрыкало",
+        "title": "Дешёвые драмы",
+        "audio_sha256": "8a1f5f909d23725a09154ed88118832a2af895e455e89ca4efddc6f8a3c1e9e4",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q042_hitmos_fm_10674158.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "95325264",
+        "artist": "Валентин Стрыкало",
+        "title": "Так гріє",
+        "audio_sha256": "bebcc20331f0a7e2d7ef68093b302112f265b83780f652b129cbb8de3ad1d847",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q043_hitmos_fm_10674194.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "4765029",
+        "artist": "Валентин Стрыкало",
+        "title": "Gay Porn",
+        "audio_sha256": "fdc04589311716e64e085b43ac5a6bdc874c6333b82183a661a90576ea6e7bbe",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q044_hitmos_fm_10674196.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "73869153",
+        "artist": "Валентин Стрыкало",
+        "title": "Первомай",
+        "audio_sha256": "461fcd46f357f2367d25c03a9e5b0a66674a0f4d1c455564de499a4ab6b92741",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q045_hitmos_fm_10674174.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "61249332",
+        "artist": "Валентин Стрыкало",
+        "title": "Серёжа",
+        "audio_sha256": "3c069e8875362dcc62d453f6d31010ba1f734026e86cd36e0f241c95e4218f03",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q046_hitmos_fm_10674172.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "132742640",
+        "artist": "Валентин Стрыкало",
+        "title": "Русский рок",
+        "audio_sha256": "4ad61bbdd3ef4decfdd75d065bec21a361f6c5b844d774981421f20be061bcf0",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q047_hitmos_fm_10674183.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "146636342",
+        "artist": "Валентин Стрыкало",
+        "title": "Наше лето",
+        "audio_sha256": "b279cbc1442ab6cdb7284325ad0eb5e2bcdf007c220fef9e3986d20e3dfe7afd",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q048_hitmos_fm_10674156.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "147452401",
+        "artist": "Валентин Стрыкало",
+        "title": "Он постоянно",
+        "audio_sha256": "66484a45caffb9d76e4f96207a190d471c964ab1484e135e61d3e12a5ea8860e",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q050_hitmos_fm_10674184.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "79737908",
+        "artist": "Валентин Стрыкало",
+        "title": "Кайен",
+        "audio_sha256": "29fd8026b36e320122102dd72cc491cc2dbd85334465f804cb908a5f9e163fad",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q051_hitmos_fm_10674160.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "4899760",
+        "artist": "Валентин Стрыкало",
+        "title": "45 лет",
+        "audio_sha256": "d0b8ad11fea254d30b2741d0527849061a17467778a982a6d349390dbc4b46ef",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q053_hitmos_fm_10674178.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "61206877",
+        "artist": "Валентин Стрыкало",
+        "title": "Фанк",
+        "audio_sha256": "3a1b84e045eec7991743db7183a269d3491c1af5121f42a96105ac47628ea589",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q056_hitmos_fm_10674164.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "62909427",
+        "artist": "Валентин Стрыкало",
+        "title": "Отель Кооператор",
+        "audio_sha256": "349a1fb779c9106d42f6473d72f654abb1e9bbc8db4ffc9f688066c5cc9963dc",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q057_hitmos_fm_10674176.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "34965072",
+        "artist": "Валентин Стрыкало",
+        "title": "Улица Сталеваров",
+        "audio_sha256": "53086891aa8cd6e3744b90e3de33d4260c40d8adeb40baf549ebe6e6f8674a69",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q058_hitmos_fm_10674177.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "76664059",
+        "artist": "Валентин Стрыкало",
+        "title": "Взрослые Травмы",
+        "audio_sha256": "19e397a9f8c9f7b7ebb07f40ee16860f67ce2390876b0ec82e9e68174880de0c",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q059_hitmos_fm_10674181.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "580880",
+        "artist": "Валентин Стрыкало",
+        "title": "Я Стараюсь Быть Лучше",
+        "audio_sha256": "dbe298ed1bd247057af4a2ee3f6647b8719652fadb0f4a32ec177d41f73eb33d",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q060_hitmos_fm_10674180.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "57956215",
+        "artist": "Валентин Стрыкало",
+        "title": "Сега - Винтовар",
+        "audio_sha256": "c9ebca942dc36999715b7e06ae906246924d4eede09dbaf3e8375e439756fe31",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q061_hitmos_fm_10674195.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "93622658",
+        "artist": "Валентин Стрыкало",
+        "title": "Преждевременное Семяизвержение",
+        "audio_sha256": "613d1dea67078672df209c9c9c6902bad2f73f01db36d2202e58794e3571dacf",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q062_hitmos_fm_10674187.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "18079494",
+        "artist": "Валентин Стрыкало",
+        "title": "Ебашь, Альбина",
+        "audio_sha256": "38f920f6200b8559626e75c25acbca35a4e10e52b842504044904d67616988eb",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q063_hitmos_fm_10674168.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "44134242",
+        "artist": "Валентин Стрыкало",
+        "title": "Танцы",
+        "audio_sha256": "156d4d388c08dbbcd215ac01bc4caaf7a94e317a1cd9f6054ab44813530679f8",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q064_hitmos_fm_10674191.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "1710811",
+        "artist": "Валентин Стрыкало",
+        "title": "Кладбище Самолётов",
+        "audio_sha256": "6902de069c736841ec09d9041b6063023582135dc26d9f52c8fd2d717168c75c",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q065_hitmos_fm_10674166.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "29598557",
+        "artist": "Валентин Стрыкало",
+        "title": "Космос Нас Ждёт",
+        "audio_sha256": "56b588d0b63668b899d054687232b5f19041d6fd049c82ec81caa612c6e5f431",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q066_hitmos_fm_10674169.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "151891397",
+        "artist": "Валентин Стрыкало",
+        "title": "Знаешь, Таня",
+        "audio_sha256": "59b389a06a32de5e6e45a7e57a5f53692e60690ea1c99dead3ab95cd70d0cd97",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q067_hitmos_fm_10674171.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "20712539",
+        "artist": "Валентин Стрыкало",
+        "title": "Все Мои Друзья",
+        "audio_sha256": "07286c65ac90c29296841bbcd4ac4b733b2f280d22503e602b6e252589db011c",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q068_hitmos_fm_10674175.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "58548079",
+        "artist": "Валентин Стрыкало",
+        "title": "Офисный Стиляга",
+        "audio_sha256": "b23d73bfbb23f37d41ecd39d305646bf541910da1eb728a464bef7a16c8a94ef",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q069_hitmos_fm_10674186.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "153910904",
+        "artist": "Валентин Стрыкало",
+        "title": "Подворотня - мой дом",
+        "audio_sha256": "bdf726b926062ac757c602323486cd9fb38ee086b837251218b372746740f048",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q071_hitmos_fm_10674185.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "597231",
+        "artist": "Валентин Стрыкало",
+        "title": "Бесполезно",
+        "audio_sha256": "c74e48d12061c5127bf958a0cdea5995591d3ea30d11057e424846be09065239",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q072_hitmos_fm_10674167.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "150139411",
+        "artist": "Валентин Стрыкало",
+        "title": "Тени",
+        "audio_sha256": "c9f3a62db62d01c4a295cca1af06094978dfc851478a6fb35526b954aec852fe",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q073_hitmos_fm_10674192.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "40250262",
+        "artist": "Валентин Стрыкало",
+        "title": "Делать это трезвым",
+        "audio_sha256": "e6e20bc21043f4114738b48b0d164d39c3134cbb1f72dbaedf7c84afe7bc9aa2",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q074_hitmos_fm_10674190.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "46014950",
+        "artist": "Валентин Стрыкало",
+        "title": "Решится само собой",
+        "audio_sha256": "21d25e174e55c7f97aa40edaf60c2a4f3fcf709601a602c42996ed7d9eb3ee4b",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q075_hitmos_fm_10674189.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "133605488",
+        "artist": "Валентин Стрыкало",
+        "title": "92",
+        "audio_sha256": "97d0dd3e377b71b932244e24c6088f0c374c4dcf1e099406bfb73b6159224028",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q076_hitmos_fm_10674165.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "524546",
+        "artist": "Валентин Стрыкало",
+        "title": "О брат",
+        "audio_sha256": "e46d9a6a737a0967fe5cf74b6565e0b15c6fc56d4559daab2f753dd3fc2aeb5b",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q077_hitmos_fm_10674193.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "17179",
+        "artist": "Валентин Стрыкало",
+        "title": "Ускользает",
+        "audio_sha256": "15d11ef50583acbe06a307f847f40f3c96ad060dbe42049005b31a6e7be77e9c",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q078_hitmos_fm_10674182.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "140096914",
+        "artist": "Валентин Стрыкало",
+        "title": "Район вiдiмкнуто вiд мереж",
+        "audio_sha256": "d02ff7df073e6862949fcfcf3c5e0a1f600ebc24c0bdcdd233c344b4774f14a2",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q079_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "154879017",
+        "artist": "Валентин Стрыкало",
+        "title": "Бувай",
+        "audio_sha256": "76dd298b3114971cf0a5d575dfc2d8aa7062fd2fd16daccf72e5272f29517ddd",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q081_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "76767896",
+        "artist": "Валентин Стрыкало",
+        "title": "Я ночью плачу",
+        "audio_sha256": "2cdab631f03aef43dd4c11b45ced0506fdc815176a569faae581cf3e0282b768",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q082_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "85330007",
+        "artist": "Валентин Стрыкало",
+        "title": "Я бью женщин и детей",
+        "audio_sha256": "38e8b8f49307ead989af927379535b972b53a873e8224f7722bc1a360e29b2ea",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-02::downloads/q083_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "102664697",
+        "artist": "Валентин Стрыкало",
+        "title": "Broken Heart",
+        "audio_sha256": "7e1edfe49ddf84e35db0a3f2c2f5d71855149318e62be1e7b29a8dfd5bf8b2b5",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q084_hitmos_fm_8897787.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "115050154",
+        "artist": "Валентин Стрыкало",
+        "title": "На Кайене",
+        "audio_sha256": "6ad8e51d610fc92a163dba5020230fabfbebcc7ca2fa7fb4f5bb33b7305a91c8",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q085_hitmos_fm_7525982.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "146081953",
+        "artist": "Досвидошь",
+        "title": "Нркт",
+        "audio_sha256": "c3c4005f0297e86d704bcb81a65828be4f0557f334748471373952b7a22c4593",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-01::downloads/q089_soundcloud.mp3",
+        "source_provider": "SoundCloud",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      },
+      {
+        "track_id": "25785332",
+        "artist": "Loc-Dog",
+        "title": "Дисконнект",
+        "audio_sha256": "653d40fdd42ebd12c7e1317db63e6b2d7991ffd79683df2aa9a70944596c4a65",
+        "source_file": "artifact:celikom-dynamic-scan-46694760770-audio-03::downloads/q093_hitmos_fm_12719453.mp3",
+        "source_provider": "Hitmos.fm",
+        "id_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false,
+          "batch_history": false,
+          "legacy_remaining": false
+        },
+        "name_conflicts": {
+          "tracks": false,
+          "track_requests": false,
+          "tombstones": false,
+          "exceptions": false
+        },
+        "audio_sha256_exists_in_celikom": false,
+        "same_sha_ready_candidate_ids": [],
+        "same_name_ready_candidate_ids": [],
+        "db_gate_status": "DB_CLEAR",
+        "reason_codes": []
+      }
+    ]
+  }
+}
