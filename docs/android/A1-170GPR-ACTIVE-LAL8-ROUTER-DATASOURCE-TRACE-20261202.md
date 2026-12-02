@@ -54,9 +54,11 @@ Lal8.c builds a composite source:
 - A separately constructed Lvus child is also written into the array; its index provenance is unresolved.
 - Lgdj receives this source array. Lnc5 and Lqc5 are additional wrapping/composition objects on the returned path.
 
-Lgdj stores child sources in Lt9j[] and child timelines in Lh5v[]. Its registration method D(...) stores a child timeline at the index obtained from a runtime mapping. Lgdj.o(...) resolves a child identifier from the period/timeline key, obtains a dynamic child index, and dispatches to that child source.
+Lgdj stores child sources in Lt9j[] and child timelines in Lh5v[]. Its registration method D(...) stores a child timeline at an index obtained from a runtime mapping. Lgdj.o(...) resolves a child identifier from the period/timeline key, obtains a dynamic child index, and dispatches createPeriod to that child source.
 
-The array slot for the inner Factory result is proven (0); the Lnro and Lvus slots and the selected runtime child are not. Lnro is a real composite child candidate, not proof of the active child or a playback invocation.
+Two Wzi-based methods, Lgdj.a(Wzi) and Lgdj.g(Wzi), explicitly forward to child array slot 0, which is the inner Q9j Factory result. This proves that the inner Factory child receives those Wzi-level capability/update calls. It does not prove that createPeriod/playback uses child 0: Lgdj.o(...) selects by the dynamic timeline mapping.
+
+The array slot for the inner Factory result is proven (0); the Lnro and Lvus slots and the selected runtime child for o(...) are not. Lnro is a real composite child candidate, not proof of the active child or a playback invocation.
 
 ## 4. Lal8-stored Le48 / Lkc6 → Lnro and Lvus
 
@@ -76,11 +78,12 @@ Lkc6(Context) writes selector 2, so this Lal8-stored Factory returns Lkg8, not L
 
 ### Lkg8 behavior
 
-- Lkg8 is constructed with the Lm48 returned by the wrapped Le48.a().
-- Its open method b(La58) performs URI/scheme-dependent routing and may replace its internal Lm48 delegate through d(Lm48).
-- Its read([BII) delegates through Lv38.read(...) using the stored delegate field.
-- Its close() delegates to the stored Lm48 field.
-- The exact scheme branch and concrete inner delegate for a particular runtime URI are not established by this static trace.
+- Lkg8 is constructed with the Lm48 returned by the wrapped Le48.a(); the constructor stores this base DataSource in field 806a0d93cb0f602841ae.
+- Its open method b(La58) performs URI/scheme-dependent routing and repeatedly replaces its current Lm48 delegate through d(Lm48), using mutable field d493a638a019b628ed5f.
+- At the end of open, Lkg8.b invokes Lm48.b on the same d493... field.
+- Lkg8.read reads that same d493... field and invokes Lv38.read on it.
+- Lkg8.close reads that same d493... field and invokes Lm48.close on it.
+- Therefore open/read/close are joined to the same current-delegate field, while the actual scheme branch and concrete delegate selected for a runtime URI remain unknown.
 
 Do not describe this selector-2 path as Llc6, cache-only, or as a proven network fallback.
 
@@ -124,7 +127,7 @@ No strict pre-decoder boundary is proven. Do not select a hook.
 - Lyzt / Lfxc current-item and source-setter paths share the same engine.
 - Lal8 is the provider-resolved top-level Q9j router injected into Lyzt.
 - URI/MIME selector → Lm98.i → reflective inner-provider lookup → Q9j.c(Wzi) is statically connected.
-- The inner Factory result is written to composite child array index 0.
+- The inner Factory result is written to composite child array index 0; Lgdj.a(Wzi) and Lgdj.g(Wzi) forward to that child, while Lgdj.o(...) uses a dynamic child index.
 - Lal8 stores one exact Lkc6 in field 34b0... and passes it to Lnro and Lvus.
 - Lkc6 selector 2 returns Lkg8.
 - The static Lnro branch has exact Factory → Lm48 → Lkro → Lhro → Lttt open/read/close identity and period-create-before-prepare ordering.
