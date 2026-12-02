@@ -119,7 +119,7 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         dex = FakeDex()
         move_body = [
             (100, 0x12, [0x3112]),  # const/4 v1, #3
-            (101, 0x01, [0x2101]),  # move v2, v1
+            (101, 0x01, [0x1201]),  # move v2, v1
             (102, 0x0F, [0x020F]),  # return v2
         ]
         move_origins = _trace_register_origin(
@@ -245,7 +245,7 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
         self.assertTrue(_focused_method_matches(("Lumi;", "<init>", "(Lh5v;Ljava/lang/Object;Ljava/lang/Object;)V")))
         self.assertTrue(_focused_method_matches(("Lvmi;", "m", "(ILg5v;J)Lg5v;")))
         self.assertTrue(_focused_method_matches(("Loxc;", "j", "()V")))
-        self.assertTrue(_focused_method_matches(("Landroidx/media3/exoplayer/hls/HlsMediaSource$Factory;", "createMediaSource", "(Landroidx/media3/common/MediaItem;)Landroidx/media3/exoplayer/source/MediaSource;")))
+        self.assertTrue(_focused_method_matches(("Landroidx/media3/exoplayer/hls/HlsMediaSource$Factory;", "c", "(Lwzi;)Lt9j;")))
         self.assertTrue(_focused_method_matches(("Ltb3;", "m", "(ILg5v;J)Lg5v;"), {"Ltb3;"}))
         self.assertTrue(_focused_method_matches(("Lprovider;", "get", "()Ljava/lang/Object;"), {"Lprovider;"}))
         self.assertTrue(_focused_call_matches(("Lf5u;", "get", "()Ljava/lang/Object;")))

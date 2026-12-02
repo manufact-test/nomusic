@@ -188,6 +188,10 @@ FOCUSED_METHOD_NAMES_BY_OWNER = {
     "Lb4v;": None,
     "Ledj;": None,
     "Laaj;": None,
+    "Landroidx/media3/exoplayer/dash/DashMediaSource$Factory;": None,
+    "Landroidx/media3/exoplayer/hls/HlsMediaSource$Factory;": None,
+    "Landroidx/media3/exoplayer/rtsp/RtspMediaSource$Factory;": None,
+    "Landroidx/media3/exoplayer/smoothstreaming/SsMediaSource$Factory;": None,
 }
 FOCUSED_ALL_METHOD_OWNERS = frozenset(
     owner for owner, names in FOCUSED_METHOD_NAMES_BY_OWNER.items()
