@@ -2,7 +2,7 @@
 
 - Repository: `manufact-test/nomusic`.
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Last verified branch HEAD before this handoff update: `bcfb34aba4d1cf6136b65bd515bdb2f3c21c6cb7`. Verify the live HEAD before work.
+- Last verified branch HEAD before this handoff update: `8190d06ade9fa866a81381376bc8d5776e0ffafa`. Verify the live HEAD before work.
 - Android runtime baseline: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`. Preserve it and all positive archive results; no Android runtime code changed in the latest static audit.
 - Latest signed-source audit: CI [#46836625121](https://github.com/manufact-test/nomusic/actions/runs/46836625121), sanitized artifact `#15582701564`. All five publisher-signed Yandex #170gpr ARM64 splits verified. Exact Factory field written by the constructor of the wrapper returned from `Lcq7.i0` is joined by opaque field identity to the field read by `Lo4y.c`; that Factory value and `Lwzi` both may-flow to the same `Lnro.<init>` callsite.
 - **Permanent owner authorization:** [A1-OWNER-STANDING-AUTHORIZATION-20261202.md](A1-OWNER-STANDING-AUTHORIZATION-20261202.md). The owner has authorized routine technical work without per-step approval: repeat signed APK/XAPK acquisition, DEX analysis, CI/workflow creation and reruns, code/tests, Proxy integration and private APK builds. Do not ask again for permission to perform these steps.
