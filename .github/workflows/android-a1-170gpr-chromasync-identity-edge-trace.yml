@@ -5,7 +5,6 @@ on:
     branches:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
-      - .github/workflows/android-a1-170gpr-chromasync-identity-edge-trace.yml
       - android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py
       - android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py
   workflow_dispatch:
@@ -109,8 +108,11 @@ jobs:
           assert ("Lh5v;", "l") in calls
           assert ("Lt9j;", "o") in calls
           gdj_d_fields=[
-              {"type":ins["field"]["type"],"role":ins["field"]["role"]}
-              for ins in gdj_d["instructions"] if "field" in ins
+              ins["field"] for ins in gdj_d["instructions"] if "field" in ins
+          ]
+          gdj_d_arrays=[
+              ins["array_access"] for ins in gdj_d["instructions"]
+              if "array_access" in ins
           ]
           gdj_o_arrays=[
               ins["array_access"] for ins in gdj_o["instructions"]
@@ -120,12 +122,19 @@ jobs:
               ins["array_access"] for ins in lal8_c["instructions"]
               if "array_access" in ins
           ]
+          assert any(
+              f["type"] == "[Lh5v;" and f["role"] == "INSTANCE_READ"
+              for f in gdj_d_fields
+          )
+          assert any(a["role"] == "WRITE" for a in gdj_d_arrays)
+          assert any(a["role"] == "READ" for a in gdj_o_arrays)
+          assert any(a["role"] == "WRITE" for a in lal8_c_arrays)
           print("FOCUSED_ROUTER_SHAPE", json.dumps({
               "gdj_D_field_ops": gdj_d_fields,
+              "gdj_D_array_ops": gdj_d_arrays,
               "gdj_o_array_ops": gdj_o_arrays,
               "lal8_c_array_ops": lal8_c_arrays
           }, sort_keys=True))
-          assert any("array_access" in ins for ins in lal8_c["instructions"])
           limits=report["proof_limits"]
           assert limits["setter_wzi_to_inner_factory_same_object_proven"] is False
           assert limits["current_m0_to_setter_same_object_proven"] is False
@@ -158,7 +167,7 @@ jobs:
           PY
 
       - name: Retain sanitized focused JSON only
-        if: success() && (github.event_name != 'workflow_dispatch' || inputs.tests_only != true)
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.tests_only != true)
         uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-yandex-170gpr-chromasync-identity-edge-trace
