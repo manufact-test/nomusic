@@ -61,3 +61,13 @@ Pinned README определяет поле `id` manifest как Yandex Music tr
 - YMLiberty normalized inventory (1,508 rows): 0 ID overlaps.
 - Pinned ymc-replacements manifest (130 rows): один точный ID/artist/title match — 146081953, Досвидошь — «Нркт». Эта запись помечена в ready CSV как pinned-manifest corroboration, live verification pending.
 - Canonical inventory (2,457 rows): 0 exact ID overlaps, 34 artist/title matches. Все 34 canonical rows используют synthetic `600000001...` IDs, имеют пустой `other_id`, а их `yandex_url` ведёт на synthetic ID. Поэтому они подтверждают аудио/метаданные, но не Yandex Track ID.
+
+
+## Source-backed ID mappings in the current 105-row ready list
+
+This is separate from the 53 unresolved manual-recovery candidate roles above:
+- 22 ready IDs match exact ID + artist + title in the pinned `Hazzz895/FckCensorData` README (1,523 direct Yandex track URL rows).
+- One additional ready ID, 146081953 — Досвидошь — «Нркт», matches the pinned `ymc-replacements` manifest exactly.
+- Total **23/105** source-backed mappings. They remain live-unverified; do not mark as API-verified or importable.
+
+The full 22-row table and the other inventory cross-checks are in `CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
