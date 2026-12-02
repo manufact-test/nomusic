@@ -274,7 +274,7 @@ This section records the additional data-flow analysis performed on artifact #15
 ### `Ledj.a`: runtime TrackGroup/SampleStream routing point
 
 - The retained CI #29 callsite summary shows `Ledj.a([Liyc;[Z[Ltuq;[ZJ)J` invoking `Lv1j.a([Liyc;[Z[Ltuq;[ZJ)J` on child periods at a dynamic index. This matches MediaPeriod `selectTracks`.
-- `Ledj` field token `e9e861e12f5a01b44cef` is a `HashMap` queried with the group object returned by `Liyc.o()`; the result is used as a child-index mapping.
+- - `Ledj.e()` populates `HashMap` field token `e9e861e12f5a01b44cef` with composite/wrapper `Lajv` TrackGroup → underlying child `Lajv` TrackGroup mappings. `Ledj.a()` looks up the selected group object returned by `Liyc.o()` to map it back to the child group.
 - Field token `c921a6d9531ab5f4af41` is an `IdentityHashMap` keyed by SampleStream object identity and stores/retrieves child indexes.
 - The actual child that supplies the current audio stream therefore depends on runtime TrackGroup/selection and SampleStream objects. The static mechanism is identified, but the current Track's child remains UNKNOWN.
 
@@ -300,7 +300,7 @@ The new focused trace resolves the ambiguity in the previous description: `Lgdj.
 - It iterates over the entire `[Lt9j;` source array, resolves the corresponding timeline child for each index, calls `Lt9j.o(...)` for every child and stores all returned `Lv1j` child periods.
 - It then constructs one `Ledj` composite period from the complete child-period array.
 - The later `Ledj.a()` callsite summary from this CI #29 artifact shows child-period `Lv1j.a([Liyc;[Z[Ltuq;[ZJ)J` calls at a dynamic index. This matches MediaPeriod `selectTracks`.
-- The `HashMap` field token `e9e861e12f5a01b44cef` resolves the child index from the group object returned by `Liyc.o()`. The `IdentityHashMap` field token `c921a6d9531ab5f4af41` maps SampleStream object identity to child index.
+- The `HashMap` field token `e9e861e12f5a01b44cef` maps composite/wrapper `Lajv` TrackGroup objects to the underlying child `Lajv` TrackGroup objects. The `IdentityHashMap` field token `c921a6d9531ab5f4af41` maps SampleStream object identity to child index.
 - The runtime-selected child is therefore determined at `Ledj.a()` from the actual TrackGroup/selection and SampleStream objects. The current active audio child's index remains UNKNOWN.
 
 This is a static pre-decoder selection point, not proof of an active stream reaching a specific DataSource or decoder. The queue/file identity bridge and first active open/read remain open.
