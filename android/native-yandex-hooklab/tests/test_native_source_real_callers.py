@@ -139,7 +139,7 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         code=[0x0071,0,0,0x010c,0x1154,0,
               0x011f,1,0x0138,5,0x3070,1,0x0147,0x000e]
         key=("LoriginalWrapper;","Lga4;","private_not_exported")
-        with patch("audit_native_source_real_callers.field_key",return_value=key), \\
+        with patch("audit_native_source_real_callers.field_key",return_value=key),
              patch("audit_native_source_real_callers.field_identity_token",return_value="opaque-token"):
             rows=source_wrapper_field_projections(CodeDex(code,[producer,sink]),0)
         self.assertEqual(len(rows),1)
