@@ -1,5 +1,5 @@
 #!/bin/bash
-# Import 77 checksum-pinned MP3 candidates as pending admin replacements only.
+# Import 77 checksum-pinned MP3 candidates as pending admin replacements only (retry after workflow YAML fix).
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin

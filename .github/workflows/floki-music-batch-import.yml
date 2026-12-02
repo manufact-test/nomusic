@@ -66,24 +66,24 @@ jobs:
             -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$tmp/known_hosts"
             -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20
             -o ClearAllForwardings=yes)
-          set +e
           request_payload="$tmp/request-with-token.sh"
           GH_TOKEN="$GH_TOKEN" python3 - "$request" "$request_payload" <<'PY'
-import os
-import re
-import sys
+          import os
+          import re
+          import sys
 
-source = open(sys.argv[1], encoding="utf-8").read()
-token = os.environ.get("GH_TOKEN", "")
-marker = "GITHUB_TOKEN=__CELIKOM_GH_TOKEN__"
-if source.count(marker) != 1 or not re.fullmatch(r"[A-Za-z0-9_]+", token):
-    raise SystemExit("FLOKI_MUSIC_TOKEN_INJECTION_REFUSED")
-with open(sys.argv[2], "w", encoding="utf-8") as target:
-    target.write(source.replace(marker, "GITHUB_TOKEN=" + token))
-PY
+          source = open(sys.argv[1], encoding="utf-8").read()
+          token = os.environ.get("GH_TOKEN", "")
+          marker = "GITHUB_TOKEN=__CELIKOM_GH_TOKEN__"
+          if source.count(marker) != 1 or not re.fullmatch(r"[A-Za-z0-9_]+", token):
+              raise SystemExit("FLOKI_MUSIC_TOKEN_INJECTION_REFUSED")
+          with open(sys.argv[2], "w", encoding="utf-8") as target:
+              target.write(source.replace(marker, "GITHUB_TOKEN=" + token))
+          PY
           unset GH_TOKEN
           chmod 600 "$request_payload"
           bash -n "$request_payload"
+          set +e
           ssh "${sshargs[@]}" celikom-deploy@95.133.160.111 maintenance < "$request_payload" > "$tmp/output" 2>&1
           rc=$?
           set -e
