@@ -1,0 +1,128 @@
+name: "CELIKOM A1 - signed #170gpr wrapper-field join (ONE APPROVED RUN)"
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-170gpr-wrapper-field-join-once.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-170gpr-wrapper-field-join-once
+  cancel-in-progress: false
+
+jobs:
+  signed-wrapper-field-join:
+    if: "\${{ github.ref == 'refs/heads/experiment/android-a1-metrica-init-state-observer-arm13-20261112' && startsWith(github.event.head_commit.message, 'ci(a1): execute approved signed wrapper-field join once') }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout approved read-only analyzers
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install publisher signature verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+          command -v aapt
+          command -v apksigner
+
+      - name: Compile analyzers and run download-free proof tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            android/native-yandex-hooklab/audit_native_ga4_field_receiver.py \
+            android/native-yandex-hooklab/audit_native_source_factory_register_handoff.py \
+            android/native-yandex-hooklab/audit_native_source_real_callers.py \
+            android/native-yandex-hooklab/audit_native_source_real_callers_arm64_once.py
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_real_callers.py -v
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_factory_register_handoff.py -v
+
+      - name: Download once, verify exact publisher-signed ARM64 #170gpr, and run constructor-field join
+        shell: bash
+        env:
+          TMPDIR: \${{ runner.temp }}/celikom-170gpr-wrapper-join-ephemeral
+        run: |
+          set -euo pipefail
+          REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-wrapper-join-report"
+          mkdir -p "$REPORT_DIR" "$TMPDIR"
+          python3 android/native-yandex-hooklab/audit_native_source_real_callers_arm64_once.py \
+            --report "$REPORT_DIR/170gpr-wrapper-field-join.json"
+
+      - name: Validate sanitized report and print the field-join verdict
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT="$RUNNER_TEMP/celikom-170gpr-wrapper-join-report/170gpr-wrapper-field-join.json"
+          python3 - "$REPORT" <<'PY'
+          import json, sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          d=json.loads(p.read_text(encoding="utf-8"))
+          audit=d["audit"]
+          join=audit["wrapper_field_identity_join"]
+          local=audit["factory_register_audit"]["source_local_flow"]
+          builder=next(x for x in local["method_witnesses"]
+                       if x["method"]["owner"]=="Lcq7;" and x["method"]["method"]=="i0")
+          publisher=d["publisher_target"]
+          assert publisher["publisher_signature_verified"] is True
+          assert len(publisher["splits"])==5
+          assert all(x["publisher_signature_verified"] for x in publisher["splits"])
+          assert "factory_wrapper_constructor_handoffs" in builder
+          assert "wrapper_constructor_field_stores" in builder
+          assert join["same_field_slot_join_proven"] in (True, False)
+          assert d["handling"]["publisher_apk_or_xapk_uploaded"] is False
+          assert d["handling"]["publisher_dex_bytes_uploaded"] is False
+          assert d["handling"]["owner_phone_touched"] is False
+          assert d["handling"]["celikom_runtime_changed"] is False
+          print(json.dumps({
+            "verdict":join["status"],
+            "same_field_slot_join_proven":join["same_field_slot_join_proven"],
+            "matched_field_token_count":join["matched_field_token_count"],
+            "returned_wrapper_constructor_handoff_count":join.get("returned_wrapper_constructor_handoff_count",0),
+            "constructor_field_store_count":sum(len(x.get("field_stores",[])) for x in builder["wrapper_constructor_field_stores"]),
+            "lo4y_c_factory_projection_count":join["consumer_factory_slot_projection_count"],
+            "publisher_signed_five_splits_verified":True,
+            "only_sanitized_json_retained":True,
+            "owner_phone_touched":False,
+            "celikom_runtime_changed":False
+          },sort_keys=True))
+          PY
+
+      - name: Retain sanitized wrapper-field join report only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-yandex-170gpr-wrapper-field-join
+          path: \${{ runner.temp }}/celikom-170gpr-wrapper-join-report/170gpr-wrapper-field-join.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Delete ephemeral inputs and assert no publisher binaries were retained
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/celikom-170gpr-wrapper-join-ephemeral"
+          REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-wrapper-join-report"
+          if [ -d "$REPORT_DIR" ] && find "$REPORT_DIR" -type f \( -name "*.apk" -o -name "*.xapk" -o -name "*.dex" \) | grep -q .; then
+            echo "PUBLISHER_BINARY_ARTIFACT_FOUND"
+            exit 1
+          fi
+          echo '{"publisher_apk_or_xapk_uploaded":false,"publisher_dex_bytes_uploaded":false,"owner_phone_touched":false,"celikom_runtime_changed":false}'
