@@ -272,4 +272,56 @@ public final class HookSpec {
             throw new NoSuchMethodException("EXACT_MODEL_ACCESSOR_NOT_PRESENT");
         return method;
     }
+
+    /**
+     * Version-pinned read-only setter/outer-router/getter contract.
+     * Exact signed #170gpr DEX descriptors:
+     *   Lyzt.U(Lwzi;)V
+     *   Lyzt.y(Lwzi;J)V
+     *   Lyzt.M0()Lwzi;
+     *   Lal8.c(Lwzi;)Lt9j;
+     *
+     * The static DEX confirms these method shapes; runtime reflection must
+     * still resolve ALL FOUR on a single verified host ClassLoader before
+     * any method is hooked. This does not select an active audio child.
+     */
+    public static final class CurrentSourceContract {
+        public final Method setterU, setterY, getterM0, outerRouterC;
+
+        private CurrentSourceContract(Method u,Method y,Method m,Method c) {
+            setterU=u;
+            setterY=y;
+            getterM0=m;
+            outerRouterC=c;
+        }
+    }
+
+    private static Method exactInstanceMethod(Class<?> owner,String name,
+            Class<?> expectedReturn,Class<?>... arguments)
+            throws NoSuchMethodException {
+        Method method=owner.getDeclaredMethod(name,arguments);
+        if(Modifier.isStatic(method.getModifiers())
+                || Modifier.isAbstract(method.getModifiers())
+                || method.getReturnType()!=expectedReturn
+                || method.getParameterCount()!=arguments.length) {
+            throw new NoSuchMethodException("EXACT_WZI_CONTRACT_MISMATCH:"+name);
+        }
+        return method;
+    }
+
+    public static CurrentSourceContract findCurrentSourceContract(
+            ClassLoader loader) throws ClassNotFoundException,NoSuchMethodException {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_WZI_CLASSLOADER_UNAVAILABLE");
+        Class<?> player=Class.forName("yzt",false,loader);
+        Class<?> sourceRouter=Class.forName("al8",false,loader);
+        Class<?> wzi=Class.forName("wzi",false,loader);
+        Class<?> t9j=Class.forName("t9j",false,loader);
+        return new CurrentSourceContract(
+                exactInstanceMethod(player,"U",void.class,wzi),
+                exactInstanceMethod(player,"y",void.class,wzi,long.class),
+                exactInstanceMethod(player,"M0",wzi),
+                exactInstanceMethod(sourceRouter,"c",t9j,wzi));
+    }
+
 }
