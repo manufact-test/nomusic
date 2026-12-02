@@ -8,7 +8,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit_native_source_real_callers import (relevant,invocation_windows,
     class_ancestry,source_wrapper_field_projections,model_input_to_i0_windows,
     classify_semantic_hook_candidates,exact_type_assignability,
-    trace_lo4y_wzi_argument_to_lnro)
+    trace_lo4y_wzi_argument_to_lnro,classify_wrapper_field_identity_join)
 
 
 class FakeDex:
@@ -139,12 +139,14 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         code=[0x0071,0,0,0x010c,0x1154,0,
               0x011f,1,0x0138,5,0x3070,1,0x0147,0x000e]
         key=("LoriginalWrapper;","Lga4;","private_not_exported")
-        with patch("audit_native_source_real_callers.field_key",return_value=key):
+        with patch("audit_native_source_real_callers.field_key",return_value=key), \\
+             patch("audit_native_source_real_callers.field_identity_token",return_value="opaque-token"):
             rows=source_wrapper_field_projections(CodeDex(code,[producer,sink]),0)
         self.assertEqual(len(rows),1)
         row=rows[0]
         self.assertTrue(row["distinct_object_identity_from_wrapper"])
         self.assertEqual(row["projection_cast_types"],["Lga4;"])
+        self.assertEqual(row["field_identity_token"],"opaque-token")
         event=row["projected_field_may_flow_events"][0]
         self.assertEqual(event["callee"],"Lero;-><init>")
         self.assertEqual(event["argument_word"],2)
@@ -170,6 +172,46 @@ class ActualSignedCallersAuditTests(unittest.TestCase):
         self.assertTrue(result[0]["distinct_object_identity_from_wrapper"])
         self.assertEqual(result[0]["projected_field_may_flow_events"][0]
                          ["argument_word"],0)
+
+    def test_returned_wrapper_field_token_joins_factory_slot_without_runtime_claim(self):
+        profiles=[{"method":{"owner":"Lo4y;","method":"c"},
+                   "wrapper_field_projection":[{
+                       "field_identity_token":"same-field",
+                       "projected_field_may_flow_events":[{
+                           "callee":"Lnro;-><init>","argument_word":2
+                       }]
+                   }]}]
+        factory={"source_local_flow":{"method_witnesses":[{
+            "method":{"owner":"Lcq7;","method":"i0"},
+            "factory_object_returned_field_stores":[{
+                "field_identity_token":"same-field",
+                "same_returned_wrapper_field_store":True
+            }]
+        }]}}
+        row=classify_wrapper_field_identity_join(profiles,factory)
+        self.assertEqual(row["status"],"SAME_RETURNED_WRAPPER_FIELD_SLOT_JOINED")
+        self.assertTrue(row["same_field_slot_join_proven"])
+        self.assertFalse(row["same_runtime_wrapper_instance_proven"])
+        self.assertFalse(row["active_track_or_runtime_call_proven"])
+
+    def test_returned_wrapper_field_join_rejects_different_field(self):
+        profiles=[{"method":{"owner":"Lo4y;","method":"c"},
+                   "wrapper_field_projection":[{
+                       "field_identity_token":"consumer-field",
+                       "projected_field_may_flow_events":[{
+                           "callee":"Lnro;-><init>","argument_word":2
+                       }]
+                   }]}]
+        factory={"source_local_flow":{"method_witnesses":[{
+            "method":{"owner":"Lcq7;","method":"i0"},
+            "factory_object_returned_field_stores":[{
+                "field_identity_token":"producer-field",
+                "same_returned_wrapper_field_store":True
+            }]
+        }]}}
+        row=classify_wrapper_field_identity_join(profiles,factory)
+        self.assertEqual(row["status"],"WRAPPER_FIELD_IDENTITY_JOIN_NOT_PROVEN")
+        self.assertFalse(row["same_field_slot_join_proven"])
 
     def test_structural_i0_input_registers_are_not_current_track_proof(self):
         producer=("Lcq7;","i0","(Lxfs;Ljgv;Lacb;)Ljava/lang/Object;")
