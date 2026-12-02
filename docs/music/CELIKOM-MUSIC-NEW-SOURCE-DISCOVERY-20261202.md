@@ -134,3 +134,12 @@ Check the same 17 named queries. Distinguish artist/rightsholder uploads from us
 ## Next: ReverbNation #27
 
 Check the same 17 named queries. Verify official uploader identity and creator-enabled downloads; third-party uploads without rights evidence are not usable.
+
+
+## ReverbNation #27 — closed 2026-12-02
+
+17 named queries / 22 rows; unrelated search results only, no target artist or track pages. No download controls or rights checks. Report: docs/music/CELIKOM-MUSIC-REVERBNATION-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: hearthis.at #28
+
+Check the same 17 named queries. Distinguish artist-owned uploads from third-party reposts; verify explicit download and redistribution permission.
