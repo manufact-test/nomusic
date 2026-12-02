@@ -1,3 +1,11 @@
+## CURRENT RELEASE — CELIKOM Windows 0.24.79.0 / P-256 sequence 26 LIVE (2 December 2026)
+
+- Public customer-stable record: **0.24.79 / sequence 26**, SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`, `owner_accepted=true`.
+- Protected Floki promotion: [workflow run #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) — **SUCCESS**. `prepare`, Floki approval-gated stage and public HTTPS verification all succeeded; Hostinger-only `publish` was correctly skipped.
+- Public verification job `143443947969` checked the pinned P-256 key/signature, exact latest and version manifest/signature bytes, and downloaded both public EXE endpoints. Both public installer SHA-256 checks returned **OK**.
+- Exact signed owner artifacts from run `46875169169` were reused; no rebuild during promotion.
+- Owner has not yet confirmed OTA installation or music replacement on 0.24.79. The immediate remaining acceptance is real-PC OTA **0.24.78 → 0.24.79**, followed by audible replacement confirmation. Do not mark the hotfix accepted before this test.
+
 ## URGENT CURRENT INCIDENT — W203 (2 December 2026)
 
 **0.24.78 OTA installed successfully, but owner reports music replacement is broken. Do not treat 0.24.78 as playback-accepted.**
@@ -10,7 +18,8 @@
 - Signed owner candidate **0.24.79 / seq26** is ready: run `46875169169`, source commit `46ebf3f52b67f50cab24158fdcca29f014650f93`, package SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`.
 - Source commits: `f2e267252fe04ebdf84621884755f771367bbb9c`, `b0dbc5b9c54e88add9bfb7e3e48033035b2a2265`; regression tests: `709ade163c808405ecddfd6210117b222f60423f`, `202c5c265f9a0bde8194bb75f3f4088cf7dc839a`.
 - W203 specification and acceptance gate: [W203](W203-0.24.79-TRANSIENT-CURRENT-IDENTITY-20261202.md). CI/test results must be recorded before version bump and release.
-- Remaining publication step: dispatch the signed stable workflow with version `0.24.79`, sequence `26`, reuse owner run `46875169169`, target `floki`, and `publish_to_production=true`; complete the protected deployment approval and verify the public HTTPS feed. Do not ask the owner to retest 0.24.78; wait for the signed 0.24.79 OTA.
+- Publication is complete: [workflow run #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) — SUCCESS. The exact owner artifact from run `46875169169` was promoted; public P-256/manifest/EXE SHA verification passed. Canonical stable record is now 0.24.79 / seq26.
+- Remaining: owner-PC OTA `0.24.78 → 0.24.79` and audible replacement proof. Do not ask the owner to reinstall manually or retest 0.24.78.
 
 ## Current release handoff — 2 December 2026
 
@@ -36,7 +45,7 @@ The owner confirmed 0.24.78 arrived through OTA and installed. The updater/sessi
 ## Current baseline
 
 - Scope: **CELIKOM Windows only**. Repository `manufact-test/nomusic`, target branch `main`.
-- Public customer stable: **0.24.78.0 / P-256 sequence 25**. Canonical record `.github/release/windows-customer-stable.json`; EXE SHA-256 `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`.
+- Public customer stable: **0.24.79.0 / P-256 sequence 26**. Canonical record `.github/release/windows-customer-stable.json`; EXE SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`.
 - Pre-release owner PC diagnostic `Вставленный текст(20261202-100521).txt` (generated 2026-12-02 10:04:51 UTC) confirms the starting 0.24.77.0 installation was NativeIntegration ACTIVE, bridge enabled, signed in, Supervisor Healthy, rollback attempts 0. It is not proof of the new OTA.
 - Release source/version commit: `bdc4b9d60ca118305c74bb0acce4299e9a25325c`. Latest docs/music commits may advance `main`; verify live HEAD before further repository work.
 - Full current task, diagnostic evidence, required tests, scope exclusions and owner release authorization: [W202](W202-NEXT-SESSION-0.24.78-CURRENT-TRACK-EXPIRED-URL-FIX-20261202.md).
