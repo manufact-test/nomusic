@@ -112,6 +112,8 @@ jobs:
           assert any(row["method"]["owner"] == "Lkro;" for row in focused["methods"])
           assert any(row["method"]["owner"] == "Lfxc;" and row["method"]["method"] == "k1" for row in focused["methods"])
           assert focused["loader_chain"]["kro_loader_constructor_callsites"]
+          assert any(row["method"]["owner"] == "Lttt;" for row in focused["methods"])
+          assert any(row["method"]["owner"] == "Lh5v;" for row in focused["methods"])
           assert focused["period_adapter"]["ltmi_prepare_after_create_period_proven"] is True
           assert len(report["factory_to_datasource"]["lnro_constructor_callers"]) == 5
           assert report["proof_limits"]["hook_callsite_selected"] is False
@@ -198,7 +200,17 @@ jobs:
             "ltmi_source_field_join_tokens": focused["period_adapter"]["ltmi_source_field_join_tokens"],
             "ltmi_prepare_after_create_period_proven": focused["period_adapter"]["ltmi_prepare_after_create_period_proven"],
             "loader_open_read_close_same_field_proven": focused["loader_chain"]["loader_source_open_read_close_same_field_proven"],
+            "hro_lttt_source_argument_proven": focused["loader_chain"]["hro_lttt_source_argument_proven"],
+            "hro_lttt_field_join_tokens": focused["loader_chain"]["hro_lttt_field_join_tokens"],
+            "ttt_source_open_read_close_same_field_proven": focused["loader_chain"]["ttt_source_open_read_close_same_field_proven"],
+            "ttt_open_read_close_counts": {
+                "open": len(focused["loader_chain"]["ttt_open_callsites"]),
+                "read": len(focused["loader_chain"]["ttt_read_callsites"]),
+                "close": len(focused["loader_chain"]["ttt_close_callsites"])
+            },
             "loader_source_from_period_field_proven": focused["loader_chain"]["loader_source_from_period_field_proven"],
+            "lyzt_same_engine_delegate_proven": focused["player_engine"]["lyzt_same_engine_delegate_proven"],
+            "lyzt_source_factory_argument_is_setter_parameter": focused["player_engine"]["lyzt_source_factory_argument_is_setter_parameter"],
             "hook_callsite_selected": False,
             "only_sanitized_json_retained": True
           }, sort_keys=True))
