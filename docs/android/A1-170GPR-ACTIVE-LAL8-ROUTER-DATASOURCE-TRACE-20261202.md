@@ -157,12 +157,12 @@ The existing sanitized artifact #15607792063 was re-parsed; no publisher package
 - `Lgdj.D` reads this field and writes an element into the array. The array index originates from `Integer.intValue()`; the value originates from method parameter 2 (`Lh5v;`).
 - This is not an `iput-object` field write of `[Lh5v;`; it is an `aput-object` array-element write. The earlier validator expectation of field role `INSTANCE_WRITE` was therefore structurally wrong.
 
-### Dynamic child lookup — `Lgdj.o`
+### Composite child-period fan-out — `Lgdj.o`
 
 - The same `[Lh5v;` field token is read. The method calls `Lh5v.b(Object)` on child timeline index 0, with the key object read from the incoming `Lr9j` parameter.
 - It loops with a dynamic index, calls `Lh5v.l(int)` on the timeline child at that index, then calls `Lr9j.a(Object)` on the returned identifier object.
 - The exact same dynamic index is used to read the child source from `Lgdj` field token `8539343c66a423b20096`, type `[Lt9j;`, and invoke `Lt9j.o(Lr9j;Lud8;J)`.
-- The loop branch summary shows an incremented index compared against an array-length register and a back-edge. The selection mechanism is statically proven; the runtime-selected child index remains UNKNOWN.
+- The raw trace shows `Lgdj.o()` iterating from index 0 to the length of the `[Lt9j;` source array. For each index it resolves the matching timeline child, invokes that child source's `Lt9j.o(...)`, stores the returned `Lv1j` period, increments the index and loops. After all children are processed it constructs one `Ledj` composite period. This is fan-out, not selection of one active child.
 
 ### Factory-input Wzi branch — `Lal8.c`
 
@@ -172,3 +172,15 @@ The existing sanitized artifact #15607792063 was re-parsed; no publisher package
 - Thus the setter-Wzi → inner-Factory-input identity edge is conditional. The actual branch for the current track remains UNKNOWN.
 
 These details refine the static selection algorithm but do not prove active playback. The current-item M0 → setter same-object edge, runtime child index, active Factory/DataSource first open/read, queue/file identity bridge and strict pre-decoder boundary remain open.
+
+
+## 10. Actual child selection occurs later in Ledj.a() — 2026-12-02
+
+The new focused artifact #15641324900 proves that `Lgdj.o()` constructs all child periods. The retained CI #29 callsite summary identifies the next selection stage:
+
+- `Ledj.a([Liyc;[Z[Ltuq;[ZJ)J` invokes `Lv1j.a([Liyc;[Z[Ltuq;[ZJ)J` on a child-period array element at a dynamic index. This matches the MediaPeriod `selectTracks` contract.
+- A `HashMap` field token `e9e861e12f5a01b44cef` is queried using the group object returned by `Liyc.o()`; the returned integer identifies the child index.
+- An `IdentityHashMap` field token `c921a6d9531ab5f4af41` uses SampleStream object identity to retrieve/store the child index.
+- Therefore the actual child is resolved by runtime group/stream identity during `selectTracks`, not by `Lgdj.o()` choosing one index. The specific child for the current music Track remains UNKNOWN without the active TrackGroup/SampleStream objects.
+
+This identifies a static pre-decoder selection point, but it does not yet join the active selected stream to the first DataSource open/read or to the renderer/decoder input.
