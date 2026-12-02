@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
 """Create MP3 derivatives from three already-collected pinned Opus files."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, subprocess, tempfile, urllib.request
+import argparse, csv, hashlib, json, re, subprocess, tempfile, unicodedata, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 CANDIDATES = [
  {"id":"144998587","artist":"NEXTIME","title":"СВЕТЛАНА!","repo":"kotzillac/FckCensorData","commit":"7789d954c802727e98ae72f1c4929dec590e0d01","path":"tracks/144998587","size":1674805,"blob":"d05b9e3544e823acc214955f3041f7c3d2bbc3ed","sha256":"708c4f3665f29344d411320810f12b863663d1024a7a86ea11616934e1942efc","duration_ms":96101},
  {"id":"145242788","artist":"паранойя","title":"ALASKA PUFFER 2","repo":"kotzillac/FckCensorData","commit":"7789d954c802727e98ae72f1c4929dec590e0d01","path":"tracks/145242788","size":1751252,"blob":"3fc460141b93ef5fb1c1ce77886e7bb5308ac98d","sha256":"77413a967deffd718b771680b62c9d72e4f0f2730f543de65b85d5e562af0e99","duration_ms":108921},
- {"id":"146150936","artist":"NEXTIME","title":"АНТИСВЕТЛАНА","repo":"kotzillac/FckCensorData","commit":"7789d954c802727e98ae72f1c4929dec590e0d01","path":"tracks/146150936","size":1708187,"blob":"2e34272e5c81bf796304e639bafdb604c51a2c9d","sha256":"134e86e9c0878b...","duration_ms":98081},
+ {"id":"146150936","artist":"NEXTIME","title":"АНТИСВЕТЛАНА","repo":"kotzillac/FckCensorData","commit":"7789d954c802727e98ae72f1c4929dec590e0d01","path":"tracks/146150936","size":1708187,"blob":"2e34272e5c81bf796304e639bafdb604c51a2c9d","sha256":"134e86e9c08791354c613bdfffb376105602b4a5e2d0a2e0399406682ee10085","duration_ms":98081},
 ]
 
 def git_blob_sha1(data):
     return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
+def norm(value):
+    value=unicodedata.normalize("NFKC",value or "").casefold().replace("ё","е")
+    return " ".join(re.sub(r"[^\w]+"," ",value,flags=re.UNICODE).split())
+
 def probe(path):
-    p=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration,bit_rate:stream=codec_name,codec_type,bit_rate,duration","-of","json",str(path)],check=True,capture_output=True,text=True)
+    p=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration,bit_rate:format_tags=artist,title:stream=codec_name,codec_type,bit_rate,duration","-of","json",str(path)],check=True,capture_output=True,text=True)
     data=json.loads(p.stdout)
     stream=next((x for x in data.get("streams",[]) if x.get("codec_type")=="audio"),None)
     if not stream: raise RuntimeError("no_audio_stream")
@@ -24,7 +28,7 @@ def probe(path):
     bitrate=int(stream.get("bit_rate") or fmt.get("bit_rate") or 0)
     decoded=subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(path),"-map","0:a:0","-f","null","-"],capture_output=True,text=True)
     if decoded.returncode: raise RuntimeError("full_decode_failed: "+decoded.stderr[-1000:])
-    return {"codec":str(stream.get("codec_name") or ""),"duration_ms":round(duration*1000),"bitrate_kbps":round(bitrate/1000) if bitrate else ""}
+    return {"codec":str(stream.get("codec_name") or ""),"duration_ms":round(duration*1000),"bitrate_kbps":round(bitrate/1000) if bitrate else "","tags":fmt.get("tags",{})}
 
 def main():
     parser=argparse.ArgumentParser()
@@ -56,8 +60,9 @@ def main():
                 subprocess.run(cmd,check=True,capture_output=True,text=True)
                 converted=probe(target)
                 if converted["codec"]!="mp3": raise RuntimeError("converted_output_not_mp3")
-                row.update({"mp3_codec":converted["codec"],"mp3_duration_ms":converted["duration_ms"],"mp3_bitrate_kbps":converted["bitrate_kbps"],"mp3_duration_delta_ms":abs(converted["duration_ms"]-original["duration_ms"]),"mp3_full_decode_ok":True,"mp3_size_bytes":target.stat().st_size,"mp3_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"mp3_artifact_path":f"mp3_derivatives/{c['id']}.mp3","conversion_status":"MP3_DERIVATIVE_VALID"})
+                row.update({"mp3_codec":converted["codec"],"mp3_duration_ms":converted["duration_ms"],"mp3_bitrate_kbps":converted["bitrate_kbps"],"mp3_duration_delta_ms":abs(converted["duration_ms"]-original["duration_ms"]),"mp3_full_decode_ok":True,"mp3_tags":converted.get("tags",{}),"mp3_size_bytes":target.stat().st_size,"mp3_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"mp3_artifact_path":f"mp3_derivatives/{c['id']}.mp3","conversion_status":"MP3_DERIVATIVE_VALID"})
                 if row["mp3_duration_delta_ms"]>500: raise RuntimeError("converted_duration_mismatch")
+                if norm(converted.get("tags",{}).get("artist",""))!=norm(c["artist"]) or norm(converted.get("tags",{}).get("title",""))!=norm(c["title"]): raise RuntimeError("converted_id3_tags_mismatch")
             except Exception as exc:
                 row["conversion_status"]="FAILED"
                 row["error"]=f"{type(exc).__name__}: {exc}"
