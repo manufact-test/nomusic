@@ -104,6 +104,8 @@ jobs:
           method("Lyzt;", "U")
           lyzt_m0=method("Lyzt;", "M0")
           ro7_m0=method("Lro7;", "M0")
+          lyzt_h=method("Lyzt;", "H")
+          ro7_h=method("Lro7;", "H")
           m0=method("Ls93;", "M0")
           # Concrete engine -> composite timeline -> selected child -> Wzi path.
           fxc_init=method("Lfxc;", "<init>")
@@ -111,12 +113,15 @@ jobs:
           fxc_k1=method("Lfxc;", "k1")
           fxc_update=method("Lfxc;", "K1")
           fxc_w=method("Lfxc;", "W")
+          fxc_w0=method("Lfxc;", "w0")
+          fxc_t1=method("Lfxc;", "t1")
           method("Lfxc;", "M1")
           iaj_init=method("Liaj;", "<init>")
           lexc_init=method("Lexc;", "<init>")
           lexc_a=method("Lexc;", "a")
           lavn_init=method("Lavn;", "<init>", "(JAVALbns;)V")
           lavn_m=method("Lavn;", "m")
+          lavn_g=method("Lavn;", "g")
           lvqm_i=method("Lvqm;", "i")
           lvqm_init=method("Lvqm;", "<init>")
           method("Lxkw;", "d")
@@ -140,6 +145,12 @@ jobs:
           assert ("Lc0n;", "W", "()Lh5v;") in calls(m0)
           assert ("Ls93;", "M0", "()Lwzi;") in calls(lyzt_m0)
           assert ("Ls93;", "M0", "()Lwzi;") in calls(ro7_m0)
+          assert ("Lfxc;", "H", "(IIJAVA)V") in calls(lyzt_h)
+          assert ("Lfxc;", "H", "(IIJAVA)V") in calls(ro7_h)
+          assert ("Lc0n;", "w0", "()I") in calls(m0)
+          assert ("Lfxc;", "t1", "(Lvqm;)I") in calls(fxc_w0)
+          assert ("Lh5v;", "g", "(JAVALd5v;)Ld5v;") in calls(fxc_t1)
+          assert ("Lh5v;", "g", "(JAVALd5v;)Ld5v;") in calls(lavn_g)
           assert ("Lavn;", "<init>", "(JAVALbns;)V") in calls(fxc_h)
           assert ("Lvqm;", "i", "(Lh5v;)Lvqm;") in calls(fxc_h)
           assert ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V") in calls(fxc_h)
@@ -157,6 +168,8 @@ jobs:
           lexc_init_fields=field_ops(lexc_init)
           lexc_a_fields=field_ops(lexc_a)
           lvqm_init_fields=field_ops(lvqm_init)
+          fxc_t1_fields=field_ops(fxc_t1)
+          lavn_g_fields=field_ops(lavn_g)
           assert any(f["owner"]=="Lfxc;" and f["type"]=="Lvqm;" and f["role"]=="INSTANCE_READ" for f in fxc_w_fields)
           assert any(f["owner"]=="Lvqm;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_READ" for f in fxc_w_fields)
           assert any(f["owner"]=="Lfxc;" and f["type"]=="Lvqm;" and f["role"]=="INSTANCE_WRITE" for f in fxc_update_fields)
@@ -164,6 +177,14 @@ jobs:
           assert any(f["owner"]=="Lexc;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_WRITE" for f in lexc_init_fields)
           assert any(f["owner"]=="Lexc;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_READ" for f in lexc_a_fields)
           assert any(f["owner"]=="Lvqm;" and f["type"]=="Lh5v;" and f["role"]=="INSTANCE_WRITE" for f in lvqm_init_fields)
+          assert any(f["owner"]=="Lvqm;" and f["type"]=="Lr9j;" and f["role"]=="INSTANCE_READ" for f in fxc_t1_fields)
+          assert any(f["owner"]=="Lfxc;" and f["type"]=="Ld5v;" and f["role"]=="INSTANCE_READ" for f in fxc_t1_fields)
+          period_index_reads={f["field_index"] for f in fxc_t1_fields if f["owner"]=="Ld5v;" and f["type"]=="I" and f["role"]=="INSTANCE_READ"}
+          period_index_writes={f["field_index"] for f in lavn_g_fields if f["owner"]=="Ld5v;" and f["type"]=="I" and f["role"]=="INSTANCE_WRITE"}
+          assert fxc_t1["dex_entry"] == lavn_g["dex_entry"]
+          assert period_index_reads & period_index_writes
+          assert any(f["owner"]=="Lavn;" and f["type"]=="JAVA" and f["role"]=="INSTANCE_READ" for f in lavn_g_fields)
+          assert any(f["owner"]=="Lavn;" and f["type"]=="[Lh5v;" and f["role"]=="INSTANCE_READ" for f in lavn_g_fields)
           calls={(ins["invoke"]["owner"], ins["invoke"]["method"])
                  for row in (gdj_o, gdj_d)
                  for ins in row["instructions"] if "invoke" in ins}
@@ -220,9 +241,9 @@ jobs:
               "focused_instructions": coverage["focused_instruction_count"],
               "timeline_implementors": coverage["timeline_implementor_count"],
               "trace_targets": [
-                  "Lyzt.M0", "Lro7.M0", "Ls93.M0", "Lfxc.W/H/K1/k1",
+                  "Lyzt.M0/H", "Lro7.M0/H", "Ls93.M0", "Lfxc.W/H/K1/k1/w0/t1",
                   "Liaj.<init>", "Lexc.<init>/a", "Lavn.<init>/m",
-                  "Lvqm.<init>/i", "Lumi.m", "Lxkw.d", "Ledj.a/e",
+                  "Lvqm.<init>/i", "Lavn.g/m", "Lumi.m", "Lxkw.d", "Ledj.a/e",
                   "Lgdj.o/D", "Lal8.c", "Lezi.a", "Lm98.i",
                   "Lg5v.b", "Lvmi.m", "Lwgz.D/H", "Lnro.o",
                   "Lndu.getValue", "Lga4.d"
