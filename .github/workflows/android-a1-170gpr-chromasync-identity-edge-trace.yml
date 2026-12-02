@@ -125,7 +125,6 @@ jobs:
           lavn_init=method("Lavn;", "<init>", "(JAVALbns;)V")
           lavn_m=method("Lavn;", "m")
           lavn_g=method("Lavn;", "g")
-          lavn_i=method("Lavn;", "i")
           lvqm_i=method("Lvqm;", "i")
           lvqm_init=method("Lvqm;", "<init>")
           lwxo_init=method("Lwxo;", "<init>")
@@ -286,7 +285,7 @@ jobs:
               "trace_targets": [
                   "Lyzt.M0/U/S0/f1", "Lro7.M0/U", "Ls93.M0",
                   "Lfxc.W/K1/k1/S0/E1/w0/t1/x1/w1/y1",
-                  "Liaj.<init>", "Lexc.<init>/a", "Lavn.<init>/m/g/i",
+                  "Liaj.<init>", "Lexc.<init>/a", "Lavn.<init>/m/g",
                   "Lvqm.<init>/i", "Lwxo.<init>/e/s/o", "Lumi.m", "Lxkw.d",
                   "Lq9j.c", "Lwmi.<init>", "Lvmi.<init>/m", "Ledj.a/e",
                   "Lgdj.o/D", "Lal8.c", "Lezi.a", "Lm98.i",
