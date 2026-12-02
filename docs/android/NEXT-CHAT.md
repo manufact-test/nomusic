@@ -464,3 +464,7 @@ New evidence from existing artifact #15607792063:
 - The exact Livc URI→Factory branch, active Lt9j.s() branch, exact Wzi instance identity, and DataSource→Extractor→SampleQueue→Renderer→Decoder path remain open.
 
 Do not redownload Yandex Music, rerun full DEX analysis, build APKs, select hooks, or activate ChromaSync. Preserve BETA74 and archived BETA48 NAV68.
+
+Documentation-only checkpoint commits were made after the analysis artifact:
+- Current branch HEAD: 5f5c2c1c118759b00b04786c3d93e6b9ecc0fbf4
+- Runtime/source code and Android baseline were not changed by these commits.
