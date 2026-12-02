@@ -7,9 +7,9 @@
 - **Do not call 0.24.79 playback-accepted.** The actual queue entity and audible decoder source are not correlated by the current diagnostics.
 - Current incident and required work: [W204](W204-0.24.79-AUDIO-TRACK-IDENTITY-DIVERGENCE-20261202.md). Do not ask for manual install or force-close.
 
-## 0. Next coordinated fix batch — W202 (after public 0.24.77)
+## Historical coordinated fix batch — W202 (completed; superseded by W203/W204)
 
-The next Windows task is **W202**: fix the current-track/prefetch race in the native resource adapter and make expired-current-source 403 recovery work only for the exact current Yandex entity. W55 proves that `getFileInfo` for prefetch track `42884423` can cancel the pending resolve for current track `27323613`. It also records an expired signed CELIKOM URL and `invalid_audio_token` 403 followed by a fast pause, but the diagnostic cannot attribute that resource or pause to the current decoder; no accepted `SOURCE_EXPIRED_NATIVE_403` recovery event was recorded. Do not overstate the evidence.
+W202 was the prior Windows task: fix the current-track/prefetch race in the native resource adapter and make expired-current-source 403 recovery work only for the exact current Yandex entity. W55 proves that `getFileInfo` for prefetch track `42884423` can cancel the pending resolve for current track `27323613`. It also records an expired signed CELIKOM URL and `invalid_audio_token` 403 followed by a fast pause, but the diagnostic cannot attribute that resource or pause to the current decoder; no accepted `SOURCE_EXPIRED_NATIVE_403` recovery event was recorded. Do not overstate the evidence.
 
 - Actual bundle entry: `windows-companion/w23/renderer-entry-w188.mjs` (selected by `windows-companion/w23/build.mjs`); do not patch only the older `renderer-entry.mjs`.
 - Keep `route-source-reload-coordinator.mjs` as the shared gate for route/deferred/403 source reloads. Preserve Yandex position and pause state through the existing `QUALITY_CHANGE` path; no speculative Play/Pause/Seek or generic retry timers.
