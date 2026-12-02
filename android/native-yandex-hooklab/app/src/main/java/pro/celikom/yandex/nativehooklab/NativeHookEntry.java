@@ -58,6 +58,14 @@ public final class NativeHookEntry extends XposedModule {
             new NativeReaderExecutionWitness();
     private Field leroReaderField;
     private boolean sourceFactoryHooked;
+    // The following EXACT Lyzt/Lal8 hooks are read-only and have no audio
+    // replacement permission. They record only reference identity counts.
+    private final NativeCurrentSourceIdentityWitness currentSourceWitness =
+            new NativeCurrentSourceIdentityWitness();
+    private boolean sourceRouterHooked;
+    private boolean setterUHooked;
+    private boolean setterYHooked;
+    private boolean currentGetterHooked;
     private boolean readerMethodHooked;
     private final Set<String> readerSourceMethodsHooked = new HashSet<>();
     private String processName;
@@ -103,7 +111,9 @@ public final class NativeHookEntry extends XposedModule {
                 // Retry only for a version-verified context; no eager unsafe hook.
                 if (verifiedHostContext != null
                         && (!targetHooked || !metadataHooked || !playbackStateHooked
-                            || !sourceFactoryHooked || sourceLifecycleHooked.size() < 16
+                            || !sourceFactoryHooked || !sourceRouterHooked
+                            || !setterUHooked || !setterYHooked
+                            || !currentGetterHooked || sourceLifecycleHooked.size() < 16
                             || sourceConstructorHooks.size() < 2
                             || !ownerBuilderHooked
                             || !readerMethodHooked || readerSourceMethodsHooked.size() < 3)) {
@@ -161,6 +171,7 @@ public final class NativeHookEntry extends XposedModule {
             Method old = pair.legacy;
             armReaderExecutionWitness(appLoader);
             armSourceDispatchWitness(appLoader);
+            armCurrentSourceIdentityWitness(appLoader);
             if (targetHooked) return;
 
             // onAttached and onPackageReady may race. Idempotent flags make
@@ -382,6 +393,137 @@ public final class NativeHookEntry extends XposedModule {
                 + " exact-ocv-builder=" + ownerBuilderHooked
                 + " factory=" + sourceFactoryHooked
                 + " NOT selected player proof");
+    }
+
+
+    /**
+     * Exact #170gpr setter -> Lal8 router -> M0 object-reference witness.
+     * Install the outer router first, then two setters, then the getter.
+     * No hooks modify args/results, sources, player, files, or timing.
+     *
+     * Even a successful triple is not evidence that Ledj selected the
+     * audio child, or that its first DataSource.open/read used these bytes.
+     */
+    private synchronized void armCurrentSourceIdentityWitness(ClassLoader loader) {
+        final HookSpec.CurrentSourceContract contract;
+        try {
+            contract=HookSpec.findCurrentSourceContract(loader);
+        } catch(Throwable missing) {
+            log(Log.WARN,TAG,"observer: exact Lyzt/Lal8 contract unavailable");
+            return;
+        }
+
+        if(!sourceRouterHooked) {
+            try {
+                hook(contract.outerRouterC)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object arg=null;
+                        try {
+                            List<Object> args=chain.getArgs();
+                            if(args!=null && args.size()==1)arg=args.get(0);
+                        } catch(Throwable ignored) {}
+                        Object result=chain.proceed();
+                        try {
+                            currentSourceWitness.routerReturned(arg,result);
+                        } catch(Throwable ignored) {}
+                        return result;
+                    });
+                sourceRouterHooked=true;
+            } catch(Throwable ignored) {
+                log(Log.WARN,TAG,"observer: Lyzt router witness unavailable");
+            }
+        }
+
+        if(sourceRouterHooked && !setterUHooked) {
+            try {
+                hook(contract.setterU)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        NativeCurrentSourceIdentityWitness.Scope scope=null;
+                        try {
+                            List<Object> args=chain.getArgs();
+                            scope=currentSourceWitness.begin(chain.getThisObject(),
+                                    args!=null && args.size()==1?args.get(0):null);
+                        } catch(Throwable ignored) {}
+                        boolean returned=false;
+                        try {
+                            Object result=chain.proceed();
+                            returned=true;
+                            return result;
+                        } finally {
+                            try {
+                                currentSourceWitness.finish(scope,returned);
+                                if(returned)safeCurrentSourceLog();
+                            } catch(Throwable ignored) {}
+                        }
+                    });
+                setterUHooked=true;
+            } catch(Throwable ignored) {
+                log(Log.WARN,TAG,"observer: exact Lyzt.U witness unavailable");
+            }
+        }
+
+        if(sourceRouterHooked && !setterYHooked) {
+            try {
+                hook(contract.setterY)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        NativeCurrentSourceIdentityWitness.Scope scope=null;
+                        try {
+                            List<Object> args=chain.getArgs();
+                            scope=currentSourceWitness.begin(chain.getThisObject(),
+                                    args!=null && args.size()==2?args.get(0):null);
+                        } catch(Throwable ignored) {}
+                        boolean returned=false;
+                        try {
+                            Object result=chain.proceed();
+                            returned=true;
+                            return result;
+                        } finally {
+                            try {
+                                currentSourceWitness.finish(scope,returned);
+                                if(returned)safeCurrentSourceLog();
+                            } catch(Throwable ignored) {}
+                        }
+                    });
+                setterYHooked=true;
+            } catch(Throwable ignored) {
+                log(Log.WARN,TAG,"observer: exact Lyzt.y witness unavailable");
+            }
+        }
+
+        if(setterUHooked && setterYHooked && !currentGetterHooked) {
+            try {
+                hook(contract.getterM0)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object result=chain.proceed();
+                        try {
+                            currentSourceWitness.currentItemReturned(
+                                    chain.getThisObject(),result);
+                        } catch(Throwable ignored) {}
+                        return result;
+                    });
+                currentGetterHooked=true;
+            } catch(Throwable ignored) {
+                log(Log.WARN,TAG,"observer: exact Lyzt.M0 witness unavailable");
+            }
+        }
+    }
+
+    private void safeCurrentSourceLog() {
+        NativeCurrentSourceIdentityWitness.Snapshot s=currentSourceWitness.snapshot();
+        if(s.starts==1 || s.starts%20==0) {
+            Log.i(TAG,"observer: setter-router-only starts="+s.starts
+                    +" exact-nested-router="+s.uniqueRouterLinks
+                    +" wrong-or-ambiguous="+s.ambiguous
+                    +" setter-throws="+s.setterThrown
+                    +" M0-same-wzi-ref="+s.getterSameReference
+                    +" M0-different-wzi-ref="+s.getterDifferentReference
+                    +" M0-unbound="+s.getterUnbound
+                    +" NO_SELECTED_CHILD_NO_AUDIO_PROOF");
+        }
     }
 
     private void safeSourceDispatchLog() {
