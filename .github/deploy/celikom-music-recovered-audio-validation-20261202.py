@@ -43,12 +43,15 @@ def probe(path):
 
 def get_tags(path):
     from mutagen import File as MutagenFile
-    audio=MutagenFile(str(path),easy=True)
     result={}
-    if audio and audio.tags:
-        for key in ("artist","title","album"):
-            values=audio.tags.get(key,[])
-            if values: result[key]=" / ".join(str(x) for x in values)
+    try:
+        audio=MutagenFile(str(path),easy=True)
+        if audio and audio.tags:
+            for key in ("artist","title","album"):
+                values=audio.tags.get(key,[])
+                if values: result[key]=" / ".join(str(x) for x in values)
+    except Exception as exc:
+        result["_parse_error"]=f"{type(exc).__name__}: {exc}"
     return result
 
 def main():
