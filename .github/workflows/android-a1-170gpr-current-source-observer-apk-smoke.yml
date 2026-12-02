@@ -1,0 +1,63 @@
+name: "CELIKOM A1 - exact current-source observer module compile (NO Yandex)"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
+      - android/native-yandex-hooklab/app/build.gradle.kts
+      - .github/workflows/android-a1-170gpr-current-source-observer-apk-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-170gpr-current-source-observer-smoke
+  cancel-in-progress: false
+
+jobs:
+  compile-observer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - uses: android-actions/setup-android@v4
+      - name: Compile independent CELIKOM read-only LibXposed module
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p android/native-yandex-hooklab :app:assembleDebug --no-daemon
+          test -s android/native-yandex-hooklab/app/build/outputs/apk/debug/app-debug.apk
+      - name: Assert absolutely no source mutation is enabled
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'buildConfigField("boolean", "ALLOW_SOURCE_MUTATION", "false")' \
+            android/native-yandex-hooklab/app/build.gradle.kts
+          test "$(cat android/native-yandex-hooklab/app/src/main/resources/META-INF/xposed/scope.list)" = "ru.yandex.music"
+          if grep -Fq 'NativeProxyDataSourceFactory.create(' \
+              android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java; then
+            echo "::error::PROXY_MUST_NOT_BE_ACTIVATED"
+            exit 1
+          fi
+          echo "OBSERVER_ONLY_NO_AUDIO_MUTATION_NO_PUBLISHER_DOWNLOAD"
+      - name: Retain standalone CELIKOM module for isolated engineering inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-170gpr-readonly-source-observer-module-not-playback-test
+          path: android/native-yandex-hooklab/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+          if-no-files-found: error
