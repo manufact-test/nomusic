@@ -1,3 +1,7 @@
+## Superseding release status — 2 December 2026
+
+W202's 0.24.78 release was publicly promoted, but the owner then confirmed that replacement playback was broken. W203 corrected the transient Yandex loading/current-entity identity regression. The W203 hotfix **0.24.79 / P-256 sequence 26** is now publicly promoted and HTTPS-verified in [workflow #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077). Do not treat 0.24.78 as playback-accepted. The remaining acceptance is owner-PC OTA 0.24.78 → 0.24.79 and audible replacement confirmation. See [W203](W203-0.24.79-TRANSIENT-CURRENT-IDENTITY-20261202.md) and current [NEXT-CHAT](NEXT-CHAT.md).
+
 # W202 — CELIKOM Windows 0.24.78: current-track/prefetch isolation and expired-source recovery (2 Dec 2026)
 
 **Status:** handoff only. This save changes documentation only; no Windows source code, version, signed artifact, or customer release has been changed.
