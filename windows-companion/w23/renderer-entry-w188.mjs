@@ -105,6 +105,13 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const adapter = createNativeResourceAdapter({
     onEvent: (code, id) => {
       report(code, id);
+      // A successful natural single-file mapping supersedes a waiting
+      // deferred lookup for this exact current entity. Do not cancel active
+      // expired/source-left recovery or batch-prefetch candidates.
+      if (code === "SOURCE_MAPPED" &&
+          playerSourceRefresh.currentTrackId() === id) {
+        deferredRecovery?.cancel(id);
+      }
       if (code === "RESOLVE_TRANSIENT" || code === "RESOLVE_TIMEOUT") {
         // A current already-mapped decoder is not a failed prefetch. Its
         // transient bridge timeout must not queue a delayed QUALITY_CHANGE.

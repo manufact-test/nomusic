@@ -1210,3 +1210,33 @@ test("W152 My Wave track identity prevents preserving the previous song's decode
     "the original My Wave song is not reloaded as if it were the previous CELIKOM replacement");
   r.handlers.beforeunload();
 });
+
+
+test("W210 natural current mapping consumes waiting VPN deferred candidate",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123"});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const first=new r.Resource().getFileInfo({trackId:"123"});
+  await tick();
+  const initial=r.window.__celikomBridgeNativeDrain();
+  r.window.__celikomBridgeNativeReceive(initial[0].requestId,makeGrant("123"));
+  await first;
+  r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  player.snapshot.queueState.currentEntity.value.entity.data.meta.id="456";
+  void player.state;
+  r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  assert.ok(r.window.__celikomBridgeNativeDrainDiagnostics().some(x=>x[0]==="SOURCE_DEFERRED_WAITING"&&x[1]==="456"));
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  const natural=new r.Resource().getFileInfo({trackId:"456"});
+  await tick();
+  const requests=r.window.__celikomBridgeNativeDrain();
+  for(const req of requests)r.window.__celikomBridgeNativeReceive(req.requestId,makeGrant(req.trackId));
+  await natural;
+  assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"456");
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false});
+  r.window.__celikomBridgeNativeCheckDeferred();
+  assert.ok(!r.window.__celikomBridgeNativeDrainDiagnostics().some(x=>x[0]==="SOURCE_DEFERRED_PROMOTED"&&x[1]==="456"));
+  assert.deepEqual(player.reloadReasons,[]);
+  r.handlers.beforeunload();
+});
