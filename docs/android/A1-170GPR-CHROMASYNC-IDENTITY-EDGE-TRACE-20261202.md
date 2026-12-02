@@ -200,3 +200,79 @@ The same bounded artifact re-traces the surrounding composition:
 - strict selected-stream → renderer/decoder boundary.
 
 No HookSpec was selected, no Proxy was activated, no APK was built and no Android runtime code changed. BETA74 remains the runtime baseline; archived BETA48 NAV68 remains untouched.
+
+
+## Retained-artifact reconciliation: exact M0 → setter identity gap — 2026-12-03
+
+### Scope and inputs
+
+This is a narrow re-analysis of the already-retained sanitized artifacts only. No publisher Yandex package was downloaded again, no six-DEX census was rerun, and no Android/CELIKOM runtime was changed.
+
+- Latest setter/source trace: artifact **#15654275911** (CI #46966328747).
+- Expanded current-item/timeline trace: artifact **#15645969107**.
+- Caller/register/field-origin census: artifact **#15607792063**.
+- Earlier caller/Factory provenance cross-check: artifact **#15598775487**.
+
+### Getter side — current-item Wzi
+
+The latest register trace establishes:
+
+1. `Lyzt.M0()Lwzi;` reads its `Lfxc` engine field and calls `Ls93.M0()Lwzi;` at PC 2; the returned object is moved into v0 and returned.
+2. `Ls93.M0()` asks the engine timeline for the current child, then calls `Lh5v.m(ILg5v;J)Lg5v;`. The returned `Lg5v` is moved into v4.
+3. At PC 24, `Ls93.M0()` reads the `Lwzi` instance field from that returned `Lg5v` holder and returns it.
+
+Thus the getter result is the Wzi stored in the holder returned by the current timeline-child lookup. The dynamic `Lavn.m()` child index remains runtime-dependent.
+
+### Setter side — Wzi parameter
+
+The retained traces establish the other side independently:
+
+- `Lro7.U(Wzi)` forwards its parameter unchanged to `Lyzt.U(Wzi)` at PC 9.
+- `Lro7.y(Wzi,long)` forwards its parameter unchanged to `Lyzt.y(Wzi,long)` at PC 9.
+- `Lyzt.U/y` pass that same parameter register into `Lq9j.c(Wzi)` at PC 5. The returned `Lt9j` then flows into `Lyzt.S0` or `Lyzt.V0`.
+
+This proves parameter continuity from the `Lro7` entry method to the Yandex source router. It does **not** prove where the entry parameter was obtained.
+
+### Exact missing caller/register edge
+
+The #156077 caller census gives:
+
+- Current-item M0 callsites: **24**.
+- Setter callsites: **11**.
+- Intersection of caller method identities: **0**.
+- `m0_to_setter_identity_witnesses`: **0**.
+- `same_player_receiver_witnesses`: **0**.
+
+The only M0-produced Wzi field token found by the retained field-flow pass is `b7701b6578ebddcacf57`, written by `Lhln.<init>` from `Liln.M0()`. No setter-consumed field token matches it; `setter_consumed_field_tokens` is empty. This is not a same-object bridge.
+
+A second setter-side route is visible in `Lzaj.f(Lc0n;Lz4j;)`:
+
+1. It reads the `Lglf` list field of `Lz4j` (field identity token `65f9cc194d319589d19c`).
+2. At callsite ordinals 15 and 29, `List.get(index)` returns an object.
+3. The result is cast/typed as `Wzi` and passed at PC 34 to `Lc0n.U(Wzi)`, and at PC 62 to `Lc0n.y(Wzi,long)`.
+4. The receiver of those interface calls is method parameter 0 (`Lc0n`); the retained evidence does not establish that its runtime implementation is `Lyzt`.
+
+**The precise unresolved edge is therefore the origin of the elements in `Lz4j.Lglf` and the caller/dispatch edge into `Lzaj.f`.** The retained artifacts do not contain the constructor/field-writer chain for this `Lz4j` list or a caller record for `Lzaj.f`. The direct `Lro7.U/y` wrappers also have no recorded in-DEX callers in the retained Wzi callsite census; their upstream entry is outside the saved direct-call evidence.
+
+### Minimal next trace — bounded, not executed
+
+The saved JSON is sufficient to locate the missing edge but does not contain the publisher DEX instructions needed to resolve it. The original signed DEX was not retained in the artifacts. Because the instruction is **not to download Yandex again**, no new signed-source acquisition was started.
+
+If the already-downloaded signed DEX becomes available without another acquisition, the only required trace is:
+
+1. The constructor and writes of `Lz4j.Lglf`, plus list `add/set` sites that populate it.
+2. The direct, method-handle/`invoke-custom`, or callback caller that enters `Lzaj.f`.
+3. The exact list-element register at PC 34/62 back to its producer; compare that origin with the Wzi returned by `Lyzt.M0`/the `Lg5v` holder.
+4. Only if that route does not explain `Lro7.U/y`, resolve the external/public ExoPlayer entrypoint that supplies their Wzi parameter.
+
+Do not broaden this into another six-DEX census. Do not infer identity from equal type, URI, title, or matching field shapes. If the origin is a new/reconstructed Wzi, record that as a negative identity result.
+
+### Gate status
+
+- Current-item M0 → Wzi holder: **STATICALLY PROVEN**.
+- Setter Wzi parameter → `Lq9j.c`: **STATICALLY PROVEN**.
+- M0 Wzi and setter Wzi are the same object: **UNKNOWN / NOT PROVEN**.
+- Selected `Lavn` timeline child and selected `Ledj` MediaPeriod child joined to the active Factory/DataSource first open/read: **UNKNOWN**.
+- ChromaSync Track → queue item → local-file identity: **OPEN / MANDATORY**.
+
+No HookSpec selected, Proxy activated, APK built, Android runtime changed, or owner phone touched. BETA74 remains baseline; BETA48 NAV68 remains untouched.
