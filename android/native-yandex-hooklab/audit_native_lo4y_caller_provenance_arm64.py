@@ -144,7 +144,20 @@ FOCUSED_METHOD_NAMES_BY_OWNER = {
     "Lawc;": None,
     "Lai8;": None,
     "Lm98;": None,
-    "Lxkw;": ("Q",),
+    "Lxkw;": None,
+    "Lkc6;": None,
+    "Ly6d;": None,
+    "Lzw6;": None,
+    "Lwzi;": None,
+    "Lezi;": None,
+    "Lg5v;": None,
+    "Lh5v;": None,
+    "Lgdj;": None,
+    "Lqc5;": None,
+    "Lnc5;": None,
+    "Lvus;": None,
+    "Lnzi;": None,
+    "Lt9j;": None,
 }
 FOCUSED_ALL_METHOD_OWNERS = frozenset(
     owner for owner, names in FOCUSED_METHOD_NAMES_BY_OWNER.items()
@@ -182,7 +195,20 @@ FOCUSED_CALL_NAMES_BY_OWNER = {
     "Lawc;": None,
     "Lai8;": None,
     "Lm98;": None,
-    "Lxkw;": ("Q",),
+    "Lxkw;": None,
+    "Lkc6;": None,
+    "Ly6d;": None,
+    "Lzw6;": None,
+    "Lwzi;": None,
+    "Lezi;": None,
+    "Lg5v;": None,
+    "Lh5v;": None,
+    "Lgdj;": None,
+    "Lqc5;": None,
+    "Lnc5;": None,
+    "Lvus;": None,
+    "Lnzi;": None,
+    "Lt9j;": None,
 }
 FOCUSED_ALL_CALL_OWNERS = frozenset(
     owner for owner, names in FOCUSED_CALL_NAMES_BY_OWNER.items()
@@ -194,9 +220,11 @@ FOCUSED_TYPES = {
     "Lv38;", "Lga4;", "Lkro;", "Lv1j;", "Lwzi;", "Ltmi;", "Lvqm;",
     "Lavn;", "Lixc;", "Lbns;", "Lttt;", "Lh5v;", "Liaj;", "Lexc;",
     "Lyto;", "Lf5u;", "Lawc;", "Lai8;", "Lm98;", "Lxkw;",
+    "Lkc6;", "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;", "Lg5v;", "Lh5v;",
+    "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;", "Lt9j;",
 }
-MAX_FOCUSED_METHODS = 1400
-MAX_FOCUSED_CALLS = 6500
+MAX_FOCUSED_METHODS = 2400
+MAX_FOCUSED_CALLS = 10000
 EXPECTED_XAPK_SHA256 = "90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3"
 
 
@@ -644,7 +672,7 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
             for pred in prior:
                 work.append((pred, current_reg, crossed_branch, level + 1))
             continue
-        if op == 0x0C and ((words[0] >> 8) & 0xFF) == current_reg:
+        if op in (0x0A, 0x0B, 0x0C) and ((words[0] >> 8) & 0xFF) == current_reg:
             callee = None
             if prior:
                 ppc, pop, pwords = body[prior[0]]
@@ -688,6 +716,50 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
             origins.append({
                 "kind": "NEW_INSTANCE",
                 "type": dex.descriptor(words[1]),
+                "allocation_ordinal": index,
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if op == 0x23 and ((words[0] >> 8) & 0xFF) == current_reg:  # new-array
+            origins.append({
+                "kind": "NEW_ARRAY",
+                "type": dex.descriptor(words[1]),
+                "allocation_ordinal": index,
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if op == 0x12 and ((words[0] >> 8) & 0xF) == current_reg:  # const/4
+            literal = (words[0] >> 12) & 0xF
+            value = (literal ^ 0x8) - 0x8
+            origins.append({"kind": "CONST_INT", "value": value, "branch_crossed": crossed_branch})
+            continue
+        if op == 0x13 and ((words[0] >> 8) & 0xFF) == current_reg:  # const/16
+            literal = words[1] & 0xFFFF
+            value = (literal ^ 0x8000) - 0x8000
+            origins.append({"kind": "CONST_INT", "value": value, "branch_crossed": crossed_branch})
+            continue
+        if op == 0x14 and ((words[0] >> 8) & 0xFF) == current_reg:  # const
+            literal = (words[1] | (words[2] << 16)) & 0xFFFFFFFF
+            value = (literal ^ 0x80000000) - 0x80000000
+            origins.append({"kind": "CONST_INT", "value": value, "branch_crossed": crossed_branch})
+            continue
+        if op == 0x15 and ((words[0] >> 8) & 0xFF) == current_reg:  # const/high16
+            literal = words[1] & 0xFFFF
+            value = ((literal ^ 0x8000) - 0x8000) << 16
+            origins.append({"kind": "CONST_INT", "value": value, "branch_crossed": crossed_branch})
+            continue
+        if op == 0x1A and ((words[0] >> 8) & 0xFF) == current_reg:  # const-string
+            origins.append({
+                "kind": "CONST_STRING",
+                "value": dex.string(words[1]),
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if op == 0x1B and ((words[0] >> 8) & 0xFF) == current_reg:  # const-string/jumbo
+            string_index = words[1] | (words[2] << 16)
+            origins.append({
+                "kind": "CONST_STRING",
+                "value": dex.string(string_index),
                 "branch_crossed": crossed_branch,
             })
             continue
@@ -1108,6 +1180,10 @@ def _scan_signed_splits(split_paths):
     focused_call_site_overflow = 0
     focused_constructor_field_writes = []
     focused_constructor_field_write_overflow = 0
+    focused_array_writes = []
+    focused_array_write_overflow = 0
+    focused_return_value_sites = []
+    focused_constant_sites = []
     focused_item_field_writes = []
     focused_item_provenance_method_keys = set()
     wzi_defined_methods = []
@@ -1164,7 +1240,12 @@ def _scan_signed_splits(split_paths):
 
     q9j_implementors = sorted(_transitive_descendants(relationships, "Lq9j;"))
     lf5u_implementors = sorted(_transitive_descendants(relationships, "Lf5u;"))
-    focused_dynamic_owners = set(q9j_implementors) | set(lf5u_implementors)
+    lezi_implementors = sorted(_transitive_descendants(relationships, "Lezi;"))
+    ly6d_implementors = sorted(_transitive_descendants(relationships, "Ly6d;"))
+    focused_dynamic_owners = (
+        set(q9j_implementors) | set(lf5u_implementors)
+        | set(lezi_implementors) | set(ly6d_implementors)
+    )
     if len(focused_dynamic_owners) > 1000:
         raise DexError("FOCUSED_FACTORY_PROVIDER_OWNER_LIMIT")
 
@@ -1241,7 +1322,13 @@ def _scan_signed_splits(split_paths):
                         else:
                             focused_method_overflow += 1
                         if (
-                            method[0] in ("Lkro;", "Lha4;", "Lhro;", "Lyzt;", "Lro7;", "Lal8;", "Lmro;", "Ltmi;", "Lttt;", "Liaj;", "Lvqm;", "Lfxc;", "Lyto;", "Lawc;", "Lai8;", "Lm98;")
+                            method[0] in (
+                                "Lkro;", "Lha4;", "Lhro;", "Lyzt;", "Lro7;", "Lal8;", "Lmro;",
+                                "Ltmi;", "Lttt;", "Liaj;", "Lvqm;", "Lfxc;", "Lyto;", "Lawc;",
+                                "Lai8;", "Lm98;", "Lkc6;", "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;",
+                                "Lg5v;", "Lh5v;", "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;",
+                                "Lnro;", "Lwxo;"
+                            )
                             or method[0] in focused_dynamic_owners
                         ) and method[1] == "<init>":
                             for field_ordinal, (field_pc, field_op, field_words) in enumerate(body):
@@ -1264,8 +1351,12 @@ def _scan_signed_splits(split_paths):
                                     or method[0] == "Lyto;" and field_type == "Lf5u;"
                                     or method[0] == "Lawc;" and field_type == "Lf5u;"
                                     or method[0] in focused_dynamic_owners and field_type in ("Lf5u;", "Lq9j;", "Ljava/lang/Object;")
-                                    or method[0] == "Lal8;" and field_type == "Lm98;"
-                                    or method[0] in ("Lai8;", "Lm98;")
+                                    or method[0] == "Lal8;" and field_type in ("Lm98;", "Le48;", "Lzw6;")
+                                    or method[0] in (
+                                        "Lai8;", "Lm98;", "Lkc6;", "Ly6d;", "Lzw6;", "Lwzi;",
+                                        "Lezi;", "Lg5v;", "Lh5v;", "Lgdj;", "Lqc5;", "Lnc5;",
+                                        "Lvus;", "Lnzi;", "Lnro;", "Lwxo;"
+                                    )
                                 )
                                 if not wanted_field:
                                     continue
@@ -1415,9 +1506,84 @@ def _scan_signed_splits(split_paths):
                         })
 
                     for ordinal, (pc, op, words) in enumerate(body):
+                        if method[0] == "Lal8;" and method[1] == "c" and op == 0x4D:
+                            value_register = (words[0] >> 8) & 0xFF
+                            array_register = words[1] & 0xFF
+                            index_register = (words[1] >> 8) & 0xFF
+                            array_row = {
+                                "method": _safe_profile(method),
+                                "ordinal": ordinal,
+                                "value_register": value_register,
+                                "array_register": array_register,
+                                "index_register": index_register,
+                                "value_origin": _trace_register_origin(
+                                    dex, body, method, code_off, ordinal, value_register
+                                ),
+                                "array_origin": _trace_register_origin(
+                                    dex, body, method, code_off, ordinal, array_register
+                                ),
+                                "index_origin": _trace_register_origin(
+                                    dex, body, method, code_off, ordinal, index_register
+                                ),
+                            }
+                            if len(focused_array_writes) < 1200:
+                                focused_array_writes.append(array_row)
+                            else:
+                                focused_array_write_overflow += 1
+                        if method[0] in ("Lxkw;", "Lm98;", "Lal8;") and op in (0x1A, 0x1B):
+                            string_index = words[1] if op == 0x1A else (words[1] | (words[2] << 16))
+                            focused_constant_sites.append({
+                                "method": _safe_profile(method),
+                                "ordinal": ordinal,
+                                "kind": "CONST_STRING",
+                                "register": (words[0] >> 8) & 0xFF,
+                                "value": dex.string(string_index),
+                            })
+                        if method[0] in ("Lxkw;", "Lm98;") and op in (0x12, 0x13, 0x14, 0x15):
+                            if op == 0x12:
+                                literal = (words[0] >> 12) & 0xF
+                                value = (literal ^ 0x8) - 0x8
+                                register = (words[0] >> 8) & 0xF
+                            elif op == 0x13:
+                                literal = words[1] & 0xFFFF
+                                value = (literal ^ 0x8000) - 0x8000
+                                register = (words[0] >> 8) & 0xFF
+                            elif op == 0x14:
+                                literal = (words[1] | (words[2] << 16)) & 0xFFFFFFFF
+                                value = (literal ^ 0x80000000) - 0x80000000
+                                register = (words[0] >> 8) & 0xFF
+                            else:
+                                literal = words[1] & 0xFFFF
+                                value = ((literal ^ 0x8000) - 0x8000) << 16
+                                register = (words[0] >> 8) & 0xFF
+                            focused_constant_sites.append({
+                                "method": _safe_profile(method),
+                                "ordinal": ordinal,
+                                "kind": "CONST_INT",
+                                "register": register,
+                                "value": value,
+                            })
+                        if method[0] == "Lxkw;" and method[1] == "Q" and op == 0x0F:
+                            register = words[0] & 0xFF
+                            focused_return_value_sites.append({
+                                "method": _safe_profile(method),
+                                "ordinal": ordinal,
+                                "register": register,
+                                "origin": _trace_register_origin(
+                                    dex, body, method, code_off, ordinal, register
+                                ),
+                            })
                         if op in INVOKES:
                             callee = dex.method(words[1])
-                            if _focused_call_matches(callee, focused_dynamic_owners) or method[0] in ("Lawc;", "Lai8;", "Lm98;"):
+                            if (
+                                _focused_call_matches(callee, focused_dynamic_owners)
+                                or method[0] in (
+                                    "Lawc;", "Lai8;", "Lm98;", "Lal8;", "Lxkw;", "Lkc6;",
+                                    "Ly6d;", "Lzw6;", "Lwzi;", "Lezi;", "Lg5v;", "Lh5v;",
+                                    "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lnzi;", "Lt9j;",
+                                    "Lnro;", "Lwxo;"
+                                )
+                            ):
                                 focused_call_site_count += 1
                                 if len(focused_call_sites) < MAX_FOCUSED_CALLS:
                                     focused_call_sites.append(_focused_callsite_row(
@@ -2643,6 +2809,15 @@ def _scan_signed_splits(split_paths):
         row["method"]["owner"], row["method"]["method"],
         row["field_identity_token"], row["ordinal"]
     ))
+    focused_array_writes.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["ordinal"]
+    ))
+    focused_constant_sites.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["ordinal"]
+    ))
+    focused_return_value_sites.sort(key=lambda row: (
+        row["method"]["owner"], row["method"]["method"], row["ordinal"]
+    ))
     focused_item_field_writes.sort(key=lambda row: (
         row["method"]["owner"], row["method"]["method"],
         row["field_identity_token"], row["ordinal"]
@@ -3321,6 +3496,11 @@ def _scan_signed_splits(split_paths):
     )
     focused_trace = {
         "method_count": focused_method_count,
+        "array_write_count": len(focused_array_writes),
+        "array_write_overflow": focused_array_write_overflow,
+        "array_writes": focused_array_writes,
+        "constant_sites": focused_constant_sites,
+        "primitive_return_value_sites": focused_return_value_sites,
         "method_overflow": focused_method_overflow,
         "methods": focused_method_traces,
         "callsite_count": focused_call_site_count,
@@ -3442,6 +3622,56 @@ def _scan_signed_splits(split_paths):
             "lm98_constructor_field_writes": lm98_constructor_field_writes,
             "lal8_lnro_constructor_callsites": lal8_lnro_constructor_calls,
             "lal8_lnro_factory_argument_origins": lal8_lnro_factory_argument_origins,
+            "lal8_data_source_factory_constructors": [
+                row for row in focused_call_sites
+                if row["caller"]["owner"] == "Lal8;"
+                and row["caller"]["method"] == "<init>"
+                and row["callee"]["owner"] == "Lkc6;"
+                and row["callee"]["method"] == "<init>"
+            ],
+            "lal8_data_source_factory_field_tokens": sorted({
+                row["field_identity_token"]
+                for row in focused_constructor_field_writes
+                if row["method"]["owner"] == "Lal8;"
+                and row["field_type"] == "Le48;"
+            }),
+            "lal8_data_source_factory_method_traces": [
+                row for row in focused_method_traces if row["method"]["owner"] == "Lkc6;"
+            ],
+            "lal8_source_array_writes": [
+                row for row in focused_array_writes
+                if row["method"]["owner"] == "Lal8;" and row["method"]["method"] == "c"
+            ],
+            "lal8_inner_factory_lookup_input_origins": [
+                argument["origin"]
+                for row in lal8_inner_factory_calls
+                for argument in row["arguments"]
+                if argument["parameter_index"] == 0
+            ],
+            "lal8_scheme_selector_method_traces": [
+                row for row in focused_method_traces
+                if row["method"]["owner"] == "Lxkw;"
+            ],
+            "lal8_scheme_selector_constants": [
+                row for row in focused_constant_sites
+                if row["method"]["owner"] == "Lxkw;"
+            ],
+            "lal8_scheme_selector_return_values": [
+                row for row in focused_return_value_sites
+                if row["method"]["owner"] == "Lxkw;"
+            ],
+            "media_item_conversion_methods": [
+                row for row in focused_method_traces
+                if row["method"]["owner"] in ("Lwzi;", "Lezi;")
+            ],
+            "source_wrapper_methods": [
+                row for row in focused_method_traces
+                if row["method"]["owner"] in ("Lnro;", "Lwxo;", "Lgdj;", "Lqc5;", "Lnc5;", "Lvus;", "Lt9j;")
+            ],
+            "current_item_timeline_methods": [
+                row for row in focused_method_traces
+                if row["method"]["owner"] in ("Lg5v;", "Lh5v;")
+            ],
         },
         "period_adapter": {
             "ltmi_source_constructor_field_tokens": sorted(ltmi_source_field_tokens),

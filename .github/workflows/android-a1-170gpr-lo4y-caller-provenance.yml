@@ -123,6 +123,9 @@ jobs:
           assert focused["factory_injection"]["active_q9j_factory_types"] == ["Lal8;"]
           assert focused["factory_injection"]["lal8_inner_factory_callsites"]
           assert focused["factory_injection"]["lal8_inner_q9j_source_callsites"]
+          assert focused["factory_injection"]["lal8_data_source_factory_constructors"]
+          assert focused["array_write_overflow"] == 0
+          assert focused["factory_injection"]["lal8_scheme_selector_method_traces"]
           assert len(report["factory_to_datasource"]["lnro_constructor_callers"]) == 5
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
@@ -226,6 +229,14 @@ jobs:
             "lal8_inner_factory_to_source_witness_count": len(focused["factory_injection"]["lal8_inner_factory_to_source_call_witnesses"]),
             "lal8_inner_factory_witnesses": focused["factory_injection"]["lal8_inner_factory_to_source_call_witnesses"],
             "lal8_lm98_field_tokens": focused["factory_injection"]["lal8_lm98_field_tokens"],
+            "lal8_data_source_factory_constructors": focused["factory_injection"]["lal8_data_source_factory_constructors"],
+            "lal8_data_source_factory_field_tokens": focused["factory_injection"]["lal8_data_source_factory_field_tokens"],
+            "lal8_scheme_selector_constants": focused["factory_injection"]["lal8_scheme_selector_constants"],
+            "lal8_scheme_selector_return_values": focused["factory_injection"]["lal8_scheme_selector_return_values"],
+            "lal8_source_array_writes": focused["factory_injection"]["lal8_source_array_writes"],
+            "media_item_conversion_method_count": len(focused["factory_injection"]["media_item_conversion_methods"]),
+            "source_wrapper_method_count": len(focused["factory_injection"]["source_wrapper_methods"]),
+            "current_item_timeline_method_count": len(focused["factory_injection"]["current_item_timeline_methods"]),
             "lm98_lookup_return_origins": focused["factory_injection"]["lm98_lookup_return_origins"],
             "lal8_lnro_constructor_call_count": len(focused["factory_injection"]["lal8_lnro_constructor_callsites"]),
             "factory_to_datasource_identity_proven": report["proof_limits"]["factory_to_datasource_identity_proven"],
