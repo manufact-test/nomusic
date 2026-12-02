@@ -415,12 +415,34 @@ jobs:
           assert ("Lh5v;", "b") in calls
           assert ("Lh5v;", "l") in calls
           assert ("Lt9j;", "o") in calls
+          gdj_d_fields = [
+              ins["field"] for ins in gdj_d["instructions"] if "field" in ins
+          ]
+          gdj_d_arrays = [
+              ins["array_access"] for ins in gdj_d["instructions"]
+              if "array_access" in ins
+          ]
+          gdj_o_arrays = [
+              ins["array_access"] for ins in gdj_o["instructions"]
+              if "array_access" in ins
+          ]
+          lal8_c_arrays = [
+              ins["array_access"] for ins in lal8_c["instructions"]
+              if "array_access" in ins
+          ]
           assert any(
-              "field" in ins and ins["field"]["type"] == "[Lh5v;"
-              and ins["field"]["role"] == "INSTANCE_WRITE"
-              for ins in gdj_d["instructions"]
+              f["type"] == "[Lh5v;" and f["role"] == "INSTANCE_READ"
+              for f in gdj_d_fields
           )
-          assert any("array_access" in ins for ins in lal8_c["instructions"])
+          assert any(a["role"] == "WRITE" for a in gdj_d_arrays)
+          assert any(a["role"] == "READ" for a in gdj_o_arrays)
+          assert any(a["role"] == "WRITE" for a in lal8_c_arrays)
+          print("FOCUSED_ROUTER_SHAPE", json.dumps({
+              "gdj_D_field_ops": gdj_d_fields,
+              "gdj_D_array_ops": gdj_d_arrays,
+              "gdj_o_array_ops": gdj_o_arrays,
+              "lal8_c_array_ops": lal8_c_arrays
+          }, sort_keys=True))
           limits=report["proof_limits"]
           assert all(limits[key] is False for key in (
               "setter_wzi_to_inner_factory_same_object_proven",
@@ -450,7 +472,7 @@ jobs:
           PY
 
       - name: Retain sanitized focused JSON only
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-yandex-170gpr-chromasync-identity-edge-trace
