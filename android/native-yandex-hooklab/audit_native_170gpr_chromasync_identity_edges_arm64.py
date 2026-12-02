@@ -232,6 +232,8 @@ def scan_signed_splits(split_paths: list[Path]) -> dict:
         raise ValueError("PINNED_SIX_DEX_REQUIRED")
 
     timeline_implementors = set(transitive_implementors(relationships, "Lh5v;"))
+    lc0n_implementors = set(transitive_implementors(relationships, "Lc0n;"))
+    laaj_implementors = set(transitive_implementors(relationships, "Laaj;"))
     timeline_signatures = set()
     for record in dex_records:
         dex = record["dex"]
@@ -278,6 +280,10 @@ def scan_signed_splits(split_paths: list[Path]) -> dict:
         "focused_instruction_count": total_instructions,
         "timeline_implementor_count": len(timeline_implementors),
         "timeline_implementors": sorted(safe_type(x) for x in timeline_implementors),
+        "lc0n_implementor_count": len(lc0n_implementors),
+        "lc0n_implementors": sorted(safe_type(x) for x in lc0n_implementors),
+        "laaj_implementor_count": len(laaj_implementors),
+        "laaj_implementors": sorted(safe_type(x) for x in laaj_implementors),
         "timeline_method_signature_count": len(timeline_signatures),
         "timeline_implementor_method_count": len(implementor_methods),
         "method_traces": traces,
