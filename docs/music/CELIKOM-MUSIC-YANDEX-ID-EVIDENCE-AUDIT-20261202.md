@@ -84,3 +84,12 @@ Artifact: `15504516855` (`celikom-music-catalog-scan-46677203560.zip`).
 - `CELIKOM-MUSIC-DB-ONLY-READONLY-EXTRA19-RESULT-20261202.md`
 - `CELIKOM-MUSIC-METADATA-RECOVERY-AUDIO-SOURCE-AUDIT-20261202.md`
 - `CELIKOM-MUSIC-YANDEX-ID-MAPPING-ROLES-AUDIT-20261202.md`
+
+
+## Update 2026-12-02 — offline cross-check of 105 ready IDs
+
+The saved YMLiberty normalized inventory (1,508 rows) has 0 exact ID overlaps with the 105 ready candidates. The pinned ymc-replacements manifest (130 rows) has one exact ID/artist/title match: 146081953 — Досвидошь — «Нркт». The ready CSV records this evidence, but live Yandex remains HTTP 451.
+
+The canonical audio inventory (2,457 rows) has 0 exact track_id overlaps and 34 artist/title matches. All 34 are synthetic `600000001...` entries with blank `other_id` and Yandex URLs pointing to synthetic IDs; these matches do not confirm the target Yandex Track IDs.
+
+Full note: `CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`. Live Yandex verification remains 0/105; IMPORTABLE remains 0.
