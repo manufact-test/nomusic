@@ -90,3 +90,9 @@ The W202 source changes are on `main`; see the implementation and root-cause rec
 - Isolated Windows x64 build: [46866029938](https://github.com/manufact-test/nomusic/actions/runs/46866029938) — SUCCESS.
 - Candidate version identity is now **0.24.78 / P-256 sequence 25** in owner-build, GUI, Supervisor, installer and signed-release workflow defaults.
 - Public customer stable remains **0.24.77.0 / sequence 24** until protected promotion. The signed owner build and exact-artifact promotion remain separate; do not edit the customer-stable record manually.
+
+## W202 signed candidate ready — 2 December 2026
+
+CELIKOM **0.24.78 / P-256 sequence 25** has a successful signed owner build: [46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820). The exact EXE SHA-256 is `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`; the P-256 manifest signatures and six-file Floki transfer were independently verified. Artifact IDs: stable `15596311239`, transfer `15596476077`.
+
+Public customer stable is intentionally still **0.24.77 / sequence 24**. The push-triggered owner run skipped protected promotion because `publish_to_production=false`. The owner must run the signed stable release workflow with `reuse_owner_run_id=46866808820`, `publish_to_production=true`, version `0.24.78`, sequence `25`, target `floki`, then approve the protected `windows-stable-production` environment. The workflow will verify the public customer-stable OTA feed. Do not rebuild or manually edit the customer-stable record.

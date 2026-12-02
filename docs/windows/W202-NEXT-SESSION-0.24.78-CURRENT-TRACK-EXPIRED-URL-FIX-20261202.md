@@ -190,4 +190,24 @@ All three are addressed: numeric diagnostic codes are accepted; the 403 is recor
 
 The first W98 attempt had stopped at repository lint because five pre-existing music docs lacked final newlines. The formatting-only repair above resolved it; the later full W98 and general CI runs passed.
 
-**Candidate version surfaces are now set to 0.24.78 / P-256 sequence 25.** Public customer stable remains **0.24.77.0 / sequence 24** until protected production promotion. The signed owner-build run must now produce the 0.24.78.0 artifact. Do not edit `.github/release/windows-customer-stable.json` manually. Reuse the exact successful signed owner artifact for protected promotion; the owner retains the deployment approval.
+**Candidate version surfaces are set to 0.24.78 / P-256 sequence 25. The signed owner build is complete.**
+
+- Owner build: [run 46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820) — SUCCESS; source commit `bdc4b9d60ca118305c74bb0acce4299e9a25325c`.
+- Stable package artifact: ID `15596311239`, GitHub artifact SHA-256 `ba57c3bef4f3e983f823e4817f7d4bbd44d89947c2baeba10fd689021096ae72`.
+- Exact Floki transfer artifact: ID `15596476077`, GitHub artifact SHA-256 `38272f88a00747c79f0b9c31137980dde206e7168c9b68e0963be2637f8522c8`.
+- Inner six-file transfer ZIP SHA-256: `641369e6d466dc9861b115386765d7e17cbadf069f106bd9c2534ec95e3604cf`.
+- EXE SHA-256: `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`; package ZIP SHA-256: `e0f778dad19d2aabd2fccbfaa116677815db7e42df8c7bb618fbd084c3bdf7d7`.
+- The EXE hash matches the signed manifest and `SHA256SUMS.txt`. Both `manifest.json.sig` and `latest.json.sig` were independently verified with the included pinned P-256 public key. The six-file transfer content set and its signatures were also inspected.
+- Signed manifest expiry: `2026-12-09T11:00:29.342Z`.
+
+**Production has not been promoted yet.** The owner-build run was a push-triggered preparation run with `publish_to_production=false`; its `publish_floki`, `publish`, and public-OTA verification jobs were correctly skipped. The repository customer-stable record remains `0.24.77 / sequence 24`; no public feed or customer-stable manifest was edited.
+
+Owner action required to promote the exact already-built artifact: open [the signed stable release workflow](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml) and run it with:
+- `version=0.24.78`
+- `sequence=25`
+- `reuse_owner_run_id=46866808820`
+- `publish_target=floki`
+- `publish_to_production=true`
+- leave `expires_at` empty unless an explicit expiry is intended.
+
+The prepare job must reuse and re-verify the artifacts from run `46866808820`, not rebuild. Then approve the protected `windows-stable-production` environment. The workflow's `verify_customer_stable` job will check the public feed and signed OTA payload. After that, still obtain the owner's real-PC OTA confirmation: authorization retained, NativeIntegration ACTIVE, Supervisor Healthy, no rollback, and music uninterrupted without forced close. Public customer stable remains **0.24.77.0 / sequence 24** until protected production promotion. The signed owner-build run must now produce the 0.24.78.0 artifact. Do not edit `.github/release/windows-customer-stable.json` manually. Reuse the exact successful signed owner artifact for protected promotion; the owner retains the deployment approval.
