@@ -126,7 +126,8 @@
     "2026-12-02 owner directive: stop all new source/provider/API/metadata probes; reconcile existing data only. Final reconciliation: 15 high-confidence upload candidates (not importable until final gate), 50 manual audio-search tasks, 56 unnamed rows (49 without audio link + 7 audio-backed without metadata), 226 synthetic validated MP3 candidates across 212 rows, 15 SoundCloud MP3 candidates, 8 new YM Liberty validated candidates.",
     "2026-12-02 reconciliation correction: 15 best audio candidates are NOT importable; validation run 46677203560 marks all 15 MANUAL_RECOVERY because live Yandex ID and metadata are not verified. The former FINAL-UPLOAD-CANDIDATES file is superseded by FINAL-AUDIO-VALIDATED-15-CANDIDATES.",
     "Synthetic reconciliation: 38 exact-SHA file matches across candidate pools, 35 unique synthetic IDs; all matched Yandex IDs are unverified candidates. After cross-pool dedup: 177 primary candidates, 4 redundant encodes, 7 alternate/mismatch review files.",
-    "SoundCloud correction: five, not four, files are the same recordings as synthetic candidates; Ты Не Такая is the fifth. YM Liberty's eight new_candidate files do not yield new tracks: seven track IDs are preflight track_exists and one has file-size/title conflict."
+    "SoundCloud correction: five, not four, files are the same recordings as synthetic candidates; Ты Не Такая is the fifth. YM Liberty's eight new_candidate files do not yield new tracks: seven track IDs are preflight track_exists and one has file-size/title conflict.",
+    "2026-12-01: Hitmos.fm backlog of 22 named MANUAL_RECOVERY rows closed after two Hitmos-only passes; see CELIKOM-MUSIC-HITMOS-FKCENSOR-RECOVERY-REPORT-20261201.md. Six failures and one review-only candidate remain documented; no production writes."
   ],
   "catalogue_state": {
     "owner_goal": "Stop all new source/provider/API searches. Reconcile only the already saved MP3 files, candidate IDs, duplicates and manual lists.",
@@ -471,7 +472,7 @@
         "raw_html_pages": 101,
         "deduplicated_result_rows": 1700,
         "search_errors": 0,
-        "new_exact_validated_mp3_files": 5,
+        "new_exact_validated_mp3_files": 11,
         "review_only_validated_mp3_files": 1,
         "unresolved_queries": 6,
         "unnamed_rows_without_metadata_not_searched": 94,
@@ -828,20 +829,22 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 33,
-    "active_source": "PAUSED_BY_OWNER — source and metadata searches stopped; only reconciliation of already collected files and evidence is allowed.",
+    "active_source_number": 5,
+    "active_source": "HitMoz — следующий пункт очереди; ещё не запускался",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
-    "last_closed_source_number": 7,
-    "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
-    "last_closed_source_summary": "YouTube: 22 named rows / 17 queries; 34 search calls, 320 results / 193 unique Video IDs; 41 candidate videos (21 exact, 5 strong, 14 possible, 1 compilation segment). 40 audio extraction attempts blocked by sign-in/bot challenge or age gate; 0 audio URLs / MP3; 43 failures saved. 49 metadata pairings with SoundCloud candidates retained for review; 19 within 5 seconds. MANUAL_RECOVERY updated; AUDIO_READY unchanged; no production writes.",
+    "last_closed_source_number": 4,
+    "last_closed_source_status": "CLOSED",
+    "last_closed_source_summary": "Hitmos.fm closed for 22 named MANUAL_RECOVERY rows / 17 queries. Reused 5 previous validated MP3s covering 10 rows with ambiguous target mappings; searched remaining 12 queries with 101 phrases / 101 raw pages / 1,700 deduplicated results; 5 new exact MP3s, 1 review-only MP3, 6 unresolved; 0 search errors.",
     "last_recovery_run_id": 46751284388,
     "last_recovery_artifact_id": 15541664891,
     "last_recovery_manual_rows_updated": 22,
     "last_closed_source_run_ids": [
-      46751284388
+      46730649572,
+      46731399172
     ],
     "last_closed_source_artifact_ids": [
-      15541664891
+      15532927867,
+      15531723662
     ],
     "last_closed_source_manual_recovery_rows": 22,
     "last_closed_source_query_count": 17,
