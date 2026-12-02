@@ -80,7 +80,7 @@ The W202 source changes are on `main`; see the implementation and root-cause rec
 - W188 exact 5.129.0 compatibility candidate [46865392646](https://github.com/manufact-test/nomusic/actions/runs/46865392646): **SUCCESS**.
 - Isolated Windows x64 build [46865392716](https://github.com/manufact-test/nomusic/actions/runs/46865392716): **SUCCESS**.
 - The first W98/general CI run stopped before Windows compilation/tests on five pre-existing music-document final-newline lint errors. Those five files received only their missing final newline in `cebceb408dab49d69f05df4721d98cdb53838feb`. The next Windows-source/version push must run W98 again before release.
-- Candidate version surfaces have not yet been bumped; public customer stable remains **0.24.77.0 / seq24**. Target remains **0.24.78.0 / P-256 seq25**.
+- Candidate version surfaces are now set to **0.24.78.0 / P-256 seq25** and the signed owner build [46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820) succeeded. Public customer stable remains **0.24.77.0 / seq24** pending protected promotion.
 
 ## W202 verification and candidate — 2 December 2026
 

@@ -40,19 +40,19 @@ After the protected deployment succeeds, verify the live manifest/signature and 
 - Release mechanics and current stable status: [RELEASE-CYCLE](RELEASE-CYCLE.md).
 - W201 is historical and superseded by W202. Do not repeat W201 work or follow its old PR/candidate-test instructions for this task.
 
-## Immediate task — W202
+## W202 status — source fixes and signed candidate complete
 
-Fix two related Windows playback defects:
-1. A Yandex single `getFileInfo` prefetch can currently be mistaken for a real current-track change and cancel the actual current track's pending CELIKOM resolve. Separate current-player identity from arbitrary file-info requests.
-2. W55 observed an expired signed CELIKOM audio URL followed by HTTP 403 `invalid_audio_token` and a fast pause. The diagnostic does not prove that resource belonged to the current decoder; it also contains no accepted `SOURCE_EXPIRED_NATIVE_403` recovery event. Trace the existing exact-current 403 recovery path, fix why it did not record/recover when appropriate, and never reload for a prefetched or stale track.
+The two W202 source defects are fixed and covered by regressions. Do not repeat the investigation:
 
-Preserve the current decoder-proof requirement for green status. Mapping, catalog status, HTTP 206 and route source hold are not proof of audible replacement.
+- Per-track resolver generations and the actual Yandex current entity prevent a prefetch from cancelling the current track's pending resolve.
+- Numeric renderer diagnostics now retain `SOURCE_EXPIRED_NATIVE_403`; same-track recovery coalesces, the exact current grant is refreshed, and the existing `QUALITY_CHANGE` route is used without blind playback restarts.
+- Green source status still requires confirmed current-decoder URL evidence.
 
 ## Critical implementation orientation
 
 - Actual W23 build entry is `windows-companion/w23/renderer-entry-w188.mjs`, bundled by `windows-companion/w23/build.mjs`. Do not patch only the older `renderer-entry.mjs`.
-- Read W202 and RELEASE-CYCLE first. Inspect current `main` code/tests; do not restart completed research.
-- Owner explicitly authorized direct commit to `main`, no branch and no PR. Run targeted tests and all required CI before release.
-- Expected next release: **0.24.78.0 / sequence 25**. Verify and update every version surface, including `windows-owner-build.json`, GUI/Supervisor csproj files, Inno installer and signed-release workflow defaults.
-- Push the owner-build identity update to `main`, verify the signed owner-build run, then promote that exact artifact through the protected stable-release workflow. Owner will approve the production deployment. No separate owner-only install/test round is required for this batch.
-- Verify public HTTPS manifest/signature/EXE hash and actual OTA **0.24.77 → 0.24.78** on the owner PC. Do not claim completion until the installed version and playback are confirmed.
+- Source fixes and regressions are committed to `main`; source/version commit is `bdc4b9d60ca118305c74bb0acce4299e9a25325c`. Always verify the live branch HEAD because music-library documentation commits may advance it independently.
+- Owner explicitly authorized direct commits to `main`, no branch and no PR. The full Windows W98, W188, general CI and Windows x64 checks passed.
+- Candidate surfaces are already updated to **0.24.78.0 / P-256 sequence 25**. Signed owner build [46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820) succeeded; artifacts `15596311239` (stable) and `15596476077` (Floki transfer) were independently inspected and P-256 signatures verified.
+- Remaining action is protected production promotion, not another build or manual candidate installation. Run the signed stable release workflow with `version=0.24.78`, `sequence=25`, `reuse_owner_run_id=46866808820`, `publish_target=floki`, `publish_to_production=true`; then approve `windows-stable-production`.
+- After promotion, verify the live public HTTPS manifest/signature/EXE SHA and the workflow's public customer-stable OTA verification. Then obtain owner-PC OTA confirmation **0.24.77 → 0.24.78**: session retained, NativeIntegration ACTIVE, Supervisor Healthy, no rollback, music uninterrupted without forced close. Do not claim release complete before both public verification and real-PC confirmation.
