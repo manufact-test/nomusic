@@ -102,3 +102,10 @@ A pinned `Hazzz895/FckCensorData` README at commit `10187b7af56f311fe141a3c9b754
 Together with the one exact match in the pinned ymc-replacements manifest (146081953 — Досвидошь — «Нркт»), this gives **23 source-backed exact ID mappings**. The ready CSV records the source evidence. None is live-API-verified; live Yandex verification remains 0/105 and IMPORTABLE remains 0.
 
 The 34 canonical artist/title matches remain synthetic-ID-only evidence, not target ID confirmation. Full cross-check: `CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
+
+
+## Update 2026-12-02 — three exact mappings in pinned Kotzillac README
+
+Pinned `kotzillac/FckCensorData` README at commit `7789d954c802727e98ae72f1c4929dec590e0d01` contains 20 direct Yandex track links. Three ready candidates match exact ID, artist and title: 144998587, 145242788 and 146150936.
+
+Together with 22 Hazzz README matches and one ymc-replacements manifest match, there are now **26/105 source-backed exact ID mappings**. Live Yandex verification remains 0/105; IMPORTABLE remains 0.
