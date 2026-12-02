@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 22,
-    "active_source": "Internet Archive #22 — next source; only official/rightsholder-published collections, inspect item licence/uploader before use.",
+    "active_source_number": 23,
+    "active_source": "Audius #23 — next artist-upload platform; verify creator identity, explicit download permission and licence.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -964,6 +964,19 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-AUDIOMACK-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-AUDIOMACK-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-AUDIOMACK-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "internet_archive": {
+      "status": "BLOCKED_INCOMPLETE_CURRENT_ROUTE",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "indexed_exact_matches": 0,
+      "advanced_search_api_access": "FAILED",
+      "audio_urls": 0,
+      "downloads": 0,
+      "license_checks": 0,
+      "result_csv": "docs/music/CELIKOM-MUSIC-INTERNET-ARCHIVE-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-INTERNET-ARCHIVE-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-INTERNET-ARCHIVE-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
