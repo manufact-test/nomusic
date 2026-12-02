@@ -74,3 +74,24 @@
 - Hitmos FkCensor pass 1/2: 15532927867, 15531723662.
 
 Полная строковая ведомость сравнений сохранена локально как `CELIKOM-MUSIC-AUDIO-FINGERPRINT-AUDIT-20261202.csv`; ключевые результаты внесены в существующие CSV выше.
+
+
+## 2026-12-02 — all AUDIO_READY variant groups now resolved
+
+The six MP3s for «Анна Шой», «Bounce» and «Soul (Remix)» were recovered from the corrected nine-target Hitmos run artifact `15511502100` (69,940,352 bytes), not from the oversized 101-pass artifact. The earlier note that these six binaries were unavailable was superseded.
+
+- «Анна Шой» (106555086): 12034566 and 12039669 are the same recording (Chromaprint 1.00000; waveform 1.00000). Keep 12039669 as a same-bitrate/same-duration file-size tie-break only.
+- «Bounce» (34110860): 9966022 and 9881987 are the same recording (0.95363; waveform 0.96819). Keep 9881987 (320 kbps) over 9966022 (192 kbps).
+- «Soul (Remix)» (53839015): 11608713 and 11121383 are the same recording (1.00000; waveform 1.00000). Keep 11608713 as a same-bitrate/same-duration file-size tie-break only.
+
+All 17 files in the AUDIO_READY duplicate review are now locally retrieved and fingerprinted. Final group state:
+- 6 fully confirmed same-recording pairs: Anna Shoy, Bounce, Soul (Remix), Blue Eyes, Сега — Винтовар, Подворотня — мой дом.
+- 1 partial group: Smack That has one redundant copy and one distinct alternate.
+- 1 full-track/short-audio group: «Ебашь, Альбина» full track is retained; the 62.33-second file is a nonmatching hold.
+- 7 redundant same-recording files excluded from the primary ready list; 2 distinct/nonmatching variants held.
+- No pending audio retrieval remains in this 17-file review.
+
+The corrected pairwise register contains 35 comparisons: `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv`.
+The 115-row AUDIO_READY catalogue now marks each reviewed row; the preferred primary list has 106 rows: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv`. The nine redundant/held files are preserved separately: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv`.
+
+This resolves the prior three-group retrieval blocker. It does not verify live Yandex IDs or the production CELIKOM gate.
