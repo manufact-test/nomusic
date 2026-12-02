@@ -43,7 +43,7 @@ The failed runs did not retain the report because artifact upload was originally
 After run #46942407530:
 - The brittle exact `Lgdj.D` field-write assertion was removed.
 - The workflow now prints the observed `Lgdj.D` field operations and array operations in `Lgdj.o` / `Lal8.c`, using sanitized descriptors only.
-- The artifact upload is now attempted on failure as well, so the next report can be inspected without downloading the publisher package again.
+- The first follow-up edit was incomplete: the standalone workflow still had a success-only upload, and the registered workflow still had both the obsolete field-write assertion and a success-only upload. Both workflows were corrected after live inspection; the registered validator now expects an `[Lh5v;` field read plus an array-element write, and both artifact steps use `always()`. The repair commits are `be42842601811ddb12d6d6a3ccb65cbeac4311b4` and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886`; no signed-source rerun was triggered.
 - The DEX field-opcode table was completed through `0x6D` (including the final two static field write opcodes).
 - A unit test was added for `0x6C` and `0x6D`.
 
@@ -83,3 +83,26 @@ Therefore:
 - Analyzer and workflow follow-up commits are recorded in the live branch history; always verify the current HEAD before continuing.
 - Android runtime baseline: BETA74 `1fab69ed64c83f393879b4d0fb94bf1b0eb79604`.
 - BETA48 NAV68 positive archive: preserve untouched.
+
+
+## Retained-artifact reconciliation and workflow repair — 2026-12-02
+
+### Actions result
+
+- Live HEAD before this documentation update was `0794022189a07b911f57f0d6f54c6eb1de9d02ec`.
+- No focused identity-edge run exists after the follow-up analyzer/test commits. The latest relevant runs remain #46941196635, #46941711672 and #46942407530.
+- All three have zero artifacts. The #46942407530 log confirms that the validator failed at the exact guessed `Lgdj.D` field-write assertion after the analyzer completed.
+- The registered workflow and standalone focused workflow were both repaired. The registered validator now checks the observed `[Lh5v;` field read and object-array write rather than expecting an `INSTANCE_WRITE` of the array field. Both focused artifact upload steps now use `always()`. The standalone workflow no longer triggers on its own workflow-file-only edit.
+- The repairs are not CI-confirmed. No new signed-source run was launched and no publisher package was re-downloaded.
+
+### Evidence recovered from already-saved artifacts
+
+CI #29 artifact #15607792063 and CI #26 artifact #15598775487 were downloaded and inspected. These are sanitized reports; the signed Yandex package was not downloaded again.
+
+- `Lgdj.D`: reads the `[Lh5v;` field token `dc5305c26674600f22ed`; writes an element into that array. The index is produced by `Integer.intValue()`, and the value is parameter 2 (`Lh5v;`). This is an array-element write, not a field assignment.
+- `Lgdj.o`: uses the same timeline-array field. It calls `Lh5v.b(Object)` on child timeline index 0, iterates with a dynamic index, calls `Lh5v.l(int)` on the timeline at that index, converts the returned object with `Lr9j.a(Object)`, then reads the child source from the `[Lt9j;` field at the same dynamic index and calls `Lt9j.o(...)`. The actual runtime index is not known.
+- `Lal8.c`: the argument register passed to inner `Lq9j.c(Wzi)` merges the original method parameter and the return of `Lezi.a()`. The branch at PC 164 checks `Lnzi.equals()`: equality skips reconstruction and uses the original Wzi; the other path constructs a fresh Wzi through `Lezi.a()` and passes it to the Factory.
+- `Lgdj.o` dynamic child selection is now statically understood more precisely, but it does not identify which child is selected in a real playback session.
+- CI #26 still provides zero same-object witnesses from current-item `M0()` to the setter Wzi. The active child → first DataSource open/read and the strict pre-decoder boundary remain UNKNOWN.
+
+Do not treat any of these static findings as runtime playback proof. Keep the ChromaSync queue/file identity bridge as a separate unresolved requirement.
