@@ -514,3 +514,13 @@ A retained-artifact recheck corrected the earlier Llc6 conclusion:
 - This remains a static composite-child branch. Lgdj's runtime child index and active playback invocation are unknown.
 - Lm98's Le48 field passed to reflective Lwk8 is not yet identity-joined to Lal8's Lkc6 field. The Media3 adapter class is still unknown.
 - The previous claims that Llc6.read is the active boundary and that the selector-2 route is cache-only are withdrawn. See A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md.
+
+### Latest child-routing / DataSource refinement — 2026-12-02
+
+- Lgdj.a(Wzi) and Lgdj.g(Wzi) forward to child array slot 0, the inner Q9j Factory result. This proves Wzi-level capability/update calls reach child 0.
+- Lgdj.o(...) does not unconditionally use child 0. It resolves a child index through the current timeline/period key and dispatches createPeriod to that dynamic child. Therefore the active playback child is still UNKNOWN.
+- In the static Lnro branch, Lkg8 has a mutable current-delegate field token d493a638a019b628ed5f. Its open method b(La58) routes by URI/scheme and updates that field; the final open call, read(), and close() all use the same field. Its base DataSource from Le48.a() is stored separately in field 806a0d93cb0f602841ae.
+- This strengthens the static Lnro DataSource I/O boundary, but does not identify which Lgdj child is used for the current playback period or which URI delegate Lkg8 selects at runtime.
+- The previous Llc6/cache-only interpretation remains withdrawn. The controlling reconciled report is A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md.
+
+Latest documentation-only checkpoint HEAD after this update will be verified from the live branch; Android runtime baseline remains BETA74 and no APK/device was changed.
