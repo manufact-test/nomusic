@@ -33,7 +33,7 @@ from audit_native_register_bridge import (
     instruction_successors,
 )
 from audit_native_source_factory_register_handoff import _written_registers
-from audit_native_typed_wrapper_coroutines import method_profile, parse_types, field_at
+from audit_native_typed_wrapper_coroutines import method_profile, parse_types, field_at, brief_type
 from audit_native_media_implementors import relations
 from audit_native_source_real_callers_arm64_once import (
     _sdk_tool, _extract_and_verify_all_splits, gpr,
@@ -48,6 +48,47 @@ MAX_CALLERS = 200
 MAX_TYPED_METHODS = 80
 MAX_REFLECTION_CANDIDATES = 80
 EXPECTED_XAPK_SHA256 = "90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3"
+
+
+def _rough_parameter_count(proto):
+    try:
+        end = proto.index(")")
+        i = 1
+        count = 0
+        while i < end:
+            while i < end and proto[i] == "[":
+                i += 1
+            if i >= end:
+                return None
+            if proto[i] == "L":
+                stop = proto.find(";", i, end)
+                if stop < 0:
+                    return None
+                i = stop + 1
+            else:
+                i += 1
+            count += 1
+        return count
+    except (ValueError, IndexError):
+        return None
+
+
+def _safe_profile(method):
+    try:
+        return method_profile(method)
+    except DexError:
+        owner, name, proto = method
+        returned = proto.split(")", 1)[-1] if ")" in proto else "other-object"
+        return {
+            "owner": brief_type(owner),
+            "method": name[:35],
+            "param_types": [],
+            "param_count": _rough_parameter_count(proto),
+            "return_type": brief_type(returned),
+            "mentions_eed": False,
+            "continuation": "Lkotlin/coroutines/Continuation;" in proto,
+            "signature_profile_truncated": True,
+        }
 
 
 def _uleb(dex, pos):
@@ -230,7 +271,10 @@ def _is_assignable(relationships, child, expected):
 def _entry_parameter_for_register(dex, code_off, method, reg):
     registers_size = dex.u16(code_off)
     input_words = dex.u16(code_off + 2)
-    args, _ = parse_types(method[2])
+    try:
+        args, _ = parse_types(method[2])
+    except DexError:
+        return None
     expected_words = sum(2 if x in ("J", "D") else 1 for x in args)
     if input_words not in (expected_words, expected_words + 1):
         return None
@@ -299,7 +343,7 @@ def _trace_register_origin(dex, body, method, code_off, stop_index, register, de
                     callee = dex.method(pwords[1])
             origins.append({
                 "kind": "METHOD_RETURN",
-                "callee": method_profile(callee) if callee else None,
+                "callee": _safe_profile(callee) if callee else None,
                 "return_type": callee[2].split(")", 1)[-1] if callee else "UNKNOWN",
                 "branch_crossed": crossed_branch,
             })
@@ -501,7 +545,7 @@ def _scan_reflection(dex, body, method):
     if not classification:
         return None
     return {
-        "caller": method_profile(method),
+        "caller": _safe_profile(method),
         "classification": classification,
         "exact_target_class_literal_seen": class_literal_target,
         "exact_target_class_name_literal_seen": class_name_target,
@@ -596,8 +640,7 @@ def _scan_signed_splits(split_paths):
                 # All method/field references with the exact Wzi type contract.
                 for method_index in range(dex.method_count):
                     triple = dex.method(method_index)
-                    args, returned = parse_types(triple[2])
-                    if WZI in args or returned == WZI:
+                    if WZI in triple[2]:
                         wzi_method_refs.add(triple)
                 field_count, _ = dex.table(80, 8)
                 for field_index in range(field_count):
@@ -619,7 +662,7 @@ def _scan_signed_splits(split_paths):
                         wzi_field_reads.update(reads)
                         wzi_field_writes.update(writes)
                         wzi_defined_methods.append({
-                            "method": method_profile(method),
+                            "method": _safe_profile(method),
                             "instruction_count": len(body),
                             "field_read_count": sum(reads.values()),
                             "field_write_count": sum(writes.values()),
@@ -641,7 +684,7 @@ def _scan_signed_splits(split_paths):
                                     if wzi_register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
                                 )
                                 direct_callers.append({
-                                    "caller": method_profile(method),
+                                    "caller": _safe_profile(method),
                                     "invoke_kind": _opcode_kind(op),
                                     "invoke_ordinal": ordinal,
                                     "target_is_static": is_static_target,
@@ -652,12 +695,11 @@ def _scan_signed_splits(split_paths):
                                     "callback_lambda_shape": callback,
                                     "actual_runtime_invocation_proven": False,
                                 })
-                            args, returned = parse_types(callee[2])
-                            if WZI in args or returned == WZI:
+                            if WZI in callee[2]:
                                 wzi_typed_call_sites[(callee[0], callee[1], callee[2])] += 1
                         elif op == 0x22 and dex.descriptor(words[1]) == WZI:
                             wzi_new_instance_sites.append({
-                                "caller": method_profile(method),
+                                "caller": _safe_profile(method),
                                 "ordinal": ordinal,
                                 "constructor_call_expected": True,
                             })
@@ -670,7 +712,7 @@ def _scan_signed_splits(split_paths):
                     for row in handle_rows:
                         continuation, callback = _is_coroutine_or_callback(method, relationships)
                         method_handle_callers.append({
-                            "caller": method_profile(method),
+                            "caller": _safe_profile(method),
                             "coroutine_or_continuation_path": continuation,
                             "callback_lambda_shape": callback,
                             **row,
@@ -724,10 +766,10 @@ def _scan_signed_splits(split_paths):
         x["method"]["method"], x["method"]["param_count"]
     ))
     typed_methods = [
-        method_profile(x) for x in sorted(wzi_method_refs)
+        _safe_profile(x) for x in sorted(wzi_method_refs)
     ][:MAX_TYPED_METHODS]
     typed_calls = [{
-        "callee": method_profile((owner, name, proto)),
+        "callee": _safe_profile((owner, name, proto)),
         "callsite_count": count,
     } for (owner, name, proto), count in sorted(
         wzi_typed_call_sites.items(), key=lambda item: (-item[1], item[0])
@@ -755,7 +797,7 @@ def _scan_signed_splits(split_paths):
             "call_site_items_scanned": call_site_count,
         },
         "target_method": {
-            "method": method_profile(TARGET),
+            "method": _safe_profile(TARGET),
             "access_flags": {
                 "static": target_is_static,
                 "final": target_is_final,

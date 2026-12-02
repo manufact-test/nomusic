@@ -10,6 +10,7 @@ from audit_native_lo4y_caller_provenance_arm64 import (
     _is_coroutine_or_callback,
     _entry_parameter_for_register,
     _opcode_kind,
+    _safe_profile,
 )
 
 
@@ -103,6 +104,12 @@ class Lo4yCallerProvenanceTests(unittest.TestCase):
             _entry_parameter_for_register(dex, 100, method, 11),
             {"kind": "METHOD_PARAMETER", "parameter_index": 2, "type": "Lwzi;"},
         )
+
+    def test_safe_profile_handles_large_valid_prototypes(self):
+        proto = "(" + ("Ljava/lang/Object;" * 50) + ")V"
+        result = _safe_profile(("Lwide;", "manyArgs", proto))
+        self.assertEqual(result["param_count"], 50)
+        self.assertTrue(result["signature_profile_truncated"])
 
     def test_invoke_kinds_cover_virtual_interface_static_and_custom(self):
         self.assertEqual(_opcode_kind(0x6E), "INVOKE_VIRTUAL")
