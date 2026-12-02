@@ -312,3 +312,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 28 | hearthis.at — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate DJ/artist-upload platform. Check the same 17 named queries; distinguish artist-owned releases from third-party uploads and verify explicit download and redistribution permission.
+
+
+## 28 | hearthis.at — 2026-12-02 named backlog check
+
+**CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries; no indexed exact matches, target pages, download controls or licence evidence. No downloads or audio URLs. Reopen only if a specific target page appears through a new normal route. Report/CSV saved under docs/music/CELIKOM-MUSIC-HEARTHIS-*-20261202.*
+
+## 29 | Beatport — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate paid DJ/electronic download store. First check the two named remix queries (Иван Дорн — Стыцамэн (SkyOffice Remix); Иван Дорн — Синими, Жёлтыми, Красными (Apolo Monkeys Version)), then the remaining named backlog. Verify exact version and purchase availability; no purchase/download without owner authorization and CELIKOM distribution rights.
