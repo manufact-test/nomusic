@@ -93,3 +93,12 @@ The saved YMLiberty normalized inventory (1,508 rows) has 0 exact ID overlaps wi
 The canonical audio inventory (2,457 rows) has 0 exact track_id overlaps and 34 artist/title matches. All 34 are synthetic `600000001...` entries with blank `other_id` and Yandex URLs pointing to synthetic IDs; these matches do not confirm the target Yandex Track IDs.
 
 Full note: `CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`. Live Yandex verification remains 0/105; IMPORTABLE remains 0.
+
+
+## Update 2026-12-02 — 22 direct Yandex links in pinned FkCensorData README
+
+A pinned `Hazzz895/FckCensorData` README at commit `10187b7af56f311fe141a3c9b75483798bf0f589` contains 1,523 track rows with direct Yandex track URLs and artist links. **22 of the 105 ready candidates match exact ID, artist and title.**
+
+Together with the one exact match in the pinned ymc-replacements manifest (146081953 — Досвидошь — «Нркт»), this gives **23 source-backed exact ID mappings**. The ready CSV records the source evidence. None is live-API-verified; live Yandex verification remains 0/105 and IMPORTABLE remains 0.
+
+The 34 canonical artist/title matches remain synthetic-ID-only evidence, not target ID confirmation. Full cross-check: `CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
