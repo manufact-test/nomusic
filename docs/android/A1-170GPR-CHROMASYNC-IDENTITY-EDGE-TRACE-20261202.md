@@ -126,3 +126,39 @@ The static child/TrackGroup/SampleStream routing mechanism is identified, but th
 - The static routing algorithm is proven. The runtime TrackGroup/SampleStream that selects the current audio child is not present in the static artifact; actual child remains UNKNOWN.
 
 The current-item M0 → setter same-object edge, active child → first Factory/DataSource open/read, ChromaSync queue/file identity bridge and strict selected-stream → decoder boundary remain unresolved.
+
+
+## Latest successful expanded trace: engine → composite timeline → current-item Wzi — 2026-12-02
+
+### CI and artifact
+
+- Focused signed run [#46958404338](https://github.com/manufact-test/nomusic/actions/runs/46958404338) completed **SUCCESS** on source head `7f33b2a63c8917cd8222e8bddab4ff71f9b4a34b`.
+- Sanitized artifact: `#15645969107`, `celikom-a1-yandex-170gpr-chromasync-identity-edge-trace`.
+- 10/10 focused unit tests passed; all five publisher-signed ARM64 splits verified; all six DEX parsed.
+- Expanded trace: 171 selected methods / 4,943 instructions; 13 timeline implementors. The report identifies `Lfxc` as a concrete `Lc0n` implementor and `Lexc` as a concrete `Laaj` implementor.
+- No publisher APK/XAPK/DEX was retained; owner phone untouched; CELIKOM runtime unchanged.
+
+### Newly joined static object path
+
+The expanded report #15645969107 was reconciled with the already-saved CI #29 callsite/field-origin artifact #15607792063. Together they prove this static path:
+
+1. `Lyzt.M0()` reads its `Lfxc` engine field and invokes `Ls93.M0()` on that same receiver. `Lro7.M0()` reaches the same engine through its `Lyzt` delegate.
+2. `Ls93.M0()` calls the `Lc0n.W()Lh5v;` interface method on the engine. `Lc0n.W` is an interface declaration, not a concrete method body. The concrete implementation for `Lfxc` is `Lfxc.W()`.
+3. `Lfxc.W()` reads the engine's `Lvqm` field (field identity token `496dcb27f4676cd40d92`) and then reads the `Lh5v` field from that `Lvqm` object (token `9cb4472c83ec13c3c060`).
+4. `Lfxc.H()` creates a `Lavn` composite timeline and passes that exact new object to `Lvqm.i(Lh5v)`. `Lvqm.i` passes the argument to `Lvqm.<init>`, which stores it in the `Lh5v` field `9cb4472c83ec13c3c060`. `Lfxc.K1` writes the returned `Lvqm` into the same engine field `496dcb27f4676cd40d92` that `Lfxc.W()` reads.
+5. `Lfxc.k1()` creates `Liaj` wrappers; `Liaj.<init>` creates and stores `Lwmi`. It then creates `Lexc`, whose constructor stores that exact `Lwmi` and reads its `Lumi` field (token `b876c9daf4082e121f5b`) into `Lexc`'s `Lh5v` field (token `8c6df165014b02f63537`). `Lexc.a()` returns that same field.
+6. `Lfxc.k1()` adds `Lexc` wrappers to the engine's `ArrayList` field (token `b55473303d3aad854cd8`). `Lfxc.H()` passes that same list field to `Lavn.<init>(ArrayList, Lbns)`. The constructor iterates the `Laaj` children, calls `Laaj.a()`, and stores each returned `Lh5v` child in its child array. `Lexc` is a concrete `Laaj` implementor, so the list includes the `Lumi` timelines exposed by the source wrappers.
+7. `Lavn.m()` computes a child index through `Lxkw.d([IIZZ)I` (which uses binary search over the composite mapping array), reads the `Lh5v` child at that dynamic index, and invokes `Lh5v.m(...)` with the same `Lg5v` holder. `Lumi.m()` delegates to its stored `Lh5v` child; the initial `Lwmi` construction creates `Lvmi` from its Wzi. `Lvmi.m()` reads its Wzi field (token `61d363fdedd8fd0c449f`) and passes it to `Lg5v.b()`; `Lg5v.b()` writes the incoming Wzi to token `34322aa1892b4c1e932f`, which `Ls93.M0()` reads after the child call.
+
+This closes the **static engine → Lavn composite timeline → child-dispatch → Wzi-holder path**. It is materially stronger than the previous isolated `Ls93.M0` and `Lwmi/Lumi` candidates.
+
+### Remaining limits — still NO-GO
+
+- `Lavn.m()` chooses a child by a dynamic period/mapping index. The artifact does not identify which `Lexc/Lumi` child is selected for the owner's current Track/session.
+- `Lwgz.D → Lwmi.G` can replace the `Lumi` delegate after source preparation; the active post-callback delegate for the selected child is not proven.
+- The Wzi passed to `Lyzt.U()` comes from its own method parameter via `Lro7.U()`; no same-object witness connects that setter parameter to the Wzi returned by `Ls93.M0()`. Keep `M0 Wzi → setter Wzi` **UNKNOWN**.
+- `Lal8.c(Wzi)` may pass either the original Wzi or a reconstructed Wzi from `Lezi.a()`; the branch taken for the current Track remains unknown.
+- `Ledj.a()` still resolves the active MediaPeriod child from runtime TrackGroup/SampleStream identity. That selected child is not joined to the `Lavn.m()` timeline child or to its active Factory.
+- Active child Factory → first DataSource instance/open/read, ChromaSync Track/queue/local-file identity bridge, and strict selected-stream → renderer/decoder boundary remain unproven.
+
+No HookSpec is selected, no Proxy is activated, no APK is built, and no Android runtime code is changed. BETA74 remains the runtime baseline; preserve BETA48 NAV68 untouched.
