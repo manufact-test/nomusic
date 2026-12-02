@@ -63,7 +63,7 @@ CSV: docs/music/CELIKOM-MUSIC-SYNTHETIC-230-AUDIO-CANDIDATES-20261201.csv.
 Из 94 неопознанных:
 - 38 восстановлены: 37 HIGH + 1 MEDIUM.
 - 56 остаются без artist/title:
-  - 49 community-report IDs без аудиоссылки — это реальная ручная задача поиска аудио;
+  - 49 community-report IDs без аудиоссылки плюс одна именованная запись Серега Пират — TEAM SPIRIT — это реальная ручная задача поиска аудио (50 строк);
   - 7 audio-backed IDs — исходный файл есть, но метаданные не установлены; повторно скачивать файл не нужно.
 
 Один отдельный orphan: 108484223 — Элджей, «Нелегал». Название подтверждено, но storage metadata отсутствует; держать в отдельном mapping review.
@@ -93,7 +93,7 @@ docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv.
 1. Сверяем и дедуплицируем уже полученные MP3-кандидаты: 115 AUDIO_READY, 226 synthetic, 15 SoundCloud и 8 новых YM Liberty. Не скачиваем повторно.
 2. Разбираем target-ID mapping и варианты, используя уже сохранённые CSV и evidence.
 3. Готовим ровно два пользовательских списка: что можно передавать на загрузку после финального внутреннего gate; и что действительно нужно искать/получать вручную.
-4. 49 community-report IDs без аудиоссылок оставляем в ручном поиске; 7 audio-backed unknown — в ручной идентификации метаданных.
+4. 50 ручных аудиопоисков собраны в отдельный CSV; 7 audio-backed unknown остаются задачей идентификации метаданных, а не скачивания.
 5. IMPORTABLE остаётся 0 до отдельного финального gate. Production DB, approvals, requests, tombstones и exceptions ledger не трогать.
 
 Никаких новых source/provider/API/metadata probes.
