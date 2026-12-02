@@ -175,3 +175,24 @@ One collision was detected:
 The `108484183` row has been removed from the primary ready list and held for manual ID mapping. Updated outputs: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-105-20261202.csv` (105 rows), `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-10-20261202.csv` (10 rows), `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` (346 rows), collision register `docs/music/CELIKOM-MUSIC-FINAL-ID-MAPPING-COLLISIONS-1-20261202.csv`.
 
 No production DB writes or imports were performed.
+
+
+## 14. Saved CELIKOM read-only gate applied to AUDIO_READY
+
+The existing 73-candidate validation snapshot from run `46677203560` was cross-referenced against the current ready list. No workflow was rerun and no new provider/source/API requests were made.
+
+Seven candidates are excluded because the saved read-only checks found:
+- 5 rows already in `tracks` with matching normalized artist/title and audio SHA;
+- 1 row already in `tracks` and `track_requests` with matching artist/title;
+- 1 row whose track ID and audio SHA already exist, although the artist/title conflict flag differs (held conservatively).
+
+Two rows in the older validation snapshot were marked `no_source_audio_passed_validation`; the later 2026-12-02 dynamic scan now has decoded MP3s and SHA-256 for both. They remain in the ready list, but their CELIKOM audio-SHA check is still pending.
+
+Of 24 ready candidates covered by the old validation snapshot:
+- 15 have `CLEAR_ID_NAME_SHA256` and no CELIKOM conflicts; Yandex live ID/metadata remains unverified (HTTP 451).
+- 7 are excluded as existing tracks/requests/audio.
+- 2 have no ID/name conflict in the old snapshot, but the audio SHA check was not possible then and remains pending now.
+
+The other 74 candidates were not in that saved 73-candidate read-only scan; after removing the seven blocked rows and one prior ID collision, 72 remain in the single-candidate/unverified state and 9 remain pending CELIKOM gate.
+
+Current owner-facing outputs: `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-98-20261202.csv` (98 rows), `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv` (346 rows), `docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-17-20261202.csv` (17 rows). `IMPORTABLE = 0`; no production writes or imports.
