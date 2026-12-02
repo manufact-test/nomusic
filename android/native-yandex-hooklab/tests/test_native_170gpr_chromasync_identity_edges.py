@@ -5,6 +5,8 @@ from audit_native_170gpr_chromasync_identity_edges_arm64 import (
     method_selected,
     safe_descriptor,
     safe_type,
+    FIELD_OPS,
+    _field_role,
 )
 
 
@@ -48,6 +50,12 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             "(OTHERMEDIA3)V",
         )
         self.assertNotIn("yandex", safe_descriptor("(Lcom/yandex/private/Hidden;)V"))
+
+    def test_complete_static_field_write_opcode_range(self):
+        self.assertIn(0x6C, FIELD_OPS)
+        self.assertIn(0x6D, FIELD_OPS)
+        self.assertEqual(_field_role(0x6C), "STATIC_WRITE")
+        self.assertEqual(_field_role(0x6D), "STATIC_WRITE")
 
     def test_signed_small_constants(self):
         self.assertEqual(_signed(0xF, 4), -1)
