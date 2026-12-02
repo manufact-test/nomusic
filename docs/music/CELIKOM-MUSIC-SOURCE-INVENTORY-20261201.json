@@ -1427,6 +1427,8 @@
         15531723662
       ],
       "large_unretrieved_artifact": 15514322382
-    }
+    },
+    "manual_recovery_rows_updated": 15,
+    "manual_recovery_file": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv"
   }
 }
