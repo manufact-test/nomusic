@@ -25,3 +25,17 @@ Bandcamp closed for the current 22-row named backlog as a metadata/catalogue sou
 ## Files
 - Result CSV: docs/music/CELIKOM-MUSIC-BANDCAMP-NAMED-BACKLOG-SCAN-20261202.csv
 - Central MANUAL_RECOVERY has Bandcamp fields for all 22 named rows.
+
+
+## Addendum 2026-12-02 — exact duration corroboration
+
+The official Bandcamp album page was re-opened and its full tracklist/durations checked. Four requested tracks have durations matching the already saved target audio duration to under one second:
+
+| Track | Bandcamp duration | Existing target duration | Delta |
+|---|---:|---:|---:|
+| Лишь Однажды | 2:55 | 175,773 ms | 773 ms |
+| Все Решено | 3:11 | 191,413 ms | 413 ms |
+| Рустем | 3:36 | 216,160 ms | 160 ms |
+| Песня Для Девочек | 4:19 | 259,573 ms | 573 ms |
+
+These four exact artist-page track listings cover 8 MANUAL_RECOVERY rows (two source IDs per title). This is strong metadata/duration corroboration that the existing audio candidates are the same recordings. It is not a SHA-256 or listening comparison. The page shows **all rights reserved** and no public purchase/download control in the current page; no audio was downloaded. The contact route is available at https://strikalo.bandcamp.com/contact.
