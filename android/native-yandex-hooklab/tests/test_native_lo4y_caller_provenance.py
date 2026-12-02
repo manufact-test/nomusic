@@ -1,0 +1,114 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from audit_native_lo4y_caller_provenance_arm64 import (
+    _read_encoded_value,
+    _reflection_classification,
+    _is_coroutine_or_callback,
+    _entry_parameter_for_register,
+    _opcode_kind,
+)
+
+
+class FakeDex:
+    def __init__(self, data=b"", registers=12, input_words=3):
+        self.data = memoryview(data)
+        self.registers = registers
+        self.input_words = input_words
+
+    def bounds(self, offset, size):
+        if offset < 0 or size < 0 or offset + size > len(self.data):
+            raise ValueError("BOUNDS")
+
+    def u16(self, offset):
+        if offset == 100:
+            return self.registers
+        if offset == 102:
+            return self.input_words
+        raise ValueError("UNEXPECTED_U16")
+
+
+class Lo4yCallerProvenanceTests(unittest.TestCase):
+    def test_encoded_array_collects_all_method_handle_bootstrap_arguments(self):
+        # size=4; method_handle@2; string@1; method_type@3; method_handle@7
+        encoded = bytes([
+            4,
+            0x16, 2,
+            0x17, 1,
+            0x15, 3,
+            0x16, 7,
+        ])
+        dex = FakeDex(encoded)
+        handles = []
+        protos = []
+        pos = 1
+        for _ in range(4):
+            pos = _read_encoded_value(dex, pos, handles, protos)
+        self.assertEqual(handles, [2, 7])
+        self.assertEqual(protos, [3])
+        self.assertEqual(pos, len(encoded))
+
+    def test_reflection_candidate_requires_target_class_and_method_name(self):
+        self.assertEqual(
+            _reflection_classification(True, False, True, True, True),
+            "EXACT_CLASS_AND_METHOD_LOOKUP_PLUS_INVOKE_CANDIDATE",
+        )
+        self.assertEqual(
+            _reflection_classification(True, False, False, True, False),
+            "TARGET_CLASS_REFLECTION_WITH_DYNAMIC_METHOD_NAME_CANDIDATE",
+        )
+        self.assertIsNone(
+            _reflection_classification(False, False, True, True, True)
+        )
+
+    def test_coroutine_and_callback_shapes_are_distinguished(self):
+        relationships = {
+            "Lco;": (0, ("Lkotlin/coroutines/jvm/internal/ContinuationImpl;",)),
+            "Llambda;": (0, ("Lkotlin/jvm/functions/Function1;",)),
+        }
+        continuation, callback = _is_coroutine_or_callback(
+            ("Lco;", "invokeSuspend", "(Ljava/lang/Object;)Ljava/lang/Object;"),
+            relationships,
+        )
+        self.assertTrue(continuation)
+        self.assertFalse(callback)
+        continuation, callback = _is_coroutine_or_callback(
+            ("Llambda;", "invoke", "(Ljava/lang/Object;)Ljava/lang/Object;"),
+            relationships,
+        )
+        self.assertFalse(continuation)
+        self.assertTrue(callback)
+
+    def test_static_wzi_parameter_register_layout(self):
+        dex = FakeDex(registers=12, input_words=3)
+        method = ("Lo4y;", "c", "(Lxfs;Ljgv;Lwzi;)Lnro;")
+        result = _entry_parameter_for_register(dex, 100, method, 11)
+        self.assertEqual(
+            result,
+            {"kind": "METHOD_PARAMETER", "parameter_index": 2, "type": "Lwzi;"},
+        )
+
+    def test_instance_wzi_parameter_register_layout(self):
+        dex = FakeDex(registers=12, input_words=4)
+        method = ("Lo4y;", "c", "(Lxfs;Ljgv;Lwzi;)Lnro;")
+        self.assertEqual(
+            _entry_parameter_for_register(dex, 100, method, 8),
+            {"kind": "INSTANCE_RECEIVER", "type": "this"},
+        )
+        self.assertEqual(
+            _entry_parameter_for_register(dex, 100, method, 11),
+            {"kind": "METHOD_PARAMETER", "parameter_index": 2, "type": "Lwzi;"},
+        )
+
+    def test_invoke_kinds_cover_virtual_interface_static_and_custom(self):
+        self.assertEqual(_opcode_kind(0x6E), "INVOKE_VIRTUAL")
+        self.assertEqual(_opcode_kind(0x72), "INVOKE_INTERFACE")
+        self.assertEqual(_opcode_kind(0x71), "INVOKE_STATIC")
+        self.assertEqual(_opcode_kind(0xFC), "INVOKE_CUSTOM")
+
+
+if __name__ == "__main__":
+    unittest.main()

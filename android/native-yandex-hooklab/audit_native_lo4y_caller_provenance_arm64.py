@@ -1,0 +1,921 @@
+#!/usr/bin/env python3
+"""Read-only signed #170gpr census for Lo4y.c callers and Lwzi provenance.
+
+Scans every defined method body in all six publisher-signed DEX files.
+Reports direct invoke sites, DEX method-handle/call-site references, bounded
+reflection candidates, coroutine-shaped callers, and local origins of the
+Lwzi argument. It does not claim active playback or selected-track identity.
+No vendor strings, field names, URLs, media, APK, XAPK or DEX bytes are emitted.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import zipfile
+from collections import Counter, defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "tools" / "android-native-gate1"))
+
+from inspect_android_host import Dex, DexError, DEX_MAX
+from trace_native_callers import INVOKES, method_definitions
+from audit_native_register_bridge import (
+    instructions, invoke_registers, move_object_registers,
+    instruction_successors,
+)
+from audit_native_source_factory_register_handoff import _written_registers
+from audit_native_typed_wrapper_coroutines import method_profile, parse_types, field_at
+from audit_native_media_implementors import relations
+from audit_native_source_real_callers_arm64_once import (
+    _sdk_tool, _extract_and_verify_all_splits, gpr,
+)
+
+TARGET = ("Lo4y;", "c", "(Lxfs;Ljgv;Lwzi;)Lnro;")
+TARGET_OWNER = "Lo4y;"
+WZI = "Lwzi;"
+MAX_METHOD_BODIES = 1_000_000
+MAX_ORIGINS = 12
+MAX_CALLERS = 200
+MAX_TYPED_METHODS = 80
+MAX_REFLECTION_CANDIDATES = 80
+EXPECTED_XAPK_SHA256 = "90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3"
+
+
+def _uleb(dex, pos):
+    value = 0
+    for i in range(5):
+        dex.bounds(pos, 1)
+        b = dex.data[pos]
+        pos += 1
+        if i == 4 and b & 0xF0:
+            raise DexError("ULEB_OVERFLOW")
+        value |= (b & 0x7F) << (7 * i)
+        if b < 0x80:
+            return value, pos
+    raise DexError("ULEB_UNTERMINATED")
+
+
+def _method_definitions_with_flags(dex):
+    """Yield (method_idx, access_flags, code_off) for every defined method."""
+    seen = 0
+    for class_index in range(dex.class_count):
+        class_off = dex.class_offset + class_index * 32
+        owner = dex.descriptor(dex.u32(class_off))
+        data_off = dex.u32(class_off + 24)
+        if not data_off:
+            continue
+        n_static, pos = _uleb(dex, data_off)
+        n_instance, pos = _uleb(dex, pos)
+        n_direct, pos = _uleb(dex, pos)
+        n_virtual, pos = _uleb(dex, pos)
+        if max(n_static, n_instance, n_direct, n_virtual) > MAX_METHOD_BODIES:
+            raise DexError("CLASS_DATA_LIMIT")
+        for _ in range(n_static + n_instance):
+            _, pos = _uleb(dex, pos)
+            _, pos = _uleb(dex, pos)
+        for count in (n_direct, n_virtual):
+            previous = 0
+            for _ in range(count):
+                delta, pos = _uleb(dex, pos)
+                method_idx = previous + delta
+                previous = method_idx
+                access_flags, pos = _uleb(dex, pos)
+                code_off, pos = _uleb(dex, pos)
+                if method_idx >= dex.method_count:
+                    raise DexError("METHOD_INDEX_OOB")
+                if dex.method(method_idx)[0] != owner:
+                    raise DexError("METHOD_OWNER_MISMATCH")
+                seen += 1
+                if seen > MAX_METHOD_BODIES:
+                    raise DexError("METHOD_DEFINITION_LIMIT")
+                if code_off:
+                    yield method_idx, access_flags, code_off
+
+
+def _map_items(dex):
+    map_off = dex.u32(52)
+    if not map_off:
+        return {}
+    dex.bounds(map_off, 4)
+    count = dex.u32(map_off)
+    if count > 100_000:
+        raise DexError("MAP_ITEM_LIMIT")
+    dex.bounds(map_off + 4, count * 12)
+    result = {}
+    for i in range(count):
+        pos = map_off + 4 + i * 12
+        item_type = dex.u16(pos)
+        item_count = dex.u32(pos + 4)
+        item_off = dex.u32(pos + 8)
+        result[item_type] = (item_count, item_off)
+    return result
+
+
+def _read_encoded_value(dex, pos, handles, protos, depth=0):
+    """Read one encoded_value, retaining only method-handle/proto indexes."""
+    if depth > 12:
+        raise DexError("ENCODED_VALUE_DEPTH")
+    dex.bounds(pos, 1)
+    header = dex.data[pos]
+    pos += 1
+    value_type = header & 0x1F
+    value_arg = header >> 5
+    if value_type == 0x1C:  # VALUE_ARRAY
+        count, pos = _uleb(dex, pos)
+        if count > 4096:
+            raise DexError("ENCODED_ARRAY_LIMIT")
+        for _ in range(count):
+            pos = _read_encoded_value(dex, pos, handles, protos, depth + 1)
+        return pos
+    if value_type == 0x1D:  # VALUE_ANNOTATION
+        _, pos = _uleb(dex, pos)  # type_idx
+        count, pos = _uleb(dex, pos)
+        if count > 4096:
+            raise DexError("ENCODED_ANNOTATION_LIMIT")
+        for _ in range(count):
+            _, pos = _uleb(dex, pos)  # name_idx
+            pos = _read_encoded_value(dex, pos, handles, protos, depth + 1)
+        return pos
+    if value_type == 0x1E:  # VALUE_NULL
+        return pos
+    if value_type == 0x1F:  # VALUE_BOOLEAN
+        if value_arg > 1:
+            raise DexError("ENCODED_BOOLEAN_INVALID")
+        return pos
+    byte_count = value_arg + 1
+    dex.bounds(pos, byte_count)
+    value = int.from_bytes(dex.data[pos:pos + byte_count], "little", signed=False)
+    if value_type == 0x16:  # VALUE_METHOD_HANDLE
+        handles.append(value)
+    elif value_type == 0x15:  # VALUE_METHOD_TYPE
+        protos.append(value)
+    pos += byte_count
+    return pos
+
+
+def _method_handle_table(dex):
+    count, offset = _map_items(dex).get(0x0008, (0, 0))
+    if count > 100_000:
+        raise DexError("METHOD_HANDLE_LIMIT")
+    rows = []
+    for i in range(count):
+        pos = offset + i * 8
+        dex.bounds(pos, 8)
+        handle_type = dex.u16(pos)
+        member_idx = dex.u16(pos + 4)
+        target = dex.method(member_idx) if 4 <= handle_type <= 8 else None
+        rows.append({"kind": handle_type, "member_idx": member_idx, "target": target})
+    return rows
+
+
+def _call_site_handles(dex):
+    count, offset = _map_items(dex).get(0x0007, (0, 0))
+    if count > 100_000:
+        raise DexError("CALL_SITE_LIMIT")
+    rows = {}
+    for i in range(count):
+        array_off = dex.u32(offset + i * 4)
+        dex.bounds(array_off, 1)
+        value_count, pos = _uleb(dex, array_off)
+        if value_count > 4096:
+            raise DexError("CALL_SITE_VALUE_LIMIT")
+        handles, protos = [], []
+        for _ in range(value_count):
+            pos = _read_encoded_value(dex, pos, handles, protos)
+        rows[i] = {"handles": handles, "protos": protos}
+    return rows
+
+
+def _opcode_kind(op):
+    if op in (0x6E, 0x74): return "INVOKE_VIRTUAL"
+    if op in (0x6F, 0x75): return "INVOKE_SUPER"
+    if op in (0x70, 0x76): return "INVOKE_DIRECT"
+    if op in (0x71, 0x77): return "INVOKE_STATIC"
+    if op in (0x72, 0x78): return "INVOKE_INTERFACE"
+    if op in (0xFA, 0xFB): return "INVOKE_POLYMORPHIC"
+    if op in (0xFC, 0xFD): return "INVOKE_CUSTOM"
+    return "INVOKE_OTHER"
+
+
+def _is_assignable(relationships, child, expected):
+    if child == expected:
+        return True
+    seen = set()
+    stack = [child]
+    while stack and len(seen) < 100_000:
+        current = stack.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        row = relationships.get(current)
+        if not row:
+            continue
+        for parent in row[1]:
+            if parent == expected:
+                return True
+            if parent not in seen:
+                stack.append(parent)
+    return False
+
+
+def _entry_parameter_for_register(dex, code_off, method, reg):
+    registers_size = dex.u16(code_off)
+    input_words = dex.u16(code_off + 2)
+    args, _ = parse_types(method[2])
+    expected_words = sum(2 if x in ("J", "D") else 1 for x in args)
+    if input_words not in (expected_words, expected_words + 1):
+        return None
+    is_static = input_words == expected_words
+    base = registers_size - input_words
+    if base < 0:
+        return None
+    if not is_static:
+        if reg == base:
+            return {"kind": "INSTANCE_RECEIVER", "type": "this"}
+        base += 1
+    cursor = base
+    for index, descriptor in enumerate(args):
+        width = 2 if descriptor in ("J", "D") else 1
+        if cursor <= reg < cursor + width:
+            return {
+                "kind": "METHOD_PARAMETER",
+                "parameter_index": index,
+                "type": descriptor,
+            }
+        cursor += width
+    return None
+
+
+def _predecessors(body):
+    positions = {pc: i for i, (pc, _, _) in enumerate(body)}
+    result = defaultdict(list)
+    for i, (pc, op, words) in enumerate(body):
+        next_pc = body[i + 1][0] if i + 1 < len(body) else pc + 1
+        for successor in instruction_successors(pc, op, words, next_pc):
+            if successor in positions:
+                result[positions[successor]].append(i)
+    return positions, result
+
+
+def _trace_register_origin(dex, body, method, code_off, stop_index, register, depth=0):
+    """Bounded backward reaching-definition trace for one object register."""
+    if depth > 2:
+        return [{"kind": "RECEIVER_ORIGIN_DEPTH_LIMIT"}]
+    positions, predecessors = _predecessors(body)
+    work = [(pred, register, False, 0) for pred in predecessors.get(stop_index, [])]
+    visited = set()
+    origins = []
+    while work and len(visited) < 5000 and len(origins) < MAX_ORIGINS:
+        index, current_reg, crossed_branch, level = work.pop()
+        state = (index, current_reg, crossed_branch)
+        if state in visited or level > 180:
+            continue
+        visited.add(state)
+        pc, op, words = body[index]
+        prior = predecessors.get(index, [])
+        moved = move_object_registers(op, words)
+        if moved and moved[0] == current_reg:
+            for pred in prior:
+                work.append((pred, moved[1], crossed_branch, level + 1))
+            continue
+        if op == 0x1F and ((words[0] >> 8) & 0xFF) == current_reg:  # check-cast
+            for pred in prior:
+                work.append((pred, current_reg, crossed_branch, level + 1))
+            continue
+        if op == 0x0C and ((words[0] >> 8) & 0xFF) == current_reg:
+            callee = None
+            if prior:
+                ppc, pop, pwords = body[prior[0]]
+                if pop in INVOKES:
+                    callee = dex.method(pwords[1])
+            origins.append({
+                "kind": "METHOD_RETURN",
+                "callee": method_profile(callee) if callee else None,
+                "return_type": callee[2].split(")", 1)[-1] if callee else "UNKNOWN",
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if op == 0x54 and ((words[0] >> 8) & 0xF) == current_reg:  # iget-object
+            owner, field_type = field_at(dex, words[1])
+            receiver_reg = (words[0] >> 12) & 0xF
+            receiver_origins = _trace_register_origin(
+                dex, body, method, code_off, index, receiver_reg, depth + 1
+            )
+            origins.append({
+                "kind": "INSTANCE_FIELD_READ",
+                "field_owner": owner,
+                "field_type": field_type,
+                "receiver_origins": receiver_origins[:4],
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if op == 0x62 and ((words[0] >> 8) & 0xFF) == current_reg:  # sget-object
+            owner, field_type = field_at(dex, words[1])
+            origins.append({
+                "kind": "STATIC_FIELD_READ",
+                "field_owner": owner,
+                "field_type": field_type,
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if op == 0x22 and ((words[0] >> 8) & 0xFF) == current_reg:  # new-instance
+            origins.append({
+                "kind": "NEW_INSTANCE",
+                "type": dex.descriptor(words[1]),
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if op == 0x46 and ((words[0] >> 8) & 0xFF) == current_reg:  # aget-object
+            origins.append({
+                "kind": "ARRAY_ELEMENT_READ",
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        written = _written_registers(op, words)
+        if written is not None and current_reg in written:
+            origins.append({
+                "kind": "UNKNOWN_REGISTER_WRITE",
+                "opcode": op,
+                "branch_crossed": crossed_branch,
+            })
+            continue
+        if prior:
+            branch_here = op in (0x28, 0x29, 0x2A) or 0x32 <= op <= 0x3D or op in (0x2B, 0x2C)
+            for pred in prior:
+                work.append((pred, current_reg, crossed_branch or branch_here, level + 1))
+        else:
+            param = _entry_parameter_for_register(dex, code_off, method, current_reg)
+            origins.append(param or {"kind": "NO_REACHING_DEFINITION"})
+    if work:
+        origins.append({"kind": "ORIGIN_SEARCH_BOUND_REACHED"})
+    unique = []
+    seen = set()
+    for row in origins:
+        key = json.dumps(row, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    return unique[:MAX_ORIGINS] or [{"kind": "NO_ORIGIN_FOUND"}]
+
+
+def _reflection_classification(class_literal_target, class_name_target,
+                               method_name_target, lookup_api_seen,
+                               invoke_api_seen):
+    class_target = class_literal_target or class_name_target
+    if class_target and method_name_target and lookup_api_seen and invoke_api_seen:
+        return "EXACT_CLASS_AND_METHOD_LOOKUP_PLUS_INVOKE_CANDIDATE"
+    if class_target and method_name_target and lookup_api_seen:
+        return "EXACT_CLASS_AND_METHOD_LOOKUP_CANDIDATE"
+    if class_target and lookup_api_seen:
+        return "TARGET_CLASS_REFLECTION_WITH_DYNAMIC_METHOD_NAME_CANDIDATE"
+    if method_name_target and lookup_api_seen:
+        return "METHOD_NAME_ONLY_REFLECTION_CANDIDATE"
+    return None
+
+
+def _is_coroutine_or_callback(method, relationships):
+    owner, name, proto = method
+    ancestry = []
+    seen = set()
+    stack = [owner]
+    while stack and len(seen) < 128:
+        current = stack.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        row = relationships.get(current)
+        if not row:
+            continue
+        ancestry.extend(row[1])
+        stack.extend(row[1])
+    continuation = (
+        "Lkotlin/coroutines/Continuation;" in proto
+        or name in ("invokeSuspend", "create")
+        or any("Continuation" in x or "SuspendLambda" in x for x in ancestry)
+    )
+    callback = name == "invoke" and any("Function" in x or "Lambda" in x for x in ancestry)
+    return continuation, callback
+
+
+def _scan_method_handles(dex, body, method, method_handles, call_sites,
+                         matching_handles):
+    rows = []
+    handle_registers = {}
+    for ordinal, (pc, op, words) in enumerate(body):
+        if op in (0x2B, 0x2C) or 0x28 <= op <= 0x2A or 0x32 <= op <= 0x3D:
+            handle_registers.clear()
+        if op == 0xFE:  # const-method-handle
+            dest = (words[0] >> 8) & 0xFF
+            handle_index = words[1]
+            handle_registers.pop(dest, None)
+            if handle_index < len(method_handles) and handle_index in matching_handles:
+                handle_registers[dest] = handle_index
+                rows.append({
+                    "kind": "CONST_METHOD_HANDLE_REFERENCE",
+                    "ordinal": ordinal,
+                    "handle_kind": method_handles[handle_index]["kind"],
+                })
+            continue
+        if op in (0xFC, 0xFD):  # invoke-custom; bootstrap arguments may contain target handle
+            call_site = call_sites.get(words[1], {})
+            matched = [
+                h for h in call_site.get("handles", [])
+                if h in matching_handles
+            ]
+            if matched:
+                rows.append({
+                    "kind": "INVOKE_CUSTOM_METHOD_HANDLE_CALLSITE",
+                    "ordinal": ordinal,
+                    "matching_target_handle_count": len(matched),
+                    "callsite_mentions_wzi": any(
+                        WZI in dex.prototype(p) for p in call_site.get("protos", [])
+                        if p < dex.proto_count
+                    ),
+                })
+        if op in (0xFA, 0xFB):  # invoke-polymorphic on a MethodHandle register
+            regs = invoke_registers(op, words)
+            if regs and regs[0] in handle_registers:
+                rows.append({
+                    "kind": "METHOD_HANDLE_INVOKE_POLYMORPHIC",
+                    "ordinal": ordinal,
+                    "handle_kind": method_handles[handle_registers[regs[0]]]["kind"],
+                })
+        moved = move_object_registers(op, words)
+        if moved:
+            dest, source = moved
+            if source in handle_registers:
+                handle_registers[dest] = handle_registers[source]
+            else:
+                handle_registers.pop(dest, None)
+            continue
+        written = _written_registers(op, words)
+        if written:
+            for register in written:
+                handle_registers.pop(register, None)
+    return rows
+
+
+def _scan_reflection(dex, body, method):
+    class_literal_target = False
+    class_name_target = False
+    method_name_target = False
+    lookup_api_seen = False
+    invoke_api_seen = False
+    for _, op, words in body:
+        if op == 0x1C and dex.descriptor(words[1]) == TARGET_OWNER:
+            class_literal_target = True
+        elif op in (0x1A, 0x1B):
+            string_index = words[1] if op == 0x1A else words[1] | (words[2] << 16)
+            value = dex.string(string_index)
+            if value == "c":
+                method_name_target = True
+            normalized = value.replace(".", "/")
+            target_name = TARGET_OWNER[1:-1]
+            if normalized in (target_name, "L" + target_name + ";", "L" + target_name):
+                class_name_target = True
+        elif op in INVOKES:
+            owner, name, _ = dex.method(words[1])
+            if owner in ("Ljava/lang/Class;", "Ljava/lang/ClassLoader;"):
+                if name in ("getDeclaredMethod", "getMethod", "getDeclaredMethods",
+                            "getMethods", "forName", "loadClass"):
+                    lookup_api_seen = True
+            if owner == "Ljava/lang/invoke/MethodHandles$Lookup;":
+                if name in ("findStatic", "findVirtual", "findSpecial",
+                            "findConstructor", "unreflect", "unreflectSpecial"):
+                    lookup_api_seen = True
+            if owner == "Ljava/lang/reflect/Method;" and name == "invoke":
+                invoke_api_seen = True
+    classification = _reflection_classification(
+        class_literal_target, class_name_target, method_name_target,
+        lookup_api_seen, invoke_api_seen
+    )
+    if not classification:
+        return None
+    return {
+        "caller": method_profile(method),
+        "classification": classification,
+        "exact_target_class_literal_seen": class_literal_target,
+        "exact_target_class_name_literal_seen": class_name_target,
+        "target_method_name_literal_seen": method_name_target,
+        "reflection_lookup_api_seen": lookup_api_seen,
+        "reflective_invoke_api_seen": invoke_api_seen,
+        "actual_target_invocation_proven": False,
+    }
+
+
+def _field_access_summary(dex, body):
+    reads = Counter()
+    writes = Counter()
+    for _, op, words in body:
+        if 0x52 <= op <= 0x58 or 0x60 <= op <= 0x66 or 0x59 <= op <= 0x5F or 0x67 <= op <= 0x6D:
+            owner, field_type = field_at(dex, words[1])
+            if owner == WZI:
+                key = (owner, field_type)
+                if op <= 0x58 or 0x60 <= op <= 0x66:
+                    reads[key] += 1
+                else:
+                    writes[key] += 1
+    return reads, writes
+
+
+def _scan_signed_splits(split_paths):
+    relationships = {}
+    dex_count = 0
+    method_body_count = 0
+    target_definitions = []
+    direct_callers = []
+    method_handle_callers = []
+    reflection_candidates = []
+    wzi_defined_methods = []
+    wzi_new_instance_sites = []
+    wzi_field_reads = Counter()
+    wzi_field_writes = Counter()
+    wzi_typed_call_sites = Counter()
+    wzi_method_refs = set()
+    wzi_field_refs = set()
+    class_wzi_fields = set()
+    class_counts = Counter()
+    method_handle_target_count = 0
+    call_site_count = 0
+    matching_handle_count = 0
+    target_flags = None
+    target_code = None
+    target_dex = None
+    all_method_definitions = 0
+
+    # Resolve the target's dispatch kind before scanning callers in any DEX.
+    for apk in split_paths:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                if entry.file_size > DEX_MAX:
+                    raise DexError("DEX_SIZE_LIMIT")
+                dex = Dex(archive.read(entry.filename))
+                for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
+                    if dex.method(method_index) == TARGET:
+                        target_definitions.append((dex, access_flags, code_off))
+    if len(target_definitions) != 1:
+        raise ValueError("LO4Y_C_TARGET_DEFINITION_NOT_UNIQUE")
+    target_dex, target_flags, target_code = target_definitions[0]
+
+    for apk in split_paths:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                if entry.file_size > DEX_MAX:
+                    raise DexError("DEX_SIZE_LIMIT")
+                dex = Dex(archive.read(entry.filename))
+                dex_count += 1
+                rel = relations(dex)
+                overlap = set(relationships).intersection(rel)
+                if overlap:
+                    raise DexError("DUPLICATE_SIGNED_CLASS_DEFINITION")
+                relationships.update(rel)
+
+                method_handles = _method_handle_table(dex)
+                call_sites = _call_site_handles(dex)
+                call_site_count += len(call_sites)
+                matching_handles = {
+                    i for i, row in enumerate(method_handles)
+                    if row["target"] == TARGET
+                }
+                matching_handle_count += len(matching_handles)
+                method_handle_target_count += len(method_handles)
+
+                # All method/field references with the exact Wzi type contract.
+                for method_index in range(dex.method_count):
+                    triple = dex.method(method_index)
+                    args, returned = parse_types(triple[2])
+                    if WZI in args or returned == WZI:
+                        wzi_method_refs.add(triple)
+                field_count, _ = dex.table(80, 8)
+                for field_index in range(field_count):
+                    owner, field_type = field_at(dex, field_index)
+                    if owner == WZI:
+                        wzi_field_refs.add((owner, field_type))
+                    if field_type == WZI:
+                        class_wzi_fields.add(owner)
+
+                for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
+                    all_method_definitions += 1
+                    if all_method_definitions > MAX_METHOD_BODIES:
+                        raise DexError("METHOD_BODY_LIMIT")
+                    method = dex.method(method_index)
+                    body = list(instructions(dex, code_off))
+                    method_body_count += 1
+                    if method[0] == WZI:
+                        reads, writes = _field_access_summary(dex, body)
+                        wzi_field_reads.update(reads)
+                        wzi_field_writes.update(writes)
+                        wzi_defined_methods.append({
+                            "method": method_profile(method),
+                            "instruction_count": len(body),
+                            "field_read_count": sum(reads.values()),
+                            "field_write_count": sum(writes.values()),
+                            "continuation_signature": "Lkotlin/coroutines/Continuation;" in method[2],
+                        })
+
+                    for ordinal, (pc, op, words) in enumerate(body):
+                        if op in INVOKES:
+                            callee = dex.method(words[1])
+                            if callee == TARGET:
+                                args, _ = parse_types(TARGET[2])
+                                is_static_target = bool(target_flags & 0x8) if target_flags is not None else True
+                                wzi_word = 2 + (0 if is_static_target else 1)
+                                registers = invoke_registers(op, words)
+                                wzi_register = registers[wzi_word] if len(registers) > wzi_word else None
+                                continuation, callback = _is_coroutine_or_callback(method, relationships)
+                                origin = (
+                                    _trace_register_origin(dex, body, method, code_off, ordinal, wzi_register)
+                                    if wzi_register is not None else [{"kind": "CALLSITE_REGISTER_MISSING"}]
+                                )
+                                direct_callers.append({
+                                    "caller": method_profile(method),
+                                    "invoke_kind": _opcode_kind(op),
+                                    "invoke_ordinal": ordinal,
+                                    "target_is_static": is_static_target,
+                                    "wzi_argument_word": wzi_word,
+                                    "wzi_argument_register": wzi_register,
+                                    "wzi_argument_origins": origin,
+                                    "coroutine_or_continuation_path": continuation,
+                                    "callback_lambda_shape": callback,
+                                    "actual_runtime_invocation_proven": False,
+                                })
+                            args, returned = parse_types(callee[2])
+                            if WZI in args or returned == WZI:
+                                wzi_typed_call_sites[(callee[0], callee[1], callee[2])] += 1
+                        elif op == 0x22 and dex.descriptor(words[1]) == WZI:
+                            wzi_new_instance_sites.append({
+                                "caller": method_profile(method),
+                                "ordinal": ordinal,
+                                "constructor_call_expected": True,
+                            })
+                        elif op in (0xFC, 0xFD):
+                            pass
+
+                    handle_rows = _scan_method_handles(
+                        dex, body, method, method_handles, call_sites, matching_handles
+                    )
+                    for row in handle_rows:
+                        continuation, callback = _is_coroutine_or_callback(method, relationships)
+                        method_handle_callers.append({
+                            "caller": method_profile(method),
+                            "coroutine_or_continuation_path": continuation,
+                            "callback_lambda_shape": callback,
+                            **row,
+                            "actual_runtime_invocation_proven": False,
+                        })
+                    reflection = _scan_reflection(dex, body, method)
+                    if reflection:
+                        reflection_candidates.append(reflection)
+
+    if dex_count != 6:
+        raise ValueError("SIGNED_SIX_DEX_REQUIRED")
+    if method_body_count != all_method_definitions:
+        raise ValueError("METHOD_BODY_CENSUS_INCOMPLETE")
+    if len(direct_callers) > MAX_CALLERS:
+        raise ValueError("DIRECT_CALLER_OUTPUT_BOUND")
+    target_class_flags = relationships.get(TARGET_OWNER, (0, ()))[0]
+    target_is_static = bool(target_flags & 0x8)
+    target_is_final = bool(target_flags & 0x10)
+    target_is_private = bool(target_flags & 0x2)
+    target_is_abstract = bool(target_flags & 0x400)
+    target_parents = list(relationships.get(TARGET_OWNER, (0, ()))[1])
+
+    # The target method itself establishes the exact input register contract.
+    target_body = list(instructions(target_dex, target_code))
+    target_registers_size = target_dex.u16(target_code)
+    target_input_words = target_dex.u16(target_code + 2)
+    target_args, _ = parse_types(TARGET[2])
+    expected_target_words = sum(2 if x in ("J", "D") else 1 for x in target_args)
+    target_static_layout = target_input_words == expected_target_words
+    if target_static_layout != bool(target_flags & 0x8):
+        raise ValueError("TARGET_STATIC_LAYOUT_MISMATCH")
+    target_wzi_register_index = (
+        target_registers_size - target_input_words
+        + (0 if target_static_layout else 1) + 2
+    )
+    target_wzi_parameter = _entry_parameter_for_register(
+        target_dex, target_code, TARGET, target_wzi_register_index
+    )
+    direct_callers.sort(key=lambda x: (
+        x["caller"]["owner"], x["caller"]["method"], x["invoke_ordinal"]
+    ))
+    method_handle_callers.sort(key=lambda x: (
+        x["caller"]["owner"], x["caller"]["method"], x["ordinal"], x["kind"]
+    ))
+    reflection_candidates.sort(key=lambda x: (
+        x["caller"]["owner"], x["caller"]["method"], x["classification"]
+    ))
+
+    wzi_parent = relationships.get(WZI)
+    wzi_methods_sorted = sorted(wzi_defined_methods, key=lambda x: (
+        x["method"]["method"], x["method"]["param_count"]
+    ))
+    typed_methods = [
+        method_profile(x) for x in sorted(wzi_method_refs)
+    ][:MAX_TYPED_METHODS]
+    typed_calls = [{
+        "callee": method_profile((owner, name, proto)),
+        "callsite_count": count,
+    } for (owner, name, proto), count in sorted(
+        wzi_typed_call_sites.items(), key=lambda item: (-item[1], item[0])
+    )[:MAX_TYPED_METHODS]]
+
+    return {
+        "verdict": "SIGNED_170GPR_LO4Y_C_CALLER_AND_WZI_PROVENANCE_CENSUS",
+        "publisher_target": {
+            "package": gpr.PKG,
+            "version": gpr.VERSION,
+            "version_code": gpr.CODE,
+            "abi": gpr.ARCH,
+            "publisher_signature_verified": True,
+            "signed_split_count": 5,
+            "official_signer_sha256": gpr.OFFICIAL_CERT_SHA256,
+            "base_apk_sha256": "5ce6156efb40ae2c20db34eac6d7383568fdac5e4367137d8104320871b2716e",
+        },
+        "scan_coverage": {
+            "signed_dex_count": dex_count,
+            "defined_method_bodies_scanned": method_body_count,
+            "target_definition_count": len(target_definitions),
+            "all_defined_method_bodies_scanned": True,
+            "direct_invoke_caller_census_complete": True,
+            "method_handle_table_items_scanned": method_handle_target_count,
+            "call_site_items_scanned": call_site_count,
+        },
+        "target_method": {
+            "method": method_profile(TARGET),
+            "access_flags": {
+                "static": target_is_static,
+                "final": target_is_final,
+                "private": target_is_private,
+                "abstract": target_is_abstract,
+                "synthetic": bool(target_flags & 0x1000),
+                "bridge": bool(target_flags & 0x40),
+            },
+            "class_flags": {
+                "interface": bool(target_class_flags & 0x200),
+                "final": bool(target_class_flags & 0x10),
+            },
+            "direct_parents": target_parents,
+            "dispatch_assessment": (
+                "STATIC_METHOD_NO_VIRTUAL_OR_INTERFACE_DISPATCH"
+                if target_is_static else
+                "PRIVATE_OR_FINAL_METHOD_NO_OVERRIDE_DISPATCH"
+                if target_is_private or target_is_final else
+                "VIRTUAL_DISPATCH_POSSIBLE; DIRECT_CALLS_AND_OVERRIDES_REQUIRE_SEPARATE_REVIEW"
+            ),
+            "wzi_parameter_register": target_wzi_register_index,
+            "wzi_parameter_entry_contract": target_wzi_parameter,
+            "body_instruction_count": len(target_body),
+        },
+        "direct_invoke_callers": direct_callers[:MAX_CALLERS],
+        "direct_invoke_caller_count": len(direct_callers),
+        "method_handle_paths": {
+            "matching_method_handle_table_entries": matching_handle_count,
+            "candidate_count": len(method_handle_callers),
+            "candidate_callers": method_handle_callers[:MAX_CALLERS],
+            "candidate_callers_truncated": len(method_handle_callers) > MAX_CALLERS,
+            "actual_method_handle_invocation_proven": False,
+        },
+        "reflection_paths": {
+            "candidate_count": len(reflection_candidates),
+            "candidates": reflection_candidates[:MAX_REFLECTION_CANDIDATES],
+            "candidates_truncated": len(reflection_candidates) > MAX_REFLECTION_CANDIDATES,
+            "reflection_resolution_complete": False,
+        },
+        "wzi_model": {
+            "class_defined": wzi_parent is not None,
+            "direct_parents": list(wzi_parent[1]) if wzi_parent else [],
+            "assignable_to_media3_mediaitem": _is_assignable(
+                relationships, WZI, "Landroidx/media3/common/MediaItem;"
+            ),
+            "assignable_to_exoplayer2_mediaitem": _is_assignable(
+                relationships, WZI, "Lcom/google/android/exoplayer2/MediaItem;"
+            ),
+            "own_field_type_kinds": sorted({field_type for _, field_type in wzi_field_refs}),
+            "own_field_reference_count": len(wzi_field_refs),
+            "field_read_counts": {
+                field_type: sum(count for (owner, typ), count in wzi_field_reads.items()
+                                if typ == field_type)
+                for _, field_type in wzi_field_refs
+            },
+            "field_write_counts": {
+                field_type: sum(count for (owner, typ), count in wzi_field_writes.items()
+                                if typ == field_type)
+                for _, field_type in wzi_field_refs
+            },
+            "classes_with_wzi_typed_fields": sorted(class_wzi_fields)[:MAX_TYPED_METHODS],
+            "classes_with_wzi_typed_field_count": len(class_wzi_fields),
+            "defined_methods": wzi_methods_sorted[:MAX_TYPED_METHODS],
+            "defined_method_count": len(wzi_methods_sorted),
+            "methods_with_wzi_parameter_or_return": typed_methods,
+            "methods_with_wzi_parameter_or_return_count": len(wzi_method_refs),
+            "wzi_typed_call_sites": typed_calls,
+            "new_instance_site_count": len(wzi_new_instance_sites),
+            "new_instance_sites": wzi_new_instance_sites[:MAX_TYPED_METHODS],
+            "selected_current_track_identity_proven": False,
+        },
+        "proof_limits": {
+            "direct_invoke_callers_complete_for_all_six_signed_dex": True,
+            "method_handle_and_invoke_custom_scan_complete": True,
+            "reflection_candidates_are_heuristic_not_exhaustive": True,
+            "all_coroutine_runtime_dispatch_proven": False,
+            "selected_track_or_mediaitem_identity_proven": False,
+            "active_playback_invocation_proven": False,
+            "factory_to_datasource_identity_proven": False,
+            "pre_decoder_prepare_boundary_proven": False,
+            "hook_callsite_selected": False,
+        },
+        "handling": {
+            "publisher_apk_or_xapk_uploaded": False,
+            "publisher_dex_bytes_uploaded": False,
+            "only_sanitized_json_retained": True,
+            "binary_inputs_deleted_after_audit": True,
+            "owner_phone_touched": False,
+            "celikom_runtime_changed": False,
+        },
+    }
+
+
+def run(report_path: Path):
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise RuntimeError("SIGNED_PUBLISHER_CI_ONLY")
+    gpr.sdk_tool = _sdk_tool
+    with tempfile.TemporaryDirectory(prefix="celikom-170gpr-lo4y-census-") as raw_temp:
+        temp = Path(raw_temp)
+        xapk = temp / "yandex-music-2026-10-3-170gpr-arm64.xapk"
+        split_dir = temp / "verified-splits"
+        with contextlib.redirect_stdout(_Capture()):
+            url = gpr.metadata()
+        xapk_bytes, xapk_sha256, xapk_sha1 = gpr.download(url, xapk)
+        if (
+            xapk_bytes != gpr.EXPECTED_XAPK_BYTES
+            or xapk_sha1 != gpr.EXPECTED_XAPK_SHA1
+            or xapk_sha256 != EXPECTED_XAPK_SHA256
+        ):
+            raise ValueError("PINNED_ARM64_XAPK_IDENTITY_MISMATCH")
+        split_paths, _publisher = _extract_and_verify_all_splits(xapk, split_dir)
+        report = _scan_signed_splits(split_paths)
+        report["publisher_target"]["xapk_sha256"] = xapk_sha256
+        report["publisher_target"]["xapk_sha1"] = xapk_sha1
+        report["publisher_target"]["xapk_bytes"] = xapk_bytes
+
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(
+        json.dumps(report, sort_keys=True, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return report
+
+
+class _Capture:
+    def write(self, value):
+        return len(value)
+
+    def flush(self):
+        return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", required=True, type=Path)
+    args = parser.parse_args()
+    report = run(args.report)
+    print(json.dumps({
+        "verdict": report["verdict"],
+        "scan_coverage": report["scan_coverage"],
+        "direct_invoke_caller_count": len(report["direct_invoke_callers"]),
+        "method_handle_path_count": len(report["method_handle_paths"]["candidate_callers"]),
+        "reflection_candidate_count": report["reflection_paths"]["candidate_count"],
+        "wzi_defined_method_count": report["wzi_model"]["defined_method_count"],
+        "selected_current_track_identity_proven": False,
+        "hook_callsite_selected": False,
+        "report_path": str(args.report),
+    }, sort_keys=True, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (RuntimeError, ValueError, OSError, DexError, zipfile.BadZipFile) as exc:
+        print(json.dumps({
+            "verdict": "SIGNED_170GPR_LO4Y_C_CALLER_CENSUS_INCOMPLETE",
+            "error_class": type(exc).__name__,
+            "error": str(exc)[:160],
+            "hook_callsite_selected": False,
+            "selected_current_track_identity_proven": False,
+        }, sort_keys=True))
+        raise SystemExit(2)

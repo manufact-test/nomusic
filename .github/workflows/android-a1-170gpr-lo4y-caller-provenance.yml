@@ -1,0 +1,124 @@
+name: "CELIKOM A1 - signed #170gpr Lo4y.c caller and Lwzi provenance census"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/audit_native_lo4y_caller_provenance_arm64.py
+      - android/native-yandex-hooklab/tests/test_native_lo4y_caller_provenance.py
+      - .github/workflows/android-a1-170gpr-lo4y-caller-provenance.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-170gpr-lo4y-caller-provenance
+  cancel-in-progress: false
+
+jobs:
+  signed-lo4y-caller-provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout read-only analyzers
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install publisher signature verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+          command -v aapt
+          command -v apksigner
+
+      - name: Compile and test bounded DEX caller/provenance analysis
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            android/native-yandex-hooklab/audit_native_lo4y_caller_provenance_arm64.py
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_lo4y_caller_provenance.py -v
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_real_callers.py -v
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_factory_register_handoff.py -v
+
+      - name: Download once, verify five official ARM64 splits, and census all six DEX
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}/celikom-170gpr-lo4y-ephemeral
+        run: |
+          set -euo pipefail
+          REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-lo4y-report"
+          mkdir -p "$REPORT_DIR" "$TMPDIR"
+          python3 android/native-yandex-hooklab/audit_native_lo4y_caller_provenance_arm64.py \
+            --report "$REPORT_DIR/170gpr-lo4y-caller-provenance.json"
+
+      - name: Validate sanitized report and print concise census
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT="$RUNNER_TEMP/celikom-170gpr-lo4y-report/170gpr-lo4y-caller-provenance.json"
+          python3 - "$REPORT" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert report["publisher_target"]["publisher_signature_verified"] is True
+          assert report["publisher_target"]["signed_split_count"] == 5
+          assert report["scan_coverage"]["signed_dex_count"] == 6
+          assert report["scan_coverage"]["all_defined_method_bodies_scanned"] is True
+          assert report["scan_coverage"]["direct_invoke_caller_census_complete"] is True
+          assert report["proof_limits"]["selected_track_or_mediaitem_identity_proven"] is False
+          assert report["proof_limits"]["hook_callsite_selected"] is False
+          assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
+          assert report["handling"]["publisher_dex_bytes_uploaded"] is False
+          assert report["handling"]["owner_phone_touched"] is False
+          assert report["handling"]["celikom_runtime_changed"] is False
+          print(json.dumps({
+            "verdict": report["verdict"],
+            "defined_method_bodies_scanned": report["scan_coverage"]["defined_method_bodies_scanned"],
+            "direct_invoke_callers": report["direct_invoke_caller_count"],
+            "method_handle_candidates": report["method_handle_paths"]["candidate_count"],
+            "reflection_candidates": report["reflection_paths"]["candidate_count"],
+            "wzi_defined_methods": report["wzi_model"]["defined_method_count"],
+            "selected_track_identity_proven": False,
+            "hook_callsite_selected": False,
+            "only_sanitized_json_retained": True
+          }, sort_keys=True))
+          PY
+
+      - name: Retain sanitized JSON evidence only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-yandex-170gpr-lo4y-caller-provenance
+          path: ${{ runner.temp }}/celikom-170gpr-lo4y-report/170gpr-lo4y-caller-provenance.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Delete ephemeral inputs and assert no publisher binaries were retained
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/celikom-170gpr-lo4y-ephemeral"
+          REPORT_DIR="$RUNNER_TEMP/celikom-170gpr-lo4y-report"
+          if [ -d "$REPORT_DIR" ] && find "$REPORT_DIR" -type f \( -name "*.apk" -o -name "*.xapk" -o -name "*.dex" \) | grep -q .; then
+            echo "PUBLISHER_BINARY_ARTIFACT_FOUND"
+            exit 1
+          fi
+          echo '{"publisher_apk_or_xapk_uploaded":false,"publisher_dex_bytes_uploaded":false,"owner_phone_touched":false,"celikom_runtime_changed":false}'
