@@ -195,25 +195,49 @@ All five publisher-signed ARM64 #170gpr splits verified. Only sanitized JSON art
 
 | Type | Contract | Result |
 |---|---|---|
-| \`Lkq7;\` | \`Le48;\` | ASSIGNABLE_BY_DEX_HIERARCHY |
-| \`Lga4;\` | \`Le48;\` | ASSIGNABLE_BY_DEX_HIERARCHY |
-| \`Ldl8;\` | \`Le48;\` | ASSIGNABLE_BY_DEX_HIERARCHY |
+| `Lkq7;` | `Le48;` | ASSIGNABLE_BY_DEX_HIERARCHY |
+| `Lga4;` | `Le48;` | ASSIGNABLE_BY_DEX_HIERARCHY |
+| `Ldl8;` | `Le48;` | ASSIGNABLE_BY_DEX_HIERARCHY |
 
 ### Updated candidate matrix
 
 | Candidate | Selected-item input | Factory route | Current assessment |
 |---|---|---|---|
-| \`Lo4y.a\` | \`Lwzi\` entry register v13; no local alias flow to \`Lnro\` first argument observed | \`Lcq7.D → Lkq7 → Lnro\` Factory slot v5; exact type compatibility now proven | Compatible Factory candidate; selected Track and active call UNKNOWN |
-| \`Lo4y.c\` | \`Lwzi\` local CFG may-flows to \`Lnro\` first argument at ordinal 51 | Returned wrapper field cast to \`Lga4\` may-flows to Factory slot v2 at the same ordinal | Strongest structural candidate; constructor parameter-to-field join and active call still UNKNOWN |
-| \`Lo4y.b\` | Not joined | \`Luiq.<init>\` receives \`Le48\` in v7; no flow to \`Lnro\` slot v5 | Not selected |
-| \`Lal8.c\`, \`Lmro.c\` | Not joined | Constructor slot coordinates only | Not selected |
+| `Lo4y.a` | `Lwzi` entry register v13; no local alias flow to `Lnro` first argument observed | `Lcq7.D → Lkq7 → Lnro` Factory slot v5; exact type compatibility now proven | Compatible Factory candidate; selected Track and active call UNKNOWN |
+| `Lo4y.c` | `Lwzi` local CFG may-flows to `Lnro` first argument at ordinal 51 | Returned wrapper field cast to `Lga4` may-flows to Factory slot v2 at the same ordinal | Strongest structural candidate; constructor parameter-to-field join and active call still UNKNOWN |
+| `Lo4y.b` | Not joined | `Luiq.<init>` receives `Le48` in v7; no flow to `Lnro` slot v5 | Not selected |
+| `Lal8.c`, `Lmro.c` | Not joined | Constructor slot coordinates only | Not selected |
 
 ### Additional evidence
 
-- \`Lcq7.i0\` is directly called by \`Lo4y.c\` and \`Locv.i0\`.
-- Its bounded window creates \`Lga4\`, moves it into a wrapper constructor argument, then returns that wrapper. The exact wrapper constructor field store was not in the retained report.
-- \`Lga4.b/c → Lga4.d → Lha4\` is a confirmed local DataSource chain.
-- \`Lnro\` direct superclass is \`Le93;\`; transitive MediaSource/prepare binding is still UNKNOWN.
+- `Lcq7.i0` is directly called by `Lo4y.c` and `Locv.i0`.
+- Its bounded window creates `Lga4`, moves it into a wrapper constructor argument, then returns that wrapper. The exact wrapper constructor field store was not in the retained report.
+- `Lga4.b/c → Lga4.d → Lha4` is a confirmed local DataSource chain.
+- `Lnro` direct superclass is `Le93;`; transitive MediaSource/prepare binding is still UNKNOWN.
 - No hook selected, no runtime source selection proven, no pre-decoder boundary proven, Proxy dormant, BETA74 unchanged.
 
-The old constructor-handoff analyzer stopped at an earlier branch before \`Lga4\` allocation. A branch-aware constructor/field analyzer is now unit-tested in CI #46834613515 and #46834832609 (28 + 16 tests, both SUCCESS), but has not yet been run against the signed source. A further signed acquisition requires separate explicit approval.
+The old constructor-handoff analyzer stopped at an earlier branch before `Lga4` allocation. A branch-aware constructor/field analyzer is now unit-tested in CI #46834613515 and #46834832609 (28 + 16 tests, both SUCCESS), but has not yet been run against the signed source. A further signed acquisition requires separate explicit approval.
+
+## Signed wrapper Factory-field join — CI #46836625121 (02.12.2026)
+
+- Exact #170gpr ARM64 acquisition succeeded once; all five publisher-signed splits verified. Only sanitized JSON artifact #15582701564 retained. The one-shot workflow is now CONSUMED; DISABLED.
+- Download-free preflight passed 28 real-caller + 16 Factory/DataSource tests.
+- `Lcq7.i0` creates `Lga4`, passes it as constructor argument word 2 to the wrapper constructor (register `v2`), and returns that constructor receiver (`v4`) at ordinal 44.
+- The exact wrapper constructor stores its Factory parameter (`v2`) onto `this` (`v0`) with `iput-object`. Opaque constructor token: `a27e854095ba3424ecbf`.
+- `Lo4y.c` calls `Lcq7.i0` at ordinal 2, receives wrapper in `v8`, and reads the same field at ordinal 4. Producer and consumer field token match exactly: `7af6e64709b40e91beab`.
+- The field is cast to `Lga4`; bounded method-local CFG may-flow reaches `Lnro.<init>` Factory argument word 2 / `v2` at ordinal 51. Separately, `Lo4y.c`'s `Lwzi` input register `v10` may-flows to the first constructor argument at the same callsite.
+
+**SAME_RETURNED_WRAPPER_FIELD_SLOT_JOINED**
+
+| Proof item | Result |
+|---|---|
+| Factory passed into returned wrapper constructor | Confirmed |
+| Factory parameter stored on wrapper `this` | Confirmed |
+| Exact field identity matches `Lo4y.c` read | Confirmed |
+| Same field value may-flows to `Lnro` Factory slot | Confirmed |
+| `Lwzi` input may-flows to same `Lnro` callsite | Confirmed |
+| Active playback invocation / selected Track identity | UNKNOWN |
+| Exact Factory → DataSource object identity | UNKNOWN |
+| `MediaSource → prepare` / decoder boundary | UNKNOWN |
+
+**Decision:** `Lo4y.c` is the strongest paired structural candidate, but it is not yet a selected hook. Next trace its callers and the origin of its `Lwzi` argument, then connect `Lnro` to `Lga4.d → Lha4` and the pre-decoder prepare boundary. This requires another signed-source acquisition; the current approval has been consumed. Until separate approval: use retained evidence and download-free tests only. Proxy dormant; BETA74 unchanged.
