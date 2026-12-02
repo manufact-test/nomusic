@@ -69,7 +69,6 @@ TARGET_METHODS = {
     "Lc0n;": {"W"},
     "Lg5v;": {"b"},
     "Lvmi;": {"<init>", "m"},
-    "Lavn;": None,
     "Lwgz;": {"D", "H"},
     # Existing Lal8 child/DataSource chain and lazy Factory identity.
     "Lnro;": {"<init>", "o"},
