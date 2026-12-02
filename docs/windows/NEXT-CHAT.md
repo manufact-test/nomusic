@@ -6,6 +6,7 @@
 - The diagnostic shows NativeIntegration ACTIVE and mapping events, but no decoder URL match or audible replacement proof. It also records `TRACK_CHANGED` without an ID at 11:39:19.741Z.
 - Root cause found: W202 passed the status-limited W60 `currentTrackId()` into the strict W22 adapter gate. During transient Yandex loading, the ID becomes empty and the adapter treats that as no current entity, rejecting current-track substitution.
 - W203 fix is committed to `main`: read exact queue entity ID independently of playback status; keep playback/reload eligibility status-limited.
+- Verification: W98 Windows integration CI **SUCCESS** (run `46874389402`), W188 exact Yandex 5.129.0 compatibility **SUCCESS** (run `46874389201`), isolated Windows x64 cross-build **SUCCESS** (run `46874389419`). Both named W203 regression tests passed in W98. General CI (`46874389243`) and signed owner candidate build (`46875169169`) are still in progress.
 - Source commits: `f2e267252fe04ebdf84621884755f771367bbb9c`, `b0dbc5b9c54e88add9bfb7e3e48033035b2a2265`; regression tests: `709ade163c808405ecddfd6210117b222f60423f`, `202c5c265f9a0bde8194bb75f3f4088cf7dc839a`.
 - W203 specification and acceptance gate: [W203](W203-0.24.79-TRANSIENT-CURRENT-IDENTITY-20261202.md). CI/test results must be recorded before version bump and release.
 - Target hotfix: **0.24.79.0 / P-256 sequence 26**. Do not ask the owner to retest 0.24.78; wait for the signed 0.24.79 OTA.
