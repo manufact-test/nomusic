@@ -48,3 +48,8 @@ Pinned README определяет поле `id` manifest как Yandex Music tr
 | Live Yandex ID/metadata verified | **0** |
 
 Роли и evidence внесены в `CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv`. Значения сохранены; stand-ins и конфликтующий ID не удалялись.
+
+
+## Отдельно: 7 source-track ID mappings
+
+Семь DB_CLEAR записей в ready list используют собственный `source_track_id` как source-backed ID mapping. Они отмечены в manual recovery отдельным полем `source_track_id_mapping_status` и **не входят** в число 53 незакрытых target-ID candidates выше. Live Yandex verification для них также остаётся pending.
