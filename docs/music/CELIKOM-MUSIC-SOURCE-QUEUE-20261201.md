@@ -303,3 +303,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 27 | ReverbNation — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate artist-upload platform. Check the same 17 named queries; verify official uploader identity and whether downloads are enabled by the rights holder. Do not use third-party uploads without rights evidence.
+
+
+## 27 | ReverbNation — 2026-12-02 named backlog check
+
+**CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries; only unrelated results returned. No target artist accounts, track pages, download controls or licence evidence. No downloads or audio URLs. Report/CSV saved under docs/music/CELIKOM-MUSIC-REVERBNATION-*-20261202.*
+
+## 28 | hearthis.at — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate DJ/artist-upload platform. Check the same 17 named queries; distinguish artist-owned releases from third-party uploads and verify explicit download and redistribution permission.
