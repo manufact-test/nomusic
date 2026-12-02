@@ -101,6 +101,17 @@ jobs:
           method("Lm98;", "i")
           method("Lyzt;", "U")
           method("Ls93;", "M0")
+          # Exact current-item value-flow and composite selection owners.
+          method("Ledj;", "a")
+          method("Ledj;", "e")
+          method("Lc0n;", "W")
+          method("Lg5v;", "b")
+          method("Lvmi;", "m")
+          method("Lwgz;", "D")
+          method("Lwgz;", "H")
+          method("Lnro;", "o")
+          method("Lndu;", "getValue")
+          method("Lga4;", "d")
           calls={(ins["invoke"]["owner"], ins["invoke"]["method"])
                  for row in (gdj_o, gdj_d)
                  for ins in row["instructions"] if "invoke" in ins}
@@ -157,7 +168,9 @@ jobs:
               "focused_instructions": coverage["focused_instruction_count"],
               "timeline_implementors": coverage["timeline_implementor_count"],
               "trace_targets": [
-                  "Lgdj.o", "Lgdj.D", "Lal8.c", "Lezi.a",
+                  "Lgdj.o", "Lgdj.D", "Lal8.c", "Lezi.a", "Ledj.a/e",
+                  "Lc0n.W", "Lvmi.m", "Lg5v.b", "Lwgz.D/H",
+                  "Lnro.o", "Lndu.getValue", "Lga4.d",
                   "Lm98.i", "Lyzt.U", "Ls93.M0"
               ],
               "runtime_identity_or_selection_proven": False,
