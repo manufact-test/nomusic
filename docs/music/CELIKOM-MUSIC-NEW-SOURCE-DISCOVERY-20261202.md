@@ -143,3 +143,12 @@ Check the same 17 named queries. Verify official uploader identity and creator-e
 ## Next: hearthis.at #28
 
 Check the same 17 named queries. Distinguish artist-owned uploads from third-party reposts; verify explicit download and redistribution permission.
+
+
+## hearthis.at #28 — closed 2026-12-02
+
+17 named queries / 22 rows; no indexed exact matches, track pages, download controls or licence evidence. No downloads or audio URLs. Report: docs/music/CELIKOM-MUSIC-HEARTHIS-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Beatport #29
+
+Assess the DJ/electronic download store, prioritizing the two named Ivan Dorn remixes, then the remaining 17 artist/title queries. Verify exact version and purchase availability; no purchase/download without CELIKOM redistribution rights.
