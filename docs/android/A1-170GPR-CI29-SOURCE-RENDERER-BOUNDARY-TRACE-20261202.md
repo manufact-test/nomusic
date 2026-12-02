@@ -304,3 +304,31 @@ The new focused trace resolves the ambiguity in the previous description: `Lgdj.
 - The runtime-selected child is therefore determined at `Ledj.a()` from the actual TrackGroup/selection and SampleStream objects. The current active audio child's index remains UNKNOWN.
 
 This is a static pre-decoder selection point, not proof of an active stream reaching a specific DataSource or decoder. The queue/file identity bridge and first active open/read remain open.
+
+
+## Engine → composite timeline → Wzi identity reconciliation from focused run #469584 — 2026-12-02
+
+The earlier CI #29 artifact #15607792063 already contained the required callsite-origin and field-identity evidence. The new bounded signed trace [#46958404338](https://github.com/manufact-test/nomusic/actions/runs/46958404338), artifact #15645969107, now retains the exact instruction bodies in a reproducible 171-method/4,943-instruction report. It passed 10 unit tests, verified all five publisher-signed ARM64 splits and parsed all six DEX.
+
+### Joined path
+
+- `Lyzt.M0()` reads its `Lfxc` field and invokes `Ls93.M0()` on that receiver; `Lro7.M0()` reaches the same engine through its `Lyzt` delegate.
+- `Ls93.M0()` invokes interface `Lc0n.W()Lh5v;`. The concrete `Lfxc` implementation is `Lfxc.W()`; the new report lists `Lfxc` among concrete `Lc0n` implementors.
+- `Lfxc.W()` reads `Lfxc → Lvqm` field token `496dcb27f4676cd40d92`, then `Lvqm → Lh5v` token `9cb4472c83ec13c3c060`.
+- `Lfxc.H()` allocates `Lavn` and passes that exact allocation to `Lvqm.i(Lh5v)`. `Lvqm.i` constructs a new `Lvqm` with that parameter; `Lvqm.<init>` stores it in token `9cb4472c83ec13c3c060`. `Lfxc.K1` writes the returned `Lvqm` into token `496dcb27f4676cd40d92`, which is the field read by `Lfxc.W()`.
+- `Lfxc.k1()` builds `Liaj → Lwmi → Lexc` wrappers and adds `Lexc` to engine ArrayList field token `b55473303d3aad854cd8`. `Lfxc.H()` passes that same list to `Lavn.<init>`.
+- `Lexc.<init>` stores the exact `Lwmi` and reads its `Lumi` field token `b876c9daf4082e121f5b` into `Lexc` field token `8c6df165014b02f63537`; `Lexc.a()` returns that same field. The new report identifies `Lexc` as a concrete `Laaj` implementor.
+- The ArrayList overload of `Lavn.<init>` iterates the `Laaj` wrappers, calls `Laaj.a()`, and stores returned `Lh5v` children into its timeline array.
+- `Lavn.m()` calls `Lxkw.d([IIZZ)I` to resolve a child index from the composite mapping array, then invokes `Lh5v.m(...)` on the child at that dynamic index. `Lumi.m()` delegates to its stored child; `Lvmi.m()` reads Wzi field token `61d363fdedd8fd0c449f`, passes the value to `Lg5v.b()`, and `Lg5v.b()` writes it to token `34322aa1892b4c1e932f`. `Ls93.M0()` reads that same `Lg5v` Wzi field after the child call.
+
+This proves the static current-item getter's engine/timeline/child-dispatch route. It does **not** prove which `Lavn` child is selected for the owner's current Track/session.
+
+### Do not overstate the result
+
+- `Lavn.m()` uses a dynamic child index; selected `Lexc/Lumi` child remains UNKNOWN.
+- `Lwgz.D → Lwmi.G` can replace the `Lumi` delegate after preparation; the active post-callback delegate remains UNKNOWN.
+- `Lyzt.U()` receives Wzi through its own parameter from `Lro7.U()`. No same-object witness joins that parameter to the Wzi returned by `Ls93.M0()`.
+- `Ledj.a()` still resolves the selected MediaPeriod child from runtime TrackGroup/SampleStream identity. That child is not joined to the `Lavn.m()` child or the active Factory.
+- Active child Factory → first DataSource instance/open/read, ChromaSync queue/file identity bridge, and strict pre-decoder boundary remain UNKNOWN.
+
+The overall decision remains **NO-GO** for HookSpec/Proxy/APK. No runtime source, BETA74 baseline, BETA48 NAV68 archive or owner device was changed.
