@@ -108,14 +108,16 @@ jobs:
           ro7_h=method("Lro7;", "H")
           m0=method("Ls93;", "M0")
           # Concrete engine -> composite timeline -> selected child -> Wzi path.
-          fxc_init=method("Lfxc;", "<init>")
+          lyzt_u=method("Lyzt;", "U")
+          lyzt_s0=method("Lyzt;", "S0")
+          fxc_s0=method("Lfxc;", "S0")
+          fxc_e1=method("Lfxc;", "E1")
           fxc_h=method("Lfxc;", "H")
           fxc_k1=method("Lfxc;", "k1")
           fxc_update=method("Lfxc;", "K1")
           fxc_w=method("Lfxc;", "W")
           fxc_w0=method("Lfxc;", "w0")
           fxc_t1=method("Lfxc;", "t1")
-          method("Lfxc;", "M1")
           iaj_init=method("Liaj;", "<init>")
           lexc_init=method("Lexc;", "<init>")
           lexc_a=method("Lexc;", "a")
@@ -124,6 +126,8 @@ jobs:
           lavn_g=method("Lavn;", "g")
           lvqm_i=method("Lvqm;", "i")
           lvqm_init=method("Lvqm;", "<init>")
+          wmi_init=method("Lwmi;", "<init>")
+          lvmi_init=method("Lvmi;", "<init>")
           method("Lxkw;", "d")
           lumi_m=method("Lumi;", "m")
           # Composite MediaPeriod/TrackGroup and Factory/DataSource boundaries.
@@ -151,6 +155,23 @@ jobs:
           assert ("Lfxc;", "t1", "(Lvqm;)I") in calls(fxc_w0)
           assert ("Lh5v;", "g", "(JAVALd5v;)Ld5v;") in calls(fxc_t1)
           assert ("Lh5v;", "g", "(JAVALd5v;)Ld5v;") in calls(lavn_g)
+          # Setter Wzi -> outer factory -> Lt9j source -> engine source wrapper.
+          assert ("Lq9j;", "c", "(Lwzi;)Lt9j;") in calls(lyzt_u)
+          assert ("Lyzt;", "S0", "(Lt9j;)V") in calls(lyzt_u)
+          assert ("Lfxc;", "S0", "(Lt9j;)V") in calls(lyzt_s0)
+          assert ("Lfxc;", "E1", "(JAVAIJZ)V") in calls(fxc_s0)
+          assert ("Lfxc;", "k1", "(IJAVA)JAVA") in calls(fxc_e1)
+          assert ("Lavn;", "<init>", "(JAVALbns;)V") in calls(fxc_e1)
+          assert ("Lvqm;", "i", "(Lh5v;)Lvqm;") in calls(fxc_e1)
+          assert ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V") in calls(fxc_e1)
+          assert ("Lt9j;", "e", "()Lwzi;") in calls(wmi_init)
+          assert ("Lvmi;", "<init>", "(Lwzi;)V") in calls(wmi_init)
+          # Lal8 has a real direct-vs-reconstructed Wzi branch before inner c().
+          lal8_branches=[ins for ins in lal8_c["instructions"] if "successors" in ins]
+          assert any(ins["pc"]==164 and ins["successors"]==[166,180] for ins in lal8_branches)
+          assert ("Lwzi;", "a", "()Lezi;") in calls(lal8_c)
+          assert ("Lezi;", "a", "()Lwzi;") in calls(lal8_c)
+          assert ("Lq9j;", "c", "(Lwzi;)Lt9j;") in calls(lal8_c)
           assert ("Lavn;", "<init>", "(JAVALbns;)V") in calls(fxc_h)
           assert ("Lvqm;", "i", "(Lh5v;)Lvqm;") in calls(fxc_h)
           assert ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V") in calls(fxc_h)
@@ -241,9 +262,11 @@ jobs:
               "focused_instructions": coverage["focused_instruction_count"],
               "timeline_implementors": coverage["timeline_implementor_count"],
               "trace_targets": [
-                  "Lyzt.M0/H", "Lro7.M0/H", "Ls93.M0", "Lfxc.W/H/K1/k1/w0/t1",
+                  "Lyzt.M0/H/U/S0", "Lro7.M0/H", "Ls93.M0",
+                  "Lfxc.W/H/K1/k1/S0/E1/w0/t1",
                   "Liaj.<init>", "Lexc.<init>/a", "Lavn.<init>/m",
-                  "Lvqm.<init>/i", "Lavn.g/m", "Lumi.m", "Lxkw.d", "Ledj.a/e",
+                  "Lvqm.<init>/i", "Lavn.g/m", "Lumi.m", "Lxkw.d",
+                  "Lq9j.c", "Lwmi.<init>", "Lvmi.<init>", "Ledj.a/e",
                   "Lgdj.o/D", "Lal8.c", "Lezi.a", "Lm98.i",
                   "Lg5v.b", "Lvmi.m", "Lwgz.D/H", "Lnro.o",
                   "Lndu.getValue", "Lga4.d"
