@@ -103,7 +103,8 @@
     "docs/music/CELIKOM-MUSIC-FINAL-READY-DUPLICATE-REVIEW-17-20261202.csv",
     "docs/music/CELIKOM-MUSIC-FINAL-SOUNDCLOUD-RECONCILED-15-20261202.csv",
     "docs/music/CELIKOM-MUSIC-FINAL-YMLIBERTY-RECONCILED-15-20261202.csv",
-    "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-METADATA-IDENTIFICATION-7-20261202.csv"
+    "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-METADATA-IDENTIFICATION-7-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-CANONICAL-METADATA-CROSSCHECK-177-20261202.csv"
   ],
   "notes": [
     "All 63 selected tracks from the previous preparation were imported as replacements 2149-2211 and are now confirmed approved.",
@@ -1306,5 +1307,35 @@
     "report": "docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md",
     "no_production_writes": true,
     "no_imports_or_approvals": true
+  },
+  "final_synthetic_canonical_metadata_crosscheck": {
+    "generated_on": "2026-12-02",
+    "compared_primary_synthetic_rows": 177,
+    "compared_non_synthetic_canonical_inventory_rows": 2227,
+    "result_counts": {
+      "EXACT_ARTIST_TITLE": 1,
+      "TITLE_EXACT_ARTIST_TOKEN_OVERLAP": 1,
+      "TITLE_ONLY_DIFFERENT_ARTIST": 10,
+      "NO_METADATA_MATCH": 165
+    },
+    "exact_matches_against_track_exists_or_selected_and_admin_approved": 0,
+    "exact_artist_title_candidate": {
+      "source_track_id": "600000001000179",
+      "yandex_track_id_candidate": "97277430",
+      "artist": "Scally Milano",
+      "title": "Гнида",
+      "preflight_result": "rejected",
+      "reason": "mp3_inspector_rejected_previous_preflight"
+    },
+    "title_exact_artist_token_overlap_candidate": {
+      "source_track_id": "600000001000100",
+      "yandex_track_id_candidate": "149446018",
+      "artist": "Автостопом по фазе сна",
+      "title": "Сонный паралич",
+      "preflight_result": "rejected",
+      "reason": "mp3_inspector_rejected"
+    },
+    "note": "Metadata-only reconciliation. Not an audio fingerprint check or Yandex ID verification. No promotion, deletion, or production changes.",
+    "file": "docs/music/CELIKOM-MUSIC-FINAL-SYNTHETIC-CANONICAL-METADATA-CROSSCHECK-177-20261202.csv"
   }
 }
