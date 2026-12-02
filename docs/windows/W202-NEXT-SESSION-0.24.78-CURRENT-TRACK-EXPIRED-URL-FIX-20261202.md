@@ -163,3 +163,28 @@ Required regression coverage:
 9. Confirm real owner-PC OTA **0.24.77 → 0.24.78**: background download, safe-point installation, session retained, NativeIntegration ACTIVE, Supervisor Healthy, rollback attempts 0, and music continues. Do not report the release complete until public verification and actual installed version are confirmed.
 
 If direct push is rejected by repository protection, or any required CI/signing/public verification fails, stop and report the exact blocker. Do not silently create a PR, bypass protection, or publish an unverified artifact.
+
+## Implementation progress — 2 December 2026
+
+The focused source and regression changes are now committed directly to `main`:
+
+- `2ed177c8ed5eb574a35a70210832b5b6844a7805` — per-track resolver generations, exact current-entity identity, fresh expired-source path, host dispatch acknowledgement and initial regressions.
+- `9a18dddb2e862a460baf66d6c2b5198af1b299f0` — diagnostic event names now accept digits; signed test grants align the expiry milliseconds with the URL's seconds field.
+- `cebceb408dab49d69f05df4721d98cdb53838feb` — mechanical final-newline repair in five pre-existing music docs after repository lint identified them; no content changed.
+
+**Confirmed code-level causes of the missing W55 event:**
+
+1. Renderer `report()` accepted only `[A-Z_]`; the event name `SOURCE_EXPIRED_NATIVE_403` contains digits and was silently discarded. The host also fired the recovery callback without observing its result.
+2. The renderer emitted the event only after `sourceRecovery.schedule()` returned true. That scheduler also returns false when the same track already has a pending recovery, so a coalesced recovery was indistinguishable from no recovery.
+3. The expired handler invalidated the route reload coordinator's completed record before scheduling, which could defeat the existing same-track duplicate-reload guard.
+
+These are now addressed: numeric diagnostic codes are accepted; the 403 is recorded before scheduling; same-track pending work is coalesced and observable; host dispatch success/failure is logged; the expired cache entry is discarded and refreshed for the exact current track; completed route restores are not invalidated. No blind Play/Pause/Seek or forced app restart was added.
+
+**Verification so far:**
+
+- W188 exact Yandex 5.129.0 compatibility candidate: run [46865392646](https://github.com/manufact-test/nomusic/actions/runs/46865392646) — **SUCCESS**, including live mediaProvider discovery, ID normalization, official ASAR audit and W174 native/recovery contracts.
+- Isolated Windows x64 build: run [46865392716](https://github.com/manufact-test/nomusic/actions/runs/46865392716) — **SUCCESS**.
+- First W98/general CI attempt stopped at repository lint before Windows build/tests because of the five missing final newlines listed above. The formatting-only repair is in `cebceb408dab49d69f05df4721d98cdb53838feb`; the next Windows-source/version push must rerun the complete CI.
+- Additional regression covers expired 403 coalescing with an already pending current-track recovery; it is included in the next full W98 run.
+
+Public stable remains **0.24.77.0 / sequence 24**. The next candidate remains **0.24.78.0 / P-256 sequence 25**. Do not edit the customer-stable manifest before protected production promotion. Continue with the remaining CI, then bump every candidate version surface and build the signed owner artifact. The owner retains the protected production approval.

@@ -1345,6 +1345,51 @@ test("W202 expired 403 fetches a fresh grant for the exact current song and relo
   r.handlers.beforeunload();
 });
 
+
+test("W202 expired 403 coalesces with an existing current-track recovery and refreshes the source once",async()=>{
+  let clockNow=Date.now();
+  class FakeDate extends Date {
+    constructor(...args){super(...(args.length?args:[clockNow]));}
+    static now(){return clockNow;}
+  }
+  const r=createRenderer({withPlayer:true,clock:FakeDate});
+  const player=new r.NativeYandexPlayer({trackId:"27323613",position:63.75});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const expiredAt=clockNow+20000;
+  const first=provider.getFileInfo({trackId:"27323613"});
+  await tick();
+  const initial=r.window.__celikomBridgeNativeDrain();
+  assert.equal(initial.length,1);
+  r.window.__celikomBridgeNativeReceive(initial[0].requestId,
+    makeGrantWithExpiry("27323613",expiredAt,"a"));
+  await first;
+  clockNow=expiredAt+1;
+
+  assert.equal(r.window.__celikomBridgeNativeRecoverSourceLeft("27323613"),true);
+  assert.equal(r.window.__celikomBridgeNativeRecoverExpired("27323613"),true,
+    "the expired 403 joins the already pending same-track recovery");
+  await tick();
+  const fresh=r.window.__celikomBridgeNativeDrain();
+  assert.equal(fresh.length,1,"the in-flight resolver is shared, not duplicated");
+  assert.equal(fresh[0].trackId,"27323613");
+  assert.equal(fresh[0].recovery,true);
+  r.window.__celikomBridgeNativeReceive(fresh[0].requestId,
+    makeGrantWithExpiry("27323613",clockNow+180000,"b"));
+  await new Promise(resolve=>setTimeout(resolve,900));
+
+  assert.deepEqual(player.reloadReasons,["QUALITY_CHANGE"]);
+  assert.ok(player.mediaSources[0].includes("token="+"b".repeat(64)));
+  assert.equal(player.state.playerState.progress.value.position,63.75);
+  const codes=r.window.__celikomBridgeNativeDrainDiagnostics().map(x=>x[0]);
+  assert.ok(codes.includes("SOURCE_EXPIRED_NATIVE_403"));
+  assert.ok(codes.includes("SOURCE_EXPIRED_403_RECOVERY_COALESCED"));
+  assert.ok(codes.includes("SOURCE_EXPIRED_403_FRESH_GRANT_READY"));
+  r.handlers.beforeunload();
+});
+
 test("W202 a completed route restore suppresses a duplicate expired-403 QUALITY_CHANGE",async()=>{
   const r=createRenderer({withPlayer:true});
   const player=new r.NativeYandexPlayer({trackId:"27323613",position:44.5});

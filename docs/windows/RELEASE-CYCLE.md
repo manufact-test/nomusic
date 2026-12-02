@@ -72,3 +72,12 @@ Full evidence, acceptance criteria, exclusions and exact owner handoff: [W201](W
 - Floki customer feed promotion is asynchronous: mirror + customer timer caused the 72 verifier's original ~10m wait to finish before public latest moved. **Do not rerun signing/promotion when an isolated public verification retry suffices.** The bounded wait is increased to ~24m (96 × 15s; 35m job) in [PR #140](https://github.com/manufact-test/nomusic/pull/140). Always independently check public latest and full HTTPS EXE hash.
 - Independent Linux and Windows checks run in parallel (PR #117). Guard on Floki checks every 30s with minimum 60s event age; recover only verified rejected dispatch chain/no active worker, preserve Android and protected deployment fences (PR #116/#117). If job fails at exactly 10m with zero steps, inspect runner evidence; do not blindly rerun or rebuild.
 - If only promotion failed, reuse verified artifacts and rerun failed jobs after correcting cause. Reapprove protected deployment if required. Record observed timings; no guarantee every deployment will finish in seconds (HTTPS verification may poll).
+
+## W202 implementation update — 2 December 2026
+
+The W202 source changes are on `main`; see the implementation and root-cause record in [W202](W202-NEXT-SESSION-0.24.78-CURRENT-TRACK-EXPIRED-URL-FIX-20261202.md).
+
+- W188 exact 5.129.0 compatibility candidate [46865392646](https://github.com/manufact-test/nomusic/actions/runs/46865392646): **SUCCESS**.
+- Isolated Windows x64 build [46865392716](https://github.com/manufact-test/nomusic/actions/runs/46865392716): **SUCCESS**.
+- The first W98/general CI run stopped before Windows compilation/tests on five pre-existing music-document final-newline lint errors. Those five files received only their missing final newline in `cebceb408dab49d69f05df4721d98cdb53838feb`. The next Windows-source/version push must run W98 again before release.
+- Candidate version surfaces have not yet been bumped; public customer stable remains **0.24.77.0 / seq24**. Target remains **0.24.78.0 / P-256 seq25**.
