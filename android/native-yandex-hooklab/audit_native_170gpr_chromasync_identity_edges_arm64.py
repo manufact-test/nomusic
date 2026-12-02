@@ -66,7 +66,7 @@ TARGET_METHODS = {
     "Lfdj;": {"<init>"},
     "Ledj;": {"<init>", "a", "e"},
     # Concrete current-item M0 receiver and active timeline composition.
-    "Lfxc;": {"K1", "W", "k1", "w0", "t1", "S0", "E1", "x1", "w1", "y1"},
+    "Lfxc;": {"H", "K1", "W", "k1", "w0", "t1", "S0", "E1", "x1", "w1", "y1"},
     "Lwxo;": {"<init>", "e", "s", "o"},
     "Liaj;": {"<init>"},
     "Lexc;": {"<init>", "a"},
@@ -83,6 +83,7 @@ TARGET_METHODS = {
     "Lhro;": {"<init>"},
     "Lttt;": None,
     "Lga4;": {"<init>", "a", "d"},
+    "Lndu;": {"getValue"},
     "Lha4;": None,
     "Lkc6;": {"a"},
 }
