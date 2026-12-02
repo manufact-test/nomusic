@@ -41,6 +41,7 @@ from audit_native_source_real_callers_arm64_once import (
 import audit_gpr_apkpure_arm64_once as gpr
 
 # Owners/methods are deliberately bounded to the exact source-first edge.
+# This pass emits instruction evidence only for selected source/identity classes.
 # None means all defined methods of that short obfuscated owner, still capped.
 TARGET_METHODS = {
     "Lal8;": {"<init>", "c"},
