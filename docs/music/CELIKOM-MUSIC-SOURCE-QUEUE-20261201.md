@@ -249,3 +249,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 21 | Audiomack — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate artist-upload platform with optional creator-enabled downloads. Check the same 17 named queries; distinguish playable streams from tracks whose uploader explicitly enables downloads. No downloading unless the artist's download permission is clearly present, and no use in CELIKOM without redistribution rights.
+
+
+## 21 | Audiomack — 2026-12-02 named backlog scan
+
+**CLOSED — NO AUTHORIZED DOWNLOAD ROUTE FOUND.** 22 named rows / 17 queries. Official CUPSIZE artist-uploaded album contains «ты уебалась головой» but Audiomack says the rightsholder has not made it available in the current country; no download option displayed. Exact pages for 9mice/Kai Angel «щ», Серега Пират «team spirit», and Валентин Стрыкало «Ты не такая» are third-party user uploads without rights evidence and no public download option. No downloads, no audio URLs. Do not bypass region restriction or use third-party uploads. Report/CSV saved under docs/music/CELIKOM-MUSIC-AUDIOMACK-*-20261202.*
+
+## 22 | Internet Archive — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Assess official/rightsholder-published music collections only. Search the same 17 named queries; inspect item-level licence and uploader before treating any audio as usable. Do not download user-uploaded commercial recordings without clear authorization.
