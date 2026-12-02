@@ -30,7 +30,7 @@ foreach(["tracks","audio_assets","track_replacements","track_requests","bulk_mod
  $q->execute([$table]);if((int)$q->fetchColumn()!==1){fwrite(STDERR,"required_table_missing\n");exit(24);}
 }
 $free=disk_free_space($resolved);
-if($free===false||$free<1000000000){fwrite(STDERR,"private_storage_space_low\n");exit(25);}
+if($free===false||$free<1401767072){fwrite(STDERR,"private_storage_space_low_for_artifact_and_audio_staging\n");exit(25);}
 echo "CELIKOM_READY77_SERVER_PREFLIGHT_OK ",json_encode(["database"=>$db,"storage_path"=>$resolved,"free_bytes"=>$free],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
 ' "$APP"
 
