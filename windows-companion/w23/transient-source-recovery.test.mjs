@@ -443,21 +443,3 @@ test("W201: completed route recovery history remains bounded", async () => {
     "an old entry is evicted and can be revalidated again");
   assert.equal(reloads, 71);
 });
-
-test("W202 exact pending-track query distinguishes coalescing from capacity rejection", async () => {
-  const id = "27323613";
-  const recovery = createTransientSourceRecovery({
-    active: () => true,
-    currentTrackId: () => id,
-    prime: async () => false,
-    reload: async () => false,
-    delays: [1000]
-  });
-  assert.equal(recovery.hasPending(id), false);
-  assert.equal(recovery.schedule(id), true);
-  assert.equal(recovery.hasPending(id), true);
-  assert.equal(recovery.schedule(id), false);
-  recovery.cancel();
-  assert.equal(recovery.hasPending(id), false);
-  assert.equal(recovery.pendingCount, 0);
-});

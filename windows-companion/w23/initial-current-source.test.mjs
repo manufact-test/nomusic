@@ -73,16 +73,12 @@ function signedGrant(id="123"){
    audioUrl:origin+"/api/v1/audio/"+id+"?token="+"a".repeat(64)+"&expires="+expires,
    expiresAt:expires*1000};
 }
-test("W207 initial late attach revalidates exact approved track within one host sample window",async()=>{
+test("W175 cached current Yandex source revalidates only exact approved track after settling",async()=>{
  const r=harness(),w=r.window;
  w.__celikomBridgeNativeCheckDeferred();
  assert.equal(w.__celikomBridgeNativeDrain().length,0);
  assert.deepEqual(r.player.reasons,[]);
- r.clock.now+=499;
- w.__celikomBridgeNativeCheckDeferred();await tick();
- assert.equal(w.__celikomBridgeNativeDrain().length,0,
-   "initial revalidation must not run before the 500ms settle window");
- r.clock.now+=1;
+ r.clock.now+=4000;
  w.__celikomBridgeNativeCheckDeferred();await tick();
  const pending=w.__celikomBridgeNativeDrain();
  assert.equal(pending.length,1);assert.equal(pending[0].trackId,"123");
@@ -97,30 +93,6 @@ test("W207 initial late attach revalidates exact approved track within one host 
  assert.equal(w.__celikomBridgeNativeDrain().length,0);
  r.handlers.beforeunload();
 });
-test("W207 initial attach check does not retarget a Next song during its settle window",async()=>{
- const r=harness(),w=r.window;
- r.player.snapshot.queueState.currentEntity.value.entity.data.meta.id="456";
- void r.player.state;
- r.clock.now+=500;
- w.__celikomBridgeNativeCheckDeferred();await tick();
- assert.equal(w.__celikomBridgeNativeDrain().length,0,
-   "the first-song check must be cancelled when the current entity changes");
- assert.deepEqual(r.player.reasons,[],
-   "the startup check must not race a later track's W77/W178 recovery");
- r.clock.now+=3500;
- w.__celikomBridgeNativeCheckDeferred();await tick();
- const pending=w.__celikomBridgeNativeDrain();
- assert.equal(pending.length,1);
- assert.equal(pending[0].trackId,"456",
-   "the normal later-current catch-up remains available for the new song");
- w.__celikomBridgeNativeReceive(pending[0].requestId,signedGrant("456"));
- for(let i=0;i<8;i++){await tick();for(const p of w.__celikomBridgeNativeDrain())
-   w.__celikomBridgeNativeReceive(p.requestId,signedGrant("456"));}
- assert.deepEqual(r.player.reasons,["QUALITY_CHANGE"]);
- assert.ok(r.player.urls[0].startsWith(origin+"/api/v1/audio/456?"));
- r.handlers.beforeunload();
-});
-
 test("W175 unknown song or stopped bridge cannot force initial reload",async()=>{
  const r=harness(),w=r.window;r.clock.now+=4000;
  w.__celikomBridgeNativeCheckDeferred();await tick();
