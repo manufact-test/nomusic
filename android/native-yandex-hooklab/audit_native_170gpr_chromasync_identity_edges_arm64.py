@@ -64,7 +64,24 @@ TARGET_METHODS = {
     "Lt9j;": {"e", "o"},
     "Lr9j;": {"a"},
     "Lfdj;": {"<init>"},
-    "Ledj;": {"<init>"},
+    "Ledj;": {"<init>", "a", "e"},
+    # Exact current-item M0 -> Wzi value-flow and active wrapper candidates.
+    "Lc0n;": {"W"},
+    "Lg5v;": {"b"},
+    "Lvmi;": {"<init>", "m"},
+    "Lavn;": None,
+    "Lumi;": None,
+    "Lwgz;": {"D", "H"},
+    # Existing Lal8 child/DataSource chain and lazy Factory identity.
+    "Lnro;": {"<init>", "o"},
+    "Lvus;": {"<init>", "o"},
+    "Lkg8;": {"<init>", "a", "b", "close", "read"},
+    "Lkro;": {"<init>", "D"},
+    "Lhro;": {"<init>"},
+    "Lttt;": {"<init>", "open", "read", "close"},
+    "Lndu;": {"getValue"},
+    "Lga4;": {"<init>", "a", "d"},
+    "Lha4;": {"<init>", "open", "read", "close"},
     "Lkc6;": {"a"},
 }
 TIMELINE_METHOD_NAMES = frozenset({"b", "h", "l", "p"})
