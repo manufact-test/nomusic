@@ -179,7 +179,7 @@ These details refine the static selection algorithm but do not prove active play
 The new focused artifact #15641324900 proves that `Lgdj.o()` constructs all child periods. The retained CI #29 callsite summary identifies the next selection stage:
 
 - `Ledj.a([Liyc;[Z[Ltuq;[ZJ)J` invokes `Lv1j.a([Liyc;[Z[Ltuq;[ZJ)J` on a child-period array element at a dynamic index. This matches the MediaPeriod `selectTracks` contract.
-- A `HashMap` field token `e9e861e12f5a01b44cef` is queried using the group object returned by `Liyc.o()`; the returned integer identifies the child index.
+- - `Ledj.e()` populates `HashMap` field token `e9e861e12f5a01b44cef` with composite/wrapper `Lajv` TrackGroup → underlying child `Lajv` TrackGroup mappings. `Ledj.a()` looks up the selected group object returned by `Liyc.o()` to map it back to the child group.
 - An `IdentityHashMap` field token `c921a6d9531ab5f4af41` uses SampleStream object identity to retrieve/store the child index.
 - Therefore the actual child is resolved by runtime group/stream identity during `selectTracks`, not by `Lgdj.o()` choosing one index. The specific child for the current music Track remains UNKNOWN without the active TrackGroup/SampleStream objects.
 
