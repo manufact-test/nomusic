@@ -30,11 +30,7 @@ jobs:
       - name: Compile and run bounded DEX contract tests only
         run: |
           set -euo pipefail
-          python3 -m py_compile \\
-            android/native-yandex-hooklab/audit_native_ga4_field_receiver.py \\
-            android/native-yandex-hooklab/audit_native_source_factory_register_handoff.py \\
-            android/native-yandex-hooklab/audit_native_source_real_callers.py \\
-            android/native-yandex-hooklab/audit_native_source_real_callers_arm64_once.py
+          python3 -m py_compile android/native-yandex-hooklab/audit_native_ga4_field_receiver.py android/native-yandex-hooklab/audit_native_source_factory_register_handoff.py android/native-yandex-hooklab/audit_native_source_real_callers.py android/native-yandex-hooklab/audit_native_source_real_callers_arm64_once.py
           python3 -m unittest discover -s android/native-yandex-hooklab/tests -p test_native_source_real_callers.py -v
           python3 -m unittest discover -s android/native-yandex-hooklab/tests -p test_native_source_factory_register_handoff.py -v
       - name: Assert no vendor download or Android runtime build was requested
