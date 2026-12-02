@@ -47,18 +47,26 @@ Other checks for HEAD `cc1a3fe...`:
 
 ### Release state and next actions
 
-Canonical `.github/release/windows-customer-stable.json` currently says **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`. `.github/release/windows-owner-build.json` also says 0.24.81 / seq28. The old NEXT-CHAT/RELEASE-CYCLE docs were stale and have been reconciled in this W207 handoff.
+Canonical customer-stable remains **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`. The owner-build identity is now **0.24.82 / sequence 29**.
 
-All required CI for W207 is green. Next task: prepare the signed owner candidate **0.24.82 / sequence 29** using the protected release flow and current signing policy. Do not publish customer-stable without owner acceptance.
+**Signed owner candidate is ready; owner-PC testing is next.**
+- Owner-only P-256 build: [workflow run 46917547793](https://github.com/manufact-test/nomusic/actions/runs/46917547793) — SUCCESS.
+- Source/version commit: `4d5909feab2868da8dccc36914ea012c6cb8e024`.
+- Standalone installer SHA-256: `367387cf956905c03abd629ec57025dfb27429cd18e469cfb885b2be7641e722`.
+- P-256 public-key fingerprint: `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95`; exact latest/version manifests and signatures match, and independent signature verification returned `Verified OK`.
+- Manifest expires `2026-12-09T15:41:16.953Z`.
+- GitHub artifacts: stable `15625317570` and transfer `15625029641`; both expire `2026-12-16T15:43:xxZ` (14-day retention).
+- The `prepare` signing/build job succeeded. Floki promotion, Hostinger publication and customer-stable verification jobs were **SKIPPED**. The customer-stable record was not changed.
+- Deliver the exact standalone EXE extracted from the stable artifact; do not rebuild or substitute it.
 
-After producing the signed owner build, give the owner the OTA candidate. Test:
+Owner acceptance after installing/testing this candidate:
 1. Fully exit CELIKOM (not just minimize to tray), reopen it and press Start.
 2. Start the first Yandex song; note time from Start/first playback to CELIKOM source mapping and whether the song is replaced without the multi-second wait.
-3. Repeat for three cold CELIKOM launches.
-4. Then test Next once to ensure the startup fix did not delay or interfere with later tracks.
-5. If still delayed, collect fresh diagnostics immediately after one cold launch; do not ask the owner to run unrelated tests.
+3. Repeat across three cold CELIKOM launches.
+4. Test Next once after startup to ensure no regression.
+5. If still delayed, collect fresh diagnostics immediately after one cold launch.
 
-Preserve W206 and all earlier safeguards. Do not call mapping alone audible proof: the diagnostics explicitly say replacement audible proof is unavailable.
+Preserve W206 and all earlier safeguards. Mapping alone is not audible proof: the diagnostics explicitly say replacement audible proof is unavailable.
 ## PREVIOUS TASK — W206 (superseded by W207)
 
 **Confirmed regression: a transient prefetch failure remained in the deferred queue after the same track had later mapped successfully.** When that track became current, CELIKOM performed a redundant W76 `QUALITY_CHANGE` reload, producing `PLAYER_ENGINE_FAST_PAUSE`. The same sequence appears after VPN and on the first song after startup.

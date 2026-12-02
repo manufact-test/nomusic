@@ -1,13 +1,16 @@
-# CURRENT STATUS — W207 / 0.24.81 seq28 stable; 0.24.82 seq29 pending (2 Dec 2026)
+# CURRENT STATUS — W207 / 0.24.81 seq28 customer-stable; 0.24.82 seq29 signed owner candidate ready (2 Dec 2026)
 
-- Canonical customer-stable record: **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`.
-- Owner diagnostic W55 confirms the installed app is 0.24.81.0 / native module 0.24.32, bridge enabled, rollback healthy, previous 0.24.80 seq27 -> target 0.24.81 seq28, rollback attempts 0.
-- W207 addresses the repeatable first-song delay after a cold CELIKOM launch. The initial renderer source settle guard was 3500ms; it is now 500ms, bound to the exact first current track and cancelled/yielded when Next or an existing recovery path takes ownership.
-- Code/test HEAD: `cc1a3fe634275bbe263e4a1964cbf17c18711d52`. W207 tests and the full source/VPN/403/audio regression step passed in Windows integration run 46913719762 attempt 1. Its W110 named-pipe watchdog simulation failed transiently (`System.IO.IOException: The pipe is being closed`); failed-job rerun attempt 2 passed. Windows integration [46913719762](https://github.com/manufact-test/nomusic/actions/runs/46913719762) — SUCCESS.
-- General CI [46913719389](https://github.com/manufact-test/nomusic/actions/runs/46913719389), exact Yandex 5.129/W188 [46913719250](https://github.com/manufact-test/nomusic/actions/runs/46913719250), and isolated Windows x64 cross-build [46913719096](https://github.com/manufact-test/nomusic/actions/runs/46913719096) — SUCCESS.
-- Visible resolve->grant path in the owner's trace takes about 118ms after the first request. The multi-second delay is before/around the renderer's initial source check, not evidence of slow PHP resolution. Main-process host sampling is already 500ms; PHP `ResolveService`/`AudioController` were inspected and do not justify a speculative backend patch.
-- All required CI for W207 is green. Next task: prepare signed owner candidate **0.24.82 / sequence 29** using the protected release flow. Do not publish customer-stable without owner acceptance.
-- Full evidence, code scope, CI status and next-chat instructions: [W207](W207-0.24.82-FIRST-TRACK-STARTUP-LATENCY-20261202.md).
+- Canonical customer-stable record remains **0.24.81 / sequence 28**, SHA-256 `576146c442a7331598e2bef6d74bbf2c2873f5df515e1e5fc3272d17b8892d4d`, `owner_accepted=true`.
+- Owner-build identity and every version surface are aligned to **0.24.82 / sequence 29**: owner-build JSON, GUI csproj, Supervisor csproj including AssemblyVersion/FileVersion, Inno installer, and signed workflow defaults.
+- W207 source commit `cc1a3fe634275bbe263e4a1964cbf17c18711d52` is an ancestor of the release source/version commit `4d5909feab2868da8dccc36914ea012c6cb8e024`; the intervening changes before the version bump were documentation-only.
+- W207 addresses the repeatable first-song delay after a cold CELIKOM launch. The initial renderer source settle guard is 500ms, bound to the exact first current track and cancelled/yielded when Next or an existing recovery path takes ownership.
+- W207 Windows integration [46913719762](https://github.com/manufact-test/nomusic/actions/runs/46913719762), general CI [46913719389](https://github.com/manufact-test/nomusic/actions/runs/46913719389), exact Yandex 5.129/W188 [46913719250](https://github.com/manufact-test/nomusic/actions/runs/46913719250), and isolated Windows x64 cross-build [46913719096](https://github.com/manufact-test/nomusic/actions/runs/46913719096) — all **SUCCESS**. The Windows integration's first attempt had a transient unrelated W110 named-pipe watchdog failure; failed-job rerun attempt 2 passed.
+- Signed owner-only candidate build [46917547793](https://github.com/manufact-test/nomusic/actions/runs/46917547793) — **SUCCESS**, source commit `4d5909feab2868da8dccc36914ea012c6cb8e024`.
+- Standalone installer SHA-256: `367387cf956905c03abd629ec57025dfb27429cd18e469cfb885b2be7641e722`. Independent P-256 signature verification returned `Verified OK`; public-key fingerprint is `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95`.
+- Signed manifest expiry: `2026-12-09T15:41:16.953Z`. GitHub stable artifact `15625317570` and transfer artifact `15625029641` expire `2026-12-16T15:43:xxZ` (14-day retention).
+- The owner-only `prepare` job succeeded. Floki promotion, Hostinger publication and public customer-stable verification were **SKIPPED**. Canonical customer-stable JSON remains **0.24.81 / seq28**; no public release occurred.
+- Next: owner installs/tests the exact 0.24.82 EXE. Check first song after a cold launch, repeat for three cold launches, then test Next once. If still delayed, collect fresh diagnostics immediately after one cold launch. Mapping is not audible proof.
+- Full W207 evidence and acceptance gate: [W207](W207-0.24.82-FIRST-TRACK-STARTUP-LATENCY-20261202.md).
 
 ## HISTORICAL STATUS — W206 before W207 (2 Dec 2026)
 
