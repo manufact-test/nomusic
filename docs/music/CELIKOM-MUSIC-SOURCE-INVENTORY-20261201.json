@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 30,
-    "active_source": "Juno Download #30 — next DJ/electronic download store; first check the two Ivan Dorn remixes.",
+    "active_source_number": 31,
+    "active_source": "Traxsource #31 — next DJ/electronic download store; check the two Ivan Dorn remixes first.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -1073,6 +1073,18 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-BEATPORT-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-BEATPORT-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-BEATPORT-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "juno": {
+      "status": "CLOSED_NO_MATCH_FOR_CURRENT_NAMED_BACKLOG",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "indexed_exact_matches": 0,
+      "target_downloadable_products": 0,
+      "audio_urls": 0,
+      "downloads": 0,
+      "result_csv": "docs/music/CELIKOM-MUSIC-JUNO-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-JUNO-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-JUNO-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
