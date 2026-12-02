@@ -75,3 +75,86 @@ test("W188 follows the official 5.129 VE -> MediaController -> MediaPlayer -> ge
   assert.deepEqual(Object.getOwnPropertyDescriptor(proto, "getFileInfo"), originalSingle);
   assert.deepEqual(Object.getOwnPropertyDescriptor(proto, "getFileInfoBatchRequest"), originalBatch);
 });
+
+
+test("W204 live provider follows the shared authoritative VE across secondary reads and crossfade", async () => {
+  class FileInfoProvider {
+    async getFileInfo(params) { return { id: params.trackId }; }
+    async getFileInfoBatchRequest(params) { return { trackIds: params.trackIds }; }
+    async getMediaSource(params) { return this.getFileInfo(params); }
+  }
+  class MediaProvider {
+    constructor() { this.getFileInfoProvider = new FileInfoProvider(); }
+    getMediaSource(params) { return this.getFileInfoProvider.getMediaSource(params); }
+  }
+  class YandexMediaPlayer { constructor() { this.mediaProvider = new MediaProvider(); } }
+  class CrossMediaPlayer {
+    constructor() {
+      this.firstMediaPlayer = new YandexMediaPlayer();
+      this.secondMediaPlayer = new YandexMediaPlayer();
+      this.currentMediaPlayer = this.firstMediaPlayer;
+    }
+  }
+  class Player {
+    constructor(id) {
+      const cross = new CrossMediaPlayer();
+      const currentMediaPlayer = { value: cross };
+      const mediaPlayersStore = { value: { audio: cross } };
+      this.mediaController = { currentMediaPlayer, mediaPlayersStore };
+      this.playbackState = { currentMediaPlayer, mediaPlayersStore,
+        playerState: { status: { value: "playing" } },
+        queueState: { currentEntity: { value: {
+          entity: { data: { meta: { id } } }
+        } } } };
+    }
+    get state() { return this.playbackState; }
+    reloadEntity() {}
+  }
+  const requireFn = id => id === 7123 ? { VE: Player } : null;
+  requireFn.m = { 7123() {} };
+  const active = new Player("27323613");
+  const secondary = new Player("42884423");
+  let selected = active;
+  const events = [];
+  const hook = createLiveMediaProviderHook({
+    getCurrentPlayer: () => selected,
+    onEvent: code => events.push(code)
+  });
+  assert.equal(hook.attach(requireFn), true);
+  const originalState = Object.getOwnPropertyDescriptor(Player.prototype, "state");
+  const activeCross = active.mediaController.currentMediaPlayer.value;
+  const activeFirst = activeCross.firstMediaPlayer.mediaProvider.getFileInfoProvider;
+  const activeSecond = activeCross.secondMediaPlayer.mediaProvider.getFileInfoProvider;
+  const secondaryFirst = secondary.mediaController.currentMediaPlayer.value
+    .firstMediaPlayer.mediaProvider.getFileInfoProvider;
+  const prototype = Object.getPrototypeOf(activeFirst);
+  assert.strictEqual(Object.getPrototypeOf(activeSecond), prototype);
+  assert.strictEqual(Object.getPrototypeOf(secondaryFirst), prototype);
+  void secondary.state;
+  assert.strictEqual(hook.findFileInfoProvider(), activeFirst,
+    "secondary VE reads cannot take over the W60-selected player");
+  const adapter = {
+    attach(proto) {
+      const single = proto.getFileInfo;
+      const batch = proto.getFileInfoBatchRequest;
+      proto.getFileInfo = function(params, ...rest) { return single.call(this, params, ...rest); };
+      proto.getFileInfoBatchRequest = function(params, ...rest) {
+        return batch.call(this, params, ...rest);
+      };
+      return true;
+    }
+  };
+  assert.equal(hook.attachAdapter(adapter), true);
+  activeCross.currentMediaPlayer = activeCross.secondMediaPlayer;
+  assert.strictEqual(hook.findFileInfoProvider(), activeSecond,
+    "crossfade current-provider switch stays on the shared patched prototype");
+  selected = secondary;
+  assert.strictEqual(hook.findFileInfoProvider(), secondaryFirst,
+    "a real W60 player selection moves both identity and provider lookup together");
+  assert.equal((await secondaryFirst.getFileInfo({ trackId: "42884423" })).id, "42884423");
+  assert.ok(events.includes("LIVE_PLAYER_STATE_OBSERVER_READY"));
+  assert.ok(events.includes("LIVE_PLAYER_INSTANCE_SEEN"));
+  hook.dispose();
+  assert.strictEqual(Object.getOwnPropertyDescriptor(Player.prototype, "state"), originalState,
+    "shared mode does not install or leave a second state getter patch");
+});

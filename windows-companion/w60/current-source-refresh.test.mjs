@@ -194,22 +194,45 @@ test("W77: exact current ID guard rejects async stale track before source reload
   r.dispose();
 });
 
-test("W203 queue identity survives transient Yandex loading while reload eligibility stays strict",async()=>{
-  for (const status of ["loading","buffering","idle"]) {
-    const h=harness({status,trackId:"148222333"});
-    const r=createCurrentSourceRefresh();
-    assert.equal(r.attach(h.webpackRequire),true);
-    const player=new h.NativeYandexPlayback();
-    void player.state;
-    assert.equal(r.currentTrackId(),"",
-      "status-limited display/recovery identity must not claim playback");
-    assert.equal(r.currentEntityTrackId(),"148222333",
-      "the exact queue entity remains available to the source adapter");
-    assert.equal(await r.request(),false,
-      "a transient or idle player state must not trigger QUALITY_CHANGE");
-    assert.deepEqual(player.calls,[]);
-    r.dispose();
-  }
+test("W204 selected VE identity survives its own Loading state and ignores a secondary Loading instance",async()=>{
+  const h=harness({status:"playing",trackId:"148222333"});
+  const r=createCurrentSourceRefresh();
+  assert.equal(r.attach(h.webpackRequire),true);
+  const active=new h.NativeYandexPlayback();
+  void active.state;
+  assert.strictEqual(r.currentPlayerInstance(),active);
+  assert.equal(r.currentEntityTrackId(),"148222333");
+
+  active.snapshot.playerState.status.value="loading";
+  void active.state;
+  assert.strictEqual(r.currentPlayerInstance(),active,
+    "the selected active instance remains selected during its own Loading state");
+  assert.equal(r.currentTrackId(),"",
+    "Loading is not promoted to a playable UI/reload state");
+  assert.equal(r.currentEntityTrackId(),"148222333",
+    "the last selected instance retains its exact queue identity during Loading");
+
+  const secondary=new h.NativeYandexPlayback();
+  secondary.snapshot.queueState.currentEntity.value.entity.data.meta.id="42884423";
+  secondary.snapshot.playerState.status.value="loading";
+  void secondary.state;
+  assert.strictEqual(r.currentPlayerInstance(),active,
+    "a secondary Loading instance cannot replace the selected player");
+  assert.equal(r.currentEntityTrackId(),"148222333");
+  assert.equal(await r.request("148222333"),false,
+    "source refresh remains ineligible until the selected player is playable");
+  assert.deepEqual(active.calls,[]);
+  assert.deepEqual(secondary.calls,[]);
+
+  active.snapshot.queueState.currentEntity.value.entity.data.meta.id="42884423";
+  active.snapshot.playerState.status.value="playing";
+  void active.state;
+  assert.strictEqual(r.currentPlayerInstance(),active);
+  assert.equal(r.currentEntityTrackId(),"42884423");
+  assert.equal(await r.request("42884423"),true);
+  assert.deepEqual(active.calls,["QUALITY_CHANGE"]);
+  assert.deepEqual(secondary.calls,[]);
+  r.dispose();
 });
 
 test("W141 stopped current entity is explicit but cannot trigger a reload",async()=>{

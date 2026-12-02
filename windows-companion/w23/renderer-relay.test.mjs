@@ -1414,11 +1414,14 @@ test("W202 a completed route restore suppresses a duplicate expired-403 QUALITY_
   assert.ok(codes.includes("SOURCE_EXPIRED_403_ALREADY_RESTORED"));
   r.handlers.beforeunload();
 });
-test("W203 Yandex loading state does not block current-track source substitution",async()=>{
+test("W204 selected Yandex VE keeps its queue ID during Loading without selecting a new Loading instance",async()=>{
   const r=createRenderer({withPlayer:true});
-  const player=new r.NativeYandexPlayer({trackId:"27323613",status:"loading"});
+  const player=new r.NativeYandexPlayer({trackId:"27323613",status:"playing"});
   r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
-  void player.state; r.runIntervals();
+  void player.state; // W60 selects the real active instance while it is playable.
+  player.snapshot.playerState.status.value="loading";
+  void player.state; // Its queue ID remains readable from that same selected instance.
+  r.runIntervals();
   const provider=player.mediaController.currentMediaPlayer.value
     .currentMediaPlayer.mediaProvider.getFileInfoProvider;
   const pending=provider.getFileInfo({trackId:"27323613"});
@@ -1429,10 +1432,59 @@ test("W203 Yandex loading state does not block current-track source substitution
   r.window.__celikomBridgeNativeReceive(request[0].requestId,makeGrant("27323613"));
   const result=await pending;
   assert.ok(result.downloadInfo.url.includes("/api/v1/audio/27323613?"),
-    "the current queue entity must receive the approved CELIKOM source while Yandex is loading");
+    "the already selected current queue entity can still receive its exact replacement during Loading");
   assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"",
     "the public playback observer must continue to hide a non-playing state");
   const events=r.window.__celikomBridgeNativeDrainDiagnostics().map(x=>x[0]);
   assert.ok(events.includes("SOURCE_ACTIVE_REPLACEMENT"));
+  r.handlers.beforeunload();
+});
+
+
+test("W204 secondary Loading VE cannot steal current identity and exact single prefetch still maps", async () => {
+  const r = createRenderer({withPlayer:true});
+  const active = new r.NativeYandexPlayer({
+    trackId:"27323613", status:"playing", position:82.25
+  });
+  const secondary = new r.NativeYandexPlayer({
+    trackId:"42884423", status:"loading", position:0
+  });
+  r.window.__celikomBridgeNativeSetState({
+    enabled:true, signedIn:true, apiOrigin:origin
+  });
+  void active.state;
+  void secondary.state;
+  r.runIntervals();
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"27323613",
+    "secondary Loading VE must not replace the active queue entity");
+
+  const activeProvider = active.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const secondaryProvider = secondary.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const currentPending = activeProvider.getFileInfo({trackId:"27323613"});
+  await tick();
+  const currentJobs = r.window.__celikomBridgeNativeDrain();
+  assert.equal(currentJobs.length,1);
+  assert.equal(currentJobs[0].trackId,"27323613");
+
+  const prefetch = secondaryProvider.getFileInfo({trackId:"42884423"});
+  await tick();
+  const prefetchJobs = r.window.__celikomBridgeNativeDrain();
+  assert.equal(prefetchJobs.length,1);
+  assert.equal(prefetchJobs[0].trackId,"42884423");
+  r.window.__celikomBridgeNativeReceive(prefetchJobs[0].requestId,makeGrant("42884423"));
+  const prefetched = await prefetch;
+  assert.ok(prefetched.downloadInfo.url.includes("/api/v1/audio/42884423?"));
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"27323613",
+    "mapping B cannot change the actual current entity A");
+
+  r.window.__celikomBridgeNativeReceive(currentJobs[0].requestId,makeGrant("27323613"));
+  const current = await currentPending;
+  assert.ok(current.downloadInfo.url.includes("/api/v1/audio/27323613?"));
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"27323613");
+  assert.deepEqual(active.reloadReasons,[],
+    "prefetch and source mapping must not trigger Play/Pause/Seek/QUALITY_CHANGE");
+  assert.deepEqual(secondary.reloadReasons,[]);
   r.handlers.beforeunload();
 });

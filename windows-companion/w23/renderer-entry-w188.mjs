@@ -120,7 +120,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     },
     allowedOrigin: () => apiOrigin,
     currentTrackId: () => playerSourceRefresh.attached
-      ? (playerSourceRefresh.currentEntityTrackId() || "") : null,
+      ? playerSourceRefresh.currentEntityTrackId() : undefined,
     resolve: (trackId, signal, opts = {}) => new Promise(resolve => {
       if (stopped || signal.aborted || pending.size >= MAX_QUEUE) {
         resolve(null); return;
@@ -162,7 +162,10 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     }
   };
   const playerSourceRefresh = createCurrentSourceRefresh({onEvent: report});
-  const liveMediaProviderHook = createLiveMediaProviderHook({onEvent: report});
+  const liveMediaProviderHook = createLiveMediaProviderHook({
+    onEvent: report,
+    getCurrentPlayer: () => playerSourceRefresh.currentPlayerInstance()
+  });
   let expiredSourceTrack = null, expiredSourceFailedTrack = null;
   let deferredSourceTrack = null, deferredSourceFailedTrack = null;
   let lastExpiredAttemptTrack = null, lastExpiredAttemptAt = 0;

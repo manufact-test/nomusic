@@ -452,10 +452,15 @@ test('W202 unrelated file-info prefetch cannot cancel the observed current-track
   const {proto}=resource();a.attach(proto);a.enable();
   const currentPending=proto.getFileInfo({trackId:'27323613'});
   await new Promise(resolve=>setTimeout(resolve,3));
+  current=null; // transient Loading pulse: the attached player has no readable ID
   const prefetch=await proto.getFileInfo({trackId:'42884423'});
-  assert.equal(prefetch.downloadInfo.url,'https://official.example/native');
-  assert.equal(a.hasMappedTrack('42884423'),false);
-  assert.equal(current,'27323613');
+  assert.equal(prefetch.downloadInfo.url,nativeUrl,
+    'an exact B prefetch remains eligible for its own replacement');
+  assert.equal(a.hasMappedTrack('42884423'),true);
+  assert.deepEqual(events.filter(([code])=>code==='TRACK_CHANGED'),
+    [['TRACK_CHANGED','27323613']],
+    'temporary missing identity and B prefetch cannot rewrite the selected current track');
+  current='27323613';
   releaseCurrent(grant('27323613'));
   const currentResult=await currentPending;
   assert.equal(currentResult.downloadInfo.url,nativeUrl);

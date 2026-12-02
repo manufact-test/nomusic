@@ -156,15 +156,18 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
   }
   function observedCurrentTrack() {
     if (typeof readCurrentTrackId !== 'function')
-      return { available: false, id: null };
+      return { available: false, observerAttached: false, id: null };
     let raw;
     try { raw = readCurrentTrackId(); }
-    catch { return { available: true, id: null }; }
-    // null means the pinned current-player observer is not attached yet.
-    // An empty/invalid ID from an attached observer means there is no current entity.
-    if (raw === null || raw === undefined)
-      return { available: false, id: null };
-    return { available: true, id: validId(raw) };
+    catch { return { available: false, observerAttached: true, id: null }; }
+    // undefined means the pinned observer is not available (legacy fallback).
+    // null means it is attached but temporarily has no readable queue ID;
+    // preserve the last selected ID instead of treating a prefetch as current.
+    if (raw === undefined)
+      return { available: false, observerAttached: false, id: null };
+    if (raw === null)
+      return { available: false, observerAttached: true, id: null };
+    return { available: true, observerAttached: true, id: validId(raw) };
   }
   function syncCurrentTrack() {
     const observed = observedCurrentTrack();
@@ -271,25 +274,27 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     }
     return job.promise;
   }
-  function currentAllows(id) {
-    const observed = syncCurrentTrack();
-    if (observed.available) return observed.id === id;
-    return current === null || current === id;
+  function revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart) {
+    if (!enabled || disposed || lifecycleRevision !== lifecycleAtStart ||
+        trackRevisionFor(id) !== trackRevisionAtStart) return false;
+    // Observe real queue transitions so stale current work is cancelled, but
+    // do not reject a valid file-info result merely because it belongs to a
+    // prefetched track rather than the current audible track.
+    syncCurrentTrack();
+    return enabled && !disposed && lifecycleRevision === lifecycleAtStart &&
+      trackRevisionFor(id) === trackRevisionAtStart;
   }
   async function prime(rawTrackId) {
     const id = validId(rawTrackId);
-    if (!id || !enabled || disposed || !currentAllows(id)) return false;
+    if (!id || !enabled || disposed) return false;
     const lifecycleAtStart = lifecycleRevision;
     const trackRevisionAtStart = trackRevisionFor(id);
     const grant = await lookup(id, lifecycleAtStart, trackRevisionAtStart, true);
-    return !!(grant && enabled && !disposed &&
-      lifecycleAtStart === lifecycleRevision &&
-      trackRevisionAtStart === trackRevisionFor(id) && currentAllows(id));
+    return !!(grant && revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart));
   }
   async function revalidate(rawTrackId) {
     const id = validId(rawTrackId);
-    if (!id || !enabled || disposed || mappedTracks.has(id) || !currentAllows(id))
-      return false;
+    if (!id || !enabled || disposed || mappedTracks.has(id)) return false;
     const cached = fromCache(id);
     if (cached) return true;
     const stale = pending.get(id);
@@ -301,29 +306,22 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     const lifecycleAtStart = lifecycleRevision;
     const trackRevisionAtStart = trackRevisionFor(id);
     const grant = await lookup(id, lifecycleAtStart, trackRevisionAtStart, true);
-    return !!(grant && enabled && !disposed &&
-      lifecycleAtStart === lifecycleRevision &&
-      trackRevisionAtStart === trackRevisionFor(id) && currentAllows(id));
+    return !!(grant && revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart));
   }
   // An expired native 403 is stronger than a normal cache hit: discard the
-  // old signed grant and resolve again for the exact current entity. Existing
-  // per-track in-flight resolution is shared rather than duplicated.
+  // old signed grant and resolve again. The renderer caller independently
+  // verifies that this ID is still the exact current Yandex entity.
   async function refreshExpired(rawTrackId) {
     const id = validId(rawTrackId);
-    if (!id || !enabled || disposed || !currentAllows(id)) return false;
+    if (!id || !enabled || disposed) return false;
     cache.delete(id);
     const lifecycleAtStart = lifecycleRevision;
     const trackRevisionAtStart = trackRevisionFor(id);
     const grant = await lookup(id, lifecycleAtStart, trackRevisionAtStart, true);
-    return !!(grant && enabled && !disposed &&
-      lifecycleAtStart === lifecycleRevision &&
-      trackRevisionAtStart === trackRevisionFor(id) && currentAllows(id));
+    return !!(grant && revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart));
   }
   function isLive(id, lifecycleAtStart, trackRevisionAtStart) {
-    if (!enabled || disposed || lifecycleRevision !== lifecycleAtStart ||
-        trackRevisionFor(id) !== trackRevisionAtStart) return false;
-    const observed = syncCurrentTrack();
-    return observed.available ? observed.id === id : current === id;
+    return revisionIsCurrent(id, lifecycleAtStart, trackRevisionAtStart);
   }
   function attach(proto) {
     if (disposed || prototype || !proto || typeof proto.getFileInfo !== 'function')
@@ -339,7 +337,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       // Legacy endpoint fallback has no current-player observer. Keep its
       // historical single-request behavior, but never infer current identity
       // from a request while the pinned player observer is available.
-      if (!observed.available && id !== current) trackChanged(id);
+      if (!observed.observerAttached && id !== current) trackChanged(id);
       emit('NATIVE_FILEINFO_REQUEST', id);
       const lifecycleAtStart = lifecycleRevision;
       const trackRevisionAtStart = trackRevisionFor(id);
@@ -415,6 +413,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         const results = await Promise.all(selected.map(async id =>
           [id, await lookup(id, lifecycleAtStart, revisions.get(id))]));
         const result = await native;
+        syncCurrentTrack();
         if (!enabled || disposed || lifecycleRevision !== lifecycleAtStart) {
           if ('error' in result) throw result.error;
           return result.value;

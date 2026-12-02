@@ -69,7 +69,7 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
       if (!disposed) {
         // The vendor getter must keep its exact return/throw behavior even if
         // an exotic entity's metadata accessor rejects our observer.
-        try { if (readCurrentEntityId(state)) current = new WeakRef(this); } catch {}
+        try { if (currentEntity(state)) current = new WeakRef(this); } catch {}
       }
       return state;
     };
@@ -175,15 +175,23 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
     } catch { return null; }
   }
   function currentTrackId() { return currentTrack()?.id || ""; }
-  // Adapter identity is the exact queue entity, independent of the transient
-  // playback status. "loading" must not look like an empty/no-current player.
+  // Return the same VE instance selected by the status-gated observer. The
+  // provider hook must never independently choose a different player.
+  function currentPlayerInstance() {
+    if (disposed) return null;
+    return current?.deref() ?? null;
+  }
+  // Read transient queue identity from the already selected player only.
+  // Loading can hide the track from playback eligibility, but cannot nominate
+  // a secondary VE instance as the new authoritative player.
   function currentEntityTrackId() {
     if (disposed) return null;
-    const player = current?.deref();
+    const player = currentPlayerInstance();
     if (!player) return null;
     try { return readCurrentEntityId(player.state); } catch { return null; }
   }
 
-  return Object.freeze({attach, request, dispose, currentTrack, currentTrackId, currentEntityTrackId,
+  return Object.freeze({attach, request, dispose, currentTrack, currentTrackId,
+    currentEntityTrackId, currentPlayerInstance,
     get attached() { return !!prototype && !disposed; }});
 }
