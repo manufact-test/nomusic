@@ -62,3 +62,12 @@ Assess eMusic as a potentially active digital download catalogue. Check the same
 ## Next: Apple iTunes Store #19
 
 Check official Apple catalogue for the same 17 named queries. Distinguish streaming availability from an actual iTunes Store purchase/download. Do not buy files or treat personal purchases as redistribution permission.
+
+
+## Apple Music / iTunes Store #19 — closed 2026-12-02
+
+17 named queries / 22 rows. Exact catalogue listings include WOKAWÓNA — Он гениален, DJ NARODNII — Ты моя... (multiple releases), Valentin Strykalo — Всё решено (on the 17-track album listed in iTunes Store), and Ivan Dorn — Стыцамэн (SkyOffice Remix). Additional album-level candidates: six rows for three other Strikalo songs likely in the same purchasable album, but Apple tracklist is not exposed; one possible Apollo Monkeys version (duration delta 1.267s); one кис-кис instrumental alternate; nine no indexed exact matches. Apple's terms are personal/non-commercial only; no distribution rights. No purchases/downloads. Report: docs/music/CELIKOM-MUSIC-APPLE-NAMED-BACKLOG-REPORT-20261202.md.
+
+## Next: Amazon Digital Music / MP3 Store #20
+
+Assess whether direct consumer downloads remain available in the relevant territories. Distinguish MP3 purchases from Amazon Music streaming. Do not purchase or download without owner authorization and CELIKOM distribution rights.
