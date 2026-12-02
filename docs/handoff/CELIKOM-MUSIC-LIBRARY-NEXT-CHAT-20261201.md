@@ -654,3 +654,8 @@ The 105-candidate audio/DB audit was merged to `main` in commit `64e8f96e6502c62
 - Total: **23/105 source-backed exact ID mappings**, not live-verified. Keep `yandex_live_id_verified=NO`, `yandex_live_metadata_verified=NO`; IMPORTABLE remains 0.
 - The canonical inventory's 34 artist/title matches are synthetic ID entries with blank `other_id`; they do not confirm target IDs.
 - Full evidence: `docs/music/CELIKOM-MUSIC-READY-105-OFFLINE-ID-CROSSCHECK-20261202.md`.
+
+
+## 2026-12-02 — ещё 3 pinned README ID mappings
+
+Pinned `kotzillac/FckCensorData` README (20 direct Yandex track URLs) точно подтверждает ID + artist + title для трёх Opus-derived ready tracks: 144998587, 145242788, 146150936. Вместе с 22 Hazzz README mappings и одним ymc-replacements manifest match получено **26/105 source-backed exact ID mappings**. Это не live API verification; IMPORTABLE остаётся 0.
