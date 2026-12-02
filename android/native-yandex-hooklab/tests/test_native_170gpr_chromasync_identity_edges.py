@@ -21,6 +21,24 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
             "Lal8;", "c", "(Lwzi;)Lt9j;", set(), set()
         ))
 
+    def test_composite_period_selection_methods_are_traced(self):
+        for name in ("a", "e"):
+            self.assertTrue(method_selected(
+                "Ledj;", name, "(Liyc;[Z[Ltuq;[ZJ)J", set(), set()
+            ))
+
+    def test_exact_m0_identity_bridge_owners_are_traced(self):
+        for owner, name in (
+            ("Lc0n;", "W"),
+            ("Lg5v;", "b"),
+            ("Lvmi;", "m"),
+            ("Lwgz;", "D"),
+            ("Lnro;", "o"),
+            ("Lndu;", "getValue"),
+            ("Lga4;", "d"),
+        ):
+            self.assertTrue(method_selected(owner, name, "()V", set(), set()))
+
     def test_timeline_implementor_requires_exact_interface_signature(self):
         implementors = {"Lavn;", "Lvmi;"}
         signatures = {
