@@ -105,9 +105,11 @@ Machine flags remain:
 
 1. This file.
 2. [CI #29 source/renderer boundary evidence](A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md).
-3. [ChromaSync DataSource architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md).
-4. [Owner standing authorization](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
-5. [Source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
+3. [Active Lal8 router and Lkc6 DataSource trace](A1-170GPR-ACTIVE-LAL8-ROUTER-DATASOURCE-TRACE-20261202.md).
+4. [Livc Factory identity and MediaPeriod addendum](A1-170GPR-LIVC-SETTER-IDENTITY-DATASOURCE-ADDENDUM-20261202.md).
+5. [ChromaSync DataSource architecture handoff](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md).
+6. [Owner standing authorization](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
+7. [Source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
 
 ## Authorization and preservation
 
