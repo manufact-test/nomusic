@@ -1238,7 +1238,7 @@
       "distinct_yandex_ids": 106,
       "best_audio_candidates": 15,
       "best_audio_candidates_live_yandex_id_verified": 0,
-      "pending_final_celikom_duplicate_check_files": 83,
+      "pending_final_celikom_duplicate_check_files": 0,
       "pending_yandex_track_id_verification_files": 98,
       "primary_files_after_fingerprint_dedup": 105,
       "raw_audio_ready_files": 115,
@@ -1246,7 +1246,8 @@
       "distinct_or_nonmatching_variants_held": 2,
       "candidate_id_conflict_holds": 1,
       "primary_files_after_fingerprint_and_celikom_review": 98,
-      "celikom_existing_track_or_request_holds": 7
+      "celikom_existing_track_or_request_holds": 7,
+      "current_celikom_db_clear_candidates": 98
     },
     "synthetic": {
       "source_records": 230,
@@ -1358,6 +1359,7 @@
       "generated_on": "2026-12-02",
       "ready_audio_records": 98,
       "ready_audio_distinct_yandex_id_candidates": 98,
+      "ready_audio_celikom_db_clear": 98,
       "manual_recovery_records": 346,
       "redundant_or_held_audio_variants": 17,
       "production_importable_records": 0,
@@ -1366,6 +1368,8 @@
       "excluded_variants_csv": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-17-20261202.csv",
       "pairwise_audio_audit_csv": "docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv",
       "id_mapping_collisions_csv": "docs/music/CELIKOM-MUSIC-FINAL-ID-MAPPING-COLLISIONS-1-20261202.csv",
+      "db_only_readonly_report": "docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-REPORT-20261202.json",
+      "db_only_readonly_result": "docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-RESULT-20261202.md",
       "summary": "docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md",
       "previous_ready_snapshots": [
         "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv",
@@ -1376,7 +1380,7 @@
         "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-10-20261202.csv"
       ],
       "superseded_partial_72_row_queue": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-ACTION-QUEUE-72-20261202.csv",
-      "note": "Ready list means validated audio + candidate Yandex ID, with saved CELIKOM read-only exclusions applied. It is not production import approval. Manual register is the complete 346-row backlog."
+      "note": "All 98 AUDIO_READY candidates pass the current CELIKOM DB-only read-only gate. None is production importable until live Yandex ID/artist/title verification is completed."
     },
     "celikom_readonly_validation": {
       "source_report": "docs/music/CELIKOM-MUSIC-CATALOG-VALIDATION-20261201.json",
@@ -1387,7 +1391,19 @@
       "prior_scan_audio_validation_missing_but_later_dynamic_audio_validated": 2,
       "yandex_live_id_and_metadata_verification": "HTTP_451_API_BLOCKED; none confirmed",
       "remaining_ready_candidates_not_in_this_readonly_scan": 74,
-      "note": "The two rows previously marked no_source_audio_passed_validation now have newer 2026-12-02 MP3 artifacts decoded and SHA-verified; their CELIKOM audio SHA check remains pending."
+      "note": "All 98 current ready candidates passed the DB-only read-only gate. The earlier 73-candidate report's seven blocked rows remain excluded. Yandex live ID/artist/title verification remains outstanding.",
+      "previous_workflow_run_id": 46677203560,
+      "current_db_only_workflow_run_id": 46869268396,
+      "current_db_only_report": "docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-REPORT-20261202.json",
+      "current_db_only_result": "docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-RESULT-20261202.md",
+      "current_candidates_checked": 98,
+      "current_db_clear": 98,
+      "current_blocked": 0,
+      "current_audio_sha_matches": 0,
+      "current_candidate_sha_duplicate_groups": 0,
+      "current_external_provider_requests": 0,
+      "current_yandex_live_verification_performed": false,
+      "current_database": "celikom_cutover_20261124"
     }
   },
   "final_synthetic_canonical_metadata_crosscheck": {
@@ -1486,7 +1502,26 @@
     "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-17-20261202.csv",
     "docs/music/CELIKOM-MUSIC-FINAL-ID-MAPPING-COLLISIONS-1-20261202.csv",
     "docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-REPORT-20261202.json",
+    "docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-RESULT-20261202.md",
     "docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md",
     "docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv"
-  ]
+  ],
+  "celikom_db_only_readonly_gate": {
+    "workflow_run_id": 46869268396,
+    "workflow_url": "https://github.com/manufact-test/nomusic/actions/runs/46869268396",
+    "artifact_id": 15597936367,
+    "report": "docs/music/CELIKOM-MUSIC-DB-ONLY-READONLY-REPORT-20261202.json",
+    "candidate_count": 98,
+    "db_clear_count": 98,
+    "blocked_count": 0,
+    "audio_sha_matches_existing_assets": 0,
+    "candidate_sha_duplicate_groups": 0,
+    "external_provider_requests": 0,
+    "no_database_writes": true,
+    "no_ledger_writes": true,
+    "no_imports": true,
+    "no_approvals": true,
+    "live_yandex_id_verification_performed": false
+  }
 }
