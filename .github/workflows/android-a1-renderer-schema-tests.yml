@@ -1,0 +1,68 @@
+name: "CELIKOM A1 - source renderer analyzer unit tests"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-renderer-schema-tests.yml
+      - android/native-yandex-hooklab/audit_native_lo4y_caller_provenance_arm64.py
+      - android/native-yandex-hooklab/report_schema.py
+      - android/native-yandex-hooklab/tests/test_native_lo4y_caller_provenance.py
+      - android/native-yandex-hooklab/tests/test_native_source_real_callers.py
+      - android/native-yandex-hooklab/tests/test_native_source_factory_register_handoff.py
+      - android/native-yandex-hooklab/tests/test_native_source_renderer_report_schema.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-source-renderer-analyzer-unit-tests
+  cancel-in-progress: false
+
+jobs:
+  analyzer-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout read-only analyzers
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile analyzer and report schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            android/native-yandex-hooklab/audit_native_lo4y_caller_provenance_arm64.py \
+            android/native-yandex-hooklab/report_schema.py
+
+      - name: Run focused DEX and report schema tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_lo4y_caller_provenance.py -v
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_real_callers.py -v
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_factory_register_handoff.py -v
+          python3 -m unittest discover \
+            -s android/native-yandex-hooklab/tests \
+            -p test_native_source_renderer_report_schema.py -v
+
+      - name: Confirm no signed publisher package or DEX download step exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          ! grep -Eq 'gpr\.download|yandex-music-.*\.xapk|aapt|apksigner' .github/workflows/android-a1-renderer-schema-tests.yml
