@@ -188,3 +188,10 @@ Report: `docs/music/CELIKOM-MUSIC-SOUNDCLOUD-NAMED-BACKLOG-RECOVERY-REPORT-20261
 ## Owner phase priority — 2026-12-02
 
 Owner explicitly set the project order: (1) discover genuinely new sources, (2) recover metadata for the 94 unnamed rows, (3) consolidate and deduplicate existing audio, (4) prepare final ready/manual lists. Therefore the known Yandex public API route #8 remains parked because its previous routes are HTTP 451; do not repeat it. Continue source discovery through newly appended sources #14 onward until phase 1 is closed. This is an owner-directed phase priority, not a claim that queue item #8 has been technically resolved.
+
+
+## 14 | Bandcamp — 2026-12-02 named backlog scan
+
+**CLOSED — METADATA/CATALOGUE ONLY; NO DOWNLOAD ROUTE.** 22 named MANUAL_RECOVERY rows / 17 unique queries checked. One official Валентин Стрыкало album lists four exact requested tracks (Песня Для Девочек, Рустем, Все Решено, Лишь Однажды), covering 8 source rows. 13 other unique queries had no indexed exact listing. Checked public pages state “all rights reserved” and show no purchase/download control. No audio file or audio URL acquired. Do not scrape streams; request authorized files/licence from rightsholder. Result CSV and report saved under docs/music/CELIKOM-MUSIC-BANDCAMP-*-20261202.*
+
+**Current owner-directed discovery phase:** Qobuz #13 and Bandcamp #14 are closed for the current 22 named rows. Next newly discovered source to assess: Amplitone #15. Existing known Yandex API #8 remains parked until phase 1 new-source discovery is closed.
