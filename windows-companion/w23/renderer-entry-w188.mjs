@@ -301,6 +301,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       if (code === "SOURCE_DEFERRED_PROMOTED") {
         deferredSourceTrack = id;
         deferredSourceFailedTrack = null;
+        if (initialCurrentSourceCheck?.id === id)
+          initialCurrentSourceCheck = null;
       }
     }
   });
@@ -326,7 +328,11 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     initialCurrentSourceCheck = null;
     const trackId = current.id;
     if (adapter.hasMappedTrack(trackId) ||
-        adapter.classificationForTrack(trackId) !== "UNKNOWN") return trackId;
+        adapter.classificationForTrack(trackId) !== "UNKNOWN" ||
+        deferredSourceTrack === trackId || sourceRecovery.hasPending(trackId)) {
+      initialCurrentSourceCheck = null;
+      return trackId;
+    }
     report("NATIVE_INITIAL_SOURCE_REVALIDATE", trackId);
     void adapter.prime(trackId).then(found => {
       if (!found) {
