@@ -47,7 +47,7 @@ TARGET_METHODS = {
     "Lal8;": {"<init>", "c"},
     "Lezi;": {"<init>", "a"},
     "Lwzi;": {"<init>", "a", "b", "c", "d", "equals"},
-    "Lyzt;": {"M0", "U", "y", "H"},
+    "Lyzt;": {"M0", "U", "y", "H", "S0"},
     "Lro7;": {"M0", "U", "y", "h1", "H"},
     "Ls93;": {"M0", "U"},
     "Lgdj;": {"<init>", "D", "a", "e", "g", "o", "q", "t", "w", "y", "z"},
@@ -66,7 +66,7 @@ TARGET_METHODS = {
     "Lfdj;": {"<init>"},
     "Ledj;": {"<init>", "a", "e"},
     # Concrete current-item M0 receiver and active timeline composition.
-    "Lfxc;": {"<init>", "H", "K1", "W", "M1", "k1", "w0", "t1"},
+    "Lfxc;": {"H", "K1", "W", "k1", "w0", "t1", "S0", "E1"},
     "Liaj;": {"<init>"},
     "Lexc;": {"<init>", "a"},
     "Lavn;": {"<init>", "m", "g"},
