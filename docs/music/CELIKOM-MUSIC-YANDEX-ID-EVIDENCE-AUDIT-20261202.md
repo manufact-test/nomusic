@@ -65,3 +65,22 @@ Artifact: `15504516855` (`celikom-music-catalog-scan-46677203560.zip`).
 - IMPORTABLE: **0**
 
 Следующий полезный шаг возможен только при появлении надёжного независимого источника Yandex metadata, который не повторяет уже заблокированный маршрут. До этого не запускать новые provider scans, не повторять HTTP 451 обходы и не менять production DB, imports, approvals, requests, tombstones или exceptions ledger.
+
+
+## Update 2026-12-02 — расширение ready list до 105
+
+После проверки 19 ранее собранных pinned audio sources:
+- 16 исходных MP3 и 3 Opus прошли полный decode;
+- 3 Opus преобразованы в MP3 CBR 192 kbps, оригиналы сохранены;
+- новый DB-only gate `46877692759`: 7 DB_CLEAR, 12 BLOCKED (11 exact SHA уже есть в CELIKOM, 1 exceptions conflict);
+- 7 DB_CLEAR добавлены к прежним 98. Текущий ready list — 105 DB_CLEAR кандидатов.
+
+Текущая проверка Yandex: 0/105 live ID verified, 0/105 live metadata verified. IMPORTABLE остаётся 0.
+
+Отдельно размечены 53 ID-candidate roles: 35 exact-SHA crosswalks, 13 play_id stand-ins, 3 pinned manifest ID candidates и 2 FkCensorData README candidates. 13 play_id значений нельзя использовать как target Track ID.
+
+См.:
+- `CELIKOM-MUSIC-FINAL-READY-AUDIO-105-DB-CLEAR-20261202.csv`
+- `CELIKOM-MUSIC-DB-ONLY-READONLY-EXTRA19-RESULT-20261202.md`
+- `CELIKOM-MUSIC-METADATA-RECOVERY-AUDIO-SOURCE-AUDIT-20261202.md`
+- `CELIKOM-MUSIC-YANDEX-ID-MAPPING-ROLES-AUDIT-20261202.md`
