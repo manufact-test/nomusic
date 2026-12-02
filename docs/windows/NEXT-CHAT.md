@@ -1,10 +1,21 @@
+## URGENT CURRENT INCIDENT — W204 (2 December 2026)
+
+**0.24.79.0 / sequence 26 is installed and the native integration is healthy, but the owner reports that after resuming playback the audible song is different from the song shown by both CELIKOM and Yandex. Playback acceptance has FAILED.**
+
+- Owner screenshot: CELIKOM and Yandex display «Нету интереса» — 10AGE in Paused state; after Play the owner hears «Как в 2010-м» — Татет, Ямыч Восточный Округ.
+- Latest W55 diagnostic: `Вставленный текст(20261202-123601).txt`, generated 12:35:54 UTC. AppVersion 0.24.79.0; NativeModule 0.24.32 matches; NativeIntegration ACTIVE; bridge enabled/signed in; Supervisor rollback state Healthy, attempts 0.
+- The diagnostic has no audible replacement proof, no decoder URL property and no UI Play/Pause label observation. It cannot identify which song was actually decoded.
+- Highest-priority code suspicion: W203 broadened W60's player-instance capture to any valid queue ID during loading/buffering/idle, while the provider hook has a separate player observer and attaches to a provider prototype at discovery time. Multi-instance/provider-graph mismatch is not yet proven; see W204.
+- Do not revert W203 blindly, do not treat 0.24.79 as playback-accepted, and do not issue another release until the current queue ID, mapped file-info and actual decoder source are correlated.
+- Current task and exact diagnostic timeline, suspected regression, required tests and acceptance gates: [W204](W204-0.24.79-AUDIO-TRACK-IDENTITY-DIVERGENCE-20261202.md).
+
 ## CURRENT RELEASE — CELIKOM Windows 0.24.79.0 / P-256 sequence 26 LIVE (2 December 2026)
 
 - Public customer-stable record: **0.24.79 / sequence 26**, SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`, `owner_accepted=true`.
-- Protected Floki promotion: [workflow run #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) — **SUCCESS**. `prepare`, Floki approval-gated stage and public HTTPS verification all succeeded; Hostinger-only `publish` was correctly skipped.
-- Public verification job `143443947969` checked the pinned P-256 key/signature, exact latest and version manifest/signature bytes, and downloaded both public EXE endpoints. Both public installer SHA-256 checks returned **OK**.
-- Exact signed owner artifacts from run `46875169169` were reused; no rebuild during promotion.
-- Owner has not yet confirmed OTA installation or music replacement on 0.24.79. The immediate remaining acceptance is real-PC OTA **0.24.78 → 0.24.79**, followed by audible replacement confirmation. Do not mark the hotfix accepted before this test.
+- Protected Floki promotion: [workflow run #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) — **SUCCESS**. Exact signed owner artifact was reused; public HTTPS verification passed.
+- Owner-PC diagnostics and screenshot now confirm that 0.24.79 is installed. NativeIntegration and Supervisor are healthy.
+- **Playback is not accepted:** owner reports a wrong audible track after Pause → Play. The unresolved issue is W204, not OTA installation.
+- Do not ask the owner to manually install 0.24.79 or force-close CELIKOM. The next owner test should happen only after a diagnostic/build can distinguish queue identity from the actual decoder source.
 
 ## URGENT CURRENT INCIDENT — W203 (2 December 2026)
 
