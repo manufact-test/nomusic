@@ -72,7 +72,7 @@ PY
 }
 
 fetch_verified_raw "https://raw.githubusercontent.com/manufact-test/nomusic/$SCAN_COMMIT/.github/deploy/celikom-music-db-only-readonly-scan.php" "$stage/scanner.php" "$SCANNER_BLOB"
-fetch_verified_raw "https://raw.githubusercontent.com/manufact-test/nomusic/$SCAN_COMMIT/.github/deploy/celikom-music-db-only-readonly-manifest.json" "$stage/manifest.json" "$MANIFEST_BLOB"
+fetch_verified_raw "https://raw.githubusercontent.com/manufact-test/nomusic/$SCAN_COMMIT/.github/deploy/celikom-music-db-only-readonly-extra19-manifest.json" "$stage/manifest.json" "$MANIFEST_BLOB"
 
 cp -- "$LEDGER_DIR/exceptions.json" "$stage/exceptions.json"
 cp -- "$LEDGER_DIR/batches.json" "$stage/batches.json"
