@@ -1,4 +1,38 @@
-## PRIORITY UPDATE — SIGNED #170gpr CI #26 SOURCE/FACTORY/PERIOD EVIDENCE (02.12.2026)
+## LATEST PRIORITY UPDATE — POST-CI26 RETAINED ARTIFACT IDENTITY / ENGINE TRACE (02.12.2026)
+
+The latest evidence-only continuation is documented in [A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md](A1-170GPR-CI26-POST-ARTIFACT-IDENTITY-ENGINE-TRACE-20261202.md). It reuses sanitized artifact #15598775487; it does not re-download the signed package or repeat CI #26.
+
+### Newly proven
+
+- Lkc6.a packed-switch is resolved: key 0 → Llc6; key 1 → Lyx6; default → Lkg8. The Lal8 constructor path writes selector 2 and therefore selects Lkg8.
+- The exact Lkc6 object created in Lal8.<init> is passed into the delegating Lal8 constructor, stored in field token 34b0edd5cc75db7adc6a, and passed to Lnro.<init>. The same Factory is stored by Lnro in field token 2edd230a807c98aeb9d3.
+- Lnro.o's Lm48 result is the same object passed into Lkro, stored in Lkro, forwarded through Lhro into Lttt, stored in Lttt, and used by the same Lttt field for open/read/close. This proves the static Lal8 → Lnro Factory-to-DataSource-I/O chain.
+- The Q9j implementor census includes Media3 RTSP/HLS/SmoothStreaming/DASH Factory classes. Lwk8/Lxk8 are reflective Lf5u providers; Lal8 is the top-level Q9j provider injected into Lyzt, while Lm98.i resolves the inner MIME-specific provider.
+- Lyzt.y/U passes its exact Wzi parameter into Q9j.c; the returned Lt9j is wrapped in Lwxo and reaches Lfxc.R0/S0/V0 → E1. E1 builds internal Lh5v/Lvqm timeline state. Lfxc.M1 is a Looper/thread-affinity guard.
+- Lgdj is a composite source with inner Q9j result, Lnro and Lvus children. Lgdj.o dispatches by dynamic child key/index; the active child is not identified.
+- Additional setter routes exist: Livc.c constructs a new Wzi, calls Q9j.c and passes Lt9j to ExoPlayer.R0; Lro7.i1 passes Lelz to Lyzt.V0.
+
+### Still unproven — do not promote
+
+- The exact Wzi returned by current-item M0 and passed to Lyzt.y/U is not joined. In Lro7.i1, M0 is called, but the later Lelz source Wzi comes from Lwzi.c(Uri), not the M0 result.
+- No active playback invocation or active Lgdj child is proven.
+- The concrete MIME-selected Media3 Factory adapter and the MediaSource instance it creates are not identified.
+- Ltmi.i creates an Lv1j period and then invokes Lv1j.k. This is period-level prepare, not proof of the strict decoder/renderer-facing prepare boundary.
+- The static Lnro Factory-to-DataSource chain is proven, but it is not joined to the active player-selected source.
+
+### Current decision
+
+SOURCE_FIRST remains NOT_CONNECTED. No hook selected. ChromaSync Proxy remains dormant. Do not build an APK yet. BETA74 remains unchanged and BETA48 NAV68 remains preserved. No owner phone, runtime, production, main/stable, Windows, OTA or backend changes.
+
+### Next bounded investigation
+
+1. Resolve the concrete MIME-selected inner Q9j provider in Lm98.i / Lwk8 / Lxk8.
+2. Join the dynamic Lgdj child index to the Lnro/Lvus array slots and establish whether Lnro.o is invoked on the active playback path.
+3. Continue the external caller/value-flow audit for M0 → setter; preserve the negative Lro7.i1 result and do not infer identity.
+4. Trace period prepare through the actual renderer/decoder-facing boundary.
+5. Select a source-first hook only after one continuous selected-source → Factory → DataSource → Period → strict pre-decoder prepare chain is proven.
+
+## HISTORICAL PRIORITY UPDATE — INITIAL SIGNED #170gpr CI #26 SOURCE/FACTORY/PERIOD EVIDENCE (superseded by retained-artifact analysis)
 
 CI [#26 / run #46870699309](https://github.com/manufact-test/nomusic/actions/runs/46870699309) succeeded; sanitized artifact `#15598775487`; analyzer commit `3d1afb732d946af65e34bdf30645fd5786f7de9b`. Full evidence is in [A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md](A1-170GPR-CI26-SOURCE-FACTORY-PERIOD-TRACE-20261202.md).
 
