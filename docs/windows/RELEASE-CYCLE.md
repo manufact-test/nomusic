@@ -1,24 +1,14 @@
-# CELIKOM Windows — signed release and OTA cycle (updated 2 Dec 2026)
+# CURRENT STATUS — public stable 0.24.78.0 / P-256 seq25 LIVE (2 Dec 2026)
 
-# CURRENT STATUS — public stable 0.24.77.0 / P-256 seq24 LIVE (2 Dec 2026)
+- Canonical `.github/release/windows-customer-stable.json`: **0.24.78 / sequence 25**, SHA-256 `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`, `owner_accepted=true`.
+- Protected stable promotion: [workflow run #56](https://github.com/manufact-test/nomusic/actions/runs/46870919073) — SUCCESS. The exact owner-signed artifacts from run `46866808820` were reused.
+- Floki stage recorded the owner-approved release; public customer-stable HTTPS verification passed for `latest.json`, signature, version manifest, signature and both public EXE endpoints. Both downloaded EXE SHA-256 values matched the signed manifest.
+- The grey `publish` job was correctly skipped because it is the Hostinger path; Floki uses the reusable Floki stage. The public HTTPS verification job passed.
+- Remaining acceptance item: actual owner-PC OTA **0.24.77 → 0.24.78**, session retained, NativeIntegration ACTIVE, Supervisor Healthy, rollback attempts 0, music uninterrupted without forced close.
+- Release source/version commit: `bdc4b9d60ca118305c74bb0acce4299e9a25325c`. Verify current `main` HEAD before further work because other project commits may advance it.
 
-- Canonical `.github/release/windows-customer-stable.json`: **0.24.77 / sequence 24**, SHA-256 `721959fffdc6981d270d0942ca908e5175c97f3b193cd1ff01fb55cb8beab480`, `owner_accepted=true`.
-- Owner PC diagnostic `Вставленный текст(20261202-100521).txt` (generated 10:04:51 UTC) confirms AppVersion 0.24.77.0, NativeIntegration ACTIVE, NativeModuleMatchesApp=true, bridge enabled, signed in, Supervisor Healthy, previous 0.24.76/seq23, target 0.24.77/seq24, rollback attempts 0.
-- Code HEAD read before the documentation-only handoff save: `2279fa34cb8e2ccc501bdd04eadf5c324a5594cb`; verify the live `main` HEAD before source work because this documentation update advances it.
-- Next release for W202 is **0.24.78.0 / P-256 sequence 25**. Full evidence, exact scope and acceptance criteria: [W202](W202-NEXT-SESSION-0.24.78-CURRENT-TRACK-EXPIRED-URL-FIX-20261202.md).
-- **Owner's W202 release authorization:** direct commit to `main`, no feature branch or PR. After targeted tests, full required CI and signed-candidate validation pass, promote the exact owner-build artifact to public stable. The owner will approve the protected production deployment. No separate owner-only install/test round is required for W202.
-- Do not equate a push to `main` with public OTA. Updating `.github/release/windows-owner-build.json` triggers the signed owner-only candidate build. Public promotion remains a separate protected workflow and requires the owner's deployment approval plus public HTTPS/signature/hash verification.
+---
 
-
-**HISTORICAL RELEASE RECORD — 0.24.75 / P-256 seq22 (superseded by 0.24.76 / seq23):** Signed owner artifact [46311009882](https://github.com/manufact-test/nomusic/actions/runs/46311009882) was reused unchanged; [protected promotion 46312768005](https://github.com/manufact-test/nomusic/actions/runs/46312768005) succeeded, including public signed HTTPS/EXE verification. At the time of that release, the customer-stable record was 75/22 with SHA-256 `a23fd5555e7d2a287e28b99fd973fd75ede2490d1064b0abac5dfe5e1c7b4f5a`. The current record is now 77/24 as documented at the top.
-
-**74 immutable prerequisite also LIVE:** [protected 74 run 46312180002](https://github.com/manufact-test/nomusic/actions/runs/46312180002) SUCCESS including public HTTPS verification. The previous missing signed immutable 74 record is now available. Both GitHub protected human approvals are done. No further GitHub approval needed for 74→75.
-
-**OWNER-PC 74→75 OTA CONFIRMED SUCCESS (29 Nov 2026 21:59 UTC):** owner diagnostic `Вставленный текст(20261129-215924).txt`: `STABLE_UPDATE_BACKGROUND_CHECK_STARTED` 21:53:42, `STABLE_UPDATE_RECOVERY_BASE_READY` and `STABLE_UPDATE_DOWNLOADED_WAITING_FOR_SAFE_POINT` 21:54:12, setup after Yandex exit, new `AppVersion=0.24.75.0`, `StableRollbackPhase=Healthy`, `Previous=0.24.74.0/seq21`, `Target=0.24.75.0/seq22`, `StableRollbackAttempts=0`, `SignedIn=true`, `SUPERVISOR_TARGET_HEALTHY` 21:59:13. Transient 21:58:59 supervisor hash/native/bridge/payload failures cleared by 21:59:10–13 healthy. **POST-UPDATE NATIVE AND MUSIC SMOKE TEST PASSED:** a separate owner diagnostic exported 29 Nov 2026 22:00:49 UTC (`Вставленный текст(20261129-220055).txt`) confirms `NativeIntegration=ACTIVE`, `NativeModuleVersion=0.24.32`, `NativeModuleMatchesApp=true`, `BridgeStarted=true`, `Enabled=true`, `SignedIn=true`, `StableRollbackPhase=Healthy`, `StableRollbackAttempts=0`; owner listened and confirmed music works. The initial CHANGED/unknown values were transient during restart; stable state healthy. **Do not infer that long-term playback, VPN transitions or all future version upgrades are proven**: keep normal full-workday regression testing and report actual defects. Preserve historical older DPAPI recovery journal and no automatic rollback.
-
-**Historical owner test procedure (completed 74→75):** Do NOT manually install 75. Start CELIKOM 74 with Yandex Music; background check begins ~2 min after GUI start and repeats ~30 min later; let background download stage without interrupting playback. Then close Yandex Music fully, quit CELIKOM from tray via **Exit** (window X only minimizes), relaunch at safe point. Check About/diagnostics for 0.24.75.0, saved session and native integration. If still 74, export fresh CELIKOM diagnostics, inspect `STABLE_UPDATE_BACKGROUND_CHECK_STARTED`, `STABLE_UPDATE_DOWNLOADED_WAITING_FOR_SAFE_POINT`, `STABLE_UPDATE_RECOVERY_BASE_DEFERRED`, `STABLE_UPDATE_CHECK_FAILED`, install/safe-point events. Do not delete journal or reinstall. Owner-74 signed manifest expires Dec 6, 2026.
-
-**VPN→Next rare pause:** left unchanged by explicit owner decision. No blind Play/timers/W23 audio changes; user intent cannot be proven from W54.
 
 ## 0. Next coordinated fix batch — W202 (after public 0.24.77)
 
@@ -80,7 +70,7 @@ The W202 source changes are on `main`; see the implementation and root-cause rec
 - W188 exact 5.129.0 compatibility candidate [46865392646](https://github.com/manufact-test/nomusic/actions/runs/46865392646): **SUCCESS**.
 - Isolated Windows x64 build [46865392716](https://github.com/manufact-test/nomusic/actions/runs/46865392716): **SUCCESS**.
 - The first W98/general CI run stopped before Windows compilation/tests on five pre-existing music-document final-newline lint errors. Those five files received only their missing final newline in `cebceb408dab49d69f05df4721d98cdb53838feb`. The next Windows-source/version push must run W98 again before release.
-- Candidate version surfaces are now set to **0.24.78.0 / P-256 seq25** and the signed owner build [46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820) succeeded. Public customer stable remains **0.24.77.0 / seq24** pending protected promotion.
+- Candidate version surfaces were set to **0.24.78.0 / P-256 seq25**; signed owner build [46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820) succeeded. Protected promotion and public HTTPS verification subsequently succeeded in [workflow #56](https://github.com/manufact-test/nomusic/actions/runs/46870919073).
 
 ## W202 verification and candidate — 2 December 2026
 
@@ -89,10 +79,20 @@ The W202 source changes are on `main`; see the implementation and root-cause rec
 - General repository CI: [46866030003](https://github.com/manufact-test/nomusic/actions/runs/46866030003) — SUCCESS.
 - Isolated Windows x64 build: [46866029938](https://github.com/manufact-test/nomusic/actions/runs/46866029938) — SUCCESS.
 - Candidate version identity is now **0.24.78 / P-256 sequence 25** in owner-build, GUI, Supervisor, installer and signed-release workflow defaults.
-- Public customer stable remains **0.24.77.0 / sequence 24** until protected promotion. The signed owner build and exact-artifact promotion remain separate; do not edit the customer-stable record manually.
+- Public customer stable was promoted to **0.24.78.0 / sequence 25** by workflow #56. Exact signed artifacts were reused; do not edit the customer-stable record manually.
 
 ## W202 signed candidate ready — 2 December 2026
 
 CELIKOM **0.24.78 / P-256 sequence 25** has a successful signed owner build: [46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820). The exact EXE SHA-256 is `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`; the P-256 manifest signatures and six-file Floki transfer were independently verified. Artifact IDs: stable `15596311239`, transfer `15596476077`.
 
-Public customer stable is intentionally still **0.24.77 / sequence 24**. The push-triggered owner run skipped protected promotion because `publish_to_production=false`. The owner must run the signed stable release workflow with `reuse_owner_run_id=46866808820`, `publish_to_production=true`, version `0.24.78`, sequence `25`, target `floki`, then approve the protected `windows-stable-production` environment. The workflow will verify the public customer-stable OTA feed. Do not rebuild or manually edit the customer-stable record.
+Public customer stable was subsequently promoted to **0.24.78 / sequence 25** in [workflow #56](https://github.com/manufact-test/nomusic/actions/runs/46870919073). The exact owner artifacts from run `46866808820` were reused. Floki stage and public HTTPS verification both passed; the signed latest manifest, version manifest and signatures matched exactly, and both public EXE downloads matched the signed SHA-256. Only owner-PC OTA acceptance remains.
+
+## W202 public promotion complete — 2 December 2026
+
+- [Signed stable release workflow #56](https://github.com/manufact-test/nomusic/actions/runs/46870919073) — SUCCESS.
+- `prepare` downloaded and re-verified the exact signed artifacts from owner run `46866808820`; no rebuild.
+- `Promote signed release to Floki stable / stage` — SUCCESS; approved signed transfer persisted and customer-stable owner approval recorded for **0.24.78 / seq25**.
+- `Verify public customer stable OTA over HTTPS` — SUCCESS. It validated the pinned P-256 signature, exact public latest manifest/signature bytes, exact version manifest/signature bytes, and downloaded both public EXE endpoints. Both SHA-256 checks returned **OK**.
+- Canonical stable record: **0.24.78 / sequence 25**, SHA-256 `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`.
+- The top-level `publish` job was skipped as expected for `publish_target=floki`; it is the separate Hostinger publisher path.
+- Remaining: owner-PC OTA from **0.24.77 to 0.24.78** and runtime health/playback confirmation. Public promotion itself is complete.

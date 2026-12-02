@@ -200,14 +200,16 @@ The first W98 attempt had stopped at repository lint because five pre-existing m
 - The EXE hash matches the signed manifest and `SHA256SUMS.txt`. Both `manifest.json.sig` and `latest.json.sig` were independently verified with the included pinned P-256 public key. The six-file transfer content set and its signatures were also inspected.
 - Signed manifest expiry: `2026-12-09T11:00:29.342Z`.
 
-**Production has not been promoted yet.** The owner-build run was a push-triggered preparation run with `publish_to_production=false`; its `publish_floki`, `publish`, and public-OTA verification jobs were correctly skipped. The repository customer-stable record remains `0.24.77 / sequence 24`; no public feed or customer-stable manifest was edited.
 
-Owner action required to promote the exact already-built artifact: open [the signed stable release workflow](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml) and run it with:
-- `version=0.24.78`
-- `sequence=25`
-- `reuse_owner_run_id=46866808820`
-- `publish_target=floki`
-- `publish_to_production=true`
-- leave `expires_at` empty unless an explicit expiry is intended.
+## Public production promotion — 2 December 2026
 
-The prepare job must reuse and re-verify the artifacts from run `46866808820`, not rebuild. Then approve the protected `windows-stable-production` environment. The workflow's `verify_customer_stable` job will check the public feed and signed OTA payload. After that, still obtain the owner's real-PC OTA confirmation: authorization retained, NativeIntegration ACTIVE, Supervisor Healthy, no rollback, and music uninterrupted without forced close. Public customer stable remains **0.24.77.0 / sequence 24** until protected production promotion. Do not edit `.github/release/windows-customer-stable.json` manually. Reuse the exact successful signed owner artifact for protected promotion; the owner retains the deployment approval.
+**CELIKOM 0.24.78 / P-256 sequence 25 is publicly promoted.** Do not repeat the release workflow or rebuild.
+
+- Protected signed release workflow [#56 / run 46870919073](https://github.com/manufact-test/nomusic/actions/runs/46870919073) — SUCCESS.
+- `prepare` reused and re-verified the exact owner artifacts from run `46866808820`.
+- Floki stage job — SUCCESS; persisted the signed transfer and recorded owner approval for version `0.24.78`, sequence `25`.
+- Public customer-stable OTA verification — SUCCESS. The job checked exact HTTPS byte equality for `latest.json`, `latest.json.sig`, `0.24.78/manifest.json`, and its signature; verified the P-256 signature; downloaded both public EXE endpoints and verified each against the signed SHA-256.
+- Public canonical customer-stable record: version `0.24.78`, sequence `25`, SHA-256 `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`, owner_accepted `true`.
+- The grey/skipped `publish` job is expected for Floki; it is the Hostinger publishing job. Floki uses the successful reusable stage job followed by successful public HTTPS verification.
+
+**Only remaining acceptance:** actual owner-PC OTA `0.24.77 → 0.24.78`, session/sign-in retained, NativeIntegration ACTIVE, Supervisor Healthy, no rollback, music continues without forced close. Do not manually install or force-close the app; let its normal background download and safe-point update flow run.
