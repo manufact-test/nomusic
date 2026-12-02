@@ -267,3 +267,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 23 | Audius — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate artist-upload platform. Check the same 17 named queries; distinguish streams from creator-authorized downloads and inspect uploader identity/licensing. Do not treat user-uploaded commercial recordings as authorized by default.
+
+
+## 23 | Audius — 2026-12-02 named backlog check
+
+**BLOCKED / INCOMPLETE — CURRENT ROUTE.** 22 named rows / 17 unique queries; no indexed exact results. Audius API documents GET /tracks/search with has_downloads=true and GET /tracks/{track_id}/download, but the public API search and normal search page were inaccessible through current browser route. No track IDs, audio URLs, downloads or licence checks. Reopen only when a normal API route is available; downloadable does not equal redistributable. Report/CSV saved under docs/music/CELIKOM-MUSIC-AUDIUS-*-20261202.*
+
+## 24 | Jamendo — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate licensed independent-music catalogue. Check the same 17 named queries; inspect track-level licence terms and whether the rights grant commercial redistribution in a third-party app. No use based on a general platform licence alone.
