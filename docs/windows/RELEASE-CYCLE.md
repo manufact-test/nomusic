@@ -1,11 +1,21 @@
-# CURRENT STATUS — public stable 0.24.79.0 / P-256 seq26 LIVE; playback acceptance FAILED (2 Dec 2026)
+# CURRENT STATUS — 0.24.79 / seq26 public stable; 0.24.80 / seq27 candidate prepared (2 Dec 2026)
 
-- Canonical `.github/release/windows-customer-stable.json`: **0.24.79 / sequence 26**, SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`, `owner_accepted=true`.
-- Protected Floki promotion [workflow #59](https://github.com/manufact-test/nomusic/actions/runs/46876004077) succeeded; exact signed owner artifact was reused and public HTTPS signature/manifest/EXE checks passed.
-- Owner-PC screenshot and W55 diagnostic confirm 0.24.79 is installed; NativeIntegration ACTIVE, bridge enabled/signed in, NativeModule 0.24.32 matches, Supervisor Healthy, rollback attempts 0.
-- Owner reports that CELIKOM and Yandex show «Нету интереса» — 10AGE while paused, but after Play the audible song is «Как в 2010-м» — Татет, Ямыч Восточный Округ.
-- **Do not call 0.24.79 playback-accepted.** The actual queue entity and audible decoder source are not correlated by the current diagnostics.
-- Current incident and required work: [W204](W204-0.24.79-AUDIO-TRACK-IDENTITY-DIVERGENCE-20261202.md). Do not ask for manual install or force-close.
+- Public customer-stable remains **0.24.79 / sequence 26**, SHA-256 `d9645c5b92cf5d0a35bbe9c20f0f9bf3f8daad27761c14e5471a696a88011ec2`, `owner_accepted=true`.
+- Playback acceptance for 0.24.79 failed: owner reported that Yandex and CELIKOM showed 10AGE while the audible song after Play was «Как в 2010-м».
+- W205 restores the known-good 0.24.77 player-selection semantics, retains safe per-track resolver isolation, removes the blanket current-only prefetch block, and binds current identity/provider discovery to one selected VE. Full record: [W205](W205-0.24.80-RESTORE-077-PLAYER-IDENTITY-AND-PREFETCH-20261202.md).
+- Version surfaces are aligned to **0.24.80.0 / P-256 sequence 27**. The main push changing `.github/release/windows-owner-build.json` triggers the owner-only signed candidate build.
+- Final code/regression checks: W98 [46890297352](https://github.com/manufact-test/nomusic/actions/runs/46890297352), general CI [46890297370](https://github.com/manufact-test/nomusic/actions/runs/46890297370), Windows x64 cross-build [46890297231](https://github.com/manufact-test/nomusic/actions/runs/46890297231), exact Yandex 5.129/W174 [46890572615](https://github.com/manufact-test/nomusic/actions/runs/46890572615) — SUCCESS.
+- These are automated identity/mapping/compatibility checks, not audible proof. The owner requested ordinary OTA only: no manual installer, no forced close. After the exact signed candidate is approved for stable, the owner PC must receive it through the in-app OTA path and verify Pause → Play, Next, crossfade and VPN transitions.
+- Keep the 0.24.79 customer-stable record unchanged until protected promotion. Do not mark 0.24.80 playback-accepted until owner confirms actual sound.
+
+## W205 implementation and owner release path
+
+- Code/test commits: `d5b023f5f93e38d2fedc6e8db073df153d01f930`, `04365f48d7e90709bbfe3e5b16aba5dff9655814`, `ab419948836e5ffeb83cee31dac4fbe2c786e109`, `8aa638734474d2e2fe1f468913b925f0862ad6f8`.
+- Owner build JSON is 0.24.80 / seq27; GUI, Supervisor, Inno installer and signed workflow defaults must all match before the owner build starts.
+- The owner-only signed build is the next build step. Record its run ID, source commit, EXE SHA-256, P-256 signature/expiry and artifact retention.
+- For public OTA, reuse that exact successful owner run in [windows-stable-signed-release.yml](https://github.com/manufact-test/nomusic/actions/workflows/windows-stable-signed-release.yml) with version `0.24.80`, sequence `27`, `reuse_owner_run_id` set to the successful owner run, blank `expires_at`, `publish_target=floki`, and `publish_to_production=true`. The owner must approve the protected production deployment. Never rebuild or substitute the artifact.
+- Verify customer-stable JSON, P-256 signature, manifest and both public EXE hashes over HTTPS before treating OTA as live.
+- The owner explicitly does not want a manual install or forced app close. Once stable promotion is complete, test through ordinary OTA; do not provide a manual installer as the required path.
 
 ## Historical coordinated fix batch — W202 (completed; superseded by W203/W204)
 
