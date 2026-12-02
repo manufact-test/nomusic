@@ -1,3 +1,13 @@
+> **OWNER DIRECTIVE — 2026-12-02 (overrides all historical queue instructions below):** STOP all new source discovery, provider searches, API calls, repository scans, ID3 probes and technical experiments. Phase 1 is closed. Phase 2 metadata recovery is paused after pass 2: 38/94 recovered, 56 remain. Do not continue searching those 56 now. Current task is to reconcile existing files, IDs, duplicate candidates and prepare the two user-facing lists. Use only saved CSVs, manifests and artifacts; do not download the same audio again.  
+> Current outputs:  
+> - docs/music/CELIKOM-MUSIC-FINAL-UPLOAD-CANDIDATES-20261202.csv — 15 high-confidence upload candidates; not formally importable until final CELIKOM gate.  
+> - docs/music/CELIKOM-MUSIC-FINAL-MANUAL-AUDIO-SEARCH-20261202.csv — 50 records that genuinely need manual audio acquisition.  
+> - docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv — complete 346-row working register with final dispositions.  
+> - docs/music/CELIKOM-MUSIC-FINAL-RECONCILIATION-20261202.md — current summary and counts.  
+> IMPORTABLE = 0. No production writes, imports, approvals, requests, tombstones or exceptions-ledger changes.
+
+---
+
 # CELIKOM — единая очередь обхода музыкальных источников
 
 Дата фиксации: 2 декабря 2026  
