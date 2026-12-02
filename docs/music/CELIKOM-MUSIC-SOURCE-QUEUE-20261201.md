@@ -231,3 +231,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 19 | Apple iTunes Store / Apple Music catalogue — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Verify whether exact target releases are listed and whether any purchase/download is available in supported territories. Distinguish Apple Music streaming from iTunes Store purchases. No purchase/download without owner authorization; no assumption that personal purchases grant CELIKOM redistribution rights.
+
+
+## 19 | Apple Music / iTunes Store — 2026-12-02 named backlog scan
+
+**CLOSED — METADATA/RETAIL REFERENCE ONLY; PERSONAL NON-COMMERCIAL TERMS.** 22 named rows / 17 queries. Exact listings: WOKAWÓNA — Он гениален (iTunes Store available); DJ NARODNII — Ты моя... (multiple 2026 editions; one iTunes listing, target version unresolved); Valentin Strykalo — Всё решено (track appears in Apple playlist; 17-track album explicitly available in iTunes Store); Ivan Dorn — Стыцамэн (SkyOffice Remix) (exact Apple Music page, purchase not confirmed). Additional candidates: six Strikalo rows for Лишь Однажды / Рустем / Песня Для Девочек likely on the same purchasable album, but Apple page's tracklist is not exposed; one possible Apollo Monkeys version (3:32 vs target 3:33.267); one кис-кис instrumental alternate; nine rows with no indexed exact match. Apple's terms limit content to personal, non-commercial use and grant no commercial/promotional rights. No purchases/downloads. Not a CELIKOM redistribution source without separate written rights. Report/CSV saved under docs/music/CELIKOM-MUSIC-APPLE-*-20261202.*
+
+## 20 | Amazon Digital Music / MP3 Store — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Verify whether a direct consumer download store still sells the target tracks in relevant territories, and distinguish downloadable purchases from Amazon Music streaming. Check current usage terms; no purchases/downloads without owner authorization and separate rights for CELIKOM distribution.
