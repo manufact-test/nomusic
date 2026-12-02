@@ -653,3 +653,52 @@ This is a strong interprocedural static construction/field-slot/dataflow chain, 
 **Decision:** Factory-to-custom-source use is proven, but the Media3 adapter/player boundary and selected-current-item identity remain unresolved. Do not choose a hook or activate Proxy yet.
 
 **Authorization correction:** the earlier statement in §21.5 that another signed-source acquisition requires separate owner approval is superseded by A1-OWNER-STANDING-AUTHORIZATION-20261202.md. The owner has standing authorization for repeat signed-source downloads, CI/workflows, Android code/tests, ChromaSync integration, and private APK builds. No per-run approval is required. Existing safety limits remain: no user-data deletion, phone reinstall, public APK, or production change.
+
+## 22. Owner reaffirmation — ChromaSync is the primary reference; mapping must drive the work (02.12.2026)
+
+The owner explicitly corrected the direction of the previous chat: ChromaSync Clone 3.0.1 is the working competitor/reference, and CELIKOM is being built by recovering and independently reproducing that mechanism. The Yandex #170 investigation is not an independent greenfield research project. This north star is mandatory for every continuation chat.
+
+### ChromaSync mechanism — do not lose the whole system
+
+The already recovered competitor mechanism has five linked parts:
+
+1. Module reflection/registration: Lc/pr and Lc/rr.
+2. Three Chain interceptors using Lc/mr, plus separate Lc/w9 player-path interceptor.
+3. Chain argument replacement: Lc/mr reads mediaItem and dataSourceFactory, resolves the selected source binding through Lc/rr.a, modifies the argument array and calls Chain.proceed(args).
+4. Two-level dynamic Proxy: Lc/pr.a creates proxies; Lc/nr handles Factory and creates DataSource Proxy; Lc/or implements DataSource/file operations backed by RandomAccessFile and DataSpec range semantics.
+5. Separate identity/materialization bridge: Lc/tm, Lc/qr and Lc/ly connect original Track, donor/local Track, queue item, file and operation state.
+
+The three exact reflected host methods in the embedded #120 host are:
+- LVN7.if(LaC7;)LAA4$d;
+- LOxa.goto(LyEa;)Ljava/lang/Object;
+- LlLb.if(LdA9;LQAa;LOf6;LgA9;)LIr8.
+
+These are version-specific #120 descriptors. Do not copy them into the #170 HookSpec. Map the roles and argument contracts to #170.
+
+### #170 mapping status — preserve the distinctions
+
+- Lyzt and Lfxc: same player engine is used for M0/current-item and source-setter paths; exact M0 Wzi → setter Wzi identity remains unproven.
+- Lal8: provider-resolved Q9j router injected into Lyzt; URI/MIME → Lm98.i selector path is already statically established. Do not repeat this work.
+- Lal8.c: inner Q9j Factory result is stored in Lgdj child array slot 0; Lnro and Lvus are separate children. Lgdj.a/g(Wzi) forward to slot 0, but Lgdj.o() chooses a dynamic child index for period creation. The active playback child is unknown.
+- Lal8's stored Lkc6 selector 2 returns Lkg8 (not Llc6). The static Lnro child branch is joined through Lkg8 → Lkro → Lhro → Lttt open/read/close and period ordering. This does not prove that Lnro is the child selected for current playback.
+- Lga4.d → Le48.a → Lha4 is a separate local Factory/DataSource candidate, especially related to Lo4y.c. Do not merge it with Lal8's Lkc6 → Lkg8 route.
+- Lnro is a Yandex custom Lt9j abstraction. Its Media3 MediaSource adapter / exact Chain-equivalent hook is not proven.
+- The current exact #170 pre-prepare hook argument and selected Track/source binding are not proven. No hook is selected; the two-level CELIKOM Proxy remains dormant.
+
+### Next bounded deliverable
+
+Do not start with another broad Yandex search. First recover the exact semantics of the three #120 ChromaSync Chain targets and the separate Lc/w9 player-path hook from the retained module audit. Then map each role to an exact #170 method/callsite using the existing sanitized artifacts. Record a strict crosswalk:
+- PROVEN_EQUIVALENT;
+- CANDIDATE_NEEDS_IDENTITY;
+- NO_EQUIVALENT_FOUND;
+- UNKNOWN_MISSING_EVIDENCE.
+
+For every candidate, prove the exact argument role and why it is before source/decoder preparation. Do not select Lnro.<init>, Lal8.c or Lga4.d by name or by local chain alone. End the bounded pass with GO, NO-GO or a better exact target and the evidence for that decision.
+
+The implementation step after a GO is to adapt the already-existing dormant two-level Proxy scaffold to exact #170 interfaces and strict Track/MediaItem/Album/edition/queue-generation binding, then run JVM and Android 13 ARM13 gates. Only after those pass should one meaningful private owner APK be prepared.
+
+### Evidence and safety wording
+
+The owner treats ChromaSync as the working competitor. Our stored Android 13 CI proves stable native launch for measured windows; those CI runs did not themselves prove audible replacement, login or every playback control. Keep that evidence distinction without demoting the competitor as the primary reference. Do not spend the next phase re-testing competitor launch.
+
+Do not copy the competitor APK, proprietary module code, signer or sigBypassLevel=2. No signature spoofing, Passport/DRM/auth evasion or Play Protect weakening. Keep one native Yandex player and source-first replacement. Preserve BETA74, archived positive BETA48 NAV68, official Yandex installation, owner data and production boundaries.
