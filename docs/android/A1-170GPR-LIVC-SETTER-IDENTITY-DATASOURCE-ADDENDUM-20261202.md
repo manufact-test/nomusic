@@ -126,7 +126,7 @@ Only a strict, identity-preserving path through this boundary can close the requ
 ### Still open
 1. Exact URI/path case → Lxkw.P return integer → Factory branch mapping in Livc.c.
 2. Exact Lndu.getValue() object identity with Livc's Lga4 constructor parameter.
-3. Whether the selected source's Lt9j.s() is null, activating the Lvmi-from-Wzi branch.
+3. Whether the Lwmi.G timeline callback runs for the selected source, what Lumi delegate it installs, and whether it enables the later Lwmi.g(Wzi) update path.
 4. Whether Lt9j.e() returns the exact Wzi instance passed to Lq9j.c(Wzi).
 5. DataSource.read → ExtractorInput/Extractor → SampleQueue/SampleStream → audio Renderer → DecoderInputBuffer.
 6. The actual current-track/source identity join, not merely type and same-player-engine identity.
@@ -140,3 +140,27 @@ Only a strict, identity-preserving path through this boundary can close the requ
 - Preserve BETA74 as runtime baseline and BETA48 NAV68 as the archived positive version.
 
 Latest relevant CI evidence remains run #46904434382: SUCCESS, 65 tests passed.
+
+
+## 7. Follow-up — Lt9j.s() and post-prepare timeline callback
+
+A second pass over the same artifact closes the constructor's initial s() branch for the scanned source hierarchy:
+
+- Lt9j.s() has a two-instruction default implementation that returns null.
+- The complete census contains 19 descendants of Lt9j. No concrete leaf source class in that census overrides s().
+- The wrapper implementations Lwgz.s() and Lwxo.s() delegate to the wrapped source's s(), so null propagates through those wrappers when their underlying source is one of the scanned concrete implementations.
+
+Therefore, for the scanned Yandex source hierarchy, Lwmi.<init> takes the null branch: it calls Lt9j.e(), constructs Lvmi from the returned Wzi, and initially stores Lumi wrapping that Lvmi. This is now proven at construction time, not merely conditional.
+
+Important qualification: this does not prove that Lvmi remains the active delegate after source preparation.
+
+The callback path is present:
+
+- Lwgz.H() registers the wrapper/source relationship through Lfj6.E(...).
+- Lwgz.D(Object, Lt9j, Lh5v) forwards the incoming timeline to virtual G(Lh5v); on Lwmi this dispatches to Lwmi.G(Lh5v).
+- Lwmi.G writes the same boolean field dab9 that Lwmi.g(Wzi) reads, and it writes the Lumi field at multiple points (ordinals 7, 29, and 77).
+- Lwmi.g(Wzi) returns early while dab9 is false; if the flag is true, it creates a new Lvmi from its Wzi argument, wraps it in Lumi, updates the Wmi field, and forwards the Wzi to Lt9j.g(Wzi).
+
+Thus the earlier statement that Lwmi.g(Wzi) is permanently inactive was incorrect: Lwmi.G is another writer of its gate field. The retained method summary does not preserve the exact register-to-field value mapping at G's final boolean writes, nor does it prove when the callback fires for the selected source. Do not assert that dab9 becomes true until this is traced.
+
+The initial construction path is now closed (s() == null → e() → Lvmi → Lumi). The post-prepare path remains open because G can replace Lumi and can change the g(Wzi) gate. Also still open: whether Lt9j.e() returns the exact same Wzi instance passed to Lq9j.c(Wzi), rather than an equivalent/copy MediaItem.
