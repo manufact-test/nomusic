@@ -1,0 +1,165 @@
+# W202 — CELIKOM Windows 0.24.78: current-track/prefetch isolation and expired-source recovery (2 Dec 2026)
+
+**Status:** handoff only. This save changes documentation only; no Windows source code, version, signed artifact, or customer release has been changed.
+
+**Owner authorization for this batch:** implement directly on `main`, without a feature branch or pull request. After targeted tests and required CI pass, build the next signed package and promote it to public stable. The owner will approve the protected production deployment. Do not add a separate owner-only install/test round for this batch; do not skip CI, signing, signature/hash checks, or public-feed verification.
+
+## 1. Repository and verified baseline
+
+- Repository: `manufact-test/nomusic`.
+- Target branch: `main`.
+- Code baseline read before this documentation save: `2279fa34cb8e2ccc501bdd04eadf5c324a5594cb`. This was a documentation-only music-library commit; verify the live `main` HEAD before touching code because this handoff itself adds documentation commits.
+- Current public customer stable: **0.24.77.0 / P-256 sequence 24**.
+- Canonical `.github/release/windows-customer-stable.json` record: SHA-256 `721959fffdc6981d270d0942ca908e5175c97f3b193cd1ff01fb55cb8beab480`, `owner_accepted=true`.
+- Owner PC diagnostic: `Вставленный текст(20261202-100521).txt`, generated `2026-12-02T10:04:51.222Z`. It confirms AppVersion 0.24.77.0, NativeModuleVersion 0.24.32 and matching, NativeIntegration ACTIVE, BridgeStarted, Enabled, SignedIn, Supervisor Healthy, previous 0.24.76/seq23, target 0.24.77/seq24, rollback attempts 0.
+- No W202 source changes or version bump have been made yet.
+
+## 2. Important source-path orientation
+
+- The actual W23 build entry is `windows-companion/w23/build.mjs`.
+- `build.mjs` bundles **`renderer-entry-w188.mjs`** into `dist/renderer.js` and copies `host.cjs`. Do not accidentally patch only the older `renderer-entry.mjs`; it is not the active bundle entry.
+- Active integration files:
+  - `windows-companion/w22/native-resource-adapter.mjs`
+  - `windows-companion/w22/native-resource-adapter.test.mjs`
+  - `windows-companion/w23/renderer-entry-w188.mjs`
+  - `windows-companion/w23/host.cjs`
+  - `windows-companion/w23/transient-source-recovery.mjs`
+  - `windows-companion/w23/deferred-track-recovery.mjs`
+  - `windows-companion/w23/route-source-reload-coordinator.mjs`
+  - `windows-companion/w23/renderer-relay.test.mjs`
+  - `windows-companion/w23/native-host.test.mjs`
+  - `windows-companion/w60/current-source-refresh.mjs` and its tests.
+- The current `route-source-reload-coordinator.mjs` already coalesces reloads by exact track and route epoch. Preserve and use it; do not add a parallel reload mechanism.
+
+## 3. W55 owner diagnostic — what is actually proven
+
+Source: `Вставленный текст(20261202-100521).txt`.
+
+### A. Single-file prefetch is being mistaken for a current-track change
+
+At 10:03:54 UTC:
+
+- `10:03:54.835` — `NATIVE_FILEINFO_REQUEST|track=27323613`.
+- `10:03:54.835` — `TRACK_CHANGED|track=27323613`.
+- `10:03:54.836` — `RESOLVE_ABORTED|track=27323613`.
+- `10:03:54.836` — `RESOLVE_START|track=27323613`.
+- `10:03:54.837` — another `NATIVE_FILEINFO_REQUEST|track=42884423`.
+- `10:03:54.844` onward — resolver work for 42884423; `SOURCE_ACTIVE_REPLACEMENT` and `SOURCE_MAPPED` for 42884423 at `10:03:55.733–.734`.
+
+The current adapter code explains this sequence: `ownSingle()` calls `trackChanged(id)` for any `getFileInfo` request whose ID differs from its internal `current`; `trackChanged()` increments the shared revision and aborts all pending resolver jobs. A single `getFileInfo` call can be Yandex prefetch, not a real queue/current-player transition. Thus a prefetch for 42884423 can cancel the in-flight current-track resolve for 27323613. This is a confirmed code-level race, not a timing guess.
+
+The existing adapter test named `Next invalidates previous in-flight track grant` currently models any second single-file request as Next. Correct that test contract: a real current-player identity change must invalidate stale current work; a prefetch request must not impersonate that identity change.
+
+### B. Expired signed URL and 403 were observed, but current-player causality is not proven
+
+At 10:03:54 UTC:
+
+- `10:03:54.316` — `PLAYER_URL_EXPIRED_AT_REQUEST|resource_id=39`.
+- `10:03:54.519` — `PLAYER_403_JSON` / HTTP 403.
+- `10:03:54.536` — `PLAYER_403_PHP_INVALID_AUDIO_TOKEN`.
+- `10:03:54.721–.722` — `PLAYER_ENGINE_PAUSED` / `PLAYER_ENGINE_FAST_PAUSE`.
+- `10:03:54.824` — `PLAYER_ENGINE_STARTED`.
+
+This confirms that a previously expected CELIKOM audio URL was already expired when requested and received an `invalid_audio_token` 403. The fast pause happened nearby. **It does not prove that resource 39 belonged to the current audible decoder or caused the pause.** The same diagnostic explicitly reports:
+
+- `ReplacementAudibleProof=NOT_AVAILABLE_FROM_NETWORK_OR_MAPPING`;
+- `FastPauseTrackAttribution=NOT_AVAILABLE_WITHOUT_PLAYER_TRACK_ID`;
+- `PlayerAudibleEventObserved=false`;
+- `NativeDecoderPropertiesObserved=false`;
+- `NativeDecoderUrlPropertyObserved=false`;
+- `NativeMediaUrlExactMatchObserved=false`.
+
+Also, the log contains no `SOURCE_EXPIRED_NATIVE_403` or `SOURCE_RECOVERY_SCHEDULED` for track 27323613. The existing expired-403 path therefore did not record an accepted recovery for that track. Trace why: resource-to-track attribution may be missing/stale, the exact-current guard may reject it, `executeJavaScript` may not deliver it, or scheduling may be blocked. Do not assume the recovery ran.
+
+### C. Route continuity is not source proof
+
+The same diagnostic records a route transition, temporary entitlement/network failure and subsequent route recovery. `NATIVE_ROUTE_RECOVERY_SOURCE_KEPT` means the same mapped source was held across the handoff; it is not proof that the current decoder is audibly consuming the CELIKOM URL. Keep the existing decoder witness and conservative UI semantics.
+
+## 4. Required fixes
+
+### Fix 1 — separate current-player identity from file-info/prefetch requests
+
+- Use the actual Yandex current entity exposed by `playerSourceRefresh.currentTrackId()` as the source of truth for current-track identity.
+- Do not call the adapter's current-track transition/cancellation path merely because `getFileInfo({trackId})` was requested for another ID.
+- Keep per-track resolver work independent. A prefetch for another song must not cancel the current song's in-flight resolve or rewrite the adapter's current identity.
+- A real Next/current-entity transition must still prevent a late grant for the previous song from being applied to the new current song.
+- Preserve batch prefetch behavior and Yandex's original queue/player/transport. Do not append queue entries or synthesize official file-info.
+
+Required regression coverage:
+1. Current track 27323613 resolve is pending; prefetch 42884423 arrives; 27323613 is not aborted and may be mapped only while it is still the actual current entity.
+2. A real observed current-entity switch invalidates the old current operation; a late old grant cannot replace the new current song.
+3. Single and batch prefetch do not mutate current-player identity.
+4. A prefetched grant may be cached, but must not be presented as the current audible source before the player actually selects it.
+
+### Fix 2 — make expired-current-source recovery actually work, without touching prefetch
+
+- Trace the full existing path: `host.cjs` expired GET/403 observation → `__celikomBridgeNativeRecoverExpired` in `renderer-entry-w188.mjs` → fresh exact-track grant → `sourceRecovery` → `routeSourceReload.request()` → existing W60 `QUALITY_CHANGE` source refresh.
+- Explain with code/tests why the W55 expired request produced no `SOURCE_EXPIRED_NATIVE_403` / `SOURCE_RECOVERY_SCHEDULED` event. Add bounded, privacy-safe diagnostics for the actual rejected guard/scheduling reason if needed. Never log URLs, token, SID, response body, account data, or keys.
+- If and only if the expired resource is attributable to the exact current Yandex track, obtain a fresh valid grant for that track. Ensure an expired cached grant cannot be reused as a fresh grant; verify cache expiry/invalidation behavior rather than adding blind retries.
+- Use the existing source-only `QUALITY_CHANGE` reload through `routeSourceReload` so route recovery and deferred recovery remain coalesced by track and epoch.
+- Recheck exact current identity, enabled state and entitlement before reload. A 403 for a prefetched or no-longer-current resource must not reload the current player.
+- Preserve Yandex playback position and paused/playing state. Do not issue speculative Play, Pause, Seek, queue or media-key commands. Do not add generic timers or an unbounded retry loop.
+
+Required regression coverage:
+1. Expired URL for the exact current track → one fresh grant and at most one source-only reload.
+2. Expired URL for a prefetched/non-current track → no current-player reload.
+3. Duplicate 403s for the same expired URL are bounded and do not cause duplicate reloads.
+4. A route recovery that already restored the same current track suppresses deferred/403 duplicate reload.
+5. A track change while recovery is pending prevents a stale reload.
+6. A fresh decoder witness cancels a not-yet-started redundant retry; an already-started reload is not interrupted.
+
+### Fix 3 — preserve honest source/status reporting
+
+- Audit current UI and heartbeat behavior; change only if a regression test demonstrates a real false-green state.
+- Green/active replacement must remain reserved for the exact current decoder source witness (`NATIVE_SOURCE_VERIFIED` plus current-track identity and PLAYING state).
+- `SOURCE_MAPPED`, `SOURCE_ACTIVE_REPLACEMENT`, `TRACK_VERSION_ACTIVE`, HTTP 206, a successful resolver grant, or `NATIVE_ROUTE_RECOVERY_SOURCE_KEPT` are not audible-source proof.
+- Do not loosen `PlaybackSourceEvidence`, `ActiveReplacementStatusIsGreen`, or decoder-witness rules to make the UI look green.
+
+## 5. Scope exclusions
+
+- Windows CELIKOM only. No Android A1, browser extension, music-library scans, server/catalog imports, or unrelated website work.
+- Do not replace Yandex player or modify original Yandex files.
+- Do not change account/DPAPI/session handling, Supervisor rollback, updater behavior, public API contracts, or installer behavior except the required version identity bump.
+- No blind Play/Pause/Seek, no generic timer recovery, no broad playback refactor, no URL/token logging.
+- Keep W201's previous three UI/recovery items as historical context only; this W202 task supersedes the old next-chat instructions. Do not repeat W201 work.
+
+## 6. Tests and CI
+
+- Build the actual W23 bundle: from `windows-companion/w23`, run `npm install --no-audit --no-fund --no-package-lock` and `npm run build`.
+- Run the exact audio regression set used by `.github/workflows/windows-w98-integration-ci.yml`:
+  - `windows-companion/w22/native-resource-adapter.test.mjs`
+  - `windows-companion/w23/transient-source-recovery.test.mjs`
+  - `windows-companion/w23/deferred-track-recovery.test.mjs`
+  - `windows-companion/w23/renderer-relay.test.mjs`
+  - `windows-companion/w23/initial-current-source.test.mjs`
+  - `windows-companion/w23/native-host.test.mjs`
+  - `windows-companion/w23/live-media-provider-hook.test.mjs`
+  - `windows-companion/w60/current-source-refresh.test.mjs`
+- If a new test file is added, add it to the W98 CI node-test command; do not leave it out of CI.
+- Run the full required Windows integration CI and the signed-release workflow's contract/build checks. All required checks must pass before public promotion.
+
+## 7. Direct-main release — explicitly authorized by owner
+
+1. Verify current `main` HEAD and all code/test surfaces. Work directly on `main`; **no feature branch, no PR, no waiting for a Merge button**.
+2. Implement only W202 fixes and targeted tests. Keep the diff limited to this task.
+3. Bump the next Windows release to **0.24.78.0 / P-256 sequence 25** after verifying current identity. Check/update every version surface, at minimum:
+   - `.github/release/windows-owner-build.json`;
+   - `windows-companion/w15/Celikom.Companion/Celikom.Companion.csproj`;
+   - `windows-companion/w15/Celikom.UpdateSupervisor/Celikom.UpdateSupervisor.csproj`;
+   - `windows-companion/w20/installer/CELIKOM.iss`;
+   - `.github/workflows/windows-stable-signed-release.yml` `workflow_dispatch` defaults (`version=0.24.78`, `sequence=25`).
+   Do not manually edit `.github/release/windows-customer-stable.json`; the protected promotion workflow owns it.
+4. Commit directly to `main`. The push changing `windows-owner-build.json` triggers the signed owner-build job. Verify the run succeeds and record its exact run ID, source commit, version/sequence, EXE SHA-256, P-256 manifest/signature and expiry.
+5. Owner explicitly authorizes immediate public promotion after CI and signed-candidate validation; no separate manual install/test of the owner-only candidate is required for this batch. Reuse the exact successful signed owner artifact; do not rebuild or substitute bytes.
+6. Dispatch `.github/workflows/windows-stable-signed-release.yml` with:
+   - `version=0.24.78`;
+   - `sequence=25`;
+   - `reuse_owner_run_id=<successful owner-build run ID>`;
+   - `expires_at` blank;
+   - `publish_target=floki`;
+   - `publish_to_production=true`.
+7. Owner will click **Review deployments → Approve and deploy** for the protected production environment. Do not claim publication before that approval and successful workflow completion.
+8. Verify customer-stable record is 0.24.78 / seq25; verify public latest manifest, signature and EXE SHA-256 over HTTPS; confirm the public feed points to the exact signed artifact.
+9. Confirm real owner-PC OTA **0.24.77 → 0.24.78**: background download, safe-point installation, session retained, NativeIntegration ACTIVE, Supervisor Healthy, rollback attempts 0, and music continues. Do not report the release complete until public verification and actual installed version are confirmed.
+
+If direct push is rejected by repository protection, or any required CI/signing/public verification fails, stop and report the exact blocker. Do not silently create a PR, bypass protection, or publish an unverified artifact.
