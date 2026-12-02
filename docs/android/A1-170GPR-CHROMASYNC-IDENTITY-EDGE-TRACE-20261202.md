@@ -56,7 +56,7 @@ The analyzer is static. Its successful execution is not proof of runtime playbac
 Still open:
 1. Same-object identity from current-item `Ls93.M0()` Wzi to the Wzi passed into the source setter.
 2. Whether `Lal8.c(Wzi)` passes that exact Wzi to the inner Factory or passes a reconstructed Wzi through `Lezi.a()`.
-3. Which dynamic child index `Lgdj.o()` selects for the actual active playback period.
+3. Which child actually supplies the current audio stream after `Lgdj.o()` fans out all child periods and `Ledj.a()` routes `MediaPeriod.selectTracks`.
 4. Which exact child Factory is selected at runtime and which DataSource instance receives the first active open/read.
 5. The selected Track/queue/local-file binding equivalent to ChromaSync's `rr.a` / `tm` / `qr` / `ly` identity bridge.
 6. A continuous active selected-source → DataSource → MediaPeriod → SampleStream/Extractor → audio Renderer → DecoderInputBuffer boundary.
@@ -71,10 +71,10 @@ Therefore:
 
 ## Next bounded action
 
-1. Check the actual branch HEAD and whether the follow-up CI run exists for the latest analyzer/test/workflow edits.
-2. If the run exists, inspect its sanitized artifact even if validation is red. Do not redownload #170gpr or rerun a broad six-DEX scan.
-3. Reconcile the observed `Lgdj.D` field operations and `Lgdj.o` array/index flow from the actual instruction report. Fix the validator to assert observed evidence, not force the expected field layout.
-4. Continue only the exact identity edge needed to join the current-item Wzi, setter Wzi, dynamic selected child, and active Factory/DataSource. If static evidence cannot establish runtime selection, state UNKNOWN/NO-GO rather than guessing.
+1. The latest focused run #46949911106 is SUCCESS; its sanitized artifact #15641324900 has been inspected. Do not repeat the signed-source acquisition or broad six-DEX scan.
+2. `Lgdj.o()` is a fan-out builder for all child periods; the later `Ledj.a()` `selectTracks` path maps group/stream identity to child index. The exact runtime child remains UNKNOWN.
+3. Continue only the missing joins: current-item M0 Wzi → setter Wzi; conditional setter Wzi → inner Factory input; runtime TrackGroup/SampleStream → child; selected child → first active Factory/DataSource open/read.
+4. Keep the ChromaSync queue/file identity bridge and strict selected-stream → decoder boundary as explicit open requirements. Do not guess or select a HookSpec.
 5. Keep the ChromaSync role crosswalk current. No implementation or APK until the selected binding and strict pre-decoder boundary are proven.
 
 ## Current code checkpoint
@@ -106,3 +106,23 @@ CI #29 artifact #15607792063 and CI #26 artifact #15598775487 were downloaded an
 - CI #26 still provides zero same-object witnesses from current-item `M0()` to the setter Wzi. The active child → first DataSource open/read and the strict pre-decoder boundary remain UNKNOWN.
 
 Do not treat any of these static findings as runtime playback proof. Keep the ChromaSync queue/file identity bridge as a separate unresolved requirement.
+
+
+## Latest successful focused trace and composite-period selection — 2026-12-02
+
+### Run and artifact
+
+- Focused run #46949911106 completed **SUCCESS** on head `729c1fe9f0738e110f02dd021f86bc5337d87b5a`.
+- Sanitized artifact #15641324900 was downloaded and parsed. It contains 112 method traces / 2,198 instructions across six DEX and 13 timeline implementors; five signed splits were verified.
+- The run's Actions job performed its configured signed-source acquisition before the artifact was retrieved. No additional package download or new run was initiated by this continuation.
+- Subsequent workflow-hardening commits `be42842601811ddb12d6d6a3ccb65cbeac4311b4` and `2a49fbbba1741d19a4ddbcedfd03de88d1b78886` correct the D-field/array-write validator and make both focused uploads use `always()`; these later edits are not yet CI-confirmed.
+
+### Corrected child-selection model
+
+- The new raw trace confirms that `Lgdj.o()` loops from child index 0 to the length of the `[Lt9j;` source array, resolves each child timeline's period identifier and calls `Lt9j.o(...)` for every child. It stores all returned `Lv1j` periods and constructs one `Ledj` composite period.
+- Thus `Lgdj.o()` does **not** choose one active child. It constructs the full child-period set.
+- The retained CI #29 callsite summary shows the later `Ledj.a()` method calling `Lv1j.a([Liyc;[Z[Ltuq;[ZJ)J` on child periods at a dynamic index. This is the `MediaPeriod.selectTracks` stage.
+- `Ledj.a()` uses a `HashMap` keyed by the group object returned from `Liyc.o()` to resolve child index and an `IdentityHashMap` to map SampleStream object identity to child index.
+- The static routing algorithm is proven. The runtime TrackGroup/SampleStream that selects the current audio child is not present in the static artifact; actual child remains UNKNOWN.
+
+The current-item M0 → setter same-object edge, active child → first Factory/DataSource open/read, ChromaSync queue/file identity bridge and strict selected-stream → decoder boundary remain unresolved.
