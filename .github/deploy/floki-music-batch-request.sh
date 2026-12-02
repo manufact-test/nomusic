@@ -8,8 +8,8 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 MODE=IMPORT_READY_91
 EXPECTED=91
-ENGINE_COMMIT=d7d6e28e2ac67da3e10520fa36125dcb866076f3
-ENGINE_BLOB=2648c2efb0a07a6902a70995cd7984a2ecb7c74d
+ENGINE_COMMIT=00c9d4d4d067c40e01250bfd194784a5841fc042
+ENGINE_BLOB=13b9a258f506d5f07b780ee9cdd6ba79ef560f72
 ENGINE_PATH=.github/deploy/celikom-music-ready-91-engine-20261202.sh
 ENGINE_URL="https://raw.githubusercontent.com/manufact-test/nomusic/$ENGINE_COMMIT/$ENGINE_PATH"
 
