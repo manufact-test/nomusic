@@ -143,6 +143,7 @@ Interpret the remaining flags carefully: factory_to_datasource_identity_proven=f
 8. [#170gpr semantic hook-candidate matrix](A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md).
 9. [Source-first architecture rule](A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md).
 10. [Owner standing authorization](A1-OWNER-STANDING-AUTHORIZATION-20261202.md).
+11. [Ready-to-send first message for the next chat](START-NEXT-CHAT-ANDROID-A1-2026-12-02-CHROMASYNC-REFERENCE.md).
 
 ## Authorization and preservation
 
