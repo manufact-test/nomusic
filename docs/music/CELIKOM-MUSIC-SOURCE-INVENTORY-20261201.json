@@ -753,8 +753,8 @@
       "merge findings into central catalogue",
       "publish source-specific report and counters"
     ],
-    "active_source_number": 19,
-    "active_source": "Apple iTunes Store / Apple Music catalogue #19 — next new source candidate; distinguish purchase/download from streaming and verify territories/rights.",
+    "active_source_number": 20,
+    "active_source": "Amazon Digital Music / MP3 Store #20 — next candidate; confirm direct download store availability, target catalogue coverage and usage rights.",
     "do_not_start_dynamic_providers_before_active_source_closed": true,
     "last_closed_source_number": 7,
     "last_closed_source_status": "BLOCKED / CLOSED FOR CURRENT 22-ROW NAMED MANUAL_RECOVERY SCOPE",
@@ -908,6 +908,25 @@
       "result_csv": "docs/music/CELIKOM-MUSIC-EMUSIC-NAMED-BACKLOG-SCAN-20261202.csv",
       "report": "docs/music/CELIKOM-MUSIC-EMUSIC-NAMED-BACKLOG-REPORT-20261202.md",
       "receipt": "docs/music/CELIKOM-MUSIC-EMUSIC-ARTIFACT-RECEIPT-20261202.json"
+    },
+    "apple": {
+      "status": "CLOSED_AS_METADATA_AND_RETAIL_REFERENCE_ONLY",
+      "named_rows": 22,
+      "unique_queries": 17,
+      "exact_catalogue_track_rows": 5,
+      "exact_unique_titles": 4,
+      "exact_itunes_purchase_candidate_rows": 5,
+      "album_level_candidates_rows": 6,
+      "possible_version_match_rows": 1,
+      "instrumental_alternate_rows": 1,
+      "no_indexed_exact_match_rows": 9,
+      "downloads": 0,
+      "audio_urls": 0,
+      "terms_personal_noncommercial_only": true,
+      "redistribution_rights_confirmed": false,
+      "result_csv": "docs/music/CELIKOM-MUSIC-APPLE-NAMED-BACKLOG-SCAN-20261202.csv",
+      "report": "docs/music/CELIKOM-MUSIC-APPLE-NAMED-BACKLOG-REPORT-20261202.md",
+      "receipt": "docs/music/CELIKOM-MUSIC-APPLE-ARTIFACT-RECEIPT-20261202.json"
     }
   }
 }
