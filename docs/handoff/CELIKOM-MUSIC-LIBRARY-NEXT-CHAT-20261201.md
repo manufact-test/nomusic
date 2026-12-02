@@ -3,7 +3,7 @@
 Дата обновления: 2026-12-02
 Репозиторий: manufact-test/nomusic
 Ветка: main
-HEAD перед финальным handoff-коммитом: 19c07d1862cc9cfae8319a7c44e510bbd9b9f774
+HEAD перед финальным handoff-коммитом: 0040438bc67cebb40bac241870a68394b3664ac1
 
 ## Решение владельца
 
@@ -504,3 +504,16 @@ Next action: continue only with existing evidence. The three unretrieved duplica
 ### Small documentation correction — SoundCloud similarity columns
 
 The pre-existing `fingerprint_similarity` and `fingerprint_method` values retain their original spectral-chroma method and values. The new `chromaprint_similarity_vs_synthetic_or_group_max` column stores the separate Chromaprint measurements from this audit. Do not compare the two numeric columns as if they were the same algorithm.
+
+
+## Update — final two output files (2026-12-02)
+
+- Importable CSV: `docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv` — 0 records. This is intentional: no track has passed live Yandex ID + artist/title verification and the final CELIKOM duplicate gate.
+- Manual action queue: `docs/music/CELIKOM-MUSIC-FINAL-MANUAL-ACTION-QUEUE-72-20261202.csv` — 72 records: 15 validated MP3s awaiting target-ID/metadata verification, 50 audio-search tasks, 7 metadata-identification tasks.
+- Short explanation: `docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md`.
+- Existing detailed lists (15, 50, 7) and the 346-row MANUAL_RECOVERY remain unchanged.
+- The 15 MP3s have valid audio bytes, duration and SHA-256, but are **not importable**. Do not relabel them as ready to upload.
+- New audio fingerprint audit and duplicate decisions are in `docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-AUDIT-20261202.md`.
+- No new source searches, no repeat scans, no deletions, no production DB/import/approval/ledger changes.
+
+For next work, use the 72-row manual queue as the owner-facing task list; continue only from existing evidence. Confirm current `main` HEAD before resuming.
