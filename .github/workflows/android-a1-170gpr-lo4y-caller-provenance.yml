@@ -115,6 +115,10 @@ jobs:
           assert any(row["method"]["owner"] == "Lttt;" for row in focused["methods"])
           assert any(row["method"]["owner"] == "Lh5v;" for row in focused["methods"])
           assert focused["period_adapter"]["ltmi_prepare_after_create_period_proven"] is True
+          assert focused["loader_chain"]["lnro_media_source_to_datasource_open_read_close_proven"] is True
+          assert focused["period_boundary"]["period_to_datasource_prepare_boundary_proven"] is True
+          assert focused["factory_injection"]["lyto_q9j_provider_get_matches"]
+          assert focused["factory_injection"]["lyto_q9j_provider_field_tokens"]
           assert len(report["factory_to_datasource"]["lnro_constructor_callers"]) == 5
           assert report["proof_limits"]["hook_callsite_selected"] is False
           assert report["handling"]["publisher_apk_or_xapk_uploaded"] is False
@@ -203,6 +207,15 @@ jobs:
             "hro_lttt_source_argument_proven": focused["loader_chain"]["hro_lttt_source_argument_proven"],
             "hro_lttt_field_join_tokens": focused["loader_chain"]["hro_lttt_field_join_tokens"],
             "ttt_source_open_read_close_same_field_proven": focused["loader_chain"]["ttt_source_open_read_close_same_field_proven"],
+            "lnro_media_source_to_datasource_open_read_close_proven": focused["loader_chain"]["lnro_media_source_to_datasource_open_read_close_proven"],
+            "period_to_datasource_prepare_boundary_proven": focused["period_boundary"]["period_to_datasource_prepare_boundary_proven"],
+            "q9j_implementors": focused["factory_injection"]["q9j_implementors"],
+            "lf5u_provider_implementor_count": len(focused["factory_injection"]["lf5u_provider_implementors"]),
+            "lyto_q9j_provider_get_match_count": len(focused["factory_injection"]["lyto_q9j_provider_get_matches"]),
+            "lyto_q9j_provider_field_tokens": focused["factory_injection"]["lyto_q9j_provider_field_tokens"],
+            "provider_class_candidates": focused["factory_injection"]["provider_class_candidates"],
+            "provider_q9j_return_candidates": focused["factory_injection"]["provider_q9j_return_candidates"],
+            "active_q9j_implementation_proven": focused["factory_injection"]["active_q9j_implementation_proven"],
             "ttt_open_read_close_counts": {
                 "open": len(focused["loader_chain"]["ttt_open_callsites"]),
                 "read": len(focused["loader_chain"]["ttt_read_callsites"]),

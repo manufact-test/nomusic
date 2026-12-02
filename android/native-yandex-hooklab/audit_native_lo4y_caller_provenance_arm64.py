@@ -141,6 +141,7 @@ FOCUSED_METHOD_NAMES_BY_OWNER = {
     "Lexc;": None,
     "Lyto;": None,
     "Lf5u;": None,
+    "Lawc;": None,
 }
 FOCUSED_ALL_METHOD_OWNERS = frozenset(
     owner for owner, names in FOCUSED_METHOD_NAMES_BY_OWNER.items()
@@ -175,6 +176,7 @@ FOCUSED_CALL_NAMES_BY_OWNER = {
     "Lexc;": None,
     "Lyto;": None,
     "Lf5u;": None,
+    "Lawc;": None,
 }
 FOCUSED_ALL_CALL_OWNERS = frozenset(
     owner for owner, names in FOCUSED_CALL_NAMES_BY_OWNER.items()
@@ -185,27 +187,27 @@ FOCUSED_TYPES = {
     "Lt9j;", "Lnro;", "Le93;", "Le48;", "Lm48;", "Lha4;", "Lhro;",
     "Lv38;", "Lga4;", "Lkro;", "Lv1j;", "Lwzi;", "Ltmi;", "Lvqm;",
     "Lavn;", "Lixc;", "Lbns;", "Lttt;", "Lh5v;", "Liaj;", "Lexc;",
-    "Lyto;", "Lf5u;",
+    "Lyto;", "Lf5u;", "Lawc;",
 }
 MAX_FOCUSED_METHODS = 1400
 MAX_FOCUSED_CALLS = 6500
 EXPECTED_XAPK_SHA256 = "90e276682b13771018ffca73ae5e27c02e5283b369178f9f87d8aa292b9ce8e3"
 
 
-def _focused_method_matches(method):
+def _focused_method_matches(method, extra_owners=()):
     owner, name, _proto = method
-    if owner in FOCUSED_ALL_METHOD_OWNERS:
+    if owner in FOCUSED_ALL_METHOD_OWNERS or owner in extra_owners:
         return True
     return name in FOCUSED_METHOD_NAMES_BY_OWNER.get(owner, ())
 
 
-def _focused_call_matches(callee):
+def _focused_call_matches(callee, extra_owners=()):
     owner, name, proto = callee
     if name == "M0" and proto == "()Lwzi;":
         return True
     if name in ("U", "y") and "Lwzi;" in proto:
         return True
-    if owner in FOCUSED_ALL_CALL_OWNERS:
+    if owner in FOCUSED_ALL_CALL_OWNERS or owner in extra_owners:
         return True
     return name in FOCUSED_CALL_NAMES_BY_OWNER.get(owner, ())
 
@@ -228,12 +230,18 @@ def _focused_callsite_row(dex, body, caller, code_off, ordinal, op, words, calle
         })
         word += 2 if descriptor in ("J", "D") else 1
     receiver_register = registers[0] if op not in (0x71, 0x77) and registers else None
+    result_register = None
+    if ordinal + 1 < len(body):
+        _next_pc, next_op, next_words = body[ordinal + 1]
+        if next_op in (0x0A, 0x0B, 0x0C):
+            result_register = next_words[0] & 0xFF
     return {
         "caller": _safe_profile(caller),
         "callee": _safe_profile(callee),
         "callee_signature": list(callee),
         "invoke_kind": _opcode_kind(op),
         "invoke_ordinal": ordinal,
+        "result_register": result_register,
         "receiver_origin": (
             _trace_register_origin(dex, body, caller, code_off, ordinal, receiver_register)
             if receiver_register is not None else [{"kind": "STATIC_OR_MISSING_RECEIVER"}]
@@ -1116,6 +1124,11 @@ def _scan_signed_splits(split_paths):
                 if entry.file_size > DEX_MAX:
                     raise DexError("DEX_SIZE_LIMIT")
                 dex = Dex(archive.read(entry.filename))
+                rel = relations(dex)
+                overlap = set(relationships).intersection(rel)
+                if overlap:
+                    raise DexError("DUPLICATE_SIGNED_CLASS_DEFINITION")
+                relationships.update(rel)
                 for method_index, access_flags, code_off in _method_definitions_with_flags(dex):
                     triple = dex.method(method_index)
                     if triple == TARGET:
@@ -1133,6 +1146,12 @@ def _scan_signed_splits(split_paths):
     target_dex, target_flags, target_code = target_definitions[0]
     lo4y_d_dex, lo4y_d_flags, lo4y_d_code = lo4y_d_definitions[0]
 
+    q9j_implementors = sorted(_transitive_descendants(relationships, "Lq9j;"))
+    lf5u_implementors = sorted(_transitive_descendants(relationships, "Lf5u;"))
+    focused_dynamic_owners = set(q9j_implementors) | set(lf5u_implementors)
+    if len(focused_dynamic_owners) > 1000:
+        raise DexError("FOCUSED_FACTORY_PROVIDER_OWNER_LIMIT")
+
     for apk in split_paths:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
@@ -1142,11 +1161,6 @@ def _scan_signed_splits(split_paths):
                     raise DexError("DEX_SIZE_LIMIT")
                 dex = Dex(archive.read(entry.filename))
                 dex_count += 1
-                rel = relations(dex)
-                overlap = set(relationships).intersection(rel)
-                if overlap:
-                    raise DexError("DUPLICATE_SIGNED_CLASS_DEFINITION")
-                relationships.update(rel)
 
                 method_handles = _method_handle_table(dex)
                 call_sites = _call_site_handles(dex)
@@ -1196,7 +1210,7 @@ def _scan_signed_splits(split_paths):
                     method = dex.method(method_index)
                     body = list(instructions(dex, code_off))
                     method_body_count += 1
-                    if _focused_method_matches(method):
+                    if _focused_method_matches(method, focused_dynamic_owners):
                         focused_method_count += 1
                         focused_method_keys.add(method)
                         if len(focused_method_traces) < MAX_FOCUSED_METHODS:
@@ -1210,7 +1224,10 @@ def _scan_signed_splits(split_paths):
                             })
                         else:
                             focused_method_overflow += 1
-                        if method[0] in ("Lkro;", "Lha4;", "Lhro;", "Lyzt;", "Lro7;", "Lal8;", "Lmro;", "Ltmi;", "Lttt;", "Liaj;", "Lvqm;", "Lfxc;", "Lyto;") and method[1] == "<init>":
+                        if (
+                            method[0] in ("Lkro;", "Lha4;", "Lhro;", "Lyzt;", "Lro7;", "Lal8;", "Lmro;", "Ltmi;", "Lttt;", "Liaj;", "Lvqm;", "Lfxc;", "Lyto;", "Lawc;")
+                            or method[0] in focused_dynamic_owners
+                        ) and method[1] == "<init>":
                             for field_ordinal, (field_pc, field_op, field_words) in enumerate(body):
                                 if field_op != 0x5B:
                                     continue
@@ -1229,6 +1246,8 @@ def _scan_signed_splits(split_paths):
                                     or method[0] == "Lvqm;" and field_type in ("Lh5v;", "Lr9j;", "Liaj;", "Lexc;", LT9J, WZI)
                                     or method[0] == "Lfxc;" and field_type in ("Lh5v;", "Lvqm;", "Liaj;", "Lq9j;")
                                     or method[0] == "Lyto;" and field_type == "Lf5u;"
+                                    or method[0] == "Lawc;" and field_type == "Lf5u;"
+                                    or method[0] in focused_dynamic_owners and field_type in ("Lf5u;", "Lq9j;", "Ljava/lang/Object;")
                                 )
                                 if not wanted_field:
                                     continue
@@ -1380,7 +1399,7 @@ def _scan_signed_splits(split_paths):
                     for ordinal, (pc, op, words) in enumerate(body):
                         if op in INVOKES:
                             callee = dex.method(words[1])
-                            if _focused_call_matches(callee):
+                            if _focused_call_matches(callee, focused_dynamic_owners) or method[0] == "Lawc;":
                                 focused_call_site_count += 1
                                 if len(focused_call_sites) < MAX_FOCUSED_CALLS:
                                     focused_call_sites.append(_focused_callsite_row(
@@ -3043,6 +3062,92 @@ def _scan_signed_splits(split_paths):
         for row in lyzt_source_factory_calls
         for argument in row["arguments"]
     )
+
+    lyto_lyzt_constructor_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lyto;"
+        and row["caller"]["method"] == "invoke"
+        and row["callee"]["owner"] == "Lyzt;"
+        and row["callee"]["method"] == "<init>"
+    ]
+    lyto_q9j_constructor_arguments = [
+        argument
+        for row in lyto_lyzt_constructor_calls
+        for argument in row["arguments"]
+        if argument["parameter_index"] == 3 and argument["type"] == "Lq9j;"
+    ]
+    lyto_lf5u_get_calls = [
+        row for row in focused_call_sites
+        if row["caller"]["owner"] == "Lyto;"
+        and row["caller"]["method"] == "invoke"
+        and row["callee"]["owner"] == "Lf5u;"
+        and row["callee"]["method"] == "get"
+    ]
+    lyto_q9j_provider_get_matches = [
+        {
+            "provider_get_callsite": row,
+            "lyzt_constructor_argument_register": argument["register"],
+        }
+        for row in lyto_lf5u_get_calls
+        for argument in lyto_q9j_constructor_arguments
+        if row.get("result_register") == argument["register"]
+    ]
+    lyto_q9j_provider_field_tokens = {
+        token
+        for row in lyto_q9j_provider_get_matches
+        for token in _origin_field_tokens(row["provider_get_callsite"]["receiver_origin"], "Lawc;", "Lf5u;")
+    }
+    lawc_provider_field_writes = [
+        row for row in focused_constructor_field_writes
+        if row["method"]["owner"] == "Lawc;"
+        and row["field_type"] == "Lf5u;"
+        and row["field_identity_token"] in lyto_q9j_provider_field_tokens
+    ]
+    lawc_provider_field_value_origins = [
+        {
+            "field_identity_token": row["field_identity_token"],
+            "value_origin": row["value_origin"],
+        }
+        for row in lawc_provider_field_writes
+    ]
+    provider_class_candidates = sorted({
+        origin.get("type")
+        for row in lawc_provider_field_writes
+        for origin in row["value_origin"]
+        if origin.get("kind") == "NEW_INSTANCE"
+        and origin.get("type") in lf5u_implementors
+    } | {
+        origin.get("callee_signature", [None])[0]
+        for row in lawc_provider_field_writes
+        for origin in row["value_origin"]
+        if origin.get("kind") == "METHOD_RETURN"
+        and origin.get("callee_signature", [None])[0] in lf5u_implementors
+    })
+    provider_get_method_traces = [
+        row for row in focused_method_traces
+        if row["method"]["owner"] in provider_class_candidates
+        and row["method"]["method"] == "get"
+    ]
+    provider_q9j_return_candidates = sorted({
+        origin.get("type")
+        for method in provider_get_method_traces
+        for site in method["body"].get("return_object_sites", [])
+        for origin in site["origin"]
+        if origin.get("kind") == "NEW_INSTANCE"
+        and origin.get("type") in q9j_implementors
+    } | {
+        origin.get("callee_signature", [None])[0]
+        for method in provider_get_method_traces
+        for site in method["body"].get("return_object_sites", [])
+        for origin in site["origin"]
+        if origin.get("kind") == "METHOD_RETURN"
+        and origin.get("callee_signature", [None])[0] in q9j_implementors
+    })
+    active_q9j_implementation_proven = bool(
+        len(lyto_q9j_provider_get_matches) == 1
+        and len(provider_class_candidates) == 1
+        and len(provider_q9j_return_candidates) == 1
+    )
     ls93_m0_return_wzi_fields = [
         origin
         for method in focused_method_traces
@@ -3062,6 +3167,18 @@ def _scan_signed_splits(split_paths):
         (row["caller"]["owner"], row["caller"]["method"])
         for row in period_datasource_calls
     })
+    lnro_media_source_to_datasource_open_read_close_proven = bool(
+        lnro_o_uses_stored_factory_field
+        and factory_result_to_period_constructor
+        and loader_source_from_period_field_proven
+        and hro_lttt_source_argument_proven
+        and hro_lttt_field_join_tokens
+        and ttt_source_open_read_close_same_field_proven
+    )
+    period_to_datasource_prepare_boundary_proven = bool(
+        lnro_media_source_to_datasource_open_read_close_proven
+        and ltmi_prepare_after_create_period_proven
+    )
     focused_trace = {
         "method_count": focused_method_count,
         "method_overflow": focused_method_overflow,
@@ -3151,6 +3268,23 @@ def _scan_signed_splits(split_paths):
             "lyzt_q9j_constructor_argument_origins": lyzt_q9j_constructor_argument_origins,
             "lyzt_q9j_implementation_candidates": lyzt_q9j_implementation_candidates,
         },
+        "factory_injection": {
+            "q9j_implementors": q9j_implementors,
+            "lf5u_provider_implementors": lf5u_implementors,
+            "lyto_lyzt_constructor_callsites": lyto_lyzt_constructor_calls,
+            "lyto_q9j_constructor_argument_registers": [
+                argument["register"] for argument in lyto_q9j_constructor_arguments
+            ],
+            "lyto_lf5u_get_callsites": lyto_lf5u_get_calls,
+            "lyto_q9j_provider_get_matches": lyto_q9j_provider_get_matches,
+            "lyto_q9j_provider_field_tokens": sorted(lyto_q9j_provider_field_tokens),
+            "lawc_provider_field_writes": lawc_provider_field_writes,
+            "lawc_provider_field_value_origins": lawc_provider_field_value_origins,
+            "provider_class_candidates": provider_class_candidates,
+            "provider_get_method_traces": provider_get_method_traces,
+            "provider_q9j_return_candidates": provider_q9j_return_candidates,
+            "active_q9j_implementation_proven": active_q9j_implementation_proven,
+        },
         "period_adapter": {
             "ltmi_source_constructor_field_tokens": sorted(ltmi_source_field_tokens),
             "ltmi_period_constructor_field_tokens": sorted(ltmi_period_field_tokens),
@@ -3215,11 +3349,11 @@ def _scan_signed_splits(split_paths):
             "ltmi_prepare_after_create_period_proven": ltmi_prepare_after_create_period_proven,
             "loader_source_open_read_close_same_field_proven": loader_source_open_read_close_same_field_proven,
             "loader_source_from_period_field_proven": loader_source_from_period_field_proven,
+            "lnro_media_source_to_datasource_open_read_close_proven": lnro_media_source_to_datasource_open_read_close_proven,
+            "period_to_datasource_prepare_boundary_proven": period_to_datasource_prepare_boundary_proven,
             "decoder_facing_prepare_boundary_status": (
-                "MEDIA_SOURCE_CREATE_PERIOD_TO_MEDIA_PERIOD_PREPARE_TO_LOADER_DATASOURCE_JOINED"
-                if ltmi_prepare_after_create_period_proven
-                and loader_source_open_read_close_same_field_proven
-                and loader_source_from_period_field_proven else
+                "MEDIA_SOURCE_CREATE_PERIOD_TO_MEDIA_PERIOD_PREPARE_TO_SAME_DATASOURCE_OPEN_READ_CLOSE_JOINED"
+                if period_to_datasource_prepare_boundary_proven else
                 "PERIOD_PREPARE_IDENTIFIED_LOADER_CHAIN_PARTIALLY_TRACED"
             ),
             "same_player_engine_delegate_for_m0_and_source_setter": lyzt_same_engine_delegate_proven,
@@ -3546,9 +3680,15 @@ def _scan_signed_splits(split_paths):
             "all_coroutine_runtime_dispatch_proven": False,
             "selected_track_or_mediaitem_identity_proven": False,
             "active_playback_invocation_proven": False,
-            "factory_to_datasource_identity_proven": False,
-            "pre_decoder_prepare_boundary_proven": False,
-            "media3_source_adapter_found": False,
+            "factory_to_datasource_identity_proven": (
+                lnro_media_source_to_datasource_open_read_close_proven
+                and active_q9j_implementation_proven
+            ),
+            "pre_decoder_prepare_boundary_proven": period_to_datasource_prepare_boundary_proven,
+            "media3_source_adapter_found": (
+                lnro_media_source_to_datasource_open_read_close_proven
+                and active_q9j_implementation_proven
+            ),
             "hook_callsite_selected": False,
         },
         "handling": {
