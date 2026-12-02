@@ -194,6 +194,36 @@ test("W77: exact current ID guard rejects async stale track before source reload
   r.dispose();
 });
 
+test("W208 provider discovery captures a Loading VE without promoting it to current-track identity",()=>{
+  const h=harness({status:"loading",trackId:"148222333"});
+  const r=createCurrentSourceRefresh();
+  assert.equal(r.attach(h.webpackRequire),true);
+
+  const active=new h.NativeYandexPlayback();
+  void active.state;
+  assert.equal(r.currentPlayerInstance(),null,
+    "Loading must not become the authoritative playable VE");
+  assert.equal(r.currentTrackId(),"");
+  assert.equal(r.currentEntityTrackId(),null);
+  assert.strictEqual(r.providerDiscoveryPlayerInstance(),active,
+    "the provider hook can discover the provider graph before playback becomes playable");
+
+  const secondary=new h.NativeYandexPlayback();
+  secondary.snapshot.queueState.currentEntity.value.entity.data.meta.id="42884423";
+  void secondary.state;
+  assert.equal(r.currentPlayerInstance(),null);
+  assert.strictEqual(r.providerDiscoveryPlayerInstance(),active,
+    "a later secondary Loading VE cannot replace the first provider bootstrap candidate");
+
+  active.snapshot.playerState.status.value="playing";
+  void active.state;
+  assert.strictEqual(r.currentPlayerInstance(),active,
+    "the status-gated current identity is selected only when the real VE becomes playable");
+  assert.strictEqual(r.providerDiscoveryPlayerInstance(),active);
+  r.dispose();
+  assert.equal(r.providerDiscoveryPlayerInstance(),null);
+});
+
 test("W204 selected VE identity survives its own Loading state and ignores a secondary Loading instance",async()=>{
   const h=harness({status:"playing",trackId:"148222333"});
   const r=createCurrentSourceRefresh();
