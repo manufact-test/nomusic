@@ -40,16 +40,21 @@ class ChromaSyncIdentityEdgeTraceTests(unittest.TestCase):
 
     def test_concrete_engine_timeline_identity_path_is_traced(self):
         targets = (
+            ("Lyzt;", "H", "(IIJAVA)V"),
+            ("Lro7;", "H", "(IIJAVA)V"),
             ("Lfxc;", "W", "()Lh5v;"),
             ("Lfxc;", "H", "(IILJAVA)V"),
             ("Lfxc;", "K1", "(Lvqm;IZIJIZ)V"),
             ("Lfxc;", "M1", "()V"),
             ("Lfxc;", "k1", "(IJAVA)JAVA"),
+            ("Lfxc;", "w0", "()I"),
+            ("Lfxc;", "t1", "(Lvqm;)I"),
             ("Liaj;", "<init>", "(Lt9j;Z)V"),
             ("Lexc;", "<init>", "(JAVALwmi;)V"),
             ("Lexc;", "a", "()Lh5v;"),
             ("Lavn;", "<init>", "(JAVALbns;)V"),
             ("Lavn;", "m", "(ILg5v;J)Lg5v;"),
+            ("Lavn;", "g", "(JAVALd5v;)Ld5v;"),
             ("Lvqm;", "i", "(Lh5v;)Lvqm;"),
             ("Lxkw;", "d", "([IIZZ)I"),
         )
