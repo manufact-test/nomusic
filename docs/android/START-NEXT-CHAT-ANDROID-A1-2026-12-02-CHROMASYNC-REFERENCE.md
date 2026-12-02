@@ -45,8 +45,8 @@
 7. docs/android/A1-170GPR-CI29-SOURCE-RENDERER-BOUNDARY-TRACE-20261202.md
 8. docs/android/A1-170GPR-SEMANTIC-HOOK-CANDIDATE-MATRIX-20261201.md
 9. docs/android/A1-SOURCE-FIRST-ARCHITECTURE-RULE-20261130.md
-10. docs/android/A1-OWNER-STANDING-AUTHORIZATION-20261202.md
-11. docs/android/A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md
+10. docs/android/A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md
+11. docs/android/A1-OWNER-STANDING-AUTHORIZATION-20261202.md
 
 ## Последний проход — bounded ChromaSync identity-edge trace (02.12.2026)
 
@@ -55,7 +55,7 @@
 - Registered workflow run #46942407530 also ran the focused job; its broad Lo4y job was correctly skipped for the special trigger.
 - All three workflow runs are **FAILURE only at the final validator**: it assumed `Lgdj.D` must write a field of exact type `[Lh5v;` with role `INSTANCE_WRITE`. The actual emitted trace did not satisfy that hard-coded assumption. Do not mark the CI green or assume the analyzer failed.
 - Those reports were not retained because upload was success-only. Follow-up edits now remove the brittle assertion, print sanitized `Lgdj.D/Lgdj.o/Lal8.c` field/array shape, and attempt artifact upload even on failure. The DEX field opcode range was completed through `0x6D` and a test was added. **These follow-up edits still need CI confirmation.**
-- The next chat must inspect the retained sanitized JSON from the next successful trace execution, not redownload #170gpr. Details: `A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md`.
+- The next chat must inspect the sanitized JSON artifact from the next focused run even if its validator is still red; the follow-up workflow is configured to upload it on failure. No run is recorded yet for the post-failure validator/opcode/test edits. Do not redownload #170gpr. Details: `A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md`.
 
 ## Что уже доказано на #170gpr — не повторять с нуля
 
