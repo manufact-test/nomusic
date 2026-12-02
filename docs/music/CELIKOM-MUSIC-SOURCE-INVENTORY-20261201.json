@@ -1239,7 +1239,11 @@
       "best_audio_candidates": 15,
       "best_audio_candidates_live_yandex_id_verified": 0,
       "pending_final_celikom_duplicate_check_files": 12,
-      "pending_yandex_track_id_verification_files": 88
+      "pending_yandex_track_id_verification_files": 88,
+      "primary_files_after_fingerprint_dedup": 106,
+      "raw_audio_ready_files": 115,
+      "redundant_same_recording_files_excluded": 7,
+      "distinct_or_nonmatching_variants_held": 2
     },
     "synthetic": {
       "source_records": 230,
@@ -1298,13 +1302,25 @@
     "ready_duplicate_review": {
       "yandex_ids": 8,
       "files": 17,
-      "groups_with_confirmed_same_recording_pairs": 4,
+      "retrieved_files_reviewed": 17,
+      "files_not_retrieved": 0,
+      "groups_with_confirmed_same_recording_pairs": 6,
       "groups_with_partial_same_recording_and_alternate_variant": 1,
-      "groups_pending_audio_retrieval": 3,
+      "groups_pending_audio_retrieval": 0,
       "groups_with_nonmatching_short_audio_hold": 1,
-      "retrieved_files_reviewed": 11,
-      "files_not_available_in_retrieved_artifacts": 6,
-      "note": "Audio-only duplicate comparison. CELIKOM production duplicate gate and live Yandex ID mapping remain unverified."
+      "redundant_same_recording_files": 7,
+      "distinct_alternate_or_nonmatching_hold_files": 2,
+      "preferred_provider_track_ids": {
+        "22436": "15145352",
+        "18079494": "10674168",
+        "34110860": "9881987",
+        "53839015": "11608713",
+        "57956215": "10674195",
+        "106555086": "12039669",
+        "151055441": "11876484",
+        "153910904": "10674185"
+      },
+      "note": "Audio-only deduplication. Live Yandex ID verification and final CELIKOM gate remain separate."
     },
     "manual_recovery": {
       "records": 346,
@@ -1333,17 +1349,18 @@
     "no_imports_or_approvals": true,
     "final_two_outputs": {
       "generated_on": "2026-12-02",
-      "importable_records": 0,
-      "manual_action_records": 72,
-      "breakdown": {
-        "validated_audio_needs_yandex_id_and_metadata_verification": 15,
-        "manual_audio_search": 50,
-        "manual_metadata_identification": 7
-      },
-      "importable_csv": "docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv",
-      "manual_action_csv": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-ACTION-QUEUE-72-20261202.csv",
+      "ready_audio_records": 106,
+      "ready_audio_distinct_yandex_id_candidates": 106,
+      "manual_recovery_records": 346,
+      "redundant_or_held_audio_variants": 9,
+      "production_importable_records": 0,
+      "ready_audio_csv": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv",
+      "manual_recovery_csv": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
+      "excluded_variants_csv": "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv",
+      "pairwise_audio_audit_csv": "docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv",
       "summary": "docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md",
-      "note": "15 audio files are validated but not importable. All remain MANUAL_RECOVERY until live Yandex ID, artist/title and CELIKOM duplicate gate are verified."
+      "superseded_partial_72_row_queue": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-ACTION-QUEUE-72-20261202.csv",
+      "note": "Ready list means validated audio + candidate Yandex ID; it is not permission for production import. Manual register is the complete 346-row backlog, including 177 synthetic ID mapping rows."
     }
   },
   "final_synthetic_canonical_metadata_crosscheck": {
@@ -1429,6 +1446,17 @@
       "large_unretrieved_artifact": 15514322382
     },
     "manual_recovery_rows_updated": 15,
-    "manual_recovery_file": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv"
-  }
+    "manual_recovery_file": "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
+    "ready_duplicate_review_complete": true,
+    "pairwise_comparisons": 35,
+    "corrected_nine_target_artifact": 15511502100
+  },
+  "user_facing_files": [
+    "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-106-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-MANUAL-RECOVERY-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-READY-AUDIO-EXCLUDED-9-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-AUDIO-FINGERPRINT-PAIRWISE-35-20261202.csv",
+    "docs/music/CELIKOM-MUSIC-FINAL-TWO-OUTPUTS-20261202.md",
+    "docs/music/CELIKOM-MUSIC-FINAL-IMPORTABLE-0-20261202.csv"
+  ]
 }
