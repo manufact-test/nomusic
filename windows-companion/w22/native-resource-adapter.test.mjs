@@ -163,7 +163,7 @@ test('deadline avoids indefinite native playback stall',async()=>{
   await new Promise(resolve=>setTimeout(resolve,105));
   assert.equal((await proto.getFileInfo({trackId:'123'})).downloadInfo.url,'https://official.example/native');a.dispose();
 });
-test('Next invalidates previous in-flight track grant',async()=>{
+test('legacy fallback without a player observer treats a later single request as current',async()=>{
   let release;const a=create(id=>id==='123'
     ? new Promise(resolve=>{release=resolve}) : Promise.resolve(null));
   const {proto}=resource();a.attach(proto);a.enable();
@@ -438,4 +438,90 @@ test('rejected or failed resolver response is never cached as confirmed original
   assert.equal(await a.prime('123'),false);
   assert.equal(a.hasConfirmedOriginal('123'),true);
   assert.equal(calls,2);a.dispose();
+});
+
+test('W202 unrelated file-info prefetch cannot cancel the observed current-track resolve',async()=>{
+  let current='27323613',releaseCurrent;
+  const events=[];
+  const a=create(id=>id==='27323613'
+    ? new Promise(resolve=>{releaseCurrent=resolve})
+    : Promise.resolve(grant(id)),{
+      currentTrackId:()=>current,
+      onEvent:(code,id)=>events.push([code,id])
+    });
+  const {proto}=resource();a.attach(proto);a.enable();
+  const currentPending=proto.getFileInfo({trackId:'27323613'});
+  await new Promise(resolve=>setTimeout(resolve,3));
+  const prefetch=await proto.getFileInfo({trackId:'42884423'});
+  assert.equal(prefetch.downloadInfo.url,'https://official.example/native');
+  assert.equal(a.hasMappedTrack('42884423'),false);
+  assert.equal(current,'27323613');
+  releaseCurrent(grant('27323613'));
+  const currentResult=await currentPending;
+  assert.equal(currentResult.downloadInfo.url,nativeUrl);
+  assert.equal(a.hasMappedTrack('27323613'),true);
+  assert.ok(!events.some(([code,id])=>code==='TRACK_CHANGED'&&id==='42884423'));
+  a.dispose();
+});
+
+test('W202 real current-entity transition invalidates only the previous track operation',async()=>{
+  let current='27323613',releasePrevious;
+  const a=create(id=>id==='27323613'
+    ? new Promise(resolve=>{releasePrevious=resolve})
+    : Promise.resolve(grant(id)),{currentTrackId:()=>current});
+  const {proto}=resource();a.attach(proto);a.enable();
+  const previous=proto.getFileInfo({trackId:'27323613'});
+  await new Promise(resolve=>setTimeout(resolve,3));
+  current='42884423';
+  const next=await proto.getFileInfo({trackId:'42884423'});
+  assert.equal(next.downloadInfo.url,nativeUrl);
+  assert.equal(a.hasMappedTrack('42884423'),true);
+  releasePrevious(grant('27323613'));
+  assert.equal((await previous).downloadInfo.url,'https://official.example/native');
+  assert.equal(a.hasMappedTrack('27323613'),false);
+  a.dispose();
+});
+
+test('W202 batch prefetch never rewrites the observed current-player identity',async()=>{
+  let current='27323613';
+  const events=[];
+  const a=create(async id=>grant(id),{
+    currentTrackId:()=>current,
+    onEvent:(code,id)=>events.push([code,id])
+  });
+  const {proto}=resource();
+  proto.getFileInfoBatch=async()=>({downloadInfos:[{
+    trackId:'42884423',key:'yandex-drm',codec:'aac',url:'https://official.example/next'
+  }]});
+  a.attach(proto);a.enable();
+  const batch=await proto.getFileInfoBatch({trackIds:['42884423']});
+  assert.equal(batch.downloadInfos[0].url,nativeUrl);
+  assert.equal(current,'27323613');
+  assert.equal(a.hasMappedTrack('42884423'),true);
+  assert.equal(a.hasMappedTrack('27323613'),false);
+  assert.ok(!events.some(([code,id])=>code==='TRACK_CHANGED'&&id==='42884423'));
+  a.dispose();
+});
+
+test('W202 expired-source refresh bypasses cached signed URL and reuses the exact current track',async()=>{
+  let fakeNow=now,current='27323613',calls=0;
+  const dynamicGrant=(id,token,ttl)=>{
+    const expiresAt=fakeNow+ttl;
+    const audioUrl='https://api.celikom.example/api/v1/audio/22?token='+
+      token.repeat(64)+'&expires='+Math.floor(expiresAt/1000);
+    return grant(id,{audioUrl,expiresAt});
+  };
+  const a=create(async id=>{
+    calls++;
+    return calls===1?dynamicGrant(id,'a',15000):dynamicGrant(id,'b',180000);
+  },{now:()=>fakeNow,currentTrackId:()=>current});
+  const {proto}=resource();a.attach(proto);a.enable();
+  a.trackChanged(current);
+  assert.equal(await a.prime(current),true);
+  fakeNow+=15001;
+  assert.equal(await a.refreshExpired(current),true);
+  assert.equal(calls,2);
+  const mapped=await proto.getFileInfo({trackId:current});
+  assert.ok(mapped.downloadInfo.url.includes('token='+'b'.repeat(64)));
+  a.dispose();
 });

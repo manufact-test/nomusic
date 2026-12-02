@@ -119,6 +119,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       }
     },
     allowedOrigin: () => apiOrigin,
+    currentTrackId: () => playerSourceRefresh.attached
+      ? playerSourceRefresh.currentTrackId() : null,
     resolve: (trackId, signal, opts = {}) => new Promise(resolve => {
       if (stopped || signal.aborted || pending.size >= MAX_QUEUE) {
         resolve(null); return;
@@ -399,21 +401,60 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   // the main-process witness to request recovery of EXACT current track only.
   // Never touch another track, queue, pause button or URLs from CDP.
   window.__celikomBridgeNativeRecoverExpired = trackId => {
-    if (typeof trackId !== "string" || !/^[1-9][0-9]{0,23}$/.test(trackId) ||
-        playerSourceRefresh.currentTrackId() !== trackId ||
-        !adapter.enabled || !attached || stopped) return false;
+    if (typeof trackId !== "string" || !/^[1-9][0-9]{0,23}$/.test(trackId)) return false;
+    const currentTrackId = playerSourceRefresh.currentTrackId();
+    if (currentTrackId !== trackId) {
+      report("SOURCE_EXPIRED_403_REJECTED_NOT_CURRENT", trackId);
+      return false;
+    }
+    if (!adapter.enabled) {
+      report("SOURCE_EXPIRED_403_REJECTED_DISABLED", trackId);
+      return false;
+    }
+    if (!attached || stopped || !playerSourceRefresh.attached) {
+      report("SOURCE_EXPIRED_403_REJECTED_NOT_READY", trackId);
+      return false;
+    }
     // Yandex may retry the same stale URL in multiple range requests. Never
     // spawn unlimited recovery loops or repeatedly disturb a loaded player.
     const now = Date.now();
     if (lastExpiredAttemptTrack === trackId &&
-        now - lastExpiredAttemptAt < 60000) return false;
-    routeSourceReload.invalidate(trackId);
-    if (!sourceRecovery.schedule(trackId)) return false;
+        now - lastExpiredAttemptAt < 60000) {
+      report("SOURCE_EXPIRED_403_DUPLICATE_THROTTLED", trackId);
+      return false;
+    }
+    // Record the observed 403 before asking the scheduler. Previously this
+    // event was emitted only after schedule() returned true, hiding an
+    // already-pending same-track recovery as though no 403 had been observed.
+    report("SOURCE_EXPIRED_NATIVE_403", trackId);
+    if (routeSourceReload.wasRestored(trackId)) {
+      lastExpiredAttemptTrack = trackId;
+      lastExpiredAttemptAt = now;
+      report("SOURCE_EXPIRED_403_ALREADY_RESTORED", trackId);
+      return true;
+    }
+    const alreadyPending = sourceRecovery.hasPending(trackId);
+    if (!alreadyPending && !sourceRecovery.schedule(trackId)) {
+      report("SOURCE_EXPIRED_403_RECOVERY_NOT_SCHEDULED", trackId);
+      return false;
+    }
     lastExpiredAttemptTrack = trackId;
     lastExpiredAttemptAt = now;
     expiredSourceTrack = trackId;
     expiredSourceFailedTrack = null;
-    report("SOURCE_EXPIRED_NATIVE_403", trackId);
+    if (alreadyPending) report("SOURCE_EXPIRED_403_RECOVERY_COALESCED", trackId);
+    // Expired grants are already outside the adapter's 12-second cache safety
+    // window. Refresh immediately unless the route is in handoff; paused
+    // recovery will re-resolve after the validated route resumes.
+    if (!networkRecoveryPending) {
+      void adapter.refreshExpired(trackId).then(found => {
+        if (stopped || playerSourceRefresh.currentTrackId() !== trackId) return;
+        report(found ? "SOURCE_EXPIRED_403_FRESH_GRANT_READY" :
+          "SOURCE_EXPIRED_403_REFRESH_DEFERRED", trackId);
+      }, () => report("SOURCE_EXPIRED_403_REFRESH_DEFERRED", trackId));
+    } else {
+      report("SOURCE_EXPIRED_403_REFRESH_DEFERRED", trackId);
+    }
     return true;
   };
   // Only the actual current player entity, never a prefetched song.

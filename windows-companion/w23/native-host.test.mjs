@@ -10,7 +10,8 @@ async function runHost(url, { queue = [], token = "b".repeat(64),
   debuggerDriver = null, stateOverride = null, tokenFileStats = null,
   grantOverride = null, grantSequence = [], currentTrack = null, clock = Date,
   rendererStatus = "ORIGINAL", mappedCurrentTrackId = "", cpuUsage = null,
-  secondaryTrack = null, primaryAudible = null, resolveGate = null } = {}) {
+  secondaryTrack = null, primaryAudible = null, resolveGate = null,
+  expiredRecoveryResult = true } = {}) {
   const diagnostics = [], evaluated = [], network = [];
   const tokenReads = { count: 0 };
   let drained = false, pump = () => {}, timerIntervalMs = 0;
@@ -35,6 +36,8 @@ async function runHost(url, { queue = [], token = "b".repeat(64),
       if (script.includes("__celikomBridgeNativeStatus?.()")) return rendererStatus;
       if (script.includes("__celikomBridgeNativeMappedCurrentTrackId?.()"))
         return mappedCurrentTrackId;
+      if (script.includes("__celikomBridgeNativeRecoverExpired?.("))
+        return expiredRecoveryResult;
       if (script.includes("__celikomBridgeNativeCurrentTrack?.()"))
         return currentTrack;
       return true;
@@ -626,6 +629,15 @@ test("W52 expired expected grant is distinguished without leaking signed URL",as
     requestId:"tooLate", request:{url:grant.audioUrl,method:"GET"},type:"Media"
   });
   assert.ok(r.diagnostics.some(x=>x.endsWith("|PLAYER_URL_EXPIRED_AT_REQUEST|resource_id=139")));
+  debug.emit("message",{},"Network.responseReceived",{
+    requestId:"tooLate",response:{status:403,headers:{
+      "Content-Type":"application/json","Content-Length":"31"
+    }}
+  });
+  debug.emit("message",{},"Network.loadingFinished",{requestId:"tooLate",encodedDataLength:31});
+  await new Promise(resolve=>setTimeout(resolve,8));
+  assert.ok(r.diagnostics.some(x=>x.endsWith("|SOURCE_EXPIRED_RECOVERY_DISPATCHED|track=123")));
+  assert.ok(!JSON.stringify(r.diagnostics).includes(grant.audioUrl));
 });
 
 test("W53 retains repeated 403 and URL classifications per resource, without leaking URLs",async()=>{
@@ -1845,4 +1857,55 @@ test("slow grant request cannot block current-track heartbeat or newer free rela
   assert.ok(r.network.some(x=>x.path==="/v1/resolve?track_id=456"));
   release();
   await new Promise(resolve=>setTimeout(resolve,30));
+});
+
+test("W202 expired native 403 records failed renderer dispatch instead of claiming recovery",async()=>{
+  const grant=w52Grant("139","123",30),{debug}=w52Debugger();
+  let fakeNow=Date.now();
+  class FakeDate extends Date {static now(){return fakeNow;}}
+  const r=await runHost("musicapplication://desktop/",{
+    queue:[{requestId:"1",trackId:"123"}],debuggerDriver:debug,grantOverride:grant,
+    clock:FakeDate,expiredRecoveryResult:false,
+    stateOverride:{enabled:true,signedIn:true,apiOrigin:"https://api.celikom.example"}
+  });
+  fakeNow=grant.expiresAt+1;
+  debug.emit("message",{},"Network.requestWillBeSent",{
+    requestId:"rejected-expired",request:{url:grant.audioUrl,method:"GET"},type:"Media"
+  });
+  debug.emit("message",{},"Network.responseReceived",{
+    requestId:"rejected-expired",response:{status:403,headers:{
+      "Content-Type":"application/json","Content-Length":"31"
+    }}
+  });
+  await new Promise(resolve=>setTimeout(resolve,8));
+  assert.ok(r.diagnostics.some(x=>x.endsWith("|SOURCE_EXPIRED_RECOVERY_DISPATCH_FAILED|track=123")));
+  assert.ok(!JSON.stringify(r.diagnostics).includes(grant.audioUrl));
+});
+
+test("W202 a prefetched signed URL cannot verify a different current decoder",async()=>{
+  let clockNow=Date.now();
+  class FakeDate extends Date {static now(){return clockNow;}}
+  const grant=w52Grant("139","42884423");
+  const {debug}=w52Debugger();
+  const r=await runHost("musicapplication://desktop/",{
+    queue:[{requestId:"1",trackId:"42884423"}],debuggerDriver:debug,
+    grantOverride:grant,clock:FakeDate,primaryAudible:true,
+    rendererStatus:"NATIVE_MAPPING_ACCEPTED",
+    currentTrack:{id:"27323613",title:"Current",artist:"Artist",durationMs:180000},
+    stateOverride:{enabled:true,signedIn:true,apiOrigin:"https://api.celikom.example"}
+  });
+  debug.emit("message",{},"Media.playerPropertiesChanged",{
+    playerId:"prefetched-decoder",
+    properties:[{name:"kUrl",value:grant.audioUrl},{name:"kIsPlaying",value:"true"}]
+  });
+  clockNow+=2600;
+  r.pulse();
+  await new Promise(resolve=>setTimeout(resolve,50));
+  const heartbeats=r.network.filter(x=>x.path==="/v1/heartbeat")
+    .map(x=>JSON.parse(x.body||"{}"));
+  assert.ok(heartbeats.length>0);
+  assert.ok(heartbeats.every(x=>x.status!=="NATIVE_SOURCE_VERIFIED"));
+  assert.ok(heartbeats.every(x=>x.source!=="CELIKOM"));
+  assert.ok(!r.diagnostics.some(x=>x.endsWith("|PLAYER_DECODER_CELIKOM_SOURCE_MATCHED|track=27323613")));
+  assert.ok(!JSON.stringify(r.diagnostics).includes(grant.audioUrl));
 });

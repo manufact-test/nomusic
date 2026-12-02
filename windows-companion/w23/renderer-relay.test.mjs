@@ -11,8 +11,14 @@ const makeGrant = (id="123") => ({
   audioUrl:origin+"/api/v1/audio/"+id+"?token="+"a".repeat(64)+"&expires="+expiry,
   expiresAt:expiry*1000
 });
+const makeGrantWithExpiry = (id, expiresAt, token="a") => ({
+  trackId:id,approved:true,entitled:true,mimeType:"audio/mpeg",
+  audioUrl:origin+"/api/v1/audio/"+id+"?token="+token.repeat(64)+
+    "&expires="+Math.floor(expiresAt/1000),
+  expiresAt
+});
 function createRenderer({
-  hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false
+  hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false,clock=Date
 }={}) {
   const logs=[],handlers={},intervals=[];
   const downloadInfo = (id,batch=false) => {
@@ -101,7 +107,7 @@ function createRenderer({
     window,console:{info:(...args)=>logs.push(args.join(" "))},
     URL,AbortController,WeakRef,fetch:undefined,
     setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval:()=>{},
-    setTimeout,clearTimeout
+    setTimeout,clearTimeout,Date:clock
   };
   vm.runInNewContext(bundle,context,{timeout:2000});
   return {window,Resource,MediaProvider,YandexMediaPlayer,CrossMediaController,
@@ -1208,5 +1214,154 @@ test("W152 My Wave track identity prevents preserving the previous song's decode
   await tick();
   assert.deepEqual(player.reloadReasons,[],
     "the original My Wave song is not reloaded as if it were the previous CELIKOM replacement");
+  r.handlers.beforeunload();
+});
+
+test("W202 file-info prefetch cannot cancel or relabel the actual current track",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"27323613",position:82.25});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const currentPending=provider.getFileInfo({trackId:"27323613"});
+  await tick();
+  const currentJob=r.window.__celikomBridgeNativeDrain();
+  assert.equal(currentJob.length,1);
+  assert.equal(currentJob[0].trackId,"27323613");
+  const prefetchPending=provider.getFileInfo({trackId:"42884423"});
+  await tick();
+  const prefetchJob=r.window.__celikomBridgeNativeDrain();
+  assert.equal(prefetchJob.length,1);
+  assert.equal(prefetchJob[0].trackId,"42884423");
+  r.window.__celikomBridgeNativeReceive(prefetchJob[0].requestId,makeGrant("42884423"));
+  const prefetchResult=await prefetchPending;
+  assert.equal(prefetchResult.downloadInfo.url,"https://official.yandex.example/stream");
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"27323613");
+  assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"");
+  r.window.__celikomBridgeNativeReceive(currentJob[0].requestId,makeGrant("27323613"));
+  const currentResult=await currentPending;
+  assert.ok(currentResult.downloadInfo.url.includes("/api/v1/audio/27323613?"));
+  assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"27323613");
+  const events=r.window.__celikomBridgeNativeDrainDiagnostics();
+  assert.ok(!events.some(([code,id])=>code==="TRACK_CHANGED"&&id==="42884423"));
+  assert.ok(!JSON.stringify(events).includes("token="));
+  r.handlers.beforeunload();
+});
+
+test("W202 real Next invalidates the old current resolve but leaves prefetch jobs independent",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"27323613",position:31.5});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const previous=provider.getFileInfo({trackId:"27323613"});
+  await tick();
+  const oldJob=r.window.__celikomBridgeNativeDrain();
+  assert.equal(oldJob.length,1);
+  player.snapshot.queueState.currentEntity.value.entity.data.meta.id="42884423";
+  void player.state;
+  const next=provider.getFileInfo({trackId:"42884423"});
+  await tick();
+  const nextJob=r.window.__celikomBridgeNativeDrain();
+  assert.equal(nextJob.length,1);
+  assert.equal(nextJob[0].trackId,"42884423");
+  r.window.__celikomBridgeNativeReceive(nextJob[0].requestId,makeGrant("42884423"));
+  const nextResult=await next;
+  assert.ok(nextResult.downloadInfo.url.includes("/api/v1/audio/42884423?"));
+  r.window.__celikomBridgeNativeReceive(oldJob[0].requestId,makeGrant("27323613"));
+  assert.equal((await previous).downloadInfo.url,"https://official.yandex.example/stream");
+  assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"42884423");
+  r.handlers.beforeunload();
+});
+
+test("W202 batch prefetch never changes the actual current-player identity",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"27323613"});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const batch=provider.getFileInfoBatchRequest({trackIds:["42884423"]});
+  await tick();
+  const jobs=r.window.__celikomBridgeNativeDrain();
+  assert.equal(jobs.length,1);
+  assert.equal(jobs[0].trackId,"42884423");
+  r.window.__celikomBridgeNativeReceive(jobs[0].requestId,makeGrant("42884423"));
+  const result=await batch;
+  assert.ok(result.downloadInfos[0].url.includes("/api/v1/audio/42884423?"));
+  assert.equal(r.window.__celikomBridgeNativeCurrentTrackId(),"27323613");
+  assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"");
+  r.handlers.beforeunload();
+});
+
+test("W202 expired 403 fetches a fresh grant for the exact current song and reloads through QUALITY_CHANGE",async()=>{
+  let clockNow=Date.now();
+  class FakeDate extends Date {
+    constructor(...args){super(...(args.length?args:[clockNow]));}
+    static now(){return clockNow;}
+  }
+  const r=createRenderer({withPlayer:true,clock:FakeDate});
+  const player=new r.NativeYandexPlayer({trackId:"27323613",position:82.25});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const expiredAt=clockNow+20000;
+  const first=provider.getFileInfo({trackId:"27323613"});
+  await tick();
+  const initial=r.window.__celikomBridgeNativeDrain();
+  assert.equal(initial.length,1);
+  r.window.__celikomBridgeNativeReceive(initial[0].requestId,
+    makeGrantWithExpiry("27323613",expiredAt,"a"));
+  assert.ok((await first).downloadInfo.url.includes("token="+"a".repeat(64)));
+  clockNow=expiredAt+1;
+  assert.equal(r.window.__celikomBridgeNativeRecoverExpired("42884423"),false);
+  assert.equal(r.window.__celikomBridgeNativeRecoverExpired("27323613"),true);
+  assert.equal(r.window.__celikomBridgeNativeRecoverExpired("27323613"),false);
+  await tick();
+  const freshRequest=r.window.__celikomBridgeNativeDrain();
+  assert.equal(freshRequest.length,1);
+  assert.equal(freshRequest[0].trackId,"27323613");
+  assert.equal(freshRequest[0].recovery,true);
+  r.window.__celikomBridgeNativeReceive(freshRequest[0].requestId,
+    makeGrantWithExpiry("27323613",clockNow+180000,"b"));
+  await new Promise(resolve=>setTimeout(resolve,900));
+  assert.deepEqual(player.reloadReasons,["QUALITY_CHANGE"]);
+  assert.ok(player.mediaSources[0].includes("token="+"b".repeat(64)));
+  assert.equal(player.state.playerState.progress.value.position,82.25);
+  assert.equal(player.state.playerState.status.value,"playing");
+  const codes=r.window.__celikomBridgeNativeDrainDiagnostics().map(x=>x[0]);
+  assert.ok(codes.includes("SOURCE_EXPIRED_NATIVE_403"));
+  assert.ok(codes.includes("SOURCE_EXPIRED_403_FRESH_GRANT_READY"));
+  assert.ok(codes.includes("SOURCE_RECOVERY_RELOAD_OK"));
+  assert.ok(codes.includes("SOURCE_EXPIRED_403_REJECTED_NOT_CURRENT"));
+  assert.ok(codes.includes("SOURCE_EXPIRED_403_DUPLICATE_THROTTLED"));
+  r.handlers.beforeunload();
+});
+
+test("W202 a completed route restore suppresses a duplicate expired-403 QUALITY_CHANGE",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"27323613",position:44.5});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const provider=player.mediaController.currentMediaPlayer.value
+    .currentMediaPlayer.mediaProvider.getFileInfoProvider;
+  const first=provider.getFileInfo({trackId:"27323613"});
+  await tick();
+  const request=r.window.__celikomBridgeNativeDrain();
+  assert.equal(request.length,1);
+  r.window.__celikomBridgeNativeReceive(request[0].requestId,makeGrant("27323613"));
+  await first;
+  assert.equal(r.window.__celikomBridgeNativeRecoverSourceLeft("27323613"),true);
+  await new Promise(resolve=>setTimeout(resolve,900));
+  assert.deepEqual(player.reloadReasons,["QUALITY_CHANGE"]);
+  assert.equal(r.window.__celikomBridgeNativeRecoverExpired("27323613"),true);
+  await new Promise(resolve=>setTimeout(resolve,100));
+  assert.deepEqual(player.reloadReasons,["QUALITY_CHANGE"]);
+  const codes=r.window.__celikomBridgeNativeDrainDiagnostics().map(x=>x[0]);
+  assert.ok(codes.includes("SOURCE_EXPIRED_NATIVE_403"));
+  assert.ok(codes.includes("SOURCE_EXPIRED_403_ALREADY_RESTORED"));
   r.handlers.beforeunload();
 });
