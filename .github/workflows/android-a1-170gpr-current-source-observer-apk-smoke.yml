@@ -39,6 +39,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Ephemeral official Google-hosted Maven Central mirror, used only
+          # for this runner: direct repo.maven.apache.org returned HTTP 429.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/native-yandex-hooklab/settings.gradle.kts")
+          raw=p.read_text()
+          if raw.count("mavenCentral()") != 2:
+              raise SystemExit("UNEXPECTED_MAVEN_REPOSITORY_CONFIGURATION")
+          raw=raw.replace("mavenCentral()",
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()')
+          p.write_text(raw)
+          PY
           gradle -p android/native-yandex-hooklab :app:assembleDebug --no-daemon
           test -s android/native-yandex-hooklab/app/build/outputs/apk/debug/app-debug.apk
       - name: Assert absolutely no source mutation is enabled
