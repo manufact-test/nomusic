@@ -285,3 +285,12 @@ Owner explicitly set the project order: (1) discover genuinely new sources, (2) 
 ## 25 | Free Music Archive (FMA) — NEXT NEW SOURCE CANDIDATE
 
 **NOT STARTED.** Candidate independent/Creative Commons catalogue. Check the same 17 named queries; verify track-level licence, uploader and explicit commercial redistribution rights. Do not assume that a public download is commercially reusable.
+
+
+## 25 | Free Music Archive (FMA) — 2026-12-02 named backlog check
+
+**CLOSED — NO MATCH FOR CURRENT NAMED BACKLOG.** 22 named rows / 17 queries; 0 indexed exact matches. No candidate items to inspect for uploader or item-level CC licence. No downloads or audio URLs. FMA remains a possible source for unrelated CC music, but each track's commercial redistribution rights must be verified individually. Report/CSV saved under docs/music/CELIKOM-MUSIC-FMA-*-20261202.*
+
+## 26 | SoundClick — NEXT NEW SOURCE CANDIDATE
+
+**NOT STARTED.** Candidate artist-upload platform with possible creator-enabled downloads. Check the same 17 named queries; distinguish artist/rightsholder uploads from user re-uploads and verify explicit download and redistribution permission.
