@@ -489,7 +489,7 @@ This closes the earlier `Lkq7 ↔ Le48` uncertainty. `Lkq7` is compatible with t
 - The projected field has opaque identity token `7af6e64709b40e91beab`, declared as a generic Object field and cast to `Lga4;`. The token is safe to compare across methods but does not reveal the private field name.
 - Therefore `Lo4y.c` is currently the strongest **structural** candidate: both the `Lwzi` input and the `Lga4` Factory projection reach the same `Lnro.<init>` callsite. Runtime invocation, selected queue/selection epoch and active source are still NOT proven.
 
-### 20.5 Producer-side wrapper construction and the remaining field join
+### 20.5 Producer-side wrapper construction and the remaining field join (historical snapshot; superseded by section 21)
 
 The bounded safe-operand window for `Lcq7.i0` shows:
 
@@ -511,7 +511,7 @@ The earlier handoff analyzer stopped at an unrelated conditional branch before t
 - `Lnro`'s direct superclass is `Le93;`; transitive MediaSource assignability and the actual `setMediaSource → prepare` boundary remain UNKNOWN.
 - Proof limits from the signed report remain false: `hook_callsite_selected`, `selected_track_or_mediaitem_identity_proven`, `runtime_source_selection_proven`, `pre_decoder_prepare_binding_proven`, `decoder_prepare_boundary_proven`, and `continuous_hook_to_decoder_chain_proven`.
 
-### 20.7 Corrected follow-up analyzer — unit-tested, not yet run on signed source
+### 20.7 Corrected follow-up analyzer — status at the time of the first signed gap audit (superseded by section 21)
 
 After inspecting the report, the bounded analyzer was corrected to continue past branches that occur **before** the Factory object exists, then track the `Lga4` object into the wrapper constructor. It now:
 - captures a stable opaque constructor identity token and verifies that the constructor receiver is the wrapper object returned by `Lcq7.i0`;
@@ -521,11 +521,9 @@ After inspecting the report, the bounded analyzer was corrected to continue past
 
 Download-free CI [#46834613515](https://github.com/manufact-test/nomusic/actions/runs/46834613515) and [#46834832609](https://github.com/manufact-test/nomusic/actions/runs/46834832609) both completed **SUCCESS**: 28 real-caller tests + 16 Factory/DataSource tests each. The tests include branch-before-allocation, constructor receiver/return identity, parameter-to-`this` field store, register overwrite and mismatched-field rejection. These are synthetic unit tests; the corrected pass has **not** yet been executed against signed #170gpr.
 
-### 20.8 Current decision and next bounded step
+### 20.8 Decision at the time of the first signed gap audit (superseded by section 21)
 
-- `Lo4y.c` is the strongest candidate to carry forward; `Lo4y.a` remains a separate compatible Factory route. Do not merge them.
-- No hook is selected. `SOURCE_FIRST=NOT_CONNECTED`. No Proxy activation, APK, BETA74 change or Honor 50 retest.
-- Next proof target: run the corrected constructor-field join on signed #170gpr; then identify how `Lo4y.c` is invoked (including method-handle/interface paths), resolve `Lnro → MediaSource` ancestry and locate the first `setMediaSource/prepare` boundary. This requires **one more separately approved signed-source acquisition** because the approved repeat in CI #46833517104 has already been consumed. Until approval, continue only with retained evidence and download-free tests.
+The constructor-field join described as pending here was completed in CI #46836625121. The current decision and next bounded work are recorded in section 21.5: `Lo4y.c` remains the strongest structural candidate, but active playback invocation, selected Track/MediaItem identity, exact Factory-to-DataSource identity and the pre-decoder prepare boundary remain unproven. The one additional approved signed acquisition has now been consumed; any further signed-source download requires new explicit owner approval.
 
 ## 21. Signed wrapper Factory-field join — CI #46836625121 (02.12.2026)
 
