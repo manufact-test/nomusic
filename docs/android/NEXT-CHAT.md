@@ -22,7 +22,7 @@ They are **#120-only descriptors**, not valid #170 HookSpec targets. Map semanti
 
 ChromaSync module roles are recovered at mode/argument level: Lc/pr prepares the #120 reflection contract; Lc/rr registers Lc/mr modes 0/1/2 plus separate Lc/w9 coroutine/player-path hooks; Lc/mr mode 2 returns EXO_PLAYER for a matched item, mode 1 replaces the single LyEa argument and calls Chain.proceed(args), and mode 0 builds/returns a child source containing the Factory Proxy. Lc/nr is the Factory Proxy, Lc/or is the DataSource/file handler, and Lc/tm/Lc/qr/Lc/ly plus Lc/rr.a preserve file/Track/queue identity. Do not conflate the mode-1 proceed(args) with the mode-0 Factory injection.
 
-**Do not drift into unrelated Yandex class-chain archaeology.** Every new audit must close one row in the ChromaSync→#170 role crosswalk or prove a specific identity edge needed by it. The exact target-role crosswalk is complete: [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md). Decision is NO-GO for Proxy activation/APK: current-item M0 Wzi → setter Wzi identity and the active Lgdj child/Factory/DataSource are still unproven. The strongest candidate is Lyzt.y/U → Lal8.c(Wzi) → the selected inner Q9j.c(Wzi), not Lnro.<init> or Lga4.d by name.
+**Do not drift into unrelated Yandex class-chain archaeology.** Every new audit must close one row in the ChromaSync→#170 role crosswalk or prove a specific identity edge needed by it. The exact target-role crosswalk is complete: [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md). Decision remains NO-GO for Proxy activation/APK. New static proof joins the current-item getter through `Lyzt.M0 → Lfxc → Lfxc.W → Lvqm → Lavn`, including the composite's dynamic child dispatch. Still unproven: which `Lavn` child supplies the current Track, M0 Wzi → setter Wzi same-object identity, runtime selected MediaPeriod child → active Factory/DataSource, ChromaSync Track/queue/file identity, and the strict decoder boundary. The strongest setter/source candidate remains `Lyzt.y/U → Lal8.c(Wzi) → selected inner Q9j.c(Wzi)`; do not mistake the separate static `Lnro` or `Lga4` branches for the active child.
 
 The owner's competitor reference is binding context. Our saved Android 13 CI proves stable native launch for measured windows, but those CI runs did not themselves prove audible replacement, login or every playback control. Do not use the narrower CI scope to dismiss the owner's working competitor reference, and do not spend time re-proving competitor launch.
 
@@ -37,21 +37,22 @@ Primary plan: A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md. Full compe
 - The one Chain.proceed(Object[]) call is the LOxa mode-1 branch. The LlLb mode-0 branch constructs and returns a replacement child/source with the Factory Proxy; unmatched bindings use plain Chain.proceed().
 - ChromaSync queue identity is not a title lookup: rr.a uses current playable context and pending queue/weak-reference records; tm/qr/ly carry operation, File, donor/local Track/playable and queue metadata; w9 is a separate coroutine/player-path hook.
 - Exact role table and #170 method/callsite evidence: [A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md).
-- #170 best candidate: Lyzt.y/U → Lal8.c(Wzi) → selected inner Q9j.c(Wzi). This is only a candidate until M0 Wzi → setter Wzi object identity and Lgdj.o dynamic child/Factory/DataSource are joined.
+- #170 setter/source candidate remains `Lyzt.y/U → Lal8.c(Wzi) → selected inner Q9j.c(Wzi)`. The current-item getter is now statically joined to the `Lfxc` engine and `Lavn` composite timeline, but this does not prove that the Wzi passed into the setter is the same object returned by M0.
 - **Decision: NO-GO** for Proxy activation or owner APK. No runtime source changed; BETA74 remains baseline; BETA48 NAV68 remains preserved; official Yandex on the owner's phone untouched.
 
 ## Latest bounded ChromaSync identity-edge trace — 02.12.2026
 
-Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md) before touching the new analyzer or CI.
+Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md) and its final section before touching the analyzer or CI.
 
-- Added a focused instruction-level analyzer for the exact ChromaSync → Yandex #170 identity/source edge. It verifies the pinned publisher-signed #170gpr ARM64 package (five official splits), parses six DEX files and traces 112 selected methods / 2,198 instructions across 13 timeline implementors.
-- New analyzer tests passed (6/6) in both initial runs. Signed acquisition, all five split signature checks, DEX parse and analyzer execution also passed.
-- Historical runs #46941196635, #46941711672 and #46942407530 failed because the validator incorrectly expected an `INSTANCE_WRITE` to the `[Lh5v;` field. That assertion was corrected to field-read plus array-element-write evidence.
-- The corrected analyzer/test set passed focused runs #46948783902, #46948801854 and #46949911106; the latest retained artifact is #15641324900.
-- Workflow hardening after #469499 changed the validator/upload conditions. A new focused expansion is now in progress to trace the exact Wzi bridge, `Ledj.a/e` TrackGroup routing, and the known Factory/DataSource identity chain. See the latest Actions run list before making any further changes.
-- Analyzer: android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py. Tests: android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py. Workflow: .github/workflows/android-a1-170gpr-chromasync-identity-edge-trace.yml.
-- Static trace completion is not runtime proof. Still open: M0 Wzi → setter Wzi same-object identity; Lal8.c input Wzi versus Lezi.a reconstructed Wzi; runtime Lgdj.o child index; active child Factory → first DataSource instance; selected Track/queue/file identity; strict pre-decoder boundary.
-- No hook selected, no Proxy activated, no APK built, no Android runtime code changed and no owner phone touched. BETA74 remains baseline; BETA48 NAV68 remains untouched.
+- Latest focused signed run [#46958404338](https://github.com/manufact-test/nomusic/actions/runs/46958404338) completed **SUCCESS** on source head `7f33b2a63c8917cd8222e8bddab4ff71f9b4a34b`; sanitized artifact #15645969107.
+- 10/10 unit tests passed; all five publisher-signed ARM64 splits verified; all six DEX parsed. Coverage: 171 selected methods / 4,943 instructions / 13 timeline implementors.
+- New proof: `Lyzt.M0 → Lfxc → Lfxc.W → Lvqm → Lavn`. The same engine field is written by `Lfxc.K1` and read by `Lfxc.W`; `Lfxc.H` installs the `Lavn` composite built from `Lexc → Lwmi → Lumi` source wrappers. `Lavn.m` dispatches to a child at a dynamic mapping index.
+- `Lumi.m → Lvmi.m → Lg5v.b → Ls93.M0` is a static candidate Wzi path. The exact child selected for the owner's current Track/session is still unknown.
+- The interface declaration `Lc0n.W` has no method body; the concrete engine implementation traced is `Lfxc.W`. Do not re-add the abstract interface method as a required body.
+- Still open: dynamic `Lavn.m` child selection; post-prepare `Lwmi.G` delegate; M0 Wzi → setter Wzi same-object identity; conditional original/reconstructed Wzi at `Lal8.c); runtime `Ledj.a` selected child → active Factory/DataSource; ChromaSync Track/queue/file identity; strict pre-decoder boundary.
+- Analyzer: `android/native-yandex-hooklab/audit_native_170gpr_chromasync_identity_edges_arm64.py`. Tests: `android/native-yandex-hooklab/tests/test_native_170gpr_chromasync_identity_edges.py`. Workflow: `.github/workflows/android-a1-170gpr-chromasync-identity-edge-trace.yml`.
+- Use already-saved artifacts #15645969107 (focused 171-method trace) and #15607792063 (CI #29 callsite/field-origin evidence). Do not repeat the broad six-DEX census or closed source passes.
+- No HookSpec selected, no Proxy activated, no APK built, no Android runtime code changed and no owner phone touched. BETA74 remains baseline; BETA48 NAV68 remains untouched.
 
 ## Reconciliation after Actions and retained-artifact inspection — 02.12.2026
 
@@ -108,7 +109,7 @@ Read [A1-170GPR-CHROMASYNC-IDENTITY-EDGE-TRACE-20261202.md](A1-170GPR-CHROMASYNC
 
 - Repository: manufact-test/nomusic.
 - Working branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
-- Latest successful focused trace baseline: commit 729c1fe9f0738e110f02dd021f86bc5337d87b5a (run #46949911106; artifact #15641324900). Expanded focused targets are being validated in runs #46954170052 / #46954303957. Current analyzer/test/workflow edits are in commits 91b19f8a26b8eedc1c0b8f32590e1e5b702926b0, 6a1aa2884c20d1240abd12515b3d3aacb49ce38d, 8cab65ce793137a37c9b1b7d54d4a857aa3c4027, e57dccc0c50f06707a4f46bf4512fe1c19f7d5b2 and 2b1cf6e6184766c23b7475d5ca67f8af817b608a. Recheck live HEAD and Actions before next change.
+- Latest successful expanded trace: source commit `7f33b2a63c8917cd8222e8bddab4ff71f9b4a34b` (run #46958404338; artifact #15645969107). Documentation commits after that run update this handoff and evidence reports; verify live HEAD before the next code change. Analyzer/test/workflow expansion commits: `8a72b10b17a5e8bda9ed678ec688bdf441d59c68`, `c9759a5e29d611ee7c47677b8b27eac38d812d90`, `701de305e6d34f36d0b9dee88bbda08144d6a343`, `53ff81f951ac24d28fb97a023e8ae5c7bfdf734e`, `13bf09b1089c76d19139d42cd948c577954e0e82` and `7f33b2a63c8917cd8222e8bddab4ff71f9b4a34b.
 - This continuation expanded only the read-only static trace target set and focused unit/CI assertions. No Android runtime source, APK or device state changed. The new CI run must confirm the expanded trace before its evidence is treated as current.
 - Android runtime baseline remains BETA74: 1fab69ed64c83f393879b4d0fb94bf1b0eb79604.
 - Preserve the positive BETA48 NAV68 archive untouched.
