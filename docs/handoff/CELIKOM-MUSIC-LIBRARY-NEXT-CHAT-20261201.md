@@ -468,7 +468,7 @@ Source #6 is closed for the 22-row named scope. The 15 validated files are prese
 
 YouTube-only pass is complete for the 22 named MANUAL_RECOVERY rows (17 unique queries). The 101/230 scans were not repeated.
 
-- New pass: 34 search calls, 320 results, 193 unique Video IDs, 40 yt-dlp candidates (21 exact, 5 strong, 14 possible).
+- New pass: 34 search calls and 320 page-search result rows were retained for traceability. Audio extraction was blocked; no audio URLs or MP3 were obtained.
 - q091 received one extra YouTube-indexed compilation candidate at 32:23 (wSBuQCpeQBg); no direct audio access.
 - All 40 candidate extraction attempts were blocked by YouTube sign-in/bot verification (one age gate). 0 audio URLs, 0 MP3, 43 failures.
 - Metadata duplicate review: 0 AUDIO_READY metadata matches; 49 SoundCloud pairings across 24 YouTube Video IDs (19 within 5 seconds, 30 with different durations). No SHA comparison possible; retain all, delete nothing.
