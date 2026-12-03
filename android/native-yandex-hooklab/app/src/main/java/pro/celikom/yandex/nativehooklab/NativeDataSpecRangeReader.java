@@ -121,6 +121,13 @@ public final class NativeDataSpecRangeReader
             throw new IOException("DATASPEC_TYPE_MISMATCH");
         }
         try {
+            // The local CELIKOM file is a different byte resource. A nonzero
+            // URI-position offset belongs to the publisher DataSpec and must
+            // not be silently applied to local-file seek/range coordinates.
+            // Until an independently constructed local descriptor is proven,
+            // decline this request rather than deliver the wrong audio bytes.
+            if(uriOffsetField!=null && uriOffsetField.getLong(dataSpec)!=0L)
+                throw new IOException("DATASPEC_ORIGINAL_URI_OFFSET_UNSUPPORTED");
             long position=positionField.getLong(dataSpec);
             long length=lengthField.getLong(dataSpec);
             return new NativeProxyDataSourceFactory.Range(position,length);
