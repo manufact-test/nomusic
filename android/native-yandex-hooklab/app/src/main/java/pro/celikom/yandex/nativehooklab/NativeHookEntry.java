@@ -423,19 +423,27 @@ public final class NativeHookEntry extends XposedModule {
                 hook(queueEngineContract.queueCaller)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
+                        Object receiver=null;
+                        Object engineBefore=null;
                         try {
                             List<Object> args=chain.getArgs();
-                            currentSourceWitness.queueCallerObserved(
-                                    args!=null && args.size()==2?args.get(0):null);
+                            receiver=args!=null && args.size()==2?args.get(0):null;
+                            engineBefore=queueEngineContract.exactEngineForQueueReceiver(
+                                    receiver);
+                            currentSourceWitness.queueCallerObserved(engineBefore);
                         } catch(Throwable ignored) {}
-                        // The callback itself can update the queue and call
-                        // the original Lyzt setters. Snapshot only AFTER it
-                        // returns, never from a speculative pre-callback list.
+                        // Zaj.f may synchronously enter a new setter. Take
+                        // queue items only after ORIGINAL returns, and require
+                        // its owner to resolve to the SAME pinned engine on
+                        // both sides. A wrapper delegate swap fails closed.
                         Object result=chain.proceed();
                         try {
                             List<Object> args=chain.getArgs();
+                            Object engineAfter=queueEngineContract.exactEngineForQueueReceiver(
+                                    receiver);
                             currentSourceWitness.queuePayloadObserved(
-                                    args!=null && args.size()==2?args.get(0):null,
+                                    engineBefore!=null && engineBefore==engineAfter
+                                        ?engineBefore:null,
                                     args!=null && args.size()==2
                                         ?queueEngineContract.exactQueueItems(args.get(1))
                                         :null);
