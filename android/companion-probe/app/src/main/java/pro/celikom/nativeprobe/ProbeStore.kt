@@ -148,7 +148,14 @@ object ProbeStore {
             .put("model", Build.MODEL).put("android_release", Build.VERSION.RELEASE).put("api", Build.VERSION.SDK_INT)
             .put("yandex_version", version).put("observation_enabled", enabled(c))
             .put("listener", if (BuildConfig.PANEL_ONLY) JSONObject().put("connected", false).put("available", false) else JSONObject(prefs(c).getString("listener", "{}")))
-            .put("probe_mode", if (BuildConfig.PANEL_ONLY) "audio_session_only" else "media_session")
+            .put("probe_mode", when {
+                BuildConfig.SESSION_ONLY -> "public_media_session_readonly"
+                BuildConfig.PANEL_ONLY -> "audio_session_only"
+                else -> "media_session"
+            })
+            .put("session_probe_only", BuildConfig.SESSION_ONLY)
+            .put("notification_listener_used", !BuildConfig.PANEL_ONLY)
+            .put("playback_mutation", false)
             .put("automatic_track_observation", !BuildConfig.PANEL_ONLY)
             .put("media3_error",JSONObject(prefs(c).getString("media3_error","{}")))
             .put("browser_attempts",JSONObject(prefs(c).getString("browser_attempts","{}")))
