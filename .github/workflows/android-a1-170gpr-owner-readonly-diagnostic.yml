@@ -142,7 +142,8 @@ jobs:
           python3 - <<'PY'
           import base64, json, os, re, subprocess, tempfile
           from pathlib import Path
-          raw = base64.b64decode(os.environ["CELIKOM_A1_OWNER_KEYSTORE_BASE64"], validate=True)
+          encoded = "".join(os.environ["CELIKOM_A1_OWNER_KEYSTORE_BASE64"].split())
+          raw = base64.b64decode(encoded, validate=True)
           with tempfile.TemporaryDirectory(prefix="celikom-owner-cert-check-") as directory:
               p12 = Path(directory) / "owner.p12"
               p12.write_bytes(raw)
