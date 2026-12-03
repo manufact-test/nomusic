@@ -38,8 +38,9 @@ internal static class StableUpdateUiPresentation
             StableUpdateUiState.InstallUnavailable;
 
     internal static bool ShowsProgress(StableUpdateUiState state, long totalBytes) =>
-        totalBytes > 0 && state is StableUpdateUiState.Downloading or
-            StableUpdateUiState.PreparingRecovery or StableUpdateUiState.Failed;
+        totalBytes > 0 &&
+        state is (StableUpdateUiState.Downloading or
+            StableUpdateUiState.PreparingRecovery or StableUpdateUiState.Failed);
 
     internal static string Status(StableUpdateUiState state, Version? version = null) =>
         state switch

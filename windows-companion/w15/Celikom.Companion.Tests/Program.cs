@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
@@ -993,6 +994,70 @@ try
         { redirectRejected = true; }
         Test(redirectRejected, "W105 no redirects permitted for signed release package");
     }
+    var resumeRoot = Path.Combine(folder, "stable-resume");
+    Directory.CreateDirectory(resumeRoot);
+    var partialLength = updateBytes.Length / 2;
+    using (var interruptedClient = new HttpClient(new FakeHandler(req =>
+    {
+        var content = new StreamContent(new MemoryStream(
+            updateBytes.AsSpan(0, partialLength).ToArray()));
+        // Headers promise the full signed size; the stream ends early as a
+        // real interrupted TCP transfer can do after response headers arrive.
+        content.Headers.ContentLength = updateBytes.Length;
+        return new HttpResponseMessage(HttpStatusCode.OK)
+            { RequestMessage = req, Content = content };
+    })))
+    {
+        bool incompleteRetained = false;
+        try
+        {
+            await StableUpdatePackageStager.DownloadUntrustedAsync(
+                updateRelease, resumeRoot, interruptedClient);
+        }
+        catch (IOException e) when (e.Message == "STABLE_UPDATE_DOWNLOAD_INCOMPLETE")
+        { incompleteRetained = true; }
+        var part = StableUpdatePackageStager.GetPartialDownloadPath(
+            resumeRoot, updateRelease);
+        Test(incompleteRetained && File.Exists(part) &&
+             new FileInfo(part).Length == partialLength,
+            "W212 interrupted signed package keeps only a bounded non-executable partial file");
+    }
+    var resumedProgress = new CaptureProgress<StableUpdateDownloadProgress>();
+    using (var resumeClient = new HttpClient(new FakeHandler(req =>
+    {
+        var requested = req.Headers.Range?.Ranges.SingleOrDefault();
+        if (requested?.From != partialLength || requested.To is not null)
+            throw new InvalidOperationException("W212_EXPECTED_EXACT_RESUME_RANGE");
+        var remaining = updateBytes.AsSpan(partialLength).ToArray();
+        var content = new ByteArrayContent(remaining);
+        content.Headers.ContentRange = new ContentRangeHeaderValue(
+            partialLength, updateBytes.Length - 1, updateBytes.Length);
+        return new HttpResponseMessage(HttpStatusCode.PartialContent)
+            { RequestMessage = req, Content = content };
+    })))
+    {
+        var resumed = await StableUpdatePackageStager.DownloadUntrustedAsync(
+            updateRelease, resumeRoot, resumeClient, default, resumedProgress);
+        Test(File.ReadAllBytes(resumed).SequenceEqual(updateBytes) &&
+             resumedProgress.Values.Last().BytesReceived == updateRelease.PackageSize &&
+             resumedProgress.Values.Last().Percent == 100,
+            "W212 HTTP Range resumes the exact partial bytes and reports verified download progress");
+    }
+    Test(StableUpdateUiPresentation.ActionCaption(StableUpdateUiState.Idle) ==
+             "Проверить обновления" &&
+         StableUpdateUiPresentation.ActionCaption(StableUpdateUiState.Ready) ==
+             "Установить обновление" &&
+         StableUpdateUiPresentation.ActionCaption(StableUpdateUiState.Failed) ==
+             "Повторить загрузку" &&
+         !StableUpdateUiPresentation.ActionEnabled(StableUpdateUiState.Downloading) &&
+         StableUpdateUiPresentation.ActionRequestsInstall(StableUpdateUiState.InstallBlocked),
+         "W212 updater UI exposes check/retry/install actions and disables duplicate work");
+    Test(StableUpdateUiPresentation.Status(StableUpdateUiState.InstallBlocked) ==
+             "Закройте Яндекс Музыку и попробуйте ещё раз." &&
+         StableUpdateUiPresentation.ShowsProgress(StableUpdateUiState.Failed, 100_000) &&
+         new StableUpdateDownloadProgress(new Version(0, 24, 88), 512, 1024,
+             StableUpdateDownloadPurpose.UpdatePackage).Percent == 50,
+         "W212 exact Yandex-safe install message and resumable download progress are user-visible");
     Test(StableUpdateInstallSafety.CanInstall(false, false, true, false) &&
          !StableUpdateInstallSafety.CanInstall(true, false, true, false) &&
          !StableUpdateInstallSafety.CanInstall(false, true, true, false) &&
@@ -1035,6 +1100,11 @@ try
          !StableUpdateLaunchPolicy.ShouldTryPendingInstall(true, true, false),
          "W232 only a genuinely safe new process checks a cached signed update, with bounded startup");
     Test(DiagnosticLog.IsIncidentCode("STABLE_UPDATE_BACKGROUND_CHECK_STARTED") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_MANUAL_CHECK_STARTED") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_MANUAL_INSTALL_STARTED") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_DOWNLOAD_RESUMED") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_DOWNLOAD_STALLED") &&
+         DiagnosticLog.IsIncidentCode("STABLE_UPDATE_DOWNLOAD_FAILED") &&
          DiagnosticLog.IsIncidentCode("STABLE_UPDATE_RECOVERY_DOWNLOAD_ALLOWED") &&
          DiagnosticLog.IsIncidentCode("STABLE_UPDATE_RECOVERY_BASE_READY") &&
          DiagnosticLog.IsIncidentCode("STABLE_UPDATE_STALE_BASE_ROLLBACK_REJECTED") &&
@@ -3645,6 +3715,12 @@ sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> reply) : 
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken) =>
         Task.FromResult(reply(request));
+}
+
+sealed class CaptureProgress<T> : IProgress<T>
+{
+    public List<T> Values { get; } = new();
+    public void Report(T value) => Values.Add(value);
 }
 
 sealed class AsyncFakeHandler(

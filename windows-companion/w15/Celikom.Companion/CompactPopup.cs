@@ -5,7 +5,7 @@ using Celikom.NativeInstaller;
 namespace Celikom.Companion;
 
 // Mirrors the SHIPPED extension/popup/popup.html visual hierarchy:
-// header, Start/Stop, original, contribution, access, track, Account, Support, staff.
+// header, Start/Stop, original, contribution, access, track, Account, Support, Update, staff.
 public sealed partial class MainWindow
 {
     private readonly Panel _compactScroll = new();

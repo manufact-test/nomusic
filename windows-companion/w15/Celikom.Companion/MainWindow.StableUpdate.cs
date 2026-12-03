@@ -214,8 +214,7 @@ public partial class MainWindow
         if (_closing || IsDisposed ||
             _stableUpdateUiState is StableUpdateUiState.Ready or
                 StableUpdateUiState.Latest or StableUpdateUiState.Failed or
-                StableUpdateUiState.InstallBlocked or StableUpdateUiState.InstallUnavailable or
-                StableUpdateUiState.Installing)
+                StableUpdateUiState.InstallBlocked or StableUpdateUiState.InstallUnavailable)
             return;
 
         _stableUpdateDownloadedBytes = progress.BytesReceived;
