@@ -102,6 +102,7 @@ def main():
             b"audio_command_anomaly", b"audio_decoder_start",
             b"replacement_resume_fast", b"replacement_duration_mismatch",
             b"SupportTrace", b"PlaybackDuration", b"AlbumMatch",
+            b"YandexPublicTrackUri", b"yandex_public_queue_identity", b"yandex_public_media_service",
         )
         for marker in markers:
             assert marker in dex, "Signed APK missing code marker: " + marker.decode()
