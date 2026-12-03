@@ -24,7 +24,7 @@
 | № | Задача | PASS только при следующем доказательстве | Статус/доказательство |
 |---|---|---|---|
 | 1 | Роль `LVN7.if`: правильный player-type/current playable gate | Найден и проверен реально используемый equivalent либо доказано, что уже выбран нужный EXO player и дополнительный gate не нужен; отсекаются чужие queue items | PARTIAL: ChromaSync mode 2 доказан; эквивалент CELIKOM runtime **не закрыт** |
-| 2 | Роль `LOxa.goto`: selected mediaItem/current Track | Точно связан выбранный текущий объект, setter-параметр и действующий queue item, включая ветку `Lnzi.equals` и изменение Wzi identity | PARTIAL: ChromaSync mode 1 и статический setter `Lyzt.y/U` найдены; current M0→setter identity **не доказана** |
+| 2 | Роль `LOxa.goto`: selected mediaItem/current Track | Точно связан выбранный текущий объект, setter-параметр и действующий queue item, включая ветку `Lnzi.equals` и изменение Wzi identity | PARTIAL: #170 JVM queue-owner fence strengthened (commit `e990c431`, CI [#47179748089](https://github.com/manufact-test/nomusic/actions/runs/47179748089) PASS); M0→setter/current queue-item identity **не доказана** |
 | 3 | Роль `LlLb.if`: child/source construction with Factory Proxy | Найден выбранный child-source constructor и конкретное место создания/передачи Factory в действующий playback source; не путаются inner/outer composite | PARTIAL: ChromaSync mode 0 доказан; в #170 есть статический Lal8/Factory candidate, выбранный runtime child **не доказан** |
 
 ## 2. Закрыть идентичность выбранного аудиоисточника (пункты 4–8)
@@ -97,3 +97,10 @@
 - Existing docs may contain stale "TEST NEXT" or "NO APK EXISTS" statements: this canonical document and the newest top-of-file handoff entry override **actions**; historical build descriptions remain archival.
 - Do not use more owner test cycles to discover defects already visible in source code.
 - **NEXT DELIVERABLE IS WORKING AUDIO-TEST APK ONLY AFTER GO**, not a diagnostic-only build. No new chat message can bypass this without an explicit user change of plan.
+
+## 9. Исполнение текущего прохода — 2026-12-03: #170 queue-owner identity fence
+
+- **Код:** `NativeCurrentSourceIdentityWitness.java` и `NativeHookEntry.java` (commits `439e0ccf`, `8b4857eb`), тест `NativeCurrentSourceIdentityWitnessTest.java` (commit `e990c431`). После `Lyzt.U/y → Lal8.c` сравнение queue-engine допускается только после `Lyzt.M0` с **тем же** `Wzi` по Java reference equality и тем же Lyzt receiver / setter epoch. При ином Wzi (включая normalization), другом receiver или Next прежний engine witness сбрасывается. Запись engine теперь после проверки `M0`, а не во время неподтверждённого setter.
+- **JVM:** [source-first Proxy original-fallback #47179748089](https://github.com/manufact-test/nomusic/actions/runs/47179748089) — PASS, включая новые тесты missing M0 / changed Wzi / other Lyzt / queue Next. Это test синтетической identity модели, **не** native-связка и не звуковой результат.
+- **Задачи 1–3:** №2 остаётся `PARTIAL`, №1 и №3 остаются `PARTIAL`. Даже точный queue engine reference **не** доказывает текущий элемент очереди, активный Lavn/Ledj child, production Factory или текущий decoder read.
+- **GO/NO-GO:** остаётся **NO-GO**. Не включали alternate Factory/путь BETA75; старые BETA48 NAV68 и BETA74 не изменяли. Следующие обязательные пробелы: selected Wzi+queue item/Album, реально выбранный child/Factory/DS, positive alternate open/read. Новую APK владельцу не выпускать.
