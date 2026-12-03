@@ -568,6 +568,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         witness.routerStarted(item);
         witness.routerReturned(item,SOURCE);
         witness.finish(scope,true,engine);
+        witness.compositeItemReturned(SOURCE,item);
         witness.currentItemReturned(PLAYER,item);
         witness.engineObserved(PLAYER,otherEngine);
         witness.queuePayloadObserved(otherEngine,java.util.List.of(item));
