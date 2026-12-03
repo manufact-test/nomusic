@@ -67,6 +67,8 @@ public sealed partial class MainWindow
         bool StillSameUser() => generation == _compactAccessGeneration && !_closing &&
             !IsDisposed && _api.IsLoggedIn &&
             _api.Settings.InstallationId == account.InstallationId &&
+            string.Equals(_api.Settings.Origin, account.Origin, StringComparison.Ordinal) &&
+            string.Equals(_api.Settings.BridgeToken, account.BridgeToken, StringComparison.Ordinal) &&
             string.Equals(_api.Settings.Email, account.Email, StringComparison.OrdinalIgnoreCase);
         _compactAccessBusy = true;
         using var requestCancellation = new CancellationTokenSource();
@@ -128,17 +130,22 @@ public sealed partial class MainWindow
                 _nativeInstallState == NativeInstallState.Active,
                 _installedModule.MatchesApplication, response, DateTimeOffset.UtcNow))
             {
-                // This was automatically stopped only after a transient failure.
-                // Restore ONLY after a brand-new signed-in server success; manual
-                // Stop, logout, account change and expired access cancel recovery.
-                var wasNetworkSuspended = _resumeAfterNetworkFailure;
+                // A fresh authenticated allow closes the temporary preview gap.
+                // If the bridge stayed enabled, the existing native player never
+                // stopped: release its source hold once the route burst is settled.
+                // Preserve the heartbeat handshake only for a genuinely disabled bridge.
+                var bridgeWasDisabled = !_bridge.Enabled;
                 _resumeAfterNetworkFailure = false;
                 _bridge.SetEnabled(true);
-                // Keep the route marker until the resumed native player publishes
-                // its first heartbeat. The host can preserve an already-live
-                // signed decoder instead of forcing two consecutive source reloads.
-                if (!wasNetworkSuspended)
+                if (bridgeWasDisabled)
+                {
+                    // A real re-enable must be acknowledged by a post-resume heartbeat.
+                    // The recovery epoch prevents an older heartbeat clearing this hold.
+                }
+                else if (!_networkRouteRecheckPending)
+                {
                     _bridge.SetNativeNetworkRecoveryPending(false);
+                }
                 DiagnosticLog.Record("ACTIVE_ENTITLEMENT_RECOVERED");
             }
             else
@@ -162,18 +169,33 @@ public sealed partial class MainWindow
             if (!StillSameUser()) return;
             DiagnosticLog.Record(EntitlementCheckRecovery.FailureCode(ex));
             var transient = EntitlementCheckRecovery.IsTransient(ex);
-            if (_bridge.Enabled)
+            var keepActiveBridge = EntitlementCheckRecovery.ShouldKeepBridgeEnabled(
+                _bridge.Enabled, transient,
+                _nativeInstallState == NativeInstallState.Active,
+                _installedModule.MatchesApplication);
+            if (keepActiveBridge)
             {
-                ++_compactStartEpoch;
-                _compactStarting = false;
-                _resumeAfterNetworkFailure = transient &&
-                    _nativeInstallState == NativeInstallState.Active &&
-                    _installedModule.MatchesApplication;
-                if (_resumeAfterNetworkFailure && !_bridge.NativeNetworkRecoveryPending)
+                // A failed read-only entitlement preview is not a revoke.
+                // Keep the already-running bridge and exact mapped source alive;
+                // every new Resolve and audio HEAD/Range remains server-authorized.
+                _resumeAfterNetworkFailure = true;
+                if (!_bridge.NativeNetworkRecoveryPending)
+                {
                     _networkRecoveryPlaybackState = _bridge.HasFreshHeartbeat
                         ? _bridge.LastPlaybackState : "UNKNOWN";
-                _bridge.SetNativeNetworkRecoveryPending(_resumeAfterNetworkFailure);
-                _bridge.SetEnabled(false); // fail closed until new live authority
+                    _bridge.SetNativeNetworkRecoveryPending(true);
+                }
+                DiagnosticLog.Record("ACTIVE_ENTITLEMENT_NETWORK_RECHECK_PENDING");
+            }
+            else if (_bridge.Enabled)
+            {
+                // Explicit deny, malformed local state or inactive/mismatched
+                // native module remains fail-closed. Never preserve a stale bridge.
+                ++_compactStartEpoch;
+                _compactStarting = false;
+                _resumeAfterNetworkFailure = false;
+                _bridge.SetNativeNetworkRecoveryPending(false);
+                _bridge.SetEnabled(false);
                 DiagnosticLog.Record(transient ?
                     "ACTIVE_ENTITLEMENT_NETWORK_SUSPENDED" :
                     "ACTIVE_ENTITLEMENT_CHECK_UNAVAILABLE");
