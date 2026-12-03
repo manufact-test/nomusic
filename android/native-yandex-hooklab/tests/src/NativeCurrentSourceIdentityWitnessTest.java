@@ -234,9 +234,10 @@ public final class NativeCurrentSourceIdentityWitnessTest {
     private static void normalCurrentReferenceAndRebuiltWzi() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new EqualsOnly(), rebuilt=new EqualsOnly();
-        Scope scope=w.begin(PLAYER,item);
+        Object engine=new fxc();
+        Scope scope=w.begin(PLAYER,item,engine);
         w.routerReturned(item,SOURCE);
-        w.finish(scope,true);
+        w.finish(scope,true,engine);
         w.currentItemReturned(PLAYER,item);
         w.currentItemReturned(PLAYER,rebuilt);
         Snapshot s=w.snapshot();
@@ -404,6 +405,25 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "queue list from earlier Next attempt cannot promote new item");
     }
 
+    private static void unpinnedSetterMustNotProduceCurrentItemProof() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        Object item=new Object(),player=new Object(),engine=new fxc();
+        Scope unknown=w.begin(player,item); // old unarmed 2-arg API
+        w.routerReturned(item,SOURCE);
+        w.finish(unknown,true);
+        w.currentItemReturned(player,item);
+        w.engineObserved(player,engine);
+        w.queuePayloadObserved(engine,java.util.List.of(item));
+        eq(1,w.snapshot().uniqueRouterLinks,
+                "setter-router nesting is an observation, not engine proof");
+        eq(1,w.snapshot().setterEngineMissing,
+                "missing original pinned player type must be explicit");
+        eq(1,w.snapshot().getterUnbound,
+                "M0 cannot promote unpinned setter even for exact Wzi");
+        eq(0,w.snapshot().queueSelectedExact,
+                "unverified player type cannot authorize any queue item");
+    }
+
     private static void replacedEngineBetweenSetterAndGetterNeverProvesQueue() {
         NativeCurrentSourceIdentityWitness witness=
                 new NativeCurrentSourceIdentityWitness();
@@ -474,16 +494,17 @@ public final class NativeCurrentSourceIdentityWitnessTest {
     private static void supersededAndWrongPlayerAreNotCurrent() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),another=new Object();
-        Scope s=w.begin(PLAYER,item);
-        w.routerReturned(item,SOURCE);w.finish(s,true);
+        Object engine=new fxc();
+        Scope s=w.begin(PLAYER,item,engine);
+        w.routerReturned(item,SOURCE);w.finish(s,true,engine);
         w.currentItemReturned(new Object(),item);
         eq(1,w.snapshot().getterUnbound,"wrong player never authenticated");
 
-        s=w.begin(PLAYER,another);
+        s=w.begin(PLAYER,another,engine);
         // Earlier candidate invalidated immediately when Next begins.
         w.currentItemReturned(PLAYER,item);
         eq(2,w.snapshot().getterUnbound,"stale M0 cannot inherit last setter");
-        w.routerReturned(another,SOURCE);w.finish(s,true);
+        w.routerReturned(another,SOURCE);w.finish(s,true,engine);
         w.currentItemReturned(PLAYER,item);
         eq(1,w.snapshot().getterDifferentReference,
                 "old Wzi not current candidate after Next");
@@ -500,6 +521,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         supersededAndWrongPlayerAreNotCurrent();
         queueOwnerEqualityDoesNotProveQueueItem();
         selectedQueueListMustMatchCurrentM0();
+        unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
         System.out.println("PASS: "+checks
