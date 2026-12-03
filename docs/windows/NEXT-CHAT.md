@@ -1,6 +1,44 @@
-# W210 — 0.24.85 accepted baseline, 0.24.86 narrow candidate
+# W211 — CELIKOM Windows 0.24.86: transient entitlement timeout fix → 0.24.87/34
 
-Owner accepted 0.24.85; archived at archive/windows-0.24.85-owner-accepted (a0c490a604324832e30be2fcd2a36dbfc5d3f7c1). Owner wants two fixes, leaves VPN+Next pause alone. Diagnostic 20261202-210543 on 85: 21:02:23.957 SOURCE_MAPPED 48592121, 21:02:24.898 SOURCE_DEFERRED_PROMOTED same ID, 21:02:25.617 fast pause, 21:02:25.822 reload request. W210 a7bc6c570b70266d336121a54ef885d0341625bf cancels only waiting deferred candidate on exact current single SOURCE_MAPPED; active explicit 403/source-left recovery unchanged. Regression added; real audio acceptance pending. Mapping is not proof of audible playback. Second issue (long pause with route changes): adapter.prime updates cache for future file-info, not already loaded decoder URL. No safe background update of loaded URL established; do not add resume checks, timers, reloads or W209 logic. Second issue remains open. Candidate 0.24.86/33, do not publish before tests and protected approval.
+**Текущая задача следующего чата:** исправить отключение уже активного CELIKOM bridge из-за временного timeout фонового read-only entitlement preview. Не переписывать аудиоподмену и не возвращаться к старым baseline.
+
+**Первым прочитать:** [W211 — полная диагностика, таблица работ, технические ограничения, тесты и выпуск 0.24.87/34](W211-0.24.86-TRANSIENT-ENTITLEMENT-POLL-KEEP-ACTIVE-20261203.md).
+
+## Подтверждённая исходная точка
+
+- Repo: manufact-test/nomusic; branch: main.
+- HEAD на handoff: 7b705f7176d45c70b139eaf248617cd26875076d.
+- У владельца установлена 0.24.86.0; NativeModule 0.24.32 совпадает с приложением.
+- Public customer-stable: 0.24.86 / seq33; SHA-256 68a3d2f7237b2eb20398e68e1569e0e281114ebf23c4bf59ac73508ddb08ecd5; stable promotion commit 7b705f7176d45c70b139eaf248617cd26875076d; Actions 46973040152.
+- W210 commit a7bc6c570b70266d336121a54ef885d0341625bf сохранён в baseline. Не откатывать. W209/0.24.77 — история, не текущая точка.
+
+## Главный дефект W211
+
+W55 от 2026-12-03 13:39 UTC дважды фиксирует ACTIVE_ENTITLEMENT_RETRY → ACTIVE_ENTITLEMENT_TIMEOUT → STOP_DISABLED → ACTIVE_ENTITLEMENT_NETWORK_SUSPENDED → STATE_DISABLED/HEARTBEAT_ORIGINAL, после чего через несколько секунд доступ восстанавливается. Аналогичный эпизод был в 13:16.
+
+В CompactPopupActions.cs / RefreshCompactAccessAsync временный сбой read-only entitlement preview после retry приводит к SetEnabled(false), хотя уже работающая сессия активна. UI preview не является аудио-authority: ResolveAsync и серверные HEAD/Range проверки продолжают проверять актуальный entitlement. Следующий чат должен сохранить активный bridge при временном timeout фоновой проверки, но не создавать offline grant и не ослаблять явные 401/403/allowed=false/expiry/account_disabled. Ручной Stop/logout/account change всегда сильнее любого retry.
+
+**Важно:** NATIVE_ROUTE_RECOVERY_PAUSED — пауза внутреннего sourceRecovery worker, не доказанная Pause Яндекс Музыки. Диагностика не подтверждает audible replacement. Не выдавать внутренние события за доказательство звука.
+
+## Порядок выполнения
+
+1. Сначала перечитать W211 и подтвердить живой HEAD, customer-stable и установленные version surfaces.
+2. Изучить CompactPopupActions.cs::RefreshCompactAccessAsync, EntitlementCheckRecovery.cs, CelikomApi.ResolveAsync и серверные ResolveService/AudioAccessService/AudioController.
+3. Сделать узкую правку только для временных ошибок фонового entitlement preview при уже включённом bridge и той же сессии. Сохранить bounded retries и route hold; не менять обычный Start и серверную авторизацию.
+4. Добавить тесты: timeout/transport/429/5xx/invalid JSON/redirect не выключают уже активный bridge; явные deny немедленно выключают; ручной Stop/logout/account change никогда не auto-enable; bridge OFF не включается из-за временного сбоя; server resolve и HEAD/Range по-прежнему отказывают при revoke/expiry.
+5. Не менять renderer/audio adapter/decoder/queue/prefetch/Next/loaded decoder URL без отдельного доказательства. Сохранить W210 и текущий 0.24.86.
+6. Прогнать Windows integration W98, exact Yandex/W188, x64, общий CI и release checks.
+7. После успешных тестов подготовить 0.24.87 / sequence 34 во всех version surfaces: owner-build JSON, Companion csproj, Supervisor csproj (Version/AssemblyVersion/FileVersion), Inno CELIKOM.iss, workflow_dispatch defaults.
+8. Не менять customer-stable JSON вручную. Выпустить новый P-256 signed owner build, проверить manifest/signature/SHA/PE metadata; public promotion — только после owner acceptance и protected approval.
+9. Сохранить updater UX: background download, safe-point install, никаких forced close/restart или прерывания музыки; никакого rollback из-за VPN/bridge/network.
+
+**Критерий:** исправлен только доказанный false-disable при временном preview timeout; явный серверный отказ остаётся fail-closed; W210 и стабильное воспроизведение 0.24.86 не сломаны. Реальный звук проверяется владельцем на ПК.
+
+---
+
+## Historical checkpoint W210 — 0.24.86 (already promoted to public stable)
+
+W210 commit a7bc6c570b70266d336121a54ef885d0341625bf added a narrow cancellation of a waiting deferred candidate after a natural SOURCE_MAPPED event for the exact current track. 0.24.86/seq33 was subsequently owner-approved and promoted to customer-stable in commit 7b705f7176d45c70b139eaf248617cd26875076d (Actions 46973040152). It is the current baseline, not a candidate. The separate long-manual-Pause/Play after route changes remains outside W211 and must not be changed without new evidence.
 
 # 2026-12-02 — 0.24.85 exact 0.24.77 recovery control
 
