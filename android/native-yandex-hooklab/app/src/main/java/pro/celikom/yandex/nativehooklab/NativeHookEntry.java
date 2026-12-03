@@ -68,6 +68,8 @@ public final class NativeHookEntry extends XposedModule {
     private boolean currentGetterHooked;
     private HookSpec.QueueEngineContract queueEngineContract;
     private boolean queueCallerHooked;
+    private HookSpec.SourceFactoryContract sourceFactoryContract;
+    private boolean sourceFactoryBuilderHooked;
     private boolean readerMethodHooked;
     private final Set<String> readerSourceMethodsHooked = new HashSet<>();
     private String processName;
@@ -116,6 +118,7 @@ public final class NativeHookEntry extends XposedModule {
                             || !sourceFactoryHooked || !sourceRouterHooked
                             || !setterUHooked || !setterYHooked
                             || !currentGetterHooked || !queueCallerHooked
+                            || !sourceFactoryBuilderHooked
                             || sourceLifecycleHooked.size() < 16
                             || sourceConstructorHooks.size() < 2
                             || !ownerBuilderHooked
@@ -434,6 +437,43 @@ public final class NativeHookEntry extends XposedModule {
             }
         }
 
+        if(sourceFactoryContract==null) {
+            try {
+                sourceFactoryContract=HookSpec.findSourceFactoryContract(loader);
+            } catch(Throwable missing) {
+                log(Log.WARN,TAG,"observer: exact Lal8/Le48/Lm48 contract unavailable");
+            }
+        }
+        if(sourceFactoryContract!=null && !sourceFactoryBuilderHooked) {
+            try {
+                hook(sourceFactoryContract.mediaSourceFactoryBuilder)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object factory=null;
+                        try {
+                            List<Object> args=chain.getArgs();
+                            if(args!=null && args.size()==2)factory=args.get(1);
+                        } catch(Throwable ignored) {}
+                        boolean returned=false;
+                        try {
+                            Object result=chain.proceed();
+                            returned=true;
+                            currentSourceWitness.factoryBuilderReturned(factory,result);
+                            safeCurrentSourceLog();
+                            return result;
+                        } finally {
+                            if(!returned) {
+                                try {currentSourceWitness.factoryBuilderThrew();}
+                                catch(Throwable ignored) {}
+                            }
+                        }
+                    });
+                sourceFactoryBuilderHooked=true;
+            } catch(Throwable ignored) {
+                log(Log.WARN,TAG,"observer: exact Lal8.f Factory witness unavailable");
+            }
+        }
+
         final HookSpec.CurrentSourceContract contract;
         try {
             contract=HookSpec.findCurrentSourceContract(loader);
@@ -567,6 +607,10 @@ public final class NativeHookEntry extends XposedModule {
                     +" queue-same-engine="+s.queueSameEngine
                     +" queue-other-engine="+s.queueOtherEngine
                     +" queue-unbound="+s.queueUnbound
+                    +" factory-builder-calls="+s.factoryBuilderCalls
+                    +" factory-builder-null-args="+s.factoryBuilderNullArgs
+                    +" factory-builder-null-results="+s.factoryBuilderNullResults
+                    +" factory-builder-throws="+s.factoryBuilderThrown
                     +" NO_SELECTED_TRACK_NO_AUDIO_PROOF");
         }
     }
