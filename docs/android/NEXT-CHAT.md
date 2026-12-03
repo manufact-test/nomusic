@@ -18,7 +18,7 @@
 - Lgdj.o calls each source child at index i and stores its returned Lv1j MediaPeriod at the same index i. It passes that exact period array into Ledj.
 - Ledj.a calls the corresponding child period and maps each returned SampleStream object to child index i in an IdentityHashMap. It also builds a separate active-child-period array.
 - **The static source-child → MediaPeriod → SampleStream child-index mapping is proven.** Runtime-selected index remains UNKNOWN.
-- Timeline-side child dispatch is also statically located: Lavn.m(ILg5v;J)Lg5v calls Lxkw.d([IIZZ)I, then uses that returned index to select its Lh5v child timeline and matching child UID. Runtime index remains UNKNOWN, and no static reference join yet equates the Lavn index with Ledj.a's selected MediaPeriod index. Full evidence: [A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md](A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md).
+- Timeline-side child dispatch is statically located: Lavn.m(ILg5v;J)Lg5v calls Lxkw.d([IIZZ)I and uses the returned index to select its Lh5v child timeline and UID. More importantly, the exact source-object lineage from Lyzt.S0/Lwxo through Lfxc → Liaj/Lwmi → Lexc → Lavn child, and from the same Lwxo to its original Lgdj → Ledj periods, is now proven. The outer Lavn index and inner Ledj index are different layers, not numerically interchangeable. Runtime-selected indices remain UNKNOWN. Full evidence: [A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md](A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md). **CI #47073933269 SUCCESS**, artifact **#15703725324**, eleven static edges passed.
 - Offline retained-artifact gate PASS: CI #47059394377, artifact #15696812557. The seven core index/selection edges are proven from retained JSON only.
 
 ### Factory identity — important correction
@@ -46,12 +46,12 @@
 
 - NativeCurrentSourceIdentityWitness.java, HookSpec.java and NativeHookEntry.java contain read-only setter/router/M0 and queue-engine reference observers. They do not change args/results or activate the dormant Proxy. JVM identity/fallback tests remain PASS.
 - Android module compile SUCCESS: CI #46987154469, artifact #15662926471, SHA256 4104b8a6983f5bdbf0b40a72e3edbb5f7666953e73bdb541c68aee009331f0cb. This is a module-only packaging artifact, not a usable audio-test APK.
-- Current-item M0 Wzi === setter Lyzt.y/U Wzi remains UNKNOWN; Lal8.c can preserve or reconstruct Wzi conditionally. Queue-owner engine identity is not selected queue-item identity, and neither proves the active audio child.
+- The M0/setter Wzi relationship is now statically conditional: HLS/SmoothStreaming/RTSP preserve the provider Wzi through M0, while Lal8.c either reuses the setter Wzi or constructs a new one depending on Lnzi.equals. The actual branch/provider for «Как в 2010-м» remain UNKNOWN. Queue-owner engine identity is not selected queue-item identity, and neither proves the active audio child.
 
 ### Still UNKNOWN
 
 1. Runtime-selected Lavn timeline child and Ledj MediaPeriod/SampleStream child.
-2. Runtime/reference join between the Lavn timeline child and Ledj MediaPeriod child; do not equate indices by number alone.
+2. Runtime correlation of the selected outer Lavn source child with the active inner Ledj SampleStream child. Their static source-object lineage is proven, but their child indices belong to different layers.
 3. Actual Lkg8 current-delegate object after URI-scheme dispatch.
 4. First active DataSource open/read object for the selected SampleStream.
 5. Exact Track → Queue item → local file reference identity, required by ChromaSync.
@@ -61,7 +61,8 @@
 ### Next exact work
 
 - Do not repeat the broad six-DEX census or the now-closed Lkc6 selector/delegate register pass.
-- Continue with the remaining static gaps using retained artifacts only: distinguish the engine-level Lavn timeline selection from the inner Ledj MediaPeriod/SampleStream selection, then continue the mandatory Track → Queue item → local-file identity bridge.
+- Continue with the remaining static gaps using retained artifacts only: identify the runtime-selected outer Lavn child and inner Ledj SampleStream child for the same source lineage, then continue the mandatory Track → Queue item → local-file identity bridge.
+- Do not repeat the now-closed static Lavn→Ledj lineage pass. The exact Lwxo source object is linked through Lfxc/Liaj/Lwmi/Lexc to the Lavn child timeline and through its original Lgdj to Ledj periods. See [A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md](A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md). The numeric indices are separate layers.
 - Do not repeat the now-closed Lal8/Lezi normalization pass. The exact branch is Lnzi.equals: equal reuses the setter Wzi; unequal creates a new Wzi through Lezi.a(). HLS/SmoothStreaming/RTSP preserve the provider Wzi through M0; DASH timeline-to-M0 remains open. See [A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md](A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md).
 - The raw Lkc6.a() register trace is already present in retained artifact #15645969107. The selected wrapper Lkg8 and its exact base source Ldj8 are proven; do not download Yandex again for this path.
 - A runtime proof, if later possible through a compatible host, should capture the Lavn.m() → Lxkw.d() timeline child index; observe Ledj.a() after the original call and resolve SampleStream identity to MediaPeriod child index through its IdentityHashMap; then establish the cross-composite lineage before observing Lkg8.b()/read() for that same selected source. Record only object/class identity and child indices; no title, URI, headers, media bytes or private song data.
