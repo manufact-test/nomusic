@@ -1,3 +1,23 @@
+# 0.24.87 normal OTA publication — protected approval pending
+
+2026-12-03: exact publication run **47158835868** is prepared. It was dispatched
+by one-shot run 47158809130 from commit 7caf04cd9d35fd5686d99336eb22238a1deb0901.
+Prepare completed SUCCESS and re-verified the exact owner artifacts from
+47148298539, source 8a637aed348c5f6e4a1819d8296ab4c1672bdf56. No compilation or
+re-signing; exact installer SHA remains
+3eabc4f38f5d4691bdd935d3cc53c6de8635106ae7a1d71c42158823ab27a763.
+
+The `publish_floki / stage` job is WAITING for the existing
+`windows-stable-production` protected deployment approval. Public 0.24.87 OTA
+is NOT live yet. Owner must use Review deployments → windows-stable-production
+→ Approve and deploy on https://github.com/manufact-test/nomusic/actions/runs/47158835868.
+Do not change/remove the gate, rebuild, or start a duplicate publication.
+After approval, wait for Floki stage and public HTTPS signature/manifest/both
+EXE-hash verification to pass, then verify customer-stable record and real
+owner-PC ordinary OTA from 0.24.86. Real audible playback is still pending.
+
+---
+
 # Owner instruction — publish 0.24.87 for real stable-channel OTA testing
 
 2026-12-03: owner clarified that he is currently the only tester and releases
