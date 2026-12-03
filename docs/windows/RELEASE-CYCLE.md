@@ -1,3 +1,24 @@
+# Owner instruction — publish 0.24.87 for real stable-channel OTA testing
+
+2026-12-03: owner clarified that he is currently the only tester and releases
+must be published to the normal customer-stable channel immediately after the
+required technical checks, so the real OTA path is tested too. A manual EXE
+handoff is not the requested delivery path. This explicit instruction supersedes
+older statements below requiring a manual owner-install test BEFORE promotion.
+It authorizes publishing the exact verified 0.24.87/34 owner package from run
+47148298539 (source 8a637aed348c5f6e4a1819d8296ab4c1672bdf56). Do not rebuild it.
+The existing protected production approval remains in force; do not bypass it.
+Actual audible playback is still unconfirmed and must not be inferred from
+publication authorization or the customer-stable approval flag.
+
+A one-shot 87 dispatch follows the established 86 protected-release mechanism.
+Inputs: version=0.24.87, sequence=34, reuse_owner_run_id=47148298539,
+publish_target=floki, publish_to_production=true, expires_at blank.
+Wait for exact-artifact preparation, protected publication and public HTTPS
+manifest/signature/both EXE hash verification before saying OTA is live.
+
+---
+
 # CURRENT STATUS — W213 unified update section and automatic Yandex compatibility
 
 ## Final signed owner candidate — ready for owner testing
