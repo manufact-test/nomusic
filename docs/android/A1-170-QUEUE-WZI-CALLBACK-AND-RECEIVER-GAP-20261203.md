@@ -10,10 +10,12 @@ The focused report #15607792063 shows:
 
 - Lzaj.f receives parameter 0 as an interface object of type Lc0n.
 - It receives parameter 1 as an Lz4j container.
-- It reads Wzi elements from the Lz4j.Lglf list through List.get() at two callsites.
-- It passes those Wzi objects to Lc0n.U(Wzi) and Lc0n.y(Wzi,long) using the same parameter-0 interface receiver.
+- It reads Wzi elements from the Lz4j.Lglf list through List.get() at two callsites. The list field identity token is 65f9cc194d319589d19c; Lz4j also has a separately read int field token f4662ae996ef199bdb6e and long field token 0e256b55cd78588ec9f9.
+- It passes the same list to Lc0n.J0(List) and Lc0n.q0(List,int,long), and passes individual Wzi elements to Lc0n.U(Wzi) and Lc0n.y(Wzi,long).
+- It calls Lc0n.T0(20) twice as part of the same callback.
+- All these calls use the exact same parameter-0 Lc0n receiver.
 
-This proves that Wzi list entries from Lz4j are forwarded to a player-contract object. It does **not** prove where the list was populated or which concrete player object is passed as parameter 0.
+This is a queue-update payload path, not merely an isolated Wzi setter. It proves that Wzi list entries from Lz4j are forwarded to a player-contract object. It does **not** prove where the list was populated or which concrete player object is passed as parameter 0.
 
 ## 2. Lc0n hierarchy and current-item engine
 
@@ -24,6 +26,8 @@ The retained class hierarchy shows:
 - Lyzt stores an Lfxc instance returned by Lawc.a() in its player-engine field.
 - Lyzt.M0() delegates to Ls93.M0() on that stored Lfxc object.
 - Lyzt.U(Wzi) and Lyzt.y(Wzi,long) pass their exact Wzi method parameter into the Lq9j.c(Wzi) provider field, then route the resulting source into the same Lfxc engine.
+
+The bounded signed #170gpr census in #15654275911 reports eight classes assignable to Lc0n: La1n, Lfxc, Liln, Lnwi, Lro7, Lwxc, Lyzt and Lzs8. The interface type alone therefore cannot identify Lzaj.f's concrete receiver.
 
 There are also wrapper candidates:
 - Liln delegates M0 and U/y through the same stored Lc0n field token cd1c99b6fae6b99ea180.
