@@ -34,6 +34,7 @@ import io.github.libxposed.api.XposedModule;
  */
 public final class NativeHookEntry extends XposedModule {
     private static final String TAG = "CELIKOM-NativeLab";
+    private static volatile NativeHookEntry liveInstance;
     private final AtomicInteger newConversions = new AtomicInteger();
     private final AtomicInteger oldConversions = new AtomicInteger();
     private final AtomicInteger modelAccessorCalls = new AtomicInteger();
@@ -87,17 +88,16 @@ public final class NativeHookEntry extends XposedModule {
 
     @Override
     public void onModuleLoaded(ModuleLoadedParam param) {
+        liveInstance = this;
         processName = param.getProcessName();
-        if (HookSpec.TARGET_PACKAGE.equals(processName)
-                || (processName != null
-                    && processName.startsWith(HookSpec.TARGET_PACKAGE + ":"))) {
+        if (HookSpec.isTargetProcess(processName)) {
             Log.i(TAG, "observer: module loaded");
         }
     }
 
     @Override
     public void onPackageLoaded(PackageLoadedParam param) {
-        if (HookSpec.TARGET_PACKAGE.equals(param.getPackageName())) {
+        if (HookSpec.isTargetPackage(param.getPackageName())) {
             Log.i(TAG, "observer: package loaded");
         }
         maybeInstallAttachHook(param.getPackageName());
@@ -105,10 +105,10 @@ public final class NativeHookEntry extends XposedModule {
 
     @Override
     public void onPackageReady(PackageReadyParam param) {
-        if (HookSpec.TARGET_PACKAGE.equals(param.getPackageName())) {
+        if (HookSpec.isTargetPackage(param.getPackageName())) {
             Log.i(TAG, "observer: package ready");
         }
-        if (HookSpec.TARGET_PACKAGE.equals(param.getPackageName())) {
+        if (HookSpec.isTargetPackage(param.getPackageName())) {
             synchronized (this) {
                 readyClassLoader = param.getClassLoader();
                 // Attach can run before all split / secondary classes resolve.
@@ -131,9 +131,8 @@ public final class NativeHookEntry extends XposedModule {
     }
 
     private synchronized void maybeInstallAttachHook(String packageName) {
-        if (attachHooked || !HookSpec.TARGET_PACKAGE.equals(packageName)) return;
-        if (processName == null || !(processName.equals(HookSpec.TARGET_PACKAGE)
-                || processName.startsWith(HookSpec.TARGET_PACKAGE + ":"))) return;
+        if (attachHooked || !HookSpec.isTargetPackage(packageName)) return;
+        if (!HookSpec.isTargetProcess(processName)) return;
         try {
             Method attach = Application.class.getDeclaredMethod("attach", Context.class);
             attach.setAccessible(true);
@@ -158,10 +157,10 @@ public final class NativeHookEntry extends XposedModule {
 
     @SuppressWarnings("deprecation")
     private synchronized void onAttached(Context context) {
-        if (!HookSpec.TARGET_PACKAGE.equals(context.getPackageName())) return;
+        if (!HookSpec.isTargetPackage(context.getPackageName())) return;
         try {
             PackageInfo p = context.getPackageManager().getPackageInfo(
-                    HookSpec.TARGET_PACKAGE, 0);
+                    context.getPackageName(), 0);
             if (!HookSpec.isApprovedHost(p.packageName, p.versionName, p.getLongVersionCode())) {
                 log(Log.WARN, TAG, "observer: unsupported host version; no hooks");
                 return;
@@ -823,4 +822,64 @@ public final class NativeHookEntry extends XposedModule {
             // Logging/observer failures can never interfere with Yandex.
         }
     }
+
+    /**
+     * Export only bounded counters and hook-registration states to the
+     * existing CELIKOM diagnostic panel. No object identities, track data,
+     * URLs, metadata, credentials or audio bytes leave this process.
+     */
+    public static String[] diagnosticSummary() {
+        NativeHookEntry n = liveInstance;
+        if (n == null) {
+            return new String[] {
+                "event=NATIVE_170GPR_OBSERVER;origin=MODULE;error=NOT_LOADED;thread=OTHER"
+            };
+        }
+        NativeCurrentSourceIdentityWitness.Snapshot c = n.currentSourceWitness.snapshot();
+        NativeSourceDispatchWitness.Snapshot d = n.sourceDispatch.snapshot();
+        NativeReaderExecutionWitness.Snapshot r = n.readerExecution.snapshot();
+        NativeOwnerConstructionWitness.Snapshot o = n.ownerConstruction.snapshot();
+        return new String[] {
+            "event=NATIVE_170GPR_OBSERVER;origin=HOOKS;error=ATTACH_" +
+                (n.attachHooked ? "YES" : "NO") + "_TARGET_" +
+                (n.targetHooked ? "YES" : "NO") + "_METADATA_" +
+                (n.metadataHooked ? "YES" : "NO") + "_PLAYBACK_STATE_" +
+                (n.playbackStateHooked ? "YES" : "NO") + ";thread=OTHER",
+            "event=NATIVE_170GPR_IDENTITY;origin=COUNTERS;error=SETTER_" +
+                c.starts + "_NESTED_ROUTER_" + c.uniqueRouterLinks +
+                "_AMBIGUOUS_" + c.ambiguous + "_SETTER_THROW_" + c.setterThrown +
+                "_M0_SAME_" + c.getterSameReference + "_M0_DIFFERENT_" +
+                c.getterDifferentReference + "_M0_UNBOUND_" + c.getterUnbound +
+                "_QUEUE_SAME_ENGINE_" + c.queueSameEngine + "_QUEUE_OTHER_ENGINE_" +
+                c.queueOtherEngine + "_QUEUE_UNBOUND_" + c.queueUnbound +
+                "_FACTORY_BUILDER_" + c.factoryBuilderCalls +
+                "_FACTORY_NULL_ARGS_" + c.factoryBuilderNullArgs +
+                "_FACTORY_NULL_RESULTS_" + c.factoryBuilderNullResults +
+                "_FACTORY_THREW_" + c.factoryBuilderThrown + ";thread=OTHER",
+            "event=NATIVE_170GPR_SOURCE_DISPATCH;origin=COUNTERS;error=FACTORIES_" +
+                d.factories + "_LIFECYCLE_" + d.lifecycleCalls + "_MATCHED_" +
+                d.matchedCalls + "_UNMATCHED_" + d.unmatchedCalls +
+                "_CONSTRUCTORS_" + d.constructors + "_CONSTRUCTOR_T_" +
+                d.constructedTCalls + "_FACTORY_T_" + d.factoryTCalls +
+                "_READER_CHAINS_" + d.completedReaderChains +
+                "_OWNER_CHILD_" + d.parentChildLinks + "_OWNER_READERS_" +
+                d.parentOwnerReaderCompletions + "_AMBIGUOUS_" +
+                d.ambiguousParentLinks + ";thread=OTHER",
+            "event=NATIVE_170GPR_READER;origin=COUNTERS;error=READERS_" +
+                r.readers + "_COMPLETED_" + r.completed + "_THREW_" + r.threw +
+                "_OPEN_" + r.openWithin + "_POSITIVE_READ_" +
+                r.positiveReadWithin + "_CLOSE_" + r.closeWithin +
+                "_FULL_SAME_SOURCE_" + r.fullSameSource +
+                "_OUTSIDE_OPEN_" + r.openOutside + "_OUTSIDE_READ_" +
+                r.readOutside + "_OUTSIDE_CLOSE_" + r.closeOutside +
+                "_MISMATCH_" + r.receiverMismatch + ";thread=OTHER",
+            "event=NATIVE_170GPR_OWNER;origin=COUNTERS;error=ENTERS_" +
+                o.enters + "_SUCCESS_" + o.successes + "_FAILURES_" +
+                o.failures + "_EXACT_PAIRS_" + o.exactPairs +
+                "_MULTIPLE_CHILDREN_" + o.multipleChildren +
+                "_ORPHAN_CONSTRUCTORS_" + o.orphanConstructors +
+                "_BAD_FRAMES_" + o.badFrames + ";thread=OTHER"
+        };
+    }
+
 }
