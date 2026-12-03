@@ -30,16 +30,17 @@ public sealed record YandexUpdateStatus(int Schema, string VendorVersion, string
     {
         try
         {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
             using var handler = new HttpClientHandler { AllowAutoRedirect = false };
             using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(4) };
-            using var response = await client.GetAsync(FeedUrl, HttpCompletionOption.ResponseHeadersRead);
+            using var response = await client.GetAsync(FeedUrl, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (response.StatusCode != HttpStatusCode.OK || response.Content.Headers.ContentLength > 16384)
                 return null;
-            await using var stream = await response.Content.ReadAsStreamAsync();
+            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
             using var memory = new MemoryStream();
             var buffer = new byte[4096];
             int read;
-            while ((read = await stream.ReadAsync(buffer)) > 0)
+            while ((read = await stream.ReadAsync(buffer, timeout.Token)) > 0)
             {
                 if (memory.Length + read > 16384) return null;
                 memory.Write(buffer, 0, read);
@@ -84,7 +85,7 @@ public static class YandexUpdatePresentation
             (status.RetryAt > now ? $" Следующая попытка примерно через {Math.Max(1, (int)Math.Ceiling((status.RetryAt - now).TotalMinutes))} мин." : " Ожидаем повторную попытку.") : "";
         var reason = status.State == "failed" ? status.ReasonCode switch
         {
-            "RUNTIME_CONTRACT_CHANGED" => " Изменился механизм Яндекса; автоматическое подключение заблокировано.",
+            "RUNTIME_CONTRACT_CHANGED" => " Новая сборка отличается от проверенной. Автоматически подтвердить совместимость не удалось.",
             "AUTOMATIC_CHECK_FAILED" => " Не удалось завершить проверки совместимости.",
             _ => " Не удалось получить или проверить новую сборку."
         } : "";

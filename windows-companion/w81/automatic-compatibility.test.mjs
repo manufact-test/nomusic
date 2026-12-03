@@ -17,9 +17,21 @@ test('comments and formatting do not change the contract',()=>{
  const a=source(),b=source(); b['chunk.js']='/*new build*/\n'+b['chunk.js'];
  assert.equal(fingerprintSources(a).digest,fingerprintSources(b).digest);
 });
-test('missing or dynamic dependencies and unknown archives fail closed',()=>{
- assert.throws(()=>fingerprintSources(source('return 1','return r(99)')));
- assert.throws(()=>fingerprintSources(source('return 1','return r(e.id)')));
+test('unknown archives and missing playback roots fail closed',()=>{
+
+
  assert.throws(()=>fingerprintSources({'empty.js':'console.log(1)'}));
  assert.throws(()=>asarSources(Buffer.alloc(20)));
+});
+
+test('dynamic dependency expands comparison to all JavaScript instead of trusting an incomplete graph',()=>{
+ const a=source('return 1','return r(e.id)'), b=source('return 2','return r(e.id)');
+ assert.equal(fingerprintSources(a).mode,'all-javascript');
+ assert.notEqual(fingerprintSources(a).digest,fingerprintSources(b).digest);
+});
+
+test('unresolved runtime module requires complete JavaScript equality',()=>{
+ const a=source('return 1','return r(99)'), b=source('return 2','return r(99)');
+ assert.equal(fingerprintSources(a).mode,'all-javascript');
+ assert.notEqual(fingerprintSources(a).digest,fingerprintSources(b).digest);
 });

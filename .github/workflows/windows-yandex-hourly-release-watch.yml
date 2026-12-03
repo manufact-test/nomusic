@@ -130,7 +130,11 @@ jobs:
         env:
           CONTRACT_OUTCOME: ${{ steps.contract.outcome }}
         run: |
-          $reason=if ($env:CONTRACT_OUTCOME -eq 'failure') { 'RUNTIME_CONTRACT_CHANGED' } else { 'AUTOMATIC_CHECK_FAILED' }
+          $reason='AUTOMATIC_CHECK_FAILED'
+          if (Test-Path "$env:RUNNER_TEMP/contract.json") {
+            $contract=Get-Content "$env:RUNNER_TEMP/contract.json" -Raw | ConvertFrom-Json
+            if ($contract.compatible -eq $false) { $reason='RUNTIME_CONTRACT_CHANGED' }
+          }
           node .github/scripts/windows-yandex-status.mjs failed $env:VENDOR_VERSION $reason
           if ($LASTEXITCODE -ne 0) { throw 'W213_FAILURE_STATUS_PUBLISH_FAILED' }
       - uses: actions/upload-artifact@v4

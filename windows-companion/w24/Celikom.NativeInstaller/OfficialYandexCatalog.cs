@@ -83,21 +83,23 @@ public static class OfficialYandexCatalog
         {
             if (!force && DateTimeOffset.UtcNow < _nextCheck) return;
             _nextCheck = DateTimeOffset.UtcNow.AddMinutes(5);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(4));
             using var handler = new HttpClientHandler { AllowAutoRedirect = false };
             using var client = new HttpClient(handler)
             {
                 Timeout = TimeSpan.FromSeconds(4)
             };
             using var response = await client.GetAsync(FeedUrl,
-                HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (response.StatusCode != HttpStatusCode.OK ||
                 response.Content.Headers.ContentLength is > 65_536)
                 return;
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
             using var memory = new MemoryStream();
             var chunk = new byte[4096];
             int read;
-            while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+            while ((read = await stream.ReadAsync(chunk, timeout.Token)) > 0)
             {
                 if (memory.Length + read > 65_536) return;
                 memory.Write(chunk, 0, read);
@@ -114,18 +116,17 @@ public static class OfficialYandexCatalog
 
     internal static void ApplyVerifiedFeed(byte[] bytes)
     {
-            var parsed = ParseVerifiedFeed(bytes);
-            // Strict parse is all-or-nothing: a malformed or duplicate feed
-            // never loses the already shipped/previously verified versions.
-            var known = _known;
-            foreach (var pair in parsed)
-            {
-                if (known.TryGetValue(pair.Key, out var old) && old != pair.Value)
-                    return; // immutable pins: no silent redefinition
-                known = known.SetItem(pair.Key, pair.Value);
-            }
-            _known = known;
+        var parsed = ParseVerifiedFeed(bytes);
+        // Validate the entire feed before changing immutable known pins.
+        var known = _known;
+        foreach (var pair in parsed)
+        {
+            if (known.TryGetValue(pair.Key, out var old) && old != pair.Value)
+                throw new InvalidDataException("CATALOG_PIN_CHANGED");
+            known = known.SetItem(pair.Key, pair.Value);
         }
+        _known = known;
+    }
 
     /// <summary>Pure validator, usable by Windows CI for malformed feeds.</summary>
     public static IReadOnlyDictionary<string, Build> ParseVerifiedFeed(byte[] json)

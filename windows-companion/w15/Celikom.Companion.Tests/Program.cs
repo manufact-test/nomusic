@@ -3734,7 +3734,7 @@ try
         yandexUpdate, true, updateNow).Summary == "Нет связи", "W213 network loss has explicit status");
     Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
         yandexUpdate with { State = "failed", ReasonCode = "RUNTIME_CONTRACT_CHANGED" }, false,
-        updateNow).Details.Contains("Изменился механизм"), "W213 failed contract explains why connection is blocked");
+        updateNow).Details.Contains("Автоматически подтвердить"), "W213 failed contract explains why connection is blocked");
     foreach (var invalidUpdate in new[] {
         yandexUpdate with { State = "execute" },
         yandexUpdate with { VendorVersion = "https://invalid" },

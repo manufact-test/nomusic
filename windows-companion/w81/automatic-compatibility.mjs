@@ -22,30 +22,51 @@ function canonical(node) {
 }
 export function fingerprintSources(sources) {
   const {parse} = require('acorn');
-  const modules = new Map(), roots = new Set(), loose = [];
+  const modules = new Map(), roots = new Set(), loose = [], allScripts = [];
   for (const [path,source] of Object.entries(sources)) {
-    const ast = parse(source,{ecmaVersion:'latest',sourceType:'script',allowReturnOutsideFunction:true,allowHashBang:true});
+    let ast;
+    try { ast = parse(source,{ecmaVersion:'latest',sourceType:'script',allowReturnOutsideFunction:true,allowHashBang:true}); }
+    catch { ast = parse(source,{ecmaVersion:'latest',sourceType:'module',allowReturnOutsideFunction:true,allowHashBang:true}); }
+    allScripts.push(hash(JSON.stringify(canonical(ast))));
     let found = false;
     walk(ast,node=> {
-      if (node.type !== 'Property' || node.computed ||
-          !['FunctionExpression','ArrowFunctionExpression'].includes(node.value?.type)) return;
-      const id = String(node.key?.value ?? node.key?.name ?? '');
-      if (!/^\d{1,8}$/.test(id)) return;
-      found = true;
-      const fn=node.value, body=source.slice(fn.start,fn.end);
-      const digest=hash(JSON.stringify(canonical(fn)));
-      if (modules.has(id) && modules.get(id).digest !== digest) throw Error('MODULE_ID_COLLISION');
-      const dependencies = new Set();
-      const req=fn.params?.[2]?.name;
-      walk(fn, x=> {
-        if (req && x.type === 'CallExpression' && x.callee?.type === 'Identifier' && x.callee.name === req) {
-          const arg=x.arguments?.[0];
-          if (arg?.type !== 'Literal' || !/^\d{1,8}$/.test(String(arg.value))) throw Error('DYNAMIC_MODULE_DEPENDENCY');
-          dependencies.add(String(arg.value));
-        }
-      });
-      modules.set(id,{digest, dependencies});
-      if (hooks.test(body)) roots.add(id);
+      if (node.type !== 'CallExpression' || node.callee?.type !== 'MemberExpression' ||
+          node.callee.property?.name !== 'push') return;
+      const container = node.arguments?.[0];
+      const table = container?.type === 'ArrayExpression' ? container.elements?.[1] : null;
+      if (table?.type !== 'ObjectExpression') return;
+      const namespace = source.slice(node.callee.object.start,node.callee.object.end)
+        .match(/webpack(?:Chunk)?[A-Za-z0-9_$]*/)?.[0];
+      if (!namespace) return;
+      for (const property of table.properties) {
+        if (property.type !== 'Property' || property.computed ||
+            !['FunctionExpression','ArrowFunctionExpression'].includes(property.value?.type))
+          throw Error('UNKNOWN_WEBPACK_FACTORY');
+        const rawId = String(property.key?.value ?? property.key?.name ?? '');
+        if (!/^\d{1,8}$/.test(rawId)) throw Error('UNKNOWN_WEBPACK_MODULE_ID');
+        const id=namespace+'/'+rawId;
+        found = true;
+        const fn=property.value, body=source.slice(fn.start,fn.end);
+        const digest=hash(JSON.stringify(canonical(fn)));
+
+        const dependencies = new Set();
+        let dynamic = false;
+        const req=fn.params?.[2]?.name;
+        walk(fn, x=> {
+          if (req && x.type === 'CallExpression' && x.callee?.type === 'Identifier' && x.callee.name === req) {
+            const arg=x.arguments?.[0];
+            if (arg?.type !== 'Literal' || !/^\d{1,8}$/.test(String(arg.value))) dynamic = true;
+            else dependencies.add(namespace+'/'+String(arg.value));
+          }
+        });
+        const previous=modules.get(id);
+        if (previous) {
+          previous.digests.add(digest);
+          dependencies.forEach(x=>previous.dependencies.add(x));
+          previous.dynamic ||= dynamic;
+        } else modules.set(id,{digests:new Set([digest]), dependencies, dynamic});
+        if (hooks.test(body)) roots.add(id);
+      }
     });
     // Main/preload and unbundled hook code participate in the comparison too.
     if (!found && (hooks.test(source) || /(?:^|\/)(?:main|preload)(?:\/|\.)/.test(path)))
@@ -53,16 +74,20 @@ export function fingerprintSources(sources) {
   }
   if (roots.size === 0) throw Error('NO_PLAYBACK_CONTRACT');
   const selected=new Set();
+  let requiresFullComparison = false;
   function include(id) {
     if (selected.has(id)) return;
     const module=modules.get(id);
-    if (!module) throw Error('MISSING_MODULE_DEPENDENCY');
+    if (!module) { requiresFullComparison = true; return; }
+    if (module.dynamic) requiresFullComparison = true;
     selected.add(id);
     module.dependencies.forEach(include);
   }
   roots.forEach(include);
-  const records=[...selected].sort().map(id=>[id,modules.get(id).digest]);
-  return {digest:hash(JSON.stringify({records,loose:loose.sort()})), modules:records.length, roots:roots.size};
+  const records=[...selected].sort().map(id=>[id,[...modules.get(id).digests].sort()]);
+  return {digest:hash(JSON.stringify(requiresFullComparison
+    ? {allScripts:allScripts.sort()} : {records,loose:loose.sort()})),
+    modules:records.length, roots:roots.size, mode:requiresFullComparison ? 'all-javascript' : 'playback-dependency-closure'};
 }
 export function asarSources(bytes) {
   if (bytes.length < 16 || bytes.readUInt32LE(0)!==4) throw Error('ASAR_INVALID');

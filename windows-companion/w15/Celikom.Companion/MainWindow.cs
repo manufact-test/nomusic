@@ -261,7 +261,8 @@ public sealed partial class MainWindow : Form
             // Yandex's own updater can replace an ACTIVE native pair while
             // CELIKOM stays in the tray. Detect it without touching vendor files.
             if (!_closing && !_integrationBusy && !_hostProbeBusy &&
-                DateTimeOffset.UtcNow - _lastHostProbe > TimeSpan.FromMinutes(2))
+                (DateTimeOffset.UtcNow - _lastHostProbe > TimeSpan.FromMinutes(2) ||
+                 DateTimeOffset.UtcNow >= _yandexUpdateNextCheck))
                 _ = RefreshHostAsync();
             // Background reconnect only if the owner previously requested
             // playback, opted into autorun and has fresh server entitlement.
