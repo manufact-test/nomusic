@@ -27,7 +27,9 @@ public final class NativeCurrentSourceIdentityWitness {
         // Reconstruction must be Wzi.a()->same Ezi.a()->Wzi within Lal8.c.
         // The composite Gdj.e() must then return this exact resulting Wzi.
         private boolean routerActive,routerCompleted,normalizationBad;
-        private Object builder,rebuilt,expectedWzi,composite,expectedNzi;
+        private Object builder,rebuilt,expectedWzi,composite,expectedNzi,
+                providerChild;
+        private int providerChildReads;
         private int builderCalls,rebuildCalls,sourceItemMatches,nziComparisons;
         private boolean nziEqual;
 
@@ -47,6 +49,8 @@ public final class NativeCurrentSourceIdentityWitness {
     private WeakReference<Object> committedWzi=new WeakReference<>(null);
     private WeakReference<Object> committedExpectedWzi=new WeakReference<>(null);
     private WeakReference<Object> committedComposite=new WeakReference<>(null);
+    private WeakReference<Object> committedProviderChild=new WeakReference<>(null);
+    private int providerChildBound,providerChildMissing,providerChildAmbiguous;
     private WeakReference<Object> lastGetterItem=new WeakReference<>(null);
     // Previous returned M0 result, including one that was NOT admitted.
     // Switching the returned reference invalidates a prior queue callback.
@@ -115,6 +119,7 @@ public final class NativeCurrentSourceIdentityWitness {
             committedWzi=new WeakReference<>(null);
             committedExpectedWzi=new WeakReference<>(null);
             committedComposite=new WeakReference<>(null);
+            committedProviderChild=new WeakReference<>(null);
             observedEngine=new WeakReference<>(null);
             pendingGetterEngine=new WeakReference<>(null);
             committedEngine=new WeakReference<>(null);
@@ -243,6 +248,26 @@ public final class NativeCurrentSourceIdentityWitness {
         }
     }
 
+    /**
+     * Original Gdj's typed child[0] provider source from the exact
+     * Lal8.c returned composite. This is a builder lineage witness,
+     * NOT a claim that renderer/MediaPeriod later selected child 0.
+     */
+    public void compositeChildObserved(Object composite,Object childZero) {
+        Scope scope=active.get();
+        synchronized(this) {
+            if(scope==null || !scope.routerCompleted
+                    || scope.composite!=composite)return;
+            scope.providerChildReads++;
+            if(scope.providerChildReads!=1 || childZero==null) {
+                providerChildAmbiguous++;
+                scope.providerChild=null;
+                return;
+            }
+            scope.providerChild=childZero;
+        }
+    }
+
     /** Original Lal8.c failed; no successor may inherit its local builder. */
     public void routerThrew() {
         Scope scope=active.get();
@@ -346,6 +371,12 @@ public final class NativeCurrentSourceIdentityWitness {
                         committedWzi=new WeakReference<>(scope.inputWzi);
                         committedExpectedWzi=new WeakReference<>(scope.expectedWzi);
                         committedComposite=new WeakReference<>(scope.composite);
+                        if(scope.providerChildReads==1
+                                && scope.providerChild!=null) {
+                            committedProviderChild=new WeakReference<>(
+                                    scope.providerChild);
+                            providerChildBound++;
+                        } else providerChildMissing++;
                         committedEngine=new WeakReference<>(exactEngineAfter);
                         setterEngineMatched++;
                         if(scope.sourceItemMatches==1) {
@@ -524,7 +555,8 @@ public final class NativeCurrentSourceIdentityWitness {
                 queuePayloadSeen,queuePayloadRejected,queueSelectedExact,
                 setterEngineMatched,setterEngineMissing,setterEngineChanged,
                 directRouterWzi,rebuiltRouterWzi,ambiguousRouterWzi,
-                compositeWziMatched,compositeWziRejected,getterNormalizedReference);
+                compositeWziMatched,compositeWziRejected,getterNormalizedReference,
+                providerChildBound,providerChildMissing,providerChildAmbiguous);
     }
 
     public static final class Snapshot {
@@ -539,6 +571,8 @@ public final class NativeCurrentSourceIdentityWitness {
         public final int setterEngineMatched,setterEngineMissing,setterEngineChanged;
         public final int directRouterWzi,rebuiltRouterWzi,ambiguousRouterWzi,
                 compositeWziMatched,compositeWziRejected,getterNormalizedReference;
+        public final int providerChildBound,providerChildMissing,
+                providerChildAmbiguous;
 
         private Snapshot(int starts,int nested,int unscoped,int routers,
                 int refs,int returned,int thrown,int unique,int ambiguous,
@@ -550,7 +584,9 @@ public final class NativeCurrentSourceIdentityWitness {
                 int setterEngineMatched,int setterEngineMissing,int setterEngineChanged,
                 int directRouterWzi,int rebuiltRouterWzi,int ambiguousRouterWzi,
                 int compositeWziMatched,int compositeWziRejected,
-                int getterNormalizedReference) {
+                int getterNormalizedReference,
+                int providerChildBound,int providerChildMissing,
+                int providerChildAmbiguous) {
             this.starts=starts;
             this.nested=nested;
             this.unscopedFactory=unscoped;
@@ -583,6 +619,9 @@ public final class NativeCurrentSourceIdentityWitness {
             this.compositeWziMatched=compositeWziMatched;
             this.compositeWziRejected=compositeWziRejected;
             this.getterNormalizedReference=getterNormalizedReference;
+            this.providerChildBound=providerChildBound;
+            this.providerChildMissing=providerChildMissing;
+            this.providerChildAmbiguous=providerChildAmbiguous;
         }
     }
 }
