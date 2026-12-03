@@ -10,6 +10,7 @@ on:
       - .github/workflows/windows-yandex-hourly-release-watch.yml
       - windows-companion/w81/**
       - .github/scripts/windows-yandex-*.mjs
+      - .github/scripts/tests/windows-yandex-*.mjs
 
 permissions:
   contents: read

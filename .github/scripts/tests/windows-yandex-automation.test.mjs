@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
 const source='a'.repeat(40),exe='b'.repeat(64),asar='c'.repeat(64);
 function publish({mismatch=false,conflict=false,advanced=false}={}) {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'w213-publish-test-'));
@@ -34,7 +35,7 @@ globalThis.fetch=async (url,options={})=>{
  return {ok:true,status:200,json:async()=>value};
 };`;
   fs.writeFileSync(path.join(dir,'mock.mjs'),mock);
-  const result=spawnSync(process.execPath,['--import',path.join(dir,'mock.mjs'),
+  const result=spawnSync(process.execPath,['--import',pathToFileURL(path.join(dir,'mock.mjs')).href,
    '.github/scripts/windows-yandex-publish-catalog.mjs',path.join(dir,'report.json'),path.join(dir,'contract.json')],{
    env:{...process.env,GITHUB_REPOSITORY:'test/repo',GH_TOKEN:'synthetic-test',CHECKED_SOURCE_COMMIT:source,GITHUB_RUN_ID:'123'},encoding:'utf8'});
   return {status:result.status,stderr:result.stderr,calls:JSON.parse(fs.readFileSync(path.join(dir,'calls.json')))};
