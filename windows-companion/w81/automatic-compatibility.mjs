@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
+import {inspectVendorHookContract,smokeVendorHook} from './vendor-hook-contract.mjs';
 const require = createRequire(new URL('../w23/package.json', import.meta.url));
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const hooks = /getFileInfo|getFileInfoBatch|getMediaSource|reloadEntity|queueState|playerState|mediaProvider|QUALITY_CHANGE/;
@@ -113,12 +114,19 @@ export function asarSources(bytes) {
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const [baseline,candidate,output]=process.argv.slice(2);
   const baselineBytes=fs.readFileSync(baseline),candidateBytes=fs.readFileSync(candidate);
-  const before=fingerprintSources(asarSources(baselineBytes));
-  const after=fingerprintSources(asarSources(candidateBytes));
-  const result={schema:1, compatible:before.digest===after.digest,
+  const baselineSources=asarSources(baselineBytes),candidateSources=asarSources(candidateBytes);
+  const before=fingerprintSources(baselineSources);
+  const after=fingerprintSources(candidateSources);
+  const referenceHook=inspectVendorHookContract(baselineSources);
+  const candidateHook=inspectVendorHookContract(candidateSources);
+  const hookContractEqual=referenceHook.digest===candidateHook.digest;
+  const hookSmokePassed=await smokeVendorHook(referenceHook)&&await smokeVendorHook(candidateHook);
+  const result={schema:1, compatible:hookContractEqual&&hookSmokePassed,
+    identicalJavaScript:before.digest===after.digest,hookContractEqual,hookSmokePassed,
+    hookBaselineSha256:referenceHook.digest,hookCandidateSha256:candidateHook.digest,
     baselineArchiveSha256:hash(baselineBytes),candidateArchiveSha256:hash(candidateBytes),
     baseline:before,candidate:after};
   fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n');
   if (!result.compatible) throw Error('RUNTIME_CONTRACT_CHANGED');
-  console.log('W213_PLAYBACK_DEPENDENCY_CONTRACT_UNCHANGED', after.modules);
+  console.log('W213_VENDOR_HOOK_CONTRACT_AND_SMOKE_PASS', after.modules);
 }

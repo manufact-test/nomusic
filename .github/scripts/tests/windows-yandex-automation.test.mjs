@@ -11,6 +11,7 @@ function publish({mismatch=false,conflict=false,advanced=false}={}) {
   const report={exeVersion:'5.130.1.r22300000',vendorVersion:'5.130.1',exeSha256:exe,asarSha256:asar,
    checks:['vendor-installer-signature','inner-executable-signature-and-version','native-image-builder-staged','native-install-and-byte-exact-restore-sandbox']};
   const contract={schema:1,compatible:!mismatch,candidateArchiveSha256:asar,
+   hookContractEqual:!mismatch,hookSmokePassed:true,hookBaselineSha256:exe,hookCandidateSha256:exe,
    baseline:{digest:'same',modules:2,roots:1},candidate:{digest:'same',modules:2,roots:1}};
   fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report));
   fs.writeFileSync(path.join(dir,'contract.json'),JSON.stringify(contract));

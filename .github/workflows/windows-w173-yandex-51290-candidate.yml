@@ -81,7 +81,7 @@ jobs:
       - name: Verify automatic compatibility gate against actual approved vendor archive
         shell: pwsh
         run: |
-          node --test windows-companion/w81/automatic-compatibility.test.mjs
+          node --test windows-companion/w81/automatic-compatibility.test.mjs windows-companion/w81/vendor-hook-contract.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'W213_AUTO_GATE_TEST_FAILED' }
           $asar = Join-Path $env:RUNNER_TEMP 'yandex-51290-app.asar'
           node windows-companion/w81/automatic-compatibility.mjs $asar $asar (Join-Path $env:RUNNER_TEMP 'w213-reference-contract.json')

@@ -1,0 +1,132 @@
+import {createRequire} from 'node:module';
+import crypto from 'node:crypto';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {createLiveMediaProviderHook} from '../w23/live-media-provider-hook.mjs';
+const require=createRequire(new URL('../w23/package.json',import.meta.url));
+const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+function walk(node,visit) {
+ if(!node||typeof node!=='object')return;
+ if(node.type)visit(node);
+ for(const [key,value] of Object.entries(node)) {
+  if(['start','end','raw','loc','range'].includes(key))continue;
+  if(Array.isArray(value))value.forEach(x=>walk(x,visit));
+  else if(value&&typeof value==='object')walk(value,visit);
+ }
+}
+// Binding names can change with minification. Public property names, literals,
+// operators, control flow and the exact IDs of imported modules must not change.
+function normalized(node,imports) {
+ const names=new Map();
+ function name(value) {
+  if(imports.has(value))return 'import:'+imports.get(value);
+  if(['Promise','Object','Array','Math','Error','String','Number','undefined','NaN','Infinity'].includes(value))return value;
+  if(!names.has(value))names.set(value,'binding:'+names.size);
+  return names.get(value);
+ }
+ function copy(value,parent=null,key='') {
+  if(Array.isArray(value))return value.map(x=>copy(x,parent,key));
+  if(!value||typeof value!=='object')return value;
+  if(value.type==='Identifier') {
+   const property=(parent?.type==='MemberExpression'&&key==='property'&&!parent.computed)||
+    (['Property','MethodDefinition','PropertyDefinition'].includes(parent?.type)&&key==='key'&&!parent.computed);
+   return {type:'Identifier',name:property?value.name:name(value.name)};
+  }
+  return Object.fromEntries(Object.entries(value).filter(([k])=>!['start','end','raw','loc','range'].includes(k))
+   .map(([k,v])=>[k,copy(v,value,k)]));
+ }
+ return copy(node);
+}
+function methodName(m){return m.key?.name??m.key?.value;}
+export function inspectVendorHookContract(sources) {
+ const {parse}=require('acorn');
+ const providers=[],players=[];
+ for(const source of Object.values(sources)) {
+  if(!/getFileInfo|getMediaSource|reloadEntity/.test(source))continue;
+  let ast;
+  try {ast=parse(source,{ecmaVersion:'latest',sourceType:'script'});}
+  catch {ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});}
+  walk(ast,node=>{
+   if(node.type!=='CallExpression'||node.callee?.property?.name!=='push')return;
+   const table=node.arguments?.[0]?.elements?.[1];
+   if(table?.type!=='ObjectExpression')return;
+   for(const entry of table.properties) {
+    const fn=entry.value,id=String(entry.key?.value??entry.key?.name);
+    if(!['FunctionExpression','ArrowFunctionExpression'].includes(fn?.type))continue;
+    const imports=new Map(),req=fn.params?.[2]?.name;
+    for(const statement of fn.body?.body||[]) {
+     if(statement.type!=='VariableDeclaration')continue;
+     for(const declaration of statement.declarations) {
+      const init=declaration.init;
+      if(declaration.id?.type==='Identifier'&&init?.type==='CallExpression'&&
+       init.callee?.type==='Identifier'&&init.callee.name===req&&init.arguments?.[0]?.type==='Literal')
+       imports.set(declaration.id.name,String(init.arguments[0].value));
+     }
+    }
+    let exportedPlayer='';
+    walk(fn.body,n=>{
+     if(n.type==='Property'&&methodName(n)==='VE'&&n.value?.type==='ArrowFunctionExpression'&&n.value.body?.type==='Identifier')
+      exportedPlayer=n.value.body.name;
+    });
+    walk(fn.body,n=>{
+     if(!['ClassDeclaration','ClassExpression'].includes(n.type))return;
+     const methods=n.body.body.filter(x=>x.type==='MethodDefinition');
+     const get=name=>methods.find(m=>methodName(m)===name);
+     if(id==='7123'&&n.id?.name===exportedPlayer&&get('state')?.kind==='get'&&get('reloadEntity')) {
+      const state=get('state'),reload=get('reloadEntity');
+      const fields=new Set();walk(n,x=>{if(x.type==='MemberExpression'&&x.object?.type==='ThisExpression')fields.add(x.property?.name);});
+      if(!['playbackState','mediaController'].every(x=>fields.has(x)))throw Error('PLAYER_DISCOVERY_FIELDS_CHANGED');
+      players.push({digest:hash([normalized(state,imports),normalized(reload,imports)]),
+       state:source.slice(state.start,state.end),reload:source.slice(reload.start,reload.end)});
+     }
+     if(get('getFileInfo')&&get('getMediaSource')&&get('getFileInfoBatchRequest')) {
+      const names=['getFileInfo','getMediaSource','getFileInfoBatchRequest'];
+      const relevant=names.map(get);
+      providers.push({digest:hash(relevant.map(m=>normalized(m,imports))),
+       methods:relevant.map(m=>source.slice(m.start,m.end))});
+     }
+    });
+   }
+  });
+ }
+ if(players.length!==1||providers.length!==1)throw Error('HOOK_CONTRACT_NOT_UNIQUE');
+ return {digest:hash({player:players[0].digest,provider:providers[0].digest}),player:players[0],provider:providers[0]};
+}
+export async function smokeVendorHook(contract) {
+ // Only method declarations from a verified vendor archive are compiled in an
+ // isolated context. No vendor constructor, installer, account or network runs.
+ const context=vm.createContext(Object.create(null),{codeGeneration:{strings:false,wasm:false}});
+ const declarations=[contract.player.state,contract.player.reload,...contract.provider.methods];
+ const product=vm.runInContext('({'+declarations.join(',')+'})',context,{timeout:100});
+ const Player=function(){};
+ Object.defineProperty(Player.prototype,'state',Object.getOwnPropertyDescriptor(product,'state'));
+ Player.prototype.reloadEntity=product.reloadEntity;
+ const provider=Object.create(Object.fromEntries(contract.provider.methods.map((_,i)=>{
+  const name=['getFileInfo','getMediaSource','getFileInfoBatchRequest'][i];return [name,product[name]];
+ })));
+ const media={getFileInfoProvider:provider,getMediaSource(){}};
+ const current={value:{mediaProvider:media}};
+ const player=new Player();
+ player.mediaController={currentMediaPlayer:current};
+ player.playbackState={queueState:{},playerState:{}};
+ const req=id=>id===7123?{VE:Player}:null;req.m={7123(){}};
+ const hook=createLiveMediaProviderHook();
+ try {
+  assert.equal(hook.attach(req),true);
+  // Run the real vendor getter with a bounded VM evaluation.
+  context.player=player;
+  vm.runInContext('player.state',context,{timeout:100});
+  assert.equal(hook.findFileInfoProvider(),provider);
+  assert.equal(hook.attachAdapter({attach(shim){
+   shim.getFileInfo=params=>Promise.resolve({id:params.trackId,entity:params.entity});
+   shim.getFileInfoBatch=params=>Promise.resolve(params);
+   return true;
+  }}),true);
+  const entity={data:{meta:{id:'144530503'}}};
+  const single=await provider.getFileInfo({entity});
+  assert.equal(single.id,'144530503');assert.equal(single.entity,entity);
+  const batch={trackIds:'144530503,123'};
+  assert.equal(await provider.getFileInfoBatchRequest(batch),batch);
+ } finally {hook.dispose();}
+ return true;
+}
