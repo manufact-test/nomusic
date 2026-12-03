@@ -59,6 +59,14 @@
 6. Strict selected-stream → decoder boundary.
 7. Actual Lnzi.equals branch and provider type for «Как в 2010-м»; M0/setter reference identity is conditional. DASH timeline-to-M0 propagation is also open.
 
+### Owner-side sessionProbe status — 2026-12-03 12:56 MSK
+
+- The owner has downloaded the side-by-side APK `celikom-session-probe.apk` and is preparing to install it.
+- Installation and the one-shot Yandex session check have **not yet been confirmed**. No owner diagnostic report has been received in this checkpoint.
+- Next chat must wait for the owner's report; do not claim the APK is installed or that public session discovery succeeded.
+- When the report arrives, inspect only the current-track/session/queue fields and compare candidate IDs against the exact CELIKOM library record and local file. Treat every exposed ID as a candidate until that match is proven.
+- If the public service is unavailable, record that as a result and continue with the already-documented static/runtime identity gaps. Do not ask the owner to run unrelated tests.
+
 ### Next exact work
 
 - First owner-side check: install the side-by-side sessionProbe APK, play **«Как в 2010-м»**, press **«Проверить состояние плеера Яндекса»** once, wait 5–10 seconds and send the copied report. This should provide a public Media ID/queue-item ID candidate or prove Yandex does not expose the public session. It does not test substitution and must not be described as the final audio APK.
