@@ -20,7 +20,7 @@ on:
       - android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py
       - android/native-yandex-hooklab/ci/test_a1_persistent_owner_signer.py
       - android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py
-      - android/native-yandex-hooklab/ci/clone_native_arm13_redroid_gate.py
+      - android/native-yandex-hooklab/clone_native_arm13_redroid_gate.py
       - android/native-yandex-hooklab/clone_lspatch_loader_zero.py
       - android/native-yandex-hooklab/clone_native_identity_phase2_ephemeral.py
       - android/native-yandex-hooklab/tests/HookSpecTest.java
@@ -241,4 +241,4 @@ jobs:
             "$RUNNER_TEMP/celikom-a1-exit-witness.apk" \
             "$RUNNER_TEMP/celikom-a1-owner-phone-test" \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/build
-          echo '{"owner_update_exported_only_after_native_readonly_gate":true,"sig_bypass_level":0,"audio_tested":false,"owner_phone_touched":false,"publisher_original_modified":false}'
+          echo '{"owner_update_exported_only_after_native_readonly_gate":true,"sig_bypass_level":2,"audio_tested":false,"owner_phone_touched":false,"publisher_original_modified":false}'
