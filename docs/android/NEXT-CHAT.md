@@ -46,7 +46,7 @@
 
 - NativeCurrentSourceIdentityWitness.java, HookSpec.java and NativeHookEntry.java contain read-only setter/router/M0 and queue-engine reference observers. They do not change args/results or activate the dormant Proxy. JVM identity/fallback tests remain PASS.
 - Android module compile SUCCESS: CI #46987154469, artifact #15662926471, SHA256 4104b8a6983f5bdbf0b40a72e3edbb5f7666953e73bdb541c68aee009331f0cb. This is a module-only packaging artifact, not a usable audio-test APK.
-- Separate read-only companion APK **sessionProbe 0.1.0** is built: **CI #47078617984 SUCCESS**, artifact **#15704663016**, SHA256 `f2cd33ee3b79563df3d8a7d38e7fa67e43742e2d29912d30f6329ad1c415e70a`. Package `pro.celikom.nativeprobe.sessionprobe` installs side-by-side with existing CELIKOM. No notification access, root, Xposed/LSPosed, Internet, microphone or storage permission. It reads only the public Yandex media session/queue; it does not change playback and is **not** the audio-substitution APK. Owner procedure: [A1-170-SESSION-PROBE-20261203.md](A1-170-SESSION-PROBE-20261203.md).
+- A separate read-only `sessionProbe 0.1.0` APK was built earlier, but the owner explicitly rejected the separate-app workflow. **Do not install or use it.** The owner already has the full CELIKOM A1 Yandex Music clone with the diagnostic panel at the top; use its existing **«Скопировать диагностику»** action. No sidecar, companion, equalizer or separate diagnostic APK is required.
 - The M0/setter Wzi relationship is now statically conditional: HLS/SmoothStreaming/RTSP preserve the provider Wzi through M0, while Lal8.c either reuses the setter Wzi or constructs a new one depending on Lnzi.equals. The actual branch/provider for «Как в 2010-м» remain UNKNOWN. Queue-owner engine identity is not selected queue-item identity, and neither proves the active audio child.
 
 ### Still UNKNOWN
@@ -59,17 +59,18 @@
 6. Strict selected-stream → decoder boundary.
 7. Actual Lnzi.equals branch and provider type for «Как в 2010-м»; M0/setter reference identity is conditional. DASH timeline-to-M0 propagation is also open.
 
-### Owner-side sessionProbe status — 2026-12-03 12:56 MSK
+### Owner-side diagnostic workflow — corrected 2026-12-03
 
-- The owner has downloaded the side-by-side APK `celikom-session-probe.apk` and is preparing to install it.
-- Installation and the one-shot Yandex session check have **not yet been confirmed**. No owner diagnostic report has been received in this checkpoint.
-- Next chat must wait for the owner's report; do not claim the APK is installed or that public session discovery succeeded.
-- When the report arrives, inspect only the current-track/session/queue fields and compare candidate IDs against the exact CELIKOM library record and local file. Treat every exposed ID as a candidate until that match is proven.
-- If the public service is unavailable, record that as a result and continue with the already-documented static/runtime identity gaps. Do not ask the owner to run unrelated tests.
+- The owner clarified that the target is the **already-installed full CELIKOM A1 copy of Yandex Music**, not a separate diagnostic utility.
+- The owner listens to music in that same CELIKOM clone. The diagnostic panel is already at the top; the correct action is **«Скопировать диагностику»**.
+- Do not ask the owner to install `sessionProbe`, `native-companion`, an equalizer, a module-only APK or any other sidecar.
+- Do not build a new APK merely to collect this report. Use the existing installed clone and wait for its copied TXT.
+- Test track: **«Как в 2010-м» — Тотемы и Ямыч, «Восточный округ»**. Compare the report only with the exact CELIKOM library record and local file. Treat any ID as a candidate until the full Track + Album + edition tuple is proven.
+- The mistakenly generated `pro.celikom.nativeprobe` 0.3.86 package is a different companion app and is **not a CELIKOM A1 clone update**. It must not be installed or offered as the user's music app.
 
 ### Next exact work
 
-- First owner-side check: install the side-by-side sessionProbe APK, play **«Как в 2010-м»**, press **«Проверить состояние плеера Яндекса»** once, wait 5–10 seconds and send the copied report. This should provide a public Media ID/queue-item ID candidate or prove Yandex does not expose the public session. It does not test substitution and must not be described as the final audio APK.
+- First owner-side check: in the **already-installed CELIKOM A1 Yandex Music clone**, play **«Как в 2010-м»** normally and press the existing top **«Скопировать диагностику»** action. Send that TXT. No separate APK or additional app is needed; do not disturb the installed clone or official Yandex.
 - Do not repeat the broad six-DEX census or the now-closed Lkc6 selector/delegate register pass.
 - Continue with the remaining static gaps using retained artifacts only: identify the runtime-selected outer Lavn child and inner Ledj SampleStream child for the same source lineage, then continue the mandatory Track → Queue item → local-file identity bridge.
 - Do not repeat the now-closed static Lavn→Ledj lineage pass. The exact Lwxo source object is linked through Lfxc/Liaj/Lwmi/Lexc to the Lavn child timeline and through its original Lgdj to Ledj periods. See [A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md](A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md). The numeric indices are separate layers.
