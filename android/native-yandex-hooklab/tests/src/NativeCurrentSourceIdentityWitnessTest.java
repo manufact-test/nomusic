@@ -13,7 +13,10 @@ interface q9j { t9j c(wzi item); }
 interface c0n {}
 abstract class s93 implements c0n {}
 final class fxc extends s93 {}
-final class z4j {}
+final class z4j {
+    final java.util.List<wzi> items;
+    z4j(wzi... items) {this.items=java.util.Arrays.asList(items);}
+}
 interface cuv {}
 interface e48 { m48 a(); }
 interface m48 {
@@ -93,6 +96,11 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "exact Zaj.f queue caller");
         yes(queue.currentEngine.getType()==fxc.class,
                 "exact Lyzt.Lfxc engine type");
+        wzi first=new wzi(),second=new wzi();
+        java.util.List<?> exact=queue.exactQueueItems(new z4j(first,second));
+        yes(queue.queueListField!=null && exact!=null && exact.size()==2
+                && exact.get(0)==first && exact.get(1)==second,
+                "unique original z4j List<Wzi> field returns exact identities");
         HookSpec.SourceFactoryContract source=
                 HookSpec.findSourceFactoryContract(
                         NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
@@ -253,6 +261,53 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         // Even a matched queue owner is NOT a selected queue item proof.
     }
 
+    private static void selectedQueueListMustMatchCurrentM0() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        fxc engine=new fxc(),otherEngine=new fxc();
+        Object item=new Object(),neighbor=new Object(),nextItem=new Object();
+        // Queue snapshot older than setter cannot be borrowed by new epoch.
+        w.queuePayloadObserved(engine,java.util.List.of(item,neighbor));
+        Scope scope=w.begin(PLAYER,item);
+        w.routerReturned(item,SOURCE);
+        w.finish(scope,true);
+        w.currentItemReturned(PLAYER,item);
+        w.engineObserved(PLAYER,engine);
+        eq(0,w.snapshot().queueSelectedExact,
+                "pre-setter queue snapshot never proves active selection");
+
+        w.queuePayloadObserved(engine,java.util.List.of(item,neighbor));
+        eq(1,w.snapshot().queueSelectedExact,
+                "selected M0 Wzi is exactly one entry of returned queue");
+        w.queuePayloadObserved(otherEngine,java.util.List.of(item));
+        eq(1,w.snapshot().queueSelectedExact,
+                "different original queue engine fails closed");
+        w.queuePayloadObserved(engine,java.util.List.of(neighbor));
+        eq(1,w.snapshot().queueSelectedExact,
+                "queue lacking selected Wzi fails closed");
+        w.queuePayloadObserved(engine,java.util.List.of(item,item));
+        eq(1,w.snapshot().queuePayloadRejected,
+                "duplicate Wzi identity is ambiguous");
+        w.queuePayloadObserved(engine,java.util.List.of(item,neighbor));
+        eq(2,w.snapshot().queueSelectedExact,
+                "new callback from same engine can reprove unique membership");
+
+        w.currentItemReturned(PLAYER,new Object());
+        w.engineObserved(PLAYER,engine);
+        w.queuePayloadObserved(engine,java.util.List.of(item));
+        eq(2,w.snapshot().queueSelectedExact,
+                "different M0 reference revokes queue-item proof");
+        scope=w.begin(PLAYER,nextItem);
+        w.queuePayloadObserved(engine,java.util.List.of(item));
+        eq(2,w.snapshot().queueSelectedExact,
+                "new Next epoch cannot inherit previous queue-item proof");
+        w.routerReturned(nextItem,SOURCE);
+        w.finish(scope,true);
+        w.currentItemReturned(PLAYER,nextItem);
+        w.engineObserved(PLAYER,engine);
+        eq(2,w.snapshot().queueSelectedExact,
+                "queue list from earlier Next attempt cannot promote new item");
+    }
+
     private static void factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         w.factoryBuilderReturned(new Object(),new Object());
@@ -293,6 +348,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         asyncRouterIsNeverInventedAsSynchronous();
         supersededAndWrongPlayerAreNotCurrent();
         queueOwnerEqualityDoesNotProveQueueItem();
+        selectedQueueListMustMatchCurrentM0();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
         System.out.println("PASS: "+checks
                 +" read-only exact Lyzt/Lal8/M0 identity assertions"
