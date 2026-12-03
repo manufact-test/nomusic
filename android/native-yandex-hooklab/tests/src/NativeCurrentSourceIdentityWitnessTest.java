@@ -509,6 +509,73 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "partially normalized Lal8 is never a direct item");
     }
 
+    private static void lateSourceWziProofAndNextCannotBorrowPriorGetter() {
+        NativeCurrentSourceIdentityWitness witness=
+                new NativeCurrentSourceIdentityWitness();
+        Object player=new Object(),engine=new fxc();
+        Object original=new Object(),source=new Object();
+        Scope scope=witness.begin(player,original,engine);
+        witness.routerStarted(original);
+        witness.routerReturned(original,source);
+        witness.finish(scope,true,engine);
+        witness.currentItemReturned(player,original);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(0,witness.snapshot().queueSelectedExact,
+                "M0/queue/Exo without source.e must not authorize current item");
+        witness.compositeItemReturned(source,original);
+        eq(1,witness.snapshot().queueSelectedExact,
+                "Gdj.e after M0 completes exact same-generation source identity");
+        witness.compositeItemReturned(source,original);
+        eq(1,witness.snapshot().queueSelectedExact,
+                "same source.e callback cannot count one queue callback twice");
+
+        scope=witness.begin(player,new Object(),engine);
+        witness.compositeItemReturned(source,original);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "Next invalidates pending source.e and prior M0/queue proof");
+    }
+
+    private static void earlySourceWziWitnessAndConflictFailClosed() {
+        NativeCurrentSourceIdentityWitness witness=
+                new NativeCurrentSourceIdentityWitness();
+        Object player=new Object(),engine=new fxc();
+        Object original=new Object(),source=new Object(),foreign=new Object();
+        Scope scope=witness.begin(player,original,engine);
+        witness.routerStarted(original);
+        witness.routerReturned(original,source);
+        // Original Gdj.e can run inside original setter before it returns.
+        witness.compositeItemReturned(source,original);
+        witness.finish(scope,true,engine);
+        witness.currentItemReturned(player,original);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "Gdj.e before setter finish also proves exact original source");
+        witness.compositeItemReturned(source,foreign);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "a conflicting Gdj.e permanently revokes queue source proof");
+        witness.compositeItemReturned(source,original);
+        witness.currentItemReturned(player,original);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "a conflicted source cannot be resurrected by later matching e");
+
+        scope=witness.begin(player,original,engine);
+        witness.routerStarted(original);
+        witness.routerThrew();
+        witness.finish(scope,false,engine);
+        witness.compositeItemReturned(source,original);
+        witness.currentItemReturned(player,original);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "Lal8 throwing cannot leave prior source identity");
+    }
+
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),player=new Object(),engine=new fxc();
@@ -633,6 +700,8 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         queueOwnerEqualityDoesNotProveQueueItem();
         selectedQueueListMustMatchCurrentM0();
         rebuiltWziMustMatchOriginalSourceAndQueue();
+        lateSourceWziProofAndNextCannotBorrowPriorGetter();
+        earlySourceWziWitnessAndConflictFailClosed();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
