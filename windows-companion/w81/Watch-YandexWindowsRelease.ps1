@@ -138,6 +138,11 @@ try {
         }
         $report.checks += 'vendor-installer-signature'
         $report.checks += 'inner-executable-signature-and-version'
+        if ($env:CELIKOM_W213_AUTOMATIC -eq '1') {
+            node .github/scripts/windows-yandex-status.mjs checking $version
+            if ($LASTEXITCODE -ne 0) { throw 'W213_STATUS_PUBLISH_FAILED' }
+        }
+
         $assets = 'windows-companion/w23/dist'
         if (!(Test-Path "$assets/host.cjs") -or !(Test-Path "$assets/renderer.js")) {
             throw 'CELIKOM_NATIVE_MODULE_ASSETS_NOT_BUILT'
@@ -153,6 +158,21 @@ try {
             $env:CELIKOM_W81_OFFICIAL_ASAR = $asar
             $env:CELIKOM_W81_NATIVE_ASSETS = (Resolve-Path $assets).Path
             try {
+                if ($env:CELIKOM_W213_AUTOMATIC -eq '1') {
+                    # Test the proposed exact pin in the disposable test process.
+                    # No product environment-variable override is introduced.
+                    $testCatalog = Get-Content -LiteralPath $CatalogPath -Raw | ConvertFrom-Json
+                    if (!@($testCatalog.builds | Where-Object version -eq $exeVersion).Count) {
+                        $testCatalog.builds += [pscustomobject]@{
+                            version = $exeVersion; exeSha256 = $report.exeSha256
+                            asarSha256 = $report.asarSha256; status = 'verified'
+                            proof = "https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+                        }
+                    }
+                    $testCatalogPath = Join-Path $dir 'candidate-test-catalog.json'
+                    [IO.File]::WriteAllText($testCatalogPath, ($testCatalog | ConvertTo-Json -Depth 8))
+                    $env:CELIKOM_W213_CANDIDATE_CATALOG = $testCatalogPath
+                }
                 dotnet run --project 'windows-companion/w24/Celikom.NativeInstaller.Tests/Celikom.NativeInstaller.Tests.csproj' -c Release
                 if ($LASTEXITCODE -ne 0) { throw 'W81_NATIVE_INSTALL_RESTORE_SANDBOX_FAILED' }
             }
@@ -160,6 +180,7 @@ try {
                 Remove-Item Env:CELIKOM_W81_OFFICIAL_EXE -ErrorAction SilentlyContinue
                 Remove-Item Env:CELIKOM_W81_OFFICIAL_ASAR -ErrorAction SilentlyContinue
                 Remove-Item Env:CELIKOM_W81_NATIVE_ASSETS -ErrorAction SilentlyContinue
+                Remove-Item Env:CELIKOM_W213_CANDIDATE_CATALOG -ErrorAction SilentlyContinue
             }
             $report.checks += 'native-install-and-byte-exact-restore-sandbox'
         } else {

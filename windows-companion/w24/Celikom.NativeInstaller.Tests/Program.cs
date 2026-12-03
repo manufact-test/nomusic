@@ -251,6 +251,11 @@ if (!string.IsNullOrEmpty(archiveExe) && !string.IsNullOrEmpty(archiveAsar) &&
 {
   Check(OperatingSystem.IsWindows(), "W81 archived real Yandex sandbox requires Windows");
   var version=System.Diagnostics.FileVersionInfo.GetVersionInfo(archiveExe).FileVersion!;
+  // Candidate trust is injected ONLY by this test harness, from the isolated
+  // signed-vendor report. Product code has no environment-variable trust path.
+  var candidateCatalog=Environment.GetEnvironmentVariable("CELIKOM_W213_CANDIDATE_CATALOG");
+  if (!string.IsNullOrEmpty(candidateCatalog))
+    OfficialYandexCatalog.ApplyVerifiedFeed(File.ReadAllBytes(candidateCatalog));
   Check(OfficialYandexCatalog.TryGet(version,out var pin),
       "W81 signed historic vendor version explicitly pinned, not inferred");
   Check(pin.ExeSha256==PairRecovery.Hash(archiveExe) &&

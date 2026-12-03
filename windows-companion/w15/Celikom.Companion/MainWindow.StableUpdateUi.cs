@@ -8,12 +8,41 @@ public sealed partial class MainWindow
 {
     private readonly PopupSectionPanel _compactUpdateFrame = new();
     private readonly PopupButton _compactUpdateTrigger = new();
-    private readonly Panel _compactUpdateBody = new();
+    private readonly Panel _compactCelikomUpdateBody = new();
     private readonly Label _compactUpdateStatus = Tiny("", 8);
     private readonly Label _compactUpdateProgressText = Tiny("", 8);
     private readonly ProgressBar _compactUpdateProgress = new();
     private readonly PopupButton _compactUpdateAction = new();
     private bool _compactUpdateOpen;
+    private readonly Panel _compactUpdateBody = new();
+    private readonly PopupButton _compactCelikomUpdateTrigger = new();
+    private readonly PopupButton _compactYandexUpdateTrigger = new();
+    private readonly Panel _compactYandexUpdateBody = new();
+    private readonly Label _compactYandexUpdateStatus = Tiny("", 8);
+    private readonly ProgressBar _compactYandexUpdateProgress = new();
+    private bool _compactCelikomUpdateOpen;
+    private bool _compactYandexUpdateOpen;
+    private YandexUpdateStatus? _yandexUpdateStatus;
+    private bool _yandexUpdateStatusFetchFailed;
+    private DateTimeOffset _yandexUpdateNextCheck;
+
+    private YandexUpdateView CurrentYandexUpdateView() => YandexUpdatePresentation.Present(
+        _hostReport?.Version,
+        _hostReport?.Status == Celikom.Companion.YandexHostStatus.OfficialBaselineVerified ||
+            _nativeInstallState is Celikom.NativeInstaller.NativeInstallState.Active or
+                Celikom.NativeInstaller.NativeInstallState.VerifiedVendorUpdate,
+        _nativeInstallState == Celikom.NativeInstaller.NativeInstallState.Active && _installedModule.MatchesApplication,
+        _integrationBusy, _yandexUpdateStatus, _yandexUpdateStatusFetchFailed, DateTimeOffset.UtcNow);
+
+    private async Task RefreshYandexUpdateStatusAsync()
+    {
+        if (DateTimeOffset.UtcNow < _yandexUpdateNextCheck) return;
+        _yandexUpdateNextCheck = DateTimeOffset.UtcNow.AddMinutes(5);
+        var status = await YandexUpdateStatus.FetchAsync();
+        _yandexUpdateStatusFetchFailed = status is null;
+        if (status is not null) _yandexUpdateStatus = status;
+    }
+
 
     private StableUpdateUiState _stableUpdateUiState = StableUpdateUiState.Idle;
     private Version? _stableUpdateTargetVersion;
@@ -37,6 +66,38 @@ public sealed partial class MainWindow
             if (_compactUpdateOpen) ScrollCompactTo(_compactUpdateFrame);
         });
         _compactUpdateBody.BackColor = Paper;
+        foreach (var trigger in new[] { _compactCelikomUpdateTrigger, _compactYandexUpdateTrigger })
+        {
+            trigger.Borderless = true;
+            trigger.BackColor = Paper;
+            trigger.ForeColor = Secondary;
+            trigger.TextAlign = ContentAlignment.MiddleLeft;
+            trigger.Font = new Font("Segoe UI", 9F);
+        }
+        SetupMainButton(_compactCelikomUpdateTrigger, "▸ CELIKOM", (_, _) =>
+        {
+            _compactCelikomUpdateOpen = !_compactCelikomUpdateOpen;
+            RenderCompactUpdate(); LayoutCompact();
+        });
+        SetupMainButton(_compactYandexUpdateTrigger, "▸ Яндекс Музыка", (_, _) =>
+        {
+            _compactYandexUpdateOpen = !_compactYandexUpdateOpen;
+            RenderCompactUpdate(); LayoutCompact();
+        });
+        _compactYandexUpdateBody.BackColor = Paper;
+        _compactYandexUpdateStatus.BackColor = Paper;
+        _compactYandexUpdateStatus.AutoSize = false;
+        _compactYandexUpdateStatus.Font = new Font("Segoe UI", 8.5F);
+        _compactYandexUpdateStatus.TextAlign = ContentAlignment.MiddleLeft;
+        _compactYandexUpdateProgress.Style = ProgressBarStyle.Continuous;
+        _compactYandexUpdateProgress.Maximum = 4;
+        _compactYandexUpdateBody.Controls.Add(_compactYandexUpdateStatus);
+        _compactYandexUpdateBody.Controls.Add(_compactYandexUpdateProgress);
+        _compactUpdateBody.Controls.Add(_compactCelikomUpdateTrigger);
+        _compactUpdateBody.Controls.Add(_compactCelikomUpdateBody);
+        _compactUpdateBody.Controls.Add(_compactYandexUpdateTrigger);
+        _compactUpdateBody.Controls.Add(_compactYandexUpdateBody);
+        _compactCelikomUpdateBody.BackColor = Paper;
 
         _compactUpdateStatus.BackColor = Paper;
         _compactUpdateStatus.AutoSize = false;
@@ -59,10 +120,10 @@ public sealed partial class MainWindow
 
         SetupMainButton(_compactUpdateAction, "Проверить обновления",
             StableUpdateUiActionAsync);
-        _compactUpdateBody.Controls.Add(_compactUpdateStatus);
-        _compactUpdateBody.Controls.Add(_compactUpdateProgressText);
-        _compactUpdateBody.Controls.Add(_compactUpdateProgress);
-        _compactUpdateBody.Controls.Add(_compactUpdateAction);
+        _compactCelikomUpdateBody.Controls.Add(_compactUpdateStatus);
+        _compactCelikomUpdateBody.Controls.Add(_compactUpdateProgressText);
+        _compactCelikomUpdateBody.Controls.Add(_compactUpdateProgress);
+        _compactCelikomUpdateBody.Controls.Add(_compactUpdateAction);
         _compactUpdateFrame.Controls.Add(_compactUpdateTrigger);
         _compactUpdateFrame.Controls.Add(_compactUpdateBody);
         RenderCompactUpdate();
@@ -112,6 +173,13 @@ public sealed partial class MainWindow
             _compactUpdateProgress.Value = 0;
             _compactUpdateProgressText.Text = "";
         }
+        _compactCelikomUpdateTrigger.Text = (_compactCelikomUpdateOpen ? "▾" : "▸") + " CELIKOM";
+        var yandex = CurrentYandexUpdateView();
+        _compactYandexUpdateTrigger.Text = (_compactYandexUpdateOpen ? "▾" : "▸") + " Яндекс Музыка";
+        _compactYandexUpdateStatus.Text = yandex.Summary + "\n" + yandex.Details;
+        _compactYandexUpdateStatus.ForeColor = yandex.Failed ? Danger : Secondary;
+        _compactYandexUpdateProgress.Value = Math.Clamp(yandex.Stage, 0, 4);
+        _compactYandexUpdateProgress.Visible = yandex.Stage > 0;
         _compactUpdateFrame.Invalidate();
         _compactUpdateTrigger.Invalidate();
     }
@@ -126,7 +194,7 @@ public sealed partial class MainWindow
         return Math.Clamp(measured.Height + 4, 22, 58);
     }
 
-    private int CompactUpdateBodyHeight()
+    private int CompactCelikomUpdateBodyHeight()
     {
         var width = Math.Max(110, _compactScroll.ClientSize.Width - 60);
         var height = 10 + CompactUpdateStatusHeight(width) + 8;
@@ -137,18 +205,52 @@ public sealed partial class MainWindow
         return height;
     }
 
+    private int CompactYandexUpdateBodyHeight()
+    {
+        var width = Math.Max(110, _compactScroll.ClientSize.Width - 60);
+        var measured = TextRenderer.MeasureText(_compactYandexUpdateStatus.Text,
+            _compactYandexUpdateStatus.Font, new Size(width, 500),
+            TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+        return measured.Height + 20 + (CurrentYandexUpdateView().Stage > 0 ? 20 : 0);
+    }
+
+    private int CompactUpdateBodyHeight() => 72 +
+        (_compactCelikomUpdateOpen ? CompactCelikomUpdateBodyHeight() : 0) +
+        (_compactYandexUpdateOpen ? CompactYandexUpdateBodyHeight() : 0);
+
     private void LayoutCompactUpdate(int width)
     {
         Place(_compactUpdateTrigger, _compactUpdateFrame, 10, 2,
             Math.Max(100, width - 20), 31);
         _compactUpdateBody.Visible = _compactUpdateOpen;
         if (!_compactUpdateOpen) return;
-
-        Place(_compactUpdateBody, _compactUpdateFrame, 12, 40,
-            width, CompactUpdateBodyHeight());
+        Place(_compactUpdateBody, _compactUpdateFrame, 12, 40, width, CompactUpdateBodyHeight());
+        Place(_compactCelikomUpdateTrigger, _compactUpdateBody, 0, 0, width, 32);
+        var nestedY = 36;
+        _compactCelikomUpdateBody.Visible = _compactCelikomUpdateOpen;
+        if (_compactCelikomUpdateOpen)
+        {
+            Place(_compactCelikomUpdateBody, _compactUpdateBody, 0, nestedY, width, CompactCelikomUpdateBodyHeight());
+            nestedY += CompactCelikomUpdateBodyHeight();
+        }
+        Place(_compactYandexUpdateTrigger, _compactUpdateBody, 0, nestedY, width, 32);
+        nestedY += 36;
+        _compactYandexUpdateBody.Visible = _compactYandexUpdateOpen;
+        if (_compactYandexUpdateOpen)
+        {
+            var height = CompactYandexUpdateBodyHeight();
+            Place(_compactYandexUpdateBody, _compactUpdateBody, 0, nestedY, width, height);
+            Place(_compactYandexUpdateStatus, _compactYandexUpdateBody, 0, 8, width, height - 20);
+            if (CurrentYandexUpdateView().Stage > 0)
+            {
+                _compactYandexUpdateStatus.Height = height - 40;
+                Place(_compactYandexUpdateProgress, _compactYandexUpdateBody, 0, height - 20, width, 12);
+            }
+        }
+        if (!_compactCelikomUpdateOpen) return;
         var y = 10;
         var statusHeight = CompactUpdateStatusHeight(width);
-        Place(_compactUpdateStatus, _compactUpdateBody, 0, y, width, statusHeight);
+        Place(_compactUpdateStatus, _compactCelikomUpdateBody, 0, y, width, statusHeight);
         y += statusHeight + 8;
 
         var showProgress = StableUpdateUiPresentation.ShowsProgress(
@@ -157,12 +259,12 @@ public sealed partial class MainWindow
         _compactUpdateProgress.Visible = showProgress;
         if (showProgress)
         {
-            Place(_compactUpdateProgressText, _compactUpdateBody, 0, y, width, 18);
+            Place(_compactUpdateProgressText, _compactCelikomUpdateBody, 0, y, width, 18);
             y += 24;
-            Place(_compactUpdateProgress, _compactUpdateBody, 0, y, width, 12);
+            Place(_compactUpdateProgress, _compactCelikomUpdateBody, 0, y, width, 12);
             y += 20;
         }
-        Place(_compactUpdateAction, _compactUpdateBody, 0, y, width, 40);
+        Place(_compactUpdateAction, _compactCelikomUpdateBody, 0, y, width, 40);
     }
 
 }

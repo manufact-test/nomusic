@@ -826,6 +826,7 @@ public sealed partial class MainWindow
             if (valid && playback.Enabled && heartbeatFresh && _api.IsLoggedIn && IsHandleCreated)
                 _ = RefreshCompactPresenceAsync(id);
         }
+        RenderCompactUpdate();
         var hostHealth = UserFacingPlaybackHealth.Host(
             _nativeInstallState, _hostReport, _installedModule.MatchesApplication);
         var trackHealth = UserFacingPlaybackHealth.CurrentTrack(nativeStatus,
@@ -847,7 +848,10 @@ public sealed partial class MainWindow
         // override a currently enabled and playing native bridge.
         var actionProblem = !playback.Enabled && !_resumeAfterNetworkFailure &&
             !_compactStarting && IsCompactActionError(_compactStartupText);
-        var problemText = hostProblem ? hostHealth.Message :
+        var awaitingYandexUpdate = _hostReport?.Status == YandexHostStatus.UnsupportedVersion;
+        var problemText = awaitingYandexUpdate
+            ? "Яндекс Музыка обновилась. Состояние — в разделе «Обновление»."
+            : hostProblem ? hostHealth.Message :
             trackProblem ? trackHealth.Message :
             actionProblem ? _compactStartupText : "";
         // An accepted file-info mapping is not proof of sound. Only a CDP
@@ -895,7 +899,7 @@ public sealed partial class MainWindow
             _compactVersionStatus.Text = versionStatusText;
         // A current mapped track uses the same neutral availability copy
         // before/after VPN recovery and Next. Only exact decoder proof is green.
-        _compactVersionStatus.ForeColor = problemText.Length > 0 ? Danger :
+        _compactVersionStatus.ForeColor = problemText.Length > 0 ? (awaitingYandexUpdate ? Secondary : Danger) :
             _compactHoldingTrackTransition ? _compactVersionStatus.ForeColor :
             CompactPlaybackPresentation.StatusIsGreen(
                 versionStatusText, playback.Enabled, heartbeatFresh,

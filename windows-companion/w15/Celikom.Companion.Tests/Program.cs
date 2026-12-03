@@ -3713,6 +3713,39 @@ try
         !snapshot.Contains("test@example.com"), "diagnostics exclude credentials and email");
     if (Environment.GetEnvironmentVariable("CELIKOM_STABLE_OTA_LIVE_REPRO") == "1")
         await StableOtaLiveRepro.RunAsync(Test, folder);
+    var updateNow = DateTimeOffset.UtcNow;
+    var yandexUpdate = new YandexUpdateStatus(1, "5.130.0", "checking", updateNow,
+        updateNow.AddMinutes(-2), updateNow.AddMinutes(5), "");
+    var parsedUpdate = YandexUpdateStatus.Parse(JsonSerializer.SerializeToUtf8Bytes(yandexUpdate), updateNow);
+    Test(parsedUpdate.State == "checking", "W213 real server progress parses");
+    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
+        yandexUpdate, false, updateNow).Stage == 2, "W213 actual check stage displayed");
+    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
+        yandexUpdate with { State = "ready" }, false, updateNow).Stage == 3,
+        "W213 informational ready never grants compatibility before exact catalog pin");
+    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", true, false, false,
+        null, true, updateNow).Summary == "Готово", "W213 known pin works when status service offline");
+    Test(YandexUpdatePresentation.Present("5.131.0.r22300000", false, false, false,
+        yandexUpdate, false, updateNow).Stage == 0, "W213 another version cannot borrow progress");
+    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
+        yandexUpdate, false, updateNow.AddMinutes(16)).Summary == "Проверка задерживается",
+        "W213 stalled worker is visible rather than an endless checking claim");
+    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
+        yandexUpdate, true, updateNow).Summary == "Нет связи", "W213 network loss has explicit status");
+    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
+        yandexUpdate with { State = "failed", ReasonCode = "RUNTIME_CONTRACT_CHANGED" }, false,
+        updateNow).Details.Contains("Изменился механизм"), "W213 failed contract explains why connection is blocked");
+    foreach (var invalidUpdate in new[] {
+        yandexUpdate with { State = "execute" },
+        yandexUpdate with { VendorVersion = "https://invalid" },
+        yandexUpdate with { UpdatedAt = updateNow.AddHours(1) },
+        yandexUpdate with { ReasonCode = "<raw server error>" } })
+    {
+        var rejectedUpdate = false;
+        try { YandexUpdateStatus.Parse(JsonSerializer.SerializeToUtf8Bytes(invalidUpdate), updateNow); }
+        catch (InvalidDataException) { rejectedUpdate = true; }
+        Test(rejectedUpdate, "W213 untrusted or future status is rejected");
+    }
     Console.WriteLine("W15_NATIVE_CONTRACT_PASS " + checks);
 }
 finally

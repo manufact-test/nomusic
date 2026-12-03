@@ -78,6 +78,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'W188_YANDEX_51290_HOOK_AUDIT_FAILED' }
           node windows-companion/w23/yandex-asar-player-callgraph-audit.mjs $asar (Join-Path $env:RUNNER_TEMP 'yandex-51290-callgraph-audit.json')
           if ($LASTEXITCODE -ne 0) { throw 'W188_YANDEX_51290_CALLGRAPH_AUDIT_FAILED' }
+      - name: Verify automatic compatibility gate against actual approved vendor archive
+        shell: pwsh
+        run: |
+          node --test windows-companion/w81/automatic-compatibility.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'W213_AUTO_GATE_TEST_FAILED' }
+          $asar = Join-Path $env:RUNNER_TEMP 'yandex-51290-app.asar'
+          node windows-companion/w81/automatic-compatibility.mjs $asar $asar (Join-Path $env:RUNNER_TEMP 'w213-reference-contract.json')
+          if ($LASTEXITCODE -ne 0) { throw 'W213_APPROVED_REFERENCE_CONTRACT_FAILED' }
       - name: Run W174 native, recovery and companion contracts
         shell: pwsh
         run: |

@@ -82,7 +82,7 @@ public static class OfficialYandexCatalog
         try
         {
             if (!force && DateTimeOffset.UtcNow < _nextCheck) return;
-            _nextCheck = DateTimeOffset.UtcNow.AddMinutes(15);
+            _nextCheck = DateTimeOffset.UtcNow.AddMinutes(5);
             using var handler = new HttpClientHandler { AllowAutoRedirect = false };
             using var client = new HttpClient(handler)
             {
@@ -102,7 +102,19 @@ public static class OfficialYandexCatalog
                 if (memory.Length + read > 65_536) return;
                 memory.Write(chunk, 0, read);
             }
-            var parsed = ParseVerifiedFeed(memory.ToArray());
+            ApplyVerifiedFeed(memory.ToArray());
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
+            or IOException or JsonException or InvalidDataException)
+        {
+            _nextCheck = DateTimeOffset.UtcNow.AddMinutes(1);
+        }
+        finally { Gate.Release(); }
+    }
+
+    internal static void ApplyVerifiedFeed(byte[] bytes)
+    {
+            var parsed = ParseVerifiedFeed(bytes);
             // Strict parse is all-or-nothing: a malformed or duplicate feed
             // never loses the already shipped/previously verified versions.
             var known = _known;
@@ -114,15 +126,6 @@ public static class OfficialYandexCatalog
             }
             _known = known;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
-            or IOException or JsonException or InvalidDataException)
-        {
-            // Offline/VPN/invalid registry must not affect existing music.
-            // Retry an unavailable feed soon, but never hammer it every tick.
-            _nextCheck = DateTimeOffset.UtcNow.AddMinutes(1);
-        }
-        finally { Gate.Release(); }
-    }
 
     /// <summary>Pure validator, usable by Windows CI for malformed feeds.</summary>
     public static IReadOnlyDictionary<string, Build> ParseVerifiedFeed(byte[] json)

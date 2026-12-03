@@ -1012,7 +1012,7 @@ public sealed partial class MainWindow : Form
         try
         {
             // Do not let an earlier probe overwrite the result of this forced
-            // catalog refresh. The regular 15-minute feed cache is bypassed.
+            // catalog refresh. The regular 5-minute feed cache is bypassed.
             if (_hostProbeTask is { IsCompleted: false } current)
                 await current;
             if (_closing || IsDisposed) return;
@@ -1090,7 +1090,7 @@ public sealed partial class MainWindow : Form
             var previousVersion = _hostReport?.Version ?? "";
             // A reviewed build can become supported without a CELIKOM EXE
             // update; offline failure leaves the shipped 5.127 pins intact.
-            await OfficialYandexCatalog.RefreshAsync();
+            await Task.WhenAll(OfficialYandexCatalog.RefreshAsync(), RefreshYandexUpdateStatusAsync());
             var wasPlaying = _bridge.Enabled;
             var inspected = await Task.Run(() =>
             {
@@ -1102,7 +1102,7 @@ public sealed partial class MainWindow : Form
                 !string.IsNullOrWhiteSpace(inspected.Item1.Version) &&
                 !string.Equals(previousVersion, inspected.Item1.Version, StringComparison.Ordinal))
             {
-                // The normal feed cache is 15 minutes; a detected vendor update
+                // The normal feed cache is 5 minutes; a detected vendor update
                 // bypasses it immediately so the exact new EXE/ASAR pair is checked.
                 await OfficialYandexCatalog.RefreshAsync(force: true);
                 var refreshedHost = await Task.Run(() => YandexHostProbe.Inspect());
