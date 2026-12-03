@@ -278,8 +278,9 @@ def wrap_clone_with_lspatch_zero(clone: Path, work: Path, key: Path,
         with zipfile.ZipFile(candidate) as mz:
             if (mz.read("META-INF/xposed/scope.list").decode("utf-8").split()
                     != [source.DEST] or
-                    mz.read("META-INF/xposed/java_init.list").decode("utf-8").strip()
-                    != "pro.celikom.a1exitwitness.ExitCallsiteWitness" or
+                    mz.read("META-INF/xposed/java_init.list").decode("utf-8").split()
+                    != ["pro.celikom.a1exitwitness.ExitCallsiteWitness",
+                        "pro.celikom.yandex.nativehooklab.NativeHookEntry"] or
                     "minApiVersion=102" not in
                     mz.read("META-INF/xposed/module.prop").decode("utf-8")):
                 raise arsc.TrialError("EXIT_WITNESS_MODULE_SCOPE_INVALID")
