@@ -392,6 +392,65 @@ public final class HookSpec {
     }
 
     /**
+     * The returned Lal8.c composite Gdj owns a typed Lt9j[] array:
+     * child[0] is the MIME provider source, later sibling sources are
+     * independent and MUST NOT be treated as the selected audio child.
+     *
+     * Reading array identity is passive. This does not claim that Ledj's
+     * dynamic TrackGroup/SampleStream selection chooses child 0.
+     */
+    public static final class CompositeChildContract {
+        public final Class<?> compositeClass,childClass;
+        public final Field children;
+        private CompositeChildContract(Class<?> composite,Class<?> child,
+                Field children) {
+            compositeClass=composite;
+            childClass=child;
+            this.children=children;
+        }
+        public Object exactProviderChildZero(Object source) {
+            if(source==null || source.getClass()!=compositeClass)return null;
+            try {
+                Object raw=children.get(source);
+                if(!(raw instanceof Object[]))return null;
+                Object[] items=(Object[])raw;
+                if(items.length<1 || items.length>8
+                        || items[0]==null || !childClass.isInstance(items[0]))
+                    return null;
+                return items[0];
+            } catch(IllegalAccessException | RuntimeException unavailable) {
+                return null;
+            }
+        }
+    }
+
+    public static CompositeChildContract findCompositeChildContract(
+            ClassLoader loader) throws ClassNotFoundException,NoSuchFieldException {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_GDJ_COMPOSITE_LOADER_MISSING");
+        Class<?> gdj=Class.forName("gdj",false,loader);
+        Class<?> t9j=Class.forName("t9j",false,loader);
+        if(!t9j.isAssignableFrom(gdj))
+            throw new NoSuchFieldException("GDJ_NOT_NATIVE_SOURCE");
+        Field selected=null;
+        for(Class<?> type=gdj;type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            for(Field candidate:type.getDeclaredFields()) {
+                if(Modifier.isStatic(candidate.getModifiers())
+                        || candidate.getType()!=java.lang.reflect.Array.newInstance(
+                                t9j,0).getClass())continue;
+                if(selected!=null)throw new NoSuchFieldException(
+                        "GDJ_CHILD_ARRAY_AMBIGUOUS");
+                selected=candidate;
+            }
+        }
+        if(selected==null)throw new NoSuchFieldException(
+                "GDJ_CHILD_ARRAY_MISSING");
+        selected.setAccessible(true);
+        return new CompositeChildContract(gdj,t9j,selected);
+    }
+
+    /**
      * Exact #170gpr ChromaSync-equivalent Factory/DataSource contract.
      * Lal8.f(Class,Le48) constructs the selected MediaSource.Factory (Q9j)
      * with the shared Le48 DataSource.Factory. The Proxy remains dormant;
