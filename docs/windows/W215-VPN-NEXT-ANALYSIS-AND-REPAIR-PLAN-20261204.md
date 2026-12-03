@@ -1,0 +1,136 @@
+# W215 — VPN + Next: analysis and repair plan, no new product build
+
+Owner requested analysis of current diagnostics AND past fixes before deciding
+what to implement. Runtime/authorization/updater/version surfaces unchanged.
+Baseline remains published0.24.88/seq35, source24f0bb3. Public promotion47198392947
+and HTTPS verification SUCCESS; canonical approval commit42de40709. Owner
+confirms previous total playback-control failure no longer occurs, but VPN/Next
+still causes delays and intermittently missed/late replacement. Playback not
+accepted as fully fixed. Do not request the already-completed .88 approval again.
+
+## Evidence
+
+Owner file `Вставленный текст(20261203-212907).txt`, generated2026-12-03T21:28:42Z,
+Librarylibfile_c7d1be958e1481918de05c1ebba4693d. FileSHA256
+6068342d0e668b47cdf4cbaa51b0fa5646bf0a7b71f76d8c0e1b1b76f6a75f16. .88.0, Yandex5.130.1.r22391770,
+module0.24.32 matches, nativeACTIVE, bridge enabled, signed in. RollbackHealthy,
+.87/34→.88/35,0 attempts. Analyze first984 lines separately; line985 starts a
+seven-day persistent history. Renderer diagnostics are asynchronously drained:
+log intervals are not precise decoder/audible-start timings.
+
+Current session:17 route-change events,1 local HTTP timeout,4 resolve network
+failures,5 SOURCE_UNKNOWN,4 deferred candidates,2 promotions,1 recovery reloadOK,
+2 reload failures,1 exhausted recovery,1 entitlement network suspension/recovery.
+No observed decoder error/native403/CORS error/event-loop stall. Mapping/206 are
+not audible proof. No evidence that this is a broken installer or failed module.
+
+- Track40371622: host resolve21:25:53.313, local timeout54.317/cancel54.320,
+  transient/deferred54.859, SOURCE_UNKNOWN55.781, later approved56.295 and
+  mapped56.714. Code: host foreground deadline1000ms vs adapter1250ms; original
+  Yandex file-info executes in parallel and is returned when grant is transient.
+  This is a path to original-first/late replacement; exact audible identity is
+  the owner's observation, not proved by the network resource alone.
+- Track132465315: transient/UNKNOWN21:28:24.492 and26.340; later approved31.175,
+  SOURCE_MAPPED31.911; deferred promoted32.820, reload requested32.821,
+  FAST_PAUSE32.845, reloadOK33.743. An older failed lookup still causes an explicit
+  CELIKOM reload after a later natural successful mapping of that track.
+- Track78608850: network suspension21:28:05.685, bridge restored08.888;
+  route/deferred recovery09.680; two reload attempts deferred10.611/13.390 and
+  budget exhausted13.391; natural mapping follows15.237. Code collapses loading/
+  temporarily-not-playable into false reload failure; attempts can be spent
+  while native file-info/state is still catching up. Do not infer Loading was
+  recorded in this trace: that branch is supported by code, not exported state.
+
+## What the actual source/history says
+
+Comparing current w22/w23/w60 runtime to exact .77 commit5252e315 shows ONLY the
+seven-line W210 renderer change; adapter/host/player observer remain .77.
+
+| Past change | Useful finding / reason not to copy the entire old patch |
+|---|---|
+| W152/W227, W164 | Same-track source hold;8s burst/3s quiet period. Preserve existing decoder; changing these timers does not clean stale recovery or isolate file-info requests. |
+| W201/.77 | Coalesced route/deferred reloads. Coordinator remembers explicit reloads, not every natural mapping, so natural-success→stale-reload remains possible. |
+| W202/.78 | Correctly found shared revision/prefetch cancellation. Also introduced current-only gates which blocked valid prefetch. Reuse the isolation principle only. |
+| W203/.79 | Broad Loading VE observer/provider rebind risked wrong player/song. Do not broaden player selection or copy those observer changes. |
+| W205/.80 | Distinguished selected identity and prefetch, but was part of the later rejected chain. No blanket restoration. |
+| W206/.81 | Removed stale exact-ID lookup recovery on single/batch success. This cleanup was removed by exact-.77 restore. Cancel only recovery caused by that old lookup; do not cancel independent fresh403/source-left repair based on mapping alone. |
+| W207/.82, W208/.83 | Startup/late-attach optimizations are not the current VPN fix. Do not change startup windows or select a different VE to solve this incident. |
+| .85, a0c490a60 | Restored EXACT .77, removing both rejected changes and useful isolated fixes. This is why a previously found race is present again. |
+| W210/.86, a7bc6c570 | Partial cleanup: only SOURCE_MAPPED, only while status-gated currentTrackId equals ID, only candidate list. Misses Loading, batch success and already promoted recovery. |
+| W211/.87→rollback .88 | .88 intentionally restores network disable/resume. Fresh trace shows a suspension. Do not silently restore rejected W211 keep-enabled behavior or call it the whole fix. |
+
+## Three deterministic current-code reproductions — RUN and reproduced
+
+`node docs/windows/repros/w215-vpn-next-repro.mjs`
+Requires existing w23 esbuild dependencies. Builds unchanged source to ignored
+dist, uses actual bundled renderer with existing VM fixture, no real player or
+network credentials. These are KNOWN-BAD repro assertions, NOT passing acceptance.
+
+1. Mapping while selected player is Loading: W210 currentTrackId is empty,
+   candidate survives; after Playing it is promoted, QUALITY_CHANGE occurs once.
+2. Candidate promoted before natural mapping: W210 deletes candidate only;
+   already-scheduled W76 job survives and issues QUALITY_CHANGE once.
+3. Foreground A still resolving; single prefetch B arrives: adapter trackChanged
+   aborts ALL pending jobs, A returns its official source despite its later valid
+   A grant, B maps. This race is reproduced in code; zero RESOLVE_ABORTED in the
+   new trace means it is NOT proven to be the cause of one particular owner episode.
+
+## Proposed implementation — do together after authorization
+
+1. **Exact-ID request isolation.** Separate lookup lifetime from the adapter's
+   global current pointer. Single/batch prefetch B cannot abort or replace A's
+   request/result. Same-ID work coalesces. Stop/logout/origin/session invalidation
+   still cancels all relevant work. Preserve selected VE/provider/queue semantics;
+   never add current-only prefetch gates or broad Loading-instance capture.
+2. **One source-selection transaction through a transient route change.**
+   UNKNOWN/network failure must not be encoded as authoritative no replacement.
+   Coordinate end-to-end deadlines including relay queue, localhost, server and
+   genuine native file-info; do not just extend every timeout. Preserve the
+   original native metadata/DRM contract. For a selected pending request, prefer
+   fresh authorized replacement in that SAME request over returning original and
+   forcing a later reload. Return original normally after authoritative no-version
+   or explicit Stop; distinguish transient network-suspended from Stop/deny.
+   .88 bridge may stay suspended: hold only bounded pending source selection,
+   never issue offline grants/enable bridge locally. Verify Yandex's real pending/
+   retryable-error semantics before choosing bounded-exhaustion behavior; inventing
+   a rejected promise that leaves the player paused is not acceptable.
+3. **Per-request recovery lifecycle.** A newer natural single/batch mapping (or
+   authoritative no-version) supersedes recovery caused by the older lookup for
+   that exact ID/context, independent of temporary Loading. Clear waiting,
+   priming and confirmation stages before reload starts; recheck completion
+   immediately before committing reload. An already-running reload is not
+   interrupted and cannot spawn a duplicate. Preserve independent new403/
+   source-left recovery with reason/context generation; mapping is not decoder
+   freshness proof. Temporary native-not-ready/route-not-ready is a bounded wait,
+   not a spent failed reload attempt. Next/Stop/account change retire old jobs.
+
+Add bounded phase diagnostics: operation ID, context epoch, fixed failure/cancel
+reason, classified current/prefetch, selected source outcome and recover reason.
+Do not export URLs, credentials, official crypto or raw player objects. This
+must expose whether waiting is IPC/server/native metadata or obsolete recovery.
+
+## Acceptance gates BEFORE another installer
+
+- Turn both renderer repros into expected-correct tests: natural mapping causes
+  ZERO stale QUALITY_CHANGE even while Loading or after candidate promotion.
+- A/B single+batch overlaps, A→B→A rapid Next, delayed/out-of-order replies and
+  same-ID dedup: each file-info gets ONLY its exact song; prefetch remains usable.
+- VPN before/at/after Next; cold/warm grants; success just across the old1s cutoff;
+  repeated route notifications; late official file-info; real offline exhaustion.
+  No false catalog miss, original-first then gratuitous switch, duplicate reload,
+  retry budget consumed just because native state is temporarily not ready.
+- Genuine original tracks still start normally; true Pause stays paused, Seek and
+  queue position unchanged; Stop/logout/expiry/401/403 remain fail-closed; old
+  context replies cannot paint or enable a new account/track. Preserve fresh403
+  and source-left repair; no forced Play/Pause/Seek or decoder architecture change.
+- Pin native tests to BOTH official5.129 and current5.130.1, including real
+  extracted method contract/native image install+restore; a5.129-only fake fixture
+  is insufficient for the current owner's player. Existing W98/x64/general CI.
+- Inspect source diff against current .88; no wholesale W202–W208 restoration.
+  Only after fixtures pass: next monotonic version/sequence (currently .89/36),
+  fresh signed artifact verification, normal protected OTA, owner sound/diagnostic
+  test. No build/version bump/publication in this analysis-only step.
+
+A physical VPN outage can require short waiting. The achievable contract is
+correct source selection and no avoidable extra reload/original-first fallback,
+not a promise of zero latency without a working route/server authorization.

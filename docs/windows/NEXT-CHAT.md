@@ -1,3 +1,20 @@
+# CURRENT W215 — .88 installed; VPN + Next analysis complete, implementation pending
+
+Owner supplied `Вставленный текст(20261203-212907).txt`; .88 nativeACTIVE,
+SupervisorHealthy, .87→.88 ordinary OTA confirmed. Protected release47198392947
+and public HTTPS verification SUCCESS, approval commit42de40709. Do not request
+approval or reinstall .88 again. Previous total control freeze reported gone;
+VPN+Next delays/intermittent replacement remain NOT accepted.
+
+Read [W215 analysis/plan](W215-VPN-NEXT-ANALYSIS-AND-REPAIR-PLAN-20261204.md).
+Three current-code defects reproduced without modifying runtime. Source history
+explains why useful W202/W206 fixes disappeared on exact-.77 restore and why
+W210 does not cover Loading/already-promoted work. Owner currently requested
+analysis and a concrete safe repair plan, not another speculative installer.
+No runtime/version/authorization change. Reproducer is analysis-only known-bad.
+
+---
+
 # W214 — ONLY protected .88 production approval remains
 
 Exact publication run: https://github.com/manufact-test/nomusic/actions/runs/47198392947
