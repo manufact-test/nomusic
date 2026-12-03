@@ -25,7 +25,7 @@ Owner Honor50; exact Android/Yandex versions unknown and reported automatically.
 
 Tests: spoofed broadcasts never imply verified caller/effect, bounded events, disabled observation, metadata sanitization, no audio/network permissions, native UI screenshot at font scale1.3. Emulator has no Yandex, so these tests are not service proof. API35 build/lint/native test; previous owned cross-app audio attenuation API29/35 is separate evidence. Physical background/routes and failure restoration are not accepted yet.
 
-CI uploads only encrypted CMS envelopes (public recipient cert, private key stays outside git); no plaintext APK/screenshot artifact. This diagnostic uses ephemeral CI debug signing, not production distribution signing. Does not replace the installed old `pro.celikom.spike` WebView APK: owner can remove that obsolete diagnostic separately. Do not uninstall/reset any extension/account/backend state. PR6 stays unmerged, Stage16 partial,17 not started,15 excluded.
+The legacy full/panelOnly pipeline uploads only encrypted CMS envelopes (public recipient cert, private key stays outside git); it does not upload plaintext APK/screenshots. The new sessionProbe flavor has its own build workflow and uploads only the read-only, debug-signed session-probe APK artifact; it does not include or export the Yandex package. This diagnostic uses ephemeral CI debug signing, not production distribution signing. Does not replace the installed old `pro.celikom.spike` WebView APK: owner can remove that obsolete diagnostic separately. Do not uninstall/reset any extension/account/backend state. PR6 stays unmerged, Stage16 partial,17 not started,15 excluded.
 
 0.3.1 inspects only the current queue item and allowlisted numeric extras, records bounded state history, deduplicates broadcasts and keeps callbacks stable per session token. No real-Yandex effect or exact-ID acceptance is implied.
 
@@ -50,3 +50,5 @@ Owner procedure:
 The report may provide the current Media ID, queue item ID and a public URL ID candidate. These remain candidates until matched to the actual CELIKOM track record and local file. If Yandex does not expose a public session service, the report records that result; this is still useful evidence.
 
 **This is not the audio-substitution APK.** It only identifies the public current-track/queue evidence without changing playback. The Factory/DataSource observer and actual replacement remain separate work.
+
+Build result: **CI #47078617984 SUCCESS**, artifact **#15704663016**, APK SHA-256 `f2cd33ee3b79563df3d8a7d38e7fa67e43742e2d29912d30f6329ad1c415e70a`. Detailed owner steps and limitations are recorded in `docs/android/A1-170-SESSION-PROBE-20261203.md`.
