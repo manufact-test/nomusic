@@ -1,4 +1,24 @@
-# CURRENT STATUS — W209: 0.24.77 playback baseline, one VPN/idle recovery correction (2 Dec 2026)
+# CURRENT STATUS — W211: 0.24.86 public stable; fix transient entitlement preview timeout (3 Dec 2026)
+
+**Текущий baseline:** CELIKOM Windows 0.24.86 / sequence 33 — public customer-stable, owner-approved. Installed diagnostic confirms 0.24.86.0, NativeModule 0.24.32 matches app, NativeIntegration ACTIVE, bridge enabled and signed in; rollback phase Healthy, attempts 0.
+
+**Текущая задача:** исправить ложное выключение уже активного bridge после временного timeout фонового read-only entitlement preview. W55 2026-12-03 13:39 фиксирует два повтора ACTIVE_ENTITLEMENT_RETRY → TIMEOUT → STOP_DISABLED/NETWORK_SUSPENDED → STATE_DISABLED/HEARTBEAT_ORIGINAL → RECOVERED через несколько секунд. Серверный ResolveAsync и аудио HEAD/Range остаются authority; не делать offline grant и не ослаблять явный 401/403/allowed=false/expiry.
+
+**Текущий репозиторий:** manufact-test/nomusic, main, HEAD на handoff 7b705f7176d45c70b139eaf248617cd26875076d. W210 commit a7bc6c570b70266d336121a54ef885d0341625bf сохранён; W209/0.24.77 — исторический baseline, не откатываться к нему.
+
+**Следующий релиз после узкой правки и тестов:** 0.24.87 / sequence 34. Согласовать owner-build JSON, Companion csproj, Supervisor csproj (Version/AssemblyVersion/FileVersion), Inno installer и workflow defaults. Customer-stable JSON не редактировать вручную: 0.24.86/33 остаётся действующим до protected promotion. Только новый P-256 signed owner build, проверка SHA/signature/manifest/PE metadata, owner acceptance и штатный protected approval.
+
+**Проверки:** Windows integration W98, exact Yandex/W188, x64, общий CI и release checks. Сохранить W210 и текущий аудиомеханизм. Не менять renderer/audio adapter/decoder/queue/Next/loaded decoder URL без отдельного доказательства. NATIVE_ROUTE_RECOVERY_PAUSED — пауза внутреннего sourceRecovery worker, а не доказанная Pause плеера; диагностика не доказывает audible replacement.
+
+**Updater:** в истории есть один STABLE_UPDATE_CHECK_FAILED в 09:51, но позже 0.24.86 был скачан до safe point и установлен. Не переписывать updater без нового подтверждения. Сохранить background download, safe-point install, отсутствие принудительного закрытия Яндекса и прерывания музыки. Не возвращать автоматический rollback из-за VPN/bridge/network.
+
+Подробный план, таблица работ, точные события и acceptance criteria: [W211 handoff](W211-0.24.86-TRANSIENT-ENTITLEMENT-POLL-KEEP-ACTIVE-20261203.md).
+
+---
+
+## Historical W209 status — superseded by W211 (2 Dec 2026)
+
+**Внимание:** этот блок сохранён как историческая запись на 02.12.2026. Его baseline 0.24.77 и указания W209 больше не являются текущей инструкцией. Текущая версия, доказательства и план выпуска определены в W211 выше.
 
 **Решение владельца:** вся цепочка Windows audio/player изменений 0.24.78–0.24.83 отвергнута как основа для дальнейшей починки. Действительно принятый функциональный baseline — точный исходник **0.24.77**, commit `5252e315fb4965474b1f648bfa19bbdc505dd376`, P-256 seq24. После восстановления её Windows-runtime внести только одну доказанную защиту от редкой паузы/зависания/потери звука при длительном прослушивании и переключении VPN/сети, сохраняя user Pause, положение и Next. Ниже сохраняется история; W209 важнее прежних указаний W208.
 
