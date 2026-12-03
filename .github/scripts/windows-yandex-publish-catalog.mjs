@@ -3,7 +3,9 @@ const [reportPath,contractPath]=process.argv.slice(2);
 const report=JSON.parse(fs.readFileSync(reportPath,'utf8').replace(/^\uFEFF/,''));
 const contract=JSON.parse(fs.readFileSync(contractPath));
 const required=['vendor-installer-signature','inner-executable-signature-and-version','native-image-builder-staged','native-install-and-byte-exact-restore-sandbox'];
-if (!contract.compatible || contract.baseline.digest!==contract.candidate.digest ||
+if (contract.schema!==1 || !contract.compatible || contract.baseline.digest!==contract.candidate.digest ||
+ contract.candidateArchiveSha256!==report.asarSha256 ||
+ ![contract.baseline.modules,contract.candidate.modules,contract.baseline.roots,contract.candidate.roots].every(x=>Number.isSafeInteger(x)&&x>0) ||
  !required.every(x=>report.checks.includes(x)) || !/^5\.\d{1,4}\.\d{1,3}\.(?:r\d{5,12}|[0-9a-f]{20,64})$/.test(report.exeVersion) ||
  ![report.exeSha256,report.asarSha256].every(x=>/^[a-f0-9]{64}$/.test(x))) throw Error('AUTO_COMPATIBILITY_NOT_PROVEN');
 const path='windows-companion/w24/compatibility/official-yandex-builds-v2.json';

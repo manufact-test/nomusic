@@ -112,9 +112,12 @@ export function asarSources(bytes) {
 }
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const [baseline,candidate,output]=process.argv.slice(2);
-  const before=fingerprintSources(asarSources(fs.readFileSync(baseline)));
-  const after=fingerprintSources(asarSources(fs.readFileSync(candidate)));
-  const result={schema:1, compatible:before.digest===after.digest, baseline:before,candidate:after};
+  const baselineBytes=fs.readFileSync(baseline),candidateBytes=fs.readFileSync(candidate);
+  const before=fingerprintSources(asarSources(baselineBytes));
+  const after=fingerprintSources(asarSources(candidateBytes));
+  const result={schema:1, compatible:before.digest===after.digest,
+    baselineArchiveSha256:hash(baselineBytes),candidateArchiveSha256:hash(candidateBytes),
+    baseline:before,candidate:after};
   fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n');
   if (!result.compatible) throw Error('RUNTIME_CONTRACT_CHANGED');
   console.log('W213_PLAYBACK_DEPENDENCY_CONTRACT_UNCHANGED', after.modules);

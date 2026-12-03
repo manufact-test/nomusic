@@ -88,7 +88,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'COMPATIBILITY_PARSER_INSTALL_FAILED' }
           node windows-companion/w23/build.mjs
           if ($LASTEXITCODE -ne 0) { throw 'NATIVE_MODULE_BUILD_FAILED' }
-          node --test windows-companion/w81/automatic-compatibility.test.mjs windows-companion/w23/live-media-provider-hook.test.mjs windows-companion/w23/renderer-relay.test.mjs
+          node --test .github/scripts/tests/windows-yandex-automation.test.mjs windows-companion/w81/automatic-compatibility.test.mjs windows-companion/w23/live-media-provider-hook.test.mjs windows-companion/w23/renderer-relay.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'AUTOMATIC_COMPATIBILITY_CONTRACT_FAILED' }
       - name: Verify approved reference and new signed vendor build in isolation
         shell: pwsh
