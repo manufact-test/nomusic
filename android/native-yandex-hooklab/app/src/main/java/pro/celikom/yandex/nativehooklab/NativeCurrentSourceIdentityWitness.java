@@ -614,11 +614,23 @@ public final class NativeCurrentSourceIdentityWitness {
      * media item. Gdj.o may create its period before later M0/queue proof.
      */
     public synchronized long originalEpochForComposite(Object source) {
-        return source!=null && acceptedEpoch>=0
-                && committedComposite.get()==source
+        if(source==null)return -1;
+        if(acceptedEpoch>=0 && committedComposite.get()==source
                 && committedPlayer.get()!=null
-                && committedEngine.get()!=null
-                ?acceptedEpoch:-1;
+                && committedEngine.get()!=null)
+            return acceptedEpoch;
+        // The original Gdj period may be created synchronously inside
+        // Lyzt.U/y BEFORE that same original setter returns. This is a
+        // provisional period BIRTH only, NOT permission for audio or selected
+        // child status. If the setter fails, its epoch cannot be revalidated.
+        Scope frame=active.get();
+        return frame!=null && frame.parent==null
+                && frame.eligible && !frame.normalizationBad
+                && frame.routerCompleted && !frame.routerActive
+                && frame.composite==source
+                && frame.expectedWzi!=null
+                && frame.setterEngine!=null
+                && frame.generation==epoch ?frame.generation:-1;
     }
 
     public synchronized boolean isVerifiedComposite(Object source) {
