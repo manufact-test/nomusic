@@ -4,16 +4,17 @@ using System.Text.Json;
 namespace Celikom.Companion;
 
 /// <summary>
-/// A failed network entitlement preview never grants music access. Retry only
-/// transport/temporary server failures, suspend when unavailable, resume only
-/// after a NEW, explicitly allowed server entitlement for the SAME session.
+/// A failed network entitlement preview never grants music access. Keep an
+/// already-active bridge during a transient read-only preview failure; only a
+/// fresh, explicit server denial or invalid local session closes access.
 /// </summary>
 public static class EntitlementCheckRecovery
 {
     public static bool IsTransient(Exception exception) =>
         exception is HttpRequestException or TaskCanceledException or TimeoutException ||
         exception is ApiFailure failure &&
-        (failure.HttpStatus is (int)HttpStatusCode.RequestTimeout or (int)HttpStatusCode.TooManyRequests ||
+        (failure.HttpStatus == (int)HttpStatusCode.RequestTimeout ||
+         failure.HttpStatus == (int)HttpStatusCode.TooManyRequests ||
          failure.HttpStatus is >= 500 and <= 599 ||
          // Captive portals/VPN gateways sometimes return HTML or redirect
          // instead of the CELIKOM JSON contract. Never authorize from it,
