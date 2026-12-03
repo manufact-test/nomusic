@@ -544,6 +544,76 @@ public final class NativeCurrentSourceIdentityWitness {
         confirmGetterForCurrentSource();
     }
 
+    /**
+     * Read-only exact original source/queue selection certificate.
+     * NO TrackId, AlbumId, edition, grant, file, active sample stream,
+     * or audio authorization is stored or inferred here.
+     *
+     * A caller may use this narrow ticket only as one prerequisite for
+     * independent, genuine publisher Track+Album+edition attestation. It
+     * is invalidated on any new original setter or changed queue snapshot.
+     */
+    public static final class SelectedSourceProof {
+        public final long generation;
+        private final long queueSequence;
+        private final WeakReference<Object> player,engine,queueItem,timelineItem,
+                composite;
+        private SelectedSourceProof(long generation,long queueSequence,
+                Object player,Object engine,Object queueItem,Object timelineItem,
+                Object composite) {
+            this.generation=generation;
+            this.queueSequence=queueSequence;
+            this.player=new WeakReference<>(player);
+            this.engine=new WeakReference<>(engine);
+            this.queueItem=new WeakReference<>(queueItem);
+            this.timelineItem=new WeakReference<>(timelineItem);
+            this.composite=new WeakReference<>(composite);
+        }
+    }
+
+    /**
+     * Same references are mandatory. In particular, when Lal8 normalized
+     * Wzi, original queueItem != timelineItem is expected. Both are pinned
+     * to one original Lal8 builder and Gdj.e, not equated by String/equals().
+     */
+    public synchronized SelectedSourceProof verifiedSelectedSource(
+            Object player,Object engine,Object originalQueueItem,
+            Object timelineItem,Object composite) {
+        if(player==null || engine==null || originalQueueItem==null
+                || timelineItem==null || composite==null
+                || acceptedEpoch<0 || getterConfirmedEpoch!=acceptedEpoch
+                || sourceWziConfirmedEpoch!=acceptedEpoch
+                || sourceWziPoisonedEpoch==acceptedEpoch
+                || matchedQueueSequence!=queueSequence
+                || queueCallbackEpoch!=acceptedEpoch
+                || committedPlayer.get()!=player
+                || committedEngine.get()!=engine
+                || observedEngine.get()!=engine
+                || queueCallbackEngine.get()!=engine
+                || committedWzi.get()!=originalQueueItem
+                || confirmedItem.get()!=timelineItem
+                || committedExpectedWzi.get()!=timelineItem
+                || committedComposite.get()!=composite)return null;
+        int matches=0;
+        for(WeakReference<Object> weak:queueItems) {
+            Object value=weak.get();
+            if(value==null)return null;
+            if(value==originalQueueItem)matches++;
+        }
+        if(matches!=1)return null;
+        return new SelectedSourceProof(acceptedEpoch,queueSequence,
+                player,engine,originalQueueItem,timelineItem,composite);
+    }
+
+    public synchronized boolean stillVerified(SelectedSourceProof proof) {
+        if(proof==null || proof.generation!=acceptedEpoch
+                || proof.queueSequence!=queueSequence)return false;
+        Object p=proof.player.get(),e=proof.engine.get(),q=proof.queueItem.get();
+        Object t=proof.timelineItem.get(),c=proof.composite.get();
+        return p!=null && e!=null && q!=null && t!=null && c!=null
+                && verifiedSelectedSource(p,e,q,t,c)!=null;
+    }
+
     public synchronized Snapshot snapshot() {
         return new Snapshot(starts,nested,unscopedFactory,routerCalls,
                 routerIdentityMatches,setterReturned,setterThrown,
