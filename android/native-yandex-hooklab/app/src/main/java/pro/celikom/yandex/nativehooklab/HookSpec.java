@@ -485,6 +485,25 @@ public final class HookSpec {
         }
 
         /** One unique inner child or null. No inference from stream index. */
+        /**
+         * Only a SINGLE original selected SampleStream (typical audio-only
+         * source) can receive a one-to-one predecoder read witness. Reject
+         * multiple non-null streams rather than guessing which is audio.
+         */
+        public Object uniqueSelectedStream(Object period,Object streams,
+                int sourceChildCount) {
+            if(uniqueStreamChild(period,streams,sourceChildCount)==null)
+                return null;
+            Object[] items=(Object[])streams;
+            Object chosen=null;
+            for(Object item:items) {
+                if(item==null)continue;
+                if(chosen!=null)return null;
+                chosen=item;
+            }
+            return chosen;
+        }
+
         public Integer uniqueStreamChild(Object period,Object streams,
                 int sourceChildCount) {
             if(exactPeriod(period)==null
