@@ -8,6 +8,7 @@ on:
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDataSpecRangeReader.java
       - android/native-yandex-hooklab/tests/src/NativeDataSpecRangeReaderTest.java
+      - android/native-yandex-hooklab/tests/src/android/net/Uri.java
       - android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
@@ -41,6 +42,7 @@ jobs:
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDataSpecRangeReader.java \
             android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java \
             android/native-yandex-hooklab/tests/src/NativeDataSpecRangeReaderTest.java \
+            android/native-yandex-hooklab/tests/src/android/net/Uri.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java \
             android/native-yandex-hooklab/tests/src/NativeCurrentSourceIdentityWitnessTest.java
