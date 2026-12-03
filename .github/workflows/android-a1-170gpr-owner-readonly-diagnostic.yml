@@ -2,7 +2,7 @@ name: "CELIKOM A1 #170gpr module compile / explicit native host launch"
 # Push verifies the read-only module only. A complete native #170 clone launch
 # remains opt-in via workflow_dispatch until a new authorized compatibility
 # hypothesis changes the inputs; identical launches repeatedly failed.
-run-name: ${{ github.event_name == 'workflow_dispatch' && 'A1 #170 native host launch (explicit)' || 'A1 #170 read-only module compile' }}
+run-name: "${{ github.event_name == 'workflow_dispatch' && 'A1 #170 native host launch (explicit)' || 'A1 #170 read-only module compile' }}"
 
 on:
   push:
