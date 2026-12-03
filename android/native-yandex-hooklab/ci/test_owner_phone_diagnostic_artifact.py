@@ -5,7 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from owner_phone_diagnostic_artifact import export_after_native_acceptance, OUTPUT_NAME
+from owner_phone_diagnostic_artifact import (
+    export_after_native_acceptance, OUTPUT_NAME,
+    export_after_170gpr_readonly_acceptance, OUTPUT_NAME_170GPR,
+)
 
 
 class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
@@ -95,6 +98,46 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-2010-BETA74-NAV94-HONOR50-20261201.apk")
         self.assertIn("HONOR50", OUTPUT_NAME)
 
+    def accepted_170gpr_report(self):
+        return {
+            "verdict": "A1_170GPR_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO",
+            "native_clone_main_75s": True,
+            "native_original_main_alive_after_clone": True,
+            "clone_and_original_coexist": True,
+            "observer_module_loaded": True,
+            "diagnostic_panel_attached": True,
+            "read_only_module_embedded": True,
+            "sigBypassLevel": 0,
+            "owner_apk_signer_provenance": "PERSISTENT_OWNER_SIGNER",
+            "owner_apk_signer_verified": True,
+            "owner_apk_install_mode": "UPDATE_EXISTING",
+            "audio_or_decoder_tested": False,
+            "vendor_original_bytes_modified": False,
+            "original_publisher_signed_five_splits": True,
+        }
+
+    def test_exports_170gpr_full_clone_only_after_readonly_native_acceptance(self):
+        report = self.accepted_170gpr_report()
+        result = export_after_170gpr_readonly_acceptance(self.source, report, self.runner)
+        target = self.runner / "celikom-a1-owner-phone-test" / OUTPUT_NAME_170GPR
+        self.assertTrue(target.is_file())
+        self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(result["size_bytes"], target.stat().st_size)
+        self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
+        self.assertEqual(result["sig_bypass_level"], 0)
+        self.assertTrue(result["exported"])
+
+    def test_170gpr_export_rejects_missing_observer_or_bypass(self):
+        for key, value in (("observer_module_loaded", False), ("sigBypassLevel", 2),
+                           ("diagnostic_panel_attached", False), ("audio_or_decoder_tested", True)):
+            report = self.accepted_170gpr_report()
+            report[key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "170GPR_OWNER_EXPORT_NATIVE_READONLY_ACCEPTANCE_REQUIRED"):
+                export_after_170gpr_readonly_acceptance(self.source, report, self.runner)
+            self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
+
+    def test_170gpr_output_name_is_full_clone_update(self):
+        self.assertEqual(OUTPUT_NAME_170GPR, "CELIKOM-A1-2010-BETA75-NAV95-HONOR50-20261203.apk")
     def test_delivery_keeps_native_success_gate_and_owner_draft(self):
         workflow = Path(__file__).resolve().parents[3] / ".github/workflows/android-a1-metrica-init-state-observer-arm13.yml"
         raw = workflow.read_text()
