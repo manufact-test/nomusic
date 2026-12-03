@@ -107,7 +107,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
             "observer_module_loaded": True,
             "diagnostic_panel_attached": True,
             "read_only_module_embedded": True,
-            "sigBypassLevel": 0,
+            "sigBypassLevel": 2,
             "owner_apk_signer_provenance": "PERSISTENT_OWNER_SIGNER",
             "owner_apk_signer_verified": True,
             "owner_apk_install_mode": "UPDATE_EXISTING",
@@ -124,11 +124,11 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
         self.assertEqual(result["size_bytes"], target.stat().st_size)
         self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
-        self.assertEqual(result["sig_bypass_level"], 0)
+        self.assertEqual(result["sig_bypass_level"], 2)
         self.assertTrue(result["exported"])
 
     def test_170gpr_export_rejects_missing_observer_or_bypass(self):
-        for key, value in (("observer_module_loaded", False), ("sigBypassLevel", 2),
+        for key, value in (("observer_module_loaded", False), ("sigBypassLevel", 0),
                            ("diagnostic_panel_attached", False), ("audio_or_decoder_tested", True)):
             report = self.accepted_170gpr_report()
             report[key] = value
