@@ -8,6 +8,7 @@ on:
       - .github/workflows/android-a1-offline-ledj-selection-gate.yml
       - tools/android-native-gate1/a1_retained_ledj_selection_gate.py
       - tools/android-native-gate1/a1_retained_lkc6_datasource_chain_gate.py
+      - tools/android-native-gate1/a1_retained_wzi_normalization_identity_gate.py
   workflow_dispatch:
 
 permissions:
@@ -107,6 +108,32 @@ jobs:
           assert result["official_yandex_modified"] is False
           PY
 
+      - name: Validate conditional setter-to-M0 Wzi identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/android-native-gate1/a1_retained_wzi_normalization_identity_gate.py \
+            --boundary "$RUNNER_TEMP/retained-ledj/15607792063.zip" \
+            --expanded "$RUNNER_TEMP/retained-ledj/15645969107.zip" \
+            --out "$RUNNER_TEMP/retained-ledj/wzi-normalization-identity-gate.json"
+          python3 - "$RUNNER_TEMP/retained-ledj/wzi-normalization-identity-gate.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          result=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert result["verdict"] == "STATIC_WZI_IDENTITY_CONDITIONAL_ON_LAL8_NORMALIZATION"
+          assert len(result["proven_static_edges"]) == 10
+          assert result["setter_input_reference_reused_when_lnzi_equal"] is True
+          assert result["new_wzi_allocated_when_lnzi_differs"] is True
+          assert result["runtime_lnzi_equal_branch_for_test_track"] == "UNKNOWN"
+          assert result["runtime_selected_provider"] == "UNKNOWN"
+          assert result["dash_timeline_wzi_to_m0_path"] == "NOT_CLOSED"
+          assert result["runtime_m0_vs_setter_reference_identity"] == "UNKNOWN_CONDITIONAL"
+          assert result["proxy_activation"] == "NO_GO"
+          assert result["publisher_binary_downloaded"] is False
+          assert result["owner_phone_touched"] is False
+          assert result["official_yandex_modified"] is False
+          PY
+
       - name: Retain sanitized static proof only
         if: always()
         uses: actions/upload-artifact@v4
@@ -115,5 +142,6 @@ jobs:
           path: |
             ${{ runner.temp }}/retained-ledj/ledj-selection-gate.json
             ${{ runner.temp }}/retained-ledj/lkc6-datasource-chain-gate.json
+            ${{ runner.temp }}/retained-ledj/wzi-normalization-identity-gate.json
           if-no-files-found: ignore
           retention-days: 30
