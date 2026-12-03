@@ -7,8 +7,20 @@ import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 import java.lang.reflect.Method;
 
 // Synthetic exact-host method SHAPES only; NEVER a publisher API substitute.
-final class wzi {}
+final class wzi {
+    ezi a(){return new ezi(this);}
+}
+final class ezi {
+    final wzi from;
+    ezi(wzi from){this.from=from;}
+    wzi a(){return new wzi();}
+}
 interface t9j {}
+final class gdj implements t9j {
+    private final wzi item;
+    gdj(wzi item){this.item=item;}
+    wzi e(){return item;}
+}
 interface q9j { t9j c(wzi item); }
 interface c0n {}
 abstract class s93 implements c0n {}
@@ -114,6 +126,15 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         yes(queue.queueListField!=null && exact!=null && exact.size()==2
                 && exact.get(0)==first && exact.get(1)==second,
                 "unique original z4j List<Wzi> field returns exact identities");
+        HookSpec.WziNormalizationContract normal=
+                HookSpec.findWziNormalizationContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(normal.toBuilder.equals(wzi.class.getDeclaredMethod("a")),
+                "exact Wzi.a returns Ezi builder");
+        yes(normal.buildWzi.equals(ezi.class.getDeclaredMethod("a")),
+                "exact Ezi.a returns distinct Wzi");
+        yes(normal.compositeWzi.equals(gdj.class.getDeclaredMethod("e")),
+                "exact Gdj.e returns child0 Wzi");
         HookSpec.SourceFactoryContract source=
                 HookSpec.findSourceFactoryContract(
                         NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
@@ -188,8 +209,10 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         NativeCurrentSourceIdentityWitness proof=new NativeCurrentSourceIdentityWitness();
         wzi item=new wzi();
         Scope scope=proof.begin(realPlayer,item,original);
+        proof.routerStarted(item);
         proof.routerReturned(item,SOURCE);
         proof.finish(scope,true,original);
+        proof.compositeItemReturned(SOURCE,item);
         proof.currentItemReturned(realPlayer,item);
         proof.engineObserved(realPlayer,original);
         proof.queueCallerObserved(contract.exactEngineForQueueReceiver(nested));
@@ -236,8 +259,10 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         Object item=new EqualsOnly(), rebuilt=new EqualsOnly();
         Object engine=new fxc();
         Scope scope=w.begin(PLAYER,item,engine);
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);
         w.finish(scope,true,engine);
+        w.compositeItemReturned(SOURCE,item);
         w.currentItemReturned(PLAYER,item);
         w.currentItemReturned(PLAYER,rebuilt);
         Snapshot s=w.snapshot();
@@ -253,6 +278,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         Object item=new EqualsOnly(), equalButOther=new EqualsOnly();
         yes(item.equals(equalButOther),"fixture intentional equals equality");
         Scope scope=w.begin(PLAYER,item);
+        w.routerStarted(equalButOther);
         w.routerReturned(equalButOther,SOURCE);
         w.finish(scope,true);
         w.currentItemReturned(PLAYER,item);
@@ -266,6 +292,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object();
         Scope s=w.begin(PLAYER,item);
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);
         w.finish(s,false);
         w.currentItemReturned(PLAYER,item);
@@ -277,17 +304,21 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         eq(0,w.snapshot().uniqueRouterLinks,"missing Lal8 call rejected");
 
         s=w.begin(PLAYER,item);
+        w.routerStarted(item);
         w.routerReturned(item,null);
         w.finish(s,true);
         eq(0,w.snapshot().uniqueRouterLinks,"null Factory return rejected");
 
         s=w.begin(PLAYER,item);
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);
         w.finish(s,true);
         eq(0,w.snapshot().uniqueRouterLinks,"multiple routers ambiguous");
 
         s=w.begin(null,item);
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);
         w.finish(s,true);
         eq(0,w.snapshot().uniqueRouterLinks,"missing owner not admitted");
@@ -299,8 +330,10 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         Object outer=new Object(),inner=new Object();
         Scope a=w.begin(PLAYER,outer);
         Scope b=w.begin(PLAYER,inner);
+        w.routerStarted(inner);
         w.routerReturned(inner,SOURCE);
         w.finish(b,true);
+        w.routerStarted(outer);
         w.routerReturned(outer,SOURCE);
         w.finish(a,true);
         eq(0,w.snapshot().uniqueRouterLinks,"nested setter never admitted");
@@ -327,8 +360,10 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         w.queueCallerObserved(engine);
 
         Scope current=w.begin(PLAYER,item,engine);
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);
         w.finish(current,true,engine);
+        w.compositeItemReturned(SOURCE,item);
         w.engineObserved(PLAYER,engine); // no M0 confirmation yet
         w.queueCallerObserved(engine);
 
@@ -365,8 +400,10 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         // Queue snapshot older than setter cannot be borrowed by new epoch.
         w.queuePayloadObserved(engine,java.util.List.of(item,neighbor));
         Scope scope=w.begin(PLAYER,item,engine);
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);
         w.finish(scope,true,engine);
+        w.compositeItemReturned(SOURCE,item);
         w.currentItemReturned(PLAYER,item);
         w.engineObserved(PLAYER,engine);
         eq(0,w.snapshot().queueSelectedExact,
@@ -397,18 +434,86 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         w.queuePayloadObserved(engine,java.util.List.of(item));
         eq(2,w.snapshot().queueSelectedExact,
                 "new Next epoch cannot inherit previous queue-item proof");
+        w.routerStarted(nextItem);
         w.routerReturned(nextItem,SOURCE);
         w.finish(scope,true,engine);
+        w.compositeItemReturned(SOURCE,nextItem);
         w.currentItemReturned(PLAYER,nextItem);
         w.engineObserved(PLAYER,engine);
         eq(2,w.snapshot().queueSelectedExact,
                 "queue list from earlier Next attempt cannot promote new item");
     }
 
+    private static void rebuiltWziMustMatchOriginalSourceAndQueue() {
+        NativeCurrentSourceIdentityWitness witness=
+                new NativeCurrentSourceIdentityWitness();
+        Object player=new Object(),engine=new fxc();
+        wzi original=new wzi(), normalized=new wzi(), neighbor=new wzi();
+        Object composite=new Object(),builder=new Object();
+        Scope scope=witness.begin(player,original,engine);
+        witness.routerStarted(original);
+        witness.builderReturned(original,builder);
+        witness.rebuiltWziReturned(builder,normalized);
+        witness.routerReturned(original,composite);
+        witness.finish(scope,true,engine);
+        witness.compositeItemReturned(composite,normalized);
+        witness.currentItemReturned(player,original);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original,neighbor));
+        eq(0,witness.snapshot().queueSelectedExact,
+                "original setter Wzi is not M0 when Gdj returned normalized item");
+        witness.currentItemReturned(player,normalized);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original,neighbor));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "exact Wzi->Ezi->normalized Wzi->Gdj.e->M0 maps back to original queue");
+        eq(1,witness.snapshot().getterNormalizedReference,
+                "reconstructed M0 reference counted independently from original");
+        eq(1,witness.snapshot().rebuiltRouterWzi,
+                "reconstruction was observed from original source router");
+        witness.currentItemReturned(player,neighbor);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original,neighbor));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "other M0 item cannot borrow normalized selection");
+        scope=witness.begin(player,original,engine);
+        witness.routerStarted(original);
+        witness.builderReturned(original,builder);
+        witness.rebuiltWziReturned(builder,normalized);
+        witness.routerReturned(original,composite);
+        witness.finish(scope,true,engine);
+        witness.compositeItemReturned(composite,neighbor);
+        witness.currentItemReturned(player,normalized);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "wrong Gdj.e Wzi must reject even if M0 returns candidate");
+        witness.compositeItemReturned(composite,normalized);
+        witness.currentItemReturned(player,normalized);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "conflicted source Wzi cannot resurrect on later getter");
+
+        scope=witness.begin(player,original,engine);
+        witness.routerStarted(original);
+        witness.builderReturned(original,builder);
+        // Missing Ezi.a must fail closed instead of treating input as direct.
+        witness.routerReturned(original,composite);
+        witness.finish(scope,true,engine);
+        witness.compositeItemReturned(composite,original);
+        witness.currentItemReturned(player,original);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "partially normalized Lal8 is never a direct item");
+    }
+
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),player=new Object(),engine=new fxc();
         Scope unknown=w.begin(player,item); // old unarmed 2-arg API
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);
         w.finish(unknown,true);
         w.currentItemReturned(player,item);
@@ -433,6 +538,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         // original setter ran. Later M0 returning the exact Wzi is NOT
         // enough to authenticate a queue belonging to the other player.
         Scope scope=witness.begin(PLAYER,item,engine);
+        witness.routerStarted(item);
         witness.routerReturned(item,SOURCE);
         witness.finish(scope,true,otherEngine);
         witness.currentItemReturned(PLAYER,item);
@@ -447,6 +553,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "no queue item authorization after engine swap");
 
         scope=witness.begin(PLAYER,item,null);
+        witness.routerStarted(item);
         witness.routerReturned(item,SOURCE);
         witness.finish(scope,true,null);
         witness.currentItemReturned(PLAYER,item);
@@ -458,6 +565,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "unarmed reference-only setter cannot promote queue engine");
 
         scope=witness.begin(PLAYER,item,engine);
+        witness.routerStarted(item);
         witness.routerReturned(item,SOURCE);
         witness.finish(scope,true,engine);
         witness.currentItemReturned(PLAYER,item);
@@ -496,6 +604,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         Object item=new Object(),another=new Object();
         Object engine=new fxc();
         Scope s=w.begin(PLAYER,item,engine);
+        w.routerStarted(item);
         w.routerReturned(item,SOURCE);w.finish(s,true,engine);
         w.currentItemReturned(new Object(),item);
         eq(1,w.snapshot().getterUnbound,"wrong player never authenticated");
@@ -504,6 +613,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         // Earlier candidate invalidated immediately when Next begins.
         w.currentItemReturned(PLAYER,item);
         eq(2,w.snapshot().getterUnbound,"stale M0 cannot inherit last setter");
+        w.routerStarted(another);
         w.routerReturned(another,SOURCE);w.finish(s,true,engine);
         w.currentItemReturned(PLAYER,item);
         eq(1,w.snapshot().getterDifferentReference,
@@ -521,6 +631,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         supersededAndWrongPlayerAreNotCurrent();
         queueOwnerEqualityDoesNotProveQueueItem();
         selectedQueueListMustMatchCurrentM0();
+        rebuiltWziMustMatchOriginalSourceAndQueue();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
