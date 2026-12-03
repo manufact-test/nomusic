@@ -930,7 +930,7 @@ def run():
                                  and report.get("observer_module_loaded") is True
                                  and report.get("diagnostic_panel_attached") is True
                                  and report.get("read_only_module_embedded") is True
-                                 and report.get("sigBypassLevel") == 2
+                                 and report.get("sigBypassLevel") == 0
                                  else "A1_170GPR_READONLY_NATIVE_DIAGNOSTIC_NO_GO")
             report["read_only_module_embedded"] = os.getenv("CELIKOM_A1_EXIT_WITNESS") == "1"
             report["owner_apk_signer_provenance"] = (
