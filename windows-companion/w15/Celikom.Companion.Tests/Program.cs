@@ -3715,6 +3715,13 @@ try
         !UpdateDeliveryJournal.MayResumeNativePreparation(failedDelivery with { Kind = "yandex", Stage = "preparing" }) &&
         !UpdateDeliveryJournal.MayResumeNativePreparation(failedDelivery),
         "W214 prepared native files resume only a previously recorded apply attempt, never metadata receipt");
+    var retryJournal = new UpdateDeliveryJournal("retry-backoff", deliveryFolder);
+    retryJournal.Observe("celikom", "0.24.89", new string('b', 64), "0.24.88.0", "failed", "MANIFEST_NETWORK_FAILED");
+    retryJournal.Observe("celikom", "0.24.89", new string('b', 64), "0.24.88.0", "pending", newAttempt: true);
+    var failedBeforeManifest = retryJournal.Observe("celikom", "0.24.89", new string('b', 64), "0.24.88.0", "failed", "MANIFEST_NETWORK_FAILED");
+    Test(failedBeforeManifest.Attempts == 2 && failedBeforeManifest.Failures == 2 &&
+        failedBeforeManifest.RetryAt > DateTimeOffset.UtcNow.AddSeconds(45),
+        "W214 repeated failures before manifest receipt increase durable retry backoff");
     var reloadedDelivery = new UpdateDeliveryJournal("account-a|device-a", deliveryFolder);
     Test(reloadedDelivery.Snapshot().Single().Failures == 1 && reloadedDelivery.Snapshot().Single().RetryAt > DateTimeOffset.UtcNow,
         "W214 interrupted update and bounded retry persist across restart");

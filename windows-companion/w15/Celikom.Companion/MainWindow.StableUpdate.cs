@@ -38,6 +38,7 @@ public partial class MainWindow
         SetStableUpdateUiState(StableUpdateUiState.Checking, clearProgress: true);
         var progress = new Progress<StableUpdateDownloadProgress>(OnStableUpdateDownloadProgress);
         var deliveryJournal = CurrentDeliveryJournal();
+        BeginStableDeliveryAttempt(deliveryJournal);
         var deliveryFailureCode = "STABLE_UPDATE_ATTEMPT_FAILED";
 
         try
@@ -160,6 +161,7 @@ public partial class MainWindow
         SetStableUpdateUiState(StableUpdateUiState.Installing, clearProgress: true);
         var progress = new Progress<StableUpdateDownloadProgress>(OnStableUpdateDownloadProgress);
         var deliveryJournal = CurrentDeliveryJournal();
+        BeginStableDeliveryAttempt(deliveryJournal);
         var deliveryFailureCode = "STABLE_UPDATE_ATTEMPT_FAILED";
 
         try

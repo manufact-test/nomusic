@@ -31,12 +31,30 @@ public sealed partial class MainWindow
         return _deliveryJournal;
     }
 
+    private static void BeginStableDeliveryAttempt(UpdateDeliveryJournal? journal)
+    {
+        try
+        {
+            var pending = journal?.Snapshot().Where(e => e.Kind == "celikom" && e.Stage == "failed" &&
+                Version.TryParse(e.Target, out var version) && version > AppUpdateManager.RunningVersion)
+                .OrderByDescending(e => e.StartedAt).FirstOrDefault();
+            if (pending is not null)
+                journal!.Observe(pending.Kind, pending.Target, pending.Identity,
+                    AppUpdateManager.RunningVersion.ToString(), "pending", newAttempt: true);
+        }
+        catch { DiagnosticLog.Record("UPDATE_DELIVERY_JOURNAL_UNAVAILABLE"); }
+    }
+
     private void ObserveStableDelivery(StableUpdateManifestVerifier.VerifiedRelease release,
         UpdateDeliveryJournal? journal)
     {
         _deliveryStableRelease = release;
-        try { journal?.Observe("celikom", release.Version.ToString(), release.Sha256,
-            AppUpdateManager.RunningVersion.ToString(), "downloading", newAttempt: true); }
+        try
+        {
+            var previous = journal?.Snapshot().FirstOrDefault(e => e.Kind == "celikom" && e.Identity == release.Sha256);
+            journal?.Observe("celikom", release.Version.ToString(), release.Sha256,
+                AppUpdateManager.RunningVersion.ToString(), "downloading", newAttempt: previous?.Stage == "failed");
+        }
         catch { DiagnosticLog.Record("UPDATE_DELIVERY_JOURNAL_UNAVAILABLE"); }
     }
 
@@ -136,7 +154,8 @@ public sealed partial class MainWindow
             ConfirmStableDeliveryHealth(journal);
             var now = DateTimeOffset.UtcNow;
             var pending = journal.Snapshot().Where(e => e.Kind == "celikom" &&
-                e.Stage is not ("success" or "blocked" or "verifying" or "installing"))
+                e.Stage is not ("success" or "blocked" or "verifying" or "installing") &&
+                Version.TryParse(e.Target, out var targetVersion) && targetVersion > AppUpdateManager.RunningVersion)
                 .OrderByDescending(e => e.StartedAt).FirstOrDefault();
             if (!_stableUpdateCheckBusy && pending is not null &&
                 pending.RetryAt <= now && now >= _deliveryNextStableCheck)
@@ -197,7 +216,7 @@ public sealed partial class MainWindow
         try
         {
             if (CurrentDeliveryJournal() != journal) return;
-            journal.Observe("yandex", version, identity, version, "installing", newAttempt: true);
+            journal.Observe("yandex", version, identity, version, "installing", newAttempt: entry.Stage is "failed" or "installing");
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             var entitlement = await _api.GetEntitlementAsync(timeout.Token);
             if (CurrentDeliveryJournal() != journal) return;
