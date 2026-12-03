@@ -58,6 +58,9 @@ public final class NativeCurrentSourceIdentityWitness {
     // Exact Lyzt.Lfxc instance only. Identifies a queue-owner receiver,
     // NEVER proves which Track/queue element/MediaPeriod supplied audio.
     private WeakReference<Object> observedEngine=new WeakReference<>(null);
+    // M0 may run before original Gdj.e; keep this original-engine ref
+    // pending, not authorized, until the same source confirms its Wzi.
+    private WeakReference<Object> pendingGetterEngine=new WeakReference<>(null);
     private WeakReference<Object> committedEngine=new WeakReference<>(null);
     private int queueCalls,queueSameEngine,queueOtherEngine,queueUnbound;
     private int setterEngineMatched,setterEngineMissing,setterEngineChanged;
@@ -112,6 +115,7 @@ public final class NativeCurrentSourceIdentityWitness {
             committedExpectedWzi=new WeakReference<>(null);
             committedComposite=new WeakReference<>(null);
             observedEngine=new WeakReference<>(null);
+            pendingGetterEngine=new WeakReference<>(null);
             committedEngine=new WeakReference<>(null);
             if(parent!=null) {
                 parent.eligible=false;
@@ -254,6 +258,7 @@ public final class NativeCurrentSourceIdentityWitness {
                 getterConfirmedEpoch=-1;
                 confirmedItem=new WeakReference<>(null);
                 observedEngine=new WeakReference<>(null);
+                pendingGetterEngine=new WeakReference<>(null);
             }
         }
     }
@@ -265,6 +270,11 @@ public final class NativeCurrentSourceIdentityWitness {
                 || lastGetterPlayer.get()!=committedPlayer.get())return;
         getterConfirmedEpoch=acceptedEpoch;
         confirmedItem=new WeakReference<>(expected);
+        // pendingGetterEngine was sampled from the pinned Lyzt.Lfxc
+        // inside the original M0 callback, not inferred from queue metadata.
+        if(pendingGetterEngine.get()!=null
+                && pendingGetterEngine.get()==committedEngine.get())
+            observedEngine=new WeakReference<>(committedEngine.get());
         tryConfirmSelectedQueue();
     }
 
@@ -335,10 +345,19 @@ public final class NativeCurrentSourceIdentityWitness {
      * verified Lyzt instance. No queue metadata is read or retained.
      */
     public synchronized void engineObserved(Object player,Object engine) {
+        pendingGetterEngine=new WeakReference<>(null);
         if(player==null || engine==null || acceptedEpoch<0
-                || getterConfirmedEpoch!=acceptedEpoch
                 || committedPlayer.get()!=player
-                || committedEngine.get()!=engine) {
+                || committedEngine.get()!=engine
+                || lastGetterPlayer.get()!=player
+                || lastGetterItem.get()!=committedExpectedWzi.get()) {
+            observedEngine=new WeakReference<>(null);
+            return;
+        }
+        pendingGetterEngine=new WeakReference<>(engine);
+        // The real M0 callback can precede the original Gdj.e() callback.
+        // Do not admit a queue identity before that exact source.e proof.
+        if(getterConfirmedEpoch!=acceptedEpoch) {
             observedEngine=new WeakReference<>(null);
             return;
         }
@@ -441,6 +460,7 @@ public final class NativeCurrentSourceIdentityWitness {
         getterConfirmedEpoch=-1;
         confirmedItem=new WeakReference<>(null);
         observedEngine=new WeakReference<>(null);
+        pendingGetterEngine=new WeakReference<>(null);
         lastGetterItem=new WeakReference<>(null);
         lastGetterPlayer=new WeakReference<>(null);
         if(acceptedEpoch<0 || player==null || item==null
