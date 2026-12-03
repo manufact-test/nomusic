@@ -23,6 +23,12 @@ public final class NativeCurrentSourceIdentityWitness {
         private int factoryCalls;
         private int exactArguments;
         private int producedSources;
+        // Only transient strong references within the ORIGINAL setter frame.
+        // Reconstruction must be Wzi.a()->same Ezi.a()->Wzi within Lal8.c.
+        // The composite Gdj.e() must then return this exact resulting Wzi.
+        private boolean routerActive,routerCompleted,normalizationBad;
+        private Object builder,rebuilt,expectedWzi,composite;
+        private int builderCalls,rebuildCalls,sourceItemMatches;
 
         private Scope(Scope parent, Object player, Object inputWzi,
                 Object setterEngine,long generation, boolean eligible) {
@@ -38,6 +44,14 @@ public final class NativeCurrentSourceIdentityWitness {
     private final ThreadLocal<Scope> active=new ThreadLocal<>();
     private WeakReference<Object> committedPlayer=new WeakReference<>(null);
     private WeakReference<Object> committedWzi=new WeakReference<>(null);
+    private WeakReference<Object> committedExpectedWzi=new WeakReference<>(null);
+    private WeakReference<Object> committedComposite=new WeakReference<>(null);
+    private WeakReference<Object> lastGetterItem=new WeakReference<>(null);
+    private WeakReference<Object> lastGetterPlayer=new WeakReference<>(null);
+    private long sourceWziConfirmedEpoch=-1;
+    private int directRouterWzi,rebuiltRouterWzi,ambiguousRouterWzi;
+    private int compositeWziMatched,compositeWziRejected;
+    private int getterNormalizedReference;
     // Exact Lyzt.Lfxc instance only. Identifies a queue-owner receiver,
     // NEVER proves which Track/queue element/MediaPeriod supplied audio.
     private WeakReference<Object> observedEngine=new WeakReference<>(null);
@@ -80,6 +94,9 @@ public final class NativeCurrentSourceIdentityWitness {
             starts++;
             acceptedEpoch=-1;
             getterConfirmedEpoch=-1;
+            sourceWziConfirmedEpoch=-1;
+            lastGetterPlayer=new WeakReference<>(null);
+            lastGetterItem=new WeakReference<>(null);
             confirmedItem=new WeakReference<>(null);
             queueCallbackEngine=new WeakReference<>(null);
             queueItems.clear();
@@ -87,6 +104,8 @@ public final class NativeCurrentSourceIdentityWitness {
             matchedQueueSequence=-1;
             committedPlayer=new WeakReference<>(null);
             committedWzi=new WeakReference<>(null);
+            committedExpectedWzi=new WeakReference<>(null);
+            committedComposite=new WeakReference<>(null);
             observedEngine=new WeakReference<>(null);
             committedEngine=new WeakReference<>(null);
             if(parent!=null) {
@@ -101,26 +120,145 @@ public final class NativeCurrentSourceIdentityWitness {
     }
 
     /**
-     * Invoke AFTER unmodified Lal8.c returns normally. The factory argument
-     * comparison is Java reference identity, NEVER equals().
+     * Bracket exactly one original Lal8.c invocation under Lyzt.U/y.
+     * This is a passive same-thread call frame, never a Proxy admission.
+     */
+    public void routerStarted(Object inputWzi) {
+        Scope scope=active.get();
+        synchronized(this) {
+            if(scope==null || !scope.eligible)return;
+            if(scope.routerActive || scope.routerCompleted
+                    || scope.inputWzi!=inputWzi) {
+                scope.normalizationBad=true;
+                return;
+            }
+            scope.routerActive=true;
+        }
+    }
+
+    /** Observe Wzi.a() on the *exact* original setter Wzi. */
+    public void builderReturned(Object wzi,Object builder) {
+        Scope scope=active.get();
+        synchronized(this) {
+            if(scope==null || !scope.routerActive
+                    || scope.inputWzi!=wzi)return;
+            scope.builderCalls++;
+            if(scope.builderCalls!=1 || builder==null) {
+                scope.normalizationBad=true;
+                return;
+            }
+            scope.builder=builder;
+        }
+    }
+
+    /** Observe Ezi.a() only on the exact Ezi from original Wzi.a(). */
+    public void rebuiltWziReturned(Object builder,Object rebuilt) {
+        Scope scope=active.get();
+        synchronized(this) {
+            if(scope==null || !scope.routerActive
+                    || scope.builder==null || scope.builder!=builder)return;
+            scope.rebuildCalls++;
+            if(scope.rebuildCalls!=1 || rebuilt==null
+                    || rebuilt==scope.inputWzi) {
+                scope.normalizationBad=true;
+                return;
+            }
+            scope.rebuilt=rebuilt;
+        }
+    }
+
+    /**
+     * One unmodified Lal8.c return. Original Wzi is retained on equal
+     * Nzi; rebuilt Wzi only if the exact Wzi.a/Ezi.a nesting occurred.
+     * A partial or repeated builder cannot ever become source identity.
      */
     public void routerReturned(Object inputWzi,Object source) {
-        Scope current=active.get();
+        Scope scope=active.get();
         synchronized(this) {
             routerCalls++;
-            if(current==null) {
+            if(scope==null) {
                 unscopedFactory++;
                 return;
             }
-            current.factoryCalls++;
-            if(inputWzi==current.inputWzi) {
-                current.exactArguments++;
+            scope.factoryCalls++;
+            if(inputWzi==scope.inputWzi) {
+                scope.exactArguments++;
                 routerIdentityMatches++;
+            } else scope.eligible=false;
+            if(source!=null)scope.producedSources++;
+            if(!scope.routerActive || scope.routerCompleted
+                    || inputWzi!=scope.inputWzi || source==null) {
+                scope.normalizationBad=true;
+            } else if(scope.builderCalls==0 && scope.rebuildCalls==0) {
+                scope.expectedWzi=scope.inputWzi;
+                directRouterWzi++;
+            } else if(scope.builderCalls==1 && scope.rebuildCalls==1
+                    && scope.builder!=null && scope.rebuilt!=null) {
+                scope.expectedWzi=scope.rebuilt;
+                rebuiltRouterWzi++;
             } else {
-                current.eligible=false;
+                scope.normalizationBad=true;
             }
-            if(source!=null)current.producedSources++;
+            scope.composite=source;
+            scope.routerActive=false;
+            scope.routerCompleted=true;
+            if(scope.normalizationBad)ambiguousRouterWzi++;
         }
+    }
+
+    /** Original Lal8.c failed; no successor may inherit its local builder. */
+    public void routerThrew() {
+        Scope scope=active.get();
+        synchronized(this) {
+            if(scope==null)return;
+            scope.routerActive=false;
+            scope.normalizationBad=true;
+            ambiguousRouterWzi++;
+        }
+    }
+
+    /**
+     * Observe the exact original Gdj.e() return (child-0 Wzi) without
+     * invoking the getter ourselves. The same Lal8 composite reference
+     * must have produced the Wzi; no URI, title or equals() comparison.
+     */
+    public void compositeItemReturned(Object composite,Object item) {
+        Scope activeScope=active.get();
+        synchronized(this) {
+            if(activeScope!=null && activeScope.routerCompleted
+                    && activeScope.composite==composite) {
+                if(!activeScope.normalizationBad && item!=null
+                        && item==activeScope.expectedWzi) {
+                    activeScope.sourceItemMatches++;
+                } else {
+                    activeScope.normalizationBad=true;
+                    compositeWziRejected++;
+                }
+            }
+            if(acceptedEpoch<0 || committedComposite.get()!=composite
+                    || committedExpectedWzi.get()==null)return;
+            if(item==committedExpectedWzi.get()) {
+                compositeWziMatched++;
+                sourceWziConfirmedEpoch=acceptedEpoch;
+                confirmGetterForCurrentSource();
+            } else {
+                compositeWziRejected++;
+                sourceWziConfirmedEpoch=-1;
+                getterConfirmedEpoch=-1;
+                confirmedItem=new WeakReference<>(null);
+                observedEngine=new WeakReference<>(null);
+            }
+        }
+    }
+
+    private void confirmGetterForCurrentSource() {
+        Object expected=committedExpectedWzi.get();
+        if(acceptedEpoch<0 || sourceWziConfirmedEpoch!=acceptedEpoch
+                || expected==null || lastGetterItem.get()!=expected
+                || lastGetterPlayer.get()!=committedPlayer.get())return;
+        getterConfirmedEpoch=acceptedEpoch;
+        confirmedItem=new WeakReference<>(expected);
+        tryConfirmSelectedQueue();
     }
 
     /**
@@ -144,7 +282,9 @@ public final class NativeCurrentSourceIdentityWitness {
                     return;
                 }
                 if(originalReturned && scope.eligible
-                        && scope.factoryCalls==1
+                        && !scope.normalizationBad && scope.routerCompleted
+                        && !scope.routerActive && scope.expectedWzi!=null
+                        && scope.composite!=null && scope.factoryCalls==1
                         && scope.exactArguments==1
                         && scope.producedSources==1
                         && scope.parent==null
@@ -159,8 +299,14 @@ public final class NativeCurrentSourceIdentityWitness {
                         acceptedEpoch=scope.generation;
                         committedPlayer=new WeakReference<>(scope.player);
                         committedWzi=new WeakReference<>(scope.inputWzi);
+                        committedExpectedWzi=new WeakReference<>(scope.expectedWzi);
+                        committedComposite=new WeakReference<>(scope.composite);
                         committedEngine=new WeakReference<>(exactEngineAfter);
                         setterEngineMatched++;
+                        if(scope.sourceItemMatches==1) {
+                            sourceWziConfirmedEpoch=acceptedEpoch;
+                            compositeWziMatched++;
+                        }
                     } else if(scope.setterEngine==null
                             || exactEngineAfter==null) {
                         setterEngineMissing++;
