@@ -8,6 +8,7 @@ public partial class MainWindow
     private readonly System.Windows.Forms.Timer _stableUpdatePulse = new()
         { Interval = StableUpdatePendingPollPolicy.StartupDelayMs };
     private bool _stableUpdateCheckBusy;
+    private CancellationTokenSource? _stableUpdateCheckCancellation;
 
     private void InitializeStableUpdateScheduler()
     {
@@ -18,33 +19,212 @@ public partial class MainWindow
         };
     }
 
-    private async Task CheckStableUpdateIfSafeAsync()
+    private async Task CheckStableUpdateIfSafeAsync(bool manual = false)
     {
-        if (_stableUpdateCheckBusy || _closing ||
-            !StableUpdateTrustConfiguration.TryGetProduction(out _))
+        if (_stableUpdateCheckBusy || _closing) return;
+        if (!StableUpdateTrustConfiguration.TryGetProduction(out _))
+        {
+            if (manual) SetStableUpdateUiState(StableUpdateUiState.Failed, clearProgress: true);
             return;
+        }
 
         _stableUpdateCheckBusy = true;
-        DiagnosticLog.Record("STABLE_UPDATE_BACKGROUND_CHECK_STARTED");
+        _stableUpdateCheckCancellation?.Dispose();
+        _stableUpdateCheckCancellation = new CancellationTokenSource();
+        var cancellationToken = _stableUpdateCheckCancellation.Token;
+        DiagnosticLog.Record(manual
+            ? "STABLE_UPDATE_MANUAL_CHECK_STARTED"
+            : "STABLE_UPDATE_BACKGROUND_CHECK_STARTED");
+        SetStableUpdateUiState(StableUpdateUiState.Checking, clearProgress: true);
+        var progress = new Progress<StableUpdateDownloadProgress>(OnStableUpdateDownloadProgress);
+
         try
         {
-            // Periodic work only stages verified bytes; never restarts a live UI.
+            // Discovery and verified download never stop the live bridge.
+            // The coordinator receives progress from both the target package
+            // and the separately verified recovery image.
             var result = await Task.Run(() =>
                 StableUpdateInstallCoordinator.CheckAndInstallAsync(
                     () => (StableUpdateInstallCoordinator.Context)Invoke(
                         new Func<StableUpdateInstallCoordinator.Context>(GetStableUpdateInstallContext))!,
-                    installRequested: false));
+                    cancellationToken,
+                    installRequested: false,
+                    downloadProgress: progress), cancellationToken);
+
             if (!string.IsNullOrWhiteSpace(result.DiagnosticCode))
                 DiagnosticLog.Record(result.DiagnosticCode);
+
+            switch (result.Outcome)
+            {
+                case StableUpdateInstallCoordinator.Outcome.NoUpdate:
+                    SetStableUpdateUiState(StableUpdateUiState.Latest, clearProgress: true);
+                    break;
+                case StableUpdateInstallCoordinator.Outcome.DownloadedWaitingForSafePoint:
+                    SetStableUpdateUiState(StableUpdateUiState.Ready, result.TargetVersion);
+                    break;
+                case StableUpdateInstallCoordinator.Outcome.TrustNotConfigured:
+                case StableUpdateInstallCoordinator.Outcome.Deferred:
+                case StableUpdateInstallCoordinator.Outcome.PendingTransaction:
+                case StableUpdateInstallCoordinator.Outcome.SupervisorNotReady:
+                case StableUpdateInstallCoordinator.Outcome.InstallerLaunchFailed:
+                case StableUpdateInstallCoordinator.Outcome.Failed:
+                    if (manual || result.Outcome != StableUpdateInstallCoordinator.Outcome.Deferred)
+                    {
+                        if (manual) DiagnosticLog.Record("STABLE_UPDATE_MANUAL_CHECK_FAILED");
+                        SetStableUpdateUiState(StableUpdateUiState.Failed, result.TargetVersion);
+                    }
+                    else
+                    {
+                        SetStableUpdateUiState(StableUpdateUiState.Idle, clearProgress: true);
+                    }
+                    break;
+                case StableUpdateInstallCoordinator.Outcome.InstallerStarted:
+                    // Background discovery is never allowed to install.
+                    SetStableUpdateUiState(StableUpdateUiState.Failed, result.TargetVersion);
+                    break;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Closing CELIKOM preserves the verified partial download for the next run.
         }
         catch
         {
-            DiagnosticLog.Record("STABLE_UPDATE_CHECK_FAILED");
+            if (manual) DiagnosticLog.Record("STABLE_UPDATE_MANUAL_CHECK_FAILED");
+            SetStableUpdateUiState(StableUpdateUiState.Failed);
         }
         finally
         {
             _stableUpdateCheckBusy = false;
+            _stableUpdateCheckCancellation?.Dispose();
+            _stableUpdateCheckCancellation = null;
+            if (!_closing) RenderCompactUpdate();
         }
+    }
+
+    private async void StableUpdateUiActionAsync(object? sender, EventArgs e)
+    {
+        if (_stableUpdateUiState is StableUpdateUiState.Ready or
+            StableUpdateUiState.InstallBlocked)
+        {
+            await InstallStableUpdateAsync();
+            return;
+        }
+        await CheckStableUpdateIfSafeAsync(manual: true);
+    }
+
+    private async Task InstallStableUpdateAsync()
+    {
+        if (_stableUpdateCheckBusy || _closing) return;
+        var initial = GetStableUpdateInstallContext();
+        if (initial.YandexProcessRunning || initial.BridgeEnabled)
+        {
+            DiagnosticLog.Record("STABLE_UPDATE_MANUAL_INSTALL_BLOCKED_YANDEX");
+            SetStableUpdateUiState(StableUpdateUiState.InstallBlocked);
+            return;
+        }
+        if (!StableUpdateInstallSafety.CanInstall(
+            initial.BridgeEnabled, initial.YandexProcessRunning,
+            initial.PlaybackStateKnown, initial.InstallerBusy))
+        {
+            SetStableUpdateUiState(StableUpdateUiState.InstallUnavailable);
+            return;
+        }
+        if (!StableUpdateTrustConfiguration.TryGetProduction(out _))
+        {
+            SetStableUpdateUiState(StableUpdateUiState.Failed);
+            return;
+        }
+
+        _stableUpdateCheckBusy = true;
+        _stableUpdateCheckCancellation?.Dispose();
+        _stableUpdateCheckCancellation = new CancellationTokenSource();
+        var cancellationToken = _stableUpdateCheckCancellation.Token;
+        SetStableUpdateUiState(StableUpdateUiState.Installing, clearProgress: true);
+        var progress = new Progress<StableUpdateDownloadProgress>(OnStableUpdateDownloadProgress);
+
+        try
+        {
+            // The signed feed and pending bytes are revalidated immediately
+            // before launch. The coordinator retains the strict safe-point
+            // gate; only after it starts the installer do we close CELIKOM.
+            var result = await Task.Run(() =>
+                StableUpdateInstallCoordinator.CheckAndInstallAsync(
+                    () => (StableUpdateInstallCoordinator.Context)Invoke(
+                        new Func<StableUpdateInstallCoordinator.Context>(GetStableUpdateInstallContext))!,
+                    cancellationToken,
+                    installRequested: true,
+                    pendingOnly: false,
+                    backgroundStartup: false,
+                    downloadProgress: progress), cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(result.DiagnosticCode))
+                DiagnosticLog.Record(result.DiagnosticCode);
+
+            if (result.Outcome == StableUpdateInstallCoordinator.Outcome.InstallerStarted)
+            {
+                DiagnosticLog.Record("STABLE_UPDATE_MANUAL_INSTALL_STARTED");
+                RequestExit();
+                return;
+            }
+
+            var current = GetStableUpdateInstallContext();
+            if (current.YandexProcessRunning || current.BridgeEnabled ||
+                !StableUpdateInstallSafety.CanInstall(current.BridgeEnabled,
+                    current.YandexProcessRunning, current.PlaybackStateKnown,
+                    current.InstallerBusy))
+            {
+                SetStableUpdateUiState(StableUpdateUiState.InstallBlocked,
+                    result.TargetVersion);
+                return;
+            }
+
+            switch (result.Outcome)
+            {
+                case StableUpdateInstallCoordinator.Outcome.NoUpdate:
+                    SetStableUpdateUiState(StableUpdateUiState.Latest, clearProgress: true);
+                    break;
+                case StableUpdateInstallCoordinator.Outcome.DownloadedWaitingForSafePoint:
+                    SetStableUpdateUiState(StableUpdateUiState.Ready, result.TargetVersion);
+                    break;
+                default:
+                    SetStableUpdateUiState(StableUpdateUiState.Failed, result.TargetVersion);
+                    break;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The partial file remains available for a future retry.
+        }
+        catch
+        {
+            SetStableUpdateUiState(StableUpdateUiState.Failed);
+        }
+        finally
+        {
+            _stableUpdateCheckBusy = false;
+            _stableUpdateCheckCancellation?.Dispose();
+            _stableUpdateCheckCancellation = null;
+            if (!_closing) RenderCompactUpdate();
+        }
+    }
+
+    private void OnStableUpdateDownloadProgress(StableUpdateDownloadProgress progress)
+    {
+        if (_closing || IsDisposed ||
+            _stableUpdateUiState is StableUpdateUiState.Ready or
+                StableUpdateUiState.Latest or StableUpdateUiState.Failed or
+                StableUpdateUiState.InstallBlocked or StableUpdateUiState.InstallUnavailable or
+                StableUpdateUiState.Installing)
+            return;
+
+        _stableUpdateDownloadedBytes = progress.BytesReceived;
+        _stableUpdateTotalBytes = progress.TotalBytes;
+        SetStableUpdateUiState(
+            progress.Purpose == StableUpdateDownloadPurpose.RecoveryPackage
+                ? StableUpdateUiState.PreparingRecovery
+                : StableUpdateUiState.Downloading,
+            progress.Version);
     }
 
     private StableUpdateInstallCoordinator.Context GetStableUpdateInstallContext()
@@ -65,8 +245,21 @@ public partial class MainWindow
             BridgeResponds: _bridgeStarted && _bridge.HasFreshHeartbeat &&
                 !_bridge.PlayerUnavailable);
     }
-}
 
+    private void SetStableUpdateUiState(
+        StableUpdateUiState state, Version? targetVersion = null, bool clearProgress = false)
+    {
+        _stableUpdateUiState = state;
+        if (targetVersion is not null) _stableUpdateTargetVersion = targetVersion;
+        if (clearProgress)
+        {
+            _stableUpdateDownloadedBytes = 0;
+            _stableUpdateTotalBytes = 0;
+        }
+        RenderCompactUpdate();
+        if (_compactReady) LayoutCompact();
+    }
+}
 
 /// <summary>
 /// W145: a verified pending update switches to cheap 30-second safe-point

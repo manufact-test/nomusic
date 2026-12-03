@@ -352,6 +352,7 @@ public sealed partial class MainWindow
         BuildCompactAccountBody();
         BuildCompactBenefits();
         BuildCompactSupportBody();
+        BuildCompactUpdateSection();
         BuildCompactContributions();
 
         _staffPanel.BackColor = Paper;
@@ -372,7 +373,7 @@ public sealed partial class MainWindow
             _compactUploadBody, _compactSuggestButton, _compactSuggestBody,
             _compactAccess, _compactTrack, _compactTrackArtist,
             _compactVersionStatus, _compactAccountFrame, _compactSupportFrame,
-            _staffPanel
+            _compactUpdateFrame, _staffPanel
         }) _compactScroll.Controls.Add(c);
         _compactScrollbar.BringToFront();
         InstallCompactWheelSupport(_compactScroll);
@@ -962,6 +963,8 @@ public sealed partial class MainWindow
                 (_compactAccountFrame, _compactAccountOpen ? 54 + CompactAccountHeight() : 44, 10, true),
                 (_compactSupportFrame, _compactSupportOpen ?
                     54 + CompactSupportBodyHeight() : 35, 8, true),
+                (_compactUpdateFrame, _compactUpdateOpen ?
+                    54 + CompactUpdateBodyHeight() : 35, 8, true),
                 (_staffPanel, 29, 8, _diagnosticsAllowed)
             };
             var contentHeight = 18 + rows.Where(r => r.visible).Sum(r => r.height + r.gap) + 20;
@@ -1012,6 +1015,7 @@ public sealed partial class MainWindow
                     width - 24, CompactSupportBodyHeight());
             LayoutCompactAccount(width - 24);
             LayoutCompactSupport(width - 24);
+            LayoutCompactUpdate(width - 24);
             LayoutCompactContributions(width);
             _compactScrollbar.BringToFront();
         }

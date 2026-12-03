@@ -1905,6 +1905,7 @@ public sealed partial class MainWindow : Form
             CloseReason.TaskManagerClosing;
         e.Cancel = !systemClosing;
         _closing = true;
+        _stableUpdateCheckCancellation?.Cancel();
         _autorunAwaitingNativePlayer = false;
         _resumeAfterNetworkFailure = false;
         NetworkChange.NetworkAddressChanged -= OnNetworkAddressChanged;
