@@ -1,3 +1,29 @@
+# W214 — ONLY protected .88 production approval remains
+
+Exact publication run: https://github.com/manufact-test/nomusic/actions/runs/47198392947
+One-shot dispatcher47198358000 SUCCESS from d979714c9e7c1cc7bf6dac679ad556530c8c438e.
+Publication prepare SUCCESS: downloaded/re-verified EXACT owner47195984397,
+source24f0bb38652ca278ae47508885099b881ac0b771, installerSHA256
+f9af3fb4d567f2116f72541a8261cdbe3e05dee4848bfaeb77c3358584473e0e.
+No compilation/re-sign. All required final-source CI SUCCESS,597 contracts.
+Backend live47198061928 SUCCESS; independent HTTPS API health200 and anonymous
+update report401 confirmed (the old route had404 before deployment).
+
+Actual state: `Promote signed release to Floki stable (approval-gated) / stage`
+WAITING for existing `windows-stable-production` deployment approval. Public
+customer-stable remains0.24.87/34. Owner must open the run, Review deployments,
+select windows-stable-production, Approve and deploy. Do not remove/bypass that
+gate or rebuild/dispatch another candidate. After approval, observe Floki stage
+and public HTTPS verification SUCCESS (latest/version P256 signatures and both
+full EXE hashes), then canonical stable record .88/35 and real owner-PC normal
+OTA .87→.88. Actual sound/VPN+Next result is unconfirmed until owner tests.
+
+All queued code and backend work is complete. No new implementation/research or
+manual EXE-first delivery is needed. Full evidence and superseded candidates:
+[W214](W214-02488-ROLLBACK-UPDATE-DELIVERY-20261203.md).
+
+---
+
 # CURRENT W214 — final .88/35 verified; backend live; protected OTA requested
 
 Final product source24f0bb38652ca278ae47508885099b881ac0b771, all required CI

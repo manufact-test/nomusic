@@ -202,3 +202,24 @@ Protected dispatcher now waits for SUCCESSFUL backend47198061928, not the failed
 preparation runs. Publish exact owner47195984397 / installerSHA f9af3fb4..., no
 recompile, re-sign or manual EXE delivery. Pending production run and public HTTPS
 verification still need their concrete final state recorded below.
+
+## Protected production promotion — concrete final handoff
+
+One-shot dispatcher47198358000 SUCCESS from
+ d979714c9e7c1cc7bf6dac679ad556530c8c438e.
+Actual production run47198392947 is WAITING only on existing
+windows-stable-production approval. Prepare job144582864072 SUCCESS, twice
+printed verified .88/35 packageSHA f9af3fb4d567f2116f72541a8261cdbe3e05dee4848bfaeb77c3358584473e0e,
+reusing exact owner47195984397; no build/re-sign. Floki stage job144583321907
+WAITING. Separate Hostinger publish correctly SKIPPED. Public HTTPS verification
+has not run yet; canonical customer-stable still0.24.87/34. The failed earlier
+one-shot47197151106 referenced a failed backend preparation run and never
+started production promotion; use ONLY47198392947, no duplicate release.
+
+Final remaining external step: owner Review deployments → windows-stable-production
+→ Approve and deploy at https://github.com/manufact-test/nomusic/actions/runs/47198392947.
+This is the existing GitHub environment reviewer gate, not a new request to
+approve the already-authorized development/release. Afterwards observe stage,
+public pinned-P256/latest/version/EXE hash verification and .88/35 approval record,
+then owner normal OTA and real playback/VPN+Next diagnostics. Do not claim the
+critical playback regression causally fixed until that audible test.
