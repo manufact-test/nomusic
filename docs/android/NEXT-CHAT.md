@@ -24,7 +24,7 @@
 ### Factory identity — important correction
 
 - The original **Lkc6/Le48 Factory object reference is shared** by the inner content-type-selected provider path and the outer Lnro/Lvus sibling paths. This is exact reference-flow evidence, not a same-type assumption. The older sentence saying not to assume those Le48 values are the same object is stale and superseded.
-- Do **not** confuse shared Factory identity with shared DataSource identity. Each Le48.a() call can return a DataSource instance; the runtime-selected child and the concrete Lm48 object used by that child remain UNKNOWN.
+- Do **not** confuse shared Factory identity with shared DataSource identity. For the Lal8-created Lkc6 instance, selector 2 statically selects Lkg8 and its exact base DataSource is Ldj8. The runtime-selected child and Lkg8's current delegate after URI-scheme dispatch remain UNKNOWN.
 - Lal8 creates one concrete Lkc6 implementing Le48. Its Context constructor creates and stores Laj8 as the Leef delegate and sets selector field 9f238b23f401fd934de9 to value 2.
 - Raw instructions from retained artifact #15645969107 now close the exact register joins: Lkc6.a() loads selector field 26189 into v0 and packed-switch consumes v0; it loads the stored Leef field 26191 into v1 and invokes Le48.a() on v1.
 - The switch maps key 0 → Llc6, key 1 → Lyx6, and the default branch → Lkg8. Selector 2 therefore selects **Lkg8** for the Lal8-created instance.
@@ -32,6 +32,15 @@
 - Lkg8's base-source field token is 806a0d93cb0f602841ae; its separate current-delegate field token is d493a638a019b628ed5f. Open/read/close use the current-delegate field. Lkg8.b() rewrites it nine times and checks URI scheme twice, so the active delegate after open-time dispatch remains UNKNOWN.
 - Llc6 is a separate local-file-capable branch reached by switch key 0, not selector 2. Do not claim that the Lal8-created Factory selects Llc6.
 - Full evidence: [A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md](A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md). Offline validator: tools/android-native-gate1/a1_retained_lkc6_datasource_chain_gate.py; workflow: .github/workflows/android-a1-offline-ledj-selection-gate.yml. **CI #47070267396 SUCCESS**, sanitized artifact **#15701732796**. Verdict STATIC_LKC6_SELECTOR_AND_LM48_WRAPPER_CHAIN_PROVEN; 12 static edges pass. Runtime child selection, active delegate/open-read identity and Track/Queue/local-file identity remain UNKNOWN. No publisher binary download, owner-phone access, official Yandex modification or audio mutation.
+
+### Wzi normalization and M0 identity — new static result
+
+- Detailed evidence: [A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md](A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md).
+- Lal8.c compares the incoming Wzi.Lnzi with a configured Lnzi. If equal, the original setter Wzi is passed to the provider unchanged. If unequal, Lezi.a() allocates a new Wzi and that new object is passed to the provider.
+- HLS, DASH, SmoothStreaming and RTSP source constructors store the exact Wzi they receive; their e() getters return that same reference.
+- For HLS, SmoothStreaming and RTSP, the timeline path carries source.e() Wzi through Lnts → Lg5v → Ls93.M0 → Lyzt.M0 without changing the reference. The DASH timeline-to-M0 path is not yet closed.
+- Therefore M0 Wzi === setter Wzi is conditional on the actual Lnzi.equals branch (and selected provider). The branch/provider for «Как в 2010-м» remain UNKNOWN.
+- Offline gate: **CI #47073221108 SUCCESS**, artifact **#15702752582**. Ten static edges pass. No publisher binary download, owner-phone access, official Yandex modification or audio mutation.
 
 ### Existing read-only identity observer and Android packaging
 
@@ -47,12 +56,13 @@
 4. First active DataSource open/read object for the selected SampleStream.
 5. Exact Track → Queue item → local file reference identity, required by ChromaSync.
 6. Strict selected-stream → decoder boundary.
-7. Same-object M0 current-track Wzi → setter Wzi for the actual playback session.
+7. Actual Lnzi.equals branch and provider type for «Как в 2010-м»; M0/setter reference identity is conditional. DASH timeline-to-M0 propagation is also open.
 
 ### Next exact work
 
 - Do not repeat the broad six-DEX census or the now-closed Lkc6 selector/delegate register pass.
 - Continue with the remaining static gaps using retained artifacts only: distinguish the engine-level Lavn timeline selection from the inner Ledj MediaPeriod/SampleStream selection, then continue the mandatory Track → Queue item → local-file identity bridge.
+- Do not repeat the now-closed Lal8/Lezi normalization pass. The exact branch is Lnzi.equals: equal reuses the setter Wzi; unequal creates a new Wzi through Lezi.a(). HLS/SmoothStreaming/RTSP preserve the provider Wzi through M0; DASH timeline-to-M0 remains open. See [A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md](A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md).
 - The raw Lkc6.a() register trace is already present in retained artifact #15645969107. The selected wrapper Lkg8 and its exact base source Ldj8 are proven; do not download Yandex again for this path.
 - A runtime proof, if later possible through a compatible host, should capture the Lavn.m() → Lxkw.d() timeline child index; observe Ledj.a() after the original call and resolve SampleStream identity to MediaPeriod child index through its IdentityHashMap; then establish the cross-composite lineage before observing Lkg8.b()/read() for that same selected source. Record only object/class identity and child indices; no title, URI, headers, media bytes or private song data.
 - Keep the original Factory fallback and Proxy dormant until selected-child identity and Track/Queue/local-file identity are proven. Do not generate or send another diagnostic APK until a compatible host exists; the current module cannot attach to unmodified official Yandex by ordinary installation.
