@@ -79,6 +79,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: celikom-a1-offline-ledj-sample-stream-selection-gate
-          path: \${{ runner.temp }}/retained-ledj/ledj-selection-gate.json
+          path: ${{ runner.temp }}/retained-ledj/ledj-selection-gate.json
           if-no-files-found: ignore
           retention-days: 30
