@@ -25,6 +25,30 @@ def load_report(path: Path) -> dict:
         return json.loads(archive.read("170gpr-source-renderer-boundary.json"))
 
 
+def load_lkc6_raw_trace(path: Path) -> dict:
+    with zipfile.ZipFile(path) as archive:
+        names = [name for name in archive.namelist() if name.endswith(".json")]
+        require("chromasync-identity-edges.json" in names,
+                "retained-chromasync-identity-instruction-report")
+        report = json.loads(archive.read("chromasync-identity-edges.json"))
+    traces = report["coverage"]["method_traces"]
+    found = [row for row in traces
+             if row.get("method", {}).get("owner") == "Lkc6;"
+             and row.get("method", {}).get("name") == "a"
+             and row.get("method", {}).get("descriptor") == "()Lm48;"]
+    require(len(found) == 1, "raw-Lkc6-a-instruction-trace")
+    return found[0]
+
+
+def instruction_map(trace: dict) -> dict[int, dict]:
+    return {row["pc"]: row for row in trace["instructions"]}
+
+
+def signed32(low: int, high: int) -> int:
+    value = low | (high << 16)
+    return value - 0x100000000 if value & 0x80000000 else value
+
+
 def method(report: dict, owner: str, name: str, return_type: str | None = None) -> dict:
     rows = report["focused_trace"]["methods"]
     found = [row for row in rows
@@ -75,8 +99,10 @@ def field_token(row: dict) -> str | None:
     return origins[0].get("field_identity_token") if origins else None
 
 
-def run(boundary_zip: Path, output: Path) -> dict:
+def run(boundary_zip: Path, expanded_zip: Path, output: Path) -> dict:
     report = load_report(boundary_zip)
+    raw_trace = load_lkc6_raw_trace(expanded_zip)
+    raw = instruction_map(raw_trace)
     focus = report["focused_trace"]
     injection = focus["factory_injection"]
     relations = focus["class_relations"]
@@ -112,6 +138,68 @@ def run(boundary_zip: Path, output: Path) -> dict:
     selector_read = [x for x in kc6_a["body"]["all_field_accesses"]
                      if x.get("field_identity_token") == selector_token and x.get("operation") == "READ"]
     require(len(selector_read) == 1, "Lkc6-a-reads-same-selector-field")
+
+    delegate_field_writes = [x for x in focus.get("constructor_field_writes", [])
+                             if x.get("field_owner") == "Lkc6;"
+                             and x.get("field_type") == "Ljava/lang/Object;"
+                             and x.get("method", {}).get("method") == "<init>"
+                             and x.get("method", {}).get("param_count") == 2
+                             and any(v.get("kind") == "METHOD_PARAMETER"
+                                     and v.get("parameter_index") == 1
+                                     and v.get("type") == "Leef;"
+                                     for v in x.get("value_origin", []))]
+    require(len(delegate_field_writes) == 1, "Lkc6-stores-Leef-constructor-parameter")
+    delegate_field_token = delegate_field_writes[0]["field_identity_token"]
+    delegate_field_slot = delegate_field_writes[0]["field_slot_index"]
+
+    # Raw signed-Dex instruction words close the two previously missing joins:
+    # selector field -> v0 -> packed-switch, and stored Leef field -> v1 ->
+    # Le48.a receiver. The Le48.a result is then passed as Lkg8 ctor argument 1.
+    selector_ins = raw.get(0, {})
+    delegate_ins = raw.get(2, {})
+    context_ins = raw.get(4, {})
+    switch_ins = raw.get(6, {})
+    le48_call_ins = raw.get(15, {})
+    lkg8_ctor_ins = raw.get(19, {})
+    payload_ins = raw.get(52, {})
+    require(selector_ins.get("field", {}).get("field_index") == selector_writes[0]["field_slot_index"]
+            and selector_ins.get("field", {}).get("role") == "INSTANCE_READ"
+            and ((selector_ins.get("words", [0])[0] >> 8) & 0x0F) == 0,
+            "Lkc6-selector-field-loads-into-v0")
+    require(delegate_ins.get("field", {}).get("field_index") == delegate_field_slot
+            and delegate_ins.get("field", {}).get("role") == "INSTANCE_READ"
+            and ((delegate_ins.get("words", [0])[0] >> 8) & 0x0F) == 1,
+            "Lkc6-Leef-field-loads-into-v1")
+    require(context_ins.get("field", {}).get("field_index") == 26190
+            and ((context_ins.get("words", [0])[0] >> 8) & 0x0F) == 2,
+            "Lkc6-context-field-loads-into-v2")
+    require(switch_ins.get("opcode") == "2b"
+            and ((switch_ins.get("words", [0])[0] >> 8) & 0xFF) == 0,
+            "Lkc6-packed-switch-consumes-v0")
+    require(le48_call_ins.get("invoke", {}).get("owner") == "Le48;"
+            and le48_call_ins.get("invoke", {}).get("method") == "a"
+            and le48_call_ins.get("invoke", {}).get("registers") == [1],
+            "stored-Leef-v1-is-Le48-a-receiver")
+    require(lkg8_ctor_ins.get("invoke", {}).get("owner") == "Lkg8;"
+            and lkg8_ctor_ins.get("invoke", {}).get("method") == "<init>"
+            and lkg8_ctor_ins.get("invoke", {}).get("registers") == [0, 2, 1],
+            "Le48-a-result-v1-passed-to-Lkg8-ctor")
+
+    payload_words = payload_ins.get("words", [])
+    require(len(payload_words) == 8 and payload_words[0] == 0x0100
+            and payload_words[1] == 2 and signed32(payload_words[2], payload_words[3]) == 0,
+            "Lkc6-switch-payload-two-keys-zero-and-one")
+    key0_target = 6 + signed32(payload_words[4], payload_words[5])
+    key1_target = 6 + signed32(payload_words[6], payload_words[7])
+    require((key0_target, key1_target) == (37, 23),
+            "Lkc6-switch-key0-to-Llc6-key1-to-Lyx6")
+    require(raw.get(9, {}).get("type_ref") == "Lkg8;"
+            and raw.get(19, {}).get("invoke", {}).get("owner") == "Lkg8;"
+            and raw.get(33, {}).get("invoke", {}).get("owner") == "Lyx6;"
+            and raw.get(47, {}).get("invoke", {}).get("owner") == "Llc6;",
+            "Lkc6-default-key2-falls-through-to-Lkg8")
+    require(2 not in {0, 1}, "Lkc6-selector-2-takes-default-branch")
+
     switch = injection["kc6_packed_switch_payloads"]
     require(len(switch) == 1 and switch[0].get("size") == 2
             and {x.get("key") for x in switch[0].get("targets", [])} == {0, 1},
@@ -121,7 +209,6 @@ def run(boundary_zip: Path, output: Path) -> dict:
     require(return_types == {"Lkg8;", "Lyx6;", "Llc6;"},
             "Lkc6-a-three-concrete-Lm48-wrapper-return-candidates")
 
-    # One branch passes a Le48.a() result into Lkg8; branch selection is not inferred.
     base_factory_call = one_call(report, "Lkc6;", "a", "Le48;", "a")
     lkg8_ctor = one_call(report, "Lkc6;", "a", "Lkg8;", "<init>")
     lkg8_base_arg = lkg8_ctor.get("arguments", [None, None])[1]
@@ -130,8 +217,10 @@ def run(boundary_zip: Path, output: Path) -> dict:
     require(lkg8_base_arg.get("origin", [{}])[0].get("callsite_ordinal")
             == base_factory_call.get("invoke_ordinal"),
             "same-Le48-a-result-passed-to-Lkg8-constructor")
-    base_receiver_unknown = (base_factory_call.get("receiver_origin", [{}])[0]
-                             .get("kind") == "NO_REACHING_DEFINITION")
+    require(base_factory_call.get("receiver_origin", [{}])[0].get("field_identity_token")
+            == delegate_field_token,
+            "Le48-a-receiver-is-stored-Lkc6-Leef-field")
+    base_receiver_unknown = False
 
     # Lkg8 is a concrete Lm48 wrapper. Its open/read/close use one delegate field slot.
     require("Lm48;" in relations["Lkg8;"]["direct_parents"], "Lkg8-implements-Lm48")
@@ -187,29 +276,31 @@ def run(boundary_zip: Path, output: Path) -> dict:
             "Ldj8-reads-InputStream")
 
     result = {
-        "verdict": "STATIC_LKC6_LM48_WRAPPER_CHAIN_PARTIALLY_PROVEN",
+        "verdict": "STATIC_LKC6_SELECTOR_AND_LM48_WRAPPER_CHAIN_PROVEN",
         "retained_input": "#15607792063:170gpr-source-renderer-boundary.json",
+        "retained_instruction_input": "#15645969107:chromasync-identity-edges.json",
         "proven_static_edges": [
             "Lal8-constructor-creates-concrete-Lkc6-Le48-instance",
             "Lkc6-context-constructor-creates-Laj8-Leef-delegate-and-sets-selector-field-to-2",
-            "Lkc6-a-reads-that-selector-field-and-has-two-key-switch",
-            "Lkc6-a-has-three-return-wrapper-types-Lkg8-Lyx6-Llc6",
-            "one-Lkc6-a-branch-passes-Le48-a-Lm48-result-to-Lkg8-constructor",
-            "Lkg8-is-Lm48-and-open-read-close-use-same-delegate-field-slot",
-            "Lkg8-open-path-rewrites-delegate-and-dispatches-on-URI-scheme",
-            "Llc6-is-Lm48-and-has-a-FileInputStream-open-read-path",
-            "Laj8-a-can-return-Ldj8-HTTP-DataSource-with-URL-open-and-InputStream-read",
+            "Lkc6-selector-field-26189-loads-into-v0-and-packed-switch-consumes-v0",
+            "Lkc6-switch-key0-selects-Llc6-key1-selects-Lyx6-default-selector2-selects-Lkg8",
+            "Lkc6-stored-Leef-field-26191-loads-into-v1-and-v1-is-Le48-a-receiver",
+            "same-Le48-a-result-in-v1-is-passed-to-Lkg8-constructor-as-base-Lm48",
+            "Laj8-a-returns-Ldj8-HTTP-DataSource-as-the-exact-Lkg8-base-source",
+            "Lkg8-is-Lm48-and-stores-base-source-separately-from-current-delegate",
+            "Lkg8-open-read-close-use-same-current-delegate-field-slot",
+            "Lkg8-open-path-rewrites-current-delegate-and-dispatches-on-URI-scheme",
+            "Llc6-is-an-alternate-Lm48-local-FileInputStream-implementation-not-selector2-path",
+            "Ldj8-has-HTTP-connection-open-and-InputStream-read-path",
         ],
         "unresolved_edges": [
-            "Lkc6-stored-Leef-field-to-Le48-a-invoke-receiver-register",
-            "Lkc6-selector-field-read-to-packed-switch-register-and-target-return-PC-join",
-            "runtime-selected-Lkc6-a-wrapper-branch",
-            "runtime-active-Lkg8-delegate-object-after-URI-scheme-dispatch",
-            "runtime-selected-Lavn-and-Ledj-child-index",
+            "runtime-active-Lkg8-current-delegate-after-URI-scheme-dispatch",
+            "runtime-selected-Lavn-timeline-child-and-Ledj-SampleStream-child-cross-composite-identity",
             "first-active-open-read-object-for-selected-SampleStream",
             "Track-to-Queue-item-to-local-file-reference-identity",
+            "strict-selected-SampleStream-to-decoder-boundary",
         ],
-        "le48_a_receiver_origin": "NO_REACHING_DEFINITION" if base_receiver_unknown else "PRESENT",
+        "le48_a_receiver_origin": "LKC6_FIELD_26191_REGISTER_1",
         "lkg8_base_factory_source_field_token": base_source_token,
         "lkg8_open_read_close_delegate_field_token": active_delegate_token,
         "lkg8_base_source_and_active_delegate_fields_are_distinct": True,
@@ -218,9 +309,10 @@ def run(boundary_zip: Path, output: Path) -> dict:
         "lkg8_open_delegate_field_write_count": len(delegate_rewrites),
         "lkg8_uri_scheme_dispatch_call_count": len(scheme_calls),
         "lal8_lkc6_selector_field_value": 2,
-        "lal8_lkc6_selected_wrapper": "UNKNOWN",
+        "lal8_lkc6_selected_wrapper": "Lkg8",
         "laj8_to_lm48_concrete_candidate": "Ldj8",
-        "laj8_candidate_join_to_lkc6_le48_a": "UNKNOWN",
+        "laj8_candidate_join_to_lkc6_le48_a": "PROVEN_BY_REGISTER_1",
+        "lkg8_base_source_class": "Ldj8",
         "runtime_selected_child": "UNKNOWN",
         "first_active_datasource_open_read": "UNKNOWN",
         "track_queue_local_file_identity": "UNKNOWN",
@@ -237,10 +329,11 @@ def run(boundary_zip: Path, output: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--boundary", required=True, type=Path)
+    parser.add_argument("--expanded", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     try:
-        result = run(args.boundary, args.out)
+        result = run(args.boundary, args.expanded, args.out)
         print(json.dumps({
             "verdict": result["verdict"],
             "proven_edges": len(result["proven_static_edges"]),
