@@ -387,8 +387,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         installCloneAccountTypeBridge();
         if (isPassportProcess()) armPassport();
         else arm();
-        try { installExactRunModeWitness(param.getDefaultClassLoader()); }
-        catch (Throwable ignored) { }
     }
 
     @Override public void onPackageReady(PackageReadyParam param) {
@@ -2466,6 +2464,16 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    private static boolean isPinned2025Host(Context context) {
+        if (context == null || !PACKAGE.equals(context.getPackageName())) return false;
+        try {
+            android.content.pm.PackageInfo info = context.getPackageManager().getPackageInfo(PACKAGE, 0);
+            return info != null && info.getLongVersionCode() == 24025542L;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private boolean hookApplicationAttach() {
         try {
             Method attach = Application.class.getDeclaredMethod("attach", Context.class);
@@ -2508,25 +2516,29 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 cloneAppClassLoader = loader;
                                 exactCloneRuntimeContext = caller;
                                 observeProviderRegistration(caller);
-                                installPrivateMetricaProviderQueryWitness();
-                                installPrivateMetricaServiceWitness();
-                                installExactPrefixWitness(loader);
-                                installExactRunModeWitness(loader);
-                                installMetricaActivationWitness(loader);
-                                installModulesActivationObserver(loader);
-                                installPushActivationObserver(loader);
-                                installPrivatePushBoolWitness(loader);
-                                installPrivatePushSiteWitness(loader);
-                                installAllFatalGuardWitness(loader);
-                                installExactFatalObjectWitness(loader);
-                                installExactPostTruePushProvider(loader);
-                                installPrivateMediaDataReadWitness(loader);
-                                installExactNativeSourceDtoWitness(loader);
-                                installExactNativeExoSourceWitness(loader);
-                                installPlatformAudioOutputWitness();
-                                installExact2025NativeRendererReadWitness(caller,loader);
-                                installMetricaStateProbe(loader);
-                                installMetricaPublicProbe(loader);
+                                if (isPinned2025Host(caller)) {
+                                    installPrivateMetricaProviderQueryWitness();
+                                    installPrivateMetricaServiceWitness();
+                                    installExactPrefixWitness(loader);
+                                    installExactRunModeWitness(loader);
+                                    installMetricaActivationWitness(loader);
+                                    installModulesActivationObserver(loader);
+                                    installPushActivationObserver(loader);
+                                    installPrivatePushBoolWitness(loader);
+                                    installPrivatePushSiteWitness(loader);
+                                    installAllFatalGuardWitness(loader);
+                                    installExactFatalObjectWitness(loader);
+                                    installExactPostTruePushProvider(loader);
+                                    installPrivateMediaDataReadWitness(loader);
+                                    installExactNativeSourceDtoWitness(loader);
+                                    installExactNativeExoSourceWitness(loader);
+                                    installPlatformAudioOutputWitness();
+                                    installExact2025NativeRendererReadWitness(caller,loader);
+                                    installMetricaStateProbe(loader);
+                                    installMetricaPublicProbe(loader);
+                                } else {
+                                    emit("AUDIO_NATIVE_2025_WITNESS","PINNED_2025","NOT_APPLICABLE");
+                                }
                             }
                         }
                     } catch (Throwable ignored) { }
