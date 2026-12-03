@@ -66,6 +66,10 @@ public final class NativeHookEntry extends XposedModule {
     private boolean sourceRouterHooked;
     private HookSpec.WziNormalizationContract normalizationContract;
     private HookSpec.CompositeChildContract compositeChildContract;
+    private HookSpec.SelectedChildContract selectedChildContract;
+    private final NativeActiveChildSelectionWitness selectedChildWitness =
+            new NativeActiveChildSelectionWitness(currentSourceWitness);
+    private boolean compositePeriodHooked,selectedPeriodHooked;
     private boolean toBuilderHooked,buildWziHooked,compositeWziHooked,
             nziEqualsHooked;
     private boolean setterUHooked;
@@ -513,6 +517,58 @@ public final class NativeHookEntry extends XposedModule {
                 // Missing/ambiguous Gdj child layout is not a selected source.
             }
         }
+        if(selectedChildContract==null) {
+            try {
+                selectedChildContract=HookSpec.findSelectedChildContract(loader);
+            } catch(Throwable ignored) {
+                // Missing original Gdj.o/Ledj.a contract is UNKNOWN.
+            }
+        }
+        if(selectedChildContract!=null && compositeChildContract!=null
+                && !compositePeriodHooked) {
+            try {
+                hook(selectedChildContract.compositeCreatePeriod)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object gdj=null;
+                        try {gdj=chain.getThisObject();}
+                        catch(Throwable ignored) {}
+                        Object period=chain.proceed();
+                        try {
+                            if(selectedChildContract.exactPeriod(period)!=null)
+                                selectedChildWitness.periodCreated(gdj,period,
+                                    compositeChildContract.sourceChildCount(gdj));
+                        } catch(Throwable ignored) {}
+                        return period;
+                    });
+                compositePeriodHooked=true;
+            } catch(Throwable ignored) {}
+        }
+        if(compositePeriodHooked && !selectedPeriodHooked) {
+            try {
+                hook(selectedChildContract.periodSelectTracks)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object period=null;
+                        Object streams=null;
+                        try {
+                            period=chain.getThisObject();
+                            List<Object> args=chain.getArgs();
+                            if(args!=null && args.size()==5)streams=args.get(2);
+                        } catch(Throwable ignored) {}
+                        Object result=chain.proceed();
+                        try {
+                            Integer child=selectedChildContract.uniqueStreamChild(
+                                period,streams,
+                                selectedChildWitness.childCountForPeriod(period));
+                            selectedChildWitness.streamChildSelected(period,child);
+                            safeSelectedChildLog();
+                        } catch(Throwable ignored) {}
+                        return result;
+                    });
+                selectedPeriodHooked=true;
+            } catch(Throwable ignored) {}
+        }
         if(normalizationContract==null) {
             try {
                 normalizationContract=HookSpec.findWziNormalizationContract(loader);
@@ -735,6 +791,21 @@ public final class NativeHookEntry extends XposedModule {
 
     private void recordCurrentEngine(Object player) {
         currentSourceWitness.engineObserved(player,exactCurrentEngine(player));
+    }
+
+    private void safeSelectedChildLog() {
+        NativeActiveChildSelectionWitness.Snapshot s=selectedChildWitness.snapshot();
+        int total=s.selectedChildStructural+s.selectedChildRejected;
+        if(total==1 || total%20==0) {
+            Log.i(TAG,"observer: gdj-period-bound="+s.periodBound
+                    +" gdj-period-reject="+s.periodRejected
+                    +" gdj-period-ambiguous="+s.periodAmbiguous
+                    +" ledj-selected-inner-child="+s.selectedChildStructural
+                    +" ledj-selected-current-source="+s.selectedChildCurrent
+                    +" ledj-child-rejected="+s.selectedChildRejected
+                    +" ledj-child-conflict="+s.selectedChildConflict
+                    +" NO_AUDIO_RENDERER_NO_DECODER_PROOF");
+        }
     }
 
     private void safeCurrentSourceLog() {
