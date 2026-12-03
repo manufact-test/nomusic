@@ -13,7 +13,7 @@ public static class EntitlementCheckRecovery
     public static bool IsTransient(Exception exception) =>
         exception is HttpRequestException or TaskCanceledException or TimeoutException ||
         exception is ApiFailure failure &&
-        (failure.HttpStatus == (int)HttpStatusCode.TooManyRequests ||
+        (failure.HttpStatus is (int)HttpStatusCode.RequestTimeout or (int)HttpStatusCode.TooManyRequests ||
          failure.HttpStatus is >= 500 and <= 599 ||
          // Captive portals/VPN gateways sometimes return HTML or redirect
          // instead of the CELIKOM JSON contract. Never authorize from it,
@@ -24,6 +24,7 @@ public static class EntitlementCheckRecovery
     {
         ApiFailure { HttpStatus: 401 } => "ACTIVE_ENTITLEMENT_DENIED_401",
         ApiFailure { HttpStatus: 403 } => "ACTIVE_ENTITLEMENT_DENIED_403",
+        ApiFailure { HttpStatus: 408 } => "ACTIVE_ENTITLEMENT_TIMEOUT",
         ApiFailure { HttpStatus: 429 } => "ACTIVE_ENTITLEMENT_RATE_LIMITED",
         ApiFailure { HttpStatus: >= 500 and <= 599 } => "ACTIVE_ENTITLEMENT_SERVER_ERROR",
         ApiFailure { Category: "INVALID_API_JSON" } => "ACTIVE_ENTITLEMENT_BAD_RESPONSE",
@@ -46,10 +47,19 @@ public static class EntitlementCheckRecovery
         (lastRouteChanged != DateTimeOffset.MinValue &&
          now >= lastRouteChanged && now - lastRouteChanged <= RouteWindow);
 
-    // While suspended each 3-second read-only check has a 3-second deadline;
-    // healthy playback stays on the original 15-second cadence.
+    // While recovering each read-only check is bounded; healthy playback
+    // stays on the original 15-second cadence.
     public static int PollIntervalMs(bool suspendedForNetwork) =>
         suspendedForNetwork ? 3_000 : 15_000;
+
+    // A transient entitlement preview failure may hold an already-running
+    // bridge only while the same UI session remains current (checked by caller)
+    // and the installed native module is active and matches this application.
+    // This never grants access: Resolve and every audio request remain server-authorized.
+    public static bool ShouldKeepBridgeEnabled(bool bridgeEnabled, bool transientFailure,
+        bool nativeModuleActive, bool nativeModuleMatchesApplication) =>
+        bridgeEnabled && transientFailure && nativeModuleActive &&
+        nativeModuleMatchesApplication;
 
     public static bool MayResume(bool pendingRecovery, bool loggedIn,
         bool nativeModuleActive, bool nativeModuleMatchesApplication,
