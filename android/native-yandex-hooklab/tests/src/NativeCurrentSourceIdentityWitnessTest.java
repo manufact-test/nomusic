@@ -48,6 +48,19 @@ final class yzt {
     void y(wzi item,long startUs) {}
     wzi M0() {return null;}
 }
+// Signed #170 wrapper TYPES, simulated with exact references, not metadata.
+final class iln implements c0n {
+    c0n delegate;
+    iln(c0n source) {delegate=source;}
+}
+final class wxc implements c0n {
+    s93 delegate;
+    wxc(s93 source) {delegate=source;}
+}
+final class foreignOwner implements c0n {
+    final s93 coincidentalEngine;
+    foreignOwner(s93 source){coincidentalEngine=source;}
+}
 final class al8 implements q9j {
     static q9j f(Class<?> factoryClass,e48 dataFactory) {return null;}
     @Override public t9j c(wzi item) {return null;}
@@ -133,6 +146,60 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         Object engine=queue.currentEngine.get(owner);
         yes(engine instanceof fxc && engine instanceof c0n,
                 "exact engine implements original queue interface");
+    }
+
+    private static void queueReceiverMustResolveOnlyPinnedPlayer() throws Exception {
+        HookSpec.QueueEngineContract contract=HookSpec.findQueueEngineContract(
+                NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yzt realPlayer=new yzt(), otherPlayer=new yzt();
+        Object original=contract.currentEngine.get(realPlayer);
+        Object other=contract.currentEngine.get(otherPlayer);
+        yes(original!=other,"two players own distinct exact Lfxc objects");
+        yes(contract.exactEngineForQueueReceiver(original)==original,
+                "original engine is an accepted queue receiver");
+        yes(contract.exactEngineForQueueReceiver(realPlayer)==original,
+                "original Lyzt owner unwraps only its pinned Lfxc field");
+        iln direct=new iln((c0n)original);
+        yes(contract.exactEngineForQueueReceiver(direct)==original,
+                "unique Liln C0n delegate can resolve current Exo engine");
+        wxc wrapped=new wxc((s93)original);
+        yes(contract.exactEngineForQueueReceiver(wrapped)==original,
+                "unique Lwxc Exo delegate can resolve current Exo engine");
+        iln nested=new iln(wrapped);
+        yes(contract.exactEngineForQueueReceiver(nested)==original,
+                "a bounded chain of known wrappers preserves Java identity");
+        yes(contract.exactEngineForQueueReceiver(otherPlayer)==other,
+                "second player's engine never becomes first player's engine");
+        yes(contract.exactEngineForQueueReceiver(new foreignOwner((s93)original))==null,
+                "unknown C0n implementor cannot borrow a field of engine type");
+        yes(contract.exactEngineForQueueReceiver(new Object())==null,
+                "arbitrary host object cannot be treated as player owner");
+        yes(contract.exactEngineForQueueReceiver(null)==null,
+                "null queue owner is always unbound");
+        yes(contract.exactEngineForQueueReceiver(new iln(new iln(null)))==null,
+                "unbound nested wrapper cannot be promoted");
+        iln switched=new iln((c0n)original);
+        Object before=contract.exactEngineForQueueReceiver(switched);
+        switched.delegate=(c0n)other;
+        Object after=contract.exactEngineForQueueReceiver(switched);
+        yes(before==original && after==other && before!=after,
+                "queue receiver delegate changed during callback: fail closed");
+
+        NativeCurrentSourceIdentityWitness proof=new NativeCurrentSourceIdentityWitness();
+        wzi item=new wzi();
+        Scope scope=proof.begin(realPlayer,item);
+        proof.routerReturned(item,SOURCE);
+        proof.finish(scope,true);
+        proof.currentItemReturned(realPlayer,item);
+        proof.engineObserved(realPlayer,original);
+        proof.queueCallerObserved(contract.exactEngineForQueueReceiver(nested));
+        proof.queueCallerObserved(contract.exactEngineForQueueReceiver(otherPlayer));
+        proof.queueCallerObserved(contract.exactEngineForQueueReceiver(
+                new foreignOwner((s93)original)));
+        Snapshot snap=proof.snapshot();
+        eq(1,snap.queueSameEngine,"one concrete matching queue player type");
+        eq(1,snap.queueOtherEngine,"other player's queue rejected");
+        eq(1,snap.queueUnbound,"unverified c0n wrapper rejected");
     }
 
     private static void normalCurrentReferenceAndRebuiltWzi() {
@@ -341,6 +408,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
 
     public static void main(String[] args) throws Exception {
         exactReflectionContract();
+        queueReceiverMustResolveOnlyPinnedPlayer();
         normalCurrentReferenceAndRebuiltWzi();
         equalityMustNeverBeAnIdentityProof();
         brokenAndMissingSettersFailClosed();
