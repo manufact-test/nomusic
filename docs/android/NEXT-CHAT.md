@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — numbered gate through selected period/Kg8 identity diagnostics, live APK NO-GO
 
+> **CURRENT 2026-12-04 / ОДНА CELIKOM APK — единая сборка #170 и source-first (приоритет над старым анализом):** [A1-170-UNIFIED-CELIKOM-NEXT-CHAT-HANDOFF-20261204.md](A1-170-UNIFIED-CELIKOM-NEXT-CHAT-HANDOFF-20261204.md). Из двух исторических компонентов (стартующий #120 BETA75 и изученный source-first ChromaSync, код #170) нужен **единый исполняемый продукт**. Не путать: #120 BETA75 не имеет audio replacement; ChromaSync использует #120, наша новая реализация — #170; нельзя «склеить APK» или перенести его сигнатуры. **Оставить #170, не откатываться и не терять неделю исследований.** Сначала решать native host startup/совместимость допустимым способом (`#47206374908` FAILED), затем подключить существующий выбранный #170 Factory/Proxy к декодеру с строгим Track/Album/edition grant. Не выдавать module build `#47209784832` SUCCESS за APK/audio. 19 пунктов — release criteria, а не отдельные версии. Реальная APK пока NO-GO.
+
+
 > **ПРОДОЛЖЕНИЕ 2026-12-04, CI FIX:** `7980327` отключил автоматический повтор full native #170 clone при каждом read-only observer push; `9308c33` исправил YAML quoting `#170` в GitHub Actions run-name. [#47209784832](https://github.com/manufact-test/nomusic/actions/runs/47209784832) SUCCESS **только сборка модуля**, job owner-update на push SKIPPED. Полный ARM13 #170 startup остаётся BLOCKED после [#47206374908](https://github.com/manufact-test/nomusic/actions/runs/47206374908). При новых изменениях хоста — explicit `workflow_dispatch` с новой проверяемой гипотезой; не повторять тот же тест без отличий. Никакого нового APK владельцу, не откатывать #170, не обнулять уже написанные Factory/Proxy/period classes.
 
 
