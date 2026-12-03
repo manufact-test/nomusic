@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "vendorVersion": "5.130.1",
-  "state": "downloading",
-  "updatedAt": "2026-12-03T15:49:57.175Z",
-  "startedAt": "2026-12-03T15:49:57.175Z",
-  "retryAt": "2026-12-03T15:54:57.175Z",
+  "state": "checking",
+  "updatedAt": "2026-12-03T15:51:10.661Z",
+  "startedAt": "2026-12-03T15:49:55.8539004+00:00",
+  "retryAt": "2026-12-03T15:56:10.661Z",
   "reasonCode": ""
 }
