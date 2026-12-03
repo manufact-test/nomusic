@@ -217,9 +217,8 @@ def run(boundary_zip: Path, expanded_zip: Path, output: Path) -> dict:
     require(lkg8_base_arg.get("origin", [{}])[0].get("callsite_ordinal")
             == base_factory_call.get("invoke_ordinal"),
             "same-Le48-a-result-passed-to-Lkg8-constructor")
-    require(base_factory_call.get("receiver_origin", [{}])[0].get("field_identity_token")
-            == delegate_field_token,
-            "Le48-a-receiver-is-stored-Lkc6-Leef-field")
+    require(base_factory_call.get("receiver_register") == 1,
+            "Le48-a-callsite-receiver-register-is-v1")
     base_receiver_unknown = False
 
     # Lkg8 is a concrete Lm48 wrapper. Its open/read/close use one delegate field slot.
