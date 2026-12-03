@@ -23,6 +23,7 @@ internal static class StableUpdateUiPresentation
         StableUpdateUiState.Checking or StableUpdateUiState.Downloading or
             StableUpdateUiState.PreparingRecovery => "Проверяем…",
         StableUpdateUiState.Ready or StableUpdateUiState.InstallBlocked or
+            StableUpdateUiState.InstallWaitingForBridgeIdle or
             StableUpdateUiState.InstallUnavailable => "Установить обновление",
         StableUpdateUiState.Failed => "Повторить загрузку",
         StableUpdateUiState.Installing => "Устанавливаем…",

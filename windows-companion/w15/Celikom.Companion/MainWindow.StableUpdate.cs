@@ -104,8 +104,7 @@ public partial class MainWindow
 
     private async void StableUpdateUiActionAsync(object? sender, EventArgs e)
     {
-        if (_stableUpdateUiState is StableUpdateUiState.Ready or
-            StableUpdateUiState.InstallBlocked)
+        if (StableUpdateUiPresentation.ActionRequestsInstall(_stableUpdateUiState))
         {
             await InstallStableUpdateAsync();
             return;

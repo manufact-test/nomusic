@@ -1050,7 +1050,10 @@ try
          StableUpdateUiPresentation.ActionCaption(StableUpdateUiState.Failed) ==
              "Повторить загрузку" &&
          !StableUpdateUiPresentation.ActionEnabled(StableUpdateUiState.Downloading) &&
-         StableUpdateUiPresentation.ActionRequestsInstall(StableUpdateUiState.InstallBlocked),
+         StableUpdateUiPresentation.ActionRequestsInstall(StableUpdateUiState.InstallBlocked) &&
+         StableUpdateUiPresentation.ActionRequestsInstall(StableUpdateUiState.InstallWaitingForBridgeIdle) &&
+         StableUpdateUiPresentation.ActionCaption(StableUpdateUiState.InstallWaitingForBridgeIdle) ==
+             "Установить обновление",
          "W212 updater UI exposes check/retry/install actions and disables duplicate work");
     Test(StableUpdateUiPresentation.Status(StableUpdateUiState.InstallBlocked) ==
              "Закройте Яндекс Музыку и попробуйте ещё раз." &&
