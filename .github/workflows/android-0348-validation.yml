@@ -240,7 +240,7 @@ jobs:
       - name: Checkout the exact validated source commit
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -250,11 +250,11 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: celikom-android-offline-kit
-          path: \${{ runner.temp }}/kit
+          path: ${{ runner.temp }}/kit
       - name: Fetch and verify the pinned CELIKOM base APK
         env:
-          HOST_KEY: \${{ secrets.CELIKOM_HOSTINGER_SSH_KEY }}
-          KNOWN_HOSTS: \${{ secrets.CELIKOM_HOSTINGER_KNOWN_HOSTS }}
+          HOST_KEY: ${{ secrets.CELIKOM_HOSTINGER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CELIKOM_HOSTINGER_KNOWN_HOSTS }}
         shell: bash
         run: |
           set -euo pipefail
@@ -272,8 +272,8 @@ jobs:
           echo "170b1883e292570d28a3b5c619cf000eaccd9d11ee85ca6f6c08f7b50e5f72c9  $RUNNER_TEMP/private/base.apk" | sha256sum -c -
       - name: Reconstruct the original CELIKOM signing identity
         env:
-          P12_B64: \${{ secrets.CELIKOM_ANDROID_SIGNING_P12_B64 }}
-          SIGN_JSON_B64: \${{ secrets.CELIKOM_ANDROID_SIGNING_JSON_B64 }}
+          P12_B64: ${{ secrets.CELIKOM_ANDROID_SIGNING_P12_B64 }}
+          SIGN_JSON_B64: ${{ secrets.CELIKOM_ANDROID_SIGNING_JSON_B64 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -286,7 +286,7 @@ jobs:
           chmod 600 "$RUNNER_TEMP/private/signing/"*
       - name: Build, regression-test, sign and verify the existing CELIKOM package
         env:
-          LD_LIBRARY_PATH: \${{ runner.temp }}/kit/build-tools/36.0.0/lib64
+          LD_LIBRARY_PATH: ${{ runner.temp }}/kit/build-tools/36.0.0/lib64
         shell: bash
         run: |
           set -euo pipefail
@@ -339,8 +339,8 @@ jobs:
         with:
           name: CELIKOM-Android-0.3.86-integrated-queue-diagnostics
           path: |
-            \${{ env.INTEGRATED_APK }}
-            \${{ runner.temp }}/CELIKOM-Android-0.3.86-INTEGRATED-QUEUE-DIAGNOSTICS-RECEIPT.json
+            ${{ env.INTEGRATED_APK }}
+            ${{ runner.temp }}/CELIKOM-Android-0.3.86-INTEGRATED-QUEUE-DIAGNOSTICS-RECEIPT.json
           if-no-files-found: error
           retention-days: 7
 
