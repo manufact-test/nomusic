@@ -227,24 +227,41 @@ def mirror_x86_loader_resource_for_arm_bridge(source_apk: Path, output_apk: Path
 
 
 SIG_COMPAT_ISOLATED_BRANCH = "experiment/android-a1-independent-sig-compat-arm13-20261112"
+OWNER_UPDATE_BRANCH = "experiment/android-a1-metrica-init-state-observer-arm13-20261112"
+OWNER_UPDATE_WORKFLOW = "CELIKOM A1 BETA75 NAV95 - #170gpr read-only owner diagnostic update"
 
 def lab_sigcompat_level() -> int:
-    """Owner-authorized differential ONLY in a disposable native ARM13 CI guest.
+    """Allow level 2 only in the isolated ARM13 experiment or exact BETA74-compatible owner update gate.
 
-    Default and every other branch remain level zero. Never ship a modified
-    third-party APK, read account/Passport/DRM or install on owner's HONOR.
+    Default remains level zero. Owner update mode requires the named workflow,
+    branch, read-only module, persistent signer and explicit export flags.
+    Never install on the owner handset from CI.
     """
     level = os.getenv("CELIKOM_A1_EVAL_SIGBYPASS_LEVEL", "")
     if not level:
         return 0
-    if (level != "2" or os.getenv("GITHUB_ACTIONS") != "true"
-            or os.getenv("GITHUB_REPOSITORY") != "manufact-test/nomusic"
-            or os.getenv("GITHUB_REF_NAME") != SIG_COMPAT_ISOLATED_BRANCH
-            or os.getenv("CELIKOM_CLEAN_ANDROID_NATIVE_REDDROID") != "1"
-            or os.getenv("CELIKOM_NATIVE_ARM13_REDDROID_CLONE") != "1"
-            or os.uname().machine != "aarch64"):
+    common = (level == "2"
+              and os.getenv("GITHUB_ACTIONS") == "true"
+              and os.getenv("GITHUB_REPOSITORY") == "manufact-test/nomusic"
+              and os.getenv("CELIKOM_CLEAN_ANDROID_NATIVE_REDDROID") == "1"
+              and os.getenv("CELIKOM_NATIVE_ARM13_REDDROID_CLONE") == "1"
+              and os.uname().machine == "aarch64")
+    if not common:
         raise ValueError("SIGCOMPAT2_REQUIRES_ISOLATED_ARM13_EXPERIMENT_ONLY")
-    return 2
+    branch = os.getenv("GITHUB_REF_NAME")
+    if branch == SIG_COMPAT_ISOLATED_BRANCH:
+        return 2
+    owner_update = (
+        branch == OWNER_UPDATE_BRANCH
+        and os.getenv("GITHUB_WORKFLOW") == OWNER_UPDATE_WORKFLOW
+        and os.getenv("CELIKOM_A1_OWNER_UPDATE_SIGCOMPAT2") == "1"
+        and os.getenv("CELIKOM_A1_EXIT_WITNESS") == "1"
+        and os.getenv("CELIKOM_A1_USE_OWNER_SIGNER") == "1"
+        and os.getenv("CELIKOM_A1_EXPORT_DIAGNOSTIC_APK") == "1"
+    )
+    if owner_update:
+        return 2
+    raise ValueError("SIGCOMPAT2_REQUIRES_ISOLATED_ARM13_EXPERIMENT_ONLY")
 
 
 def wrap_clone_with_lspatch_zero(clone: Path, work: Path, key: Path,
