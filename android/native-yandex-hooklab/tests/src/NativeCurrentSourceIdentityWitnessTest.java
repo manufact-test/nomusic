@@ -187,9 +187,9 @@ public final class NativeCurrentSourceIdentityWitnessTest {
 
         NativeCurrentSourceIdentityWitness proof=new NativeCurrentSourceIdentityWitness();
         wzi item=new wzi();
-        Scope scope=proof.begin(realPlayer,item);
+        Scope scope=proof.begin(realPlayer,item,original);
         proof.routerReturned(item,SOURCE);
-        proof.finish(scope,true);
+        proof.finish(scope,true,original);
         proof.currentItemReturned(realPlayer,item);
         proof.engineObserved(realPlayer,original);
         proof.queueCallerObserved(contract.exactEngineForQueueReceiver(nested));
@@ -325,9 +325,9 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         w.engineObserved(PLAYER,engine); // no verified Wzi
         w.queueCallerObserved(engine);
 
-        Scope current=w.begin(PLAYER,item);
+        Scope current=w.begin(PLAYER,item,engine);
         w.routerReturned(item,SOURCE);
-        w.finish(current,true);
+        w.finish(current,true,engine);
         w.engineObserved(PLAYER,engine); // no M0 confirmation yet
         w.queueCallerObserved(engine);
 
@@ -363,9 +363,9 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         Object item=new Object(),neighbor=new Object(),nextItem=new Object();
         // Queue snapshot older than setter cannot be borrowed by new epoch.
         w.queuePayloadObserved(engine,java.util.List.of(item,neighbor));
-        Scope scope=w.begin(PLAYER,item);
+        Scope scope=w.begin(PLAYER,item,engine);
         w.routerReturned(item,SOURCE);
-        w.finish(scope,true);
+        w.finish(scope,true,engine);
         w.currentItemReturned(PLAYER,item);
         w.engineObserved(PLAYER,engine);
         eq(0,w.snapshot().queueSelectedExact,
@@ -392,16 +392,70 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         w.queuePayloadObserved(engine,java.util.List.of(item));
         eq(2,w.snapshot().queueSelectedExact,
                 "different M0 reference revokes queue-item proof");
-        scope=w.begin(PLAYER,nextItem);
+        scope=w.begin(PLAYER,nextItem,engine);
         w.queuePayloadObserved(engine,java.util.List.of(item));
         eq(2,w.snapshot().queueSelectedExact,
                 "new Next epoch cannot inherit previous queue-item proof");
         w.routerReturned(nextItem,SOURCE);
-        w.finish(scope,true);
+        w.finish(scope,true,engine);
         w.currentItemReturned(PLAYER,nextItem);
         w.engineObserved(PLAYER,engine);
         eq(2,w.snapshot().queueSelectedExact,
                 "queue list from earlier Next attempt cannot promote new item");
+    }
+
+    private static void replacedEngineBetweenSetterAndGetterNeverProvesQueue() {
+        NativeCurrentSourceIdentityWitness witness=
+                new NativeCurrentSourceIdentityWitness();
+        fxc engine=new fxc(),otherEngine=new fxc();
+        Object item=new Object();
+        // Source setter is accepted, but the engine was replaced while
+        // original setter ran. Later M0 returning the exact Wzi is NOT
+        // enough to authenticate a queue belonging to the other player.
+        Scope scope=witness.begin(PLAYER,item,engine);
+        witness.routerReturned(item,SOURCE);
+        witness.finish(scope,true,otherEngine);
+        witness.currentItemReturned(PLAYER,item);
+        witness.engineObserved(PLAYER,otherEngine);
+        witness.queuePayloadObserved(otherEngine,java.util.List.of(item));
+        witness.queueCallerObserved(otherEngine);
+        eq(1,witness.snapshot().setterEngineChanged,
+                "engine changed across source setter must be recorded");
+        eq(0,witness.snapshot().queueSameEngine,
+                "late getter engine cannot borrow a new underlying player");
+        eq(0,witness.snapshot().queueSelectedExact,
+                "no queue item authorization after engine swap");
+
+        scope=witness.begin(PLAYER,item,null);
+        witness.routerReturned(item,SOURCE);
+        witness.finish(scope,true,null);
+        witness.currentItemReturned(PLAYER,item);
+        witness.engineObserved(PLAYER,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(item));
+        eq(1,witness.snapshot().setterEngineMissing,
+                "no exact engine at setter remains explicitly missing");
+        eq(0,witness.snapshot().queueSelectedExact,
+                "unarmed reference-only setter cannot promote queue engine");
+
+        scope=witness.begin(PLAYER,item,engine);
+        witness.routerReturned(item,SOURCE);
+        witness.finish(scope,true,engine);
+        witness.currentItemReturned(PLAYER,item);
+        witness.engineObserved(PLAYER,otherEngine);
+        witness.queuePayloadObserved(otherEngine,java.util.List.of(item));
+        eq(1,witness.snapshot().setterEngineMatched,
+                "original setter engine proven across method boundary");
+        eq(0,witness.snapshot().queueSelectedExact,
+                "different engine at getter still fails closed");
+        witness.engineObserved(PLAYER,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(item));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "matching exact engine before setter, after setter and M0 passes");
+        witness.begin(PLAYER,new Object(),otherEngine);
+        witness.engineObserved(PLAYER,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(item));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "Next revokes committed engine and item witness");
     }
 
     private static void factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy() {
@@ -446,6 +500,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         supersededAndWrongPlayerAreNotCurrent();
         queueOwnerEqualityDoesNotProveQueueItem();
         selectedQueueListMustMatchCurrentM0();
+        replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
         System.out.println("PASS: "+checks
                 +" read-only exact Lyzt/Lal8/M0 identity assertions"
