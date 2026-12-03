@@ -27,7 +27,7 @@ public final class NativeDataSpecRangeReader
         implements NativeProxyDataSourceFactory.DataSpecRangeReader {
     private static final long URI_OFFSET_SENTINEL=101L;
     private static final long POSITION_SENTINEL=202L;
-    private static final long LENGTH_SENTINEL=303L;
+    private static final long LENGTH_SENTINEL=407L;
     private static final String PROBE_KEY="CELIKOM_DATASPEC_FIELD_PROBE";
 
     private final Class<?> dataSpecClass;
