@@ -457,13 +457,52 @@ public final class HookSpec {
         // Never synthesize a current queue item from an unrelated list.
         public final Field queueListField;
         private final Class<?> mediaItemClass;
+        private final Class<?> engineClass;
+        private final Field[] verifiedWrapperFields;
 
         private QueueEngineContract(Method caller,Field engine,
-                Field queueListField,Class<?> mediaItemClass) {
+                Field queueListField,Class<?> mediaItemClass,
+                Class<?> engineClass,Field[] wrapperFields) {
             queueCaller=caller;
             currentEngine=engine;
             this.queueListField=queueListField;
             this.mediaItemClass=mediaItemClass;
+            this.engineClass=engineClass;
+            verifiedWrapperFields=wrapperFields;
+        }
+
+        /**
+         * #170 Zaj.f receives Lc0n; it is NOT guaranteed to be Lfxc.
+         * Accept only the actual Lfxc or a bounded exact-reference chain
+         * through a signed, version-pinned wrapper class. Never follow
+         * arbitrary fields from an unknown receiver or infer from equals().
+         *
+         * This is a read-only player-type discriminator; the queue Wzi item
+         * and decoder-selected source still require separate evidence.
+         */
+        public Object exactEngineForQueueReceiver(Object receiver) {
+            java.util.IdentityHashMap<Object,Boolean> seen=
+                    new java.util.IdentityHashMap<>();
+            Object current=receiver;
+            for(int depth=0;depth<=verifiedWrapperFields.length;depth++) {
+                if(current==null || seen.put(current,Boolean.TRUE)!=null)
+                    return null;
+                if(engineClass.isInstance(current))return current;
+                Field edge=null;
+                for(Field candidate:verifiedWrapperFields) {
+                    if(candidate!=null
+                            && candidate.getDeclaringClass()==current.getClass()) {
+                        edge=candidate;
+                        break;
+                    }
+                }
+                if(edge==null)return null;
+                try {current=edge.get(current);}
+                catch(IllegalAccessException | RuntimeException unavailable) {
+                    return null;
+                }
+            }
+            return null;
         }
 
         public java.util.List<?> exactQueueItems(Object queue) {
@@ -534,8 +573,37 @@ public final class HookSpec {
             queueList=candidate;
         }
         if(queueList!=null)queueList.setAccessible(true);
+        // #170 signed wrapper candidates: Liln owns Lc0n delegate and
+        // Lwxc owns an ExoPlayer delegate. A structurally UNIQUE typed
+        // field may refer to Lfxc. Anything ambiguous/absent is unsupported,
+        // never repaired by scanning unknown classes at invocation time.
+        Field[] wrappers=new Field[3];
+        wrappers[0]=found;
+        for(int i=1;i<wrappers.length;i++) {
+            final String pinned=i==1?"iln":"wxc";
+            try {
+                Class<?> wrapper=Class.forName(pinned,false,loader);
+                if(!bridge.isAssignableFrom(wrapper))continue;
+                Field only=null;
+                boolean ambiguous=false;
+                for(Field edge:wrapper.getDeclaredFields()) {
+                    Class<?> type=edge.getType();
+                    if(Modifier.isStatic(edge.getModifiers())
+                            || type==Object.class
+                            || !type.isAssignableFrom(engine))continue;
+                    if(only!=null){ambiguous=true;break;}
+                    only=edge;
+                }
+                if(!ambiguous && only!=null) {
+                    only.setAccessible(true);
+                    wrappers[i]=only;
+                }
+            } catch(ClassNotFoundException | RuntimeException unavailable) {
+                // Optional wrapper is unusable, not an engine assertion.
+            }
+        }
         return new QueueEngineContract(f,found,queueList,
-                Class.forName("wzi",false,loader));
+                Class.forName("wzi",false,loader),engine,wrappers);
     }
 
 }
