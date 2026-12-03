@@ -495,6 +495,9 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 long available = fileLength - range.position;
                 remaining = range.length == Range.LENGTH_UNSET
                         ? available : Math.min(range.length, available);
+                // Next may race with file open or DataSpec calibration. A
+                // stale generation must never publish an alternate stream.
+                ensureCurrent();
                 file = openedFile;
                 opened = true;
                 // Do not fire an alternate transfer start for a missing or
@@ -534,6 +537,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 remaining = 0;
                 return -1;
             }
+            // The exact selection may be superseded concurrently with the
+            // local file read. Refuse to return these bytes to the old decoder
+            // after Next; no original-byte fallback is ever attempted here.
+            ensureCurrent();
             remaining -= count;
             if (count > 0) notifyBytes(count);
             return count;
