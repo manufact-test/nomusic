@@ -340,6 +340,7 @@ if __name__ == "__main__":
             "proxy_activation": result["proxy_activation"],
         }, sort_keys=True))
     except (ValueError, KeyError, IndexError, TypeError, zipfile.BadZipFile, OSError) as exc:
+        detail = {"missing_key": str(exc)} if isinstance(exc, KeyError) else {}
         print(json.dumps({"verdict": "STATIC_LKC6_CHAIN_GATE_INCOMPLETE",
-                          "error_class_only": type(exc).__name__}, sort_keys=True))
+                          "error_class": type(exc).__name__, **detail}, sort_keys=True))
         raise SystemExit(2)
