@@ -325,6 +325,113 @@ public final class HookSpec {
     }
 
 
+
+    /**
+     * Exact #170gpr ChromaSync-equivalent Factory/DataSource contract.
+     * Lal8.f(Class,Le48) constructs the selected MediaSource.Factory (Q9j)
+     * with the shared Le48 DataSource.Factory. The Proxy remains dormant;
+     * this contract only resolves and validates the signed method shapes.
+     */
+    public static final class SourceFactoryContract {
+        public final Method mediaSourceFactoryBuilder;
+        public final Method createMediaSource;
+        public final Method createDataSource;
+        public final Method open;
+        public final Method read;
+        public final Method close;
+        public final Method getUri;
+        public final Method responseHeaders;
+        public final Method addTransferListener;
+        public final Class<?> mediaSourceFactoryInterface;
+        public final Class<?> dataSourceFactoryInterface;
+        public final Class<?> dataSourceInterface;
+        public final Class<?> dataSpecClass;
+        public final NativeDataSpecRangeReader dataSpecRangeReader;
+
+        private SourceFactoryContract(Method builder,Method mediaSource,
+                Method createDataSource,Method open,Method read,Method close,
+                Method getUri,Method headers,Method transfer,
+                Class<?> mediaFactory,Class<?> dataFactory,Class<?> dataSource,
+                Class<?> dataSpec,NativeDataSpecRangeReader rangeReader) {
+            mediaSourceFactoryBuilder=builder;
+            this.createMediaSource=mediaSource;
+            this.createDataSource=createDataSource;
+            this.open=open;
+            this.read=read;
+            this.close=close;
+            this.getUri=getUri;
+            responseHeaders=headers;
+            addTransferListener=transfer;
+            mediaSourceFactoryInterface=mediaFactory;
+            dataSourceFactoryInterface=dataFactory;
+            dataSourceInterface=dataSource;
+            dataSpecClass=dataSpec;
+            dataSpecRangeReader=rangeReader;
+        }
+    }
+
+    private static Method exactPublicInstanceMethod(Class<?> owner,String name,
+            Class<?> expectedReturn,Class<?>... arguments)
+            throws NoSuchMethodException {
+        Method method=owner.getMethod(name,arguments);
+        if(Modifier.isStatic(method.getModifiers())
+                || method.getReturnType()!=expectedReturn
+                || Modifier.isAbstract(method.getModifiers())==false
+                        && owner.isInterface()) {
+            throw new NoSuchMethodException("EXACT_PUBLIC_INSTANCE_CONTRACT_MISMATCH:"+name);
+        }
+        method.setAccessible(true);
+        return method;
+    }
+
+    public static SourceFactoryContract findSourceFactoryContract(
+            ClassLoader loader) throws Exception {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_SOURCE_FACTORY_CLASSLOADER_UNAVAILABLE");
+        Class<?> lal8=Class.forName("al8",false,loader);
+        Class<?> mediaFactory=Class.forName("q9j",false,loader);
+        Class<?> dataFactory=Class.forName("e48",false,loader);
+        Class<?> dataSource=Class.forName("m48",false,loader);
+        Class<?> dataSpec=Class.forName("a58",false,loader);
+        Class<?> mediaItem=Class.forName("wzi",false,loader);
+        Class<?> mediaSource=Class.forName("t9j",false,loader);
+        Class<?> uri=Class.forName("android.net.Uri",false,loader);
+        Class<?> transferListener=Class.forName("cuv",false,loader);
+        if(!mediaFactory.isInterface() || !dataFactory.isInterface()
+                || !dataSource.isInterface()) {
+            throw new NoSuchMethodException("SOURCE_FACTORY_INTERFACES_NOT_INTERFACES");
+        }
+
+        Method builder=lal8.getDeclaredMethod("f",Class.class,dataFactory);
+        if(!Modifier.isStatic(builder.getModifiers())
+                || builder.getReturnType()!=mediaFactory
+                || Modifier.isAbstract(builder.getModifiers())) {
+            throw new NoSuchMethodException("EXACT_LAL8_FACTORY_BUILDER_MISMATCH");
+        }
+        builder.setAccessible(true);
+
+        Method createMediaSource=exactPublicInstanceMethod(
+                mediaFactory,"c",mediaSource,mediaItem);
+        Method createDataSource=exactPublicInstanceMethod(
+                dataFactory,"a",dataSource);
+        Method open=exactPublicInstanceMethod(
+                dataSource,"b",long.class,dataSpec);
+        Method read=exactPublicInstanceMethod(
+                dataSource,"read",int.class,byte[].class,int.class,int.class);
+        Method close=exactPublicInstanceMethod(dataSource,"close",void.class);
+        Method getUri=exactPublicInstanceMethod(dataSource,"getUri",uri);
+        Method headers=exactPublicInstanceMethod(
+                dataSource,"c",Map.class);
+        Method transfer=exactPublicInstanceMethod(
+                dataSource,"p",void.class,transferListener);
+
+        NativeDataSpecRangeReader rangeReader=
+                NativeDataSpecRangeReader.resolve(loader,dataSpec);
+        return new SourceFactoryContract(builder,createMediaSource,
+                createDataSource,open,read,close,getUri,headers,transfer,
+                mediaFactory,dataFactory,dataSource,dataSpec,rangeReader);
+    }
+
     /**
      * Independent queue-side read-only owner contract.
      *
