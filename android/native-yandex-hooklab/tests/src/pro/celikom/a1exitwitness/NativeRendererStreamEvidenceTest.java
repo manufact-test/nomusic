@@ -2750,6 +2750,31 @@ public final class NativeRendererStreamEvidenceTest {
               "EARLY_IDENTITY_NEVER_UPGRADED_TO_AUDIO");
     }
 
+    private static void testBetaWrapperTokenIsNotOriginalAlbumAtSetter() {
+        NativeRendererStreamEvidence witness=new NativeRendererStreamEvidence();
+        Object wrapper=new Object(),track=new Object(),source=new Object();
+        final int[] accepted={0},rejected={0};
+        witness.setEarlyOriginalSourceEvidence(
+                w -> w==wrapper?new Object[]{track,wrapper}:null);
+        witness.setEarlyOriginalSourceObserver(
+                new NativeRendererStreamEvidence.EarlyOriginalSourceObserver() {
+            @Override public void pending(long generation,Object originalTrack,
+                    Object originalAlbum,Object originalSource) {accepted[0]++;}
+            @Override public void rejected(long generation) {rejected[0]++;}
+            @Override public void completed(long generation,boolean success) { }
+        });
+        NativeRendererStreamEvidence.TrackPlayerScope scope=
+                witness.enterTrackPlayerSource(wrapper);
+        try {
+            check(witness.beginEarlyOriginalSourceSet(source)==null,
+                "BETA_WRAPPER_TOKEN_NOT_ADMISSIBLE_AS_ORIGINAL_ALBUM");
+            check(accepted[0]==0 && rejected[0]==1,
+                "UNVERIFIED_ALBUM_NEVER_NOTIFIES_EARLY_SOURCE_PENDING");
+            check(witness.exactSelectedOriginalSetterForSource(source)==null,
+                "TRACK_ONLY_WRAPPER_TOKEN_CANNOT_CREATE_COMMITTED_SOURCE");
+        } finally {witness.exitTrackPlayerSource(scope);}
+    }
+
     private static void testEarlySourceFailureConflictAndNextGeneration() {
         StageBAudioEvidence stage=new StageBAudioEvidence();
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
@@ -4016,6 +4041,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav44OriginalTimelineAndSourceSameItem();
         testNav44DifferentAndChangedSlotFailClosed();
         testOriginalCreatorEarlySourceSetterBeforeFlow();
+        testBetaWrapperTokenIsNotOriginalAlbumAtSetter();
         testEarlySourceFailureConflictAndNextGeneration();
         testEarlySetterWhenFlowPrecedesWrapperBirth();
         testOriginalEarlySetterFeedsExistingNativeLifecycle();
