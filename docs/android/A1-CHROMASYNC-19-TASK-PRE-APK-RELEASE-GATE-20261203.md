@@ -1,0 +1,99 @@
+# CELIKOM Android A1 — обязательные 19 задач и критерии GO/NO-GO ПЕРЕД следующей APK
+Дата: 2026-12-03. Статус: **CANONICAL RELEASE GATE / NO-GO**.
+Репозиторий: `manufact-test/nomusic`.
+Ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+Базовый HEAD перед фиксацией плана: `77913c4e3572690b0053d199eae79152581ae352`.
+
+## 0. Цель, границы и единое правило
+
+**Цель — полнофункциональный CELIKOM Android A1 внутри штатного плеера, с реальной аудиоподменой по архитектуре ChromaSync Clone 3.0.1.** Требуется Factory Proxy → DataSource Proxy → чтение собственного, разрешённого локального аудиофайла в активном источнике. Не отдельный плеер, не PCM/AudioTrack, не имитация подмены. Проект может быть полностью переписан, а совместимый host — выбран заново, если это улучшает работоспособность. Допускается новая установка владельцем; не требовать сохранять старые данные в ущерб работающей реализации, но заранее предупредить о последствиях. **Защищать архивы BETA48 NAV68 (единственный ранний акустический положительный тест) и BETA74, не изменять оригинальный Яндекс.** Не обходить авторизацию, DRM, проверку подписи или безопасность устройства; использовать разрешённый интеграционный путь.
+
+**Запрещено выдавать пользователю очередную read-only/diagnostic-only APK под видом рабочей.** Если 1–19 не закрыты доказательствами, решение — NO-GO: продолжать работу в репозитории. Запуск приложения и успешные CI сами по себе не доказывают подмену. Первая следующая APK после полного GO будет настоящим тестом на телефоне владельца: слуховой результат ещё неизвестен до его проверки. Не обещать гарантированного звучания по одному CI.
+
+Все 19 пунктов имеют статус `OPEN` пока точная проверка не приложена к этому файлу. Уже имеющиеся частичные доказательства нельзя объявлять полным закрытием. В последующих итерациях обновлять колонку `Статус/доказательство`: `OPEN | PARTIAL | PASS`, commit/run/artifact + чёткий критерий. **Никаких бесконечных аудитов без прямой привязки к этим пунктам.**
+
+## 1. Проверка эквивалентов трёх механизмов ChromaSync (пункты 1–3)
+
+Детальная семантика конкурента уже восстановлена; не повторять исследование ChromaSync с нуля:
+- **Mode 2, `LVN7.if`**: `args[0]` → проверка текущего binding, для совпадающего объекта `EXO_PLAYER`; иначе оригинальный вызов.
+- **Mode 1, `LOxa.goto`**: заменяет один `mediaItem`-подобный аргумент `args[0]` на `qr.b` и вызывает **`Chain.proceed(args)`**.
+- **Mode 0, `LlLb.if`**: `args[0]/args[2]` → новый child/source с Factory Proxy; на совпадающей ветке **не вызывает** `Chain.proceed(args)`, а возвращает созданный объект.
+- Отдельный binding resolver: `rr.a / tm / qr / ly / w9`, queue/current playable/file relation. Не сводить его к трём Chain вызовам.
+- Эти имена относятся к встроенному #120 и **не являются HookSpec для #170**. Нужен **version-correct** эквивалент выбранной основы.
+
+| № | Задача | PASS только при следующем доказательстве | Статус/доказательство |
+|---|---|---|---|
+| 1 | Роль `LVN7.if`: правильный player-type/current playable gate | Найден и проверен реально используемый equivalent либо доказано, что уже выбран нужный EXO player и дополнительный gate не нужен; отсекаются чужие queue items | PARTIAL: ChromaSync mode 2 доказан; эквивалент CELIKOM runtime **не закрыт** |
+| 2 | Роль `LOxa.goto`: selected mediaItem/current Track | Точно связан выбранный текущий объект, setter-параметр и действующий queue item, включая ветку `Lnzi.equals` и изменение Wzi identity | PARTIAL: ChromaSync mode 1 и статический setter `Lyzt.y/U` найдены; current M0→setter identity **не доказана** |
+| 3 | Роль `LlLb.if`: child/source construction with Factory Proxy | Найден выбранный child-source constructor и конкретное место создания/передачи Factory в действующий playback source; не путаются inner/outer composite | PARTIAL: ChromaSync mode 0 доказан; в #170 есть статический Lal8/Factory candidate, выбранный runtime child **не доказан** |
+
+## 2. Закрыть идентичность выбранного аудиоисточника (пункты 4–8)
+
+| № | Задача | PASS только при следующем доказательстве | Статус/доказательство |
+|---|---|---|---|
+| 4 | Текущая песня: Track/ID/Album/edition/queue generation | Весь набор связан с **реальным** selected item, со сроком жизни и корректным отказом при смене очереди; title/URI/неподтверждённый numeric ID не заменяют reference/contract | OPEN: в BETA75 `SETTER_ALBUM_WRAPPER_TOKEN_ONLY`; не принимать wrapper token за Album |
+| 5 | Активный child/MediaPeriod/SampleStream | Runtime-selected `Lavn` timeline child и `Ledj` SampleStream child привязаны к **одному** source lineage, а их разные индексы не приравнены | PARTIAL: статическая Lavn→Ledj lineage доказана, selected dynamic child UNKNOWN |
+| 6 | Конкретный Factory→DataSource первого активного open/read | То же выбранное source/dataSource reference проходит factory product, открытие и положительное чтение; `Lkg8` current-delegate после URI dispatch в #170 проверен | PARTIAL: статически доказан Lkc6 selector 2→Lkg8→Ldj8 base, текущий delegate/selected read UNKNOWN |
+| 7 | Track→queue→локальный файл CELIKOM | По точному binding найден правильный разрешённый файл, его availability/codec/length; два разных трека/смена очереди не связываются по названию | OPEN: ChromaSync `tm/qr/ly/rr.a` доказаны, CELIKOM exact selected file binding нет |
+| 8 | Реальная преддекодерная граница | Есть проверенная связь selected DataSource read → selected decoder-facing stream, а не лишь статические read counters другой ветки | OPEN: exact renderer/decoder selection не подтверждены |
+
+**BETA75 source snapshot blockers:** `S02_DESCRIPTOR=MISSING`, `S08_RENDERER=MISSING`, `S02_TRACK_ALBUM_PROOF=MISSING`, `PLAYER_MEDIAITEM_SOURCE_SAME_CALLBACK_DIFFERENT=ONE`, `PLAYER_MEDIAITEM_ID_BLANK_BOTH=ONE`. Их закрывают точной проверкой, а не снятием guard. Если выбран #120 вместо #170, его идентификационные доказательства получаются заново *для этой версии*; не переносить obfuscated refs одной основы в другую без доказательства.
+
+## 3. Подключить реальное аудио в выбранном host (пункты 9–14)
+
+| № | Задача | PASS только при следующем доказательстве | Статус/доказательство |
+|---|---|---|---|
+| 9 | Production Factory Proxy | Factory попадает в **выбранный** source, соблюдает настоящий interface/loader, штатный factory fallback работает | PARTIAL: `NativeProxyDataSourceFactory` имеет отдельные JVM tests, но в live host остаётся dormant |
+| 10 | Production DataSource Proxy | Factory создаёт dataSource, читающий разрешённый локальный файл, а не оригинальные байты | OPEN: живой source ещё не подключён |
+| 11 | `open/read/seek/close` и DataSpec | Valid/invalid positions, ranges, bounded reads, EOF, повторное открытие, seek, close/cleanup, headers/listeners соответствуют контракту | PARTIAL: отдельные JVM semantics tests есть; полное runtime подтверждение отсутствует |
+| 12 | Реальное включение во время воспроизведения | В действующей сборке нет намеренно блокирующего read-only режима; при корректном binding действительно наблюдаются alternate open и положительные reads в выбранной цепочке | OPEN: BETA75 `SOURCE_FIRST_BATCH_READ_ONLY=true`; не менять флаг без безопасной привязки |
+| 13 | Отказ и восстановление | При недоступном, пустом, устаревшем, ошибочном файле плеер корректно использует **цельный** оригинальный source; не смешивает байты двух файлов/decoder stream | PARTIAL: isolated fallback JVM pass; runtime not verified |
+| 14 | Очередь, Next, pause, seek и повтор | Не остаётся stale binding; смена queue generation обнуляет прежнюю подмену; нет неправильной песни, потери длительности/позиции | OPEN: не проверено на реальной реализации |
+
+## 4. Закрыть конкретные дефекты BETA75 (пункты 15–19)
+
+| № | Задача | PASS только при следующем доказательстве | Статус/доказательство |
+|---|---|---|---|
+| 15 | Убрать блокировку production-пути | Заменить read-only политику на gated production path, разрешающий только строгий exact source/track binding. Не просто переключить `SOURCE_FIRST_BATCH_READ_ONLY=false` | OPEN |
+| 16 | Довести approved file до admission | Owner grant не только загружен и подписан, но принят конкретным действующим selected track/Album/edition + сроком жизни | OPEN: `OWNER_RESOLVE_APPROVED=ONE`, `OWNER_AUDIO_RANGE_VALID=ONE`, `GRANT_ADMITTED=NONE` |
+| 17 | Включить DataSource на активной цепочке | `DATASOURCE_ARMED` подтверждён для correct active source, без подмены чужого prefetch/соседнего period | OPEN: `DATASOURCE_ARMED=NONE` |
+| 18 | Подтвердить реальный alternate `open/read` | Присутствуют не только native Exo original reads, но и positive **alternate** bytes read с правильным source binding | OPEN: `AUDIO_OPEN=NONE`, `AUDIO_READ=NONE` |
+| 19 | Завершить `SOURCE_FIRST` integration | Source-first реально connected в живой playback, идентификация exact, причина отказа диагностируема | OPEN: `SOURCE_FIRST=NOT_CONNECTED` |
+
+Важная причинность: `SOURCE_BATCH_READ_ONLY=ONE` → `enableSourceBatchReadOnly()` блокирует alternate offer/arm. `FIRST_OPEN_DEFERRED_ARM_REJECTED=ONE` не является доказанным багом арминга: `DEFERRED_ARM_ENTER=NONE` показывает early-return в read-only. Вопрос Album/selected source остаётся отдельной недоказанной предпосылкой. Не путать readiness сервера с readiness плеера.
+
+## 5. Обязательные внутренние тесты / выпускной gate
+
+1. **Identity regression:** совпадающая strict tuple succeeds; missing/wrong/blank ID, wrong Album, different source/queue, stale generation, prefetch и чужой period fail closed.
+2. **DataSource regression:** Factory→DS semantics, DataSpec/range, byte-for-byte source file identity, open/read/seek/EOF/close, exceptions, zero file, repeated callbacks; single original fallback, no mixed decoder.
+3. **Playback lifecycle regression:** first launch/first song, next, pause/resume, seek, repeat, app background/foreground и возврат после потери связи/VPN (на доступных тестовых средах; остаток на owner device).
+4. **Android acceptance:** полный launcher-containing CELIKOM APK, собственная подпись/допустимый способ установки, Android ARM13 native MAIN launch, auth/session stability, user-visible diagnostic export; НЕ выдавать module-only, companion или sessionProbe.
+5. **Runtime proof:** positive alternate source open + positive read tied to exact selected stream in test environment, without muting disabled feature. Native launch 75s, network grant ready или counts of original `EXO_READ_POSITIVE` не заменяют этот proof.
+6. **Build provenance:** source SHA, CI run status, APK package/version/signer, checksum и **прямая ссылка на один APK файл**. Если изменили package/signer или требуется установка с нуля — честно сообщить, не обещать update-in-place.
+7. **GO/NO-GO:** если хоть один пункт №1–19 OPEN/PARTIAL либо runtime gates не пройдены, **NO APK владельцу**. Исправить blocker в коде; обновить этот файл с evidence и продолжать. Допускается ограниченная диагностическая внутренняя сборка/эмулятор, но не выдавать её пользователю вместо рабочей.
+
+## 6. Первая проверка владельцем — после GO, НЕ раньше
+
+Выдать одну полноценную APK с непосредственной ссылкой для скачивания. Тестовый трек — **«Как в 2010-м»** (не «Ау»). Владелец проверяет на слух, что слышен **наш** файл, а не оригинальный; запуск первой песни, seek, пауза, Next/Repeat, возврат из другого приложения, VPN/сеть. TXT после этого должен содержать strict selected source → alternate open/positive reads witness, а не только `OWNER_RESOLVE_APPROVED`. При неудаче — диагноз по наблюдённой конкретной ошибке, не объявлять успех.
+
+Успех CI = код готов к пользовательскому аудиотесту; **не** акустическое подтверждение на телефоне. Аккуратно отделять эти два факта.
+
+## 7. Что уже доказано / что не повторять
+
+- ChromaSync 3.0.1 mode 2/1/0, Factory Proxy/DataSource Proxy, RandomAccessFile/DataSpec и Track/queue/file bridge восстановлены. Документы: `A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md`, `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`, `A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md`.
+- #170 static evidence: Lal8 returns slot 0 from Q9j.c(Wzi), sibling Lnro/Lvus; Lgdj creates child periods, Ledj.a maps child SampleStreams; outer Lavn index != inner Ledj index. See `A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md`. Runtime selection **not** known.
+- #170: Lkc6 selector 2 → Lkg8 and exact base Ldj8 **statically proven**; active Lkg8 delegate after URI branch unknown. See `A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md`.
+- #170: Lal8 can reuse setter Wzi OR allocate fresh Wzi based on `Lnzi.equals`; selected branch unknown. See `A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md`.
+- #170: Track→queue writer/receiver and selected local file absent from retained proof. See `A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md`. Do not invent IDs.
+- The owner BETA75 NAV95 (#120 pinned 2025) was **read-only**, stable launch but no alternate bytes. See `A1-BETA75-OWNER-DEVICE-DIAGNOSTIC-20261203.md`; do not ask owner to retest it. Historical owner APK in draft release is **NOT** the requested working APK.
+- #170 zero-bypass host launch fails separately; do not infer fix from #120 old LSPatch host. A technically compatible authorized host/integration must be selected. Do not copy competitor's signature bypass scheme.
+- Old BETA48 NAV68 acoustically positive, BETA74 baseline, archives preserved. Do not regress/destroy them.
+
+## 8. Required execution discipline for every subsequent chat
+
+- First inspect live HEAD, read THIS document + top of `NEXT-CHAT.md`, check pre-existing evidence, pick earliest unmet task.
+- Work on that task immediately using repository tools; **do not stop after merely repeating plan**. Record changed source, tests/CI and new task status.
+- Avoid invented status or speculative "almost working". Separate `STATIC`, `JVM`, `NATIVE` and `OWNER ACOUSTIC` proofs.
+- Existing docs may contain stale "TEST NEXT" or "NO APK EXISTS" statements: this canonical document and the newest top-of-file handoff entry override **actions**; historical build descriptions remain archival.
+- Do not use more owner test cycles to discover defects already visible in source code.
+- **NEXT DELIVERABLE IS WORKING AUDIO-TEST APK ONLY AFTER GO**, not a diagnostic-only build. No new chat message can bypass this without an explicit user change of plan.

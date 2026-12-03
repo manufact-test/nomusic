@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — ChromaSync reference-led execution plan
 
+> **PRIORITY UPDATE 2026-12-03 — authoritative 19-task PRE-APK gate:** [A1-CHROMASYNC-19-TASK-PRE-APK-RELEASE-GATE-20261203.md](A1-CHROMASYNC-19-TASK-PRE-APK-RELEASE-GATE-20261203.md). This older 2026-12-02 analysis plan remains **historical research evidence**. The latest owner BETA75 NAV95 is confirmed READ-ONLY, not an audio test. Complete all 19 gates and tests before supplying any new owner APK; do not solicit another BETA75 diagnostic. Keep three ChromaSync Chain roles correct and preserve proven static #170 source edges. This gate overrides any older “test next” instruction. See [A1-BETA75-OWNER-DEVICE-DIAGNOSTIC-20261203.md](A1-BETA75-OWNER-DEVICE-DIAGNOSTIC-20261203.md).
+
+
 Date: 2026-12-02  
 Repository: manufact-test/nomusic  
 Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
