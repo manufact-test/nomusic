@@ -338,6 +338,91 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(originalCalls[0]==7,
                 "after alternate commit no publisher fallback can mix streams");
 
+
+        // Race at first open: binding expired only AFTER factory admission
+        // and the immediate pre-open test, before the actual source opened.
+        final int[] validityChecks={0};
+        SyntheticFactory expiresDuringOpen=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,12,"track-1","album-1","edition-1",
+                                () -> ++validityChecks[0] <= 2),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource expiresCandidate=expiresDuringOpen.a();
+        yes(expiresCandidate.b(new SyntheticDataSpec(0,-1))==0,
+                "generation expires during first open: whole publisher fallback");
+        expiresCandidate.close();
+        yes(originalCalls[0]==8,"stale at open creates exactly one original source");
+
+        // Deliberately change the file during the original DataSpec parsing
+        // callback: it was present during both admission checks.
+        File missingAtOpen=file("truncated-test".getBytes());
+        SyntheticFactory deleteBetweenChecks=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                missingAtOpen,13,"track-1","album-1",
+                                "edition-1",()->true),
+                        spec -> {
+                            if(!missingAtOpen.delete())
+                                throw new IOException("FIXTURE_DELETE_FAILED");
+                            return rangeReader.read(spec);
+                        },
+                        File::toURI,events);
+        SyntheticDataSource missingAtOpenCandidate=deleteBetweenChecks.a();
+        yes(missingAtOpenCandidate.b(new SyntheticDataSpec(0,-1))==0,
+                "asset removed inside source open: whole publisher fallback");
+        missingAtOpenCandidate.close();
+        yes(originalCalls[0]==9,
+                "race at source open delegates original Factory exactly once");
+
+        File truncatedAtOpen=file("long-alternate".getBytes());
+        SyntheticFactory truncateBetweenChecks=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                truncatedAtOpen,14,"track-1","album-1",
+                                "edition-1",()->true),
+                        spec -> {
+                            Files.write(truncatedAtOpen.toPath(),new byte[0]);
+                            return rangeReader.read(spec);
+                        },
+                        File::toURI,events);
+        SyntheticDataSource truncatedAtOpenCandidate=truncateBetweenChecks.a();
+        yes(truncatedAtOpenCandidate.b(new SyntheticDataSpec(3,-1))==0,
+                "file truncated before first open: original source wins as one stream");
+        truncatedAtOpenCandidate.close();
+        yes(originalCalls[0]==10,
+                "truncated asset race invokes original Factory exactly once");
+
+        // Range parsing errors are not missing-file errors. Never mask them
+        // by falling back to the publisher or initiating a second open.
+        SyntheticFactory malformedDataSpec=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,15,"track-1","album-1","edition-1",()->true),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource malformedCandidate=malformedDataSpec.a();
+        boolean malformedRejected=false;
+        try {
+            malformedCandidate.b(new SyntheticDataSpec(-1,4));
+        } catch(IllegalArgumentException expected) {
+            malformedRejected=true;
+        }
+        yes(malformedRejected && originalCalls[0]==10,
+                "malformed DataSpec never invokes original fallback");
+        malformedCandidate.close();
+
         // Never retry the original Factory when it throws: the error is from
         // the original source creation, not from resolving the binding.
         final int[] failedOriginalCalls={0};
