@@ -153,7 +153,7 @@ def patch_test_sources(source_root):
     app_version = source_root / "pro/celikom/nativeprobe/identitydiag/AppVersion.java"
     replace_once(
         app_version,
-        'static final String NAME="0.3.85";',
+        'static final String NAME="0.3.86";',
         'static final String NAME="' + SPEC["version"] + '";',
         "test app version",
     )
