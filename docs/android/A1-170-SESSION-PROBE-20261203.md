@@ -1,3 +1,5 @@
+> **SUPERSEDED — DO NOT INSTALL.** The owner rejected the separate side-by-side sessionProbe APK. Its read-only collection is being integrated into the existing CELIKOM Android app's diagnostic journal instead. Follow [A1-170-INTEGRATED-CELIKOM-DIAGNOSTICS-20261203.md](A1-170-INTEGRATED-CELIKOM-DIAGNOSTICS-20261203.md) for the current workflow. This file remains only as historical build/probe evidence.
+
 # CELIKOM Android A1 — read-only session probe APK (2026-12-03)
 
 ## Purpose
