@@ -1,4 +1,26 @@
-# CURRENT STATUS — W211 merged; public stable 0.24.86/33; owner candidate 0.24.87/34
+# CURRENT STATUS — W212 updater work in progress
+**Дата:** 03.12.2026  
+**Repo:** `manufact-test/nomusic`, branch `main`.  
+**Code HEAD at snapshot:** `7c8751f361eb27c3a1ab035596e9038e8fb5842a`.  
+**Public customer-stable:** 0.24.86 / seq33.  
+**Planned owner candidate:** 0.24.87 / seq34; no W212 owner build yet.
+
+W212 updates the Windows compact-popup updater flow: manual check/install UI, download progress, resumable signed package downloads, and strict no-interruption installation. The existing update accordion is integrated in `CompactPopup.cs`. A partial package is resumed using exact HTTP Range; Content-Range, length and SHA-256 are checked before execution. Background discovery stages bytes only. Install is deferred while Yandex Music is running or a fresh native heartbeat remains; closing Yandex normally must eventually allow installation without requiring a manual CELIKOM Stop. Unknown native state fails closed. Installer launch uses `/NOCLOSEAPPLICATIONS` and `/NORESTART`; Yandex must never be forcibly closed or restarted.
+
+W212 code commits:
+- `36a20c6e18482a127639461aa4f7a4d013b15a03`
+- `73034764766c99867ca5f8db21c160409ad18999`
+- `7c8751f361eb27c3a1ab035596e9038e8fb5842a`
+
+Latest known Actions for code HEAD `7c8751f...` were still in progress at the time of this snapshot: integration 47134849481 (Linux package job passed), CI 47134849533, x64 47134849484, W188 47134849482. A prior x64 workflow 47134700665 failed only because unrelated W186 timing test measured 102.45 ms against <85 ms (157/158 pass); inspect latest rerun before drawing conclusions.
+
+The previous P-256 owner artifact 0.24.87/34 (run 47124069170, artifact 15730803713) came from older source commit `eb36c9deb773e354617b43f0dde501304f8a70ef`; it is stale for W212 and must not be used. After CI, inspect release workflow sequence guards and build a fresh owner-only artifact from current main. Do not publish customer stable until owner acceptance and protected approval.
+
+Full current handoff and test plan: `docs/windows/W212-0.24.87-STABLE-UPDATER-UI-RESUME-SAFE-INSTALL-20261203.md`. The W211 diagnostic and implementation history below remains historical context.
+
+---
+
+## Historical W211 status — pre-W212 handoff
 
 **Implementation:** W211 merged into main in commit 604bdfb3cdae84989cb5363ada0ec0a690df5c83 (PR #155). Temporary read-only entitlement preview failures no longer turn off an already-active bridge when the same session and active/matching native module remain valid. Current source hold is preserved until fresh entitlement success. Explicit denial remains fail-closed.
 

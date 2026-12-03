@@ -1,4 +1,100 @@
-# CELIKOM Windows — W211 implementation merged; owner build 0.24.87/34
+# CELIKOM Windows — CURRENT HANDOFF W212
+**Дата:** 03.12.2026  
+**Текущая задача:** довести пользовательский раздел обновлений CELIKOM Windows до проверенного owner-build и реального теста. Не начинать исследование с нуля.
+
+## Текущая точка
+- Repo: `manufact-test/nomusic`.
+- Branch: `main`.
+- Code HEAD перед этим документационным коммитом: `7c8751f361eb27c3a1ab035596e9038e8fb5842a`.
+- Public customer-stable: **0.24.86 / sequence 33** — не менять и не публиковать новую версию без owner acceptance и protected approval.
+- Planned owner candidate: **0.24.87 / sequence 34**. Все version surfaces сейчас согласованы с этим значением.
+- Ранее подписанный owner candidate 0.24.87/34 (Actions 47124069170, artifact 15730803713) собран с более старого commit `eb36c9deb773e354617b43f0dde501304f8a70ef`. **Для W212 он устарел: не устанавливать и не переиспользовать как доказательство новой реализации.** Нужен свежий signed owner artifact с актуального main после CI.
+- W211 остаётся частью baseline: transient read-only entitlement preview timeout не выключает уже активный bridge при той же валидной сессии. Не откатывать.
+
+## Что уже реализовано и проверено по исходникам
+
+### UI и ручное управление
+- В compact popup есть раскрываемая секция «Обновление»: `CompactPopup.cs` вызывает `BuildCompactUpdateSection()` и `LayoutCompactUpdate()`.
+- Секция показывает состояние, целевую версию, кнопку проверки/повтора/установки и прогресс в МБ и процентах.
+- Фоновый scheduler запускает первую проверку после задержки, дальнейшая периодичность — 30 минут. Фоновая проверка только проверяет и загружает; она не должна запускать установщик.
+- Ручное действие подключено к состояниям UI. Исправлен важный переход: `InstallWaitingForBridgeIdle` теперь действительно вызывает попытку установки, а не запускает новую проверку. `InstallUnavailable` тоже остаётся повторяемым безопасным состоянием.
+
+### Возобновление загрузки
+- `StableUpdatePackageStager.DownloadUntrustedAsync` сохраняет неполный пакет как частичный файл, связанный с конкретным подписанным релизом.
+- Следующая попытка отправляет точный HTTP Range с позиции уже сохранённых байтов.
+- Проверяются Content-Range, размер и итоговый SHA-256; до полной проверки файл не исполняется.
+- Прогресс включает уже имеющиеся байты, а при продолжении пишется `STABLE_UPDATE_DOWNLOAD_RESUMED`.
+- Закрытие CELIKOM отменяет активную задачу; частичный файл сохраняется для следующего запуска.
+
+### Безопасная установка
+- Если процесс Яндекс Музыки работает — установка блокируется с понятным сообщением. Нельзя принудительно закрывать Яндекс.
+- Одного факта, что bridge настроен Enabled, недостаточно, чтобы навсегда блокировать установку после закрытия Яндекса. Установка ждёт только пока Яндекс реально работает или пока остаётся свежий native heartbeat.
+- Playback state считается известным, когда Яндекс закрыт и состояние native integration определено.
+- Когда bridge ещё не перешёл в безопасное idle-состояние, UI показывает `InstallWaitingForBridgeIdle`; кнопка позволяет повторить проверку позже. Пользователю не должно требоваться нажимать Stop только ради обновления.
+- Coordinator повторно проверяет безопасную точку непосредственно перед запуском. Подписанный manifest, package hash, trust pin и transaction journal проверяются до запуска installer.
+- Inno запуск получает `/NOCLOSEAPPLICATIONS`, `/NORESTART`; Яндекс не закрывается и не перезапускается установщиком. CELIKOM завершает работу только после подтверждённого запуска установки, чтобы освободить собственные файлы.
+- Обычное закрытие окна по X по-прежнему прячет приложение в tray; фактический выход для установки вызывается отдельным owner-exit path.
+
+### Кодовые коммиты W212
+1. `36a20c6e18482a127639461aa4f7a4d013b15a03` — безопасное ожидание idle bridge, политика контекста установки, диагностика resume и тесты.
+2. `73034764766c99867ca5f8db21c160409ad18999` — корректный action/caption для состояния ожидания idle; тест на повторный install action.
+3. `7c8751f361eb27c3a1ab035596e9038e8fb5842a` — PlaybackStateKnown выводится из закрытого Яндекса и известного native state; тесты политики.
+
+Основные файлы:
+- `windows-companion/w15/Celikom.Companion/MainWindow.StableUpdate.cs`
+- `windows-companion/w15/Celikom.Companion/MainWindow.StableUpdateUi.cs`
+- `windows-companion/w15/Celikom.Companion/StableUpdateUiPresentation.cs`
+- `windows-companion/w15/Celikom.Companion/StableUpdateInstallContextPolicy.cs`
+- `windows-companion/w15/Celikom.Companion/StableUpdatePackageStager.cs`
+- `windows-companion/w15/Celikom.Companion.Tests/Program.cs`
+- `windows-companion/w15/Celikom.Companion/CompactPopup.cs`
+
+## CI — не объявлять зелёным заранее
+На последнем проверенном code HEAD `7c8751f...`:
+- Actions 47134849481 — Windows integration: выполнялся W174/W175/W178/W188; Linux extension/server package job уже success.
+- Actions 47134849533 — общий CI: выполнялся.
+- Actions 47134849484 — Windows x64 cross-compile: выполнялся.
+- Actions 47134849482 — W188 exact Yandex 5.129.0: выполнялся.
+Проверить фактические terminal conclusions после открытия следующего чата.
+
+Отдельно: Actions 47134700665 на commit `7303476...` завершился failure в постороннем W186 timing-тесте `deadline avoids indefinite native playback stall`: 102.45 ms при тестовом пороге <85 ms; 157/158 тестов прошли. Это не ошибка W212 и не compile failure. Не ослаблять W186 и не менять аудиокод из-за одного timing outlier; проверить повтор на более новом commit. На commit `36a20c6...` общий CI и x64 cross-compile были success, W188 exact candidate был success.
+
+## Что делать дальше — строго по порядку
+1. Подтвердить актуальный HEAD `main` после документационного коммита и открыть последние Actions runs. Дождаться terminal status для CI, Windows integration, x64 cross-compile и W188.
+2. Если есть failure — прочитать конкретный failed step и его log. Отделить W212 от несвязанных timing/runner failures. Не объявлять тест успешным, пока он реально не завершён.
+3. Убедиться, что Windows Companion contract suite содержит и проходит W212 tests:
+   - interrupted package leaves only bounded partial file;
+   - next request uses exact HTTP Range;
+   - completed bytes and SHA-256 verify;
+   - progress reaches 100%;
+   - UI check/retry/install actions and duplicate-action lock;
+   - Yandex-running and fresh-heartbeat states block install;
+   - closed Yandex + known native state permits safe install without manual Stop.
+4. После зелёных CI проверить release workflow и правила sequence. Предыдущий owner artifact 0.24.87/34 подписан с устаревшего source commit. Не использовать его. Проверить, допускает ли workflow новый owner build с 0.24.87/34, поскольку public stable всё ещё 0.24.86/33 и прежний candidate не публиковался. Если workflow запрещает повторную выдачу seq34, только тогда согласованно решить version/sequence bump; не менять отдельные version surfaces вручную.
+5. Собрать новый P-256 owner-only installer с точного актуального main. Проверить SHA-256, manifest и latest signatures, package hash, PE identity и соответствие commit. Не публиковать customer stable.
+6. После проверки артефакта дать владельцу installer для реального теста поверх 0.24.86:
+   - начать воспроизведение в Яндекс Музыке;
+   - убедиться, что фоновая проверка/загрузка и прогресс не прерывают музыку;
+   - закрыть Яндекс обычным способом;
+   - дождаться исчезновения активного native heartbeat;
+   - установить через секцию «Обновление», не нажимая Stop специально и не допуская принудительного закрытия Яндекса;
+   - отдельно проверить прерывание загрузки закрытием CELIKOM и её продолжение после следующего запуска;
+   - после установки проверить версию, `APP_LAUNCH_POST_UPDATE`, `SUPERVISOR_TARGET_HEALTHY` и экспортировать диагностику.
+7. Только после реального owner acceptance и protected approval рассматривать продвижение в public stable. До этого public stable остаётся 0.24.86/33.
+
+## Жёсткие ограничения
+- Не менять audio renderer, decoder, native source mapping, queue, prefetch, Next/Seek, W210/W211 entitlement recovery или backend authorization в рамках W212.
+- Не закрывать и не перезапускать Яндекс принудительно.
+- Не запускать installer при неизвестном playback/native state.
+- Не удалять частичный download до штатной проверки его принадлежности релизу и размера.
+- Не переиспользовать старые Actions artifacts для нового source commit.
+- Не менять `.github/release/windows-customer-stable.json` вручную и не публиковать production feed без согласования.
+
+**Главная задача следующего чата:** продолжить с проверки CI на актуальном main, затем выпустить свежий signed owner build и проверить W212 на реальном ПК. Не начинать заново обсуждение архитектуры updater.
+
+---
+
+## Предыдущая передача W211 — исторический контекст (не текущая задача)
 
 **Исправление W211 уже реализовано и влито в main. Не повторяй исследование с нуля и не переписывай аудиоподмену.**
 
