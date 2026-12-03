@@ -7,7 +7,7 @@
 ## Подтверждённая исходная точка
 
 - Repo: manufact-test/nomusic; branch: main.
-- HEAD на handoff: 7b705f7176d45c70b139eaf248617cd26875076d.
+- Кодовой checkpoint до документационных handoff-коммитов: 7b705f7176d45c70b139eaf248617cd26875076d. После него в main добавлялись только W211 handoff-документы; перед работой подтвердить живой HEAD и проверить docs-only diff.
 - У владельца установлена 0.24.86.0; NativeModule 0.24.32 совпадает с приложением.
 - Public customer-stable: 0.24.86 / seq33; SHA-256 68a3d2f7237b2eb20398e68e1569e0e281114ebf23c4bf59ac73508ddb08ecd5; stable promotion commit 7b705f7176d45c70b139eaf248617cd26875076d; Actions 46973040152.
 - W210 commit a7bc6c570b70266d336121a54ef885d0341625bf сохранён в baseline. Не откатывать. W209/0.24.77 — история, не текущая точка.
@@ -31,6 +31,7 @@ W55 от 2026-12-03 13:39 UTC дважды фиксирует ACTIVE_ENTITLEMENT
 7. После успешных тестов подготовить 0.24.87 / sequence 34 во всех version surfaces: owner-build JSON, Companion csproj, Supervisor csproj (Version/AssemblyVersion/FileVersion), Inno CELIKOM.iss, workflow_dispatch defaults.
 8. Не менять customer-stable JSON вручную. Выпустить новый P-256 signed owner build, проверить manifest/signature/SHA/PE metadata; public promotion — только после owner acceptance и protected approval.
 9. Сохранить updater UX: background download, safe-point install, никаких forced close/restart или прерывания музыки; никакого rollback из-за VPN/bridge/network.
+10. Учесть update evidence: 0.24.86 был скачан 02.12 в 20:50:39 и после APP_LAUNCH_POST_UPDATE достиг SUPERVISOR_TARGET_HEALTHY в 21:01:26. Отдельный STABLE_UPDATE_CHECK_FAILED был 03.12 в 09:51:13; проверка в 13:21:07 началась, но её итог не попал в файл. Для 0.24.87 проверить полный OTA цикл; updater не переписывать без повторного подтверждения проблемы.
 
 **Критерий:** исправлен только доказанный false-disable при временном preview timeout; явный серверный отказ остаётся fail-closed; W210 и стабильное воспроизведение 0.24.86 не сломаны. Реальный звук проверяется владельцем на ПК.
 
