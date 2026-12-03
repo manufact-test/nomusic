@@ -568,6 +568,68 @@ public final class HookSpec {
     }
 
     /**
+     * Pinned #170 SampleStream boundary: T U Q is the exact Stream type
+     * used in original Ledj.a's third array parameter. The readData
+     * signature returns an Exo read status, not proof of audio rendering.
+     * This contract NEVER reads Buffer fields or assumes -4 is non-EOS.
+     *
+     * If there are multiple candidate methods, decline all observers.
+     * The concrete implementation is resolved only on an original
+     * post-Ledj.a selected stream; abstract interface methods are not
+     * hooked directly.
+     */
+    public static final class SampleStreamReadContract {
+        public final Class<?> streamType;
+        public final Method streamRead;
+        private SampleStreamReadContract(Class<?> type,Method read) {
+            streamType=type;
+            streamRead=read;
+        }
+        public Method exactConcreteRead(Object stream) {
+            if(stream==null || !streamType.isInstance(stream))return null;
+            Class<?> type=stream.getClass();
+            if(type.isInterface() || Modifier.isAbstract(type.getModifiers()))
+                return null;
+            try {
+                Method concrete=type.getMethod(streamRead.getName(),
+                        streamRead.getParameterTypes());
+                if(Modifier.isStatic(concrete.getModifiers())
+                        || Modifier.isAbstract(concrete.getModifiers())
+                        || concrete.getReturnType()!=int.class)return null;
+                concrete.setAccessible(true);
+                return concrete;
+            } catch(ReflectiveOperationException | RuntimeException unavailable) {
+                return null;
+            }
+        }
+    }
+
+    public static SampleStreamReadContract findSampleStreamReadContract(
+            ClassLoader loader) throws Exception {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_SAMPLESTREAM_LOADER_MISSING");
+        Class<?> stream=Class.forName("tuq",false,loader);
+        if(!stream.isInterface())throw new NoSuchMethodException(
+                "SAMPLESTREAM_EXPECTED_INTERFACE");
+        Method selected=null;
+        for(Method method:stream.getMethods()) {
+            Class<?>[] args=method.getParameterTypes();
+            if(method.getDeclaringClass()==Object.class
+                    || Modifier.isStatic(method.getModifiers())
+                    || method.getReturnType()!=int.class
+                    || args.length!=3 || args[2]!=int.class
+                    || args[0].isPrimitive() || args[1].isPrimitive()
+                    || args[0].isArray() || args[1].isArray())continue;
+            if(selected!=null)throw new NoSuchMethodException(
+                    "SAMPLESTREAM_READDATA_AMBIGUOUS");
+            selected=method;
+        }
+        if(selected==null)throw new NoSuchMethodException(
+                "SAMPLESTREAM_READDATA_MISSING");
+        return new SampleStreamReadContract(stream,selected);
+    }
+
+    /**
      * Pinned original engine-level Lavn window selection. Lxkw.d maps the
      * Lavn-owned int[] to a dynamic child index into Lavn's H5v[] timeline.
      * This index is distinct from Ledj's inner SampleStream child index.
