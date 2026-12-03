@@ -2,6 +2,7 @@ import pro.celikom.yandex.nativehooklab.HookSpec;
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness;
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Scope;
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Snapshot;
+import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 
 import java.lang.reflect.Method;
 
