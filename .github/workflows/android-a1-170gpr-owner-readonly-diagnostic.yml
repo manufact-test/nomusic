@@ -1,0 +1,172 @@
+name: CELIKOM A1 BETA75 NAV95 - #170gpr read-only owner diagnostic update
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - .github/workflows/android-a1-170gpr-owner-readonly-diagnostic.yml
+      - .github/workflows/android-a1-native-renderer-observer-jvm.yml
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeSourceDispatchWitness.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeOwnerConstructionWitness.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeReaderExecutionWitness.java
+      - android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts
+      - android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
+      - android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/java_init.list
+      - android/native-yandex-hooklab/ci/a1_persistent_owner_signer.py
+      - android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py
+      - android/native-yandex-hooklab/ci/test_a1_persistent_owner_signer.py
+      - android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py
+      - android/native-yandex-hooklab/ci/clone_native_arm13_redroid_gate.py
+      - android/native-yandex-hooklab/clone_lspatch_loader_zero.py
+      - android/native-yandex-hooklab/clone_native_identity_phase2_ephemeral.py
+      - android/native-yandex-hooklab/tests/HookSpecTest.java
+      - android/native-yandex-hooklab/tests/test_clone_lspatch_loader_zero.py
+      - android/native-yandex-hooklab/ci/test_a1_stage_b_audio_evidence.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-170gpr-owner-readonly-diagnostic
+  cancel-in-progress: true
+
+jobs:
+  owner-update:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 65
+    env:
+      CELIKOM_A1_OWNER_KEYSTORE_BASE64: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_BASE64 }}
+      CELIKOM_A1_OWNER_KEYSTORE_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_PASSWORD }}
+      CELIKOM_A1_OWNER_KEY_ALIAS: ${{ secrets.CELIKOM_A1_OWNER_KEY_ALIAS }}
+      CELIKOM_A1_OWNER_KEY_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEY_PASSWORD }}
+      CELIKOM_A1_OWNER_CERT_SHA256: ${{ secrets.CELIKOM_A1_OWNER_CERT_SHA256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Install Android 35 build tools for the private ARM13 clone gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
+
+      - name: Run source, signer and zero-bypass export gates before downloading the host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            android/native-yandex-hooklab/clone_native_identity_phase2_ephemeral.py \
+            android/native-yandex-hooklab/clone_lspatch_loader_zero.py \
+            android/native-yandex-hooklab/clone_native_arm13_redroid_gate.py \
+            android/native-yandex-hooklab/ci/a1_persistent_owner_signer.py \
+            android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py
+          python3 -m unittest discover -s android/native-yandex-hooklab/ci -p "test_a1_persistent_owner_signer.py" -v
+          python3 -m unittest discover -s android/native-yandex-hooklab/ci -p "test_owner_phone_diagnostic_artifact.py" -v
+          python3 -m unittest discover -s android/native-yandex-hooklab/ci -p "test_a1_stage_b_audio_evidence.py" -v
+          python3 -m unittest discover -s android/native-yandex-hooklab/tests -p "test_clone_lspatch_loader_zero.py" -v
+          test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = "pro.celikom.yandex.nativeclonelab"
+          test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/java_init.list)" = "$(printf 'pro.celikom.a1exitwitness.ExitCallsiteWitness\npro.celikom.yandex.nativehooklab.NativeHookEntry')"
+          grep -Fq 'SOURCE_FIRST_BATCH_READ_ONLY = true' android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
+          grep -Fq 'NativeHookEntry.diagnosticSummary()' android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
+          if grep -Fq 'NativeProxyDataSourceFactory.create(' android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java; then
+            echo "::error::READ_ONLY_OBSERVER_MUST_NOT_ACTIVATE_SOURCE_PROXY"
+            exit 1
+          fi
+
+      - name: Compile the full CELIKOM diagnostic module with both initializers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/native-yandex-hooklab/exit-callsite-witness-module/settings.gradle.kts")
+          raw = p.read_text()
+          if raw.count("mavenCentral()") != 2:
+              raise SystemExit("UNEXPECTED_MAVEN_REPOSITORY_CONFIGURATION")
+          raw = raw.replace(
+              "mavenCentral()",
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\\n        mavenCentral()')
+          p.write_text(raw)
+          PY
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
+          module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$module"
+          test "$(stat -c %s "$module")" -le 4194304
+          cp "$module" "$RUNNER_TEMP/celikom-a1-exit-witness.apk"
+          echo "CELIKOM_A1_EXIT_WITNESS_APK=$RUNNER_TEMP/celikom-a1-exit-witness.apk" >> "$GITHUB_ENV"
+
+      - name: Boot genuine native ARM64 plus ARMv7 Android 13 guest
+        timeout-minutes: 16
+        shell: bash
+        run: bash android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh
+
+      - name: Build, install and observe the #170gpr full clone in disposable native ARM13
+        timeout-minutes: 35
+        shell: bash
+        env:
+          CELIKOM_CLEAN_ANDROID_NATIVE_REDDROID: "1"
+          CELIKOM_NATIVE_ARM13_REDDROID_CLONE: "1"
+          CELIKOM_MANIFEST_ONLY_ORIGINAL_DEX: "1"
+          CELIKOM_OMIT_SHADOWED_SIGNATURE_DECLS: "1"
+          CELIKOM_ORIGINAL_CONTROL_LAUNCH: "1"
+          CELIKOM_MERGE_PARALLEL_SINGLE_APK: "1"
+          CELIKOM_CLONE_FIRST_AB: "1"
+          CELIKOM_CLONE_LSPATCH_LOADER_ZERO: "1"
+          CELIKOM_A1_EXIT_WITNESS: "1"
+          CELIKOM_A1_USE_OWNER_SIGNER: "1"
+          CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: "1"
+        run: |
+          set -euo pipefail
+          python3 android/native-yandex-hooklab/clone_native_identity_phase2_ephemeral.py
+          apk="$RUNNER_TEMP/celikom-a1-owner-phone-test/CELIKOM-A1-2010-BETA75-NAV95-HONOR50-20261203.apk"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "name='pro.celikom.yandex.nativeclonelab' versionCode='24026531'"
+          sha256sum "$apk"
+
+      - name: Upload the accepted private owner update APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-beta75-nav95-170gpr-readonly-owner-update
+          path: ${{ runner.temp }}/celikom-a1-owner-phone-test/CELIKOM-A1-2010-BETA75-NAV95-HONOR50-20261203.apk
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Remove original and clone APKs, signing material, module and native guest
+        if: always()
+        shell: bash
+        run: |
+          docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
+          sudo umount /dev/binderfs >/dev/null 2>&1 || true
+          sudo modprobe -r binder_linux >/dev/null 2>&1 || true
+          rm -rf -- \
+            "$RUNNER_TEMP/celikom-redroid-data" \
+            "$RUNNER_TEMP/celikom-a1-exit-witness.apk" \
+            "$RUNNER_TEMP/celikom-a1-owner-phone-test" \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/build
+          echo '{"owner_update_exported_only_after_native_readonly_gate":true,"sig_bypass_level":0,"audio_tested":false,"owner_phone_touched":false,"publisher_original_modified":false}'
