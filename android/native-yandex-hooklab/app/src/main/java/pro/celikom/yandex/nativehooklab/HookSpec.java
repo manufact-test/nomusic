@@ -451,6 +451,113 @@ public final class HookSpec {
     }
 
     /**
+     * Original composite Gdj creates an Ledj MediaPeriod, and Ledj.a maps
+     * concrete selected SampleStreams to their INNER child indices via its
+     * IdentityHashMap. This is NOT the outer Lavn timeline child index.
+     *
+     * No sample bytes, Track metadata, provider URLs or decoder state.
+     */
+    public static final class SelectedChildContract {
+        public final Method compositeCreatePeriod,periodSelectTracks;
+        public final Field streamToChildMap;
+        public final Class<?> compositeClass,periodClass;
+        private SelectedChildContract(Class<?> composite,Class<?> period,
+                Method create,Method select,Field map) {
+            compositeClass=composite;
+            periodClass=period;
+            compositeCreatePeriod=create;
+            periodSelectTracks=select;
+            streamToChildMap=map;
+        }
+
+        public Object exactPeriod(Object period) {
+            return period!=null && period.getClass()==periodClass?period:null;
+        }
+
+        /** One unique inner child or null. No inference from stream index. */
+        public Integer uniqueStreamChild(Object period,Object streams,
+                int sourceChildCount) {
+            if(exactPeriod(period)==null
+                    || !(streams instanceof Object[])
+                    || sourceChildCount<1 || sourceChildCount>8)return null;
+            Object[] items=(Object[])streams;
+            if(items.length==0 || items.length>128)return null;
+            try {
+                Object found=streamToChildMap.get(period);
+                if(!(found instanceof java.util.IdentityHashMap<?,?>))
+                    return null;
+                java.util.IdentityHashMap<?,?> mapping=
+                        (java.util.IdentityHashMap<?,?>)found;
+                Integer chosen=null;
+                for(Object stream:items) {
+                    if(stream==null)continue;
+                    Object index=mapping.get(stream);
+                    if(!(index instanceof Integer))return null;
+                    int child=((Integer)index).intValue();
+                    if(child<0 || child>=sourceChildCount)return null;
+                    if(chosen!=null && chosen.intValue()!=child)return null;
+                    chosen=child;
+                }
+                return chosen;
+            } catch(IllegalAccessException | RuntimeException unavailable) {
+                return null;
+            }
+        }
+    }
+
+    public static SelectedChildContract findSelectedChildContract(
+            ClassLoader loader) throws Exception {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_SELECTED_CHILD_LOADER_MISSING");
+        Class<?> gdj=Class.forName("gdj",false,loader);
+        Class<?> edj=Class.forName("edj",false,loader);
+        Class<?> source=Class.forName("t9j",false,loader);
+        Class<?> period=Class.forName("v1j",false,loader);
+        Class<?> group=Class.forName("iyc",false,loader);
+        Class<?> stream=Class.forName("tuq",false,loader);
+        if(!source.isAssignableFrom(gdj) || !period.isAssignableFrom(edj))
+            throw new NoSuchMethodException("NOT_PINNED_COMPOSITE_PERIOD");
+        Method create=null;
+        for(Method method:gdj.getDeclaredMethods()) {
+            if(!"o".equals(method.getName())
+                    || Modifier.isStatic(method.getModifiers())
+                    || Modifier.isAbstract(method.getModifiers())
+                    || method.getReturnType()!=period)continue;
+            if(create!=null)throw new NoSuchMethodException(
+                    "AMBIGUOUS_COMPOSITE_PERIOD_CREATE");
+            create=method;
+        }
+        if(create==null)throw new NoSuchMethodException(
+                "COMPOSITE_PERIOD_CREATE_MISSING");
+        create.setAccessible(true);
+        Method select=edj.getDeclaredMethod("a",
+                java.lang.reflect.Array.newInstance(group,0).getClass(),
+                boolean[].class,
+                java.lang.reflect.Array.newInstance(stream,0).getClass(),
+                boolean[].class,long.class);
+        if(Modifier.isStatic(select.getModifiers())
+                || select.getReturnType()!=long.class)
+            throw new NoSuchMethodException("LEDJ_SELECT_TRACKS_SHAPE_MISMATCH");
+        select.setAccessible(true);
+        Field map=null;
+        for(Class<?> type=edj;type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            for(Field candidate:type.getDeclaredFields()) {
+                if(Modifier.isStatic(candidate.getModifiers())
+                        || candidate.getType()!=java.util.IdentityHashMap.class)
+                    continue;
+                if(map!=null)throw new NoSuchFieldException(
+                        "LEDJ_SAMPLE_STREAM_MAP_AMBIGUOUS");
+                map=candidate;
+            }
+        }
+        if(map==null)throw new NoSuchFieldException(
+                "LEDJ_SAMPLE_STREAM_MAP_MISSING");
+        map.setAccessible(true);
+        return new SelectedChildContract(gdj,edj,create,select,map);
+    }
+
+    /**
      * Exact #170gpr ChromaSync-equivalent Factory/DataSource contract.
      * Lal8.f(Class,Le48) constructs the selected MediaSource.Factory (Q9j)
      * with the shared Le48 DataSource.Factory. The Proxy remains dormant;
