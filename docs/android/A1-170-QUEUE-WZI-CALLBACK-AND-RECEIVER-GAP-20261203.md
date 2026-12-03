@@ -47,7 +47,7 @@ The second missing edge is the writer/producer of Lz4j.Lglf. The retained focus 
 
 Artifact #15598775487 identifies a direct caller of Lo4y.c(Lxfs,Ljgv,Wzi): Llky.invokeSuspend. Its Wzi argument comes from Lo4y.d(Ljgv).
 
-The focused method summary for Lo4y.d shows it reads fields from Ljgv and URI/configuration objects, then calls Wlzi.c(Uri) and allocates a new Wzi on a separate path. Lo4y.c passes that Wzi into Lnro.<init>, and Lnro stores the exact Wzi parameter; Lnro.e() returns that stored reference.
+The focused method summary for Lo4y.d shows it reads fields from Ljgv and URI/configuration objects, then calls Lwzi.c(Uri) and allocates a new Wzi on a separate path. Lo4y.c passes that Wzi into Lnro.<init>, and Lnro stores the exact Wzi parameter; Lnro.e() returns that stored reference.
 
 This is a real sibling source path, but it is not proof of the main provider child:
 - Lal8/Lgdj child slot 0 is the selected content-type provider source.
