@@ -453,10 +453,38 @@ public final class HookSpec {
     public static final class QueueEngineContract {
         public final Method queueCaller;
         public final Field currentEngine;
+        // Optional: only if a unique original queue field implements List.
+        // Never synthesize a current queue item from an unrelated list.
+        public final Field queueListField;
+        private final Class<?> mediaItemClass;
 
-        private QueueEngineContract(Method caller,Field engine) {
+        private QueueEngineContract(Method caller,Field engine,
+                Field queueListField,Class<?> mediaItemClass) {
             queueCaller=caller;
             currentEngine=engine;
+            this.queueListField=queueListField;
+            this.mediaItemClass=mediaItemClass;
+        }
+
+        public java.util.List<?> exactQueueItems(Object queue) {
+            if(queueListField==null || queue==null
+                    || !queueListField.getDeclaringClass().isInstance(queue))
+                return null;
+            try {
+                Object raw=queueListField.get(queue);
+                if(!(raw instanceof java.util.List<?>))return null;
+                java.util.List<?> items=(java.util.List<?>)raw;
+                if(items.isEmpty() || items.size()>256)return null;
+                java.util.ArrayList<Object> result=new java.util.ArrayList<>(items.size());
+                for(Object item:items) {
+                    if(item==null || !mediaItemClass.isInstance(item))return null;
+                    result.add(item);
+                }
+                return result;
+            } catch(RuntimeException | IllegalAccessException unavailable) {
+                // A changing/unreadable collection gives NO identity proof.
+                return null;
+            }
         }
     }
 
@@ -494,7 +522,20 @@ public final class HookSpec {
         if(found==null)throw new NoSuchFieldException(
                 "LYZT_ENGINE_FIELD_MISSING");
         found.setAccessible(true);
-        return new QueueEngineContract(f,found);
+        Field queueList=null;
+        for(Field candidate:queue.getDeclaredFields()) {
+            if(Modifier.isStatic(candidate.getModifiers())
+                    || !java.util.List.class.isAssignableFrom(candidate.getType()))
+                continue;
+            if(queueList!=null) {
+                queueList=null; // ambiguous shape is never an identity proof
+                break;
+            }
+            queueList=candidate;
+        }
+        if(queueList!=null)queueList.setAccessible(true);
+        return new QueueEngineContract(f,found,queueList,
+                Class.forName("wzi",false,loader));
     }
 
 }
