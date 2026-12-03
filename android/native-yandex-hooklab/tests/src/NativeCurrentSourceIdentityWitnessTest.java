@@ -328,10 +328,21 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         NativeProxyDataSourceFactory.Range range=
                 source.dataSpecRangeReader.read(new a58(
                         android.net.Uri.parse("https://celikom.invalid/test"),
-                        9,1,null,java.util.Collections.emptyMap(),
+                        0,1,null,java.util.Collections.emptyMap(),
                         17,31,"test",0));
         yes(range.position==17 && range.length==31,
-                "DataSpec adapter reads exact position and length");
+                "DataSpec adapter reads exact zero-offset position and length");
+        try {
+            source.dataSpecRangeReader.read(new a58(
+                    android.net.Uri.parse("https://celikom.invalid/test"),
+                    9,1,null,java.util.Collections.emptyMap(),
+                    17,31,"publisher-offset",0));
+            throw new AssertionError("original URI offset leaked to local asset");
+        } catch(java.io.IOException expected) {
+            yes("DATASPEC_ORIGINAL_URI_OFFSET_UNSUPPORTED".equals(
+                    expected.getMessage()),
+                    "exact #170 DataSpec cannot reuse publisher URI offset");
+        }
         Object owner=new yzt();
         Object engine=queue.currentEngine.get(owner);
         yes(engine instanceof fxc && engine instanceof c0n,
