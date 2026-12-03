@@ -162,7 +162,7 @@ def run(boundary_zip: Path, expanded_zip: Path, output: Path) -> dict:
     le48_call_ins = raw.get(15, {})
     lkg8_ctor_ins = raw.get(19, {})
     payload_ins = raw.get(52, {})
-    require(selector_ins.get("field", {}).get("field_index") == selector_writes[0]["field_slot_index"]
+    require(selector_ins.get("field", {}).get("field_index") == selector_read[0]["field_slot_index"]
             and selector_ins.get("field", {}).get("role") == "INSTANCE_READ"
             and ((selector_ins.get("words", [0])[0] >> 8) & 0x0F) == 0,
             "Lkc6-selector-field-loads-into-v0")
