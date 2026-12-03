@@ -2,6 +2,7 @@ import pro.celikom.yandex.nativehooklab.HookSpec;
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness;
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Scope;
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Snapshot;
+import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.SelectedSourceProof;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 
 import java.lang.reflect.Method;
@@ -447,9 +448,21 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         w.queuePayloadObserved(engine,java.util.List.of(item,neighbor));
         eq(1,w.snapshot().queueSelectedExact,
                 "selected M0 Wzi is exactly one entry of returned queue");
+        SelectedSourceProof originalSelection=w.verifiedSelectedSource(
+                PLAYER,engine,item,item,SOURCE);
+        yes(originalSelection!=null && w.stillVerified(originalSelection),
+                "one exact original queue/M0/composite/source generation certified");
+        yes(w.verifiedSelectedSource(PLAYER,otherEngine,item,item,SOURCE)==null,
+                "foreign Exo cannot borrow the selected source proof");
+        yes(w.verifiedSelectedSource(PLAYER,engine,neighbor,item,SOURCE)==null,
+                "neighboring queue item cannot borrow the selected source");
+        yes(w.verifiedSelectedSource(PLAYER,engine,item,item,new Object())==null,
+                "other Gdj composite cannot borrow selected source");
         w.queuePayloadObserved(otherEngine,java.util.List.of(item));
         eq(1,w.snapshot().queueSelectedExact,
                 "different original queue engine fails closed");
+        yes(!w.stillVerified(originalSelection),
+                "a later callback from different engine revokes old queue proof");
         w.queuePayloadObserved(engine,java.util.List.of(neighbor));
         eq(1,w.snapshot().queueSelectedExact,
                 "queue lacking selected Wzi fails closed");
@@ -502,6 +515,13 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         witness.queuePayloadObserved(engine,java.util.List.of(original,neighbor));
         eq(1,witness.snapshot().queueSelectedExact,
                 "exact Wzi->Ezi->normalized Wzi->Gdj.e->M0 maps back to original queue");
+        SelectedSourceProof normalizedSelection=witness.verifiedSelectedSource(
+                player,engine,original,normalized,composite);
+        yes(normalizedSelection!=null && witness.stillVerified(normalizedSelection),
+                "distinct original queue and timeline Wzi references carry one certificate");
+        yes(witness.verifiedSelectedSource(player,engine,normalized,normalized,
+                        composite)==null,
+                "reconstructed timeline item is never treated as original queue item");
         eq(1,witness.snapshot().getterNormalizedReference,
                 "reconstructed M0 reference counted independently from original");
         eq(1,witness.snapshot().rebuiltRouterWzi,
@@ -511,6 +531,8 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         witness.queuePayloadObserved(engine,java.util.List.of(original,neighbor));
         eq(1,witness.snapshot().queueSelectedExact,
                 "other M0 item cannot borrow normalized selection");
+        yes(!witness.stillVerified(normalizedSelection),
+                "different current M0 reference revokes normalized source certificate");
         scope=witness.begin(player,original,engine);
         normalizedRouter(witness,original);
         witness.builderReturned(original,builder);
