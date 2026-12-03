@@ -65,7 +65,7 @@
 - Existing `android/native-companion` `ProbeService` already owns a read-only `MediaBrowser` connection and `legacyController` to Yandex's public Media3LibraryService. The diagnostic change reuses this connection; it does not create another app or request another permission.
 - Added event `yandex_public_media_service` for service availability and `yandex_public_queue_identity` for framework title/artist, Media ID candidate, active QueueItem ID, matching Queue Media ID, whitelisted numeric extras, and strict public URL album/track ID candidates. The active queue row is matched only by `activeQueueItemId`; the rest of the queue and raw URLs are not exported.
 - All exposed IDs remain candidates. No trackId/albumId/edition or local-file binding is assigned until the exact CELIKOM library record and local file are confirmed.
-- Existing CELIKOM package `pro.celikom.nativeprobe` candidate is 0.3.86 / versionCode 87, signed with the original certificate. The dedicated build job is test-only and does not publish to stable. CI/build status is pending until that job completes.
+- Existing CELIKOM package `pro.celikom.nativeprobe` candidate is 0.3.86 / versionCode 87, signed with the original certificate. **CI #47085318400 SUCCESS**, artifact **#15707299380**, APK SHA-256 `025cd5483142d6401b7c1ab1bd22f1487a51d169b11cec6ba57afaabd5289e0b`. The dedicated build job was test-only: no stable publication or manifest change. Physical phone test is still pending.
 - Detailed implementation and owner procedure: [A1-170-INTEGRATED-CELIKOM-DIAGNOSTICS-20261203.md](A1-170-INTEGRATED-CELIKOM-DIAGNOSTICS-20261203.md).
 
 ### Next exact work
