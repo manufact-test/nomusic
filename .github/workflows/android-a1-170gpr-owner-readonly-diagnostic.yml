@@ -1,4 +1,8 @@
-name: "CELIKOM A1 BETA75 NAV95 - #170gpr read-only owner diagnostic update"
+name: "CELIKOM A1 #170gpr module compile / explicit native host launch"
+# Push verifies the read-only module only. A complete native #170 clone launch
+# remains opt-in via workflow_dispatch until a new authorized compatibility
+# hypothesis changes the inputs; identical launches repeatedly failed.
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'A1 #170 native host launch (explicit)' || 'A1 #170 read-only module compile' }}
 
 on:
   push:
@@ -91,6 +95,11 @@ jobs:
           if-no-files-found: error
 
   owner-update:
+    # Native #170 MAIN currently fails the zero-bypass gate even without the
+    # module (#47206374908). Do NOT rerun unchanged host packages for each
+    # NativeHookEntry/source observer edit. Manual dispatch is required for
+    # a distinct, permitted host-startup compatibility change.
+    if: github.event_name == 'workflow_dispatch'
     needs: build-diagnostic-module
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 65
