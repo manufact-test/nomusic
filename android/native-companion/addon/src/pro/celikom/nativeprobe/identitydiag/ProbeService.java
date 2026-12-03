@@ -19,7 +19,7 @@ public class ProbeService extends Service {
  final YandexFrameworkTransportPolicy frameworkPolicy=new YandexFrameworkTransportPolicy();
  final YandexIdentityDivergenceGate identityDivergence=new YandexIdentityDivergenceGate();
  boolean divergenceQuarantined;
- boolean frameworkUnsafeLogged;android.media.browse.MediaBrowser legacyBrowser;android.media.session.MediaController legacyController;long lastLegacyDiagnosticAt=-1;boolean legacyPositionUnsafeLogged;String lastQueueIdentitySignature="";long lastQueueIdentityReadAt=-2000,lastQueueIdentityLogAt=-5000;boolean controllerSeen;long controllerGeneration,lastMediaEvent,lastHealth,endReachedAt=-1,sourceEventSequence,sourceItemGeneration;String sourceItemAlias;
+ boolean frameworkUnsafeLogged;android.media.browse.MediaBrowser legacyBrowser;android.media.session.MediaController legacyController;long lastLegacyDiagnosticAt=-1;boolean legacyPositionUnsafeLogged;boolean controllerSeen;long controllerGeneration,lastMediaEvent,lastHealth,endReachedAt=-1,sourceEventSequence,sourceItemGeneration;String sourceItemAlias;
  static ProbeService instance;final Handler handler=new Handler(Looper.getMainLooper());long serviceCreatedAt=-1,lastTickAt=-1,lastSampleAt=-1,lastHeartbeatAt=-1,lastNetworkAvailableAt=-1,lastNetworkLostAt=-1;int tickCount,sampleCount;
  volatile PlaybackSource current;AlbumProbe albumProbe;ReplacementEngine replacement;androidx.media3.session.MediaController controller;ListenableFuture<androidx.media3.session.MediaController> connecting,sourceProbe;PowerManager.WakeLock wake;boolean receiverRegistered,stopping,networkRegistered,networkSeen;ConnectivityManager connectivity;long lastWakeRenewal,lastState,lastConnectAttempt=-5000,nextConnectAllowedAt=-1,emptySince=-1,lastLookaheadPoll=-2000;int sourceProbeFailures;volatile String observedNextAlias,sourceTransitionExpectedAlias;String lastLookaheadSource,lastLookaheadCandidate,lastLookaheadSignature,lastLookaheadMetadataSignature;int lookaheadMetadataSamples,attempts;String lastIdentityInventoryAlias;long lastIdentityInventoryAt=-30000;String lastStateKey="",connectionStatus="Подключаемся к Яндексу…",lastRoutes="";
  boolean alive(){return instance==this&&!stopping;}
@@ -371,100 +371,22 @@ public class ProbeService extends Service {
  void connectLegacyPosition(){
   if(!alive()||legacyBrowser!=null)return;
   try{
-   final android.content.ComponentName service=new ComponentName(LogStore.PKG,"com.yandex.music.shared.media.session.session.Media3LibraryService");
    final android.media.browse.MediaBrowser browser=new android.media.browse.MediaBrowser(
-    this,service,
+    this,new ComponentName(LogStore.PKG,"com.yandex.music.shared.media.session.session.Media3LibraryService"),
     new android.media.browse.MediaBrowser.ConnectionCallback(){
      @Override public void onConnected(){
       if(!alive()||legacyBrowser==null||!legacyBrowser.isConnected())return;
       try{
        legacyController=new android.media.session.MediaController(ProbeService.this,legacyBrowser.getSessionToken());
        LogStore.log("legacy_position_source_connected",LogStore.map("passive",true,"transportCommandsSent",false));
-       LogStore.log("yandex_public_media_service",LogStore.map("status","connected","package",LogStore.PKG,"component",service.getClassName(),"observationOnly",true,"transportCommandsSent",false));
-      }catch(RuntimeException ex){legacyController=null;LogStore.log("legacy_position_source_unavailable",LogStore.map("stage","controller","type",ex.getClass().getSimpleName()));LogStore.log("yandex_public_media_service",LogStore.map("status","controller_unavailable","type",ex.getClass().getSimpleName(),"observationOnly",true,"transportCommandsSent",false));}
+      }catch(RuntimeException ex){legacyController=null;LogStore.log("legacy_position_source_unavailable",LogStore.map("stage","controller","type",ex.getClass().getSimpleName()));}
      }
-     @Override public void onConnectionFailed(){legacyController=null;LogStore.log("legacy_position_source_unavailable",LogStore.map("stage","browser_connect","transportCommandsSent",false));LogStore.log("yandex_public_media_service",LogStore.map("status","connection_failed","stage","browser_connect","observationOnly",true,"transportCommandsSent",false));}
-     @Override public void onConnectionSuspended(){legacyController=null;LogStore.log("legacy_position_source_unavailable",LogStore.map("stage","browser_suspended","transportCommandsSent",false));LogStore.log("yandex_public_media_service",LogStore.map("status","connection_suspended","stage","browser_suspended","observationOnly",true,"transportCommandsSent",false));}
+     @Override public void onConnectionFailed(){legacyController=null;LogStore.log("legacy_position_source_unavailable",LogStore.map("stage","browser_connect","transportCommandsSent",false));}
+     @Override public void onConnectionSuspended(){legacyController=null;LogStore.log("legacy_position_source_unavailable",LogStore.map("stage","browser_suspended","transportCommandsSent",false));}
     },null);
    legacyBrowser=browser;browser.connect();
-  }catch(RuntimeException ex){legacyBrowser=null;legacyController=null;LogStore.log("legacy_position_source_unavailable",LogStore.map("stage","browser_create","type",ex.getClass().getSimpleName()));LogStore.log("yandex_public_media_service",LogStore.map("status","connection_failed","stage","browser_create","type",ex.getClass().getSimpleName(),"observationOnly",true,"transportCommandsSent",false));}
+  }catch(RuntimeException ex){legacyBrowser=null;legacyController=null;LogStore.log("legacy_position_source_unavailable",LogStore.map("stage","browser_create","type",ex.getClass().getSimpleName()));}
  }
- void recordPublicQueueIdentity(android.media.session.MediaController observer,
-        android.media.MediaMetadata metadata,android.media.session.PlaybackState state,
-        String media3Alias,String media3Title,String media3Artist,long media3Duration,long now){
-  if(!LogStore.active||observer==null||metadata==null||state==null)return;
-  try{
-   boolean browserConnected=legacyBrowser!=null&&legacyBrowser.isConnected();
-   long activeQueueId=state.getActiveQueueItemId();
-   List<android.media.session.MediaSession.QueueItem> queue=observer.getQueue();
-   int queueSize=queue==null?-1:queue.size();
-   android.media.session.MediaSession.QueueItem activeItem=null;
-   if(queue!=null&&activeQueueId!=android.media.session.MediaSession.QueueItem.UNKNOWN_ID){
-    for(android.media.session.MediaSession.QueueItem candidate:queue){
-     if(candidate!=null&&candidate.getQueueId()==activeQueueId){activeItem=candidate;break;}
-    }
-   }
-   android.media.MediaDescription description=activeItem==null?null:activeItem.getDescription();
-   String metadataMediaId=metadata.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID);
-   String queueMediaId=description==null?null:description.getMediaId();
-   android.net.Uri mediaUri=description==null?null:description.getMediaUri();
-   String uriValue=mediaUri==null?metadata.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_URI):mediaUri.toString();
-   YandexPublicTrackUri.Candidate publicUrl=YandexPublicTrackUri.parse(uriValue);
-   Map<String,Object> numericCandidates=new LinkedHashMap<>();
-   android.os.Bundle extras=description==null?null:description.getExtras();
-   if(extras!=null){
-    for(String key:new String[]{"trackId","track_id","yandexTrackId","yandex_track_id","serviceTrackId","service_track_id","mediaId","media_id","albumId","album_id","yandexAlbumId","yandex_album_id"}){
-     Object raw=null;
-     try{raw=extras.get(key);}catch(RuntimeException ignored){}
-     String value=raw instanceof String?(String)raw:raw instanceof Number?String.valueOf(raw):null;
-     if(value!=null&&value.matches("[1-9][0-9]{0,23}"))numericCandidates.put(key,value);
-    }
-   }
-   String queueStatus=queue==null?"queue_unavailable":activeItem==null?"active_item_not_found":"active_item_found";
-   String signature=String.valueOf(metadataMediaId)+"|"+String.valueOf(platformTitle(metadata))+"|"+
-     String.valueOf(platformArtist(metadata))+"|"+state.getState()+"|"+activeQueueId+"|"+queueSize+"|"+
-     String.valueOf(queueMediaId)+"|"+String.valueOf(publicUrlAlbum(publicUrl))+"|"+
-     String.valueOf(publicUrlTrack(publicUrl))+"|"+numericCandidates.toString();
-   if(!signature.equals(lastQueueIdentitySignature)||now-lastQueueIdentityLogAt>=5000){
-    lastQueueIdentitySignature=signature;lastQueueIdentityLogAt=now;
-    LogStore.log("yandex_public_queue_identity",LogStore.map(
-      "public_media_service_status",browserConnected?"connected":"not_connected",
-      "queue_status",queueStatus,
-      "framework_current_title",platformTitle(metadata),
-      "framework_current_artist",platformArtist(metadata),
-      "framework_duration_ms",metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION),
-      "framework_media_id_candidate",LogStore.clean(metadataMediaId),
-      "active_queue_item_id",activeQueueId,
-      "queue_size",queueSize,
-      "queue_item_found",activeItem!=null,
-      "queue_item_id",activeItem==null?null:activeItem.getQueueId(),
-      "queue_media_id_candidate",LogStore.clean(queueMediaId),
-      "public_url_album_id_candidate",publicUrl==null?null:publicUrl.albumId,
-      "public_url_track_id_candidate",publicUrl==null?null:publicUrl.trackId,
-      "queue_numeric_id_candidates",numericCandidates,
-      "media3_current_title",LogStore.clean(media3Title),
-      "media3_current_artist",LogStore.clean(media3Artist),
-      "media3_current_alias_candidate",LogStore.clean(media3Alias),
-      "media3_duration_ms",media3Duration,
-      "exact_track_id_verified",false,
-      "track_album_edition_binding_verified",false,
-      "observation_only",true,
-      "transport_commands_sent",false));
-   }
-  }catch(RuntimeException ex){
-   if(now-lastQueueIdentityLogAt>=5000){
-    lastQueueIdentityLogAt=now;lastQueueIdentitySignature="read_error:"+ex.getClass().getSimpleName();
-    LogStore.log("yandex_public_queue_identity",LogStore.map(
-      "public_media_service_status",legacyBrowser!=null&&legacyBrowser.isConnected()?"connected":"not_connected",
-      "queue_status","read_failed","error_type",ex.getClass().getSimpleName(),
-      "exact_track_id_verified",false,"observation_only",true,"transport_commands_sent",false));
-   }
-  }
- }
- String platformTitle(android.media.MediaMetadata metadata){return LogStore.clean(metadata.getString(android.media.MediaMetadata.METADATA_KEY_TITLE));}
- String platformArtist(android.media.MediaMetadata metadata){return LogStore.clean(metadata.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST));}
- String publicUrlAlbum(YandexPublicTrackUri.Candidate candidate){return candidate==null?null:candidate.albumId;}
- String publicUrlTrack(YandexPublicTrackUri.Candidate candidate){return candidate==null?null:candidate.trackId;}
  LegacySourcePositionPolicy.Decision legacyPosition(String alias,String title,String artist,long duration,long mediaPosition,boolean playing){
   final long now=SystemClock.elapsedRealtime();
   android.media.session.MediaController observer=legacyController;
@@ -478,10 +400,6 @@ public class ProbeService extends Service {
    long platformDuration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);
    long platformAge=now-state.getLastPositionUpdateTime();
    long platformPosition=state.getPosition();
-   if(now-lastQueueIdentityReadAt>=2000){
-    lastQueueIdentityReadAt=now;
-    recordPublicQueueIdentity(observer,metadata,state,alias,title,artist,duration,now);
-   }
    boolean platformPlaying=state.getState()==android.media.session.PlaybackState.STATE_PLAYING;
    if(platformPosition>=0&&platformAge>=0&&platformAge<=30000&&platformPlaying){
     float speed=state.getPlaybackSpeed();
@@ -510,7 +428,7 @@ public class ProbeService extends Service {
  void disconnectLegacyPosition(){
   legacyController=null;
   if(legacyBrowser!=null)try{legacyBrowser.disconnect();}catch(RuntimeException ignored){}
-  legacyBrowser=null;lastQueueIdentitySignature="";lastQueueIdentityReadAt=-2000;lastQueueIdentityLogAt=-5000;
+  legacyBrowser=null;
  }
 
  /* Short post-prepare source polling avoids a full periodic-tick wait at the cold join.
