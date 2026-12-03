@@ -1256,6 +1256,85 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "Next revokes even an exact factory-scoped candidate");
     }
 
+
+    /** Actual Ledj index, not automatic Q9j child0, controls Factory scope. */
+    private static void dynamicSelectedNativeChildFactoryIsExactCandidate()
+            throws Exception {
+        ClassLoader loader=NativeCurrentSourceIdentityWitnessTest.class.getClassLoader();
+        HookSpec.CompositeChildContract layout=HookSpec.findCompositeChildContract(loader);
+        HookSpec.SelectedChildContract contract=HookSpec.findSelectedChildContract(loader);
+        HookSpec.NativeKc6ReadContract kc6Contract=HookSpec.findKc6ReadContract(loader);
+        NativeOriginalSelectedChildFactory join=
+                NativeOriginalSelectedChildFactory.resolve(loader,layout);
+        NativeCurrentSourceIdentityWitness original=
+                new NativeCurrentSourceIdentityWitness();
+        NativeActiveChildSelectionWitness selected=
+                new NativeActiveChildSelectionWitness(original);
+        NativeKc6ReadWitness reads=new NativeKc6ReadWitness();
+        Object player=new Object(),engine=new fxc();
+        wzi item=new wzi(),next=new wzi();
+        kc6 selectedFactory=new kc6(),otherFactory=new kc6();
+        gdj composite=new gdj(item,new nro(selectedFactory),new vus(otherFactory));
+        yes(layout.originalChildAt(composite,1) instanceof nro
+                && layout.originalChildAt(composite,2) instanceof vus
+                && layout.originalChildAt(composite,3)==null,
+                "Gdj original children resolve dynamic Lnro/Lvus slots");
+        edj period=(edj)composite.o(new Object(),new Object(),0);
+        Scope scope=original.begin(player,item,engine);
+        directRouter(original,item);
+        original.routerReturned(item,composite);
+        original.finish(scope,true,engine);
+        selected.periodCreated(composite,period,layout.sourceChildCount(composite));
+        SyntheticSelectedStream stream=new SyntheticSelectedStream();
+        period.selected.put(stream,1);
+        tuq[] one=new tuq[]{stream};
+        Integer child=contract.uniqueStreamChild(period,one,3);
+        yes(child!=null && child==1,"Ledj selects Lnro at real inner index1");
+        yes(!selected.selectedStreamObserved(period,stream,child)
+                && join.factoryScopedPositiveReadCandidate(selected,reads)==null,
+                "unverified original queue never admits factory-scoped source");
+        original.compositeItemReturned(composite,item);
+        original.currentItemReturned(player,item);
+        original.engineObserved(player,engine);
+        original.queuePayloadObserved(engine,java.util.List.of(item,next));
+        yes(selected.selectedStreamObserved(period,stream,child),
+                "current selected Lnro child joins original queue/Gdj epoch");
+        kg8 ds=(kg8)selectedFactory.a();
+        reads.factoryCreated(selectedFactory,ds);
+        a58 spec=new a58(android.net.Uri.parse("https://celikom.invalid"),0,1,
+                null,java.util.Collections.emptyMap(),0,-1,"test",0);
+        ds.b(spec);
+        reads.opened(ds,kc6Contract.current(ds),kc6Contract.originalBase(ds));
+        int n=ds.read(new byte[4],0,4);
+        reads.read(ds,kc6Contract.current(ds),n);
+        yes(join.factoryScopedPositiveReadCandidate(selected,reads)==null,
+                "original Kg8 positive read alone never proves selected Stream");
+        selected.streamReadReturned(stream,-4);
+        NativeActiveChildSelectionWitness.OriginalChildSelection witness=
+                selected.uniqueCurrentChildWithReadStatus();
+        yes(witness!=null && witness.composite==composite
+                && witness.innerChildIndex==1,
+                "retains actual inner child1 rather than assuming child0");
+        yes(join.factoryScopedPositiveReadCandidate(selected,reads)==ds,
+                "same original selected Lnro Factory yields one Kg8 candidate");
+        NativeKc6ReadWitness foreignReads=new NativeKc6ReadWitness();
+        kg8 foreign=(kg8)otherFactory.a();
+        foreignReads.factoryCreated(otherFactory,foreign);
+        foreign.b(spec);
+        foreignReads.opened(foreign,kc6Contract.current(foreign),
+                kc6Contract.originalBase(foreign));
+        foreignReads.read(foreign,kc6Contract.current(foreign),1);
+        yes(join.factoryScopedPositiveReadCandidate(selected,foreignReads)==null,
+                "neighboring Lvus Kg8 cannot borrow active Lnro Factory");
+        reads.factoryCreated(selectedFactory,selectedFactory.a());
+        yes(join.factoryScopedPositiveReadCandidate(selected,reads)==null,
+                "multiple same-Factory Kg8 prefetch candidates are ambiguous");
+        original.begin(player,next,engine);
+        yes(selected.uniqueCurrentChildWithReadStatus()==null
+                && join.factoryScopedPositiveReadCandidate(selected,reads)==null,
+                "Next revokes exact selected native child Factory candidate");
+    }
+
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),player=new Object(),engine=new fxc();
@@ -1390,6 +1469,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         outerTimelineIndexIndependentFromLedjInnerChild();
         originalKc6FactorySourceAndCurrentDelegateFirstRead();
         factoryScopedKg8CandidateIsNotDecoderProof();
+        dynamicSelectedNativeChildFactoryIsExactCandidate();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
