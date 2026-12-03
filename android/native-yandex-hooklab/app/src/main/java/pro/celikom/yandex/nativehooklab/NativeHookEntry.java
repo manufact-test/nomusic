@@ -74,6 +74,11 @@ public final class NativeHookEntry extends XposedModule {
     private final NativeOuterTimelineIndexWitness outerTimelineWitness=
             new NativeOuterTimelineIndexWitness();
     private boolean outerWindowHooked,outerIndexHooked;
+    private HookSpec.NativeKc6ReadContract kc6ReadContract;
+    private final NativeKc6ReadWitness kc6ReadWitness=
+            new NativeKc6ReadWitness();
+    private boolean kc6FactoryHooked,kc6OpenHooked,kc6ReadHooked,
+            kc6CloseHooked;
     private boolean toBuilderHooked,buildWziHooked,compositeWziHooked,
             nziEqualsHooked;
     private boolean setterUHooked;
@@ -521,6 +526,88 @@ public final class NativeHookEntry extends XposedModule {
                 // Missing/ambiguous Gdj child layout is not a selected source.
             }
         }
+        if(kc6ReadContract==null) {
+            try {kc6ReadContract=HookSpec.findKc6ReadContract(loader);}
+            catch(Throwable ignored) {
+                // Unknown active Kg8 delegate field shape; never infer it.
+            }
+        }
+        if(kc6ReadContract!=null && !kc6FactoryHooked) {
+            try {
+                hook(kc6ReadContract.factoryCreate)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object owner=null;
+                        try {owner=chain.getThisObject();}
+                        catch(Throwable ignored) {}
+                        Object source=chain.proceed();
+                        if(owner!=null && owner.getClass()==kc6ReadContract.factoryClass
+                                && source!=null
+                                && source.getClass()==kc6ReadContract.sourceClass) {
+                            try {kc6ReadWitness.factoryCreated(owner,source);}
+                            catch(Throwable ignored) {}
+                        }
+                        return source;
+                    });
+                kc6FactoryHooked=true;
+            } catch(Throwable ignored) {}
+        }
+        if(kc6FactoryHooked && !kc6OpenHooked) {
+            try {
+                hook(kc6ReadContract.open)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object source=null;
+                        try {source=chain.getThisObject();}
+                        catch(Throwable ignored) {}
+                        Object original=chain.proceed();
+                        try {
+                            kc6ReadWitness.opened(source,
+                                    kc6ReadContract.current(source),
+                                    kc6ReadContract.originalBase(source));
+                            safeKc6ReadLog();
+                        } catch(Throwable ignored) {}
+                        return original;
+                    });
+                kc6OpenHooked=true;
+            } catch(Throwable ignored) {}
+        }
+        if(kc6OpenHooked && !kc6ReadHooked) {
+            try {
+                hook(kc6ReadContract.read)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object source=null;
+                        try {source=chain.getThisObject();}
+                        catch(Throwable ignored) {}
+                        Object original=chain.proceed();
+                        if(original instanceof Integer && (Integer)original>0) {
+                            try {kc6ReadWitness.read(source,
+                                    kc6ReadContract.current(source),
+                                    (Integer)original);}
+                            catch(Throwable ignored) {}
+                        }
+                        return original;
+                    });
+                kc6ReadHooked=true;
+            } catch(Throwable ignored) {}
+        }
+        if(kc6OpenHooked && !kc6CloseHooked) {
+            try {
+                hook(kc6ReadContract.close)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object source=null;
+                        try {source=chain.getThisObject();}
+                        catch(Throwable ignored) {}
+                        Object result=chain.proceed();
+                        try {kc6ReadWitness.closed(source);}
+                        catch(Throwable ignored) {}
+                        return result;
+                    });
+                kc6CloseHooked=true;
+            } catch(Throwable ignored) {}
+        }
         if(outerTimelineContract==null) {
             try {outerTimelineContract=HookSpec.findOuterTimelineContract(loader);}
             catch(Throwable ignored) {
@@ -852,6 +939,21 @@ public final class NativeHookEntry extends XposedModule {
 
     private void recordCurrentEngine(Object player) {
         currentSourceWitness.engineObserved(player,exactCurrentEngine(player));
+    }
+
+    private void safeKc6ReadLog() {
+        NativeKc6ReadWitness.Snapshot s=kc6ReadWitness.snapshot();
+        int total=s.factoryProducts+s.opens;
+        if(total==1 || total%20==0) {
+            Log.i(TAG,"observer: kc6-factory-products="+s.factoryProducts
+                    +" kc6-factory-rejected="+s.rejectedProducts
+                    +" kg8-opens="+s.opens
+                    +" kg8-positive-reads="+s.positiveReads
+                    +" kg8-rejected="+s.rejects
+                    +" kg8-delegate-changed="+s.delegateChanges
+                    +" kg8-closed="+s.closed
+                    +" DATA_SOURCE_NOT_JOINED_TO_SELECTED_AUDIO");
+        }
     }
 
     private void safeOuterTimelineLog() {
