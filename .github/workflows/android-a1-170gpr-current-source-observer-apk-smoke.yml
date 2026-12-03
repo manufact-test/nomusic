@@ -12,6 +12,7 @@ on:
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeAuthorizedLocalAssetStore.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeOriginalSelectedChildFactory.java
       - android/native-yandex-hooklab/app/build.gradle.kts
       - .github/workflows/android-a1-170gpr-current-source-observer-apk-smoke.yml
   workflow_dispatch:
