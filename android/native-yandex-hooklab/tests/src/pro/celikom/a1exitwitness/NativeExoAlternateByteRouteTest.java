@@ -213,6 +213,63 @@ public final class NativeExoAlternateByteRouteTest {
         @Override public java.security.cert.Certificate[] getLocalCertificates(){return null;}
         @Override public java.security.cert.Certificate[] getServerCertificates(){return null;}
     }
+    private static void boundedDataSpecRegression(
+            NativeGrantContract.Grant grant,long now) throws Exception {
+        Factory factory=new Factory();
+        NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute(factory);
+        Object source=new Object();
+        check(route.armApproved(21,source,"42884423","41","main",
+                180000,grant,"https://audio.example",now,
+                NativeSourceGate.Choice.ALTERNATE),
+                "BOUNDED_SIGNED_GRANT");
+        byte[] bytes=new byte[64];
+        check(route.openIfApproved(source,3,4)==4,
+                "DATASPEC_FINITE_LENGTH_RETURNED");
+        check(route.readIfApproved(source,bytes,0,bytes.length)==4
+                && "IKOM".equals(new String(bytes,0,4,StandardCharsets.US_ASCII)),
+                "DATASPEC_BOUNDED_READ_EXACT_BYTES");
+        check(route.readIfApproved(source,bytes,0,8)==-1,
+                "DATASPEC_BOUNDED_EOF_NOT_FULL_HTTP_SUFFIX");
+        check(route.closeIfApproved(source),"DATASPEC_BOUNDED_CLOSE");
+        check(route.openIfApproved(source,5,0)==0,
+                "DATASPEC_ZERO_LENGTH_OPEN");
+        check(route.readIfApproved(source,bytes,0,0)==0
+                && route.readIfApproved(source,bytes,0,1)==-1,
+                "DATASPEC_ZERO_LENGTH_EOF");
+        check(route.closeIfApproved(source),"DATASPEC_ZERO_CLOSE");
+        boolean invalid=false;
+        try {route.openIfApproved(source,1,-2);}
+        catch(IOException expected) {invalid=true;}
+        check(invalid,"DATASPEC_INVALID_NEGATIVE_LENGTH_REJECTED");
+        check(route.openIfApproved(source,7,-1)==factory.data.length-7,
+                "DATASPEC_LENGTH_UNSET_TO_REAL_EOF");
+        check(route.readIfApproved(source,bytes,0,bytes.length)
+                ==factory.data.length-7,
+                "DATASPEC_UNBOUNDED_READ_TO_EOF");
+        check(route.closeIfApproved(source),"DATASPEC_UNBOUNDED_CLOSE");
+        check(route.openIfApproved(source,factory.data.length-1,4096)==1,
+                "DATASPEC_TOO_LONG_CLAMPED_TO_REAL_EOF");
+        check(route.readIfApproved(source,bytes,0,bytes.length)==1
+                && route.readIfApproved(source,bytes,0,1)==-1,
+                "DATASPEC_TOO_LONG_READ_CLAMPED");
+        check(route.closeIfApproved(source),"DATASPEC_TOO_LONG_CLOSE");
+
+        // Supersession may drain exactly the committed old cursor, but must
+        // never read bytes past its *own* bounded DataSpec or open again.
+        check(route.openIfApproved(source,0,2)==2,"BOUNDED_DRAIN_FIRST_OPEN");
+        route.supersedeSelection();
+        check(route.readIfApproved(source,bytes,0,64)==2,
+                "RETIRED_CURSOR_CAN_DRAIN_OWN_TWO_BYTES");
+        check(route.readIfApproved(source,bytes,0,64)==-1,
+                "RETIRED_CURSOR_CANNOT_READ_EXTRA_SUFFIX");
+        boolean stale=false;
+        try {route.openIfApproved(source,0,2);}
+        catch(IOException expected) {stale=true;}
+        check(stale,"RETIRED_CURSOR_CANNOT_REOPEN_AFTER_NEXT");
+        check(route.closeIfApproved(source),"RETIRED_CURSOR_CLOSED");
+        System.out.println("NATIVE_EXO_DATASPEC_BOUNDED_RANGE_PASS");
+    }
+
     private static void actualHttpsSuffixContract() throws Exception {
         final java.util.concurrent.atomic.AtomicReference<FixtureHttps> next=new java.util.concurrent.atomic.AtomicReference<>();
         java.net.URL.setURLStreamHandlerFactory(protocol->!"https".equals(protocol)?null:new java.net.URLStreamHandler(){
@@ -487,6 +544,7 @@ public final class NativeExoAlternateByteRouteTest {
                 && !staleOriginalFallback.get(),
             "NEXT_CANCELLED_OPEN_NEVER_FALLS_THROUGH_TO_STALE_VENDOR");
 
+        boundedDataSpecRegression(grant,now);
         overlappingPendingOpen(grant,nextGrant,now);
         cancelledRead(grant,now);
         System.out.println("NATIVE_EXO_PENDING_OPEN_AND_CANCELLED_READ_PASS");
