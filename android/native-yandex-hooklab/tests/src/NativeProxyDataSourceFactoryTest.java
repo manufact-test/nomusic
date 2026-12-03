@@ -662,6 +662,63 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(originalCalls[0]==11,
                 "no fallback or cross-track byte mixing after Next");
 
+
+        // #11: A callback can synchronously close the source itself without
+        // changing its generation. Open must not report a live handle then.
+        final SyntheticDataSource[] closingFromStart={null};
+        RacyEvents closeOnStart=new RacyEvents(() -> {
+            try { closingFromStart[0].close(); }
+            catch(IOException error) { throw new IllegalStateException(error); }
+        },null);
+        SyntheticFactory startClose=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,26,"track-close","album-close","edition-close",
+                                () -> true),
+                        rangeReader,File::toURI,closeOnStart);
+        closingFromStart[0]=startClose.a();
+        closingFromStart[0].p(new SyntheticListener(){});
+        try {
+            closingFromStart[0].b(new SyntheticDataSpec(1,2));
+            throw new AssertionError("onStart close returned a successful open");
+        } catch(IOException expected) { tests++; }
+        yes(closeOnStart.starts==1 && closeOnStart.ends==1,
+                "callback close during open balances listener and rejects handle");
+        yes(originalCalls[0]==11,
+                "reentrant onStart close never switches to original");
+
+        // #11: A transfer callback closing its own DataSource invalidates
+        // the in-flight read even if the Track/queue generation is unchanged.
+        final SyntheticDataSource[] closingFromBytes={null};
+        RacyEvents closeOnBytes=new RacyEvents(null,() -> {
+            try { closingFromBytes[0].close(); }
+            catch(IOException error) { throw new IllegalStateException(error); }
+        });
+        SyntheticFactory byteClose=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,27,"track-closebytes","album-closebytes",
+                                "edition-closebytes",() -> true),
+                        rangeReader,File::toURI,closeOnBytes);
+        closingFromBytes[0]=byteClose.a();
+        closingFromBytes[0].p(new SyntheticListener(){});
+        yes(closingFromBytes[0].b(new SyntheticDataSpec(0,4))==4,
+                "reentrant-read fixture begins with an admitted local source");
+        try {
+            closingFromBytes[0].read(buffer,0,2);
+            throw new AssertionError("read returned positive bytes after callback close");
+        } catch(IOException expected) { tests++; }
+        yes(closeOnBytes.bytes==2 && closeOnBytes.ends==1,
+                "callback close rejects in-flight read and closes once");
+        yes(originalCalls[0]==11,
+                "reentrant callback close never mixes publisher bytes");
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }

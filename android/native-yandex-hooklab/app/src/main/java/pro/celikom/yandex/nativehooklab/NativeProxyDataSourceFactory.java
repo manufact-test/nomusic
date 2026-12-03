@@ -511,6 +511,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 alternateEverOpened = true;
                 notifyInitializing();
                 notifyStart();
+                // Re-entrant listener callbacks may close or reopen this
+                // DataSource without changing the owner generation.
+                if (!opened || file != openedFile || activeDataSpec != args[0])
+                    throw new IOException("DATASOURCE_CHANGED_DURING_OPEN");
                 ensureCurrent();
                 return remaining;
             } catch (Throwable failure) {
@@ -544,7 +548,9 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             if (length == 0) return 0;
             if (remaining == 0) return -1;
             int requested = (int) Math.min((long) length, remaining);
-            int count = file.read(buffer, offset, requested);
+            final RandomAccessFile readingFile = file;
+            final Object readingSpec = activeDataSpec;
+            int count = readingFile.read(buffer, offset, requested);
             if (count < 0) {
                 remaining = 0;
                 return -1;
@@ -555,8 +561,11 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             ensureCurrent();
             remaining -= count;
             if (count > 0) notifyBytes(count);
-            // A transfer listener may synchronously advance the queue. Do
-            // not return these stale bytes to the old decoder after callback.
+            // A transfer listener may synchronously advance the queue, close,
+            // or seek/reopen this instance. Never return bytes from a handle
+            // that is no longer the same active decoder-facing DataSource.
+            if (!opened || file != readingFile || activeDataSpec != readingSpec)
+                throw new IOException("DATASOURCE_CHANGED_DURING_READ");
             ensureCurrent();
             return count;
         }
