@@ -27,7 +27,7 @@ jobs:
           owner_run=47195984397
           source=24f0bb38652ca278ae47508885099b881ac0b771
 
-          for check in 47195984401 47195984471 47195984366 47195984440 47196310272; do
+          for check in 47195984401 47195984471 47195984366 47195984440 47198061928; do
             gh run watch "$check" --repo "$repo" --interval 15 --exit-status
           done
           gh run watch "$owner_run" --repo "$repo" --interval 15 --exit-status

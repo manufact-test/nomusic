@@ -172,3 +172,33 @@ exact final checks, signed owner and backend deployment SUCCESS, then requests
 normal Floki production using EXACT owner run47195984397, version0.24.88/seq35.
 The existing windows-stable-production approval gate remains mandatory. Do not
 claim production availability until public HTTPS verification passes.
+
+## Final checks and LIVE backend — complete
+
+All final product-source checks SUCCESS:
+- general47195984401 (includes MySQL update outcome/device/late-ack/admin tests);
+- Windows integration47195984471 attempt2, both jobs SUCCESS,597 Companion
+  contracts; unchanged historical W110 pipe simulation passed on rerun;
+- x64 47195984366; W188 47195984440; fresh signed owner47195984397.
+
+Backend deployment47198061928 SUCCESS from
+fd7eabe75679dcbbfdf40ec4fd70ff0bebc36b1f. Private originals backed up at
+/srv/celikom/migration/w214-update-delivery-c06ee77bf6b0b0c3. All6 candidates
+parsed, only migration022 applied with existing Docker database administrator,
+existing runtime account CRUD verified with zero-row statements, all files
+atomically published, private admin rendered and public HTTPS health/auth
+checks passed. Runtime DB credentials/DDL privileges remain unchanged.
+
+Earlier backend47196310272 retry was refused by the existing stale-main guard
+because the release preparation commit advanced main; no SSH mutation occurred.
+Fresh47197357913 prepared files but stopped before publication because the
+restricted runtime account cannot CREATE schema tables. Final deployment uses
+the established container-admin credential path internally, no credential output
+or added grants. These failed preparation attempts did not replace running API
+files or alter music. No FPM/service restart, Yandex close/restart, user/session
+impersonation, audio renderer/authorization or unrelated backend change.
+
+Protected dispatcher now waits for SUCCESSFUL backend47198061928, not the failed
+preparation runs. Publish exact owner47195984397 / installerSHA f9af3fb4..., no
+recompile, re-sign or manual EXE delivery. Pending production run and public HTTPS
+verification still need their concrete final state recorded below.

@@ -1,3 +1,26 @@
+# CURRENT W214 — final .88/35 verified; backend live; protected OTA requested
+
+Final product source24f0bb38652ca278ae47508885099b881ac0b771, all required CI
+SUCCESS (Windows integration rerun included),597 Companion contracts. Fresh
+signed owner47195984397 verified: installer85,196,349 bytes, SHA256
+f9af3fb4d567f2116f72541a8261cdbe3e05dee4848bfaeb77c3358584473e0e.
+Use ONLY this final artifact, never intermediate .88 owner builds. Backend
+update monitoring API/admin LIVE via deployment47198061928 SUCCESS. Direct
+main work is authorized; native audio/source/queue/Next and authorization are
+unchanged. W211 preview keep-enabled behavior intentionally restored to the
+pre-W211 method by owner instruction; actual VPN+Next playback result still
+requires owner testing after ordinary OTA.
+
+The 88 one-shot dispatcher waits for all exact checks and successful backend,
+then reuses owner47195984397 through the existing protected production gate.
+Customer-stable remains .87/34 until that gate and public verification complete.
+No manual EXE-first delivery. Record the concrete promotion run, approval/public
+verification state and owner-PC .87→.88 result before calling OTA complete.
+Full evidence: [W214](W214-02488-ROLLBACK-UPDATE-DELIVERY-20261203.md).
+Historical status text below is superseded by this checkpoint.
+
+---
+
 # CURRENT — W214: all queued changes authorized, 0.24.88/35 pending
 
 See [W214](W214-02488-ROLLBACK-UPDATE-DELIVERY-20261203.md). Owner explicitly requested
