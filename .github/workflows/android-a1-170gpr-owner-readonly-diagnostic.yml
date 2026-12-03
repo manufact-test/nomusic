@@ -153,7 +153,7 @@ jobs:
               ], capture_output=True, text=True, timeout=60, check=False)
               if result.returncode:
                   raise SystemExit("OWNER_P12_CERTIFICATE_INSPECTION_FAILED")
-              values = re.findall(r"^\\s*SHA256:\\s*([0-9A-Fa-f:]+)\\s*$", result.stdout, re.M)
+              values = re.findall(r"^\s*SHA256:\s*([0-9A-Fa-f:]+)\s*$", result.stdout, re.M)
               if len(values) != 1:
                   raise SystemExit("OWNER_P12_CERTIFICATE_FINGERPRINT_AMBIGUOUS")
               actual = re.sub(r"[^0-9a-f]", "", values[0].lower())
