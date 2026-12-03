@@ -596,7 +596,8 @@ public final class NativeHookEntry extends XposedModule {
 
     private void safeCurrentSourceLog() {
         NativeCurrentSourceIdentityWitness.Snapshot s=currentSourceWitness.snapshot();
-        if(s.starts==1 || s.starts%20==0) {
+        int total=s.starts+s.queueCalls+s.factoryBuilderCalls;
+        if(total==1 || total%20==0) {
             Log.i(TAG,"observer: setter-router-only starts="+s.starts
                     +" exact-nested-router="+s.uniqueRouterLinks
                     +" wrong-or-ambiguous="+s.ambiguous
