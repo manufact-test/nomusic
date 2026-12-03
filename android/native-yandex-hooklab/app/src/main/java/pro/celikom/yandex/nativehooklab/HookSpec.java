@@ -348,12 +348,16 @@ public final class HookSpec {
      * version-pinned method references, not source-replacement hooks.
      */
     public static final class WziNormalizationContract {
-        public final Method toBuilder, buildWzi, compositeWzi;
+        public final Method toBuilder, buildWzi, compositeWzi,nziEquals;
+        public final Field itemNzi;
         private WziNormalizationContract(Method toBuilder,
-                Method buildWzi,Method compositeWzi) {
+                Method buildWzi,Method compositeWzi,
+                Method nziEquals,Field itemNzi) {
             this.toBuilder=toBuilder;
             this.buildWzi=buildWzi;
             this.compositeWzi=compositeWzi;
+            this.nziEquals=nziEquals;
+            this.itemNzi=itemNzi;
         }
     }
 
@@ -364,13 +368,27 @@ public final class HookSpec {
         Class<?> wzi=Class.forName("wzi",false,loader);
         Class<?> ezi=Class.forName("ezi",false,loader);
         Class<?> gdj=Class.forName("gdj",false,loader);
+        Class<?> nzi=Class.forName("nzi",false,loader);
         Class<?> source=Class.forName("t9j",false,loader);
         if(!source.isAssignableFrom(gdj))
             throw new NoSuchMethodException("GDJ_NOT_NATIVE_MEDIA_SOURCE");
+        Field selectedNzi=null;
+        for(Field candidate:wzi.getDeclaredFields()) {
+            if(Modifier.isStatic(candidate.getModifiers())
+                    || candidate.getType()!=nzi)continue;
+            if(selectedNzi!=null)throw new NoSuchMethodException(
+                    "WZI_NZI_FIELD_NOT_UNIQUE");
+            selectedNzi=candidate;
+        }
+        if(selectedNzi==null)throw new NoSuchMethodException(
+                "WZI_NZI_FIELD_MISSING");
+        selectedNzi.setAccessible(true);
         return new WziNormalizationContract(
                 exactInstanceMethod(wzi,"a",ezi),
                 exactInstanceMethod(ezi,"a",wzi),
-                exactInstanceMethod(gdj,"e",wzi));
+                exactInstanceMethod(gdj,"e",wzi),
+                exactInstanceMethod(nzi,"equals",boolean.class,Object.class),
+                selectedNzi);
     }
 
     /**
