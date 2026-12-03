@@ -18,19 +18,35 @@ The retained method/callsite evidence identifies the timeline-side dispatch poin
 
 Therefore, Lavn.m does not simply forward the incoming global window index. It maps the global index through Lxkw.d and uses the returned dynamic child index to select the concrete child timeline and its UID.
 
-## Relationship to the MediaPeriod/SampleStream side
+## Static source-object lineage from Lavn to Ledj — now proven
 
-The already-proven MediaPeriod path is separate:
+The retained raw instructions close the object lineage between the outer Lavn timeline and the inner Ledj MediaPeriod tree:
 
-1. Lgdj.o iterates the source-child array Lt9j[] using index i.
-2. It calls Lt9j.o for that child and stores the returned Lv1j MediaPeriod at the same index i.
-3. It reads the corresponding Lh5v timeline child using the same loop index i.
-4. It passes the resulting period array into Ledj.
-5. Ledj.a maps each returned SampleStream object to its exact MediaPeriod child index i in an IdentityHashMap.
+1. Lyzt.S0 passes the exact Lwxo object returned by Lyzt.f1 into Lfxc.S0.
+2. Lfxc.S0 places its exact Lt9j parameter into Collections.singletonList and passes that same list to Lfxc.E1.
+3. Lfxc.E1 forwards the same list parameter to Lfxc.k1.
+4. Lfxc.k1 retrieves the exact Lt9j list element and passes it to Liaj.<init>.
+5. Liaj constructs Lwmi from that exact Lt9j object.
+6. Lwmi calls Lt9j.s() and Lt9j.e() on the same source reference to obtain its timeline and Wzi.
+7. Lexc stores that Lwmi instance and its Lumi timeline; Lexc.a() returns the stored timeline.
+8. Lfxc stores Lexc in its child list and Lfxc.H passes that exact list into the Lavn constructor.
+9. Lavn's constructor calls Laaj.a() on each Lexc entry to populate its child-timeline array. Lavn.m() later chooses one of those timelines through Lxkw.d() and the returned dynamic child index.
+10. The already-proven Lwxo wrapper stores the exact original Lgdj source and delegates source operations to it. Lgdj.o() creates the inner MediaPeriod array and passes it to Ledj; Ledj.a() maps SampleStream object identity to the inner child index.
 
-This proves that the Lgdj source/timeline/MediaPeriod construction preserves its own child index. It does **not** by itself prove that the separately maintained Lavn child index is numerically or referentially identical to the Ledj child index. Lavn is constructed from the Lfxc child ArrayList and its own Lbns mapping state; no direct static reference join from that list to the Ledj child-period array is present in the retained report.
+Therefore the outer Lavn timeline child and the inner Ledj MediaPeriod tree are linked by the **same source-object lineage**:
 
-Do not equate Lavn child index and Ledj child index merely because both are integers or happen to have the same value in a synthetic test.
+\`Lavn child → Lexc → Lwmi → exact Lwxo → exact original Lgdj → Ledj child MediaPeriods\`
+
+This does not make the two child indices equal. They belong to different layers: Lavn selects an engine-level source item; Ledj selects a child source/MediaPeriod inside that item's Lgdj composite.
+
+Offline retained-artifact gate:
+- **CI #47073933269 — SUCCESS**
+- Artifact **#15703725324**
+- Verdict: STATIC_LAVN_TO_LEDj_SOURCE_LINEAGE_PROVEN
+- Eleven static edges passed.
+- Runtime-selected Lavn child, runtime-selected Ledj child, and their active playback correlation remain UNKNOWN.
+
+Do not equate Lavn child index and Ledj child index merely because both are integers.
 
 ## Exact runtime observation point
 
@@ -42,7 +58,7 @@ A read-only observation can capture the timeline-side child index without loggin
 - Correlate these two values only after proving the actual Lavn child list and Ledj period array refer to the same source-child lineage for the session. Use Wzi/child object reference evidence where available; do not use title, URI or equals() as a substitute.
 - Observe Lkg8.b/read only after the selected Ledj child and its source path are known, recording DataSource class/object identity and open/read counts only.
 
-The exact runtime-selected Lavn index, Ledj index and their cross-composite identity remain **UNKNOWN**. No HookSpec or runtime hook is activated by this document.
+The exact runtime-selected Lavn index and Ledj index remain **UNKNOWN**. Their static source-object lineage is proven, but the runtime-selected outer child has not yet been correlated with the active inner SampleStream child. No HookSpec or runtime hook is activated by this document.
 
 ## Next action and constraints
 
