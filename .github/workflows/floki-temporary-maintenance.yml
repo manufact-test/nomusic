@@ -13,6 +13,7 @@ on:
         required: true
         options: [revoke, install-windows-runner-guard]
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: celikom-floki-deploy
@@ -28,6 +29,21 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Require exact W214 checks before update delivery deployment
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if grep -Fq 'W214_SERVER_DEPLOY_OK' .github/deploy/floki-maintenance-request.sh; then
+            source=24f0bb38652ca278ae47508885099b881ac0b771
+            for check in 47195984401 47195984471 47195984366 47195984440 47195984397; do
+              gh run watch "$check" --repo manufact-test/nomusic --interval 15 --exit-status
+              [[ "$(gh api "repos/manufact-test/nomusic/actions/runs/$check" --jq .head_sha)" == "$source" ]]
+            done
+            gh api "repos/manufact-test/nomusic/compare/$source...$GITHUB_SHA" --jq .status | grep -E '^(ahead|identical)$'
+          fi
       - name: Owner-enabled administrative operation
         env:
           FLOKI_DEPLOY_CONNECTION: ${{ secrets.FLOKI_DEPLOY_CONNECTION }}
