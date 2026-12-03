@@ -45,6 +45,10 @@ jobs:
           node --test windows-companion/w23/live-media-provider-hook.test.mjs windows-companion/w23/renderer-relay.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'W188_LIVE_MEDIA_PROVIDER_TEST_FAILED' }
       - name: Download official Yandex 5.130.1 and verify signatures, hashes, image and exact restore
+        # Load the existing reviewed data-only feed inside the test process.
+        # The product deliberately embeds historic pins and refreshes newer ones.
+        env:
+          CELIKOM_W213_CANDIDATE_CATALOG: ${{ github.workspace }}/windows-companion/w24/compatibility/official-yandex-builds-v2.json
         shell: pwsh
         run: |
           $report = Join-Path $env:RUNNER_TEMP 'w174-yandex-51301-candidate.json'
