@@ -609,6 +609,18 @@ public final class NativeCurrentSourceIdentityWitness {
      * Strictly ONE original queue/current-source lineage only. This gate
      * is intentionally not an Album/edition/selected SampleStream witness.
      */
+    /**
+     * Original source-setter epoch, *without* claiming current decoder or
+     * media item. Gdj.o may create its period before later M0/queue proof.
+     */
+    public synchronized long originalEpochForComposite(Object source) {
+        return source!=null && acceptedEpoch>=0
+                && committedComposite.get()==source
+                && committedPlayer.get()!=null
+                && committedEngine.get()!=null
+                ?acceptedEpoch:-1;
+    }
+
     public synchronized boolean isVerifiedComposite(Object source) {
         Object p=committedPlayer.get(),e=committedEngine.get();
         Object q=committedWzi.get(),t=committedExpectedWzi.get();
