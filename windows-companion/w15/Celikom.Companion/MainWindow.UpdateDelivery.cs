@@ -93,6 +93,8 @@ public sealed partial class MainWindow
             var journal = CurrentDeliveryJournal();
             var old = journal?.Snapshot().FirstOrDefault(e => e.Kind == "yandex" && e.Identity == identity);
             if ((old?.Stage is "failed" or "blocked") && !applied) return;
+            if (_nativeInstallState == NativeInstallState.Prepared &&
+                UpdateDeliveryJournal.MayResumeNativePreparation(old)) return;
             journal?.Observe("yandex", version, identity, version, stage,
                 stage == "blocked" ? "NATIVE_UPDATE_REQUIRES_RECOVERY" : "");
         }
@@ -177,17 +179,20 @@ public sealed partial class MainWindow
 
     private async Task RetryYandexDeliveryAsync(UpdateDeliveryJournal journal)
     {
-        if (_integrationBusy || _stableUpdateCheckBusy || _hostProbeBusy || _closing ||
-            !(_nativeInstallState == NativeInstallState.VerifiedVendorUpdate ||
-                _nativeInstallState == NativeInstallState.Active && !_installedModule.MatchesApplication)) return;
+        if (_integrationBusy || _stableUpdateCheckBusy || _hostProbeBusy || _closing) return;
         var version = _hostReport?.Version ?? "";
         var identity = YandexDeliveryIdentity(version);
         var entry = journal.Snapshot().FirstOrDefault(e => e.Kind == "yandex" && e.Identity == identity);
         if (entry is null || entry.Stage is "success" or "blocked" || entry.RetryAt > DateTimeOffset.UtcNow) return;
+        var resumePrepared = _nativeInstallState == NativeInstallState.Prepared &&
+            UpdateDeliveryJournal.MayResumeNativePreparation(entry);
+        if (!(_nativeInstallState == NativeInstallState.VerifiedVendorUpdate || resumePrepared ||
+            _nativeInstallState == NativeInstallState.Active && !_installedModule.MatchesApplication)) return;
         // Never call the interactive Start path: it may launch Yandex. Previously
         // approved exact pairs alone can be applied here, only after a normal exit.
         if (_bridge.HasFreshHeartbeat || TryGetYandexProcessRunning() != false ||
-            (_nativeInstallState != NativeInstallState.Active && !NativeIntegrationManager.IsPreviouslyApprovedVendorUpdate())) return;
+            (_nativeInstallState != NativeInstallState.Active && !resumePrepared &&
+                !NativeIntegrationManager.IsPreviouslyApprovedVendorUpdate())) return;
         _integrationBusy = true;
         try
         {

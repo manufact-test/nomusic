@@ -30,6 +30,8 @@ public sealed class UpdateDeliveryJournal
         if (_entries.Count > 128) throw new InvalidDataException("UPDATE_REPORT_TOO_LARGE");
     }
     public Entry[] Snapshot() { lock (_gate) return _entries.ToArray(); }
+    public static bool MayResumeNativePreparation(Entry? entry) =>
+        entry is { Kind: "yandex", Stage: "failed" or "installing" };
     public static TimeSpan Backoff(int failures) => TimeSpan.FromSeconds(Math.Min(1800, 30 * Math.Pow(2, Math.Clamp(failures - 1, 0, 6))));
     public Entry Observe(string kind, string target, string identity, string current,
         string stage, string reason = "", bool newAttempt = false)

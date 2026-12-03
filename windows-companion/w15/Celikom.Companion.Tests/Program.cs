@@ -3710,6 +3710,11 @@ try
     var delivery = new UpdateDeliveryJournal("account-a|device-a", deliveryFolder);
     var firstDelivery = delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.87.0", "downloading");
     var failedDelivery = delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.87.0", "failed", "NETWORK_UNAVAILABLE");
+    Test(UpdateDeliveryJournal.MayResumeNativePreparation(failedDelivery with { Kind = "yandex" }) &&
+        UpdateDeliveryJournal.MayResumeNativePreparation(failedDelivery with { Kind = "yandex", Stage = "installing" }) &&
+        !UpdateDeliveryJournal.MayResumeNativePreparation(failedDelivery with { Kind = "yandex", Stage = "preparing" }) &&
+        !UpdateDeliveryJournal.MayResumeNativePreparation(failedDelivery),
+        "W214 prepared native files resume only a previously recorded apply attempt, never metadata receipt");
     var reloadedDelivery = new UpdateDeliveryJournal("account-a|device-a", deliveryFolder);
     Test(reloadedDelivery.Snapshot().Single().Failures == 1 && reloadedDelivery.Snapshot().Single().RetryAt > DateTimeOffset.UtcNow,
         "W214 interrupted update and bounded retry persist across restart");
