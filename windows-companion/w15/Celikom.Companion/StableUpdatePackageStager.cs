@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Celikom.NativeInstaller;
@@ -8,6 +9,22 @@ using Celikom.NativeInstaller;
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Celikom.Companion.Tests")]
 
 namespace Celikom.Companion;
+
+public enum StableUpdateDownloadPurpose
+{
+    UpdatePackage,
+    RecoveryPackage
+}
+
+public sealed record StableUpdateDownloadProgress(
+    Version Version,
+    long BytesReceived,
+    long TotalBytes,
+    StableUpdateDownloadPurpose Purpose)
+{
+    public int Percent => TotalBytes <= 0 ? 0 :
+        (int)Math.Clamp(BytesReceived * 100 / TotalBytes, 0, 100);
+}
 
 /// <summary>
 /// W155: verified staging for the single production stable updater.
@@ -30,29 +47,32 @@ public static class StableUpdatePackageStager
     /// </summary>
     public static async Task<VerifiedInstaller> FetchVerifiedAsync(
         StableUpdateManifestVerifier.VerifiedRelease release,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<StableUpdateDownloadProgress>? progress = null,
+        StableUpdateDownloadPurpose purpose = StableUpdateDownloadPurpose.UpdatePackage)
     {
         if (!OperatingSystem.IsWindows())
             throw new IOException("STABLE_UPDATE_WINDOWS_ONLY");
         RequirePayloadIdentity(release);
 
-        // This also verifies every CELIKOM/Windows/StableUpdates ancestor
-        // against reparse-point substitution before creating a staging folder.
+        // Verify every CELIKOM/Windows/StableUpdates ancestor before creating
+        // a persistent resumable partial file or a staging folder.
         EnsurePendingDirectory();
         var root = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CELIKOM", "Windows", "StableUpdates");
 
-        // Do not follow redirects or attach user cookies/credentials to the
-        // public signed package URL. Never fetch from a caller-chosen origin.
+        // No redirects, cookies or credentials. A slow VPN may take a long
+        // time, but an idle transfer is bounded separately on each read.
         using var handler = new HttpClientHandler
         {
             AllowAutoRedirect = false,
             UseCookies = false,
             UseDefaultCredentials = false
         };
-        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(5) };
-        var downloaded = await DownloadUntrustedAsync(release, root, client, cancellationToken);
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(90) };
+        var downloaded = await DownloadUntrustedAsync(
+            release, root, client, cancellationToken, progress, purpose);
         try
         {
             VerifyInstaller(downloaded, release);
@@ -73,7 +93,8 @@ public static class StableUpdatePackageStager
     /// </summary>
     public static async Task<VerifiedInstaller> FetchOrReusePendingAsync(
         StableUpdateManifestVerifier.VerifiedRelease release,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<StableUpdateDownloadProgress>? progress = null)
     {
         EnsurePendingDirectory();
         var pendingRoot = PendingRoot;
@@ -94,8 +115,12 @@ public static class StableUpdatePackageStager
             }
         }
 
+        // Failed/paused transfers retain only a .part file whose identity is
+        // bound to this exact signed version, sequence and SHA-256. The next
+        // attempt resumes with HTTP Range and re-hashes the complete image.
         var downloaded = await FetchVerifiedAsync(
-            release, cancellationToken);
+            release, cancellationToken, progress,
+            StableUpdateDownloadPurpose.UpdatePackage);
         try
         {
             EnsurePendingDirectory();
@@ -155,8 +180,82 @@ public static class StableUpdatePackageStager
         return Path.Combine(Path.GetFullPath(root), name);
     }
 
+    internal static string GetPartialDownloadPath(
+        string root, StableUpdateManifestVerifier.VerifiedRelease release) =>
+        Path.ChangeExtension(GetPendingPackagePath(root, release), ".part");
+
+    private static void CleanupPartialDownloads()
+    {
+        try
+        {
+            var root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "CELIKOM", "Windows", "StableUpdates");
+            CleanupPartialDownloads(root, null);
+        }
+        catch { /* Partial cleanup never blocks a valid signed update check. */ }
+    }
+
+    private static void CleanupPartialDownloads(string root, string? keepPath)
+    {
+        try
+        {
+            if (!Directory.Exists(root) ||
+                File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint))
+                return;
+            var keep = string.IsNullOrWhiteSpace(keepPath) ? "" : Path.GetFullPath(keepPath);
+            foreach (var file in Directory.EnumerateFiles(
+                root, "CELIKOM-*.part", SearchOption.TopDirectoryOnly))
+            {
+                if (keep.Length > 0 &&
+                    string.Equals(Path.GetFullPath(file), keep,
+                        StringComparison.OrdinalIgnoreCase))
+                    continue;
+                TryDeletePendingFile(file);
+            }
+        }
+        catch { /* A partial file is never executable and never trusted. */ }
+    }
+
+    private static long GetPartialLength(string path, long expectedSize)
+    {
+        if (!File.Exists(path)) return 0;
+        try
+        {
+            var attributes = File.GetAttributes(path);
+            if (attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                File.Delete(path);
+                return 0;
+            }
+            var length = new FileInfo(path).Length;
+            if (length > expectedSize)
+            {
+                File.Delete(path);
+                return 0;
+            }
+            return length;
+        }
+        catch
+        {
+            TryDeletePendingFile(path);
+            return 0;
+        }
+    }
+
+    private static void ReportProgress(
+        IProgress<StableUpdateDownloadProgress>? progress,
+        StableUpdateManifestVerifier.VerifiedRelease release,
+        long received, StableUpdateDownloadPurpose purpose) =>
+        progress?.Report(new StableUpdateDownloadProgress(
+            release.Version, received, release.PackageSize, purpose));
+
     /// <summary>Remove stale cached update packages after an authenticated no-update result.</summary>
-    public static void CleanupPendingPackages() => CleanupPendingPackages(null);
+    public static void CleanupPendingPackages()
+    {
+        CleanupPendingPackages(null);
+        CleanupPartialDownloads();
+    }
 
     private static void CleanupPendingPackages(string? keepPath)
     {
@@ -283,11 +382,14 @@ public static class StableUpdatePackageStager
 
     /// <summary>
     /// Internal testable downloader. Its return value is UNTRUSTED; never run
-    /// the file without VerifyInstaller. A failed transfer is always deleted.
+    /// the file without VerifyInstaller. Incomplete transfers retain a
+    /// version/hash-bound partial file for a later verified HTTP Range retry.
     /// </summary>
     internal static async Task<string> DownloadUntrustedAsync(
         StableUpdateManifestVerifier.VerifiedRelease release, string root,
-        HttpClient client, CancellationToken cancellationToken = default)
+        HttpClient client, CancellationToken cancellationToken = default,
+        IProgress<StableUpdateDownloadProgress>? progress = null,
+        StableUpdateDownloadPurpose purpose = StableUpdateDownloadPurpose.UpdatePackage)
     {
         if (release is null || release.PackageUri is null ||
             release.PackageUri.Scheme != Uri.UriSchemeHttps ||
@@ -296,58 +398,184 @@ public static class StableUpdatePackageStager
             release.PackageUri.Fragment.Length != 0 ||
             release.PackageSize is < 10_000 or > MaxBytes)
             throw new IOException("STABLE_UPDATE_PACKAGE_INVALID");
+
         var expectedHash = DecodeExpectedHash(release.Sha256);
         Directory.CreateDirectory(root);
         if (File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint))
             throw new IOException("STABLE_UPDATE_STAGE_ROOT_REPARSE_POINT");
+
+        var partialPath = GetPartialDownloadPath(root, release);
+        CleanupPartialDownloads(root, partialPath);
+        var offset = GetPartialLength(partialPath, release.PackageSize);
         var stagingDir = Path.Combine(root, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stagingDir);
         if (File.GetAttributes(stagingDir).HasFlag(FileAttributes.ReparsePoint))
             throw new IOException("STABLE_UPDATE_STAGE_DIRECTORY_REPARSE_POINT");
-        var part = Path.Combine(stagingDir, "package.part");
         var output = Path.Combine(stagingDir, "CELIKOM-stable.exe");
+
         try
         {
+            // A complete partial left by a process exit is still untrusted
+            // until the exact signed package digest matches.
+            if (offset == release.PackageSize)
+            {
+                using var complete = new FileStream(partialPath, FileMode.Open,
+                    FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan);
+                var actual = SHA256.HashData(complete);
+                if (CryptographicOperations.FixedTimeEquals(expectedHash, actual))
+                {
+                    File.Move(partialPath, output);
+                    ReportProgress(progress, release, release.PackageSize, purpose);
+                    return output;
+                }
+                TryDeletePendingFile(partialPath);
+                offset = 0;
+            }
+
+            ReportProgress(progress, release, offset, purpose);
             using var request = new HttpRequestMessage(HttpMethod.Get, release.PackageUri);
+            if (offset > 0)
+                request.Headers.Range = new RangeHeaderValue(offset, null);
+
             using var response = await client.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            if (response.StatusCode != HttpStatusCode.OK ||
-                response.RequestMessage?.RequestUri != release.PackageUri ||
-                response.Content.Headers.ContentLength is long len && len != release.PackageSize)
+            if (response.RequestMessage?.RequestUri != release.PackageUri)
                 throw new IOException("STABLE_UPDATE_HTTP_INVALID");
 
-            await using var input = await response.Content.ReadAsStreamAsync(cancellationToken);
-            await using var file = new FileStream(part, FileMode.CreateNew,
-                FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous);
-            using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
-            long total = 0;
-            try
+            var append = false;
+            long expectedResponseBytes;
+            if (response.StatusCode == HttpStatusCode.PartialContent)
             {
-                int read;
-                while ((read = await input.ReadAsync(buffer.AsMemory(0, 64 * 1024), cancellationToken)) != 0)
+                var range = response.Content.Headers.ContentRange;
+                if (offset <= 0 || range is null ||
+                    !string.Equals(range.Unit, "bytes", StringComparison.OrdinalIgnoreCase) ||
+                    range.From != offset || range.To != release.PackageSize - 1 ||
+                    range.Length != release.PackageSize)
                 {
-                    total += read;
-                    if (total > release.PackageSize)
-                        throw new IOException("STABLE_UPDATE_OVERSIZE");
-                    await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                    hasher.AppendData(buffer.AsSpan(0, read));
+                    TryDeletePendingFile(partialPath);
+                    throw new IOException("STABLE_UPDATE_RANGE_INVALID");
                 }
-                if (total != release.PackageSize ||
-                    !CryptographicOperations.FixedTimeEquals(
-                        expectedHash, hasher.GetHashAndReset()))
-                    throw new IOException("STABLE_UPDATE_HASH_OR_LENGTH");
+                append = true;
+                expectedResponseBytes = release.PackageSize - offset;
             }
-            finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
-            await file.FlushAsync(cancellationToken);
-            file.Close();
-            File.Move(part, output);
+            else if (response.StatusCode == HttpStatusCode.OK)
+            {
+                expectedResponseBytes = release.PackageSize;
+                if (offset > 0)
+                {
+                    // The origin may not support Range. A full 200 response is
+                    // safe, but it must replace rather than append to the part.
+                    offset = 0;
+                    ReportProgress(progress, release, 0, purpose);
+                }
+            }
+            else
+                throw new IOException("STABLE_UPDATE_HTTP_INVALID");
+
+            if (response.Content.Headers.ContentLength is long contentLength &&
+                contentLength != expectedResponseBytes)
+            {
+                if (append) TryDeletePendingFile(partialPath);
+                throw new IOException("STABLE_UPDATE_HTTP_INVALID");
+            }
+
+            await using var input = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            if (append)
+            {
+                // Re-hash the retained prefix before appending. A partial file
+                // is never trusted just because its filename matches.
+                using var prefix = new FileStream(partialPath, FileMode.Open,
+                    FileAccess.Read, FileShare.Read, 65536,
+                    FileOptions.Asynchronous | FileOptions.SequentialScan);
+                if (prefix.Length != offset)
+                {
+                    TryDeletePendingFile(partialPath);
+                    throw new IOException("STABLE_UPDATE_PARTIAL_LENGTH_CHANGED");
+                }
+                var prefixBuffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
+                try
+                {
+                    int prefixRead;
+                    while ((prefixRead = await prefix.ReadAsync(
+                        prefixBuffer.AsMemory(0, 64 * 1024), cancellationToken)) > 0)
+                        hasher.AppendData(prefixBuffer.AsSpan(0, prefixRead));
+                }
+                finally { ArrayPool<byte>.Shared.Return(prefixBuffer, clearArray: true); }
+            }
+
+            await using (var file = new FileStream(partialPath,
+                append ? FileMode.Append : FileMode.Create,
+                FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous))
+            {
+                long total = offset;
+                long lastReported = offset;
+                var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
+                using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(
+                    cancellationToken);
+                try
+                {
+                    int read;
+                    while (true)
+                    {
+                        // Slow but progressing VPN transfers remain valid.
+                        // Only a genuinely idle socket is stopped; the part is
+                        // retained and the next retry resumes from its byte count.
+                        idleTimeout.CancelAfter(TimeSpan.FromSeconds(75));
+                        try
+                        {
+                            read = await input.ReadAsync(
+                                buffer.AsMemory(0, 64 * 1024), idleTimeout.Token);
+                        }
+                        catch (OperationCanceledException) when (
+                            !cancellationToken.IsCancellationRequested)
+                        {
+                            DiagnosticLog.Record("STABLE_UPDATE_DOWNLOAD_STALLED");
+                            throw new IOException("STABLE_UPDATE_DOWNLOAD_STALLED");
+                        }
+
+                        if (read == 0) break;
+                        total += read;
+                        if (total > release.PackageSize)
+                        {
+                            TryDeletePendingFile(partialPath);
+                            throw new IOException("STABLE_UPDATE_OVERSIZE");
+                        }
+                        await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                        hasher.AppendData(buffer.AsSpan(0, read));
+                        if (total - lastReported >= 512 * 1024 ||
+                            total == release.PackageSize)
+                        {
+                            ReportProgress(progress, release, total, purpose);
+                            lastReported = total;
+                        }
+                    }
+
+                    if (total != release.PackageSize)
+                        throw new IOException("STABLE_UPDATE_DOWNLOAD_INCOMPLETE");
+                    if (!CryptographicOperations.FixedTimeEquals(
+                        expectedHash, hasher.GetHashAndReset()))
+                    {
+                        TryDeletePendingFile(partialPath);
+                        throw new IOException("STABLE_UPDATE_HASH_MISMATCH");
+                    }
+
+                    await file.FlushAsync(cancellationToken);
+                    file.Flush(flushToDisk: true);
+                }
+                finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
+            }
+
+            File.Move(partialPath, output);
+            ReportProgress(progress, release, release.PackageSize, purpose);
             return output;
         }
         catch
         {
             try { Directory.Delete(stagingDir, recursive: true); }
-            catch { /* Do not turn a failed download into installer execution. */ }
+            catch { /* A failed transfer never becomes an executable. */ }
+            if (!cancellationToken.IsCancellationRequested)
+                DiagnosticLog.Record("STABLE_UPDATE_DOWNLOAD_FAILED");
             throw;
         }
     }

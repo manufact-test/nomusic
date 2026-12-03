@@ -65,14 +65,16 @@ public static class StableUpdateBootstrapper
         EnsureInitialLastKnownGoodAsync(
             Uri officialOrigin, byte[] pinnedPublicKey,
             string manifestPublicKeySha256,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            IProgress<StableUpdateDownloadProgress>? downloadProgress = null,
+            StableUpdateDownloadPurpose purpose = StableUpdateDownloadPurpose.RecoveryPackage)
     {
         await BootstrapGate.WaitAsync(cancellationToken);
         try
         {
             return await EnsureInitialLastKnownGoodCoreAsync(
                 officialOrigin, pinnedPublicKey, manifestPublicKeySha256,
-                cancellationToken);
+                cancellationToken, downloadProgress, purpose);
         }
         finally
         {
@@ -84,7 +86,9 @@ public static class StableUpdateBootstrapper
         EnsureInitialLastKnownGoodCoreAsync(
             Uri officialOrigin, byte[] pinnedPublicKey,
             string manifestPublicKeySha256,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            IProgress<StableUpdateDownloadProgress>? downloadProgress,
+            StableUpdateDownloadPurpose purpose)
     {
         if (!OperatingSystem.IsWindows())
             throw new IOException("STABLE_ROLLBACK_WINDOWS_ONLY");
@@ -135,7 +139,7 @@ public static class StableUpdateBootstrapper
             throw new IOException("STABLE_ROLLBACK_BOOTSTRAP_VERSION_MISMATCH");
 
         var staged = await StableUpdatePackageStager.FetchVerifiedAsync(
-            release, cancellationToken);
+            release, cancellationToken, downloadProgress, purpose);
         try
         {
             StableUpdateRollbackJournal.SeedInitialLastKnownGoodVerified(

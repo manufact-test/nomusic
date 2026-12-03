@@ -38,7 +38,8 @@ public static class StableUpdateInstallCoordinator
     public static async Task<Result> CheckAndInstallAsync(
         Func<Context> getContext,
         CancellationToken cancellationToken = default,
-        bool installRequested = false, bool pendingOnly = false, bool backgroundStartup = false)
+        bool installRequested = false, bool pendingOnly = false, bool backgroundStartup = false,
+        IProgress<StableUpdateDownloadProgress>? downloadProgress = null)
     {
         ArgumentNullException.ThrowIfNull(getContext);
         if (!OperatingSystem.IsWindows())
@@ -177,7 +178,8 @@ public static class StableUpdateInstallCoordinator
                     {
                         await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
                             trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                            trust.ManifestPublicKeySha256, cancellationToken);
+                            trust.ManifestPublicKeySha256, cancellationToken,
+                            downloadProgress, StableUpdateDownloadPurpose.RecoveryPackage);
                         DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_BASE_READY");
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -202,7 +204,7 @@ public static class StableUpdateInstallCoordinator
             // against the freshly authenticated latest manifest.
             staged = pendingOnly
                 ? StableUpdatePackageStager.TryReusePending(latest)
-                : await StableUpdatePackageStager.FetchOrReusePendingAsync(latest, cancellationToken);
+                : await StableUpdatePackageStager.FetchOrReusePendingAsync(latest, cancellationToken, downloadProgress);
             if (staged is null) return new(Outcome.Deferred);
             if (pendingOnly && !hasLastKnownGood)
             {
@@ -224,7 +226,8 @@ public static class StableUpdateInstallCoordinator
                         // Installer launch still requires the strict safe gate.
                         await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
                             trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                            trust.ManifestPublicKeySha256, cancellationToken);
+                            trust.ManifestPublicKeySha256, cancellationToken,
+                            downloadProgress, StableUpdateDownloadPurpose.RecoveryPackage);
                         DiagnosticLog.Record("STABLE_UPDATE_RECOVERY_BASE_READY");
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -254,7 +257,8 @@ public static class StableUpdateInstallCoordinator
             var lastKnownGood = verifiedBase ??
                 await StableUpdateBootstrapper.EnsureInitialLastKnownGoodAsync(
                     trust.OfficialOrigin, trust.ManifestPublicKeyDer,
-                    trust.ManifestPublicKeySha256, cancellationToken);
+                    trust.ManifestPublicKeySha256, cancellationToken,
+                    downloadProgress, StableUpdateDownloadPurpose.RecoveryPackage);
 
             // Bootstrap can take time. If Yandex started meanwhile, retain the
             // verified pending package and retry only at a later safe point.
