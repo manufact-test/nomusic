@@ -5,6 +5,7 @@ import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Snaps
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.SelectedSourceProof;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 import pro.celikom.yandex.nativehooklab.NativeActiveChildSelectionWitness;
+import pro.celikom.yandex.nativehooklab.NativeOuterTimelineIndexWitness;
 
 import java.lang.reflect.Method;
 
@@ -23,6 +24,18 @@ final class ezi {
 }
 interface t9j {}
 interface v1j {}
+final class g5v {}
+final class h5v {}
+final class xkw {
+    static int d(int[] mapping,int index,boolean a,boolean b) {
+        return index>=0 && index<mapping.length?mapping[index]:-1;
+    }
+}
+final class avn {
+    private final int[] mapping={0,2,1};
+    private final h5v[] children={new h5v(),new h5v(),new h5v()};
+    g5v m(int index,g5v window,long projection){return window;}
+}
 final class iyc {}
 final class tuq {}
 final class edj implements v1j {
@@ -193,6 +206,19 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "exact Ledj.a selected SampleStream dispatch");
         yes(selectedChild.streamToChildMap.getType()==java.util.IdentityHashMap.class,
                 "selected stream index comes from original IdentityHashMap");
+        HookSpec.OuterTimelineContract outer=
+                HookSpec.findOuterTimelineContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(outer.window.equals(avn.class.getDeclaredMethod(
+                "m",int.class,g5v.class,long.class)),
+                "Lavn.m exact original window method");
+        yes(outer.childIndex.equals(xkw.class.getDeclaredMethod(
+                "d",int[].class,int.class,boolean.class,boolean.class)),
+                "Lxkw.d dynamic outer child mapper");
+        avn timeline=new avn();
+        yes(outer.originalMapping(timeline) instanceof int[]
+                && outer.childCount(timeline)==3,
+                "original outer mapping and child array resolved without index guesses");
         HookSpec.SourceFactoryContract source=
                 HookSpec.findSourceFactoryContract(
                         NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
@@ -759,6 +785,63 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "old Ledj period cannot be rebound to another composite epoch");
     }
 
+    private static void outerTimelineIndexIndependentFromLedjInnerChild()
+            throws Exception {
+        HookSpec.OuterTimelineContract contract=
+                HookSpec.findOuterTimelineContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        NativeOuterTimelineIndexWitness witness=new NativeOuterTimelineIndexWitness();
+        avn outer=new avn();
+        int[] mapping=(int[])contract.originalMapping(outer);
+        int count=contract.childCount(outer);
+        NativeOuterTimelineIndexWitness.Frame normal=
+                witness.begin(outer,mapping,count);
+        witness.indexReturned(mapping,2);
+        witness.finish(normal,true,contract.originalMapping(outer),
+                contract.childCount(outer));
+        eq(1,witness.snapshot().selected,
+                "same outer Lavn.m window and exact Xkw.d map select outer child");
+        NativeOuterTimelineIndexWitness.Frame wrong=witness.begin(outer,mapping,count);
+        witness.indexReturned(new int[]{0,2,1},2);
+        witness.finish(wrong,true,mapping,count);
+        eq(1,witness.snapshot().selected,
+                "equal contents of another index mapping never prove outer child");
+        NativeOuterTimelineIndexWitness.Frame bad=witness.begin(outer,mapping,count);
+        witness.indexReturned(mapping,5);
+        witness.finish(bad,true,mapping,count);
+        eq(1,witness.snapshot().selected,
+                "out-of-range outer child never promoted");
+        NativeOuterTimelineIndexWitness.Frame multiple=
+                witness.begin(outer,mapping,count);
+        witness.indexReturned(mapping,2);
+        witness.indexReturned(mapping,2);
+        witness.finish(multiple,true,mapping,count);
+        eq(1,witness.snapshot().selected,
+                "repeated original mapping callbacks are ambiguous");
+        NativeOuterTimelineIndexWitness.Frame nested=
+                witness.begin(outer,mapping,count);
+        NativeOuterTimelineIndexWitness.Frame sibling=
+                witness.begin(outer,mapping,count);
+        witness.indexReturned(mapping,2);
+        witness.finish(sibling,true,mapping,count);
+        witness.indexReturned(mapping,2);
+        witness.finish(nested,true,mapping,count);
+        eq(1,witness.snapshot().selected,
+                "nested Lavn mapping callbacks cannot share a selected child");
+        NativeOuterTimelineIndexWitness.Frame threw=
+                witness.begin(outer,mapping,count);
+        witness.indexReturned(mapping,2);
+        witness.finish(threw,false,mapping,count);
+        eq(1,witness.snapshot().selected,
+                "throwing original Lavn.m never promotes selected window");
+        NativeOuterTimelineIndexWitness.Frame mutable=
+                witness.begin(outer,mapping,count);
+        witness.indexReturned(mapping,2);
+        witness.finish(mutable,true,new int[]{0,2,1},count);
+        eq(1,witness.snapshot().selected,
+                "mapping array changed during original Lavn.m invalidates index");
+    }
+
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),player=new Object(),engine=new fxc();
@@ -887,6 +970,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         earlySourceWziWitnessAndConflictFailClosed();
         exactCompositeProviderChildIsNotSelectedAudio();
         activeLedjSelectionCannotConfuseInnerChildWithTimeline();
+        outerTimelineIndexIndependentFromLedjInnerChild();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
