@@ -37,26 +37,39 @@ The key point: **a runtime SampleStream can be mapped to its exact source-child 
 
 This is static code evidence. It does not tell us which child index was selected in an actual playback session.
 
-## 3. Factory paths — keep the instances separate
+## 3. Shared Le48 Factory instance and source paths
 
-### Inner content-type-selected provider
+### Exact shared Factory identity
 
-- Lwk8 stores a Le48 Factory field (slot 45388); its get() reads that same field.
-- Lwk8.get() passes the value to Lal8.f(Class,Le48) in its provider branches.
-- Lal8.f uses reflective construction and returns a Q9j provider.
-- Lm98.i(contentType) selects a provider through its content-type map and obtains the Q9j instance.
-- Outer Lal8.c(Wzi) calls Q9j.c(Wzi) on that selected provider; the returned Lt9j source becomes source-child slot 0.
+The previous uncertainty about whether the inner provider and outer branches use the same Le48 object is now resolved by the retained #170 constructor trace:
 
-The sanitized evidence does not establish the concrete class passed to the reflective constructor or prove that this inner provider's Le48 object is reference-identical to the outer Lal8 object's factory.
+- Lal8 constructs one concrete Lkc6 instance (which implements Le48) and stores it in its own Le48 field (slot 823).
+- During the same Lal8 constructor, the exact Lm98 field used later by Lm98.i is read and compared by reference with the Lal8 Le48 value. If the references differ, the same register holding the Lal8 Le48 value is written into that Lm98 field; if they are already identical, the write is skipped. Provider caches are cleared on the update path.
+- Lm98.i reads that exact field (same stable field identity token) and passes it into Lwk8 constructors. Lwk8.get reads its stored Le48 field and passes it to Lal8.f(Class,Le48).
+- Therefore the inner content-type-selected MediaSource.Factory path and the outer Lnro/Lvus branches share the **same original Lkc6/Le48 object reference**. This is reference-flow proof, not a same-type assumption.
+
+### Inner content-type-selected MediaSource.Factory
+
+- Lm98.i(contentType) selects a provider from its content-type map. The retained class constants identify HLS, SmoothStreaming, DASH and RTSP MediaSource.Factory branches.
+- Lwk8.get passes the shared Le48 object to Lal8.f(Class,Le48). Lal8.f uses reflective construction and returns the Q9j MediaSource.Factory interface.
+- Lal8.c(Wzi) calls Q9j.c(Wzi) on the selected provider; the returned Lt9j source becomes source-child slot 0.
+
+The exact concrete class parameter chosen at runtime is still not observed. The static hook candidate for the ChromaSync-style Factory Proxy is Lal8.f(Class,Le48).
 
 ### Outer Lnro and Lvus branches
 
-- The outer Lal8 constructor stores its own Le48 field (slot 823).
-- Lal8.c passes that exact field reference into both Lnro.<init> and Lvus.<init>.
+- Lal8.c passes the same original Le48/Lkc6 reference into both Lnro.<init> and Lvus.<init>.
 - Lnro.o reads its stored Le48, calls Le48.a() to obtain Lm48, then passes that DataSource into Lkro.<init>.
 - Lvus.o passes its stored Le48 into Luus.<init>; Luus.q later calls Le48.a() to obtain Lm48 and invokes Lm48.p(...).
 
-These are two additional statically visible Factory→DataSource paths. Their presence does not mean either is the selected audio source.
+These are sibling source-creation paths using the same original Factory object. However, replacing the Le48 argument only at Lal8.f would wrap the inner MediaSource.Factory path; it would not automatically replace the Le48 reference already held by the outer Lnro/Lvus siblings. Do not choose broader mutation scope until the runtime-selected child is known.
+
+### DataSource and DataSpec contract
+
+- Le48.a() returns Lm48. The #170 DataSource contract exposes open as b(La58):long, read(byte[],int,int):int, close(), getUri(), response headers and a transfer-listener method.
+- La58's retained constructor shape is (Uri, uriPositionOffset, httpMethod, httpBody, headers, position, length, key, flags). The two longs after headers are passed in order into the HTTP open path as position and length.
+- NativeDataSpecRangeReader now resolves the obfuscated position/length fields by constructing a synthetic in-memory DataSpec with distinct sentinel values. It opens no URI and performs no network I/O. JVM CI #47061333314 passed its exact field-calibration tests.
+- NativeProxyDataSourceFactory already matches the Le48/Lm48 factory/DataSource method shapes. The new DataSpec adapter is not yet wired into NativeHookEntry, and the Proxy remains dormant.
 
 ## 4. What is proven and what is not
 
@@ -65,14 +78,15 @@ These are two additional statically visible Factory→DataSource paths. Their pr
 - Lal8 child source array → Gdj stored source array.
 - Source array index i → same-index Lv1j period.
 - Ledj child period → exact SampleStream identity → child index i.
-- Three candidate Factory paths are identified and kept separate.
+- Inner MediaSource.Factory and outer Lnro/Lvus source paths share the same exact original Lkc6/Le48 Factory reference.
 
 Still UNKNOWN:
 
 - Runtime-selected child index for the current audio session.
 - Exact source object selected at that index.
-- Whether inner and outer Le48 Factory references are the same object.
-- Which Le48 instance created the first active Lm48 DataSource.
+- Which source child is selected in an actual playback session.
+- Which Lm48 DataSource wrapper instance is returned by Lkc6.a() on the selected path.
+- Exact first DataSource open/read object for the selected stream.
 - Exact first DataSource open/read object for the selected stream.
 - Track → queue item → local file exact identity.
 - Strict selected-stream → decoder boundary.
@@ -83,7 +97,8 @@ Still UNKNOWN:
 
 1. A supported runtime host is still required to observe Ledj.a on the exact #170gpr playback process. The compiled read-only LibXposed module cannot attach to the unmodified official app by ordinary installation. The previous Rootless LSPatch test was a separate CELIKOM test app; it does not authorize patching/reinstalling official Yandex. Do not touch the owner's installed Yandex or Play Protect.
 2. When a permitted host exists, observe Ledj.a after the original call: map non-null SampleStream identities through the exact IdentityHashMap to child index, then resolve that index against the Lgdj source-child array. Record only counts and indices.
-3. Follow only the selected source object's exact Le48 reference to the first Lm48 DataSource open/read. Do not assume the three Factory paths share identity.
-4. Until those runtime joins are available, continue only with bounded analysis of the retained artifacts. No broad DEX census and no new publisher download.
+3. Continue the bounded static trace through Lkc6.a() and its Lm48 wrapper chain to identify the concrete DataSource open/read implementations. Do not enable the Proxy.
+4. Add the exact Lal8.f(Class,Le48) HookSpec contract and wire NativeDataSpecRangeReader only as a dormant dependency. Keep the actual Factory replacement disabled until Track→Queue→local-file identity and the selected child are proven.
+5. Until a permitted runtime host exists, continue only with retained sanitized artifacts. No broad DEX census, no new publisher download and no patch/reinstall of official Yandex.
 
 BETA74 baseline and BETA48 NAV68 acoustic archive remain untouched.
