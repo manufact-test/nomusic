@@ -63,6 +63,33 @@ public final class NativeProxyDataSourceFactoryTest {
         }
     }
 
+
+    /** Deterministic owner Next/pause callbacks at transfer boundaries. */
+    private static final class RacyEvents
+            implements NativeProxyDataSourceFactory.TransferListenerBridge {
+        final Runnable nextOnStart, nextOnBytes;
+        int initializing,starts,bytes,ends;
+        RacyEvents(Runnable nextOnStart,Runnable nextOnBytes) {
+            this.nextOnStart=nextOnStart;
+            this.nextOnBytes=nextOnBytes;
+        }
+        @Override public void onInitializing(Object listener,Object source,Object spec) {
+            initializing++;
+        }
+        @Override public void onStart(Object listener,Object source,Object spec) {
+            starts++;
+            if(nextOnStart!=null)nextOnStart.run();
+        }
+        @Override public void onBytesTransferred(
+                Object listener,Object source,Object spec,int count) {
+            bytes+=count;
+            if(nextOnBytes!=null)nextOnBytes.run();
+        }
+        @Override public void onEnd(Object listener,Object source,Object spec) {
+            ends++;
+        }
+    }
+
     private static File file(byte[] content) throws Exception {
         File file=File.createTempFile("celikom-proxy-source-",".bin");
         Files.write(file.toPath(),content);
@@ -501,6 +528,139 @@ public final class NativeProxyDataSourceFactoryTest {
                     rangeReader,File::toURI,events);
             throw new AssertionError("incorrect original factory accepted");
         } catch(IllegalArgumentException expected) { tests++; }
+
+
+        // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
+        // source change, not a harmless notification. A successful local open
+        // must never silently become an original-source open after the event.
+        final boolean[] selectedAtStart={true};
+        RacyEvents changedDuringStart=new RacyEvents(
+                () -> selectedAtStart[0]=false,null);
+        SyntheticFactory startRace=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,21,"track-start","album-start","edition-start",
+                                () -> selectedAtStart[0]),
+                        rangeReader,File::toURI,changedDuringStart);
+        SyntheticDataSource afterStart=startRace.a();
+        afterStart.p(new SyntheticListener(){});
+        try {
+            afterStart.b(new SyntheticDataSpec(1,3));
+            throw new AssertionError("Next from onStart returned a stale local open");
+        } catch(IOException expected) { tests++; }
+        yes(changedDuringStart.initializing==1
+                && changedDuringStart.starts==1 && changedDuringStart.ends==1,
+                "Next from onStart closes committed local stream exactly once");
+        yes(originalCalls[0]==11,
+                "Next from onStart never starts original playback on same stream");
+        afterStart.close();
+        yes(changedDuringStart.ends==1,
+                "repeated close after callback Next does not duplicate onEnd");
+
+        // #10/#11/#14: Next INSIDE onBytesTransferred must also revoke the
+        // already-read chunk before a positive read result reaches decoder.
+        final boolean[] selectedAtBytes={true};
+        RacyEvents changedDuringBytes=new RacyEvents(
+                null,() -> selectedAtBytes[0]=false);
+        SyntheticFactory byteRace=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,22,"track-bytes","album-bytes","edition-bytes",
+                                () -> selectedAtBytes[0]),
+                        rangeReader,File::toURI,changedDuringBytes);
+        SyntheticDataSource afterBytes=byteRace.a();
+        afterBytes.p(new SyntheticListener(){});
+        yes(afterBytes.b(new SyntheticDataSpec(2,4))==4,
+                "local onStart with stable selected queue opens exact range");
+        try {
+            afterBytes.read(buffer,0,2);
+            throw new AssertionError("Next from onBytes returned stale positive read");
+        } catch(IOException expected) { tests++; }
+        yes(changedDuringBytes.bytes==2 && changedDuringBytes.ends==1,
+                "Next from transfer callback refuses the read and closes once");
+        afterBytes.close();
+        yes(originalCalls[0]==11,
+                "no original bytes are mixed after transfer callback Next");
+
+        // #11/#13: Reopen and seek use one local source identity. A missing
+        // asset AFTER the first successful local open must NOT downgrade to
+        // the publisher on this same DataSource instance.
+        File seekFile=file("ABCDEFGHIJKLMNOP".getBytes());
+        SyntheticFactory seeks=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                seekFile,23,"track-seek","album-seek","edition-seek",
+                                () -> true),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource seeked=seeks.a();
+        yes(seeked.b(new SyntheticDataSpec(8,3))==3,
+                "first seek range has exact remaining length");
+        yes(seeked.read(buffer,0,3)==3
+                && new String(buffer,0,3).equals("IJK"),
+                "first seek returns exact local bytes");
+        seeked.close();
+        yes(seeked.b(new SyntheticDataSpec(1,2))==2,
+                "reopening the same valid selection is supported");
+        yes(seeked.read(buffer,0,2)==2
+                && new String(buffer,0,2).equals("BC"),
+                "reopen seeks without retained file cursor");
+        seeked.close();
+        yes(seekFile.delete(),"seek fixture deleted after committed local opens");
+        try {
+            seeked.b(new SyntheticDataSpec(0,3));
+            throw new AssertionError("committed replacement downgraded after delete");
+        } catch(IOException expected) { tests++; }
+        yes(originalCalls[0]==11,
+                "deleted committed file cannot trigger original source mixing");
+
+        // #14: Distinct selected tracks never share a DataSource or queue
+        // validity; Next revokes only the superseded source.
+        File trackB=file("123456".getBytes());
+        final boolean[] trackACurrent={true},trackBCurrent={true};
+        SyntheticFactory previousTrack=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,24,"track-A","album-A","edition-A",
+                                () -> trackACurrent[0]),
+                        rangeReader,File::toURI,events);
+        SyntheticFactory followingTrack=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                trackB,25,"track-B","album-B","edition-B",
+                                () -> trackBCurrent[0]),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource oldTrack=previousTrack.a();
+        SyntheticDataSource newTrack=followingTrack.a();
+        yes(oldTrack.b(new SyntheticDataSpec(0,2))==2
+                && newTrack.b(new SyntheticDataSpec(2,2))==2,
+                "two independently admitted sources retain separate ranges");
+        trackACurrent[0]=false;
+        try {
+            oldTrack.read(buffer,0,1);
+            throw new AssertionError("superseded track continued playback");
+        } catch(IOException expected) { tests++; }
+        yes(newTrack.read(buffer,0,2)==2
+                && new String(buffer,0,2).equals("34"),
+                "newly selected track continues with its own local bytes");
+        oldTrack.close();
+        newTrack.close();
+        yes(originalCalls[0]==11,
+                "no fallback or cross-track byte mixing after Next");
 
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }

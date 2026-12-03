@@ -392,6 +392,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 if (originalDataSource != null) return invokeOriginal(method,args);
                 if (!opened || !binding.isCurrent()) return null;
                 Object uri = uriFactory.fromFile(binding.file);
+                if (!binding.isCurrent()) return null;
                 if (uri != null && !method.getReturnType().isInstance(uri)) {
                     throw new IllegalStateException("DATASOURCE_URI_TYPE_MISMATCH");
                 }
@@ -457,9 +458,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                         || !binding.file.canRead() || binding.file.length()==0))
                 return openOriginal(args);
             try {
-                long count=openLocal(args);
-                alternateEverOpened=true;
-                return count;
+                return openLocal(args);
             } catch(FileNotFoundException | EOFException
                     | UnavailableLocalSource | StaleSourceBinding failure) {
                 // A race may remove/truncate the approved local asset AFTER
@@ -506,15 +505,22 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 ensureCurrent();
                 file = openedFile;
                 opened = true;
-                // Do not fire an alternate transfer start for a missing or
-                // truncated file that falls back to one original source.
+                // Listener callbacks are externally observable and can themselves
+                // change the active queue. Commit to one local source BEFORE they
+                // run: a callback-triggered Next must not cause publisher fallback.
+                alternateEverOpened = true;
                 notifyInitializing();
                 notifyStart();
+                ensureCurrent();
                 return remaining;
             } catch (Throwable failure) {
-                try { openedFile.close(); } catch (Throwable ignored) {}
-                activeDataSpec = null;
-                remaining = 0;
+                if (file == openedFile) {
+                    try { closeCurrent(); } catch (IOException ignored) {}
+                } else {
+                    try { openedFile.close(); } catch (Throwable ignored) {}
+                    activeDataSpec = null;
+                    remaining = 0;
+                }
                 if (failure instanceof IOException) throw (IOException) failure;
                 throw new IOException("DATASOURCE_OPEN_FAILED", failure);
             }
@@ -549,6 +555,9 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             ensureCurrent();
             remaining -= count;
             if (count > 0) notifyBytes(count);
+            // A transfer listener may synchronously advance the queue. Do
+            // not return these stale bytes to the old decoder after callback.
+            ensureCurrent();
             return count;
         }
 
