@@ -12,6 +12,7 @@ import java.util.Map;
  */
 public final class HookSpec {
     public static final String TARGET_PACKAGE = "ru.yandex.music";
+    public static final String CLONE_TARGET_PACKAGE = "pro.celikom.yandex.nativeclonelab";
     public static final String TARGET_VERSION = "2026.10.3 #170gpr";
     public static final long TARGET_VERSION_CODE = 24026531L;
     public static final String OBFUSCATED_CONVERTER = "sw7";
@@ -200,8 +201,18 @@ public final class HookSpec {
         return method;
     }
 
+    public static boolean isTargetPackage(String packageName) {
+        return TARGET_PACKAGE.equals(packageName) || CLONE_TARGET_PACKAGE.equals(packageName);
+    }
+
+    public static boolean isTargetProcess(String processName) {
+        return processName != null && (isTargetPackage(processName)
+                || processName.startsWith(TARGET_PACKAGE + ":")
+                || processName.startsWith(CLONE_TARGET_PACKAGE + ":"));
+    }
+
     public static boolean isApprovedHost(String packageName, String versionName, long versionCode) {
-        return TARGET_PACKAGE.equals(packageName)
+        return isTargetPackage(packageName)
                 && TARGET_VERSION.equals(versionName)
                 && TARGET_VERSION_CODE == versionCode;
     }
