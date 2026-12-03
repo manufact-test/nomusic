@@ -150,11 +150,15 @@ public final class NativeCurrentSourceIdentityWitness {
                         && scope.parent==null
                         && epoch==scope.generation) {
                     uniqueRouterLinks++;
-                    acceptedEpoch=scope.generation;
-                    committedPlayer=new WeakReference<>(scope.player);
-                    committedWzi=new WeakReference<>(scope.inputWzi);
+                    // Setter-router nesting alone is never a valid
+                    // player-type/source credential. Do not mark an accepted
+                    // current-source epoch without a stable original Exo
+                    // engine across the unmodified setter invocation.
                     if(scope.setterEngine!=null
                             && scope.setterEngine==exactEngineAfter) {
+                        acceptedEpoch=scope.generation;
+                        committedPlayer=new WeakReference<>(scope.player);
+                        committedWzi=new WeakReference<>(scope.inputWzi);
                         committedEngine=new WeakReference<>(exactEngineAfter);
                         setterEngineMatched++;
                     } else if(scope.setterEngine==null
