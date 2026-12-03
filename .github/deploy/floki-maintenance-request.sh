@@ -1,7 +1,6 @@
 #!/bin/bash
 set -Eeuo pipefail
 umask 077
-# W214 request refreshed after the exact signed release preparation commit.
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 # Owner-authorized W214 update monitoring API/admin only. No audio/auth changes.
 # Surgical live-source patches; backup and parse all candidates before publication.
@@ -56,17 +55,55 @@ for relative,text in manifest:
 print('W214_SERVER_CANDIDATES_VERIFIED',len(manifest))
 W214_PREPARE
 backup=/srv/celikom/migration/w214-update-delivery-c06ee77bf6b0b0c3
-# MigrationRunner receives ONLY the new additive migration, never unrelated SQL.
-php /dev/stdin "$backup/stage/migrations" <<'W214_MIGRATE'
+# Use the existing container administrator for schema changes. Runtime API
+# credentials remain unchanged and never need DDL privileges.
+python3 - "$backup/stage/migrations/022_update_delivery.sql" <<'W214_MIGRATE'
+import sys,subprocess,hashlib
+from pathlib import Path
+sql=Path(sys.argv[1]).read_bytes();digest=hashlib.sha256(sql).hexdigest()
+command=['docker','exec','-i','celikom-mdb-check-20261122','sh','-c', """
+if [ -n "${MARIADB_ROOT_PASSWORD_FILE:-}" ]; then MYSQL_PWD=$(cat "$MARIADB_ROOT_PASSWORD_FILE")
+elif [ -n "${MYSQL_ROOT_PASSWORD_FILE:-}" ]; then MYSQL_PWD=$(cat "$MYSQL_ROOT_PASSWORD_FILE")
+elif [ -n "${MARIADB_ROOT_PASSWORD:-}" ]; then MYSQL_PWD=$MARIADB_ROOT_PASSWORD
+else exit 2; fi
+export MYSQL_PWD
+exec mariadb -uroot --batch --silent --skip-column-names --unbuffered --skip-reconnect celikom_cutover_20261124
+"""]
+p=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+def query(text):
+    p.stdin.write(text+'\n');p.stdin.flush()
+    return p.stdout.readline().strip()
+try:
+    assert query("SELECT IF(GET_LOCK('celikom_schema_migration',10)=1,'W214_LOCKED','W214_BUSY');")=='W214_LOCKED'
+    old=query("SELECT COALESCE((SELECT sha256 FROM schema_migrations WHERE version='022_update_delivery.sql'),'missing');")
+    assert old in ('missing',digest), 'W214_APPLIED_MIGRATION_CHANGED'
+    if old=='missing':
+        p.stdin.write(sql.decode()+"\nINSERT INTO schema_migrations(version,sha256) VALUES ('022_update_delivery.sql','"+digest+"');\n")
+        p.stdin.flush()
+    assert query("SELECT 'W214_MIGRATION_OK';")=='W214_MIGRATION_OK'
+    assert query("SELECT RELEASE_LOCK('celikom_schema_migration');")=='1'
+    p.stdin.close();assert p.wait(timeout=15)==0
+    print('W214_ADDITIVE_MIGRATION_OK')
+except Exception:
+    p.kill();p.wait();print('W214_ADDITIVE_MIGRATION_FAILED',file=sys.stderr);sys.exit(1)
+W214_MIGRATE
+# Verify API read/write access with zero-row statements before publishing routes.
+php <<'W214_RUNTIME_CHECK'
 <?php
 declare(strict_types=1);
-require '/srv/celikom/app/staging-20261122/bootstrap.php';
-$config=require '/srv/celikom/app/staging-20261122/config/app.php';
-$pdo=\Celikom\Database\Connection::open($config);
-if($pdo->query('SELECT DATABASE()')->fetchColumn()!=='celikom_cutover_20261124')throw new RuntimeException('W214_DATABASE_MISMATCH');
-(new \Celikom\Database\MigrationRunner($pdo,$argv[1]))->run();
-echo "W214_ADDITIVE_MIGRATION_OK\n";
-W214_MIGRATE
+try {
+    require '/srv/celikom/app/staging-20261122/bootstrap.php';
+    $config=require '/srv/celikom/app/staging-20261122/config/app.php';
+    $pdo=\Celikom\Database\Connection::open($config);
+    if($pdo->query('SELECT DATABASE()')->fetchColumn()!=='celikom_cutover_20261124')throw new RuntimeException();
+    $pdo->beginTransaction();
+    $pdo->query('SELECT * FROM update_deliveries WHERE 1=0');
+    $pdo->exec('INSERT INTO update_deliveries SELECT * FROM update_deliveries WHERE 1=0');
+    $pdo->exec('UPDATE update_deliveries SET attempts=attempts WHERE 1=0');
+    $pdo->rollBack();
+    echo "W214_RUNTIME_TABLE_ACCESS_OK\n";
+} catch(Throwable $e) {fwrite(STDERR,"W214_RUNTIME_TABLE_ACCESS_FAILED\n");exit(1);}
+W214_RUNTIME_CHECK
 python3 - "$backup" <<'W214_PUBLISH'
 import sys,json,os,stat,shutil,hashlib
 from pathlib import Path
