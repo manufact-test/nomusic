@@ -35,6 +35,15 @@ public final class NativeFactorySourceLineageWitness {
 
     private final List<Builder> builders=new ArrayList<>();
     private final List<Child> children=new ArrayList<>();
+    // Permanent deny for any provider observed with two different factories.
+    // Bound weak references avoid retaining the original player indefinitely.
+    private final List<WeakReference<Object>> conflictedProviders=new ArrayList<>();
+
+    private boolean poisoned(Object provider) {
+        for(WeakReference<Object> w:conflictedProviders)
+            if(w.get()==provider)return true;
+        return false;
+    }
 
     private static <T> void appendBounded(List<T> entries,T value) {
         if(entries.size()>=CAPACITY)entries.remove(0);
@@ -43,7 +52,7 @@ public final class NativeFactorySourceLineageWitness {
 
     /** Called only AFTER original Lal8.f returned without mutation. */
     public synchronized void builderReturned(Object originalFactory,Object provider) {
-        if(originalFactory==null || provider==null)return;
+        if(originalFactory==null || provider==null || poisoned(provider))return;
         // A reused provider must never silently change its original Factory.
         for(Builder b:builders) {
             if(b.provider.get()==provider) {
@@ -51,6 +60,7 @@ public final class NativeFactorySourceLineageWitness {
                 // Ambiguous provider identity is irrevocably ineligible:
                 // clear related candidates and do not silently relink.
                 for(Child c:children)if(c.provider.get()==provider)c.conflicted=true;
+                appendBounded(conflictedProviders,new WeakReference<>(provider));
                 return;
             }
         }
@@ -62,7 +72,8 @@ public final class NativeFactorySourceLineageWitness {
      * This is a child candidate; it is NOT automatically Gdj child0.
      */
     public synchronized void childCreated(Object provider,Object item,Object child) {
-        if(provider==null || item==null || child==null)return;
+        if(provider==null || item==null || child==null
+                || poisoned(provider))return;
         Object factory=null;
         int matches=0;
         for(Builder b:builders) {
@@ -121,7 +132,8 @@ public final class NativeFactorySourceLineageWitness {
             if(c.composite.get()!=composite || c.child.get()!=childZero)
                 continue;
             if(c.conflicted || c.item.get()!=timelineItem
-                    || c.provider.get()==null || c.factory.get()==null)return null;
+                    || c.provider.get()==null || c.factory.get()==null
+                    || poisoned(c.provider.get()))return null;
             factory=c.factory.get();
             matches++;
         }

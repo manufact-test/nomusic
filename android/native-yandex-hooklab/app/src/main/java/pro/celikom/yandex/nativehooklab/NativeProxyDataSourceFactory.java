@@ -180,6 +180,12 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                             && method.getReturnType() == void.class,
                     "DATASOURCE_TRANSFER_LISTENER_METHOD_AMBIGUOUS_OR_MISSING");
 
+            // The exact #170 interfaces may be obfuscated/non-public.
+            // A reflected original Factory/DataSource call must retain
+            // access even when invoked from CELIKOM's different package.
+            for(Method exact:new Method[]{factoryCreate,open,read,close,
+                    getUri,getHeaders,addTransferListener})
+                exact.setAccessible(true);
             return new Layout(factoryCreate, open, read, close, getUri,
                     getHeaders, addTransferListener);
         }

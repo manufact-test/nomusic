@@ -33,6 +33,10 @@ public final class NativeProductionFactoryProxyGate {
                     || transferEvents==null
                     || transferEvents==NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS
                     || !contract.dataSourceFactoryInterface.isInstance(originalFactory)
+                    || !contract.createMediaSource.getParameterTypes()[0]
+                        .isInstance(timelineItem)
+                    || !contract.createMediaSource.getReturnType()
+                        .isInstance(childZero)
                     || contract.dataSourceFactoryInterface.getClassLoader()!=originalLoader
                     || contract.mediaSourceFactoryBuilder.getDeclaringClass()
                         .getClassLoader()!=originalLoader

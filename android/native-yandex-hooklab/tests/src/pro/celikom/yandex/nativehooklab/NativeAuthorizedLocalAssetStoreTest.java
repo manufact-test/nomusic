@@ -61,9 +61,11 @@ public final class NativeAuthorizedLocalAssetStoreTest {
         return new Reply(new ByteArrayInputStream(bytes),length,mime,tag);
     }
     private static final class Fixture implements AutoCloseable {
-        final Object session=new Object(),queue=new Object(),track=new Object(),
+        final Object session=new Object(),track=new Object(),
                 album=new Object(),source=new Object(),engine=new Object(),
                 player=new Object(),nzi=new Object();
+        Object queue=new Object();
+        NativeCurrentSourceIdentityWitness.SelectedSourceProof proof;
         final NativeCurrentSourceIdentityWitness publisher=
                 new NativeCurrentSourceIdentityWitness();
         final AtomicLong now=new AtomicLong(NOW);
@@ -90,8 +92,7 @@ public final class NativeAuthorizedLocalAssetStoreTest {
             publisher.currentItemReturned(player,queue);
             publisher.engineObserved(player,engine);
             publisher.queuePayloadObserved(engine,java.util.List.of(queue));
-            NativeCurrentSourceIdentityWitness.SelectedSourceProof proof=
-                    publisher.verifiedSelectedSource(player,engine,queue,queue,source);
+            proof=publisher.verifiedSelectedSource(player,engine,queue,queue,source);
             check(proof!=null && publisher.stillVerified(proof),
                     "fixture original selected queue/Exo/Gdj source was proven");
             return store.selectVerified(publisher,proof,session,SESSION,
@@ -300,8 +301,117 @@ public final class NativeAuthorizedLocalAssetStoreTest {
                     "missing original selection must never touch signed audio endpoint");
         }
     }
+
+    /**
+     * Synthetic signed-asset and exact original Q9j.c/Gdj child identity.
+     * This tests preparation only; it is NOT live native hook activation.
+     */
+    private static void productionFactoryGateUsesOnlySelectedOriginal()throws Exception {
+        try(Fixture f=new Fixture()){
+            ClassLoader loader=NativeAuthorizedLocalAssetStoreTest.class.getClassLoader();
+            HookSpec.SourceFactoryContract contract=HookSpec.findSourceFactoryContract(loader);
+            java.lang.reflect.Constructor<?> itemCtor=
+                    Class.forName("wzi",false,loader).getDeclaredConstructor();
+            itemCtor.setAccessible(true);
+            f.queue=itemCtor.newInstance();
+            NativeAuthorizedLocalAssetStore.Selection selection=f.select();
+            java.lang.reflect.Constructor<?> originalCtor=
+                    Class.forName("kc6",false,loader).getDeclaredConstructor();
+            originalCtor.setAccessible(true);
+            Object originalFactory=originalCtor.newInstance();
+            java.lang.reflect.Constructor<?> providerCtor=
+                    Class.forName("al8",false,loader).getDeclaredConstructor();
+            providerCtor.setAccessible(true);
+            Object provider=providerCtor.newInstance();
+            Object child=java.lang.reflect.Proxy.newProxyInstance(loader,
+                    new Class<?>[]{contract.createMediaSource.getReturnType()},
+                    (proxy,method,args)->null);
+            NativeFactorySourceLineageWitness lineage=
+                    new NativeFactorySourceLineageWitness();
+            lineage.builderReturned(originalFactory,provider);
+            lineage.childCreated(provider,f.queue,child);
+            lineage.compositeReturned(f.source,child);
+            NativeProxyDataSourceFactory.TransferListenerBridge events=
+                    new NativeProxyDataSourceFactory.TransferListenerBridge() {
+                @Override public void onInitializing(Object l,Object s,Object d){}
+                @Override public void onStart(Object l,Object s,Object d){}
+                @Override public void onBytesTransferred(Object l,Object s,Object d,int b){}
+                @Override public void onEnd(Object l,Object s,Object d){}
+            };
+            NativeProxyDataSourceFactory.UriFactory uri=
+                    file->android.net.Uri.parse(file.toURI().toString());
+            Object before=NativeProductionFactoryProxyGate.prepare(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri,events);
+            check(before==originalFactory,
+                    "no admitted authorized file means exact original Factory unchanged");
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            check(f.store.materialize(selection,correctGrant()),
+                    "exact signed local materialized asset ready");
+            check(NativeProductionFactoryProxyGate.prepare(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,new Object(),f.source,child,f.session,
+                    f.track,f.album,uri,events)==originalFactory,
+                    "other timeline Wzi must retain original factory");
+            check(NativeProductionFactoryProxyGate.prepare(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,new Object(),f.session,
+                    f.track,f.album,uri,events)==originalFactory,
+                    "wrong selected child must retain original factory");
+            check(NativeProductionFactoryProxyGate.prepare(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,new Object(),
+                    f.track,f.album,uri,events)==originalFactory,
+                    "foreign session cannot use approved local file");
+            check(NativeProductionFactoryProxyGate.prepare(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri,NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS)
+                    ==originalFactory,
+                    "unverified transfer-listener bridge cannot arm production Factory");
+            Object prepared=NativeProductionFactoryProxyGate.prepare(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri,events);
+            check(prepared!=originalFactory && java.lang.reflect.Proxy.isProxyClass(
+                    prepared.getClass()),
+                    "exact lineage and approved asset can prepare typed Factory Proxy");
+            Object local=contract.createDataSource.invoke(prepared);
+            java.lang.reflect.Constructor<?> specCtor=
+                    contract.dataSpecClass.getDeclaredConstructors()[0];
+            specCtor.setAccessible(true);
+            Object spec=specCtor.newInstance(
+                    android.net.Uri.parse("https://celikom.invalid/test"),
+                    0L,1,null,Map.of(),3L,5L,"local",0);
+            check(((Long)contract.open.invoke(local,spec))==5L,
+                    "Factory product handles original DataSpec with exact local range");
+            byte[] out=new byte[32];
+            check(((Integer)contract.read.invoke(local,out,0,20))==5
+                    && Arrays.equals(Arrays.copyOfRange(MEDIA,3,8),
+                    Arrays.copyOf(out,5)),
+                    "selected Factory Proxy reads exactly approved audio file bytes");
+            f.publisher.begin(f.player,new Object(),f.engine);
+            Object stale=NativeProductionFactoryProxyGate.prepare(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri,events);
+            check(stale==originalFactory,
+                    "Next revokes prepared Factory and uses original instance");
+            boolean oldReadRejected=false;
+            try {
+                contract.read.invoke(local,out,0,1);
+            } catch(java.lang.reflect.InvocationTargetException failure) {
+                oldReadRejected=failure.getCause() instanceof IOException;
+            }
+            check(oldReadRejected,"Next refuses old alternate source bytes");
+            contract.close.invoke(local);
+        }
+    }
+
     public static void main(String[] args)throws Exception {
         exactAssetFactoryLifecycle();
+        productionFactoryGateUsesOnlySelectedOriginal();
         invalidResponseAndRetry();
         selectionChangesDuringDownload();
         actualNextWithoutNewDownloadRevokesExistingAsset();
