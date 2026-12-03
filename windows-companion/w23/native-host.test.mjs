@@ -1846,3 +1846,12 @@ test("slow grant request cannot block current-track heartbeat or newer free rela
   release();
   await new Promise(resolve=>setTimeout(resolve,30));
 });
+
+test('W215 relay respects the remaining native selection deadline including queued time',async()=>{
+  const deadlineAt=Date.now()+1250;
+  const r=await runHost('musicapplication://desktop/',{queue:[{requestId:'1',trackId:'123',deadlineAt}],
+    stateOverride:{enabled:true,signedIn:true,apiOrigin:'https://api.celikom.example'}});
+  const call=r.network.find(x=>x.path.startsWith('/v1/resolve'));
+  assert.ok(call);assert.ok(call.timeout>1000&&call.timeout<=1190);
+  assert.ok(!r.evaluated.some(x=>x.includes('b'.repeat(64))));
+});

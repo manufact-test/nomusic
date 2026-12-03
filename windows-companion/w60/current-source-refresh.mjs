@@ -164,8 +164,19 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
         playbackState: current.status.toUpperCase()};
     } catch { return null; }
   }
+  // Read only the queue ID of the SAME selected player during Loading. This
+  // never selects/rebinds a secondary player and does not permit a reload.
+  function currentEntityTrackId() {
+    const player = current?.deref();
+    if (disposed || !player) return "";
+    try {
+      const id = player.state?.queueState?.currentEntity?.value?.entity?.data?.meta?.id;
+      const value = typeof id === "number" && Number.isSafeInteger(id) ? String(id) : id;
+      return typeof value === "string" && EXACT_ID.test(value) ? value : "";
+    } catch { return ""; }
+  }
   function currentTrackId() { return currentTrack()?.id || ""; }
 
-  return Object.freeze({attach, request, dispose, currentTrack, currentTrackId,
+  return Object.freeze({attach, request, dispose, currentTrack, currentTrackId, currentEntityTrackId,
     get attached() { return !!prototype && !disposed; }});
 }

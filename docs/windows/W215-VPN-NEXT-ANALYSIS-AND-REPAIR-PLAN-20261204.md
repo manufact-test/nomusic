@@ -1,3 +1,49 @@
+# W215 — VPN + Next: repair implementation and release checks
+
+**2026-12-04: implementation and full release explicitly authorized.** Candidate
+0.24.89/sequence36, direct main. Prior analysis-only instructions below are
+historical. Public .88 and backend reporting are already live; no backend change
+is needed for this repair. Owner audio acceptance remains pending.
+
+## Implementation checkpoint
+
+- Production adapter reads the already-selected VE identity through Loading;
+  it never selects another Loading instance. Prefetch has its own exact ID,
+  shares same-ID lookup, and cannot globally cancel another track. Stale actual
+  Next completions cannot map the former selected song. Stop/logout/origin
+  invalidates the entire context as before.
+- Short local resolve calls share a bounded4500ms foreground selection window,
+  retrying transient failures with bounded backoff. Prefetched noncurrent batch
+  items retain a short lookup window so a missing prefetch cannot hold current
+  selection4500ms. Authoritative no-version returns immediately. Bridge network
+  suspension keeps the SAME pending native source request, with no grants until
+  fresh enable. No W211 keep-enabled restoration. Queue time counts in the
+  renderer absolute deadline delivered to the main-process relay.
+- A genuine vendor metadata error during that transient route transaction may
+  retry the original vendor method once with identical args, inside remaining
+  budget. Preserve native errors outside route recovery and after retry failure;
+  no synthetic metadata/DRM or invented pause-producing rejection.
+- Natural single/batch completion cancels only older lookup recovery, including
+  Loading and already-promoted/priming jobs. Stronger expired/source-left causes
+  upgrade the same worker and survive mapping-only evidence. A native pending
+  selection suppresses competing route/startup/catchup/unfetched refreshes.
+- Recovery waits for the selected player to become ready without consuming its
+  prime/reload attempt budget. Waiting is independently bounded8000ms; exhaustion
+  is diagnosed and surfaces a failed recovery rather than an endless spinner.
+- Local native acceptance: **226/226 PASS**, full w22/w23/w60 suites. Tests include
+  A+prefetch B; A→B→A; out-of-order results; mixed single/batch same-ID dedup;
+  VPN+Next playing/paused; Stop/logout in suspension; genuine no-version;
+  vendor metadata retry/failure/Stop/timeout; Loading stale cleanup; promoted
+  lookup cleanup; strong403/source-left preservation; bounded unready recovery.
+- Added exact official5.130.1 signed-download/image/install/byte-exact-restore and
+  hook-contract gate, preserving5.129.0 gate. No catalog publication change.
+
+Release is NOT declared ready by these local tests. Require all final-source CI,
+new signed owner build, independent artifact verification and protected ordinary
+OTA publication. Actual VPN/audio needs owner-PC confirmation after installation.
+
+---
+
 # W215 — VPN + Next: analysis and repair plan, no new product build
 
 Owner requested analysis of current diagnostics AND past fixes before deciding

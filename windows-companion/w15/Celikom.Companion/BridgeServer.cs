@@ -413,14 +413,19 @@ public sealed class BridgeServer : IAsyncDisposable
             var id = ctx.Request.Query["track_id"].ToString();
             if (!GrantValidator.IsTrackId(id)) return Results.BadRequest(new { error = "invalid_track" });
             DiagnosticLog.Record("RESOLVE_REQUEST", id);
-            if (!CanResolve) { DiagnosticLog.Record("RESOLVE_DISABLED", id); return Results.Json(new { found = false }); }
+            if (!CanResolve) {
+                DiagnosticLog.Record("RESOLVE_DISABLED", id);
+                return Results.Json(new { found = false,
+                    retryable = NativeNetworkRecoveryPending && _api.IsLoggedIn });
+            }
             try
             {
                 var grant = await _api.ResolveAsync(id, ctx.RequestAborted);
                 if (!CanResolve || grant is null)
                 {
                     DiagnosticLog.Record("RESOLVE_MISS", id);
-                    return Results.Json(new { found = false });
+                    return Results.Json(new { found = false,
+                        retryable = !CanResolve && NativeNetworkRecoveryPending && _api.IsLoggedIn });
                 }
                 DiagnosticLog.Record("RESOLVE_APPROVED", id);
                 return Results.Json(new { found = true, grant });

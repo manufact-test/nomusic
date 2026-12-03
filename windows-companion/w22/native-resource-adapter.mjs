@@ -7,7 +7,7 @@
 import { exactTrackId, validateCelikomGrant } from '../w15/source-controller.mjs';
 
 const DEFAULT_DEADLINE_MS = 1250;
-// Only background recovery can take longer; foreground Next never stalls.
+// Individual bridge calls stay short; the native selection owns a bounded retry window.
 const RECOVERY_DEADLINE_MS = 4500;
 const NEGATIVE_TTL_MS = 3000;
 const POSITIVE_SAFETY_MS = 12000;
@@ -84,10 +84,13 @@ function toDownloadInfo(original, trackId, url, mimeType, quality) {
  * consented integration component must discover it within Yandex.
  */
 export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date.now,
-  deadlineMs = DEFAULT_DEADLINE_MS, onEvent = () => {} }) {
+  deadlineMs = DEFAULT_DEADLINE_MS, onEvent = () => {},
+  currentEntityId = null, selectionBudgetMs = 0 }) {
   if (typeof resolve !== 'function' ||
       !(typeof allowedOrigin === 'string' || typeof allowedOrigin === 'function') ||
-      !Number.isInteger(deadlineMs) || deadlineMs < 10 || deadlineMs > 8000)
+      !Number.isInteger(deadlineMs) || deadlineMs < 10 || deadlineMs > 8000 ||
+      (currentEntityId !== null && typeof currentEntityId !== "function") ||
+      !Number.isInteger(selectionBudgetMs) || selectionBudgetMs < 0 || selectionBudgetMs > 8000)
     throw new TypeError('W22_BAD_ADAPTER_CONTRACT');
 
   let enabled = false, disposed = false, revision = 0, current = null;
@@ -97,7 +100,17 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
   const cache = new Map();
   const mappedTracks = new Set();
   const sourceClassifications = new Map();
-  let status = 'OFF';
+  let status = 'OFF', networkSuspended = false, networkHint = false, networkEpoch = 0;
+  const stateWaiters = new Set(), selections = new Map();
+  const selectedId = () => { try { return validId(currentEntityId?.()); } catch { return null; } };
+  const wakeState = () => { for (const wake of [...stateWaiters]) wake(); };
+  const hasPendingSelection = id => (selections.get(id) || 0) > 0;
+  function waitStateOrDelay(ms) {
+    return new Promise(done => {
+      const finish = () => { clearTimeout(timer); stateWaiters.delete(finish); done(); };
+      const timer = setTimeout(finish, Math.max(0, ms)); stateWaiters.add(finish);
+    });
+  }
   function emit(code, id = null) {
     try { onEvent(code, id); } catch { /* Diagnostics must never block the player. */ }
   }
@@ -146,19 +159,33 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     const id = validId(raw);
     if (current !== id) {
       current = id;
-      cancel();
+      // Only legacy callers infer selection from a file-info call. Production
+      // reads the already-selected queue entity; prefetch never owns that identity.
+      if (!currentEntityId) cancel();
       emit('TRACK_CHANGED', id);
-      status = enabled ? 'ORIGINAL' : 'OFF';
+      if (!currentEntityId) status = enabled ? 'ORIGINAL' : 'OFF';
     }
   }
   function enable() {
     if (disposed) return;
-    if (!enabled) { enabled = true; cancel(); status = 'ORIGINAL'; }
+    if (!enabled) {
+      enabled = true;
+      if (!networkSuspended) cancel();
+      networkSuspended = false; status = 'ORIGINAL'; wakeState();
+    }
   }
   function disable() {
     if (disposed) return;
-    enabled = false;
-    cancel(); removeCache(); status = 'OFF';
+    enabled = false; networkSuspended = false; networkHint = false;
+    cancel(); removeCache(); status = 'OFF'; wakeState();
+  }
+  function setNetworkHint(value) {
+    if (value === true && !networkHint) networkEpoch++;
+    networkHint = value === true;
+  }
+  function suspendForNetwork() {
+    if (disposed) return;
+    enabled = false; networkSuspended = true; removeCache(); status = 'OFF'; wakeState();
   }
   function original() { disable(); }
 
@@ -175,7 +202,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       until: grant ? grant.expiresAt - POSITIVE_SAFETY_MS : now() + NEGATIVE_TTL_MS
     });
   }
-  async function lookup(id, revisionAtStart, background = false) {
+  async function lookup(id, revisionAtStart, background = false, selection = false, remainingMs = null) {
     if (!enabled || disposed || revisionAtStart !== revision) return null;
     const cached = fromCache(id);
     if (cached !== undefined) {
@@ -186,15 +213,17 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     let job = pending.get(id);
     if (!job) {
       emit('RESOLVE_START', id);
+      const waitMs = Math.max(1, Math.min(background ? RECOVERY_DEADLINE_MS : deadlineMs,
+        remainingMs ?? RECOVERY_DEADLINE_MS));
       const abort = new AbortController();
       let timer;
       const timeout = new Promise(resolveTimeout => {
         timer = setTimeout(() => {
-          emit(background ? 'RESOLVE_BACKGROUND_TIMEOUT' : 'RESOLVE_TIMEOUT', id);
+          emit(selection ? 'RESOLVE_SELECTION_RETRY' : background ? 'RESOLVE_BACKGROUND_TIMEOUT' : 'RESOLVE_TIMEOUT', id);
           abort.abort(); resolveTimeout(null);
-        }, background ? RECOVERY_DEADLINE_MS : deadlineMs);
+        }, waitMs);
       });
-      const request = Promise.resolve().then(() => resolve(id, abort.signal, { background }))
+      const request = Promise.resolve().then(() => resolve(id, abort.signal, { background, deadlineAt: Date.now() + waitMs }))
         .catch(() => ({transient:true}));
       const cancelled = new Promise(resolveCancelled => {
         abort.signal.addEventListener('abort', () => resolveCancelled(null), { once: true });
@@ -205,7 +234,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         // independently bounded current-track recovery, not a second player.
         if (!abort.signal.aborted && grant?.transient === true) {
           setClassification(id, 'UNKNOWN');
-          emit(background ? 'RESOLVE_BACKGROUND_TRANSIENT' : 'RESOLVE_TRANSIENT', id);
+          emit(selection ? 'RESOLVE_SELECTION_RETRY' : background ? 'RESOLVE_BACKGROUND_TRANSIENT' : 'RESOLVE_TRANSIENT', id);
           return null;
         }
         const origin = typeof allowedOrigin === 'function' ? allowedOrigin() : allowedOrigin;
@@ -243,7 +272,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     const cached = fromCache(id);
     if (cached) return true;
     const stale = pending.get(id);
-    if (stale) {
+    if (stale && !hasPendingSelection(id)) {
       stale.abort.abort();
       if (pending.get(id) === stale) pending.delete(id);
     }
@@ -252,8 +281,66 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     const grant = await lookup(id, rev, true);
     return !!(grant && enabled && !disposed && rev === revision);
   }
-  function isLive(id, rev) {
-    return enabled && !disposed && revision === rev && current === id;
+  function isLive(id, rev, owner = null) {
+    if (!enabled || disposed || revision !== rev) return false;
+    if (!currentEntityId) return current === id;
+    // A selected request which was superseded by an actual Next cannot paint
+    // the next song; a B prefetch may still map B while selected A is unchanged.
+    const selected = selectedId();
+    return !owner?.wasSelected || !selected || selected === id;
+  }
+  async function selectGrant(id, rev, owner) {
+    if (!selectionBudgetMs) return lookup(id, rev);
+    const until = owner.until || Date.now() + selectionBudgetMs;
+    let attempts = 0, waitingReported = false;
+    const waiting = () => { if (!waitingReported) { waitingReported = true; emit('SOURCE_SELECTION_WAITING', id); } };
+    while (!disposed && revision === rev && Date.now() < until) {
+      if (owner.wasSelected && selectedId() && selectedId() !== id) {
+        emit('SOURCE_SELECTION_SUPERSEDED', id); return null;
+      }
+      if (networkSuspended) {
+        waiting();
+        await waitStateOrDelay(Math.min(200, until - Date.now()));
+        continue;
+      }
+      if (!enabled) return null;
+      let waitTimer;
+      const grant = await Promise.race([
+        lookup(id, rev, false, true, until - Date.now()),
+        new Promise(done => { waitTimer = setTimeout(() => done(null), Math.max(0, until - Date.now())); })
+      ]).finally(() => clearTimeout(waitTimer));
+      if (grant || hasConfirmedOriginal(id) || disposed || revision !== rev) return grant;
+      owner.transient = true;
+      if (++attempts >= 9 || Date.now() >= until) break;
+      waiting();
+      await waitStateOrDelay(Math.min(120 * attempts, 750, until - Date.now()));
+    }
+    if (!disposed && revision === rev && (enabled || networkSuspended)) {
+      emit('SOURCE_SELECTION_EXHAUSTED', id);
+      emit('RESOLVE_TRANSIENT', id);
+    }
+    return null;
+  }
+  async function nativeResult(initial, invoke, id, rev, owner, batch = false) {
+    const base = await initial;
+    if (!('error' in base) || !selectionBudgetMs || !enabled || disposed || revision !== rev ||
+        !(owner.transient || owner.networkHint || owner.networkEpoch !== networkEpoch)) return base;
+    const remaining = owner.until - Date.now();
+    if (remaining <= 0) return base;
+    emit(batch ? 'NATIVE_BATCH_RETRY' : 'NATIVE_FILEINFO_RETRY', id);
+    // Retry the real signed vendor method once with the same entity/arguments.
+    // Never invent metadata/crypto, hide an authoritative vendor error, or Play.
+    let timer, wake;
+    try {
+      return await Promise.race([
+        Promise.resolve().then(invoke).then(value => ({value}), error => ({error})),
+        new Promise(done => { timer = setTimeout(() => done(base), remaining); }),
+        new Promise(done => {
+          wake = () => { if (disposed || revision !== rev || (!enabled && !networkSuspended)) done(base); };
+          stateWaiters.add(wake);
+        })
+      ]);
+    } finally { clearTimeout(timer); if (wake) stateWaiters.delete(wake); }
   }
   function attach(proto) {
     if (disposed || prototype || !proto || typeof proto.getFileInfo !== 'function')
@@ -264,29 +351,33 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
 
     ownSingle = async function (params, ...rest) {
       const id = validId(params?.trackId);
-      if (!enabled || !id || disposed) return originalSingle.call(this, params, ...rest);
-      if (id !== current) trackChanged(id);
+      if ((!enabled && !networkSuspended) || !id || disposed) return originalSingle.call(this, params, ...rest);
+      if ((!currentEntityId || selectedId() === id) && id !== current) trackChanged(id);
+      const owner = { wasSelected: selectedId() === id, networkEpoch, networkHint, until: Date.now() + selectionBudgetMs, transient: false };
+      selections.set(id, (selections.get(id) || 0) + 1);
+      try {
       emit('NATIVE_FILEINFO_REQUEST', id);
       const rev = revision;
       const native = Promise.resolve().then(() => originalSingle.call(this, params, ...rest))
         .then(value => { emit('NATIVE_FILEINFO_OK', id); return { value }; },
               error => { emit('NATIVE_FILEINFO_ERROR', id); return { error }; });
-      const grant = await lookup(id, rev);
-      if (!grant || !isLive(id, rev)) {
-        if (isLive(id, rev))
+      const grant = await selectGrant(id, rev, owner);
+      if (!grant || !isLive(id, rev, owner)) {
+        if (isLive(id, rev, owner))
           emit(classificationForTrack(id) === 'ORIGINAL' ? 'SOURCE_ORIGINAL' : 'SOURCE_UNKNOWN', id);
         const base = await native;
-        if (rev === revision) status = enabled ? 'ORIGINAL' : 'OFF';
+        if (rev === revision && (!currentEntityId || selectedId() === id))
+          status = enabled ? 'ORIGINAL' : 'OFF';
         if ('error' in base) throw base.error;
         return base.value;
       }
       // Never fabricate metadata: owner W28 shows late genuine Yandex responses
       // arriving after the old 130 ms synthetic-response cutoff.
       const watch = setTimeout(() => emit('NATIVE_FILEINFO_WAIT', id), 130);
-      const base = await native;
+      const base = await nativeResult(native, () => originalSingle.call(this, params, ...rest), id, rev, owner);
       clearTimeout(watch);
       if ('error' in base) throw base.error;
-      if (!isLive(id, rev)) return base.value;
+      if (!isLive(id, rev, owner)) return base.value;
       const value = base.value;
       if (!value || typeof value !== 'object' || Array.isArray(value)) {
         emit('FILEINFO_SHAPE_MISSING', id);
@@ -315,8 +406,13 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         emit(grant.gainApplied === true ? 'GAIN_OFFLINE_VARIANT_MAPPED' :
           'GAIN_CONFIGURED_NATIVE_DSP_NOT_APPLIED', id);
       emit('SOURCE_MAPPED', id);
-      status = 'SOURCE_MAPPING_RETURNED_NOT_AUDIO_VERIFIED';
+      if (!currentEntityId || !selectedId() || selectedId() === id)
+        status = 'SOURCE_MAPPING_RETURNED_NOT_AUDIO_VERIFIED';
       return { ...value, [field]: replacement };
+      } finally {
+        const count = (selections.get(id) || 1) - 1;
+        if (count) selections.set(id, count); else selections.delete(id);
+      }
     };
     proto.getFileInfo = ownSingle;
 
@@ -325,7 +421,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         const raw = Array.isArray(params?.trackIds)
           ? params.trackIds : typeof params?.trackIds === 'string' ? params.trackIds.split(',') : [];
         const ids = [...new Set(raw.map(validId).filter(Boolean))];
-        if (!enabled || disposed || ids.length === 0) return originalBatch.call(this, params, ...rest);
+        if ((!enabled && !networkSuspended) || disposed || ids.length === 0) return originalBatch.call(this, params, ...rest);
         emit('SOURCE_BATCH_REQUEST', ids[0]);
         const rev = revision;
         // Batch is often requested BEFORE any single file-info. Resolve a small
@@ -333,16 +429,26 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
         // Continue requesting Yandex's own response in parallel.
         const native = Promise.resolve().then(() => originalBatch.call(this, params, ...rest))
           .then(value => ({ value }), error => ({ error }));
-        const preferred = current && ids.includes(current) ? [current] : [];
+        const selectedCurrent = currentEntityId ? selectedId() : current;
+        const preferred = selectedCurrent && ids.includes(selectedCurrent) ? [selectedCurrent] : [];
         const selected = [...new Set([...preferred, ...ids])].slice(0, 3);
-        const results = await Promise.all(selected.map(async id => [id, await lookup(id, rev)]));
-        const result = await native;
+        const owners = new Map(selected.map(id => [id, {wasSelected: selectedId() === id,
+          networkEpoch, networkHint, until: Date.now() +
+            (selectedCurrent && selectedCurrent !== id ? Math.min(selectionBudgetMs, deadlineMs) : selectionBudgetMs), transient:false}]));
+        for (const id of selected) selections.set(id, (selections.get(id) || 0) + 1);
+        try {
+        const results = await Promise.all(selected.map(async id => [id,
+          await selectGrant(id, rev, owners.get(id))]));
+        const owner = owners.get(selected[0]);
+        if ([...owners.values()].some(value => value.transient)) owner.transient = true;
+        const result = await nativeResult(native, () => originalBatch.call(this, params, ...rest),
+          selected[0], rev, owner, true);
         if (!enabled || disposed || revision !== rev) {
           if ('error' in result) throw result.error;
           return result.value;
         }
         const hits = results.filter(([id, grant]) => !!grant && ids.includes(id) &&
-          fromCache(id) === grant);
+          fromCache(id) === grant && (!currentEntityId || isLive(id, rev, owners.get(id))));
         if (hits.length === 0) {
           for (const id of selected)
             emit(classificationForTrack(id) === 'ORIGINAL' ? 'SOURCE_ORIGINAL' : 'SOURCE_UNKNOWN', id);
@@ -389,8 +495,15 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
               'GAIN_CONFIGURED_NATIVE_DSP_NOT_APPLIED', id);
         }
         emit('SOURCE_BATCH_MAPPED', hits[0]?.[0] || null);
-        status = 'SOURCE_MAPPING_RETURNED_NOT_AUDIO_VERIFIED';
+        if (!currentEntityId || hits.some(([id]) => id === selectedId()))
+          status = 'SOURCE_MAPPING_RETURNED_NOT_AUDIO_VERIFIED';
         return { ...base, [field]: list };
+        } finally {
+          for (const id of selected) {
+            const count = (selections.get(id) || 1) - 1;
+            if (count) selections.set(id, count); else selections.delete(id);
+          }
+        }
       };
       proto.getFileInfoBatch = ownBatch;
     }
@@ -409,7 +522,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     prototype = null;
   }
   const adapter = Object.freeze({ attach, prime, revalidate, enable, disable, original,
-    trackChanged, hasMappedTrack, forgetMappedTrack, classificationForTrack, hasConfirmedOriginal, dispose,
+    trackChanged, setNetworkHint, suspendForNetwork, hasPendingSelection, hasMappedTrack, forgetMappedTrack, classificationForTrack, hasConfirmedOriginal, dispose,
     get status() { return status; },
     get enabled() { return enabled && !disposed; }
   });

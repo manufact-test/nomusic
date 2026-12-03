@@ -105,12 +105,14 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   const adapter = createNativeResourceAdapter({
     onEvent: (code, id) => {
       report(code, id);
-      // A successful natural single-file mapping supersedes a waiting
-      // deferred lookup for this exact current entity. Do not cancel active
-      // expired/source-left recovery or batch-prefetch candidates.
-      if (code === "SOURCE_MAPPED" &&
-          playerSourceRefresh.currentTrackId() === id) {
+      // Completion supersedes only an older lookup miss, never an independent
+      // expired/source-left recovery. Identity does not depend on Playing/Loading.
+      if (code === "SOURCE_ACTIVE_REPLACEMENT" || code === "SOURCE_ORIGINAL") {
         deferredRecovery?.cancel(id);
+        if (sourceRecovery?.completeLookup(id)) {
+          if (deferredSourceTrack === id) deferredSourceTrack = null;
+          if (deferredSourceFailedTrack === id) deferredSourceFailedTrack = null;
+        }
       }
       if (code === "RESOLVE_TRANSIENT" || code === "RESOLVE_TIMEOUT") {
         // A current already-mapped decoder is not a failed prefetch. Its
@@ -125,6 +127,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         deferredRecovery?.check();
       }
     },
+    currentEntityId: () => playerSourceRefresh.currentEntityTrackId(),
+    selectionBudgetMs: 4500,
     allowedOrigin: () => apiOrigin,
     resolve: (trackId, signal, opts = {}) => new Promise(resolve => {
       if (stopped || signal.aborted || pending.size >= MAX_QUEUE) {
@@ -140,7 +144,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       const abort = () => { report("RESOLVE_ABORTED", trackId); finish(null); };
       pending.set(requestId, { finish, trackId });
       signal.addEventListener("abort", abort, { once: true });
-      queued.push({ requestId, trackId, recovery: opts.background === true });
+      queued.push({ requestId, trackId, recovery: opts.background === true, deadlineAt: opts.deadlineAt });
       report("RESOLVE_QUEUED", trackId);
     })
   });
@@ -196,7 +200,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   window.__celikomBridgeNativeRefreshUnfetched = trackId => {
     if (typeof trackId !== "string" || !/^[1-9][0-9]{0,23}$/.test(trackId) ||
         playerSourceRefresh.currentTrackId() !== trackId ||
-        !adapter.enabled || !attached || stopped || networkRecoveryPending ||
+        !adapter.enabled || adapter.hasPendingSelection(trackId) || !attached || stopped || networkRecoveryPending ||
         !playerSourceRefresh.attached) return false;
     const now = Date.now();
     if (lastUnfetchedAttemptTrack === trackId &&
@@ -221,7 +225,9 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         adapter.hasConfirmedOriginal(id) ? "original" : false;
     },
     reload: id => routeSourceReload.request(id),
-    currentTrackId: () => playerSourceRefresh.currentTrackId(),
+    currentTrackId: () => playerSourceRefresh.currentEntityTrackId(),
+    ready: id => !networkRecoveryPending && !adapter.hasPendingSelection(id) &&
+      playerSourceRefresh.currentTrackId() === id,
     active: () => !stopped && attached && adapter.enabled && playerSourceRefresh.attached,
     onEvent: (code, id) => {
       report(code, id);
@@ -243,7 +249,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         if (expiredSourceTrack === id) expiredSourceTrack = null;
         if (expiredSourceFailedTrack === id) expiredSourceFailedTrack = null;
       }
-      if (code === "SOURCE_RECOVERY_EXHAUSTED") {
+      if (code === "SOURCE_RECOVERY_EXHAUSTED" || code === "SOURCE_RECOVERY_WAIT_EXHAUSTED") {
         if (expiredSourceTrack === id) {
           expiredSourceFailedTrack = id;
           expiredSourceTrack = null;
@@ -276,7 +282,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     if (lastSourceLeftAttemptTrack === trackId &&
         now - lastSourceLeftAttemptAt < 15000) return false;
     routeSourceReload.invalidate(trackId);
-    if (!sourceRecovery.schedule(trackId)) return false;
+    if (!sourceRecovery.schedule(trackId, "source-left")) return false;
     lastSourceLeftAttemptTrack = trackId;
     lastSourceLeftAttemptAt = now;
     report("SOURCE_LEFT_CURRENT_RECOVERY_SCHEDULED", trackId);
@@ -286,8 +292,9 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     currentTrackId: () => playerSourceRefresh.currentTrackId(),
     active: () => !stopped && attached && playerSourceRefresh.attached &&
       (adapter.enabled || networkRecoveryPending),
-    canSchedule: () => !networkRecoveryPending && adapter.enabled,
-    schedule: id => sourceRecovery.schedule(id),
+    canSchedule: () => !networkRecoveryPending && adapter.enabled &&
+      !adapter.hasPendingSelection(playerSourceRefresh.currentTrackId()),
+    schedule: id => sourceRecovery.schedule(id, "lookup"),
     onEvent: (code, id) => {
       report(code, id);
       if (code === "SOURCE_DEFERRED_PROMOTED") {
@@ -308,6 +315,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     // mappings, known-original songs and prefetched tracks never reload.
     initialCurrentSourceCheck = null;
     const trackId = current.id;
+    if (adapter.hasPendingSelection(trackId) || sourceRecovery.hasPending(trackId) ||
+        deferredRecovery.hasPending(trackId)) return trackId;
     if (adapter.hasMappedTrack(trackId) ||
         adapter.classificationForTrack(trackId) !== "UNKNOWN") return trackId;
     report("NATIVE_INITIAL_SOURCE_REVALIDATE", trackId);
@@ -359,6 +368,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       currentCatchup.attempted = true;
       return;
     }
+    if (adapter.hasPendingSelection(current.id) || sourceRecovery.hasPending(current.id) ||
+        deferredRecovery.hasPending(current.id)) return;
     if (initialCurrentSourceCheck || currentCatchup.attempted ||
         now - currentCatchup.firstSeenAt < 3500) return;
     currentCatchup.attempted = true;
@@ -415,7 +426,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     if (lastExpiredAttemptTrack === trackId &&
         now - lastExpiredAttemptAt < 60000) return false;
     routeSourceReload.invalidate(trackId);
-    if (!sourceRecovery.schedule(trackId)) return false;
+    if (!sourceRecovery.schedule(trackId, "expired")) return false;
     lastExpiredAttemptTrack = trackId;
     lastExpiredAttemptAt = now;
     expiredSourceTrack = trackId;
@@ -465,6 +476,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       next?.networkRecoveryPending === true;
     const recoveryStateChanged = networkRecoveryPending !== nextNetworkRecoveryPending;
     networkRecoveryPending = nextNetworkRecoveryPending;
+    adapter.setNetworkHint(networkRecoveryPending);
     if (originChanged || next?.signedIn !== true) {
       lastPreRoutePlayingTrackId = "";
       routeGraceUntil = 0;
@@ -539,7 +551,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         lastSourceLeftAttemptTrack = null;
         lastSourceLeftAttemptAt = 0;
       }
-      adapter.disable();
+      if (networkRecoveryPending) adapter.suspendForNetwork();
+      else adapter.disable();
     }
     const nextActive = adapter.enabled;
     const transitionChanged = previousActive !== nextActive || originChanged;
@@ -578,6 +591,10 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
           if (stopped || !adapter.enabled || networkRecoveryPending ||
               playerSourceRefresh.currentTrackId() !== currentTrackId) {
             report("NATIVE_CURRENT_TRACK_APPROVAL_REVALIDATE_STALE", currentTrackId);
+            return;
+          }
+          if (adapter.hasPendingSelection(currentTrackId)) {
+            deferredRecovery.record(currentTrackId);
             return;
           }
           report("NATIVE_CURRENT_TRACK_APPROVAL_RELOAD", currentTrackId);
@@ -676,6 +693,13 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
               !adapter.enabled ||
               playerSourceRefresh.currentTrackId() !== currentTrackId) {
             report("NATIVE_CURRENT_SOURCE_REVALIDATE_STALE", currentTrackId);
+            return;
+          }
+          if (adapter.hasPendingSelection(currentTrackId)) {
+            // The native request owns this result; its completion clears lookup
+            // recovery. Never reload beside that pending source selection.
+            deferredRecovery.record(currentTrackId);
+            report("NATIVE_ROUTE_RECOVERY_TRACK_DEFERRED", currentTrackId);
             return;
           }
           if (found) {

@@ -2961,6 +2961,19 @@ try
         using var pairJson = JsonDocument.Parse(await paired.Content.ReadAsStringAsync());
         var token = pairJson.RootElement.GetProperty("bridgeToken").GetString();
         Test(SessionStore.IsHexToken(token), "isolated bridge token issued");
+        bridge.SetEnabled(false);
+        bridge.SetNativeNetworkRecoveryPending(true);
+        using (var suspended = await Request("/v1/resolve?track_id=123", HttpMethod.Get, token: token))
+        using (var suspendedJson = JsonDocument.Parse(await suspended.Content.ReadAsStringAsync()))
+            Test(!suspendedJson.RootElement.GetProperty("found").GetBoolean() &&
+                 suspendedJson.RootElement.GetProperty("retryable").GetBoolean(),
+                 "W215 transient network suspension is not authoritative catalog absence");
+        bridge.SetNativeNetworkRecoveryPending(false);
+        using (var stopped = await Request("/v1/resolve?track_id=123", HttpMethod.Get, token: token))
+        using (var stoppedJson = JsonDocument.Parse(await stopped.Content.ReadAsStringAsync()))
+            Test(!stoppedJson.RootElement.GetProperty("found").GetBoolean() &&
+                 !stoppedJson.RootElement.GetProperty("retryable").GetBoolean(),
+                 "W215 explicit Stop never retries or grants playback");
         bridge.SetEnabled(true);
         bridge.SetNativeNetworkRecoveryPending(true);
         using (var routeState = await Request("/v1/state", HttpMethod.Get, token: token))

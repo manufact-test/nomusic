@@ -208,3 +208,15 @@ test("W141 stopped current entity is explicit but cannot trigger a reload",async
   assert.deepEqual(p.calls,[]);
   r.dispose();
 });
+
+test('W215 Loading identity reads the selected player without selecting a prefetched Loading player',async()=>{
+  const h=harness(),r=createCurrentSourceRefresh();r.attach(h.webpackRequire);
+  const selected=new h.NativeYandexPlayback();void selected.state;
+  selected.snapshot.playerState.status.value='loading';
+  const prefetch=new h.NativeYandexPlayback();prefetch.snapshot.queueState.currentEntity.value.entity.data.meta.id='456';
+  prefetch.snapshot.playerState.status.value='loading';void prefetch.state;
+  assert.equal(r.currentTrackId(),'');assert.equal(r.currentEntityTrackId(),'123');
+  assert.equal(await r.request('123'),false);assert.deepEqual(selected.calls,[]);assert.deepEqual(prefetch.calls,[]);
+  selected.snapshot.playerState.status.value='paused';void selected.state;
+  assert.equal(r.currentTrackId(),'123');assert.equal(r.currentEntityTrackId(),'123');r.dispose();
+});

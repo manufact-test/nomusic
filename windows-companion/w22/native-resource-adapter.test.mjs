@@ -439,3 +439,131 @@ test('rejected or failed resolver response is never cached as confirmed original
   assert.equal(a.hasConfirmedOriginal('123'),true);
   assert.equal(calls,2);a.dispose();
 });
+
+test('W215 selected A and prefetched B share no cancellation or identity mutation', async()=>{
+  let selected='123';const replies=new Map(),signals=new Map();
+  const a=create((id,signal)=>new Promise(done=>{replies.set(id,done);signals.set(id,signal);}),
+    {currentEntityId:()=>selected,selectionBudgetMs:500});
+  const {proto}=resource();a.attach(proto);a.enable();
+  const first=proto.getFileInfo({trackId:'123'});await new Promise(r=>setImmediate(r));
+  const prefetch=proto.getFileInfo({trackId:'456'});await new Promise(r=>setImmediate(r));
+  assert.equal(signals.get('123').aborted,false);
+  replies.get('456')(grant('456'));replies.get('123')(grant('123'));
+  const [ar,br]=await Promise.all([first,prefetch]);
+  assert.equal(ar.downloadInfo.trackId,'123');assert.equal(br.downloadInfo.trackId,'456');
+  assert.equal(ar.downloadInfo.url,nativeUrl);assert.equal(br.downloadInfo.url,nativeUrl);
+  assert.equal(selected,'123');a.dispose();
+});
+test('W215 an actual Next suppresses the obsolete selected result, preserving B',async()=>{
+  let selected='123';const replies=new Map();
+  const a=create(id=>new Promise(done=>replies.set(id,done)),{currentEntityId:()=>selected,selectionBudgetMs:500});
+  const {proto}=resource();a.attach(proto);a.enable();
+  const old=proto.getFileInfo({trackId:'123'});await new Promise(r=>setImmediate(r));
+  selected='456';const next=proto.getFileInfo({trackId:'456'});await new Promise(r=>setImmediate(r));
+  replies.get('456')(grant('456'));const mapped=await next;
+  replies.get('123')(grant('123'));const stale=await old;
+  assert.equal(mapped.downloadInfo.trackId,'456');assert.equal(mapped.downloadInfo.url,nativeUrl);
+  assert.equal(stale.downloadInfo.url,'https://official.example/native');a.dispose();
+});
+test('W215 transient lookup retries the same source selection before returning any original',async()=>{
+  let calls=0;const a=create(async()=>++calls===1?{transient:true}:grant(),
+    {currentEntityId:()=> '123',selectionBudgetMs:700});
+  const {proto}=resource();a.attach(proto);a.enable();
+  const mapped=await proto.getFileInfo({trackId:'123'});
+  assert.equal(calls,2);assert.equal(mapped.downloadInfo.url,nativeUrl);
+  assert.equal(a.hasConfirmedOriginal('123'),false);assert.equal(a.hasPendingSelection('123'),false);a.dispose();
+});
+test('W215 network suspension waits inside one native request until fresh enable',async()=>{
+  let calls=0,settled=false;const a=create(async()=>{calls++;return grant();},
+    {currentEntityId:()=> '123',selectionBudgetMs:500});
+  const {proto}=resource();a.attach(proto);a.enable();a.suspendForNetwork();
+  const pending=proto.getFileInfo({trackId:'123'}).then(v=>{settled=true;return v;});
+  await new Promise(r=>setTimeout(r,25));assert.equal(calls,0);assert.equal(settled,false);
+  a.enable();const mapped=await pending;
+  assert.equal(calls,1);assert.equal(mapped.downloadInfo.url,nativeUrl);a.dispose();
+});
+test('W215 explicit Stop releases a suspended request and never accepts a late grant',async()=>{
+  let calls=0;const a=create(async()=>{calls++;return grant();},{currentEntityId:()=> '123',selectionBudgetMs:500});
+  const {proto}=resource();a.attach(proto);a.enable();a.suspendForNetwork();
+  const pending=proto.getFileInfo({trackId:'123'});await new Promise(r=>setTimeout(r,10));a.disable();
+  assert.equal((await pending).downloadInfo.url,'https://official.example/native');assert.equal(calls,0);a.dispose();
+});
+test('W215 real outage is bounded and does not create an authoritative negative cache',async()=>{
+  const b=create(async()=>({transient:true}),{currentEntityId:()=> '123',selectionBudgetMs:160});
+  const {proto}=resource();b.attach(proto);b.enable();const start=Date.now();
+  const original=await proto.getFileInfo({trackId:'123'});
+  assert.equal(original.downloadInfo.url,'https://official.example/native');
+  assert.ok(Date.now()-start<500);assert.equal(b.hasConfirmedOriginal('123'),false);b.dispose();
+});
+
+for (const batch of [false,true]) {
+  test(`W215 ${batch?'batch':'single'} retries genuine vendor metadata once during route transition`,async()=>{
+    const {proto,stats}=resource();const original=proto[batch?'getFileInfoBatch':'getFileInfo'];
+    let tries=0;
+    proto[batch?'getFileInfoBatch':'getFileInfo']=async function(...args) {
+      tries++; if(tries===1) throw Error('vendor connection reset');
+      assert.deepEqual(args,[batch?{trackIds:['123']}:{trackId:'123'}]);
+      return original.apply(this,args);
+    };
+    const events=[];
+    const a=create(async()=>grant(),{currentEntityId:()=> '123',selectionBudgetMs:500,onEvent:c=>events.push(c)});
+    a.attach(proto);a.enable();a.setNetworkHint(true);
+    const value=await (batch?proto.getFileInfoBatch({trackIds:['123']}):proto.getFileInfo({trackId:'123'}));
+    assert.equal(tries,2);assert.equal(batch?stats.batch:stats.single,1);
+    assert.equal(batch?value.downloadInfos[0].url:value.downloadInfo.url,nativeUrl);
+    assert.ok(events.includes(batch?'NATIVE_BATCH_RETRY':'NATIVE_FILEINFO_RETRY'));a.dispose();
+  });
+  test(`W215 ${batch?'batch':'single'} preserves a real vendor rejection outside a route transition`,async()=>{
+    const {proto}=resource();const error=Error('authoritative vendor rejection');let tries=0;
+    proto[batch?'getFileInfoBatch':'getFileInfo']=async()=>{tries++;throw error;};
+    const a=create(async()=>grant(),{currentEntityId:()=> '123',selectionBudgetMs:300});
+    a.attach(proto);a.enable();
+    await assert.rejects(batch?proto.getFileInfoBatch({trackIds:['123']}):proto.getFileInfo({trackId:'123'}),e=>e===error);
+    assert.equal(tries,1);a.dispose();
+  });
+}
+test('W215 Stop during vendor retry releases the selection and cannot map its late response',async()=>{
+  const {proto}=resource();const original=proto.getFileInfo;let tries=0,release,started;
+  const entered=new Promise(r=>started=r),error=Error('route reset');
+  proto.getFileInfo=async function(...args) { if(++tries===1)throw error;started();await new Promise(r=>release=r);return original.apply(this,args); };
+  const a=create(async()=>grant(),{currentEntityId:()=> '123',selectionBudgetMs:500});
+  a.attach(proto);a.enable();a.setNetworkHint(true);
+  const pending=proto.getFileInfo({trackId:'123'});const rejection=assert.rejects(pending,e=>e===error);
+  await entered;a.disable();await rejection;release();await new Promise(r=>setImmediate(r));
+  assert.equal(a.hasMappedTrack('123'),false);assert.equal(a.hasPendingSelection('123'),false);a.dispose();
+});
+test('W215 a stalled vendor retry is bounded and keeps its genuine failure',async()=>{
+  const {proto}=resource();let tries=0;const error=Error('native reset');
+  proto.getFileInfo=async()=>{if(++tries===1)throw error;return new Promise(()=>{});};
+  const a=create(async()=>grant(),{currentEntityId:()=> '123',selectionBudgetMs:80});a.attach(proto);a.enable();a.setNetworkHint(true);
+  const start=Date.now();await assert.rejects(proto.getFileInfo({trackId:'123'}),e=>e===error);
+  assert.equal(tries,2);assert.ok(Date.now()-start<500);assert.equal(a.hasMappedTrack('123'),false);a.dispose();
+});
+test('W215 concurrent same-ID single and batch share one lookup while preserving both native envelopes',async()=>{
+  let done,calls=0;
+  const a=create(()=>{calls++;return new Promise(r=>done=r);},{currentEntityId:()=> '123',selectionBudgetMs:500});
+  const {proto}=resource();a.attach(proto);a.enable();
+  const single=proto.getFileInfo({trackId:'123'}),batch=proto.getFileInfoBatch({trackIds:['123']});
+  await new Promise(r=>setImmediate(r));assert.equal(calls,1);done(grant());
+  const [s,b]=await Promise.all([single,batch]);assert.equal(s.responseTime,41);
+  assert.equal(s.downloadInfo.url,nativeUrl);assert.equal(b.downloadInfos[0].url,nativeUrl);a.dispose();
+});
+test('W215 A to B to A out-of-order results remain bound to their own IDs',async()=>{
+  let selected='123';const replies=new Map();
+  const a=create(id=>new Promise(r=>replies.set(id,r)),{currentEntityId:()=>selected,selectionBudgetMs:500});
+  const {proto}=resource();a.attach(proto);a.enable();
+  const a1=proto.getFileInfo({trackId:'123'});await new Promise(r=>setImmediate(r));
+  selected='456';const b=proto.getFileInfo({trackId:'456'});await new Promise(r=>setImmediate(r));
+  selected='123';const a2=proto.getFileInfo({trackId:'123'});
+  replies.get('456')(grant('456'));replies.get('123')(grant('123'));
+  const [first,other,back]=await Promise.all([a1,b,a2]);
+  assert.equal(first.downloadInfo.trackId,'123');assert.equal(back.downloadInfo.trackId,'123');
+  assert.equal(first.downloadInfo.url,nativeUrl);assert.equal(back.downloadInfo.url,nativeUrl);
+  assert.equal(other.downloadInfo.trackId,'456');assert.equal(other.downloadInfo.url,'https://official.example/native');a.dispose();
+});
+test('W215 real missing version completes immediately without retrying',async()=>{
+  let calls=0;const a=create(async()=>{calls++;return null;},{currentEntityId:()=> '123',selectionBudgetMs:500});
+  const {proto}=resource();a.attach(proto);a.enable();const start=Date.now();
+  assert.equal((await proto.getFileInfo({trackId:'123'})).downloadInfo.url,'https://official.example/native');
+  assert.equal(calls,1);assert.ok(Date.now()-start<100);assert.equal(a.hasConfirmedOriginal('123'),true);a.dispose();
+});

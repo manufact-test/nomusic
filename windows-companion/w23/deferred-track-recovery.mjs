@@ -54,7 +54,7 @@ export function createDeferredTrackRecovery({
     if (id === undefined) { candidates.clear(); return; }
     if (typeof id === "string" && VALID_ID.test(id)) candidates.delete(id);
   }
-  return Object.freeze({record,check,cancel,
+  return Object.freeze({record,check,cancel,hasPending: id => candidates.has(id),
     get candidateCount() { return candidates.size; }
   });
 }

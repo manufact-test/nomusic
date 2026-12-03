@@ -484,36 +484,27 @@ test("W50 renderer bundle cannot generate the old false-positive 32-byte audio p
 });
 
 
-test("W76: local bridge timeout recovers already-playing Yandex source without restarting player",async()=>{
+test("W215 a transient bridge miss completes the same native request without original-first reload",async()=>{
   const r=createRenderer({withPlayer:true});
-  const nativePlayer=new r.NativeYandexPlayer({trackId:"123",position:67.4});
+  const player=new r.NativeYandexPlayer({trackId:"123",position:67.4});
   r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
-  void nativePlayer.state; r.runIntervals();
-  const first=new r.Resource().getFileInfo({trackId:"123"});
-  await tick();
-  const initial=r.window.__celikomBridgeNativeDrain();
+  void player.state; r.runIntervals();
+  let returned=false;
+  const first=new r.Resource().getFileInfo({trackId:"123"}).then(v=>{returned=true;return v;});
+  await tick();const initial=r.window.__celikomBridgeNativeDrain();
   assert.equal(initial.length,1);
-  assert.equal(initial[0].trackId,"123");
   r.window.__celikomBridgeNativeReceive(initial[0].requestId,{transient:true});
-  assert.equal((await first).downloadInfo.url,"https://official.yandex.example/stream",
-    "first failure must play original, not stall playback");
-  await new Promise(resolve=>setTimeout(resolve,760));
-  const retries=r.window.__celikomBridgeNativeDrain();
-  assert.equal(retries.length,1);
-  assert.equal(retries[0].trackId,"123");
-  assert.equal(retries[0].recovery,true,
-    "only recovery is authorized a longer transport deadline");
-  r.window.__celikomBridgeNativeReceive(retries[0].requestId,makeGrant("123"));
-  await new Promise(resolve=>setTimeout(resolve,220));
-  assert.deepEqual(nativePlayer.reloadReasons,["QUALITY_CHANGE"],
-    "native Yandex already-playing entity reloads only its existing source");
-  assert.equal(nativePlayer.mediaSources[0],
-    makeGrant("123").audioUrl+"&celikom_native_query_guard=0");
-  assert.equal(nativePlayer.state.playerState.progress.value.position,67.4);
-  assert.equal(nativePlayer.state.playerState.status.value,"playing");
-  const codes=r.window.__celikomBridgeNativeDrainDiagnostics().map(x=>x[0]);
-  assert.ok(codes.includes("RESOLVE_TRANSIENT"));
-  assert.ok(codes.includes("SOURCE_RECOVERY_RELOAD_OK"));
+  await new Promise(resolve=>setTimeout(resolve,150));
+  assert.equal(returned,false,"a temporary network miss is not a ready original source");
+  const retry=r.window.__celikomBridgeNativeDrain();assert.equal(retry.length,1);
+  assert.equal(retry[0].trackId,"123");assert.equal(retry[0].recovery,false);
+  r.window.__celikomBridgeNativeReceive(retry[0].requestId,makeGrant("123"));
+  assert.ok((await first).downloadInfo.url.startsWith(origin));
+  r.window.__celikomBridgeNativeCheckDeferred();
+  await new Promise(resolve=>setTimeout(resolve,900));
+  assert.deepEqual(player.reloadReasons,[]);
+  assert.equal(player.state.playerState.progress.value.position,67.4);
+  assert.equal(player.state.playerState.status.value,"playing");
   r.handlers.beforeunload();
 });
 
@@ -663,7 +654,9 @@ test("W77: Kishlak-style transient batch prefetch remains pending until song act
     "&celikom_native_query_guard=0");
   assert.equal(player.state.playerState.progress.value.position,18.3);
   assert.equal(player.state.playerState.status.value,"playing");
-  const codes=r.window.__celikomBridgeNativeDrainDiagnostics().map(x=>x[0]);
+  const codes=[];
+  for(let page; (page=r.window.__celikomBridgeNativeDrainDiagnostics()).length;)
+    codes.push(...page.map(x=>x[0]));
   assert.ok(codes.includes("SOURCE_DEFERRED_WAITING"));
   assert.ok(codes.includes("SOURCE_DEFERRED_PROMOTED"));
   assert.ok(codes.includes("SOURCE_RECOVERY_RELOAD_OK"));
@@ -1240,3 +1233,97 @@ test("W210 natural current mapping consumes waiting VPN deferred candidate",asyn
   assert.deepEqual(player.reloadReasons,[]);
   r.handlers.beforeunload();
 });
+
+test("W215 Loading natural mapping consumes obsolete lookup recovery",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123"});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const first=new r.Resource().getFileInfo({trackId:"123"});
+  await tick();
+  const initial=r.window.__celikomBridgeNativeDrain();
+  r.window.__celikomBridgeNativeReceive(initial[0].requestId,makeGrant("123"));
+  await first;
+  r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  player.snapshot.queueState.currentEntity.value.entity.data.meta.id="456";
+  void player.state;
+  r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  assert.ok(r.window.__celikomBridgeNativeDrainDiagnostics().some(x=>x[0]==="SOURCE_DEFERRED_WAITING"&&x[1]==="456"));
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  player.snapshot.playerState.status.value="loading";
+  const natural=new r.Resource().getFileInfo({trackId:"456"});
+  await tick();
+  const requests=r.window.__celikomBridgeNativeDrain();
+  for(const req of requests)r.window.__celikomBridgeNativeReceive(req.requestId,makeGrant(req.trackId));
+  await natural;
+  player.snapshot.playerState.status.value="playing";
+  assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"456");
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false});
+  r.window.__celikomBridgeNativeCheckDeferred();
+  assert.ok(!r.window.__celikomBridgeNativeDrainDiagnostics().some(x=>x[0]==="SOURCE_DEFERRED_PROMOTED"&&x[1]==="456"));
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  assert.deepEqual(player.reloadReasons,[]);
+  r.handlers.beforeunload();
+});
+test("W215 natural mapping cancels an already promoted lookup job",async()=>{
+  const r=createRenderer({withPlayer:true});
+  const player=new r.NativeYandexPlayer({trackId:"123"});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});
+  void player.state; r.runIntervals();
+  const first=new r.Resource().getFileInfo({trackId:"123"});
+  await tick();
+  const initial=r.window.__celikomBridgeNativeDrain();
+  r.window.__celikomBridgeNativeReceive(initial[0].requestId,makeGrant("123"));
+  await first;
+  r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  player.snapshot.queueState.currentEntity.value.entity.data.meta.id="456";
+  void player.state;
+  r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  assert.ok(r.window.__celikomBridgeNativeDrainDiagnostics().some(x=>x[0]==="SOURCE_DEFERRED_WAITING"&&x[1]==="456"));
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false});
+  r.window.__celikomBridgeNativeCheckDeferred();
+  const natural=new r.Resource().getFileInfo({trackId:"456"});
+  await tick();
+  const requests=r.window.__celikomBridgeNativeDrain();
+  for(const req of requests)r.window.__celikomBridgeNativeReceive(req.requestId,makeGrant(req.trackId));
+  await natural;
+  assert.equal(r.window.__celikomBridgeNativeMappedCurrentTrackId(),"456");
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false});
+  r.window.__celikomBridgeNativeCheckDeferred();
+
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  assert.deepEqual(player.reloadReasons,[]);
+  r.handlers.beforeunload();
+});
+
+for (const status of ['playing','paused']) {
+  test(`W215 VPN suspension and Next preserve ${status} inside the same source request`,async()=>{
+    const r=createRenderer({withPlayer:true}),p=new r.NativeYandexPlayer({trackId:'123',status,position:23.4});
+    void p.state;r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+    r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+    p.snapshot.queueState.currentEntity.value.entity.data.meta.id='456';void p.state;
+    let completed=false;const pending=new r.Resource().getFileInfo({trackId:'456'}).then(v=>{completed=true;return v;});
+    await new Promise(done=>setTimeout(done,30));assert.equal(completed,false);
+    assert.equal(r.window.__celikomBridgeNativeDrain().length,0);
+    r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin,networkRecoveryPending:false});
+    await tick();r.runIntervals();
+    const requests=r.window.__celikomBridgeNativeDrain();assert.equal(requests.length,1);
+    r.window.__celikomBridgeNativeReceive(requests[0].requestId,makeGrant('456'));
+    const result=await pending;await tick();r.runIntervals();
+    assert.equal(result.downloadInfo.trackId,'456');assert.equal(result.downloadInfo.url,makeGrant('456').audioUrl+'&celikom_native_query_guard=0');
+    assert.deepEqual(p.reloadReasons,[]);assert.equal(p.snapshot.playerState.status.value,status);
+    assert.equal(p.snapshot.playerState.progress.value.position,23.4);r.handlers.beforeunload();
+  });
+}
+for (const signedIn of [true,false]) {
+  test(`W215 ${signedIn?'Stop':'logout'} cancels a source request suspended for VPN`,async()=>{
+    const r=createRenderer({withPlayer:true}),p=new r.NativeYandexPlayer({trackId:'123'});void p.state;
+    r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+    r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin,networkRecoveryPending:true});
+    const pending=new r.Resource().getFileInfo({trackId:'123'});await tick();
+    r.window.__celikomBridgeNativeSetState({enabled:false,signedIn,apiOrigin:origin,networkRecoveryPending:false});
+    assert.equal((await pending).downloadInfo.url,'https://official.yandex.example/stream');
+    assert.equal(r.window.__celikomBridgeNativeDrain().length,0);assert.deepEqual(p.reloadReasons,[]);r.handlers.beforeunload();
+  });
+}

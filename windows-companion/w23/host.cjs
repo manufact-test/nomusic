@@ -29,8 +29,10 @@ let tokenCacheMtime = -1, tokenCacheCtime = -1, tokenCacheSize = -1;
 let tokenFileRevision = 0;
 const noisy = new Set(["TRACK_CHANGED", "RESOLVE_REQUEST", "GRANT_FOUND", "GRANT_MISS",
   "GRANT_DELIVERED", "GRANT_DELIVERY_FAILED", "LOCAL_RESOLVE_REPLY",
-  "RESOLVE_BRIDGE_FAILURE", "RESOLVE_TRANSIENT", "NATIVE_FILEINFO_REQUEST", "NATIVE_FILEINFO_OK",
-  "NATIVE_FILEINFO_ERROR", "SOURCE_ORIGINAL", "SOURCE_MAPPED",
+  "RESOLVE_BRIDGE_FAILURE", "RESOLVE_TRANSIENT",
+  "RESOLVE_SELECTION_RETRY", "SOURCE_SELECTION_WAITING", "SOURCE_SELECTION_EXHAUSTED",
+  "SOURCE_SELECTION_SUPERSEDED", "SOURCE_RECOVERY_LOOKUP_COMPLETED", "SOURCE_RECOVERY_WAIT_READY", "SOURCE_RECOVERY_WAIT_EXHAUSTED", "NATIVE_FILEINFO_REQUEST", "NATIVE_FILEINFO_OK",
+  "NATIVE_FILEINFO_ERROR", "NATIVE_FILEINFO_RETRY", "NATIVE_BATCH_RETRY", "SOURCE_ORIGINAL", "SOURCE_MAPPED",
   "SOURCE_SYNTHETIC_RESPONSE", "NATIVE_FILEINFO_SLOW", "NATIVE_FILEINFO_WAIT",
   "SOURCE_BATCH_ORIGINAL", "SOURCE_ACTIVE_REPLACEMENT", "SOURCE_UNKNOWN",
   "RESOLVE_TIMEOUT", "RESOLVE_START", "RESOLVE_ABORTED", "GRANT_RECEIVED",
@@ -548,11 +550,14 @@ async function relayGrant(view, token, request) {
   const origin = nativeAudioOrigins.get(view);
   const active = lastNativeState.get(view);
   note("RESOLVE_REQUEST", request.trackId);
-  // The original request remains fast so Next is not blocked. Background
-  // current-track recovery is the ONLY call allowed a longer local deadline.
+  // Honor the remaining renderer selection budget, including time queued for IPC.
+  // Invalid/unbounded inputs retain the existing short fallback deadline.
   const response = await localRequest(token,
     "/v1/resolve?track_id=" + encodeURIComponent(request.trackId),
-    "GET", null, request.recovery === true ? 2700 : 1000);
+    "GET", null, Number.isSafeInteger(request.deadlineAt) &&
+      request.deadlineAt > Date.now() && request.deadlineAt <= Date.now() + 5000
+        ? Math.max(50, request.deadlineAt - Date.now() - 60)
+        : request.recovery === true ? 2700 : 1000);
   // Async resolver jobs may finish after a renderer or account has changed.
   // Never deliver an old signed grant to a different document/session.
   if (!validView(view) || !injected.get(view) ||

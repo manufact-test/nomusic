@@ -1,21 +1,32 @@
-# CURRENT W215 — .88 installed; VPN + Next analysis complete, implementation pending
+# CURRENT W215 — repair implemented; 0.24.89/36 undergoing release checks
 
-Owner supplied `Вставленный текст(20261203-212907).txt`; .88 nativeACTIVE,
-SupervisorHealthy, .87→.88 ordinary OTA confirmed. Protected release47198392947
-and public HTTPS verification SUCCESS, approval commit42de40709. Do not request
-approval or reinstall .88 again. Previous total control freeze reported gone;
-VPN+Next delays/intermittent replacement remain NOT accepted.
+Owner authorized completing the whole repair and ordinary OTA release directly
+from main. Public .88/35 is installed/Healthy; its prior freeze is gone, but
+VPN+Next playback remains unaccepted. Do not request .88 approval again.
 
-Read [W215 analysis/plan](W215-VPN-NEXT-ANALYSIS-AND-REPAIR-PLAN-20261204.md).
-Three current-code defects reproduced without modifying runtime. Source history
-explains why useful W202/W206 fixes disappeared on exact-.77 restore and why
-W210 does not cover Loading/already-promoted work. Owner currently requested
-analysis and a concrete safe repair plan, not another speculative installer.
-No runtime/version/authorization change. Reproducer is analysis-only known-bad.
+Implemented exact-ID pending source ownership (prefetch cannot cancel current
+lookup), bounded same-request network recovery, reason-aware cleanup of obsolete
+lookup recovery, and readiness waiting without spending reload attempts. Keep
+W211 rollback: bridge stays disabled during entitlement suspension; no local
+permission bypass. Preserve native vendor metadata/errors and real Stop/logout.
+No alternate player, broad Loading instance selection, forced Play/Pause/Seek,
+decoder, queue or server authorization change. Native metadata retries the real
+vendor method once only after a transient route failure, never invented data.
+
+Local full native suite: **226/226 PASS** (w22, all w23, w60), including historical
+VPN/403/source-left/manual-pause/Stop regressions and W215 conflict cases. Fresh
+signed owner .89/36 and exact official Yandex5.129.0 AND owner5.130.1 gates must
+pass with general CI, Windows integration and x64. Independently verify signed
+artifact SHA/P256/latest/manifest/PE/source; only then dispatch exact owner bytes
+through the existing protected production gate. Actual sound still needs owner
+confirmation after normal OTA. No manual EXE-first or intermediate promotion.
+
+Full evidence and implementation: [W215](W215-VPN-NEXT-ANALYSIS-AND-REPAIR-PLAN-20261204.md).
+Historical checkpoints below are superseded by this current entry.
 
 ---
 
-# W214 — ONLY protected .88 production approval remains
+ W214 — ONLY protected .88 production approval remains
 
 Exact publication run: https://github.com/manufact-test/nomusic/actions/runs/47198392947
 One-shot dispatcher47198358000 SUCCESS from d979714c9e7c1cc7bf6dac679ad556530c8c438e.

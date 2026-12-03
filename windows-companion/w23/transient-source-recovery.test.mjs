@@ -443,3 +443,39 @@ test("W201: completed route recovery history remains bounded", async () => {
     "an old entry is evicted and can be revalidated again");
   assert.equal(reloads, 71);
 });
+
+test('W215 newer source failure upgrades a lookup job and survives its natural mapping',async()=>{
+  let reloads=0;
+  const r=createTransientSourceRecovery({prime:async()=>true,reload:async()=>{reloads++;return true;},
+    currentTrackId:()=> '123',active:()=>true,delays:[0],confirmationDelayMs:0});
+  assert.equal(r.schedule('123','lookup'),true);
+  assert.equal(r.schedule('123','expired'),false);
+  assert.equal(r.completeLookup('123'),false);
+  await new Promise(done=>setTimeout(done,30));assert.equal(reloads,1);r.cancel();
+});
+test('W215 completion consumes only obsolete lookup work, including an in-flight prime',async()=>{
+  let release,reloads=0;
+  const r=createTransientSourceRecovery({prime:()=>new Promise(done=>release=done),
+    reload:async()=>{reloads++;return true;},currentTrackId:()=> '123',active:()=>true,delays:[0],confirmationDelayMs:0});
+  r.schedule('123','lookup');await new Promise(done=>setTimeout(done,10));
+  assert.equal(r.completeLookup('123'),true);release(true);
+  await new Promise(done=>setTimeout(done,15));assert.equal(reloads,0);r.cancel();
+});
+test('W215 waiting for native readiness spends no prime/reload attempts and remains bounded',async()=>{
+  let ready=false,primes=0,reloads=0;
+  const r=createTransientSourceRecovery({prime:async()=>{primes++;return true;},
+    reload:async()=>{reloads++;return true;},currentTrackId:()=> '123',active:()=>true,
+    ready:()=>ready,waitBudgetMs:400,delays:[0],confirmationDelayMs:0});
+  r.schedule('123','lookup');await new Promise(done=>setTimeout(done,30));
+  assert.equal(primes,0);assert.equal(reloads,0);ready=true;
+  await new Promise(done=>setTimeout(done,130));assert.equal(primes,1);assert.equal(reloads,1);r.cancel();
+});
+
+test('W215 unready recovery expires without spending attempts and Next removes obsolete waits',async()=>{
+  let id='123',calls=0;const events=[];
+  const r=createTransientSourceRecovery({prime:async()=>{calls++;return true;},reload:async()=>{calls++;return true;},
+    active:()=>true,currentTrackId:()=>id,ready:()=>false,waitBudgetMs:30,delays:[0],onEvent:c=>events.push(c)});
+  r.schedule('123','expired');await pause(60);assert.equal(calls,0);assert.equal(r.pendingCount,0);
+  assert.ok(events.includes('SOURCE_RECOVERY_WAIT_EXHAUSTED'));
+  r.schedule('123','lookup');id='456';r.cancelObsolete(id);await pause(40);assert.equal(calls,0);assert.equal(r.pendingCount,0);r.cancel();
+});
