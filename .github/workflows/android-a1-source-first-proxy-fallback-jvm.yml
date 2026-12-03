@@ -14,6 +14,8 @@ on:
       - android/native-yandex-hooklab/tests/src/android/net/Uri.java
       - android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeFactorySourceLineageWitness.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProductionFactoryProxyGate.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeActiveChildSelectionWitness.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeOuterTimelineIndexWitness.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeKc6ReadWitness.java
@@ -51,6 +53,8 @@ jobs:
             android/native-yandex-hooklab/tests/src/android/net/Uri.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeFactorySourceLineageWitness.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProductionFactoryProxyGate.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeActiveChildSelectionWitness.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeOuterTimelineIndexWitness.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeKc6ReadWitness.java \
