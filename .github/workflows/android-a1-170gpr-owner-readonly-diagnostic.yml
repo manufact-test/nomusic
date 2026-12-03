@@ -13,6 +13,13 @@ on:
       - .github/workflows/android-a1-native-renderer-observer-jvm.yml
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
+      # Production source-first helpers are compiled into the SAME #170
+      # module source set. A changed adapter/proxy must also pass Android
+      # compilation, not merely the independent JVM contract gate.
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDataSpecRangeReader.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProductionFactoryProxyGate.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeAuthorizedLocalAssetStore.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeSourceDispatchWitness.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeOwnerConstructionWitness.java
