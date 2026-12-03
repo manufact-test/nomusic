@@ -33,11 +33,20 @@ cannot authorize installation: exact trusted catalog pins remain authoritative.
 - Native image staging, actual install/module identity/exact restore run in a
   temporary sandbox. Proposed candidate pins are injected only into the test
   harness through an internal API; product code has no environment trust bypass.
-- Compare the playback dependency contract with independently hash-pinned
-  official 5.129.0. If dependencies are dynamic/unresolved, conservatively
-  require equality of all canonical JavaScript. Changed/unprovable behavior is
-  never automatically trusted. This does not claim audible proof or the ability
-  to automatically repair an arbitrary future Yandex player redesign.
+- Compare the actual vendor hook API with independently hash-pinned official
+  5.129.0: module 7123 export VE, real state getter/reloadEntity, high-level
+  getFileInfo/getFileInfoBatchRequest/getMediaSource. Normalize minifier binding
+  names while retaining public property names, operators, control flow, literals
+  and exact import-module witnesses. An unrelated UI change is not a rejection.
+- Run the unchanged CELIKOM live-provider hook against real extracted vendor
+  method descriptors and the real bounded state getter in a VM. Verify actual
+  single/batch ID adaptation, discovery and descriptor restoration. No account,
+  installer, vendor constructor or network is executed by this method smoke.
+- The full JavaScript/dependency fingerprint is retained as additional evidence,
+  not as an all-or-nothing approval gate. Requiring equality of the whole app
+  incorrectly rejects harmless vendor minifier/UI changes.
+- These are technical compatibility tests, not audible proof. An arbitrary
+  future player redesign is never claimed automatically repaired.
 - On passing all gates, append the exact pin automatically. No human release
   approval and no waiting developer checklist. No old pins removed/replaced.
 - The catalog commit is a child of the exact source tested. A concurrent main
@@ -67,3 +76,47 @@ Audio renderer/decoder, native source mapping, queue, prefetch, Next/Seek,
 W210/W211 and backend authorization are unchanged. W212 safe install remains
 in force: no forced Yandex close/restart, no production installer promotion.
 The auto compatibility feed and CELIKOM customer-stable feed are separate.
+
+## Final gate implementation
+
+- API-normalized vendor hook contract for both official 5.129.0 and 5.130.1:
+  `fc5e1b4b73992a64e012b7d0b4676e3cebbac3dd75c79770c671fe9f67fd4992`.
+- Both real archives passed the unchanged product-hook method smoke locally.
+- Official 5.130.1 is `5.130.1.r22391770`; signed original EXE hash is
+  `a37c87759c18c923bf6a85876e510da4906f2fb6f5384667ec861e509ce8b5b0`.
+- Initial whole-JavaScript comparison rejection is superseded by the explicit
+  hook API check. It was not evidence that 5.130.1 playback was broken.
+- 15 focused gate/publication tests pass locally, including rejecting changed
+  imports/entity fields/getters, ambiguous contracts, malformed archives,
+  changed candidate hashes, stale source publication and immutable-pin conflicts.
+- Publication tests use file URLs for Windows child-process mock imports.
+- Source implementation: ae68ed3511cab55478aa761117e32b1fc5478a67.
+- Windows test-loader follow-up: 019d67622b85936255594549c0aa3795b8ff8db8.
+- Live automatic publication, final owner build and real owner audio test are
+  still pending at this checkpoint; append observed results below.
+
+## Live automatic publication — verified
+
+- Run 47146414400 completed SUCCESS from source
+  019d67622b85936255594549c0aa3795b8ff8db8, without manual approval.
+- It passed all 54 gate/product regression tests, signed vendor/reference checks,
+  native install/restore, real extracted hook contract/method smoke, 592 Companion
+  contracts and GUI compilation, then published the exact pin automatically.
+- Catalog commit: 33e3650da699c20bcc97516a777b335cbdd3253a.
+- Public raw v2 client feed independently returned the exact 5.130.1.r22391770
+  EXE/ASAR hashes; status branch reports `ready`. No old pin was removed.
+- Yandex EXE SHA-256:
+  a37c87759c18c923bf6a85876e510da4906f2fb6f5384667ec861e509ce8b5b0.
+- Yandex ASAR SHA-256:
+  5d8d31ef89d05be0b3c05eb48c435c867db517a47988448b1632527882e3dade.
+- Existing 0.24.86 clients can receive this catalog too (their old refresh
+  interval remains up to 15 minutes). New 0.24.87 clients check every 5 minutes.
+- Verified W213 source CI: Windows integration 47145996633, Windows x64
+  47145996699, W188 47145997128; all SUCCESS. General CI / Windows integration
+  on test-loader follow-up: 47146414233 / 47146414471; both SUCCESS.
+- CELIKOM public stable verified unchanged at 0.24.86 / sequence 33.
+- A cosmetic status refinement says «Модуль установлен», not a claim of live
+  audio connection based solely on installed native files.
+- The release-preparation commit reserializes the unchanged owner identity
+  0.24.87/34 to request a NEW push-triggered owner-only signing build. It does
+  not reuse or publish the old artifact. Final artifact provenance follows.

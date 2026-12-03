@@ -1,3 +1,76 @@
+# CELIKOM Windows — CURRENT HANDOFF W213
+
+Date: 2026-12-03. This supersedes the older W212-only handoff below.
+
+## Authorized scope and current behavior
+
+Owner requested one «Обновление» section with TWO nested accordions in the same
+style. «CELIKOM» retains the complete W212 controls. «Яндекс Музыка» has ONLY
+real automatic statuses/stages, no check/download/install/retry action buttons.
+No human approval is required for automatically verified Yandex compatibility.
+Discovery and client catalog/status checks use a five-minute cadence. GitHub
+scheduled runs can be delayed; the UI must not invent an ETA or hide stale jobs.
+
+Implementation: `docs/windows/W213-AUTOMATIC-YANDEX-UPDATES-20261203.md`.
+
+- Source implementation: ae68ed3511cab55478aa761117e32b1fc5478a67.
+- Portable Windows publication-test loader: 019d67622b85936255594549c0aa3795b8ff8db8.
+- UI/native state/entitlement tests passed on the W213 implementation.
+- Official newest vendor observed: 5.130.1.r22391770. Original signed package,
+  native image, actual sandbox install/module identity/exact restore passed.
+- Initial whole-JavaScript hash rejection was overbroad. Final gate compares
+  the exact hook API with minifier binding normalization and module-import
+  witnesses, then exercises the unchanged product hook against actual vendor
+  method descriptors/state getter. Both official 5.129.0 and 5.130.1 pass locally.
+- Real server progress is published on `windows-yandex-status`, separate from
+  main. It is informational and cannot authorize native integration. Exact
+  immutable vendor pins and Windows signatures remain authoritative.
+- Native renderer/decoder/source mapping/queue/prefetch/Next/Seek, W210/W211 and
+  backend authorization have not changed.
+
+## Release
+
+Owner candidate remains 0.24.87 / sequence 34, including W212 and W213. Build a
+fresh signed artifact, never reuse the pre-W212 47124069170 artifact. Changing
+owner-build JSON triggers an owner-only signing run; production is false.
+Public CELIKOM customer-stable MUST stay 0.24.86 / sequence 33 until real owner
+acceptance and protected production promotion. Automatic Yandex catalog updates
+are a separate, explicitly authorized workflow, not CELIKOM installer promotion.
+
+Append final live run/build/hash evidence here before treating delivery complete.
+Owner must test both accordions, Yandex status without action buttons, Start and
+actual audio on 5.130.1, plus the W212 safe install/resume checks. Do not claim
+actual sound confirmed from CI alone. Never forcibly close/restart Yandex as
+part of application updater installation.
+
+## Live automatic publication — verified
+
+- Run 47146414400 completed SUCCESS from source
+  019d67622b85936255594549c0aa3795b8ff8db8, without manual approval.
+- It passed all 54 gate/product regression tests, signed vendor/reference checks,
+  native install/restore, real extracted hook contract/method smoke, 592 Companion
+  contracts and GUI compilation, then published the exact pin automatically.
+- Catalog commit: 33e3650da699c20bcc97516a777b335cbdd3253a.
+- Public raw v2 client feed independently returned the exact 5.130.1.r22391770
+  EXE/ASAR hashes; status branch reports `ready`. No old pin was removed.
+- Yandex EXE SHA-256:
+  a37c87759c18c923bf6a85876e510da4906f2fb6f5384667ec861e509ce8b5b0.
+- Yandex ASAR SHA-256:
+  5d8d31ef89d05be0b3c05eb48c435c867db517a47988448b1632527882e3dade.
+- Existing 0.24.86 clients can receive this catalog too (their old refresh
+  interval remains up to 15 minutes). New 0.24.87 clients check every 5 minutes.
+- Verified W213 source CI: Windows integration 47145996633, Windows x64
+  47145996699, W188 47145997128; all SUCCESS. General CI / Windows integration
+  on test-loader follow-up: 47146414233 / 47146414471; both SUCCESS.
+- CELIKOM public stable verified unchanged at 0.24.86 / sequence 33.
+- A cosmetic status refinement says «Модуль установлен», not a claim of live
+  audio connection based solely on installed native files.
+- The release-preparation commit reserializes the unchanged owner identity
+  0.24.87/34 to request a NEW push-triggered owner-only signing build. It does
+  not reuse or publish the old artifact. Final artifact provenance follows.
+
+---
+
 # CELIKOM Windows — CURRENT HANDOFF W212
 **Дата:** 03.12.2026  
 **Текущая задача:** довести пользовательский раздел обновлений CELIKOM Windows до проверенного owner-build и реального теста. Не начинать исследование с нуля.

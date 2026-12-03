@@ -1,3 +1,51 @@
+# CURRENT STATUS — W213 unified update section and automatic Yandex compatibility
+
+Date: 2026-12-03. Current scope includes W212 plus W213. Full implementation and
+verification record: `docs/windows/W213-AUTOMATIC-YANDEX-UPDATES-20261203.md`.
+
+- Public CELIKOM stable remains 0.24.86 / sequence 33.
+- Fresh owner-only candidate: 0.24.87 / sequence 34. No production publication.
+- «Обновление» contains matching nested «CELIKOM» and «Яндекс Музыка» accordions.
+  Only CELIKOM has update actions. Yandex displays real automatic progress.
+- Automatic five-minute discovery/check/catalog publication requires technical
+  signature/image/sandbox/API-contract/product-hook-smoke checks, no human gate.
+- Status writes use the separate `windows-yandex-status` branch. Successful exact
+  pins append to the existing remote v2 catalog without replacing older entries.
+- The exact tested source must still be current for publication; concurrent main
+  changes reject it. A status JSON never grants native installation permission.
+- W210/W211 and native audio logic remain unchanged. Actual owner sound testing
+  and protected approval are still required for CELIKOM installer promotion.
+
+Older W212/W211 snapshots below are retained for audit context.
+
+## Live automatic publication — verified
+
+- Run 47146414400 completed SUCCESS from source
+  019d67622b85936255594549c0aa3795b8ff8db8, without manual approval.
+- It passed all 54 gate/product regression tests, signed vendor/reference checks,
+  native install/restore, real extracted hook contract/method smoke, 592 Companion
+  contracts and GUI compilation, then published the exact pin automatically.
+- Catalog commit: 33e3650da699c20bcc97516a777b335cbdd3253a.
+- Public raw v2 client feed independently returned the exact 5.130.1.r22391770
+  EXE/ASAR hashes; status branch reports `ready`. No old pin was removed.
+- Yandex EXE SHA-256:
+  a37c87759c18c923bf6a85876e510da4906f2fb6f5384667ec861e509ce8b5b0.
+- Yandex ASAR SHA-256:
+  5d8d31ef89d05be0b3c05eb48c435c867db517a47988448b1632527882e3dade.
+- Existing 0.24.86 clients can receive this catalog too (their old refresh
+  interval remains up to 15 minutes). New 0.24.87 clients check every 5 minutes.
+- Verified W213 source CI: Windows integration 47145996633, Windows x64
+  47145996699, W188 47145997128; all SUCCESS. General CI / Windows integration
+  on test-loader follow-up: 47146414233 / 47146414471; both SUCCESS.
+- CELIKOM public stable verified unchanged at 0.24.86 / sequence 33.
+- A cosmetic status refinement says «Модуль установлен», not a claim of live
+  audio connection based solely on installed native files.
+- The release-preparation commit reserializes the unchanged owner identity
+  0.24.87/34 to request a NEW push-triggered owner-only signing build. It does
+  not reuse or publish the old artifact. Final artifact provenance follows.
+
+---
+
 # CURRENT STATUS — W212 updater work in progress
 **Дата:** 03.12.2026  
 **Repo:** `manufact-test/nomusic`, branch `main`.  

@@ -61,8 +61,8 @@ public static class YandexUpdatePresentation
     {
         var version = string.IsNullOrWhiteSpace(installedVersion) ? "Версия ещё не определена" : "Версия " + installedVersion;
         if (installing) return new("Подключение", version + "\nПодключаем модуль CELIKOM.", 4, false);
-        if (trusted) return new(connected ? "Подключено" : "Готово", version +
-            (connected ? "\nСовместимость подтверждена. Подключение активно." : "\nСовместимость подтверждена. Для подключения нажмите «Старт»."), 4, false);
+        if (trusted) return new(connected ? "Установлено" : "Готово", version +
+            (connected ? "\nСовместимость подтверждена. Модуль установлен." : "\nСовместимость подтверждена. Для подключения нажмите «Старт»."), 4, false);
         if (string.IsNullOrWhiteSpace(installedVersion))
             return new("Ожидание", version + "\nОткройте установленную Яндекс Музыку.", 0, false);
         if (fetchFailed || status is null)
