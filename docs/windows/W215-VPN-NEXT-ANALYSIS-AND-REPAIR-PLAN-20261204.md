@@ -134,3 +134,24 @@ must expose whether waiting is IPC/server/native metadata or obsolete recovery.
 A physical VPN outage can require short waiting. The achievable contract is
 correct source selection and no avoidable extra reload/original-first fallback,
 not a promise of zero latency without a working route/server authorization.
+
+## Owner correction and scratch verification — not a finished repair
+
+Owner explicitly challenged reintroducing request isolation from rejected .78–.80.
+Do not treat item1 as an approved/chosen implementation or rename the old patch.
+Exact2ed177c8 diff confirms isolation ALSO added `currentAllows`/`syncCurrentTrack`
+restrictions; d5b023f5 subsequently removed those restrictions while retaining
+per-track work. This does not establish that isolation itself was harmless in
+all previous owner incidents. Any proposed request model must face old conflict
+cases before it is selected; no blanket resurrection/exoneration.
+
+A scratch-only esbuild override of CURRENT renderer was tested independently:
+consume exact-ID deferred candidate on SOURCE_MAPPED irrespective of temporary
+Loading; cancel its already-promoted job with cancelTrack before reload begins.
+Both new repro variants then issued ZERO QUALITY_CHANGE, and all38 existing
+renderer-relay tests passed. No product file, request isolation, player observer,
+version or installer was changed. This supports a narrow redundant-reload repair,
+not full VPN resolution. Before promotion, add explicit reason/generation tests
+for concurrent real403/source-left repair; old mapping must not cancel newer
+independent recovery. Network-wait/native error semantics remain unresolved.
+Do not report all symptoms fixed or ask owner to retest the same known-bad path.
