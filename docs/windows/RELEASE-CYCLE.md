@@ -1,18 +1,24 @@
-# CURRENT STATUS — W211: 0.24.86 public stable; fix transient entitlement preview timeout (3 Dec 2026)
+# CURRENT STATUS — W211 merged; public stable 0.24.86/33; owner candidate 0.24.87/34
 
-**Текущий baseline:** CELIKOM Windows 0.24.86 / sequence 33 — public customer-stable, owner-approved. Installed diagnostic confirms 0.24.86.0, NativeModule 0.24.32 matches app, NativeIntegration ACTIVE, bridge enabled and signed in; rollback phase Healthy, attempts 0.
+**Implementation:** W211 merged into main in commit 604bdfb3cdae84989cb5363ada0ec0a690df5c83 (PR #155). Temporary read-only entitlement preview failures no longer turn off an already-active bridge when the same session and active/matching native module remain valid. Current source hold is preserved until fresh entitlement success. Explicit denial remains fail-closed.
 
-**Текущая задача:** исправить ложное выключение уже активного bridge после временного timeout фонового read-only entitlement preview. W55 2026-12-03 13:39 фиксирует два повтора ACTIVE_ENTITLEMENT_RETRY → TIMEOUT → STOP_DISABLED/NETWORK_SUSPENDED → STATE_DISABLED/HEARTBEAT_ORIGINAL → RECOVERED через несколько секунд. Серверный ResolveAsync и аудио HEAD/Range остаются authority; не делать offline grant и не ослаблять явный 401/403/allowed=false/expiry.
+**Validation:** all green. W15 Companion contract suite reports W15_NATIVE_CONTRACT_PASS 575; GUI and Supervisor compile with warnings as errors; W174/W175/W178/W188, W225, W114, W110, W117, W128, W108 pass; Windows integration CI, Linux extension/server package build and repository verification pass; historical OTA 0.24.62/63/64/71 pass.
 
-**Текущий репозиторий:** manufact-test/nomusic, main, Кодовой checkpoint до документационных handoff-коммитов 7b705f7176d45c70b139eaf248617cd26875076d; последующие изменения main — W211 docs-only. Перед кодом подтвердить живой HEAD и проверить docs-only diff. W210 commit a7bc6c570b70266d336121a54ef885d0341625bf сохранён; W209/0.24.77 — исторический baseline, не откатываться к нему.
+**Public customer stable:** 0.24.86 / sequence 33 remains the current public version until owner acceptance and protected promotion.
 
-**Следующий релиз после узкой правки и тестов:** 0.24.87 / sequence 34. Согласовать owner-build JSON, Companion csproj, Supervisor csproj (Version/AssemblyVersion/FileVersion), Inno installer и workflow defaults. Customer-stable JSON не редактировать вручную: 0.24.86/33 остаётся действующим до protected promotion. Только новый P-256 signed owner build, проверка SHA/signature/manifest/PE metadata, owner acceptance и штатный protected approval.
+**Next owner build:** version surfaces set to 0.24.87 / sequence 34:
+- .github/release/windows-owner-build.json
+- Companion and UpdateSupervisor csproj
+- Inno CELIKOM.iss
+- windows-stable-signed-release.yml dispatch defaults and production fallback version/sequence
 
-**Проверки:** Windows integration W98, exact Yandex/W188, x64, общий CI и release checks. Сохранить W210 и текущий аудиомеханизм. Не менять renderer/audio adapter/decoder/queue/Next/loaded decoder URL без отдельного доказательства. NATIVE_ROUTE_RECOVERY_PAUSED — пауза внутреннего sourceRecovery worker, а не доказанная Pause плеера; диагностика не доказывает audible replacement.
+A push to main changing owner-build JSON starts the owner-only P-256 signed build. It does not publish to production; publish_to_production remains false. Validate manifest/signature/trust pin/SHA/PE metadata and provide the installer to the owner. Do not promote public stable until real playback is checked and protected approval is granted.
 
-**Updater:** 0.24.86 был скачан 02.12 в 20:50:39 и после APP_LAUNCH_POST_UPDATE достиг SUPERVISOR_TARGET_HEALTHY в 21:01:26. Отдельный STABLE_UPDATE_CHECK_FAILED зафиксирован 03.12 в 09:51:13; проверка в 13:21:07 началась, но terminal event в диагностике отсутствует. Это не доказывает постоянную поломку updater. Для 0.24.87 проверить полный OTA цикл; updater не переписывать без повторного подтверждения. Сохранить background download, safe-point install, отсутствие принудительного закрытия Яндекса и прерывания музыки. Не возвращать автоматический rollback из-за VPN/bridge/network.
+**Scope guard:** no renderer/audio adapter/decoder/queue/prefetch/Next/server authorization/updater changes in W211. No automatic rollback due to VPN/bridge/network. Keep background download and safe-point install.
 
-Подробный план, таблица работ, точные события и acceptance criteria: [W211 handoff](W211-0.24.86-TRANSIENT-ENTITLEMENT-POLL-KEEP-ACTIVE-20261203.md).
+**Updater evidence:** 0.24.86 was downloaded 02.12 at 20:50:39 and Supervisor reached TARGET_HEALTHY at 21:01:26. STABLE_UPDATE_CHECK_FAILED on 03.12 at 09:51:13 remains an isolated item to observe during 0.24.87 OTA; it does not justify rewriting the updater.
+
+Detailed technical handoff and event timeline: [W211 document](W211-0.24.86-TRANSIENT-ENTITLEMENT-POLL-KEEP-ACTIVE-20261203.md).
 
 ---
 

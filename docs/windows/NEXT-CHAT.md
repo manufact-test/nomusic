@@ -1,39 +1,43 @@
-# W211 — CELIKOM Windows 0.24.86: transient entitlement timeout fix → 0.24.87/34
+# CELIKOM Windows — W211 implementation merged; owner build 0.24.87/34
 
-**Текущая задача следующего чата:** исправить отключение уже активного CELIKOM bridge из-за временного timeout фонового read-only entitlement preview. Не переписывать аудиоподмену и не возвращаться к старым baseline.
+**Исправление W211 уже реализовано и влито в main. Не повторяй исследование с нуля и не переписывай аудиоподмену.**
 
-**Первым прочитать:** [W211 — полная диагностика, таблица работ, технические ограничения, тесты и выпуск 0.24.87/34](W211-0.24.86-TRANSIENT-ENTITLEMENT-POLL-KEEP-ACTIVE-20261203.md).
+## Текущая точка
 
-## Подтверждённая исходная точка
+- Repo: manufact-test/nomusic.
+- Branch: main.
+- W211 implementation commit: 604bdfb3cdae84989cb5363ada0ec0a690df5c83 (PR #155).
+- Public customer-stable до проверки владельцем: 0.24.86 / seq33.
+- Version surfaces подготовлены к следующему owner build: 0.24.87 / seq34.
+- W210 сохранён; renderer, decoder, queue, prefetch, Next, server authorization и updater не менялись.
 
-- Repo: manufact-test/nomusic; branch: main.
-- Кодовой checkpoint до документационных handoff-коммитов: 7b705f7176d45c70b139eaf248617cd26875076d. После него в main добавлялись только W211 handoff-документы; перед работой подтвердить живой HEAD и проверить docs-only diff.
-- У владельца установлена 0.24.86.0; NativeModule 0.24.32 совпадает с приложением.
-- Public customer-stable: 0.24.86 / seq33; SHA-256 68a3d2f7237b2eb20398e68e1569e0e281114ebf23c4bf59ac73508ddb08ecd5; stable promotion commit 7b705f7176d45c70b139eaf248617cd26875076d; Actions 46973040152.
-- W210 commit a7bc6c570b70266d336121a54ef885d0341625bf сохранён в baseline. Не откатывать. W209/0.24.77 — история, не текущая точка.
+## Что исправлено
 
-## Главный дефект W211
+Временный сбой read-only entitlement preview больше не вызывает STOP_DISABLED для уже включённого bridge, если сессия та же и native module активен/совпадает с приложением. Удерживается текущий source, выполняются ограниченные повторные проверки. После свежего успешного entitlement hold снимается, если bridge не выключался. При реальном повторном включении сохраняется generation-gated heartbeat handshake.
 
-W55 от 2026-12-03 13:39 UTC дважды фиксирует ACTIVE_ENTITLEMENT_RETRY → ACTIVE_ENTITLEMENT_TIMEOUT → STOP_DISABLED → ACTIVE_ENTITLEMENT_NETWORK_SUSPENDED → STATE_DISABLED/HEARTBEAT_ORIGINAL, после чего через несколько секунд доступ восстанавливается. Аналогичный эпизод был в 13:16.
+HTTP 408 классифицируется как временный timeout. 401/403, allowed=false, expiry, logout, ручной Stop, смена сессии и invalid native module остаются fail-closed. Серверный Resolve и каждый аудио HEAD/Range по-прежнему проверяют доступ.
 
-В CompactPopupActions.cs / RefreshCompactAccessAsync временный сбой read-only entitlement preview после retry приводит к SetEnabled(false), хотя уже работающая сессия активна. UI preview не является аудио-authority: ResolveAsync и серверные HEAD/Range проверки продолжают проверять актуальный entitlement. Следующий чат должен сохранить активный bridge при временном timeout фоновой проверки, но не создавать offline grant и не ослаблять явные 401/403/allowed=false/expiry/account_disabled. Ручной Stop/logout/account change всегда сильнее любого retry.
+## Проверки — все зелёные
 
-**Важно:** NATIVE_ROUTE_RECOVERY_PAUSED — пауза внутреннего sourceRecovery worker, не доказанная Pause Яндекс Музыки. Диагностика не подтверждает audible replacement. Не выдавать внутренние события за доказательство звука.
+- W15 Companion entitlement/login/native state: W15_NATIVE_CONTRACT_PASS 575.
+- GUI и Update Supervisor: compile with warnings as errors.
+- W174/W175/W178/W188, W225, W114, W110, W117, W128, W108: success.
+- Windows integration CI и repository verify: success.
+- Linux extension/server package build: success.
+- Historical OTA 0.24.62, 0.24.63, 0.24.64, 0.24.71: success.
 
-## Порядок выполнения
+## Следующая работа
 
-1. Сначала перечитать W211 и подтвердить живой HEAD, customer-stable и установленные version surfaces.
-2. Изучить CompactPopupActions.cs::RefreshCompactAccessAsync, EntitlementCheckRecovery.cs, CelikomApi.ResolveAsync и серверные ResolveService/AudioAccessService/AudioController.
-3. Сделать узкую правку только для временных ошибок фонового entitlement preview при уже включённом bridge и той же сессии. Сохранить bounded retries и route hold; не менять обычный Start и серверную авторизацию.
-4. Добавить тесты: timeout/transport/429/5xx/invalid JSON/redirect не выключают уже активный bridge; явные deny немедленно выключают; ручной Stop/logout/account change никогда не auto-enable; bridge OFF не включается из-за временного сбоя; server resolve и HEAD/Range по-прежнему отказывают при revoke/expiry.
-5. Не менять renderer/audio adapter/decoder/queue/prefetch/Next/loaded decoder URL без отдельного доказательства. Сохранить W210 и текущий 0.24.86.
-6. Прогнать Windows integration W98, exact Yandex/W188, x64, общий CI и release checks.
-7. После успешных тестов подготовить 0.24.87 / sequence 34 во всех version surfaces: owner-build JSON, Companion csproj, Supervisor csproj (Version/AssemblyVersion/FileVersion), Inno CELIKOM.iss, workflow_dispatch defaults.
-8. Не менять customer-stable JSON вручную. Выпустить новый P-256 signed owner build, проверить manifest/signature/SHA/PE metadata; public promotion — только после owner acceptance и protected approval.
-9. Сохранить updater UX: background download, safe-point install, никаких forced close/restart или прерывания музыки; никакого rollback из-за VPN/bridge/network.
-10. Учесть update evidence: 0.24.86 был скачан 02.12 в 20:50:39 и после APP_LAUNCH_POST_UPDATE достиг SUPERVISOR_TARGET_HEALTHY в 21:01:26. Отдельный STABLE_UPDATE_CHECK_FAILED был 03.12 в 09:51:13; проверка в 13:21:07 началась, но её итог не попал в файл. Для 0.24.87 проверить полный OTA цикл; updater не переписывать без повторного подтверждения проблемы.
+1. Подтвердить актуальный main HEAD и все version surfaces: 0.24.87 / 34.
+2. Проверить owner-only signed release workflow, запущенный push-изменением .github/release/windows-owner-build.json.
+3. Дождаться P-256 signed owner build. Проверить manifest, подпись, trust pin, installer SHA-256 и PE metadata.
+4. Получить owner installer и передать владельцу на реальный тест.
+5. Не публиковать customer stable до фактической проверки звука владельцем и protected approval. Не включать publish_to_production.
+6. Проверить полный OTA цикл 0.24.86 → 0.24.87, включая update check, background download, safe-point install и Supervisor target health.
 
-**Критерий:** исправлен только доказанный false-disable при временном preview timeout; явный серверный отказ остаётся fail-closed; W210 и стабильное воспроизведение 0.24.86 не сломаны. Реальный звук проверяется владельцем на ПК.
+**Не менять автоматически:** customer-stable JSON, sequence 33 history, server entitlement policy, renderer/audio pipeline, updater UX. Не возвращать automatic rollback из-за VPN/bridge/network.
+
+Полная диагностика, исходная таблица работ и технические детали: [W211 handoff](W211-0.24.86-TRANSIENT-ENTITLEMENT-POLL-KEEP-ACTIVE-20261203.md).
 
 ---
 
