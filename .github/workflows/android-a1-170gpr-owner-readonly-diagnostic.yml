@@ -99,7 +99,7 @@ jobs:
       CELIKOM_A1_OWNER_KEYSTORE_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEYSTORE_PASSWORD }}
       CELIKOM_A1_OWNER_KEY_ALIAS: ${{ secrets.CELIKOM_A1_OWNER_KEY_ALIAS }}
       CELIKOM_A1_OWNER_KEY_PASSWORD: ${{ secrets.CELIKOM_A1_OWNER_KEY_PASSWORD }}
-      CELIKOM_A1_OWNER_CERT_SHA256: ${{ secrets.CELIKOM_A1_OWNER_CERT_SHA256 }}
+      CELIKOM_A1_OWNER_CERT_SHA256: "67fe81c56fac1c1d145344b69a0e3faf9005cf6607f4e26ca27d5926c3eefc4f"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -205,8 +205,8 @@ jobs:
           docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
           sudo umount /dev/binderfs >/dev/null 2>&1 || true
           sudo modprobe -r binder_linux >/dev/null 2>&1 || true
+          sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data"
           rm -rf -- \
-            "$RUNNER_TEMP/celikom-redroid-data" \
             "$RUNNER_TEMP/celikom-a1-exit-witness.apk" \
             "$RUNNER_TEMP/celikom-a1-owner-phone-test" \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/build
