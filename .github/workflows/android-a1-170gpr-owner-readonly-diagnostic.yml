@@ -109,7 +109,7 @@ jobs:
               raise SystemExit("UNEXPECTED_MAVEN_REPOSITORY_CONFIGURATION")
           raw = raw.replace(
               "mavenCentral()",
-              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\\n        mavenCentral()')
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()')
           p.write_text(raw)
           PY
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
