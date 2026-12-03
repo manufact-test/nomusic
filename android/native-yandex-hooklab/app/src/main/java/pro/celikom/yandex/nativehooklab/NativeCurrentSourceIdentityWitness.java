@@ -27,8 +27,9 @@ public final class NativeCurrentSourceIdentityWitness {
         // Reconstruction must be Wzi.a()->same Ezi.a()->Wzi within Lal8.c.
         // The composite Gdj.e() must then return this exact resulting Wzi.
         private boolean routerActive,routerCompleted,normalizationBad;
-        private Object builder,rebuilt,expectedWzi,composite;
-        private int builderCalls,rebuildCalls,sourceItemMatches;
+        private Object builder,rebuilt,expectedWzi,composite,expectedNzi;
+        private int builderCalls,rebuildCalls,sourceItemMatches,nziComparisons;
+        private boolean nziEqual;
 
         private Scope(Scope parent, Object player, Object inputWzi,
                 Object setterEngine,long generation, boolean eligible) {
@@ -132,7 +133,13 @@ public final class NativeCurrentSourceIdentityWitness {
      * Bracket exactly one original Lal8.c invocation under Lyzt.U/y.
      * This is a passive same-thread call frame, never a Proxy admission.
      */
+    /** Unarmed historic probe: no Nzi branch => no accepted source. */
     public void routerStarted(Object inputWzi) {
+        routerStarted(inputWzi,null);
+    }
+
+    /** Expect only original selected Wzi's typed Nzi field (object reference). */
+    public void routerStarted(Object inputWzi,Object selectedNzi) {
         Scope scope=active.get();
         synchronized(this) {
             if(scope==null || !scope.eligible)return;
@@ -142,6 +149,24 @@ public final class NativeCurrentSourceIdentityWitness {
                 return;
             }
             scope.routerActive=true;
+            scope.expectedNzi=selectedNzi;
+        }
+    }
+
+    /** Exact Lal8 Nzi.equals(configuredNzi, inputWzi.Nzi) outcome. */
+    public void nziCompared(Object configured,Object inputNzi,boolean equal) {
+        Scope scope=active.get();
+        synchronized(this) {
+            if(scope==null || !scope.routerActive
+                    || scope.expectedNzi==null
+                    || inputNzi!=scope.expectedNzi
+                    || configured==null)return;
+            scope.nziComparisons++;
+            if(scope.nziComparisons!=1) {
+                scope.normalizationBad=true;
+                return;
+            }
+            scope.nziEqual=equal;
         }
     }
 
@@ -196,12 +221,15 @@ public final class NativeCurrentSourceIdentityWitness {
             } else scope.eligible=false;
             if(source!=null)scope.producedSources++;
             if(!scope.routerActive || scope.routerCompleted
-                    || inputWzi!=scope.inputWzi || source==null) {
+                    || inputWzi!=scope.inputWzi || source==null
+                    || scope.nziComparisons!=1) {
                 scope.normalizationBad=true;
-            } else if(scope.builderCalls==0 && scope.rebuildCalls==0) {
+            } else if(scope.nziEqual
+                    && scope.builderCalls==0 && scope.rebuildCalls==0) {
                 scope.expectedWzi=scope.inputWzi;
                 directRouterWzi++;
-            } else if(scope.builderCalls==1 && scope.rebuildCalls==1
+            } else if(!scope.nziEqual
+                    && scope.builderCalls==1 && scope.rebuildCalls==1
                     && scope.builder!=null && scope.rebuilt!=null) {
                 scope.expectedWzi=scope.rebuilt;
                 rebuiltRouterWzi++;
