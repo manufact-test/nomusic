@@ -3,33 +3,59 @@
 > This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
 
-## LATEST HANDOFF — setter/queue identity + Ledj selected-child static chain (2026-12-03)
+## LATEST HANDOFF — shared Factory, Lkc6/Lm48 wrapper chain and selected-child gate (2026-12-03)
 
-**Continue from this exact checkpoint. Do not repeat closed DEX research, re-download publisher Yandex, rebuild BETA48/BETA74, or touch the owner phone.**
+**Continue from this exact checkpoint. Verify the live branch HEAD first. Do not repeat closed DEX research, re-download publisher Yandex, rebuild BETA48/BETA74, or touch the owner phone.**
 
+- Repository: manufact-test/nomusic
+- Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
 - Full audio-test APK is still **NOT READY**. The compiled read-only LibXposed APK is a module with no launcher and cannot attach to the unmodified official Yandex merely by installation. The prior Rootless LSPatch test was a separate CELIKOM test app; it does not authorize patching/reinstalling official Yandex. Do not modify official Yandex, Play Protect, authentication, DRM or signer.
-- New static source-selection proof: Lal8.c creates one Lt9j[] child array. Slot 0 receives the exact Q9j.c(Wzi) return; Lnro and Lvus are additional children in the same array. Lal8 passes this exact array to Lgdj, whose constructor stores it.
-- Lgdj.o calls each source child at index i and stores its returned Lv1j MediaPeriod at the same index i. It passes that exact period array into Ledj. Ledj.a calls the corresponding child period and maps each returned SampleStream object to child index i in an IdentityHashMap. It also builds a separate active-child-period array. **The static source-child → MediaPeriod → SampleStream child-index mapping is now proven.** Runtime-selected index remains UNKNOWN.
-- Factory branches are now separated: (1) content-type-selected Lwk8.Le48 → Lal8.f(Class,Le48) → Q9j provider → inner Q9j.c(Wzi) child; (2) outer Lal8.Le48 → Lnro.o → Le48.a → Lm48; (3) outer Lal8.Le48 → Lvus.o → Luus.q → Le48.a → Lm48. Do not assume these Le48 values are the same object. The concrete selected source and actual Factory instance remain UNKNOWN.
-- Offline retained-artifact gate PASS: CI **#47059394377**, artifact **#15696812557**, verdict STATIC_LEDj_SAMPLESTREAM_TO_CHILD_PERIOD_INDEX_PROVEN. It verifies seven core child-index edges from retained JSON only. No publisher binary download, owner phone access, private media or audio mutation.
-- Full static source/Factory chain: [A1-170-STATIC-LEDJ-FACTORY-CHILD-CHAIN-20261203.md](A1-170-STATIC-LEDJ-FACTORY-CHILD-CHAIN-20261203.md). Setter/queue runtime observer code and module build details: [A1-170-READONLY-CURRENT-SOURCE-QUEUE-WITNESS-20261203.md](A1-170-READONLY-CURRENT-SOURCE-QUEUE-WITNESS-20261203.md).
-- Read-only setter/outer-router/M0 and queue-engine reference hooks remain in NativeCurrentSourceIdentityWitness.java, HookSpec.java and NativeHookEntry.java. They do not change args/results or activate the dormant Proxy. JVM identity/fallback tests remain PASS.
-- Android module compile SUCCESS: CI #46987154469, artifact #15662926471, SHA256 4104b8a6983f5bdbf0b40a72e3edbb5f7666953e73bdb541c68aee009331f0cb. This is a module-only compile artifact, not a usable audio-test APK.
-- Still UNKNOWN: actual selected child index during playback; selected source object; whether inner and outer Le48 references are identical; first active Lm48 DataSource open/read instance; exact Track→queue item→local file identity; strict selected-stream→decoder boundary.
-- **Next exact work:** continue bounded static trace from the inner Q9j provider to its concrete source/Factory and first DataSource open/read, using retained sanitized reports only. If that path cannot be statically closed, record the exact missing edge. A real runtime Ledj.a observation requires a permitted host that does not patch/reinstall the official Yandex app; do not generate or send another diagnostic APK until such a host exists. No broad DEX census, no new publisher download, no speculative Proxy activation.
-- BETA74 runtime baseline, BETA48 NAV68 acoustic archive, owner phone and existing music pipeline remain untouched. ChromaSync Clone 3.0.1 remains the architecture reference; no duplicated player/PCM path.
+- ChromaSync Clone 3.0.1 remains the architecture reference: independently reproduce its source-first Factory Proxy → DataSource Proxy → local-file path inside one native Yandex player. No PCM/AudioTrack route and no second player.
 
-**Continue from this exact code checkpoint; do not redo closed DEX research or rebuild BETA48/BETA74.**
+### Proven static source and SampleStream mapping
 
-- User approved moving from static evidence to the FIRST **real-world diagnostic APK**, then audible source-first replacement. Full audio-test APK **is not ready**: selected `Lavn/Ledj` child, Track→Queue→File, and active first DataSource open/read remain unproven. Do not equate synthetic JVM passes or a module-only APK with an audible Yandex test.
-- New host bridge proof from previously retained signed #170gpr JSON: `Lzaj.f(Lc0n;Lz4j;)V` calls `Lc0n.J0(List)` using `Lz4j.Lglf` at PC18; then `Lc0n.U(Wzi)` (PC34) or `Lc0n.y(Wzi,J)` (PC62) using a List.get element. The concrete `Lfxc` extends `Ls93`, which implements `Lc0n`, and `Lyzt.M0` accesses the exact `Lyzt.Lfxc` field. **Object-reference comparison of Zaj.f queue owner and Lyzt engine is now instrumented but not yet observed in real Android playback.** Queue ownership ≠ selected queue item ≠ selected audio stream.
-- New isolated read-only code: `NativeCurrentSourceIdentityWitness.java`, `HookSpec.findCurrentSourceContract`, `HookSpec.findQueueEngineContract`, and matching interceptors in `NativeHookEntry.java`. Four pinned #170gpr methods: `Lyzt.U(Wzi)`, `Lyzt.y(Wzi,J)`, `Lyzt.M0()`, `Lal8.c(Wzi)`, plus `Lzaj.f(Lc0n,Lz4j)` and uniquely typed `Lyzt.Lfxc` field. No args/results modified, no user ID/title/URL logging, no Proxy activated.
-- The one-thread exact setter→router reference, original setter success, optional M0 exact Wzi reference, and queue-argument same-engine reference are **separately reported**. Equality by title, `equals()` and asynchronous/ambiguous reentry cannot prove same-object. Reconstructed Wzi inside Lal8 is a different object, and the later active audio child is still unknown.
-- **JVM CI PASS:** #46986970157 (new queue-owner fixture); #46986218007 (older Proxy + setter fixture). The existing dormant `NativeProxyDataSourceFactory.createWithOriginalFallback` preserves untouched original Factory behavior on absent/stale/missing binding and passed synthetic DataSpec/seek/read tests.
-- **Android-only module compile SUCCESS:** CI **#46987154469** on commit `634961db36f56b3b805ba2657ede9a396e1d516d`; artifact **#15662926471**, standalone LibXposed observer APK 117,902 bytes, SHA256 `4104b8a6983f5bdbf0b40a72e3edbb5f7666953e73bdb541c68aee009331f0cb`. No Yandex package or active source mutation included. Initial #46986334627 failed Maven HTTP 429; ephemeral Google Maven mirror fixed external dependency problem. **The APK is a module with NO LAUNCHER and CANNOT hook an unpatched official Yandex merely by installing. It is NOT the first usable audio-test APK.**
-- Full focused source / code / statuses: [A1-170-READONLY-CURRENT-SOURCE-QUEUE-WITNESS-20261203.md](A1-170-READONLY-CURRENT-SOURCE-QUEUE-WITNESS-20261203.md).
-- **Next exact work:** confirm actual Android module compile, then obtain a narrow on-device/disposable-host observation of same Lyzt/Lfxc + Zaj.f queue receiver and M0/source router. Independently prove active `Lavn` child → `Ledj.a` selected stream → concrete Factory/DataSource first open/read and exact Track/Queue/local file. Only activate scoped, reversible Proxy with safe original fallback after these. Do not use competitor sigBypass2 or bypass DRM/auth/signature/Play Protect. No publisher Yandex download or broad DEX census.
-- BETA74 baseline, BETA48 NAV68 acoustic archive, owner phone and existing music pipeline **remain untouched**. ChromaSync Clone 3.0.1 remains the architecture reference; no duplicated player/PCM path.
+- Lal8.c creates one Lt9j[] source-child array. Slot 0 receives the exact Q9j.c(Wzi) return; Lnro and Lvus are additional sibling children in the same array. Lal8 passes this exact array to Lgdj.
+- Lgdj.o calls each source child at index i and stores its returned Lv1j MediaPeriod at the same index i. It passes that exact period array into Ledj.
+- Ledj.a calls the corresponding child period and maps each returned SampleStream object to child index i in an IdentityHashMap. It also builds a separate active-child-period array.
+- **The static source-child → MediaPeriod → SampleStream child-index mapping is proven.** Runtime-selected index remains UNKNOWN.
+- Offline retained-artifact gate PASS: CI #47059394377, artifact #15696812557. The seven core index/selection edges are proven from retained JSON only.
+
+### Factory identity — important correction
+
+- The original **Lkc6/Le48 Factory object reference is shared** by the inner content-type-selected provider path and the outer Lnro/Lvus sibling paths. This is exact reference-flow evidence, not a same-type assumption. The older sentence saying not to assume those Le48 values are the same object is stale and superseded.
+- Do **not** confuse shared Factory identity with shared DataSource identity. Each Le48.a() call can return a DataSource instance; the runtime-selected child and the concrete Lm48 object used by that child remain UNKNOWN.
+- Lal8 creates Lkc6. Its Context constructor creates Laj8 through Leef (which extends Le48) and writes selector field 9f238b23f401fd934de9 to value 2. Lkc6.a() reads that field and has a packed switch with keys 0/1; its three concrete Lm48 return candidates are Lkg8, Lyx6 and Llc6.
+- The retained report does not join the selector field read to switch register 0 or map switch target PCs to the three return sites. Therefore the selected Lkc6.a() wrapper remains UNKNOWN even though the constructor's selector value 2 is proven.
+- One Lkc6.a() branch calls Le48.a() and passes that exact Lm48 result into Lkg8.<init>. The Le48.a() receiver origin is NO_REACHING_DEFINITION, so do not claim that it is definitely the stored Laj8 instance.
+- Lkg8 implements Lm48. Its constructor's base-source field token is 806a0d93cb0f602841ae; its current-delegate field token is d493a638a019b628ed5f. Open, read and close use that same current-delegate field. Lkg8.b() rewrites it nine times and checks URI scheme twice, so the actual delegate is selected during open-time dispatch.
+- Laj8.a() can return Ldj8, a concrete HTTP DataSource candidate. Llc6 is a concrete local-file DataSource using FileInputStream. These are candidate implementations, not proof of the active source for the current track.
+- New offline validator: tools/android-native-gate1/a1_retained_lkc6_datasource_chain_gate.py. Workflow: .github/workflows/android-a1-offline-ledj-selection-gate.yml. **CI #47066787663 SUCCESS**, sanitized artifact **#15699747601**. Verdict STATIC_LKC6_LM48_WRAPPER_CHAIN_PARTIALLY_PROVEN; nine static edges pass, seven identity/runtime edges remain UNKNOWN. No publisher binary download, owner-phone access, official Yandex modification or audio mutation.
+
+### Existing read-only identity observer and Android packaging
+
+- NativeCurrentSourceIdentityWitness.java, HookSpec.java and NativeHookEntry.java contain read-only setter/router/M0 and queue-engine reference observers. They do not change args/results or activate the dormant Proxy. JVM identity/fallback tests remain PASS.
+- Android module compile SUCCESS: CI #46987154469, artifact #15662926471, SHA256 4104b8a6983f5bdbf0b40a72e3edbb5f7666953e73bdb541c68aee009331f0cb. This is a module-only packaging artifact, not a usable audio-test APK.
+- Current-item M0 Wzi === setter Lyzt.y/U Wzi remains UNKNOWN; Lal8.c can preserve or reconstruct Wzi conditionally. Queue-owner engine identity is not selected queue-item identity, and neither proves the active audio child.
+
+### Still UNKNOWN
+
+1. Runtime-selected Lavn timeline child and Ledj MediaPeriod/SampleStream child.
+2. Selector field → Lkc6.a() switch register/return-site mapping.
+3. Stored Lkc6 Leef field → Le48.a() receiver register.
+4. Actual Lm48 delegate object after Lkg8 URI-scheme dispatch.
+5. First active DataSource open/read object for the selected SampleStream.
+6. Exact Track → Queue item → local file reference identity, required by ChromaSync.
+7. Strict selected-stream → decoder boundary.
+8. Same-object M0 current-track Wzi → setter Wzi for the actual playback session.
+
+### Next exact work
+
+- Do not repeat the broad six-DEX census or any closed source/child pass.
+- The two missing Lkc6.a() register joins are identified precisely. The retained artifact #15607792063 contains sanitized method/callsite summaries but not the raw Lkc6.a() instruction/register stream. The repo and current working directory have no retained publisher APK/DEX. Per the guardrail, do not download Yandex again just to recover it.
+- If the already-downloaded signed DEX becomes available locally without a new publisher acquisition, trace only (a) the Lkc6 stored Leef field to the Le48.a() receiver register and (b) selector-field read to switch register/target return PC.
+- Otherwise, the next meaningful proof requires a permitted read-only runtime host: observe Ledj.a() after the original call, resolve SampleStream identity to child index through its IdentityHashMap, then observe Lkg8.b()/read() identity for that same selected child. Record only object/class identity and child index; no title, URI, headers, media bytes or private song data.
+- Keep the original Factory fallback and Proxy dormant until selected-child identity and Track/Queue/local-file identity are proven. Do not generate or send another diagnostic APK until a compatible host exists; the current module cannot attach to unmodified official Yandex by ordinary installation.
+- BETA74 runtime baseline and BETA48 NAV68 acoustic archive remain untouched. No Android runtime changes, Proxy activation, official Yandex patch/reinstall, Play Protect/signature/auth/DRM bypass, second player, or PCM/AudioTrack path.
 
 ## PREVIOUS HANDOFF — source child 0 and conditional Wzi identity (2026-12-03)
 
