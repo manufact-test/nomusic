@@ -423,6 +423,51 @@ public final class NativeProxyDataSourceFactoryTest {
                 "malformed DataSpec never invokes original fallback");
         malformedCandidate.close();
 
+
+        // Next may happen while the alternate file is being opened,
+        // after both early checks but before committing the source.
+        final int[] openEpochChecks={0};
+        SyntheticFactory nextDuringOpen=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,16,"track-1","album-1","edition-1",
+                                () -> ++openEpochChecks[0] <= 3),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource nextAtOpen=nextDuringOpen.a();
+        yes(nextAtOpen.b(new SyntheticDataSpec(1,3))==0,
+                "generation changed before publishing alternate open: original source");
+        nextAtOpen.close();
+        yes(originalCalls[0]==11,
+                "late open epoch invalidation makes one whole-source fallback");
+
+        final int[] readEpochChecks={0};
+        SyntheticFactory nextDuringRead=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,17,"track-1","album-1","edition-1",
+                                () -> ++readEpochChecks[0] <= 5),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource nextAtRead=nextDuringRead.a();
+        yes(nextAtRead.b(new SyntheticDataSpec(0,4))==4,
+                "source opens while first playback epoch is still selected");
+        boolean staleReadRejected=false;
+        try {
+            nextAtRead.read(buffer,0,4);
+        } catch(IOException expected) {
+            staleReadRejected=true;
+        }
+        yes(staleReadRejected,
+                "Next between file read and return rejects stale alternate bytes");
+        nextAtRead.close();
+        yes(originalCalls[0]==11,
+                "Next during a committed read must never mix publisher bytes");
+
         // Never retry the original Factory when it throws: the error is from
         // the original source creation, not from resolving the binding.
         final int[] failedOriginalCalls={0};
