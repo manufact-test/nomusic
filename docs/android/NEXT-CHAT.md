@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — current continuation (2026-12-03, static Ledj child selection and Factory paths)
 
+> **CURRENT BLOCKER — 2026-12-03, after BETA75 NAV95 build attempts (supersedes all owner-procedure instructions below).** The owner clarified that an updated FULL CELIKOM A1 APK with new diagnostics must come before the next phone TXT; do not request the old installed version's TXT as a substitute, and do not offer the rejected sessionProbe or companion. Package remains `pro.celikom.yandex.nativeclonelab`. No usable new APK exists: all three zero-bypass #170 attempts failed the native launch gate (latest CI #47139667291; module only). Details and evidence: [A1-170-OWNER-UPDATE-ZERO-BYPASS-RESULT-20261203.md](A1-170-OWNER-UPDATE-ZERO-BYPASS-RESULT-20261203.md). Do not repeat the same failed build or restore signature bypass. AppMetrica Push initialization and signature exception categories co-occurred, but causality is not proven. Preserve the existing installed BETA74 and BETA48 NAV68 archive. A publisher-authorized compatible host/integration is needed for a new full update under the existing security constraints; do not change official Yandex, permissions, signature checks, login, DRM or Play Protect. Existing static evidence remains valid within its stated bounds. No fresh owner-side installation or test requested.
+
+
 > This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
 

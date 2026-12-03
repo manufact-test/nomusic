@@ -1,0 +1,29 @@
+# CELIKOM A1 — BETA75 NAV95 #170 owner update: zero-bypass launch result (2026-12-03)
+
+## Decision and owner requirement
+
+Owner requires one full in-place CELIKOM A1 update, package `pro.celikom.yandex.nativeclonelab`, with fresh diagnostics in the existing top copy button. No standalone module, sessionProbe, native-companion, equalizer, second player, or request for an old TXT as a substitute for that update. Test track is «Как в 2010-м» — Тотемы и Ямыч, «Восточный округ». No new install is requested because no accepted APK exists.
+
+## Verified CI evidence
+
+| Run | Result | Observation |
+| --- | --- | --- |
+| 47133620828 | failed | Zero-bypass preliminary gates passed; native #170 clone launch failed. |
+| 47137170809 | failed | Resource and clone-owned account namespace parity checks passed; native clone still exited. |
+| 47139667291 | failed | Diagnostic module compiled and expanded enum-only parser ran; clone still exited. Only module artifact #15745345605 exists; not a full owner update. |
+
+Code checkpoint: `2191acd2e52f643b0decc005313e90e90c89591e`. Last run: https://github.com/manufact-test/nomusic/actions/runs/47139667291
+
+The last test reports `NATIVE_ARM13_CLONE_MAIN_OR_COEXISTENCE_NO_GO`: clone main not alive at 75 seconds; original alive; observer and panel loaded. Direct and split clone controls also exited. Resource namespace changes passed, signer retained, nested publisher origin and DEX/native payloads unchanged; sigBypassLevel=0. No owner phone touched, no full APK exported, no playback, login or audio test performed.
+
+Two publisher-granted permissions are not granted to the clone when both packages are installed. This difference is correlation, not causality. Do not grant or override publisher permissions.
+
+The enum-only witness observed a signature-category exception and a separate AppMetrica Push SDK initialization-category exception in the same exited main process population. The latter was DETAIL_NOT_INITIALIZED / EXC_SDK_INIT / SDK_PUSH / PUSH_IMPL. Same PID context is not same throwable identity, order or causal proof. Missing activation markers are inconclusive. The 2025 #120 historical BETA74 native startup test (run 46616813744) used signature compatibility level 2, and is not evidence that a #170 zero-bypass build can launch. Do not restore or emulate that bypass.
+
+## Current decision
+
+Stop repeating the failed #170 zero-bypass clone build with unchanged inputs. Preserve BETA74 as installed runtime baseline and BETA48 NAV68 as historical acoustic baseline. A compatible publisher-authorized host or supported integration interface is required before issuing a full update that meets the owner's security constraints. No changes to official publisher signature, integrity checks, permissions, authorization, DRM, or Play Protect. Do not suppress exceptions, alter startup guard results, or relax release acceptance.
+
+Track/album/edition and local-file mapping remain unverified; 78608850 and 48592121 are not confirmed test-track IDs. Selected child/delegate and audio substitution remain unverified. Keep all existing static evidence and do not claim acoustic success. Any future independent testing of the local-source contract must use CELIKOM-owned code and authorized test audio without protected third-party integration.
+
+No production library mutations authorized or performed.
