@@ -164,7 +164,7 @@ jobs:
                                 "matches_pinned_owner_certificate": actual == expected}, sort_keys=True))
           PY
 
-      - name: Run source, signer and zero-bypass export gates before downloading the host
+      - name: Run source, signer and exact BETA74 signature-compatibility gates before downloading the host
         shell: bash
         run: |
           set -euo pipefail
@@ -209,6 +209,8 @@ jobs:
           CELIKOM_A1_EXIT_WITNESS: "1"
           CELIKOM_A1_USE_OWNER_SIGNER: "1"
           CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: "1"
+          CELIKOM_A1_EVAL_SIGBYPASS_LEVEL: "2"
+          CELIKOM_A1_OWNER_UPDATE_SIGCOMPAT2: "1"
         run: |
           set -euo pipefail
           python3 android/native-yandex-hooklab/clone_native_identity_phase2_ephemeral.py
