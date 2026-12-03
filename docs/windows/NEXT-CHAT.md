@@ -1,5 +1,44 @@
 # CELIKOM Windows — CURRENT HANDOFF W213
 
+## Final signed owner candidate — ready for owner testing
+
+- Fresh signed owner run: **47148298539 — SUCCESS**; source
+  `8a637aed348c5f6e4a1819d8296ab4c1672bdf56` (main at build time).
+- Version **0.24.87 / sequence 34**. No prior owner artifact reused. Build,
+  signing and packaging ran fresh; production promotion/publication jobs skipped.
+- Installer: `CELIKOM-Windows-0.24.87.exe`, **85187947 bytes**.
+- Installer SHA-256: `3eabc4f38f5d4691bdd935d3cc53c6de8635106ae7a1d71c42158823ab27a763`.
+- Transfer artifact: **15747128045**; outer artifact SHA-256
+  `3db9bd4327f3d9eec2c2914b1648b95f2cdebbb93a44b6023f856b5fe436cf5b`.
+- Inner transfer ZIP SHA-256: `0ec90bbe6fe1d7c5ddc49d9d204b789261daa8bf82fd0d7d58a8b7399afb2089`.
+- Stable artifact: **15747188055**. Actual artifact expiry:
+  transfer 2026-12-17T16:17:11Z; stable 2026-12-17T16:17:15Z.
+- Signed manifest expiry: `2026-12-10T16:15:19.927Z`.
+- Independently downloaded final transfer and checked exact six-file layout,
+  both P-256 manifest/latest signatures, immutable/latest byte identity, pinned
+  public-key fingerprint, signed package size/hash and installer PE metadata.
+  FileVersion=0.24.87.0, ProductVersion=0.24.87, Company/Product=CELIKOM.
+- Production pin SHA-256: `46b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95`.
+- Manifest SHA-256: `4c4bdeaa989133e161627554b9f02b549d8c6dbd3a9d527f0bba0a97bc1bc4b8`.
+- All required CI on the FINAL source passed: **47148298597** general CI;
+  **47148298650** Windows integration (both Windows and Linux package jobs);
+  **47148298537** Windows x64; **47148298599** exact Yandex 5.129/W188.
+- Candidate catalog growth regression is fixed; full W24 suite accepts the
+  eighth verified build while preserving immutable historic pins.
+- Automatic Yandex 5.130.1 publication already passed in **47146414400**;
+  public client feed contains exact version 5.130.1.r22391770 and hashes.
+- GitHub workflow state checked ACTIVE with the configured five-minute cron.
+  A fresh scheduled invocation at that cadence has not independently been
+  observed during this session; GitHub scheduling remains best effort. The
+  end-to-end live automatic pipeline was observed on its push trigger.
+- CELIKOM customer-stable stays **0.24.86 / sequence 33**. Owner acceptance and
+  real audible replacement on the owner's updated Yandex remain PENDING.
+- Owner checks: ordinary manual upgrade over 0.24.86; two nested accordions;
+  Yandex has only statuses, no action buttons; Start and actual music on 5.130.1;
+  export diagnostics. W212 real download/resume/safe-install acceptance is still
+  distinct from manual installation and CI; do not mark it proven by this EXE.
+
+
 Date: 2026-12-03. This supersedes the older W212-only handoff below.
 
 ## Authorized scope and current behavior
