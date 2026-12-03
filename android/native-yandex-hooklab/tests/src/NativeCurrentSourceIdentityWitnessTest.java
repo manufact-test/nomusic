@@ -233,6 +233,19 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "queue owner alone can never authorize source replacement");
     }
 
+    private static void factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy() {
+        NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
+        w.factoryBuilderReturned(new Object(),new Object());
+        w.factoryBuilderReturned(null,null);
+        w.factoryBuilderThrew();
+        Snapshot s=w.snapshot();
+        eq(2,s.factoryBuilderCalls,"factory builder calls counted");
+        eq(1,s.factoryBuilderNullArgs,"null factory argument counted");
+        eq(1,s.factoryBuilderNullResults,"null provider result counted");
+        eq(1,s.factoryBuilderThrown,"thrown original builder counted");
+        eq(0,s.uniqueRouterLinks,"factory builder never authenticates track source");
+    }
+
     private static void supersededAndWrongPlayerAreNotCurrent() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),another=new Object();
@@ -260,6 +273,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         asyncRouterIsNeverInventedAsSynchronous();
         supersededAndWrongPlayerAreNotCurrent();
         queueOwnerEqualityDoesNotProveQueueItem();
+        factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
         System.out.println("PASS: "+checks
                 +" read-only exact Lyzt/Lal8/M0 identity assertions"
                 +" (JVM only; selected Ledj/DataSource NOT PROVEN)");
