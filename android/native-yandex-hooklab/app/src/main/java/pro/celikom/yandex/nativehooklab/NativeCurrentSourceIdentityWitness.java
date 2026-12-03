@@ -42,6 +42,9 @@ public final class NativeCurrentSourceIdentityWitness {
             factoryBuilderNullResults,factoryBuilderThrown;
     private long epoch;
     private long acceptedEpoch=-1;
+    // Queue-owner comparison is never valid until the SAME player returns
+    // the exact selected Wzi in M0 after a successful setter/router call.
+    private long getterConfirmedEpoch=-1;
     private int starts,nested,unscopedFactory,routerCalls,routerIdentityMatches;
     private int setterReturned,setterThrown,uniqueRouterLinks,ambiguous;
     private int getterSameReference,getterDifferentReference,getterUnbound;
@@ -57,6 +60,7 @@ public final class NativeCurrentSourceIdentityWitness {
             epoch++;
             starts++;
             acceptedEpoch=-1;
+            getterConfirmedEpoch=-1;
             committedPlayer=new WeakReference<>(null);
             committedWzi=new WeakReference<>(null);
             observedEngine=new WeakReference<>(null);
@@ -132,7 +136,13 @@ public final class NativeCurrentSourceIdentityWitness {
      * Observe the exact concrete engine field used by Lyzt.M0 from this
      * verified Lyzt instance. No queue metadata is read or retained.
      */
-    public synchronized void engineObserved(Object engine) {
+    public synchronized void engineObserved(Object player,Object engine) {
+        if(player==null || engine==null || acceptedEpoch<0
+                || getterConfirmedEpoch!=acceptedEpoch
+                || committedPlayer.get()!=player) {
+            observedEngine=new WeakReference<>(null);
+            return;
+        }
         observedEngine=new WeakReference<>(engine);
     }
 
@@ -140,7 +150,8 @@ public final class NativeCurrentSourceIdentityWitness {
     public synchronized void queueCallerObserved(Object engineArgument) {
         queueCalls++;
         Object engine=observedEngine.get();
-        if(engine==null || engineArgument==null)queueUnbound++;
+        if(getterConfirmedEpoch!=acceptedEpoch || acceptedEpoch<0
+                || engine==null || engineArgument==null)queueUnbound++;
         else if(engine==engineArgument)queueSameEngine++;
         else queueOtherEngine++;
     }
@@ -162,10 +173,18 @@ public final class NativeCurrentSourceIdentityWitness {
                 || committedPlayer.get()!=player
                 || committedWzi.get()==null) {
             getterUnbound++;
+            getterConfirmedEpoch=-1;
+            observedEngine=new WeakReference<>(null);
             return;
         }
-        if(committedWzi.get()==item)getterSameReference++;
-        else getterDifferentReference++;
+        if(committedWzi.get()==item) {
+            getterSameReference++;
+            getterConfirmedEpoch=acceptedEpoch;
+        } else {
+            getterDifferentReference++;
+            getterConfirmedEpoch=-1;
+            observedEngine=new WeakReference<>(null);
+        }
     }
 
     public synchronized Snapshot snapshot() {
