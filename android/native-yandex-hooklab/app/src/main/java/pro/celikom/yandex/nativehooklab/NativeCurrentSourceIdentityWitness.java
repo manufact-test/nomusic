@@ -569,6 +569,12 @@ public final class NativeCurrentSourceIdentityWitness {
             this.timelineItem=new WeakReference<>(timelineItem);
             this.composite=new WeakReference<>(composite);
         }
+
+        /** Identity only; validity still requires witness.stillVerified(this). */
+        public boolean sameOriginalQueueAndSource(Object queue,Object source) {
+            return queue!=null && source!=null
+                    && queueItem.get()==queue && composite.get()==source;
+        }
     }
 
     /**
