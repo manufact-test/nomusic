@@ -1,6 +1,7 @@
 package pro.celikom.yandex.nativehooklab;
 
 import java.io.EOFException;
+import java.io.FileNotFoundException;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -435,6 +436,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             return ((Long)invokeOriginal(layout.open,args)).longValue();
         }
 
+        private static final class UnavailableLocalSource extends IOException {
+            UnavailableLocalSource() {super("REPLACEMENT_FILE_UNAVAILABLE");}
+        }
+
         private long open(Object[] args) throws Throwable {
             if(originalDataSource!=null)
                 return ((Long)invokeOriginal(layout.open,args)).longValue();
@@ -442,9 +447,19 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                     && (!binding.isCurrent() || !binding.file.isFile()
                         || !binding.file.canRead() || binding.file.length()==0))
                 return openOriginal(args);
-            long count=openLocal(args);
-            alternateEverOpened=true;
-            return count;
+            try {
+                long count=openLocal(args);
+                alternateEverOpened=true;
+                return count;
+            } catch(FileNotFoundException | EOFException | UnavailableLocalSource failure) {
+                // A race may remove/truncate the approved local asset AFTER
+                // the Factory precheck but before the first alternate open.
+                // Before any alternate has opened, delegation to one complete
+                // original DataSource is safe. Never retry malformed DataSpec.
+                if(!alternateEverOpened && originalFactory!=null)
+                    return openOriginal(args);
+                throw failure;
+            }
         }
 
         private long openLocal(Object[] args) throws IOException {
@@ -456,12 +471,17 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             Range range = rangeReader.read(args[0]);
             if (range == null) throw new IOException("DATASPEC_RANGE_UNAVAILABLE");
             if (!binding.file.isFile() || !binding.file.canRead()) {
-                throw new IOException("REPLACEMENT_FILE_UNAVAILABLE");
+                throw new UnavailableLocalSource();
             }
 
             activeDataSpec = args[0];
-            notifyInitializing();
-            RandomAccessFile openedFile = new RandomAccessFile(binding.file, "r");
+            final RandomAccessFile openedFile;
+            try {
+                openedFile=new RandomAccessFile(binding.file,"r");
+            } catch(FileNotFoundException failure) {
+                activeDataSpec=null;
+                throw failure;
+            }
             try {
                 long fileLength = openedFile.length();
                 if (range.position > fileLength) {
@@ -473,6 +493,9 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                         ? available : Math.min(range.length, available);
                 file = openedFile;
                 opened = true;
+                // Do not fire an alternate transfer start for a missing or
+                // truncated file that falls back to one original source.
+                notifyInitializing();
                 notifyStart();
                 return remaining;
             } catch (Throwable failure) {
