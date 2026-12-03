@@ -1,0 +1,82 @@
+name: "CELIKOM - read-only Yandex session probe"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/companion-probe/**
+      - .github/workflows/android-session-probe-build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: celikom-session-probe-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-session-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Verify read-only flavor policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/companion-probe/app/src/sessionProbe/AndroidManifest.xml").read_text()
+          main = Path("android/companion-probe/app/src/main/AndroidManifest.xml").read_text()
+          activity = Path("android/companion-probe/app/src/audioShared/java/pro/celikom/nativeprobe/MainActivity.kt").read_text()
+          assert "BIND_NOTIFICATION_LISTENER_SERVICE" not in manifest + main
+          assert "MODIFY_AUDIO_SETTINGS" not in manifest + main
+          assert "RECORD_AUDIO" not in manifest + main
+          assert "android.permission.INTERNET" not in manifest + main
+          assert 'applicationIdSuffix = ".sessionprobe"' in Path("android/companion-probe/app/build.gradle.kts").read_text()
+          assert "BuildConfig.SESSION_ONLY" in activity
+          assert 'if (!BuildConfig.SESSION_ONLY)' in activity
+          assert "Подготовить код Яндекса" in activity
+          assert "Проверить замену тестовым звуком" in activity
+          print("SESSION_PROBE_POLICY_OK")
+          PY
+
+      - name: Run unit tests and assemble side-by-side APK
+        run: |
+          gradle -p android/companion-probe \
+            :app:testSessionProbeDebugUnitTest \
+            :app:assembleSessionProbeDebug \
+            --no-daemon --stacktrace
+
+      - name: Verify APK and print checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/companion-probe/app/build/outputs/apk/sessionProbe/debug/app-sessionProbe-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK"
+
+      - name: Upload diagnostic APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-session-probe-debug
+          path: android/companion-probe/app/build/outputs/apk/sessionProbe/debug/app-sessionProbe-debug.apk
+          if-no-files-found: error
+          retention-days: 30
