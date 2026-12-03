@@ -22,7 +22,11 @@ final class ezi {
 interface t9j {}
 final class gdj implements t9j {
     private final wzi item;
-    gdj(wzi item){this.item=item;}
+    private final t9j[] children;
+    gdj(wzi item){
+        this.item=item;
+        this.children=new t9j[]{new t9j() {},new t9j() {},new t9j() {}};
+    }
     wzi e(){return item;}
 }
 interface q9j { t9j c(wzi item); }
@@ -157,6 +161,15 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         yes(normal.itemNzi.getType()==nzi.class
                 && normal.itemNzi.get(new wzi()) instanceof nzi,
                 "unique selected Wzi.Nzi original typed field");
+        HookSpec.CompositeChildContract childContract=
+                HookSpec.findCompositeChildContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        gdj exactComposite=new gdj(new wzi());
+        Object originalProviderChild=childContract.exactProviderChildZero(exactComposite);
+        yes(originalProviderChild!=null && originalProviderChild instanceof t9j
+                && originalProviderChild!=exactComposite
+                && childContract.exactProviderChildZero(new Object())==null,
+                "Gdj exact typed child0 is neither composite nor another source");
         HookSpec.SourceFactoryContract source=
                 HookSpec.findSourceFactoryContract(
                         NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
@@ -598,6 +611,53 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "Lal8 throwing cannot leave prior source identity");
     }
 
+    private static void exactCompositeProviderChildIsNotSelectedAudio() throws Exception {
+        NativeCurrentSourceIdentityWitness witness=
+                new NativeCurrentSourceIdentityWitness();
+        HookSpec.CompositeChildContract contract=
+                HookSpec.findCompositeChildContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        Object player=new Object(),engine=new fxc();
+        wzi original=new wzi(),other=new wzi();
+        gdj composite=new gdj(original),neighbor=new gdj(other);
+        Object provider=contract.exactProviderChildZero(composite);
+        yes(provider!=null && provider!=contract.exactProviderChildZero(neighbor),
+                "two composites have different provider source objects");
+        Scope scope=witness.begin(player,original,engine);
+        directRouter(witness,original);
+        witness.routerReturned(original,composite);
+        witness.compositeChildObserved(composite,provider);
+        witness.finish(scope,true,engine);
+        eq(1,witness.snapshot().providerChildBound,
+                "only same Lal8 returned Gdj child0 bound to original setter");
+        witness.compositeItemReturned(composite,original);
+        witness.currentItemReturned(player,original);
+        witness.engineObserved(player,engine);
+        witness.queuePayloadObserved(engine,java.util.List.of(original));
+        eq(1,witness.snapshot().queueSelectedExact,
+                "provider child0 observation never substitutes for M0/queue proof");
+
+        scope=witness.begin(player,other,engine);
+        directRouter(witness,other);
+        witness.routerReturned(other,neighbor);
+        witness.compositeChildObserved(composite,provider);
+        witness.finish(scope,true,engine);
+        eq(1,witness.snapshot().providerChildBound,
+                "other composite child cannot bind new selection");
+
+        scope=witness.begin(player,other,engine);
+        directRouter(witness,other);
+        witness.routerReturned(other,neighbor);
+        Object otherProvider=contract.exactProviderChildZero(neighbor);
+        witness.compositeChildObserved(neighbor,otherProvider);
+        witness.compositeChildObserved(neighbor,otherProvider);
+        witness.finish(scope,true,engine);
+        eq(1,witness.snapshot().providerChildBound,
+                "duplicate constructor witness must not promote provider child");
+        yes(witness.snapshot().providerChildAmbiguous>0,
+                "multiple provider callbacks are explicitly ambiguous");
+    }
+
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),player=new Object(),engine=new fxc();
@@ -724,6 +784,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         rebuiltWziMustMatchOriginalSourceAndQueue();
         lateSourceWziProofAndNextCannotBorrowPriorGetter();
         earlySourceWziWitnessAndConflictFailClosed();
+        exactCompositeProviderChildIsNotSelectedAudio();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
