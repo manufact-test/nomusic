@@ -785,6 +785,53 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "old Ledj period cannot be rebound to another composite epoch");
     }
 
+    private static void originalPeriodBornInsideSourceSetterIsOnlyProvisional()
+            throws Exception {
+        HookSpec.CompositeChildContract layout=
+                HookSpec.findCompositeChildContract(
+                    NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        HookSpec.SelectedChildContract contract=
+                HookSpec.findSelectedChildContract(
+                    NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        NativeCurrentSourceIdentityWitness source=
+                new NativeCurrentSourceIdentityWitness();
+        NativeActiveChildSelectionWitness child=
+                new NativeActiveChildSelectionWitness(source);
+        Object player=new Object(),engine=new fxc();
+        wzi item=new wzi();
+        gdj composite=new gdj(item);
+        edj period=(edj)composite.o(new Object(),new Object(),0);
+        Scope scope=source.begin(player,item,engine);
+        directRouter(source,item);
+        source.routerReturned(item,composite);
+        long pending=source.originalEpochForComposite(composite);
+        yes(pending>0,"same synchronous setter may birth Gdj period provisionally");
+        child.periodCreated(composite,period,layout.sourceChildCount(composite));
+        tuq stream=new tuq();period.selected.put(stream,2);
+        Integer inner=contract.uniqueStreamChild(period,new tuq[]{stream},3);
+        yes(inner!=null && inner==2,
+                "original Ledj inner child can be structurally selected before setter returns");
+        yes(!child.streamChildSelected(period,inner),
+                "pending setter period is NEVER a verified current selection");
+        source.finish(scope,true,engine);
+        source.compositeItemReturned(composite,item);
+        source.currentItemReturned(player,item);
+        source.engineObserved(player,engine);
+        source.queuePayloadObserved(engine,java.util.List.of(item));
+        yes(source.originalEpochForComposite(composite)==pending,
+                "same successful setter preserves provisional Gdj period generation");
+        yes(child.streamChildSelected(period,inner),
+                "only completed setter and verified M0/queue may accept selected child");
+        scope=source.begin(player,new wzi(),engine);
+        gdj unrelated=new gdj(item);
+        child.periodCreated(unrelated,period,3);
+        yes(!child.streamChildSelected(period,inner),
+                "Next cancels provisional and verified child epochs");
+        source.finish(scope,false,engine);
+        yes(source.originalEpochForComposite(composite)<0,
+                "failed Next setter cannot restore old period lineage");
+    }
+
     private static void outerTimelineIndexIndependentFromLedjInnerChild()
             throws Exception {
         HookSpec.OuterTimelineContract contract=
@@ -970,6 +1017,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         earlySourceWziWitnessAndConflictFailClosed();
         exactCompositeProviderChildIsNotSelectedAudio();
         activeLedjSelectionCannotConfuseInnerChildWithTimeline();
+        originalPeriodBornInsideSourceSetterIsOnlyProvisional();
         outerTimelineIndexIndependentFromLedjInnerChild();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
