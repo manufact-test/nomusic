@@ -490,12 +490,7 @@ final class NativeRendererStreamEvidence {
             rejectEarlyOriginalSelection(generation);
             return null;
         }
-        if(pair==null || pair.length!=2 || pair[0]==null || pair[1]==null
-                || pair[1]==scope.wrapper) {
-            // BETA74's track-only fallback deliberately used Wrapper as the
-            // second tuple component. This is NOT a publisher Album; never
-            // admit it as original Track+Album source identity. The legacy
-            // diagnostic can still count that category independently.
+        if(pair==null || pair.length!=2 || pair[0]==null || pair[1]==null) {
             rejectEarlyOriginalSelection(generation);
             return null;
         }
