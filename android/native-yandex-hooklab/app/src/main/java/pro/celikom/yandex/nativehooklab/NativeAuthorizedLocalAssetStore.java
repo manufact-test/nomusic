@@ -1,0 +1,334 @@
+package pro.celikom.yandex.nativehooklab;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.security.MessageDigest;
+import java.util.Objects;
+import java.util.function.LongSupplier;
+import javax.net.ssl.HttpsURLConnection;
+
+/**
+ * Local, app-private source materialization for an authorized single-player
+ * integration. No vendor hooks, player creation, DRM or credentials.
+ *
+ * The authorized host must supply its real selected queue/Track/Album/source
+ * references and independently verified semantic IDs. Merely constructing
+ * Selection is not evidence that a third-party host has been identified.
+ * The URL is the existing CELIKOM signed, session-bound resource; the
+ * CELIKOM server, not this structural client, verifies its token.
+ *
+ * Run materialize() on a worker, never on a player or decoder callback.
+ * Only one completely downloaded, exact-generation asset is published.
+ */
+public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
+    private static final long MAX_BYTES=64L*1024L*1024L;
+
+    public static final class Selection {
+        public final long generation;
+        public final String track,album,edition;
+        public final long durationMs;
+        private final Object session,queueItem,trackRef,albumRef,sourceRef;
+        private Selection(long generation,Object session,Object queueItem,
+                Object trackRef,Object albumRef,Object sourceRef,
+                String track,String album,String edition,long durationMs) {
+            this.generation=generation;
+            this.session=session;
+            this.queueItem=queueItem;
+            this.trackRef=trackRef;
+            this.albumRef=albumRef;
+            this.sourceRef=sourceRef;
+            this.track=track;
+            this.album=album;
+            this.edition=edition;
+            this.durationMs=durationMs;
+        }
+    }
+
+    interface Transport {
+        Response open(NativeGrantContract.Grant grant) throws IOException;
+    }
+    interface Response extends AutoCloseable {
+        InputStream body() throws IOException;
+        long length();
+        String mime();
+        @Override void close() throws IOException;
+    }
+    private static final class Asset {
+        final Selection selection;
+        final File file;
+        final long expires,length,modified;
+        final Object fileKey;
+        final byte[] sha256;
+        Asset(Selection selection,File file,long expires,byte[] sha256)
+                throws IOException {
+            this.selection=selection;
+            this.file=file;
+            this.expires=expires;
+            this.sha256=sha256.clone();
+            BasicFileAttributes a=Files.readAttributes(file.toPath(),
+                    BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+            if(!a.isRegularFile() || a.size()<=0)
+                throw new IOException("ASSET_NOT_REGULAR");
+            length=a.size();
+            modified=a.lastModifiedTime().toMillis();
+            fileKey=a.fileKey();
+        }
+        boolean unchanged() {
+            try {
+                BasicFileAttributes a=Files.readAttributes(file.toPath(),
+                        BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+                return a.isRegularFile() && a.size()==length
+                        && a.lastModifiedTime().toMillis()==modified
+                        && Objects.equals(a.fileKey(),fileKey);
+            } catch(IOException | RuntimeException unavailable) {
+                return false;
+            }
+        }
+    }
+
+    private final File root;
+    private final String origin;
+    private final LongSupplier clock;
+    private final Transport transport;
+    private long generation;
+    private Selection current;
+    private Selection inFlight;
+    private Asset ready;
+    private boolean closed;
+
+    public NativeAuthorizedLocalAssetStore(File appPrivateCache,String origin,
+            LongSupplier unixClock) throws IOException {
+        this(appPrivateCache,origin,unixClock,
+                NativeAuthorizedLocalAssetStore::https);
+    }
+
+    // Package-private transport injection is for deterministic JVM tests.
+    NativeAuthorizedLocalAssetStore(File appPrivateCache,String origin,
+            LongSupplier unixClock,Transport transport) throws IOException {
+        if(appPrivateCache==null || origin==null || unixClock==null
+                || transport==null)throw new IllegalArgumentException("ASSET_CONFIG");
+        File privateRoot=appPrivateCache.getCanonicalFile();
+        if(!privateRoot.isDirectory() && !privateRoot.mkdirs())
+            throw new IOException("ASSET_DIRECTORY_UNAVAILABLE");
+        if(!privateRoot.isDirectory() || !privateRoot.canWrite())
+            throw new IOException("ASSET_DIRECTORY_UNAVAILABLE");
+        // Use an isolated subdirectory under a real app-private cache.
+        root=new File(privateRoot,"authorized-source");
+        if(!root.isDirectory() && !root.mkdir())
+            throw new IOException("ASSET_DIRECTORY_UNAVAILABLE");
+        if(!root.equals(root.getCanonicalFile())
+                || Files.isSymbolicLink(root.toPath()))
+            throw new IOException("ASSET_DIRECTORY_REDIRECT");
+        this.origin=origin;
+        clock=unixClock;
+        this.transport=transport;
+    }
+
+    /** Each selection, replay, Next or session transition invalidates prior work. */
+    public synchronized Selection select(Object session,Object queueItem,
+            Object trackRef,Object albumRef,Object sourceRef,String track,
+            String album,String edition,long durationMs) {
+        if(closed)throw new IllegalStateException("ASSET_STORE_CLOSED");
+        invalidateLocked();
+        if(session==null || queueItem==null || trackRef==null || albumRef==null
+                || sourceRef==null || !NativeGrantContract.isExactTrackId(track)
+                || !exact(album) || !exact(edition) || durationMs<=0
+                || durationMs>86_400_000L)return null;
+        current=new Selection(generation,session,queueItem,trackRef,albumRef,
+                sourceRef,track,album,edition,durationMs);
+        return current;
+    }
+
+    /** Stop/logout must call invalidate; no new asset survives that boundary. */
+    public synchronized void invalidate() {
+        invalidateLocked();
+    }
+
+    private void invalidateLocked() {
+        if(generation==Long.MAX_VALUE)
+            throw new IllegalStateException("ASSET_GENERATION_EXHAUSTED");
+        generation++;
+        current=null;
+        inFlight=null;
+        Asset old=ready;
+        ready=null;
+        if(old!=null)delete(old.file);
+    }
+
+    private static boolean exact(String s) {
+        if(s==null || s.isEmpty() || s.length()>128 || !s.equals(s.trim())
+                || s.startsWith("CELIKOM_BETA_"))return false;
+        for(int i=0;i<s.length();i++)
+            if(Character.isISOControl(s.charAt(i)))return false;
+        return true;
+    }
+
+    private boolean accepts(Selection s,NativeGrantContract.Grant grant) {
+        return !closed && s!=null && current==s
+                && NativeGrantContract.isAcceptable(grant,s.track,s.album,
+                        s.edition,s.durationMs,origin,clock.getAsLong())
+                && hasSessionTicket(grant.audioUrl);
+    }
+
+    private static boolean hasSessionTicket(String url) {
+        try {
+            for(String part:URI.create(url).getRawQuery().split("&"))
+                if(part.matches("sid=[1-9][0-9]{0,17}"))return true;
+        } catch(RuntimeException ignored) {}
+        return false;
+    }
+
+    /**
+     * Fetch the whole authorized response to a unique partial file and commit
+     * only after exact length, MIME, current generation and grant revalidation.
+     * There is no global title/path lookup, stale cache reuse or partial audio.
+     */
+    public boolean materialize(Selection selection,NativeGrantContract.Grant grant)
+            throws IOException {
+        synchronized(this) {
+            if(!accepts(selection,grant) || ready!=null || inFlight!=null)
+                return false;
+            inFlight=selection;
+        }
+        File partial=null,complete=null;
+        boolean published=false;
+        try {
+            partial=File.createTempFile("source-",".part",root);
+            complete=new File(root,partial.getName()+".ready");
+            MessageDigest digest;
+            try {digest=MessageDigest.getInstance("SHA-256");}
+            catch(java.security.NoSuchAlgorithmException impossible) {
+                throw new IOException("ASSET_DIGEST_UNAVAILABLE");
+            }
+            long total=0,expected;
+            try(Response response=transport.open(grant)) {
+                if(response==null)throw new IOException("ASSET_RESPONSE_MISSING");
+                expected=response.length();
+                if(expected<=0 || expected>MAX_BYTES
+                        || !grant.mimeType.equals(response.mime()))
+                    throw new IOException("ASSET_RESPONSE_INVALID");
+                try(InputStream input=response.body();
+                        FileOutputStream output=new FileOutputStream(partial)) {
+                    if(input==null)throw new IOException("ASSET_BODY_MISSING");
+                    byte[] buffer=new byte[32768];
+                    for(;;) {
+                        synchronized(this) {
+                            if(!accepts(selection,grant))return false;
+                        }
+                        int n=input.read(buffer);
+                        if(n==-1)break;
+                        if(n<=0 || n>expected-total)
+                            throw new IOException("ASSET_LENGTH_MISMATCH");
+                        output.write(buffer,0,n);
+                        digest.update(buffer,0,n);
+                        total+=n;
+                    }
+                    if(total!=expected)throw new IOException("ASSET_TRUNCATED");
+                    output.getFD().sync();
+                }
+            }
+            synchronized(this) {
+                if(!accepts(selection,grant) || inFlight!=selection || ready!=null)
+                    return false;
+                Files.move(partial.toPath(),complete.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE);
+                if(!complete.setReadOnly())throw new IOException("ASSET_NOT_SEALED");
+                Asset asset=new Asset(selection,complete,grant.expiresAtMs,digest.digest());
+                if(asset.length!=expected)throw new IOException("ASSET_LENGTH_MISMATCH");
+                ready=asset;
+                published=true;
+                return true;
+            }
+        } finally {
+            delete(partial);
+            if(!published)delete(complete);
+            synchronized(this) {
+                if(inFlight==selection)inFlight=null;
+            }
+        }
+    }
+
+    /**
+     * A caller may obtain a file only for all exact original references.
+     * Queue equality, title equality and even the same numeric IDs are
+     * insufficient to borrow another source's local asset.
+     */
+    public synchronized NativeProxyDataSourceFactory.Binding binding(
+            Selection selection,Object session,Object queueItem,Object trackRef,
+            Object albumRef,Object sourceRef) {
+        Asset asset=ready;
+        if(asset==null || selection==null || asset.selection!=selection
+                || selection.session!=session || selection.queueItem!=queueItem
+                || selection.trackRef!=trackRef || selection.albumRef!=albumRef
+                || selection.sourceRef!=sourceRef || !live(asset))return null;
+        return new NativeProxyDataSourceFactory.Binding(asset.file,
+                selection.generation,selection.track,selection.album,selection.edition,
+                () -> isLive(asset));
+    }
+
+    private synchronized boolean isLive(Asset asset) {
+        return live(asset);
+    }
+
+    private boolean live(Asset asset) {
+        long now=clock.getAsLong();
+        return !closed && asset!=null && ready==asset
+                && current==asset.selection && now>=0 && now<asset.expires
+                && asset.unchanged();
+    }
+
+    @Override public synchronized void close() {
+        if(closed)return;
+        invalidateLocked();
+        closed=true;
+    }
+
+    private static void delete(File f) {
+        if(f==null)return;
+        try {Files.deleteIfExists(f.toPath());}
+        catch(IOException | RuntimeException ignored) {}
+    }
+
+    private static Response https(NativeGrantContract.Grant grant) throws IOException {
+        final HttpsURLConnection conn;
+        try {
+            conn=(HttpsURLConnection)URI.create(grant.audioUrl).toURL().openConnection();
+        } catch(RuntimeException | IOException failure) {
+            throw new IOException("ASSET_CONNECTION_FAILED");
+        }
+        try {
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(10000);
+            conn.setRequestProperty("Accept-Encoding","identity");
+            conn.setUseCaches(false);
+            if(conn.getResponseCode()!=200)
+                throw new IOException("ASSET_FULL_RESPONSE_REQUIRED");
+            String encoding=conn.getContentEncoding();
+            if(encoding!=null && !"identity".equalsIgnoreCase(encoding))
+                throw new IOException("ASSET_ENCODING_UNSUPPORTED");
+            final long length=conn.getContentLengthLong();
+            final String contentType=conn.getContentType();
+            final String mime=contentType==null?"":contentType.split(";",2)[0].trim();
+            return new Response() {
+                @Override public InputStream body() throws IOException {
+                    try {return conn.getInputStream();}
+                    catch(IOException failure) {throw new IOException("ASSET_BODY_FAILED");}
+                }
+                @Override public long length() {return length;}
+                @Override public String mime() {return mime;}
+                @Override public void close() {conn.disconnect();}
+            };
+        } catch(RuntimeException | IOException failure) {
+            conn.disconnect();
+            throw new IOException("ASSET_FULL_RESPONSE_UNAVAILABLE");
+        }
+    }
+}
