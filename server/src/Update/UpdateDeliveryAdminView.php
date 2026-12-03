@@ -24,13 +24,14 @@ final class UpdateDeliveryAdminView
         $parts=[];$args=[];
         foreach($goals as $goal){
             $parts[]="SELECT dev.user_id,dev.installation_id,? AS kind,? AS target_version,
-                COALESCE(r.current_version,'unknown') AS current_version,? AS identity_hash,
+                COALESCE(r.current_version,dev.current_version) AS current_version,? AS identity_hash,
                 COALESCE(r.attempt_id,'') AS attempt_id,COALESCE(r.attempts,0) AS attempts,
                 COALESCE(r.failures,0) AS failures,COALESCE(r.stage,'pending') AS stage,
                 COALESCE(r.reason,'TARGET_NOT_RECEIVED') AS reason,COALESCE(r.last_failure,'') AS last_failure,
                 COALESCE(r.started_at,dev.first_contact) AS started_at,COALESCE(r.updated_at,dev.last_contact) AS updated_at,
                 r.retry_at,dev.last_contact AS last_contact_at
-                FROM (SELECT user_id,installation_id,MIN(started_at) AS first_contact,MAX(last_contact_at) AS last_contact
+                FROM (SELECT user_id,installation_id,MIN(started_at) AS first_contact,MAX(last_contact_at) AS last_contact,
+                    SUBSTRING_INDEX(GROUP_CONCAT(current_version ORDER BY updated_at DESC SEPARATOR ','),',',1) AS current_version
                     FROM update_deliveries WHERE kind=? GROUP BY user_id,installation_id) dev
                 LEFT JOIN update_deliveries r ON r.user_id=dev.user_id AND r.installation_id=dev.installation_id
                     AND r.kind=? AND r.identity_hash=?";

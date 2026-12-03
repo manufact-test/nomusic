@@ -3704,7 +3704,9 @@ try
     if (Environment.GetEnvironmentVariable("CELIKOM_STABLE_OTA_LIVE_REPRO") == "1")
         await StableOtaLiveRepro.RunAsync(Test, folder);
     Test(DiagnosticLog.ExportText("5.130.1.r22391770", "ACTIVE", true, true, true,
-        diagnosticDirectory: folder).Contains("YandexVersion=5.130.1.r22391770"),
+        diagnosticDirectory: folder).Contains("YandexVersion=5.130.1.r22391770") &&
+        DiagnosticLog.ExportText("5.126.1.0", "ACTIVE", true, true, true,
+            diagnosticDirectory: folder).Contains("YandexVersion=5.126.1.0"),
         "W214 private diagnostics retain genuine vendor revision instead of unknown");
     var deliveryFolder = Path.Combine(folder, "delivery");
     var delivery = new UpdateDeliveryJournal("account-a|device-a", deliveryFolder);
