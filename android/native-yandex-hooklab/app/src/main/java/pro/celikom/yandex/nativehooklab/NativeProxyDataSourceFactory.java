@@ -20,10 +20,10 @@ import java.util.function.BooleanSupplier;
  * its own read-only RandomAccessFile and obeys DataSpec position/length,
  * read, URI, response-header, transfer-listener and close operations.
  *
- * This class is deliberately NOT wired into NativeHookEntry. The three
- * ChromaSync hook targets still need role-based mapping on #170gpr, and the
- * real DataSpec field adapter / identity resolver must be supplied by the
- * verified hook layer before this can be enabled.
+ * This class is deliberately NOT wired into NativeHookEntry. The #170
+ * DataSpec position/length adapter now exists as NativeDataSpecRangeReader.
+ * Exact Lal8.f Factory injection and Track/Queue/local-file identity binding
+ * still need to be proven and wired before this can be enabled.
  */
 public final class NativeProxyDataSourceFactory implements InvocationHandler {
     public interface BindingResolver {
