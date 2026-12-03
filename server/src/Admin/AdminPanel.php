@@ -536,7 +536,7 @@ final class AdminPanel
     {
         $tab = is_string($query['tab'] ?? null) ? $query['tab'] : 'uploads';
         $allowed = ['uploads','requests','reports','audit','overview'];
-        if(in_array($admin['role'],['owner','moderator'],true))$allowed[]='support';
+        if(in_array($admin['role'],['owner','moderator'],true)){ $allowed[]='support'; $allowed[]='updates'; }
         if ($admin['role']==='owner') { $allowed[]='incidents'; $allowed[]='promos'; }
         if ($this->billingViewsEnabled && $admin['role']==='owner') $allowed[]='billing';
         if ($this->rewardEligibilityEnabled && $admin['role']==='owner') $allowed[]='rewards';
@@ -584,7 +584,7 @@ final class AdminPanel
             'uploads'=>'Загруженные версии', 'requests'=>'Предложить песню',
             'rewards'=>'Награды за вклад',
             'promos'=>'Промокоды', 'billing'=>'Платежи и подписки', 'incidents'=>'Сбои интеграции',
-            'support'=>'Техподдержка', 'audit'=>'Журнал действий', 'overview'=>'Обзор'
+            'updates'=>'Обновления', 'support'=>'Техподдержка', 'audit'=>'Журнал действий', 'overview'=>'Обзор'
         ];
         foreach ($sections as $key => $name) {
             if (!in_array($key, $allowed, true)) continue;
@@ -602,6 +602,7 @@ final class AdminPanel
             . (int) $counts['pending_requests'] . '</strong></a>'
             . '</div>';
         return $html . match ($tab) {
+            'updates' => (new \Celikom\Update\UpdateDeliveryAdminView($this->pdo))->render($query),
             'support' => (new \Celikom\Support\SupportAdminView($this->pdo))->render($admin['csrf'],$this->positiveInt($query['ticket']??null) ?: 0,$this->positiveInt($query['page']??null) ?: 1,$this->positiveInt($query['message_page']??null) ?: 1,$this->positiveInt($query['account']??null) ?: 0,is_string($query['support_kind']??null)?$query['support_kind']:'all'),
             'promos' => (new \Celikom\Promo\PromoAdminView($this->pdo))->render($admin['csrf'],$this->positiveInt($query['page']??null) ?: 1,($query['create']??null)==='1',($query['activations']??null)==='1'),
             'incidents' => (new \Celikom\Incident\IncidentAdminView($this->pdo))->render($admin['csrf']),

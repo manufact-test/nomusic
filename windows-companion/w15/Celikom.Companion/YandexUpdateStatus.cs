@@ -26,6 +26,30 @@ public sealed record YandexUpdateStatus(int Schema, string VendorVersion, string
         return value;
     }
 
+    public static async Task<string?> FetchLatestVendorAsync()
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+            using var response = await client.GetAsync("https://music-desktop-application.s3.yandex.net/stable/latest.yml",
+                HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            if (response.StatusCode != HttpStatusCode.OK || response.Content.Headers.ContentLength > 16384) return null;
+            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+            using var buffer = new MemoryStream();
+            var bytes = new byte[4096]; int read;
+            while ((read = await stream.ReadAsync(bytes, timeout.Token)) > 0)
+            {
+                if (buffer.Length + read > 16384) return null;
+                buffer.Write(bytes, 0, read);
+            }
+            var match = Regex.Match(System.Text.Encoding.UTF8.GetString(buffer.ToArray()),
+                @"(?m)^version:\s*(5\.[0-9]{1,4}\.[0-9]{1,3})[ \t]*\r?$");
+            return match.Success ? match.Groups[1].Value : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException) { return null; }
+    }
+
     public static async Task<YandexUpdateStatus?> FetchAsync()
     {
         try
@@ -55,41 +79,31 @@ public sealed record YandexUpdateStatus(int Schema, string VendorVersion, string
 public sealed record YandexUpdateView(string Summary, string Details, int Stage, bool Failed);
 public static class YandexUpdatePresentation
 {
+    public const string Latest = "Установлена последняя версия Яндекса. Новых обновлений нет.";
+    public const string Preparing = "Яндекс обновился. Подготавливаем обновление CELIKOM. Ничего делать не нужно.";
+    public const string Downloading = "Загружаем обновление.";
+    public const string Retry = "Не удалось завершить обновление. Повторим автоматически.";
+
+    public static string ShortVersion(string? value) =>
+        Regex.Match(value ?? "", @"^[0-9]+\.[0-9]+\.[0-9]+(?=\.|$)").Value;
+
     public static YandexUpdateView Present(string? installedVersion, bool trusted,
         bool connected, bool installing, YandexUpdateStatus? status, bool fetchFailed,
-        DateTimeOffset now)
+        DateTimeOffset now, string? latestVendor = null, bool localDownload = false)
     {
-        var version = string.IsNullOrWhiteSpace(installedVersion) ? "Версия ещё не определена" : "Версия " + installedVersion;
-        if (installing) return new("Подключение", version + "\nПодключаем модуль CELIKOM.", 4, false);
-        if (trusted) return new(connected ? "Установлено" : "Готово", version +
-            (connected ? "\nСовместимость подтверждена. Модуль установлен." : "\nСовместимость подтверждена. Для подключения нажмите «Старт»."), 4, false);
-        if (string.IsNullOrWhiteSpace(installedVersion))
-            return new("Ожидание", version + "\nОткройте установленную Яндекс Музыку.", 0, false);
-        if (fetchFailed || status is null)
-            return new("Нет связи", version + "\nНе удалось получить состояние обновления. Повторим автоматически в течение 5 минут.", 0, true);
-        if (!installedVersion.StartsWith(status.VendorVersion + ".", StringComparison.Ordinal))
-            return new("Ожидание обнаружения", version + "\nЭта сборка пока не проверена. Проверка новых версий запланирована каждые 5 минут. Срок готовности пока неизвестен.", 0, false);
-        var age = Math.Max(0, (int)(now - status.UpdatedAt).TotalMinutes);
-        if (age >= 15)
-            return new("Проверка задерживается", version + $"\nНет свежего статуса {age} мин. Проверим автоматически в течение 5 минут. Срок готовности пока неизвестен.", 0, true);
-        var (summary, detail, stage) = status.State switch
-        {
-            "discovered" => ("Новая версия обнаружена", "Ожидаем автоматическую проверку.", 1),
-            "downloading" => ("Загрузка для проверки", "Скачиваем официальную сборку во временную среду проверки.", 1),
-            "checking" => ("Проверка совместимости", "Проверяем файлы, модуль и восстановление оригиналов.", 2),
-            "publishing" => ("Подготовка обновления", "Проверки пройдены. Публикуем данные совместимости.", 3),
-            "ready" => ("Получение обновления", "Проверки пройдены. Ожидаем получения проверенных данных совместимости.", 3),
-            _ => ("Автоматическая проверка не пройдена", "Подключение пока недоступно. Срок готовности неизвестен.", 0)
-        };
-        var retry = status.State == "failed" ?
-            (status.RetryAt > now ? $" Следующая попытка примерно через {Math.Max(1, (int)Math.Ceiling((status.RetryAt - now).TotalMinutes))} мин." : " Ожидаем повторную попытку.") : "";
-        var reason = status.State == "failed" ? status.ReasonCode switch
-        {
-            "RUNTIME_CONTRACT_CHANGED" => " Новая сборка отличается от проверенной. Автоматически подтвердить совместимость не удалось.",
-            "AUTOMATIC_CHECK_FAILED" => " Не удалось завершить проверки совместимости.",
-            _ => " Не удалось получить или проверить новую сборку."
-        } : "";
-        return new(summary, version + "\n" + detail + reason + retry +
-            $"\nСтатус получен {age} мин. назад. Обновляется автоматически.", stage, status.State == "failed");
+        var shortVersion = ShortVersion(installedVersion);
+        var version = shortVersion.Length == 0 ? "" : "Версия " + shortVersion;
+        // Remote CI downloads a vendor test archive, not an update to this PC.
+        // Never show that work as local download progress or a completed green bar.
+        // A pin proves compatibility only; it cannot prove the newest vendor version.
+        if (localDownload) return new(Downloading, version, 1, false);
+        var isLatest = trusted && connected && (latestVendor is not null ? shortVersion == latestVendor :
+                status is { State: "ready" } && !fetchFailed &&
+                status.UpdatedAt >= now.AddMinutes(-15) && shortVersion == status.VendorVersion);
+        if (isLatest && !installing) return new(Latest, version, 0, false);
+        var failed = fetchFailed || status is null || status.State == "failed" ||
+            status.UpdatedAt < now.AddMinutes(-15);
+        if (failed && !installing) return new(Retry, version, 0, true);
+        return new(Preparing, version, 0, false);
     }
 }

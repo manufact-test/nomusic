@@ -458,6 +458,15 @@ public sealed class CelikomApi : IDisposable
 
     // Mirrors extension benefits-popup.ts: no referral code is created just
     // by opening the account. Only an explicit button performs the POST.
+    public Task<JsonElement> ReportUpdateAsync(UpdateDeliveryJournal.Entry entry, CancellationToken ct = default) =>
+        SignedRequestAsync("update-delivery", HttpMethod.Post, new {
+            kind = entry.Kind, identity = entry.Identity, target = entry.Target, current = entry.Current,
+            attempt_id = entry.AttemptId.ToString("D"), attempts = entry.Attempts, failures = entry.Failures,
+            stage = entry.Stage, reason = entry.Reason, last_failure = entry.LastFailure,
+            revision = entry.Revision, started_at = entry.StartedAt, updated_at = entry.UpdatedAt,
+            retry_at = entry.RetryAt == DateTimeOffset.MinValue ? (DateTimeOffset?)null : entry.RetryAt
+        }, ct);
+
     public Task<JsonElement> GetReferralsAsync(CancellationToken ct = default) =>
         SignedRequestAsync("referrals", HttpMethod.Get, ct: ct);
 

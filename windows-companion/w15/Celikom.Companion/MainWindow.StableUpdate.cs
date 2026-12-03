@@ -37,6 +37,7 @@ public partial class MainWindow
             : "STABLE_UPDATE_BACKGROUND_CHECK_STARTED");
         SetStableUpdateUiState(StableUpdateUiState.Checking, clearProgress: true);
         var progress = new Progress<StableUpdateDownloadProgress>(OnStableUpdateDownloadProgress);
+        var deliveryJournal = CurrentDeliveryJournal();
 
         try
         {
@@ -49,7 +50,8 @@ public partial class MainWindow
                         new Func<StableUpdateInstallCoordinator.Context>(GetStableUpdateInstallContext))!,
                     cancellationToken,
                     installRequested: false,
-                    downloadProgress: progress), cancellationToken);
+                    downloadProgress: progress,
+                    releaseObserved: release => ObserveStableDelivery(release, deliveryJournal)), cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(result.DiagnosticCode))
                 DiagnosticLog.Record(result.DiagnosticCode);
@@ -95,6 +97,12 @@ public partial class MainWindow
         }
         finally
         {
+            RecordStableDelivery(_stableUpdateUiState switch {
+                StableUpdateUiState.Ready or StableUpdateUiState.InstallBlocked or StableUpdateUiState.InstallWaitingForBridgeIdle => "waiting",
+                StableUpdateUiState.Installing => "installing",
+                StableUpdateUiState.Failed => "failed",
+                _ => "pending"
+            }, _stableUpdateUiState == StableUpdateUiState.Failed ? "STABLE_UPDATE_ATTEMPT_FAILED" : "");
             _stableUpdateCheckBusy = false;
             _stableUpdateCheckCancellation?.Dispose();
             _stableUpdateCheckCancellation = null;
@@ -144,8 +152,10 @@ public partial class MainWindow
         _stableUpdateCheckCancellation?.Dispose();
         _stableUpdateCheckCancellation = new CancellationTokenSource();
         var cancellationToken = _stableUpdateCheckCancellation.Token;
+        RecordStableDelivery("installing");
         SetStableUpdateUiState(StableUpdateUiState.Installing, clearProgress: true);
         var progress = new Progress<StableUpdateDownloadProgress>(OnStableUpdateDownloadProgress);
+        var deliveryJournal = CurrentDeliveryJournal();
 
         try
         {
@@ -160,7 +170,8 @@ public partial class MainWindow
                     installRequested: true,
                     pendingOnly: false,
                     backgroundStartup: false,
-                    downloadProgress: progress), cancellationToken);
+                    downloadProgress: progress,
+                    releaseObserved: release => ObserveStableDelivery(release, deliveryJournal)), cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(result.DiagnosticCode))
                 DiagnosticLog.Record(result.DiagnosticCode);
@@ -217,6 +228,12 @@ public partial class MainWindow
         }
         finally
         {
+            RecordStableDelivery(_stableUpdateUiState switch {
+                StableUpdateUiState.Ready or StableUpdateUiState.InstallBlocked or StableUpdateUiState.InstallWaitingForBridgeIdle => "waiting",
+                StableUpdateUiState.Installing => "installing",
+                StableUpdateUiState.Failed => "failed",
+                _ => "pending"
+            }, _stableUpdateUiState == StableUpdateUiState.Failed ? "STABLE_UPDATE_ATTEMPT_FAILED" : "");
             _stableUpdateCheckBusy = false;
             _stableUpdateCheckCancellation?.Dispose();
             _stableUpdateCheckCancellation = null;

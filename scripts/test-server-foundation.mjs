@@ -97,6 +97,8 @@ if (mailTransport.status !== 0) process.exit(mailTransport.status || 1);
 const smoke = spawnSync("php", [path.join(serverRoot, "tests", "database.php")], { stdio: "inherit" });
 if (smoke.status !== 0) process.exit(smoke.status || 1);
 if (process.env.DB_NAME) {
+  const updates = spawnSync("php", [path.join(serverRoot, "tests", "update-delivery.php")], { stdio: "inherit" });
+  if (updates.status !== 0) process.exit(updates.status || 1);
   const support = spawnSync("php", [path.join(serverRoot, "tests", "support.php")], { stdio: "inherit" });
   if (support.status !== 0) process.exit(support.status || 1);
   const promos = spawnSync("php", [path.join(serverRoot, "tests", "promos.php")], { stdio: "inherit" });

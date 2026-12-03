@@ -11,7 +11,7 @@ final class WindowsSupportDiagnostics
   $out=['platform'=>'windows'];
   foreach(['appVersion','nativeModuleVersion','yandexVersion'] as $key){
    $v=$input[$key]??'unknown';
-   $out[$key]=is_string($v)&&preg_match('/^(?:unknown|\d{1,4}(?:\.\d{1,4}){1,3})$/D',$v)?$v:'unknown';
+   $out[$key]=is_string($v)&&preg_match('/^(?:unknown|\d{1,4}(?:\.\d{1,4}){1,3}(?:\.r[0-9]{1,12})?)$/D',$v)?$v:'unknown';
   }
   $integration=$input['integration']??'UNKNOWN';
   $out['integration']=is_string($integration)&&preg_match('/^[A-Z][A-Z0-9_]{2,47}$/D',$integration)?$integration:'UNKNOWN';

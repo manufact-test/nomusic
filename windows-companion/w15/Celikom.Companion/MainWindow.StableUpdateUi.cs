@@ -23,6 +23,7 @@ public sealed partial class MainWindow
     private bool _compactCelikomUpdateOpen;
     private bool _compactYandexUpdateOpen;
     private YandexUpdateStatus? _yandexUpdateStatus;
+    private string? _latestVendorVersion;
     private bool _yandexUpdateStatusFetchFailed;
     private DateTimeOffset _yandexUpdateNextCheck;
 
@@ -32,13 +33,17 @@ public sealed partial class MainWindow
             _nativeInstallState is Celikom.NativeInstaller.NativeInstallState.Active or
                 Celikom.NativeInstaller.NativeInstallState.VerifiedVendorUpdate,
         _nativeInstallState == Celikom.NativeInstaller.NativeInstallState.Active && _installedModule.MatchesApplication,
-        _integrationBusy, _yandexUpdateStatus, _yandexUpdateStatusFetchFailed, DateTimeOffset.UtcNow);
+        _integrationBusy, _yandexUpdateStatus, _yandexUpdateStatusFetchFailed || YandexDeliveryFailed(), DateTimeOffset.UtcNow, _latestVendorVersion);
 
     private async Task RefreshYandexUpdateStatusAsync()
     {
         if (DateTimeOffset.UtcNow < _yandexUpdateNextCheck) return;
         _yandexUpdateNextCheck = DateTimeOffset.UtcNow.AddMinutes(5);
-        var status = await YandexUpdateStatus.FetchAsync();
+        var statusTask = YandexUpdateStatus.FetchAsync();
+        var latestTask = YandexUpdateStatus.FetchLatestVendorAsync();
+        await Task.WhenAll(statusTask, latestTask);
+        var status = await statusTask;
+        _latestVendorVersion = await latestTask;
         _yandexUpdateStatusFetchFailed = status is null;
         if (status is not null) _yandexUpdateStatus = status;
     }
@@ -89,7 +94,7 @@ public sealed partial class MainWindow
         _compactYandexUpdateStatus.AutoSize = false;
         _compactYandexUpdateStatus.Font = new Font("Segoe UI", 8.5F);
         _compactYandexUpdateStatus.TextAlign = ContentAlignment.MiddleLeft;
-        _compactYandexUpdateProgress.Style = ProgressBarStyle.Continuous;
+        _compactYandexUpdateProgress.Style = ProgressBarStyle.Marquee;
         _compactYandexUpdateProgress.Maximum = 4;
         _compactYandexUpdateBody.Controls.Add(_compactYandexUpdateStatus);
         _compactYandexUpdateBody.Controls.Add(_compactYandexUpdateProgress);

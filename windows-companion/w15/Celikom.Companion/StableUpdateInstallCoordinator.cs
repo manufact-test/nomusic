@@ -39,7 +39,8 @@ public static class StableUpdateInstallCoordinator
         Func<Context> getContext,
         CancellationToken cancellationToken = default,
         bool installRequested = false, bool pendingOnly = false, bool backgroundStartup = false,
-        IProgress<StableUpdateDownloadProgress>? downloadProgress = null)
+        IProgress<StableUpdateDownloadProgress>? downloadProgress = null,
+        Action<StableUpdateManifestVerifier.VerifiedRelease>? releaseObserved = null)
     {
         ArgumentNullException.ThrowIfNull(getContext);
         if (!OperatingSystem.IsWindows())
@@ -198,6 +199,8 @@ public static class StableUpdateInstallCoordinator
 
             if (!CanDownload(getContext()))
                 return new(Outcome.Deferred);
+
+            releaseObserved?.Invoke(latest);
 
             // The package is fully manifest-SHA-256/PE verified before it
             // enters the durable pending cache. A later pass re-verifies it

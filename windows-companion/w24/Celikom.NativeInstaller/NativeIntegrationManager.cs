@@ -109,7 +109,7 @@ public static class NativeIntegrationManager
     }
 
     public static NativeInstallState Install(string? root = null, string? assets = null,
-        string? backup = null)
+        string? backup = null, bool allowCloseYandex = true)
     {
         if (!OperatingSystem.IsWindows()) throw new IOException("WINDOWS_ONLY");
         root ??= DefaultYandexDirectory;
@@ -141,7 +141,13 @@ public static class NativeIntegrationManager
         if (!File.Exists(host) || !File.Exists(renderer))
             throw new IOException("CELIKOM_NATIVE_MODULE_NOT_INSTALLED");
 
-        CloseYandexGracefully();
+        if (allowCloseYandex) CloseYandexGracefully();
+        else
+        {
+            var running = Process.GetProcessesByName("Яндекс Музыка");
+            try { if (running.Length != 0) throw new IOException("LIVE_YANDEX_NATIVE_UPDATE_DEFERRED"); }
+            finally { foreach (var process in running) process.Dispose(); }
+        }
         // Recheck after process exit to reject an updater modifying the files.
         if (!NativeHostSignature.IsValid(exe) ||
             PairRecovery.Hash(asar) != expectedAsar ||

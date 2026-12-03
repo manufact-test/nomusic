@@ -171,6 +171,7 @@ public sealed partial class MainWindow : Form
         };
         NetworkChange.NetworkAddressChanged += OnNetworkAddressChanged;
         InitializeStableUpdateScheduler();
+        _updateDeliveryPulse.Tick += async (_, _) => await UpdateDeliveryTickAsync();
 
         Text = "CELIKOM"; // version is shown in the compact popup footer, not clipped in titlebar
         // ApplicationIcon is built from the SAME official extension "C" mark.
@@ -308,6 +309,8 @@ public sealed partial class MainWindow : Form
             _yandexProcessPulse.Dispose();
             _stableUpdatePulse.Stop();
             _stableUpdatePulse.Dispose();
+            _updateDeliveryPulse.Stop();
+            _updateDeliveryPulse.Dispose();
         };
         Shown += async (_, _) =>
         {
@@ -333,6 +336,7 @@ public sealed partial class MainWindow : Form
             // The updater scheduler owns LKG bootstrap; do not double-download on startup.
             await StartBridgeAsync();
             _entitlementPulse.Start();
+            _updateDeliveryPulse.Start();
             _playbackUiPulse.Start();
             _yandexProcessPulse.Start();
             await RefreshHostAsync();
@@ -1154,6 +1158,7 @@ public sealed partial class MainWindow : Form
         }
         finally
         {
+            ObserveYandexDelivery();
             _lastHostProbe = DateTimeOffset.UtcNow;
             _hostProbeBusy = false;
             UpdateSafe();

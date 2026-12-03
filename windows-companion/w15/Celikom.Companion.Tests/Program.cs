@@ -2849,16 +2849,6 @@ try
          EntitlementCheckRecovery.FailureCode(new TaskCanceledException()) ==
              "ACTIVE_ENTITLEMENT_TIMEOUT",
          "W72 captive-portal HTML, VPN redirect and timeout are classified safely");
-    Test(EntitlementCheckRecovery.IsTransient(new ApiFailure(408, "REQUEST_TIMEOUT")) &&
-         EntitlementCheckRecovery.FailureCode(new ApiFailure(408, "REQUEST_TIMEOUT")) ==
-             "ACTIVE_ENTITLEMENT_TIMEOUT",
-         "W211 HTTP 408 is a transient entitlement preview timeout");
-    Test(EntitlementCheckRecovery.ShouldKeepBridgeEnabled(true, true, true, true) &&
-         !EntitlementCheckRecovery.ShouldKeepBridgeEnabled(false, true, true, true) &&
-         !EntitlementCheckRecovery.ShouldKeepBridgeEnabled(true, false, true, true) &&
-         !EntitlementCheckRecovery.ShouldKeepBridgeEnabled(true, true, false, true) &&
-         !EntitlementCheckRecovery.ShouldKeepBridgeEnabled(true, true, true, false),
-         "W211 only an already-enabled bridge with a matching active native module survives transient preview failure");
     Test(EntitlementCheckRecovery.PollIntervalMs(false) == 15_000 &&
          EntitlementCheckRecovery.PollIntervalMs(true) == 3_000,
          "W89 suspended VPN recovery checks bounded to three seconds, healthy 15s unchanged");
@@ -3713,28 +3703,48 @@ try
         !snapshot.Contains("test@example.com"), "diagnostics exclude credentials and email");
     if (Environment.GetEnvironmentVariable("CELIKOM_STABLE_OTA_LIVE_REPRO") == "1")
         await StableOtaLiveRepro.RunAsync(Test, folder);
+    var deliveryFolder = Path.Combine(folder, "delivery");
+    var delivery = new UpdateDeliveryJournal("account-a|device-a", deliveryFolder);
+    var firstDelivery = delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.87.0", "downloading");
+    var failedDelivery = delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.87.0", "failed", "NETWORK_UNAVAILABLE");
+    var reloadedDelivery = new UpdateDeliveryJournal("account-a|device-a", deliveryFolder);
+    Test(reloadedDelivery.Snapshot().Single().Failures == 1 && reloadedDelivery.Snapshot().Single().RetryAt > DateTimeOffset.UtcNow,
+        "W214 interrupted update and bounded retry persist across restart");
+    delivery.Acknowledge("celikom", new string('a', 64), firstDelivery.Revision);
+    Test(delivery.Snapshot().Single().Dirty, "W214 late acknowledgement cannot drop a new failure");
+    var repeatDelivery = delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.87.0", "downloading", newAttempt: true);
+    var successDelivery = delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.88.0", "success");
+    Test(repeatDelivery.AttemptId != firstDelivery.AttemptId && successDelivery.Failures == 1 && successDelivery.Attempts == 2,
+        "W214 recovery preserves failed-attempt evidence");
+    delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.87.0", "failed", "LATE_FAILURE");
+    Test(delivery.Snapshot().Single().Stage == "success" &&
+        new UpdateDeliveryJournal("account-b|device-a", deliveryFolder).Snapshot().Length == 0,
+        "W214 success is terminal and account outboxes are isolated");
+    Test(UpdateDeliveryJournal.Backoff(1) == TimeSpan.FromSeconds(30) &&
+        UpdateDeliveryJournal.Backoff(30) == TimeSpan.FromMinutes(30), "W214 retry backoff is bounded");
     var updateNow = DateTimeOffset.UtcNow;
     var yandexUpdate = new YandexUpdateStatus(1, "5.130.0", "checking", updateNow,
         updateNow.AddMinutes(-2), updateNow.AddMinutes(5), "");
     var parsedUpdate = YandexUpdateStatus.Parse(JsonSerializer.SerializeToUtf8Bytes(yandexUpdate), updateNow);
     Test(parsedUpdate.State == "checking", "W213 real server progress parses");
     Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
-        yandexUpdate, false, updateNow).Stage == 2, "W213 actual check stage displayed");
+        yandexUpdate, false, updateNow).Summary == YandexUpdatePresentation.Preparing,
+        "W214 remote vendor checks are preparation, never local downloads");
+    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", true, true, false,
+        yandexUpdate with { State = "ready" }, false, updateNow) is { Stage: 0, Summary: YandexUpdatePresentation.Latest },
+        "W214 latest exact vendor has no progress bar");
+    Test(YandexUpdatePresentation.Present("5.129.0.r22300000", true, true, false,
+        yandexUpdate with { State = "ready" }, false, updateNow).Summary != YandexUpdatePresentation.Latest,
+        "W214 compatible older vendor is never called latest");
+    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", true, true, false,
+        null, true, updateNow).Summary == YandexUpdatePresentation.Retry,
+        "W214 offline informational state cannot claim latest");
     Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
-        yandexUpdate with { State = "ready" }, false, updateNow).Stage == 3,
-        "W213 informational ready never grants compatibility before exact catalog pin");
-    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", true, false, false,
-        null, true, updateNow).Summary == "Готово", "W213 known pin works when status service offline");
-    Test(YandexUpdatePresentation.Present("5.131.0.r22300000", false, false, false,
-        yandexUpdate, false, updateNow).Stage == 0, "W213 another version cannot borrow progress");
-    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
-        yandexUpdate, false, updateNow.AddMinutes(16)).Summary == "Проверка задерживается",
-        "W213 stalled worker is visible rather than an endless checking claim");
-    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
-        yandexUpdate, true, updateNow).Summary == "Нет связи", "W213 network loss has explicit status");
-    Test(YandexUpdatePresentation.Present("5.130.0.r22300000", false, false, false,
-        yandexUpdate with { State = "failed", ReasonCode = "RUNTIME_CONTRACT_CHANGED" }, false,
-        updateNow).Details.Contains("Автоматически подтвердить"), "W213 failed contract explains why connection is blocked");
+        yandexUpdate, false, updateNow.AddMinutes(16)).Summary == YandexUpdatePresentation.Retry,
+        "W214 stale remote worker cannot promise completed update");
+    Test(YandexUpdatePresentation.ShortVersion("5.130.1.r22391770") == "5.130.1" &&
+        YandexUpdatePresentation.ShortVersion("https://invalid") == "",
+        "W214 user version omits internal revision");
     foreach (var invalidUpdate in new[] {
         yandexUpdate with { State = "execute" },
         yandexUpdate with { VendorVersion = "https://invalid" },

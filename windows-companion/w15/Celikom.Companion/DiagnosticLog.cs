@@ -333,7 +333,7 @@ public static class DiagnosticLog
         var events = incidentIndices.Concat(contextIndices).Distinct()
             .OrderBy(i => i).Select(i => parsedEvents[i]).ToArray();
         static string Version(string? value) =>
-            value is not null && Regex.IsMatch(value, @"^[0-9]{1,4}(\.[0-9]{1,4}){1,3}$")
+            value is not null && Regex.IsMatch(value, @"^[0-9]{1,4}(\.[0-9]{1,4}){1,3}(?:\.r[0-9]{1,12})?$")
                 ? value : "unknown";
         return new {
             platform = "windows",
@@ -374,7 +374,7 @@ public static class DiagnosticLog
             (nativeMatchesApplication is null ? "unknown" : nativeMatchesApplication.Value ? "true" : "false"));
         text.AppendLine("CodeBaseline=W55_STARTUP_PROVENANCE_AND_CATALOG_STATUS_SAFE");
         text.AppendLine("YandexVersion=" + (yandexVersion is not null &&
-            Regex.IsMatch(yandexVersion, @"^[0-9.]{1,24}$") ? yandexVersion : "unknown"));
+            Regex.IsMatch(yandexVersion, @"^[0-9]{1,3}\.[0-9]{1,4}\.[0-9]{1,3}(?:\.r[0-9]{1,12})?$") ? yandexVersion : "unknown"));
         text.AppendLine("NativeIntegration=" + (Code.IsMatch(integration) ? integration : "UNKNOWN"));
         text.AppendLine("BridgeStarted=" + bridgeStarted.ToString().ToLowerInvariant());
         text.AppendLine("Enabled=" + enabled.ToString().ToLowerInvariant());

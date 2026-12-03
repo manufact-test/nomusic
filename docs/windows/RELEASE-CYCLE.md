@@ -1,3 +1,13 @@
+# CURRENT — W214: all queued changes authorized, 0.24.88/35 pending
+
+See [W214](W214-02488-ROLLBACK-UPDATE-DELIVERY-20261203.md). Owner explicitly requested
+W211 network-behavior rollback first, then simplified Yandex statuses and durable
+per-device update monitoring/retries/admin, direct main and normal OTA release.
+The .87 protected publication completed successfully; historical pending approval
+text below is obsolete. Do not change audio/source/queue or bypass protected gates.
+
+---
+
 # 0.24.87 normal OTA publication — protected approval pending
 
 2026-12-03: exact publication run **47158835868** is prepared. It was dispatched

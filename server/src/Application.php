@@ -130,6 +130,20 @@ final class Application
             return (new AuthController(new AuthService($this->database(), $this->config)))
                 ->handle($method, $path, $headers, $body);
         }
+        if ($path === '/api/v1/update-delivery') {
+            if (!($this->config['auth_enabled'] ?? false)) return Response::json(404, ['error'=>'not_found']);
+            $pdo=$this->database(); $session=(new BearerAuthenticator($pdo))->session($headers);
+            if (!$session) return Response::json(401, ['error'=>'invalid_session']);
+            if ($method !== 'POST') return Response::json(405, ['error'=>'method_not_allowed']);
+            try {
+                if (strlen($body)>4096) throw new \InvalidArgumentException();
+                $data=json_decode($body,true,8,JSON_THROW_ON_ERROR);
+                if (!is_array($data)) throw new \InvalidArgumentException();
+                $report=(new \Celikom\Update\UpdateDeliveryService($pdo))->receive($session,$data);
+                return new Response(200,['Content-Type'=>'application/json; charset=utf-8','Cache-Control'=>'no-store'],json_encode($report,JSON_THROW_ON_ERROR));
+            } catch (\InvalidArgumentException|\JsonException) { return Response::json(400,['error'=>'invalid_request']); }
+              catch (\DomainException) { return Response::json(429,['error'=>'rate_limited']); }
+        }
         if ($path==='/api/v1/support' || preg_match('#^/api/v1/support/([1-9][0-9]{0,17})$#D',$path,$supportMatch)) {
             if(!($this->config['auth_enabled']??false))return Response::json(404,['error'=>'not_found']);
             $pdo=$this->database();$session=(new BearerAuthenticator($pdo))->session($headers);
