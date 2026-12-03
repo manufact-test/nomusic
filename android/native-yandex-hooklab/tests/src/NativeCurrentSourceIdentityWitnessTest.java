@@ -4,6 +4,7 @@ import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Scope
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Snapshot;
 import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.SelectedSourceProof;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+import pro.celikom.yandex.nativehooklab.NativeActiveChildSelectionWitness;
 
 import java.lang.reflect.Method;
 
@@ -21,6 +22,14 @@ final class ezi {
     wzi a(){return new wzi();}
 }
 interface t9j {}
+interface v1j {}
+final class iyc {}
+final class tuq {}
+final class edj implements v1j {
+    final java.util.IdentityHashMap<tuq,Integer> selected=new java.util.IdentityHashMap<>();
+    long a(iyc[] groups,boolean[] present,tuq[] streams,
+            boolean[] resets,long position){return position;}
+}
 final class gdj implements t9j {
     private final wzi item;
     private final t9j[] children;
@@ -29,6 +38,7 @@ final class gdj implements t9j {
         this.children=new t9j[]{new t9j() {},new t9j() {},new t9j() {}};
     }
     wzi e(){return item;}
+    v1j o(Object id,Object allocator,long position){return new edj();}
 }
 interface q9j { t9j c(wzi item); }
 interface c0n {}
@@ -171,6 +181,18 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 && originalProviderChild!=exactComposite
                 && childContract.exactProviderChildZero(new Object())==null,
                 "Gdj exact typed child0 is neither composite nor another source");
+        HookSpec.SelectedChildContract selectedChild=
+                HookSpec.findSelectedChildContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(selectedChild.compositeCreatePeriod.equals(
+                    gdj.class.getDeclaredMethod("o",Object.class,Object.class,long.class)),
+                "exact original Gdj.o creates one V1j period");
+        yes(selectedChild.periodSelectTracks.equals(edj.class.getDeclaredMethod(
+                    "a",iyc[].class,boolean[].class,tuq[].class,
+                    boolean[].class,long.class)),
+                "exact Ledj.a selected SampleStream dispatch");
+        yes(selectedChild.streamToChildMap.getType()==java.util.IdentityHashMap.class,
+                "selected stream index comes from original IdentityHashMap");
         HookSpec.SourceFactoryContract source=
                 HookSpec.findSourceFactoryContract(
                         NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
@@ -680,6 +702,63 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "multiple provider callbacks are explicitly ambiguous");
     }
 
+    private static void activeLedjSelectionCannotConfuseInnerChildWithTimeline()
+            throws Exception {
+        HookSpec.CompositeChildContract layout=
+                HookSpec.findCompositeChildContract(
+                    NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        HookSpec.SelectedChildContract contract=
+                HookSpec.findSelectedChildContract(
+                    NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        NativeCurrentSourceIdentityWitness source=
+                new NativeCurrentSourceIdentityWitness();
+        NativeActiveChildSelectionWitness child=
+                new NativeActiveChildSelectionWitness(source);
+        Object player=new Object(),engine=new fxc();
+        wzi item=new wzi(),neighbor=new wzi();
+        gdj composite=new gdj(item);
+        edj period=(edj)composite.o(new Object(),new Object(),0);
+        Scope scope=source.begin(player,item,engine);
+        directRouter(source,item);
+        source.routerReturned(item,composite);
+        source.compositeChildObserved(
+                composite,layout.exactProviderChildZero(composite));
+        source.finish(scope,true,engine);
+        child.periodCreated(composite,period,layout.sourceChildCount(composite));
+        yes(child.childCountForPeriod(period)==3,
+                "Gdj original source composite ties to exactly three inner children");
+        tuq stream=new tuq();
+        period.selected.put(stream,1);
+        Integer inner=contract.uniqueStreamChild(period,new tuq[]{stream},3);
+        yes(inner!=null && inner==1,"Ledj reads actual SampleStream identity map");
+        yes(!child.streamChildSelected(period,inner),
+                "period/stream alone cannot assert current audio without queue item");
+        source.compositeItemReturned(composite,item);
+        source.currentItemReturned(player,item);
+        source.engineObserved(player,engine);
+        source.queuePayloadObserved(engine,java.util.List.of(item,neighbor));
+        yes(child.streamChildSelected(period,inner),
+                "Ledj exact period, unique inner child and current original queue source join");
+        yes(child.snapshot().selectedChildCurrent==1,
+                "only strict current original source increments child selection");
+        yes(contract.uniqueStreamChild(period,new tuq[]{new tuq()},3)==null,
+                "different SampleStream cannot borrow active child's map entry");
+        tuq other=new tuq();
+        period.selected.put(other,2);
+        yes(contract.uniqueStreamChild(period,new tuq[]{stream,other},3)==null,
+                "two distinct inner children cannot be collapsed into one");
+        yes(contract.uniqueStreamChild(period,new tuq[]{stream},1)==null,
+                "child index outside actual composite bounds is invalid");
+        source.begin(player,new wzi(),engine);
+        yes(!child.streamChildSelected(period,inner),
+                "Next revokes active child even when old Ledj period still exists");
+        yes(child.snapshot().selectedChildCurrent==1,
+                "no stale selected child counts after Next");
+        child.periodCreated(new gdj(neighbor),period,3);
+        yes(child.snapshot().periodRejected>0 || child.snapshot().periodAmbiguous>0,
+                "old Ledj period cannot be rebound to another composite epoch");
+    }
+
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),player=new Object(),engine=new fxc();
@@ -807,6 +886,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         lateSourceWziProofAndNextCannotBorrowPriorGetter();
         earlySourceWziWitnessAndConflictFailClosed();
         exactCompositeProviderChildIsNotSelectedAudio();
+        activeLedjSelectionCannotConfuseInnerChildWithTimeline();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
