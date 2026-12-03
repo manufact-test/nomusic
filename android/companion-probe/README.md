@@ -28,3 +28,25 @@ Tests: spoofed broadcasts never imply verified caller/effect, bounded events, di
 CI uploads only encrypted CMS envelopes (public recipient cert, private key stays outside git); no plaintext APK/screenshot artifact. This diagnostic uses ephemeral CI debug signing, not production distribution signing. Does not replace the installed old `pro.celikom.spike` WebView APK: owner can remove that obsolete diagnostic separately. Do not uninstall/reset any extension/account/backend state. PR6 stays unmerged, Stage16 partial,17 not started,15 excluded.
 
 0.3.1 inspects only the current queue item and allowlisted numeric extras, records bounded state history, deduplicates broadcasts and keeps callbacks stable per session token. No real-Yandex effect or exact-ID acceptance is implied.
+
+
+## 0.1.0-session-probe — read-only current-track/queue check
+
+A minimal side-by-side diagnostic flavor is available as \`:app:assembleSessionProbeDebug\`.
+
+- Package: \`pro.celikom.nativeprobe.sessionprobe\` (does not replace or update the existing \`pro.celikom.nativeprobe\` app).
+- No notification-listener access, root, Xposed/LSPosed, Internet, microphone or storage permission is required.
+- It uses only the public/exported Yandex Media3/MediaBrowser session surface discovered by \`PublicMediaProbe\`.
+- It does not send play/pause/seek/queue commands, change volume, start audio effects, export the installed Yandex package, or modify Yandex.
+- The build hides the attenuation/tone tests and Yandex package-export control. The only active check is **«Проверить состояние плеера Яндекса»**.
+
+Owner procedure:
+1. Start **«Как в 2010-м»** in the ordinary Yandex Music app and leave it playing.
+2. Open **CELIKOM — проверка трека**.
+3. Press **«Проверить состояние плеера Яндекса»** once.
+4. Wait 5–10 seconds, then press **«Скопировать отчёт»** and send the report in the CELIKOM chat.
+5. Do not press any other checks.
+
+The report may provide the current Media ID, queue item ID and a public URL ID candidate. These remain candidates until matched to the actual CELIKOM track record and local file. If Yandex does not expose a public session service, the report records that result; this is still useful evidence.
+
+**This is not the audio-substitution APK.** It only identifies the public current-track/queue evidence without changing playback. The Factory/DataSource observer and actual replacement remain separate work.
