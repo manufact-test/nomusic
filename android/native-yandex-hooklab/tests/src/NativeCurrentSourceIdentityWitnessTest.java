@@ -38,7 +38,15 @@ final class avn {
     g5v m(int index,g5v window,long projection){return window;}
 }
 final class iyc {}
-final class tuq {}
+final class SyntheticFormatHolder {}
+final class SyntheticDecoderBuffer {}
+interface tuq {
+    int a(SyntheticFormatHolder holder,SyntheticDecoderBuffer buffer,int flags);
+}
+final class SyntheticSelectedStream implements tuq {
+    @Override public int a(SyntheticFormatHolder holder,
+            SyntheticDecoderBuffer buffer,int flags){return -4;}
+}
 final class edj implements v1j {
     final java.util.IdentityHashMap<tuq,Integer> selected=new java.util.IdentityHashMap<>();
     long a(iyc[] groups,boolean[] present,tuq[] streams,
@@ -236,6 +244,20 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "exact Ledj.a selected SampleStream dispatch");
         yes(selectedChild.streamToChildMap.getType()==java.util.IdentityHashMap.class,
                 "selected stream index comes from original IdentityHashMap");
+        HookSpec.SampleStreamReadContract reads=
+                HookSpec.findSampleStreamReadContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(reads.streamRead.equals(tuq.class.getMethod("a",
+                        SyntheticFormatHolder.class,SyntheticDecoderBuffer.class,
+                        int.class)),
+                "T U Q original readData has unique 2-object,int -> int signature");
+        yes(reads.exactConcreteRead(new SyntheticSelectedStream()).equals(
+                    SyntheticSelectedStream.class.getMethod("a",
+                            SyntheticFormatHolder.class,SyntheticDecoderBuffer.class,
+                            int.class)),
+                "hook must target actual concrete selected Stream, not abstract interface");
+        yes(reads.exactConcreteRead(new Object())==null,
+                "unselected/unrelated class is never a Stream read callback");
         HookSpec.OuterTimelineContract outer=
                 HookSpec.findOuterTimelineContract(
                         NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
@@ -796,7 +818,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         child.periodCreated(composite,period,layout.sourceChildCount(composite));
         yes(child.childCountForPeriod(period)==3,
                 "Gdj original source composite ties to exactly three inner children");
-        tuq stream=new tuq();
+        tuq stream=new SyntheticSelectedStream();
         period.selected.put(stream,1);
         Integer inner=contract.uniqueStreamChild(period,new tuq[]{stream},3);
         yes(inner!=null && inner==1,"Ledj reads actual SampleStream identity map");
@@ -810,9 +832,9 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "Ledj exact period, unique inner child and current original queue source join");
         yes(child.snapshot().selectedChildCurrent==1,
                 "only strict current original source increments child selection");
-        yes(contract.uniqueStreamChild(period,new tuq[]{new tuq()},3)==null,
+        yes(contract.uniqueStreamChild(period,new tuq[]{new SyntheticSelectedStream()},3)==null,
                 "different SampleStream cannot borrow active child's map entry");
-        tuq other=new tuq();
+        tuq other=new SyntheticSelectedStream();
         period.selected.put(other,2);
         yes(contract.uniqueStreamChild(period,new tuq[]{stream,other},3)==null,
                 "two distinct inner children cannot be collapsed into one");
@@ -850,7 +872,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         long pending=source.originalEpochForComposite(composite);
         yes(pending>0,"same synchronous setter may birth Gdj period provisionally");
         child.periodCreated(composite,period,layout.sourceChildCount(composite));
-        tuq stream=new tuq();period.selected.put(stream,2);
+        tuq stream=new SyntheticSelectedStream();period.selected.put(stream,2);
         Integer inner=contract.uniqueStreamChild(period,new tuq[]{stream},3);
         yes(inner!=null && inner==2,
                 "original Ledj inner child can be structurally selected before setter returns");
@@ -873,6 +895,89 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         source.finish(scope,false,engine);
         yes(source.originalEpochForComposite(composite)<0,
                 "failed Next setter cannot restore old period lineage");
+    }
+
+    private static void exactSelectedStreamReadDataMustNotFakeAudio() throws Exception {
+        HookSpec.SelectedChildContract contract=
+                HookSpec.findSelectedChildContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        HookSpec.CompositeChildContract layout=
+                HookSpec.findCompositeChildContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        HookSpec.SampleStreamReadContract read=
+                HookSpec.findSampleStreamReadContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        NativeCurrentSourceIdentityWitness source=
+                new NativeCurrentSourceIdentityWitness();
+        NativeActiveChildSelectionWitness witness=
+                new NativeActiveChildSelectionWitness(source);
+        Object player=new Object(),engine=new fxc();
+        wzi original=new wzi();
+        gdj composite=new gdj(original);
+        edj period=(edj)composite.o(new Object(),new Object(),0);
+        Scope scope=source.begin(player,original,engine);
+        directRouter(source,original);
+        source.routerReturned(original,composite);
+        witness.periodCreated(composite,period,layout.sourceChildCount(composite));
+        source.finish(scope,true,engine);
+        SyntheticSelectedStream stream=new SyntheticSelectedStream();
+        period.selected.put(stream,1);
+        tuq[] one=new tuq[]{stream};
+        Integer child=contract.uniqueStreamChild(period,one,3);
+        Object selected=contract.uniqueSelectedStream(period,one,3);
+        yes(selected==stream && child==1,
+                "exact selected stream is the same original Ledj identity");
+        yes(!witness.selectedStreamObserved(period,selected,child),
+                "source not verified: selected read cannot imply current playback");
+        witness.streamReadReturned(selected,-4);
+        eq(0,witness.snapshot().selectedReadBufferStatus,
+                "readData BUFFER_READ before M0+queue must not become audio proof");
+        source.compositeItemReturned(composite,original);
+        source.currentItemReturned(player,original);
+        source.engineObserved(player,engine);
+        source.queuePayloadObserved(engine,java.util.List.of(original));
+        yes(source.isVerifiedComposite(composite),
+                "same original queue->Gdj source epoch became current");
+        yes(witness.selectedStreamObserved(period,selected,child),
+                "exact Ledj selected stream remains same Java object after setter");
+        Method actual=read.exactConcreteRead(selected);
+        yes(actual!=null,"real concrete Stream.readData method is resolved");
+        int result=(Integer)actual.invoke(selected,new SyntheticFormatHolder(),
+                new SyntheticDecoderBuffer(),0);
+        eq(-4,result,"original concrete selected stream returned BUFFER_READ status");
+        witness.streamReadReturned(selected,result);
+        eq(1,witness.snapshot().selectedReadBufferStatus,
+                "only same current selected SampleStream readData status counted");
+        witness.streamReadReturned(new SyntheticSelectedStream(),-4);
+        eq(1,witness.snapshot().selectedReadBufferStatus,
+                "another Stream with same return code never borrows current source");
+        witness.streamReadReturned(selected,-5);
+        eq(1,witness.snapshot().selectedReadFormatStatus,
+                "FORMAT_READ counted separately; not a decoded audio sample");
+        tuq another=new SyntheticSelectedStream();
+        period.selected.put(another,2);
+        yes(contract.uniqueSelectedStream(period,new tuq[]{stream,another},3)==null,
+                "two selected streams are ambiguous; never guess audio from first");
+        yes(!witness.selectedStreamObserved(period,another,2),
+                "different stream on same period permanently invalidates it");
+        witness.streamReadReturned(stream,-4);
+        eq(1,witness.snapshot().selectedReadBufferStatus,
+                "conflicted selected stream cannot feed apparent decoder");
+        source.begin(player,new wzi(),engine);
+        witness.streamReadReturned(stream,-4);
+        eq(1,witness.snapshot().selectedReadBufferStatus,
+                "new original playback generation revokes all old readData claims");
+
+        NativeCurrentSourceIdentityWitness after=
+                new NativeCurrentSourceIdentityWitness();
+        NativeActiveChildSelectionWitness stale=
+                new NativeActiveChildSelectionWitness(after);
+        gdj otherComposite=new gdj(new wzi());
+        edj otherPeriod=(edj)otherComposite.o(new Object(),new Object(),0);
+        stale.periodCreated(otherComposite,otherPeriod,3);
+        stale.streamReadReturned(stream,-4);
+        eq(0,stale.snapshot().selectedReadBufferStatus,
+                "unscoped, never-selected stream cannot become predecoder witness");
     }
 
     private static void outerTimelineIndexIndependentFromLedjInnerChild()
@@ -1103,6 +1208,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         exactCompositeProviderChildIsNotSelectedAudio();
         activeLedjSelectionCannotConfuseInnerChildWithTimeline();
         originalPeriodBornInsideSourceSetterIsOnlyProvisional();
+        exactSelectedStreamReadDataMustNotFakeAudio();
         outerTimelineIndexIndependentFromLedjInnerChild();
         originalKc6FactorySourceAndCurrentDelegateFirstRead();
         unpinnedSetterMustNotProduceCurrentItemProof();
