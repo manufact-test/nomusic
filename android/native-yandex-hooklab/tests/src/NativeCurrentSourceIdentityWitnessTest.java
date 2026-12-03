@@ -74,9 +74,9 @@ final class z4j {
 interface cuv {}
 interface e48 { m48 a(); }
 interface m48 {
-    long b(a58 spec);
-    int read(byte[] buffer,int offset,int length);
-    void close();
+    long b(a58 spec) throws java.io.IOException;
+    int read(byte[] buffer,int offset,int length) throws java.io.IOException;
+    void close() throws java.io.IOException;
     android.net.Uri getUri();
     java.util.Map<?,?> c();
     void p(cuv listener);
