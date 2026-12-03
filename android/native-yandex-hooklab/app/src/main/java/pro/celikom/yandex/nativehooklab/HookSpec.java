@@ -834,6 +834,30 @@ public final class HookSpec {
         public final Class<?> dataSpecClass;
         public final NativeDataSpecRangeReader dataSpecRangeReader;
 
+        /**
+         * Resolve the ORIGINAL concrete Q9j.c implementation, not the
+         * non-executable interface declaration. A missing or ambiguous
+         * implementation is never an inferred source lineage.
+         */
+        public Method exactConcreteMediaSourceCreate(Object provider) {
+            if(provider==null || !mediaSourceFactoryInterface.isInstance(provider))
+                return null;
+            try {
+                Method method=provider.getClass().getMethod(
+                        createMediaSource.getName(),
+                        createMediaSource.getParameterTypes());
+                if(method.getReturnType()!=createMediaSource.getReturnType()
+                        || Modifier.isStatic(method.getModifiers())
+                        || Modifier.isAbstract(method.getModifiers())
+                        || method.getDeclaringClass().isInterface())
+                    return null;
+                method.setAccessible(true);
+                return method;
+            } catch(ReflectiveOperationException | RuntimeException missing) {
+                return null;
+            }
+        }
+
         private SourceFactoryContract(Method builder,Method mediaSource,
                 Method createDataSource,Method open,Method read,Method close,
                 Method getUri,Method headers,Method transfer,

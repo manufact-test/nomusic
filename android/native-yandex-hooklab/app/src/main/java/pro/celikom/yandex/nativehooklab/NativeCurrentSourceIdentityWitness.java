@@ -571,6 +571,11 @@ public final class NativeCurrentSourceIdentityWitness {
         }
 
         /** Identity only; validity still requires witness.stillVerified(this). */
+        public boolean sameOriginalTimelineItem(Object item) {
+            return item!=null && timelineItem.get()==item;
+        }
+
+        /** Identity only; validity still requires witness.stillVerified(this). */
         public boolean sameOriginalQueueAndSource(Object queue,Object source) {
             return queue!=null && source!=null
                     && queueItem.get()==queue && composite.get()==source;

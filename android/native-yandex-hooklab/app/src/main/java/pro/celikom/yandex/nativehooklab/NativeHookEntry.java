@@ -89,6 +89,9 @@ public final class NativeHookEntry extends XposedModule {
     private HookSpec.QueueEngineContract queueEngineContract;
     private boolean queueCallerHooked;
     private HookSpec.SourceFactoryContract sourceFactoryContract;
+    private final NativeFactorySourceLineageWitness factoryLineage=
+            new NativeFactorySourceLineageWitness();
+    private final Set<Method> concreteMediaFactoryHooks=new HashSet<>();
     private boolean sourceFactoryBuilderHooked;
     private boolean readerMethodHooked;
     private final Set<String> readerSourceMethodsHooked = new HashSet<>();
@@ -421,6 +424,44 @@ public final class NativeHookEntry extends XposedModule {
 
 
     /**
+     * Observe only an ORIGINAL concrete Q9j.c(Wzi) return from the same
+     * returned Lal8.f provider. This never changes the original source or
+     * substitutes a Factory; linking to selected Gdj is checked separately.
+     */
+    private synchronized void armConcreteOriginalMediaFactory(Object provider) {
+        if(sourceFactoryContract==null || provider==null
+                || concreteMediaFactoryHooks.size()>=24)return;
+        Method concrete=sourceFactoryContract.exactConcreteMediaSourceCreate(provider);
+        if(concrete==null || concreteMediaFactoryHooks.contains(concrete))return;
+        try {
+            hook(concrete)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(chain -> {
+                    Object receiver=null,item=null;
+                    try {
+                        receiver=chain.getThisObject();
+                        List<Object> args=chain.getArgs();
+                        if(args!=null && args.size()==1)item=args.get(0);
+                    } catch(Throwable ignored) {}
+                    Object child=chain.proceed();
+                    try {
+                        if(sourceFactoryContract.mediaSourceFactoryInterface
+                                .isInstance(receiver)
+                                && sourceFactoryContract.createMediaSource
+                                    .getParameterTypes()[0].isInstance(item)
+                                && sourceFactoryContract.createMediaSource
+                                    .getReturnType().isInstance(child))
+                            factoryLineage.childCreated(receiver,item,child);
+                    } catch(Throwable ignored) {}
+                    return child;
+                });
+            concreteMediaFactoryHooks.add(concrete);
+        } catch(Throwable ignored) {
+            // Missing concrete source callback cannot authorize a Proxy.
+        }
+    }
+
+    /**
      * Exact #170gpr setter -> Lal8 router -> M0 object-reference witness.
      * Install the outer router first, then two setters, then the getter.
      * No hooks modify args/results, sources, player, files, or timing.
@@ -498,6 +539,15 @@ public final class NativeHookEntry extends XposedModule {
                             Object result=chain.proceed();
                             returned=true;
                             currentSourceWitness.factoryBuilderReturned(factory,result);
+                            try {
+                                if(sourceFactoryContract.dataSourceFactoryInterface
+                                        .isInstance(factory)
+                                        && sourceFactoryContract.mediaSourceFactoryInterface
+                                        .isInstance(result)) {
+                                    factoryLineage.builderReturned(factory,result);
+                                    armConcreteOriginalMediaFactory(result);
+                                }
+                            } catch(Throwable ignored) {}
                             safeCurrentSourceLog();
                             return result;
                         } finally {
@@ -835,10 +885,13 @@ public final class NativeHookEntry extends XposedModule {
                             returned=true;
                             try {
                                 currentSourceWitness.routerReturned(arg,result);
-                                if(compositeChildContract!=null)
+                                if(compositeChildContract!=null) {
+                                    Object childZero=compositeChildContract
+                                            .exactProviderChildZero(result);
                                     currentSourceWitness.compositeChildObserved(
-                                        result,compositeChildContract
-                                            .exactProviderChildZero(result));
+                                            result,childZero);
+                                    factoryLineage.compositeReturned(result,childZero);
+                                }
                             } catch(Throwable ignored) {}
                             return result;
                         } finally {

@@ -7,6 +7,7 @@ import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 import pro.celikom.yandex.nativehooklab.NativeActiveChildSelectionWitness;
 import pro.celikom.yandex.nativehooklab.NativeOuterTimelineIndexWitness;
 import pro.celikom.yandex.nativehooklab.NativeKc6ReadWitness;
+import pro.celikom.yandex.nativehooklab.NativeFactorySourceLineageWitness;
 
 import java.lang.reflect.Method;
 
@@ -316,6 +317,73 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         Object engine=queue.currentEngine.get(owner);
         yes(engine instanceof fxc && engine instanceof c0n,
                 "exact engine implements original queue interface");
+    }
+
+    private static void factoryLineageMustBeExactAndRevoked() throws Exception {
+        HookSpec.SourceFactoryContract contract=HookSpec.findSourceFactoryContract(
+                NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(contract.exactConcreteMediaSourceCreate(new al8())!=null,
+                "Q9j.c concrete implementation, never abstract interface");
+        yes(contract.exactConcreteMediaSourceCreate(new Object())==null,
+                "foreign media factory cannot provide a source callback");
+        NativeFactorySourceLineageWitness lineage=new NativeFactorySourceLineageWitness();
+        NativeCurrentSourceIdentityWitness original=new NativeCurrentSourceIdentityWitness();
+        wzi item=new wzi(),other=new wzi();
+        fxc engine=new fxc();
+        Object player=new Object();
+        gdj composite=new gdj(item);
+        Object child=HookSpec.findCompositeChildContract(
+                NativeCurrentSourceIdentityWitnessTest.class.getClassLoader())
+                .exactProviderChildZero(composite);
+        e48 factory=new kc6();
+        q9j provider=new al8();
+        lineage.builderReturned(factory,provider);
+        lineage.childCreated(provider,item,child);
+        lineage.compositeReturned(composite,child);
+        yes(lineage.originalFactoryForSelected(original,null,item,item,
+                        composite,child)==null,
+                "builder/child identity alone is not selected queue proof");
+        Scope scope=original.begin(player,item,engine);
+        directRouter(original,item);
+        original.routerReturned(item,composite);
+        original.finish(scope,true,engine);
+        original.compositeItemReturned(composite,item);
+        original.currentItemReturned(player,item);
+        original.engineObserved(player,engine);
+        original.queuePayloadObserved(engine,java.util.List.of(item));
+        SelectedSourceProof proof=original.verifiedSelectedSource(
+                player,engine,item,item,composite);
+        yes(proof!=null && lineage.originalFactoryForSelected(original,proof,
+                item,item,composite,child)==factory,
+                "same Lal8.f provider Q9j.c item and Gdj child0 owns original Factory");
+        yes(lineage.originalFactoryForSelected(original,proof,
+                item,other,composite,child)==null,
+                "other timeline Wzi must never borrow Factory");
+        yes(lineage.originalFactoryForSelected(original,proof,
+                item,item,composite,new Object())==null,
+                "other child/prefetch must never borrow Factory");
+        yes(lineage.originalFactoryForSelected(original,proof,
+                other,item,composite,child)==null,
+                "neighboring queue item must never borrow Factory");
+        NativeFactorySourceLineageWitness foreign=new NativeFactorySourceLineageWitness();
+        foreign.builderReturned(new kc6(),new al8());
+        foreign.childCreated(new al8(),item,child);
+        foreign.compositeReturned(composite,child);
+        yes(foreign.originalFactoryForSelected(original,proof,
+                item,item,composite,child)==null,
+                "unrelated builder return does not authenticate selected source");
+        lineage.childCreated(provider,item,child);
+        yes(lineage.originalFactoryForSelected(original,proof,
+                item,item,composite,child)==null,
+                "duplicate exact Factory product is ambiguous and denied");
+        NativeFactorySourceLineageWitness clean=new NativeFactorySourceLineageWitness();
+        clean.builderReturned(factory,provider);
+        clean.childCreated(provider,item,child);
+        clean.compositeReturned(composite,child);
+        original.begin(player,other,engine);
+        yes(clean.originalFactoryForSelected(original,proof,
+                item,item,composite,child)==null,
+                "Next invalidates Factory lineage even if old references survive");
     }
 
     private static void queueReceiverMustResolveOnlyPinnedPlayer() throws Exception {
@@ -1193,6 +1261,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
 
     public static void main(String[] args) throws Exception {
         exactReflectionContract();
+        factoryLineageMustBeExactAndRevoked();
         queueReceiverMustResolveOnlyPinnedPlayer();
         normalCurrentReferenceAndRebuiltWzi();
         equalityMustNeverBeAnIdentityProof();
