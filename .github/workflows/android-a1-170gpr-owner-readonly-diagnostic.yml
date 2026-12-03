@@ -73,7 +73,7 @@ jobs:
               raise SystemExit("UNEXPECTED_MAVEN_REPOSITORY_CONFIGURATION")
           raw = raw.replace(
               "mavenCentral()",
-              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\\n        mavenCentral()')
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()')
           p.write_text(raw)
           PY
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
@@ -152,7 +152,7 @@ jobs:
           python3 -m unittest discover -s android/native-yandex-hooklab/ci -p "test_a1_stage_b_audio_evidence.py" -v
           python3 -m unittest discover -s android/native-yandex-hooklab/tests -p "test_clone_lspatch_loader_zero.py" -v
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = "pro.celikom.yandex.nativeclonelab"
-          test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/java_init.list)" = "$(printf 'pro.celikom.a1exitwitness.ExitCallsiteWitness\\npro.celikom.yandex.nativehooklab.NativeHookEntry')"
+          test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/java_init.list)" = "$(printf 'pro.celikom.a1exitwitness.ExitCallsiteWitness\npro.celikom.yandex.nativehooklab.NativeHookEntry')"
           grep -Fq 'SOURCE_FIRST_BATCH_READ_ONLY = true' android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
           grep -Fq 'NativeHookEntry.diagnosticSummary()' android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
           if grep -Fq 'NativeProxyDataSourceFactory.create(' android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java; then
