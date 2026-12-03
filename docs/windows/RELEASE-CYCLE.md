@@ -6,7 +6,11 @@
 
 **Public customer stable:** 0.24.86 / sequence 33 remains the current public version until owner acceptance and protected promotion.
 
-**Next owner build:** version surfaces set to 0.24.87 / sequence 34:
+**Owner build:** P-256 signed owner build 0.24.87 / sequence 34 completed successfully in Actions run 47124069170. Stable artifact ID 15730803713; installer SHA-256 `684095c58425923484fdf2a8a8ef03cf29a421996e605c0621244c9daaf49d79` (85,173,983 bytes); owner ZIP SHA-256 `c9831c4317d18ee23bbbd17a2837b0c196fa55a19cd1301eed01805deaa1ecaa`. Manifest and latest signatures verified; package SHA matches manifest. PE identity checks, Windows integration CI, Linux build, W188 exact candidate and x64 cross-compile all passed. Production publication and public OTA verification jobs were skipped.
+
+**Owner test:** install the signed installer manually over 0.24.86, play one track, switch VPN once while the track is already playing, then export diagnostics. Do not mix Next/Seek into this verification. Confirm the bridge stays enabled and no STOP_DISABLED/ACTIVE_ENTITLEMENT_NETWORK_SUSPENDED occurs for a transient preview timeout.
+
+**Version surfaces:**
 - .github/release/windows-owner-build.json
 - Companion and UpdateSupervisor csproj
 - Inno CELIKOM.iss

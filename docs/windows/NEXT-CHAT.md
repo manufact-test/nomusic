@@ -8,7 +8,10 @@
 - Branch: main.
 - W211 implementation commit: 604bdfb3cdae84989cb5363ada0ec0a690df5c83 (PR #155).
 - Public customer-stable до проверки владельцем: 0.24.86 / seq33.
-- Version surfaces подготовлены к следующему owner build: 0.24.87 / seq34.
+- Version surfaces подготовлены: 0.24.87 / seq34.
+- P-256 owner build completed successfully: Actions run 47124069170; artifact 15730803713.
+- Installer: 85,173,983 bytes; SHA-256 `684095c58425923484fdf2a8a8ef03cf29a421996e605c0621244c9daaf49d79`.
+- Manifest signature and latest.json signature verified; package hash matches manifest. Public promotion was skipped.
 - W210 сохранён; renderer, decoder, queue, prefetch, Next, server authorization и updater не менялись.
 
 ## Что исправлено
@@ -29,11 +32,11 @@ HTTP 408 классифицируется как временный timeout. 401
 ## Следующая работа
 
 1. Подтвердить актуальный main HEAD и все version surfaces: 0.24.87 / 34.
-2. Проверить owner-only signed release workflow, запущенный push-изменением .github/release/windows-owner-build.json.
-3. Дождаться P-256 signed owner build. Проверить manifest, подпись, trust pin, installer SHA-256 и PE metadata.
-4. Получить owner installer и передать владельцу на реальный тест.
-5. Не публиковать customer stable до фактической проверки звука владельцем и protected approval. Не включать publish_to_production.
-6. Проверить полный OTA цикл 0.24.86 → 0.24.87, включая update check, background download, safe-point install и Supervisor target health.
+2. Установить owner installer 0.24.87 на ПК владельца поверх 0.24.86.
+3. Проверить обычное воспроизведение и один VPN switch во время уже играющего трека; не добавлять Next/Seek в этот тест.
+4. Экспортировать диагностику после проверки. Ожидаем: временный preview timeout может дать ACTIVE_ENTITLEMENT_NETWORK_RECHECK_PENDING, но не STOP_DISABLED/ACTIVE_ENTITLEMENT_NETWORK_SUSPENDED; bridge и текущий source сохраняются.
+5. Не публиковать customer stable до фактической проверки звука владельцем и protected approval. Public promotion jobs уже были skipped; не запускать publish_to_production.
+6. После owner acceptance отдельно проверить полный OTA цикл 0.24.86 → 0.24.87: update check, background download, safe-point install и Supervisor target health.
 
 **Не менять автоматически:** customer-stable JSON, sequence 33 history, server entitlement policy, renderer/audio pipeline, updater UX. Не возвращать automatic rollback из-за VPN/bridge/network.
 
