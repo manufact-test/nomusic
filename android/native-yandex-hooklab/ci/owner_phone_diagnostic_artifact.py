@@ -87,7 +87,7 @@ def export_after_170gpr_readonly_acceptance(source_apk, report: dict, runner_tem
         and report.get("observer_module_loaded") is True
         and report.get("diagnostic_panel_attached") is True
         and report.get("read_only_module_embedded") is True
-        and report.get("sigBypassLevel") == 2
+        and report.get("sigBypassLevel") == 0
         and report.get("owner_apk_signer_provenance") == "PERSISTENT_OWNER_SIGNER"
         and report.get("owner_apk_signer_verified") is True
         and report.get("owner_apk_install_mode") == "UPDATE_EXISTING"
@@ -125,5 +125,5 @@ def export_after_170gpr_readonly_acceptance(source_apk, report: dict, runner_tem
             "size_bytes": size, "sha256": target_hash,
             "install_mode": "UPDATE_EXISTING",
             "signer_provenance": "PERSISTENT_OWNER_SIGNER",
-            "sig_bypass_level": 2,
+            "sig_bypass_level": 0,
             "audio_or_decoder_tested": False}
