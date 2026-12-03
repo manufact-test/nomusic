@@ -38,7 +38,7 @@ jobs:
       - name: Retrieve retained sanitized JSON artifacts only
         shell: bash
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/retained-ledj"
