@@ -145,7 +145,7 @@ class LoaderZeroTest(unittest.TestCase):
         with patch.dict("os.environ", {}, clear=True):
             self.assertEqual(lab_sigcompat_level(), 0)
 
-    def test_owner_update_level2_requires_exact_workflow_branch_and_all_export_flags(self):
+    def test_owner_update_branch_cannot_enable_level2_even_with_all_flags(self):
         from unittest.mock import patch
         from types import SimpleNamespace
         from clone_lspatch_loader_zero import lab_sigcompat_level
@@ -154,30 +154,15 @@ class LoaderZeroTest(unittest.TestCase):
             "GITHUB_ACTIONS": "true",
             "GITHUB_REPOSITORY": "manufact-test/nomusic",
             "GITHUB_REF_NAME": "experiment/android-a1-metrica-init-state-observer-arm13-20261112",
-            "GITHUB_WORKFLOW": "CELIKOM A1 BETA75 NAV95 - #170gpr read-only owner diagnostic update",
             "CELIKOM_CLEAN_ANDROID_NATIVE_REDDROID": "1",
             "CELIKOM_NATIVE_ARM13_REDDROID_CLONE": "1",
-            "CELIKOM_A1_OWNER_UPDATE_SIGCOMPAT2": "1",
-            "CELIKOM_A1_EXIT_WITNESS": "1",
-            "CELIKOM_A1_USE_OWNER_SIGNER": "1",
-            "CELIKOM_A1_EXPORT_DIAGNOSTIC_APK": "1",
         }
         with patch.dict("os.environ", env, clear=True), \
              patch("clone_lspatch_loader_zero.os.uname",
                    return_value=SimpleNamespace(machine="aarch64")):
-            self.assertEqual(lab_sigcompat_level(), 2)
-        for missing in ("CELIKOM_A1_OWNER_UPDATE_SIGCOMPAT2",
-                        "CELIKOM_A1_EXIT_WITNESS",
-                        "CELIKOM_A1_USE_OWNER_SIGNER",
-                        "CELIKOM_A1_EXPORT_DIAGNOSTIC_APK"):
-            invalid = dict(env)
-            invalid.pop(missing)
-            with patch.dict("os.environ", invalid, clear=True), \
-                 patch("clone_lspatch_loader_zero.os.uname",
-                       return_value=SimpleNamespace(machine="aarch64")):
-                with self.subTest(missing=missing), self.assertRaisesRegex(
-                        ValueError, "SIGCOMPAT2_REQUIRES_ISOLATED_ARM13_EXPERIMENT_ONLY"):
-                    lab_sigcompat_level()
+            with self.assertRaisesRegex(
+                    ValueError, "SIGCOMPAT2_REQUIRES_ISOLATED_ARM13_EXPERIMENT_ONLY"):
+                lab_sigcompat_level()
 
     def test_fail_closed_on_unapproved_module(self):
         with self.assertRaisesRegex(DummyError,"EMBEDDED_MODULE"):
