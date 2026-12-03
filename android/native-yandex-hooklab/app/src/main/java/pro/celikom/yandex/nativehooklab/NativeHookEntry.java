@@ -67,6 +67,8 @@ public final class NativeHookEntry extends XposedModule {
     private HookSpec.WziNormalizationContract normalizationContract;
     private HookSpec.CompositeChildContract compositeChildContract;
     private HookSpec.SelectedChildContract selectedChildContract;
+    private HookSpec.SampleStreamReadContract selectedReadContract;
+    private final Set<Method> selectedConcreteReadsHooked=new HashSet<>();
     private final NativeActiveChildSelectionWitness selectedChildWitness =
             new NativeActiveChildSelectionWitness(currentSourceWitness);
     private boolean compositePeriodHooked,selectedPeriodHooked;
@@ -665,6 +667,12 @@ public final class NativeHookEntry extends XposedModule {
                 outerWindowHooked=true;
             } catch(Throwable ignored) {}
         }
+        if(selectedReadContract==null) {
+            try {selectedReadContract=HookSpec.findSampleStreamReadContract(loader);}
+            catch(Throwable ignored) {
+                // Incomplete T U Q sample-stream contract is never a decoder proof.
+            }
+        }
         if(selectedChildContract==null) {
             try {
                 selectedChildContract=HookSpec.findSelectedChildContract(loader);
@@ -706,10 +714,16 @@ public final class NativeHookEntry extends XposedModule {
                         } catch(Throwable ignored) {}
                         Object result=chain.proceed();
                         try {
+                            int childCount=selectedChildWitness.childCountForPeriod(
+                                    period);
                             Integer child=selectedChildContract.uniqueStreamChild(
-                                period,streams,
-                                selectedChildWitness.childCountForPeriod(period));
-                            selectedChildWitness.streamChildSelected(period,child);
+                                    period,streams,childCount);
+                            Object uniqueStream=selectedChildContract
+                                    .uniqueSelectedStream(period,streams,childCount);
+                            selectedChildWitness.selectedStreamObserved(
+                                    period,uniqueStream,child);
+                            if(uniqueStream!=null)
+                                hookSelectedSampleStreamRead(uniqueStream);
                             safeSelectedChildLog();
                         } catch(Throwable ignored) {}
                         return result;
@@ -970,6 +984,48 @@ public final class NativeHookEntry extends XposedModule {
         }
     }
 
+    /**
+     * Install read-only hook on the CONCRETE original SampleStream method
+     * only once an exact Ledj.a map/array witness has selected this stream.
+     * Hooking abstract T U Q interface methods cannot demonstrate that a
+     * renderer called a concrete implementation. This also avoids a broad
+     * publisher class scan. No buffer, media ID or URL is inspected.
+     */
+    private synchronized void hookSelectedSampleStreamRead(Object stream) {
+        if(selectedReadContract==null || selectedConcreteReadsHooked.size()>=24)
+            return;
+        Method method=selectedReadContract.exactConcreteRead(stream);
+        if(method==null || selectedConcreteReadsHooked.contains(method))return;
+        try {
+            hook(method)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(chain -> {
+                    Object original=chain.proceed();
+                    if(original instanceof Integer) {
+                        try {
+                            selectedChildWitness.streamReadReturned(
+                                    chain.getThisObject(),(Integer)original);
+                            NativeActiveChildSelectionWitness.Snapshot s=
+                                    selectedChildWitness.snapshot();
+                            int count=s.selectedReadBufferStatus+
+                                    s.selectedReadFormatStatus;
+                            if(count==1 || count%100==0)
+                                log(Log.INFO,TAG,
+                                    "observer: selected-samplestream-read-return"
+                                    +" minus4-eos-unknown="+s.selectedReadBufferStatus
+                                    +" minus5-format="+s.selectedReadFormatStatus
+                                    +" rejected="+s.selectedReadRejected
+                                    +" NO_RENDERER_OR_DATASOURCE_JOIN");
+                        } catch(Throwable ignored) {}
+                    }
+                    return original;
+                });
+            selectedConcreteReadsHooked.add(method);
+        } catch(Throwable ignored) {
+            // Unsupported concrete original implementation stays UNKNOWN.
+        }
+    }
+
     private void safeSelectedChildLog() {
         NativeActiveChildSelectionWitness.Snapshot s=selectedChildWitness.snapshot();
         int total=s.selectedChildStructural+s.selectedChildRejected;
@@ -981,6 +1037,11 @@ public final class NativeHookEntry extends XposedModule {
                     +" ledj-selected-current-source="+s.selectedChildCurrent
                     +" ledj-child-rejected="+s.selectedChildRejected
                     +" ledj-child-conflict="+s.selectedChildConflict
+                    +" ledj-concrete-stream-ref="+s.selectedStreamBound
+                    +" ledj-stream-rebound-conflict="+s.selectedStreamConflicts
+                    +" read-return-minus4-eos-unknown="+s.selectedReadBufferStatus
+                    +" read-return-minus5-format="+s.selectedReadFormatStatus
+                    +" read-rejected="+s.selectedReadRejected
                     +" NO_AUDIO_RENDERER_NO_DECODER_PROOF");
         }
     }
