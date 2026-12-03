@@ -4,6 +4,10 @@ public final class HookSpecTest {
     public static void main(String[] args) throws Exception {
         if (!HookSpec.isApprovedHost("ru.yandex.music", "2026.10.3 #170gpr", 24026531L))
             throw new AssertionError("exact signed host must pass");
+        if (!HookSpec.isApprovedHost(HookSpec.CLONE_TARGET_PACKAGE, "2026.10.3 #170gpr", 24026531L)
+                || !HookSpec.isTargetProcess(HookSpec.CLONE_TARGET_PACKAGE + ":passport")
+                || !HookSpec.isTargetProcess("ru.yandex.music:player"))
+            throw new AssertionError("exact owner clone package and approved process suffix must pass");
         if (HookSpec.isApprovedHost("ru.yandex.music", "2026.10.3 #170rur", 24026531L)
                 || HookSpec.isApprovedHost("org.clone.yandex", "2026.10.3 #170gpr", 24026531L)
                 || HookSpec.isApprovedHost("ru.yandex.music", "2026.10.3 #170gpr", 12L))
