@@ -357,11 +357,32 @@ def test_independent_clone_and_original(clone: Path, original_splits: list[Path]
     original_permission_dump = _public_permission_dump(ORIGINAL)
     clone_permission_dump_after_original = _public_permission_dump(CLONE)
     original_main, original_crash = start(ORIGINAL)
-    clone_after = snapshot(CLONE)
+    clone_after_original = snapshot(CLONE)
+    # Relaunch only the disposable clone after the untouched publisher control
+    # so both module initializers and the in-app diagnostic button are witnessed.
+    adb(["shell", "am", "force-stop", CLONE])
+    time.sleep(1)
+    clone_relaunch, clone_relaunch_exit = start(CLONE)
+    time.sleep(75)
+    clone_after_75 = snapshot(CLONE)
+    original_after_75 = snapshot(ORIGINAL)
+    module_logs = adb(["shell", "logcat", "-d", "-v", "brief", "-t", "3000",
+                       "-s", "CELIKOM-NativeLab:I", "CELIKOM_A1_EXIT_WITNESS:I"],
+                      timeout=45, allow=True)
+    observer_module_loaded = ("observer: module loaded" in module_logs
+                              and "observer: package loaded" in module_logs)
+    observer_armed = "observer: native file-info converter hooks armed; read-only" in module_logs
+    diagnostic_panel_attached = ("event=DIAGNOSTIC_UI;origin=BUTTON;error=ATTACHED" in module_logs)
+    native_clone_main_75s = (clone_after_75["main_alive"]
+                             and clone_after_75["activity_resumed"])
+    native_original_main_alive_after_clone = original_after_75["main_alive"]
+    clone_and_original_coexist = (native_clone_main_75s
+                                  and native_original_main_alive_after_clone)
     result = ("NATIVE_ARM13_CLONE_MAIN_LIFECYCLE_AND_ORIGINAL_COEXIST"
               if clone_alone["main_alive"] and clone_alone["activity_resumed"]
               and original_main["main_alive"] and original_main["activity_resumed"]
-              and clone_after["main_alive"]
+              and clone_after_original["main_alive"] and clone_and_original_coexist
+              and observer_module_loaded and observer_armed and diagnostic_panel_attached
               else "NATIVE_ARM13_CLONE_MAIN_OR_COEXISTENCE_NO_GO")
     report = {"result": result, "runtime": env,
               "five_clone_splits_before_original": clone_splits_alone,
@@ -374,7 +395,17 @@ def test_independent_clone_and_original(clone: Path, original_splits: list[Path]
               "clone_crash_category": clone_crash,
               "original_publisher_signed_five_splits": True,
               "original_main": original_main, "original_crash_category": original_crash,
-              "clone_after_original": clone_after,
+              "clone_after_original": clone_after_original,
+              "clone_after_75s": clone_after_75,
+              "original_after_75s": original_after_75,
+              "native_clone_main_75s": native_clone_main_75s,
+              "native_original_main_alive_after_clone": native_original_main_alive_after_clone,
+              "clone_and_original_coexist": clone_and_original_coexist,
+              "observer_module_loaded": observer_module_loaded and observer_armed,
+              "observer_hooks_armed": observer_armed,
+              "diagnostic_panel_attached": diagnostic_panel_attached,
+              "read_only_module_embedded": int(os.getenv("CELIKOM_A1_EXIT_WITNESS") == "1") == 1,
+              "audio_or_decoder_tested": False,
               "public_install_permission_differential": {
                   "five_clone_splits": classify_installed_permission_state(
                       five_clone_permission_dump, CLONE),
