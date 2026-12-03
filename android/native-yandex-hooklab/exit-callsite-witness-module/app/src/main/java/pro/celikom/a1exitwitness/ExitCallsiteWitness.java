@@ -2921,7 +2921,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             // native Player source setter, without waiting for renderer read.
             // No semantic IDs/pre-prepare proof, consumer or replacement yet.
             NATIVE_RENDERER_EVIDENCE.setEarlyOriginalSourceEvidence(
-                STAGE_B_AUDIO::exactCreatorTrackAlbumOrBetaBeforeSourceSet);
+                STAGE_B_AUDIO::exactCreatorTrackAlbumBeforeSourceSet);
             // Real original @Query("trackId") proxy call, only within the
             // original Track request scope and matching same tCa String key.
             // Not an album/edition proof; never enable substitution from it.
