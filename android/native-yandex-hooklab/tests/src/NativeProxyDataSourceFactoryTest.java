@@ -244,6 +244,60 @@ public final class NativeProxyDataSourceFactoryTest {
                 "superseded generation returns original instead of throwing");
         yes(originalCalls[0]==3,
                 "superseded generation does not re-open or retry source");
+
+        // A missing/empty local asset must be declined at Factory admission,
+        // not selected and then failed after DataSource.open().
+        File missing=File.createTempFile("celikom-missing-source-",".bin");
+        yes(missing.delete(),"missing fixture path removed before admission");
+        File empty=File.createTempFile("celikom-empty-source-",".bin");
+        empty.deleteOnExit();
+        SyntheticFactory missingSource=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                missing,7,"track-1","album-1","edition-1",()->true),
+                        rangeReader,File::toURI,events);
+        yes(missingSource.a()==publisherDataSource,
+                "missing local file selects original source before open");
+        SyntheticFactory emptySource=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                empty,8,"track-1","album-1","edition-1",()->true),
+                        rangeReader,File::toURI,events);
+        yes(emptySource.a()==publisherDataSource,
+                "zero-byte local file selects original source before open");
+        yes(originalCalls[0]==5,"each absent asset causes exactly one fallback");
+
+        // Never retry the original Factory when it throws: the error is from
+        // the original source creation, not from resolving the binding.
+        final int[] failedOriginalCalls={0};
+        final IllegalStateException originalFailure=
+                new IllegalStateException("ORIGINAL_SOURCE_FAILED");
+        SyntheticFactory failingOriginal=() -> {
+            failedOriginalCalls[0]++;
+            throw originalFailure;
+        };
+        SyntheticFactory failingFallback=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,failingOriginal,() -> null,
+                        rangeReader,File::toURI,events);
+        try {
+            failingFallback.a();
+            throw new AssertionError("original exception unexpectedly hidden");
+        } catch(IllegalStateException expected) {
+            yes(expected==originalFailure,
+                    "original Factory exception identity is preserved");
+        }
+        yes(failedOriginalCalls[0]==1,
+                "original Factory is not retried on its RuntimeException");
+
         try {
             NativeProxyDataSourceFactory.createWithOriginalFallback(
                     SyntheticFactory.class.getClassLoader(),

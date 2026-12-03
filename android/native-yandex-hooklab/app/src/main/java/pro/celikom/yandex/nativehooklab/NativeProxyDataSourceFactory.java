@@ -298,17 +298,25 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         if (!method.equals(layout.factoryCreate)) {
             throw new UnsupportedOperationException("UNSUPPORTED_FACTORY_METHOD");
         }
-        Binding binding;
+        Binding binding = null;
+        boolean admitted = false;
         try {
             binding = bindingResolver.resolve();
-            if (binding == null || !binding.isCurrent()) {
-                return delegateToOriginal();
-            }
+            // The local path may have gone missing while the user was paused
+            // or offline. Reject before constructing the replacement source.
+            // A zero-byte file is not a playable media asset.
+            admitted = binding != null && binding.isCurrent()
+                    && binding.file.isFile() && binding.file.canRead()
+                    && binding.file.length() > 0;
         } catch (RuntimeException admissionError) {
-            // Resolver failure must not stop or restart original music.
-            if (originalFactory != null) return delegateToOriginal();
-            throw admissionError;
+            // Errors while checking the binding must not affect original music.
+            // But without an original Factory, preserve the explicit failure.
+            if (originalFactory == null) throw admissionError;
         }
+        // IMPORTANT: call the original outside the admission catch. If the
+        // original Factory itself throws RuntimeException, retrying it here
+        // would duplicate native source creation and mask the real failure.
+        if (!admitted) return delegateToOriginal();
         DataSourceHandler dataSource = new DataSourceHandler(
                 binding, layout, rangeReader, uriFactory, transferEvents);
         ClassLoader sourceLoader = sourceInterface.getClassLoader();
