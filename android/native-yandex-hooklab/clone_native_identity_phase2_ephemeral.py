@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """EPHEMERAL: tightly scoped five-split package-identity research, no distribution.
 
-One known AppMetrica authority DEX string, four manifest provider authorities
-and one Passport sync resource are changed only in disposable CI copies.
+One known AppMetrica authority DEX string, four manifest provider authorities,
+one Passport sync resource, the clone resource package namespace and its own
+AccountManager namespace are changed only in disposable CI copies.
 This is not a real CELIKOM-enabled Yandex client and NEVER installs on a device.
 No DRM, auth/security checks, Play Protect, certificates or accounts bypassed.
 """
@@ -10,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import tempfile
@@ -19,7 +21,12 @@ from pathlib import Path
 import clone_native_splits_ephemeral as source
 import clone_native_splits_arsclib_ephemeral as arsc
 from merge_lab_splits_ephemeral import merge_ephemeral
-from clone_lspatch_loader_zero import wrap_clone_with_lspatch_zero
+from clone_lspatch_loader_zero import wrap_clone_with_lspatch_zero, verify_native_loader_elf_offsets
+from ci.a1_resource_package_rename import (
+    package_names, rewrite_exact_namespace, only_expected_own_v1_signing_changes,
+    InvalidResourceTable,
+)
+from ci.a1_passport_sync_exact import rewrite_exact_owned_account_type, PassportResourceMismatch
 from clone_lab_profileability import enable_private_lab_shell_profiling
 from clone_main_crash_buffer import classify_main_crash_buffer
 
@@ -612,6 +619,111 @@ def classify_main_pid_scoped_system_logs(exit_info_raw, threadtime_raw):
 
 
 
+def rewrite_clone_owned_outer_resource_identity(apk, work, key, expected_fingerprint):
+    """Rewrite only the disposable clone's outer ARSC namespace and account type.
+
+    The nested signed publisher origin, LSPatch loader/module, DEX, native
+    libraries and every non-resource payload must remain byte-identical.
+    The outer APK is re-signed with the same persistent CELIKOM owner key.
+    """
+    unsigned = work / "celikom-owned-resource-identity-unsigned.apk"
+    aligned = work / "celikom-owned-resource-identity-aligned.apk"
+    try:
+        with zipfile.ZipFile(apk, "r") as old:
+            entries = old.infolist()
+            names = [entry.filename for entry in entries]
+            if len(names) != len(set(names)):
+                raise arsc.TrialError("CLONE_RESOURCE_IDENTITY_DUPLICATE_ZIP_ENTRY")
+            required = {
+                "resources.arsc",
+                "assets/lspatch/config.json",
+                "assets/lspatch/origin.apk",
+                "assets/lspatch/loader.dex",
+            }
+            if not required.issubset(set(names)):
+                raise arsc.TrialError("CLONE_RESOURCE_IDENTITY_LSPATCH_ASSETS_MISSING")
+            config_before = json.loads(old.read("assets/lspatch/config.json").decode("utf-8"))
+            if config_before.get("sigBypassLevel") != 0:
+                raise arsc.TrialError("CLONE_RESOURCE_IDENTITY_REQUIRES_ZERO_BYPASS")
+
+            before = old.read("resources.arsc")
+            before_names = package_names(before)
+            if before_names.count(source.SOURCE) != 1 or source.DEST in before_names:
+                raise arsc.TrialError("CLONE_RESOURCE_NAMESPACE_NOT_EXACT_SOURCE")
+            after = rewrite_exact_namespace(before, source.SOURCE, source.DEST)
+            after = rewrite_exact_owned_account_type(after, source.SOURCE, source.DEST)
+            after_names = package_names(after)
+            if after_names.count(source.DEST) != 1 or source.SOURCE in after_names:
+                raise arsc.TrialError("CLONE_RESOURCE_NAMESPACE_REWRITE_NOT_EXACT")
+
+            with zipfile.ZipFile(unsigned, "w", allowZip64=True) as new:
+                new.comment = old.comment
+                for info in entries:
+                    payload = after if info.filename == "resources.arsc" else old.read(info.filename)
+                    new.writestr(info, payload)
+    except (OSError, ValueError, InvalidResourceTable, PassportResourceMismatch,
+            zipfile.BadZipFile):
+        raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_INPUT_INVALID") from None
+
+    arsc.run([source.sdk_tool("zipalign"), "-f", "-p", "4",
+              str(unsigned), str(aligned)], "CLONE_OWN_RESOURCE_IDENTITY_ZIPALIGN", 120)
+    arsc.run([source.sdk_tool("apksigner"), "sign",
+              "--ks", str(key), "--ks-pass", "pass:ephemeral-lab-only",
+              "--ks-key-alias", "research", "--key-pass", "pass:ephemeral-lab-only",
+              "--min-sdk-version", "28", "--v4-signing-enabled", "false",
+              str(aligned)], "CLONE_OWN_RESOURCE_IDENTITY_SIGN", 120)
+    certificate = arsc.run([source.sdk_tool("apksigner"), "verify", "--print-certs",
+                            str(aligned)], "CLONE_OWN_RESOURCE_IDENTITY_VERIFY", 90)
+    fingerprints = [
+        re.sub(r"[^0-9a-f]", "", match.lower())
+        for match in re.findall(
+            r"certificate SHA-256 digest:\\s*([0-9A-Fa-f:]+)", certificate)
+    ]
+    if len(fingerprints) != 1 or fingerprints[0] != expected_fingerprint:
+        raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_SIGNER_CHANGED")
+
+    metadata = source.apkmeta(aligned)
+    if metadata.get("name") != source.DEST or metadata.get("versionCode") != "24026531":
+        raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_PACKAGE_DRIFT")
+
+    changed = []
+    try:
+        with zipfile.ZipFile(apk, "r") as old, zipfile.ZipFile(aligned, "r") as new:
+            if old.namelist() != new.namelist() or new.testzip() is not None:
+                raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_ZIP_STRUCTURE_DRIFT")
+            if new.read("resources.arsc") != after:
+                raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_ARSC_DRIFT")
+            if old.read("assets/lspatch/config.json") != new.read("assets/lspatch/config.json"):
+                raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_LSPATCH_CONFIG_CHANGED")
+            if old.read("assets/lspatch/origin.apk") != new.read("assets/lspatch/origin.apk"):
+                raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_PUBLISHER_ORIGIN_CHANGED")
+            for name in old.namelist():
+                if name == "resources.arsc":
+                    continue
+                if hashlib.sha256(old.read(name)).digest() != hashlib.sha256(new.read(name)).digest():
+                    changed.append(name)
+    except (OSError, ValueError, zipfile.BadZipFile):
+        raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_PARITY_FAILED") from None
+    if not only_expected_own_v1_signing_changes(changed):
+        raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_NON_RESOURCE_PAYLOAD_CHANGED")
+    if source.native_payload_hashes(apk) != source.native_payload_hashes(aligned):
+        raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_DEX_OR_NATIVE_CHANGED")
+    elf = verify_native_loader_elf_offsets(aligned)
+    if not all(row.get("page_aligned_4096") for row in elf.values()):
+        raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_LOADER_ALIGNMENT_INVALID")
+    return aligned, {
+        "resource_package_namespace_rewritten": True,
+        "clone_owned_account_type_rewritten": True,
+        "outer_signing_entries_updated": len(changed),
+        "same_owner_signer": True,
+        "lspatch_sig_bypass_level": 0,
+        "nested_publisher_origin_unchanged": True,
+        "dex_and_native_payloads_unchanged": True,
+        "official_publisher_apk_modified": False,
+    }
+
+
+
 def run():
     if os.getenv("GITHUB_ACTIONS") != "true":
         raise arsc.TrialError("CI_ONLY")
@@ -904,6 +1016,17 @@ def run():
                 merged_clone, work, key, new_fingerprint, arsc)
             print(json.dumps({"private_clone_lspatch_loader_zero": loader_report},
                              sort_keys=True))
+        resource_identity_report = None
+        if native_redroid_mode:
+            if (os.getenv("CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL") != "1"
+                    or os.getenv("CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL") != "1"):
+                raise arsc.TrialError("NATIVE_ARM13_CLONE_RESOURCE_IDENTITY_TRIALS_REQUIRED")
+            if not loader_zero or merged_clone is None:
+                raise arsc.TrialError("NATIVE_ARM13_RESOURCE_IDENTITY_REQUIRES_ZERO_LOADER")
+            merged_clone, resource_identity_report = rewrite_clone_owned_outer_resource_identity(
+                merged_clone, work, key, new_fingerprint)
+            print(json.dumps({"private_clone_owned_resource_identity": resource_identity_report},
+                             sort_keys=True))
         if clone_first_ab and (merged_clone is None or
                 not (os.getenv("CELIKOM_CLEAN_ANDROID_ARMV7_TRANSLATION") == "1"
                      or native_redroid_mode) or
@@ -938,6 +1061,7 @@ def run():
             report["owner_apk_signer_verified"] = (
                 owner_signer is not None and new_fingerprint == owner_signer["certificate_sha256"])
             report["owner_apk_install_mode"] = "UPDATE_EXISTING"
+            report["clone_owned_resource_identity"] = resource_identity_report
             if export_owner_apk:
                 if report["verdict"] != "A1_170GPR_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO":
                     raise arsc.TrialError("OWNER_APK_EXPORT_NATIVE_DIAGNOSTIC_GATE_NO_GO")

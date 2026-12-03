@@ -1413,6 +1413,19 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("SOURCE_FIRST_OPEN_DESCRIPTOR_CHILD", trace)
         self.assertIn("SOURCE_FACTORY_CHILD_DESCRIPTOR", trace)
 
+    def test_170gpr_zero_bypass_clone_resource_identity_parity(self):
+        builder = (BASE / "clone_native_identity_phase2_ephemeral.py").read_text(encoding="utf-8")
+        workflow = (BASE.parents[1] / ".github/workflows/android-a1-170gpr-owner-readonly-diagnostic.yml").read_text(encoding="utf-8")
+        self.assertIn("rewrite_exact_namespace", builder)
+        self.assertIn("rewrite_exact_owned_account_type", builder)
+        self.assertIn("rewrite_clone_owned_outer_resource_identity", builder)
+        self.assertIn('config_before.get("sigBypassLevel") != 0', builder)
+        self.assertIn('report["clone_owned_resource_identity"] = resource_identity_report', builder)
+        self.assertIn('CELIKOM_A1_RESOURCE_NAMESPACE_TRIAL: "1"', workflow)
+        self.assertIn('CELIKOM_A1_OWN_ACCOUNT_TYPE_TRIAL: "1"', workflow)
+        self.assertNotIn('CELIKOM_A1_EVAL_SIGBYPASS_LEVEL: "2"', workflow)
+        self.assertNotIn('CELIKOM_A1_OWNER_UPDATE_SIGCOMPAT2: "1"', workflow)
+
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
         self.assertIn('DIAGNOSTIC_BUILD = "NAV_V75_170GPR_READONLY_SOURCE_IDENTITY"', code)
