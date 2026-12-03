@@ -318,7 +318,8 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         // would duplicate native source creation and mask the real failure.
         if (!admitted) return delegateToOriginal();
         DataSourceHandler dataSource = new DataSourceHandler(
-                binding, layout, rangeReader, uriFactory, transferEvents);
+                binding, layout, rangeReader, uriFactory, transferEvents,
+                originalFactory);
         ClassLoader sourceLoader = sourceInterface.getClassLoader();
         if (sourceLoader == null) sourceLoader = proxy.getClass().getClassLoader();
         Object sourceProxy = Proxy.newProxyInstance(
@@ -333,7 +334,12 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private final DataSpecRangeReader rangeReader;
         private final UriFactory uriFactory;
         private final TransferListenerBridge transferEvents;
+        private final Object originalFactory;
         private final List<Object> listeners = new ArrayList<>();
+        private Object originalDataSource;
+        // Once any alternate open succeeded, this instance must never
+        // switch back to publisher bytes, including after seek/close.
+        private boolean alternateEverOpened;
         private Object proxy;
         private RandomAccessFile file;
         private Object activeDataSpec;
@@ -342,12 +348,13 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
 
         DataSourceHandler(Binding binding, Layout layout,
                 DataSpecRangeReader rangeReader, UriFactory uriFactory,
-                TransferListenerBridge transferEvents) {
+                TransferListenerBridge transferEvents, Object originalFactory) {
             this.binding = binding;
             this.layout = layout;
             this.rangeReader = rangeReader;
             this.uriFactory = uriFactory;
             this.transferEvents = transferEvents;
+            this.originalFactory = originalFactory;
         }
 
         void attachProxy(Object proxy) {
@@ -365,12 +372,17 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 }
             }
             if (method.equals(layout.open)) return open(args);
-            if (method.equals(layout.read)) return read(args);
+            if (method.equals(layout.read)) {
+                return originalDataSource == null ? read(args)
+                        : invokeOriginal(method, args);
+            }
             if (method.equals(layout.close)) {
+                if (originalDataSource != null) return invokeOriginal(method,args);
                 closeCurrent();
                 return null;
             }
             if (method.equals(layout.getUri)) {
+                if (originalDataSource != null) return invokeOriginal(method,args);
                 if (!opened || !binding.isCurrent()) return null;
                 Object uri = uriFactory.fromFile(binding.file);
                 if (uri != null && !method.getReturnType().isInstance(uri)) {
@@ -378,16 +390,64 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 }
                 return uri;
             }
-            if (method.equals(layout.getHeaders)) return Collections.emptyMap();
+            if (method.equals(layout.getHeaders)) {
+                return originalDataSource == null ? Collections.emptyMap()
+                        : invokeOriginal(method,args);
+            }
             if (method.equals(layout.addTransferListener)) {
                 Object listener = args == null ? null : args[0];
-                if (listener != null && !containsIdentity(listener)) listeners.add(listener);
+                if (listener != null && !containsIdentity(listener)) {
+                    listeners.add(listener);
+                    if (originalDataSource != null) invokeOriginal(method,args);
+                }
                 return null;
             }
             throw new UnsupportedOperationException("UNSUPPORTED_DATASOURCE_METHOD");
         }
 
-        private long open(Object[] args) throws IOException {
+        private Object invokeOriginal(Method method,Object[] args) throws Throwable {
+            try {
+                return method.invoke(originalDataSource,args);
+            } catch(java.lang.reflect.InvocationTargetException failure) {
+                throw failure.getCause();
+            }
+        }
+
+        // All publisher delegation begins BEFORE the first successful
+        // alternate open. The original factory is invoked exactly once for
+        // this instance; subsequent read/seek/close go to that same object.
+        private long openOriginal(Object[] args) throws Throwable {
+            if(originalDataSource==null) {
+                if(originalFactory==null)
+                    throw new IOException("ORIGINAL_SOURCE_UNAVAILABLE");
+                final Object created;
+                try {
+                    created=layout.factoryCreate.invoke(originalFactory);
+                } catch(java.lang.reflect.InvocationTargetException failure) {
+                    throw failure.getCause();
+                }
+                if(!sourceInterface.isInstance(created))
+                    throw new IOException("ORIGINAL_DATASOURCE_TYPE_MISMATCH");
+                originalDataSource=created;
+                for(Object listener:snapshotListeners())
+                    invokeOriginal(layout.addTransferListener,new Object[]{listener});
+            }
+            return ((Long)invokeOriginal(layout.open,args)).longValue();
+        }
+
+        private long open(Object[] args) throws Throwable {
+            if(originalDataSource!=null)
+                return ((Long)invokeOriginal(layout.open,args)).longValue();
+            if(!alternateEverOpened && originalFactory!=null
+                    && (!binding.isCurrent() || !binding.file.isFile()
+                        || !binding.file.canRead() || binding.file.length()==0))
+                return openOriginal(args);
+            long count=openLocal(args);
+            alternateEverOpened=true;
+            return count;
+        }
+
+        private long openLocal(Object[] args) throws IOException {
             closeCurrent();
             ensureCurrent();
             if (args == null || args.length != 1 || args[0] == null) {
