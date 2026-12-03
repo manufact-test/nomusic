@@ -36,6 +36,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+          cache-read-only: false
 
       - name: Verify read-only flavor policy
         shell: bash
@@ -63,7 +64,7 @@ jobs:
           gradle -p android/companion-probe \
             :app:testSessionProbeDebugUnitTest \
             :app:assembleSessionProbeDebug \
-            --no-daemon --stacktrace
+            --no-daemon --stacktrace --max-workers=2 --refresh-dependencies
 
       - name: Verify APK and print checksum
         shell: bash
