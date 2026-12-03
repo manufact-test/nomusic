@@ -428,7 +428,20 @@ public final class NativeHookEntry extends XposedModule {
                             currentSourceWitness.queueCallerObserved(
                                     args!=null && args.size()==2?args.get(0):null);
                         } catch(Throwable ignored) {}
-                        return chain.proceed();
+                        // The callback itself can update the queue and call
+                        // the original Lyzt setters. Snapshot only AFTER it
+                        // returns, never from a speculative pre-callback list.
+                        Object result=chain.proceed();
+                        try {
+                            List<Object> args=chain.getArgs();
+                            currentSourceWitness.queuePayloadObserved(
+                                    args!=null && args.size()==2?args.get(0):null,
+                                    args!=null && args.size()==2
+                                        ?queueEngineContract.exactQueueItems(args.get(1))
+                                        :null);
+                            safeCurrentSourceLog();
+                        } catch(Throwable ignored) {}
+                        return result;
                     });
                 queueCallerHooked=true;
             } catch(Throwable ignored) {
@@ -604,6 +617,9 @@ public final class NativeHookEntry extends XposedModule {
                     +" M0-different-wzi-ref="+s.getterDifferentReference
                     +" M0-unbound="+s.getterUnbound
                     +" queue-same-engine="+s.queueSameEngine
+                    +" queue-selected-exact-wzi="+s.queueSelectedExact
+                    +" queue-list-seen="+s.queuePayloadSeen
+                    +" queue-list-rejected="+s.queuePayloadRejected
                     +" queue-other-engine="+s.queueOtherEngine
                     +" queue-unbound="+s.queueUnbound
                     +" factory-builder-calls="+s.factoryBuilderCalls
