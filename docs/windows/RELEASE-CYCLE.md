@@ -44,6 +44,18 @@ Older W212/W211 snapshots below are retained for audit context.
   0.24.87/34 to request a NEW push-triggered owner-only signing build. It does
   not reuse or publish the old artifact. Final artifact provenance follows.
 
+## Final catalog growth regression check
+
+The owner build request on 8848da4452a11e9bd73780e5a6ac387c71238660 exposed an old
+W24 test requiring exactly seven catalog entries. Automatic publication correctly
+added the eighth entry; the product parser accepts it, but that test rejected it.
+The final test fix accepts the bounded append-only catalog while retaining exact
+immutable historic pin assertions. Candidate runs now exercise the proposed feed
+through the ENTIRE parser test suite before publication, not just the final real
+vendor sandbox. No runtime/native/audio behavior changes. A new owner-build
+request uses the same planned 0.24.87/34 identity to include this final checkpoint.
+Do not deliver the intermediate 47147482357 artifact; deliver the fresh final run.
+
 ---
 
 # CURRENT STATUS — W212 updater work in progress

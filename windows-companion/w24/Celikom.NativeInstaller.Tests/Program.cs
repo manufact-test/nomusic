@@ -100,12 +100,15 @@ Check(changed.OriginalExeSha256==originalExeHash,"original exe fingerprint recor
 
 // W80: only a reviewed, canonical, data-only compatibility feed may extend
 // host identities. Unsupported, conflicting or malformed entries fail closed.
-var verifiedFeedFile=Path.Combine("windows-companion","w24","compatibility","official-yandex-builds-v2.json");
+var proposedFeedFile=Environment.GetEnvironmentVariable("CELIKOM_W213_CANDIDATE_CATALOG");
+var verifiedFeedFile=string.IsNullOrEmpty(proposedFeedFile)
+  ? Path.Combine("windows-companion","w24","compatibility","official-yandex-builds-v2.json")
+  : proposedFeedFile;
 if (File.Exists(verifiedFeedFile))
 {
   var feedBytes=File.ReadAllBytes(verifiedFeedFile);
   var entries=OfficialYandexCatalog.ParseVerifiedFeed(feedBytes);
-  Check(entries.Count==7 &&
+  Check(entries.Count is >=7 and <=128 &&
     entries.TryGetValue(NativeIntegrationManager.Official51270Version,out var knownBuild) &&
     knownBuild.ExeSha256==NativeIntegrationManager.Official51270ExeSha256 &&
     entries.TryGetValue(NativeIntegrationManager.Official51280Version,out var newestBuild) &&
