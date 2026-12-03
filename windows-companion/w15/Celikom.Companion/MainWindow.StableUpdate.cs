@@ -254,7 +254,8 @@ public partial class MainWindow
             BridgeEnabled: StableUpdateInstallContextPolicy.BridgeBlocksInstall(
                 _bridge.Enabled, yandexRunning, _bridge.HasFreshHeartbeat),
             YandexProcessRunning: yandexRunning,
-            PlaybackStateKnown: _bridgeStarted && nativeStateKnown,
+            PlaybackStateKnown: StableUpdateInstallContextPolicy.PlaybackStateKnown(
+                yandexRunning, nativeStateKnown),
             InstallerBusy: _integrationBusy || _updatingApplication ||
                 _closing || _hostProbeBusy,
             HasSession: _api.IsLoggedIn,

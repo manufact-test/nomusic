@@ -1065,6 +1065,9 @@ try
          StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, false, true) &&
          !StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, false, false) &&
          !StableUpdateInstallContextPolicy.BridgeBlocksInstall(false, false, true) &&
+         StableUpdateInstallContextPolicy.PlaybackStateKnown(false, true) &&
+         !StableUpdateInstallContextPolicy.PlaybackStateKnown(true, true) &&
+         !StableUpdateInstallContextPolicy.PlaybackStateKnown(false, false) &&
          StableUpdateUiPresentation.Status(StableUpdateUiState.InstallWaitingForBridgeIdle)
              .Contains("Яндекс Музыка закрыта"),
          "W212 closing Yandex needs no manual Stop; only a live player/heartbeat blocks install");
