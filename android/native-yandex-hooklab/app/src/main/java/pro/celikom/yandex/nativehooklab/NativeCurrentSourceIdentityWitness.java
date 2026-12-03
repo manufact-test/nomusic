@@ -47,6 +47,9 @@ public final class NativeCurrentSourceIdentityWitness {
     private WeakReference<Object> committedExpectedWzi=new WeakReference<>(null);
     private WeakReference<Object> committedComposite=new WeakReference<>(null);
     private WeakReference<Object> lastGetterItem=new WeakReference<>(null);
+    // Previous returned M0 result, including one that was NOT admitted.
+    // Switching the returned reference invalidates a prior queue callback.
+    private WeakReference<Object> lastObservedGetterItem=new WeakReference<>(null);
     private WeakReference<Object> lastGetterPlayer=new WeakReference<>(null);
     private long sourceWziConfirmedEpoch=-1,sourceWziPoisonedEpoch=-1;
     private int directRouterWzi,rebuiltRouterWzi,ambiguousRouterWzi;
@@ -98,6 +101,7 @@ public final class NativeCurrentSourceIdentityWitness {
             sourceWziPoisonedEpoch=-1;
             lastGetterPlayer=new WeakReference<>(null);
             lastGetterItem=new WeakReference<>(null);
+            lastObservedGetterItem=new WeakReference<>(null);
             confirmedItem=new WeakReference<>(null);
             queueCallbackEngine=new WeakReference<>(null);
             queueItems.clear();
@@ -426,6 +430,14 @@ public final class NativeCurrentSourceIdentityWitness {
      * Successful source.e observation is mandatory before queue admission.
      */
     public synchronized void currentItemReturned(Object player,Object item) {
+        Object prior=lastObservedGetterItem.get();
+        if(prior!=null && prior!=item) {
+            queueItems.clear();
+            queueCallbackEngine=new WeakReference<>(null);
+            queueCallbackEpoch=-1;
+            matchedQueueSequence=-1;
+        }
+        lastObservedGetterItem=new WeakReference<>(item);
         getterConfirmedEpoch=-1;
         confirmedItem=new WeakReference<>(null);
         observedEngine=new WeakReference<>(null);
