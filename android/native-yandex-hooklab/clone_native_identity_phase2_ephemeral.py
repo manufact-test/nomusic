@@ -634,8 +634,14 @@ def run():
             raise arsc.TrialError("OWNER_SIGNER_AND_PRIVATE_EXPORT_MUST_BE_PAIRED")
         if use_owner_signer:
             from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore
-            owner_signer = prepare_persistent_owner_keystore(
-                work, destination_alias="research")
+            try:
+                owner_signer = prepare_persistent_owner_keystore(
+                    work, destination_alias="research")
+            except Exception as exc:
+                reason = str(exc).strip()
+                if __import__("re").fullmatch("[A-Z][A-Z0-9_]{4,92}", reason):
+                    raise arsc.TrialError("OWNER_SIGNER_" + reason) from None
+                raise arsc.TrialError("OWNER_SIGNER_IMPORT_OR_VERIFY_FAILED") from None
             key = Path(owner_signer["keystore_path"])
             print(json.dumps({"owner_signer_provenance": "PERSISTENT_OWNER_SIGNER",
                               "owner_signer_verified": True,
