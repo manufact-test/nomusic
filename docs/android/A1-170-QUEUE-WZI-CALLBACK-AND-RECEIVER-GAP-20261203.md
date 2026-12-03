@@ -60,7 +60,22 @@ This is a real sibling source path, but it is not proof of the main provider chi
 
 So the Lo4y/Lnro Wzi must not be substituted for the current-item Wzi from M0 or the Wzi passed into Lyzt.y/U.
 
-## 5. What remains to close Track → Queue → local file
+## 5. Wzi identity string and local-file binding requirements
+
+The retained Wzi model census (#15598775487) shows that Lwzi is a custom value object, not a Media3 MediaItem subclass. Its constructor accepts a String as parameter 0 and stores it in field token 5201c32f69ff02a2ef8d. The equals() and hashCode() methods both read that same String field.
+
+The Lal8 normalization copy path preserves the original Wzi String field while rebuilding the Wzi object. This makes the string a stable value component across the clone path, but the retained evidence does **not** establish that it is the CELIKOM track ID, Yandex track ID, album ID or edition. Do not label it trackId without a runtime or source-level semantic join.
+
+The current NativeProxyDataSourceFactory.Binding contract requires an exact triple:
+- trackId
+- albumId
+- edition
+
+The active playback Wzi has not yet been linked to that triple or to a concrete local file path.
+
+Prior diagnostics contained a mismatch between a TRACK_CHANGED ID (78608850) and the ID processed by the replacement path (48592121). Neither value is verified as the Yandex/CELIKOM library ID for **«Как в 2010-м»**. Do not reuse either as this track's binding.
+
+## 6. What remains to close Track → Queue → local file
 
 1. Identify the writer/producer of Lz4j.Lglf and the origin of its Wzi elements.
 2. Prove the concrete object supplied as Lzaj.f parameter 0, and whether it is the same Lfxc engine or a wrapper delegating to that engine.
@@ -70,7 +85,7 @@ So the Lo4y/Lnro Wzi must not be substituted for the current-item Wzi from M0 or
 
 Current acoustic verification track when a real test APK is available: **«Как в 2010-м» — Тотемы и Ямыч, «Восточный округ»**.
 
-## 6. Constraints
+## 7. Constraints
 
 - Do not repeat closed source-child, Ledj, Lkc6 selector, or Lal8/Lezi Wzi-normalization passes.
 - Do not download Yandex again to recover absent method-handle or Lz4j writer instructions.
