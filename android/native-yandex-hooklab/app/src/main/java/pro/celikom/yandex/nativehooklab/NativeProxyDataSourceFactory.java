@@ -426,7 +426,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 } catch(java.lang.reflect.InvocationTargetException failure) {
                     throw failure.getCause();
                 }
-                if(!sourceInterface.isInstance(created))
+                if(!layout.factoryCreate.getReturnType().isInstance(created))
                     throw new IOException("ORIGINAL_DATASOURCE_TYPE_MISMATCH");
                 originalDataSource=created;
                 for(Object listener:snapshotListeners())
