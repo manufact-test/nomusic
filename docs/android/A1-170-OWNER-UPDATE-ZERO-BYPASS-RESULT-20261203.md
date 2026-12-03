@@ -27,3 +27,7 @@ Stop repeating the failed #170 zero-bypass clone build with unchanged inputs. Pr
 Track/album/edition and local-file mapping remain unverified; 78608850 and 48592121 are not confirmed test-track IDs. Selected child/delegate and audio substitution remain unverified. Keep all existing static evidence and do not claim acoustic success. Any future independent testing of the local-source contract must use CELIKOM-owned code and authorized test audio without protected third-party integration.
 
 No production library mutations authorized or performed.
+
+## Subsequent isolated Proxy repair — 2026-12-03
+
+Code commit `1fa7a8ea18b6ac0585cf6752b9672746aaa71bec` changes the dormant `NativeProxyDataSourceFactory` and its JVM test. The original Factory is now invoked only outside the binding-admission try/catch, preventing the accidental retry of an original-Factory RuntimeException. Missing/empty local files decline replacement before DataSource creation and fall back once. Unit tests cover both cases and exact original throwable identity. Pass: #47158585357 (38 assertions), #47158585276 (38 + 10 + 53). This does **not** make a #170 owner APK available and does **not** demonstrate a live-audio fix.
