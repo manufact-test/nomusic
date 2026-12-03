@@ -36,6 +36,11 @@ final class vus implements t9j {
     vus(e48 factory){this.factory=factory;}
 }
 interface v1j {}
+// A synthetic Lnro child-period that holds the exact original Kg8.
+final class kro implements v1j {
+    final m48 dataSource;
+    kro(m48 source){dataSource=source;}
+}
 final class g5v {}
 final class h5v {}
 final class xkw {
@@ -1321,6 +1326,15 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "retains actual inner child1 rather than assuming child0");
         yes(join.factoryScopedPositiveReadCandidate(selected,reads)==ds,
                 "same original selected Lnro Factory yields one Kg8 candidate");
+        yes(join.exactSelectedPeriodKg8PositiveRead(selected,reads)==null,
+                "factory-scoped candidate is not the selected period DataSource");
+        period.originalChildPeriods[1]=new kro(ds);
+        yes(join.exactSelectedPeriodKg8PositiveRead(selected,reads)==ds,
+                "actual selected Lv1j child1 Lkro stores SAME original positive Kg8");
+        period.originalChildPeriods[1]=new kro(new kg8());
+        yes(join.exactSelectedPeriodKg8PositiveRead(selected,reads)==null,
+                "different Kg8 from same-shaped child-period cannot borrow read");
+        period.originalChildPeriods[1]=new kro(ds);
         NativeKc6ReadWitness foreignReads=new NativeKc6ReadWitness();
         kg8 foreign=(kg8)otherFactory.a();
         foreignReads.factoryCreated(otherFactory,foreign);
@@ -1333,10 +1347,13 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         reads.factoryCreated(selectedFactory,selectedFactory.a());
         yes(join.factoryScopedPositiveReadCandidate(selected,reads)==null,
                 "multiple same-Factory Kg8 prefetch candidates are ambiguous");
+        yes(join.exactSelectedPeriodKg8PositiveRead(selected,reads)==ds,
+                "exact selected period Kg8 survives unrelated same-factory prefetch");
         original.begin(player,next,engine);
         yes(selected.uniqueCurrentChildWithReadStatus()==null
-                && join.factoryScopedPositiveReadCandidate(selected,reads)==null,
-                "Next revokes exact selected native child Factory candidate");
+                && join.factoryScopedPositiveReadCandidate(selected,reads)==null
+                && join.exactSelectedPeriodKg8PositiveRead(selected,reads)==null,
+                "Next revokes exact selected period/Factory/DataSource join");
     }
 
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {

@@ -107,6 +107,22 @@ public final class NativeKc6ReadWitness {
                 ?match.source.get():null;
     }
 
+    /**
+     * Strict reference-equality join for an ORIGINAL Kg8 found inside an
+     * exact selected child period's typed original DataSource field. Unlike
+     * factory-only candidate selection, multiple prefetch products are fine:
+     * this checks the actual period-held object, not "last" or "first".
+     * Still not codec/renderer or non-EOS proof.
+     */
+    public synchronized boolean exactPeriodSourceHadPositiveRead(
+            Object exactFactory,Object exactSource) {
+        if(exactFactory==null || exactSource==null)return false;
+        Link link=find(exactSource);
+        return link!=null && !link.conflicted && link.opened
+                && link.positiveRead && link.current.get()!=null
+                && link.factory.get()==exactFactory;
+    }
+
     /** Original close is not evidence that audio played. */
     public synchronized void closed(Object source) {
         Link link=find(source);

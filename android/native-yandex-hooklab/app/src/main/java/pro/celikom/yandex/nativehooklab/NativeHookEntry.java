@@ -1031,9 +1031,13 @@ public final class NativeHookEntry extends XposedModule {
      * when all original runtime identity guards match.
      */
     private synchronized void safeFactoryScopedCandidateLog() {
-        Object candidate=originalSelectedChildFactory==null?null:
-                originalSelectedChildFactory.factoryScopedPositiveReadCandidate(
+        Object exact=originalSelectedChildFactory==null?null:
+                originalSelectedChildFactory.exactSelectedPeriodKg8PositiveRead(
                         selectedChildWitness,kc6ReadWitness);
+        Object candidate=exact;
+        if(candidate==null && originalSelectedChildFactory!=null)
+            candidate=originalSelectedChildFactory.factoryScopedPositiveReadCandidate(
+                    selectedChildWitness,kc6ReadWitness);
         boolean nativeChild=candidate!=null;
         if(candidate==null)
             candidate=factoryLineage.factoryScopedPositiveReadCandidate(
@@ -1042,8 +1046,9 @@ public final class NativeHookEntry extends XposedModule {
             return;
         lastFactoryScopedCandidateLogged=new WeakReference<>(candidate);
         Log.i(TAG,"observer: original-factory-scoped-kg8-positive-candidate"
-                +(nativeChild?" DYNAMIC_LNRO_LVUS_CHILD":" Q9J_CHILD0")
-                +" NO_KG8_TO_SAMPLESTREAM_DECODER_IDENTITY"
+                +(exact!=null?" EXACT_LKRO_PERIOD_KG8":
+                    nativeChild?" DYNAMIC_LNRO_LVUS_FACTORY":" Q9J_CHILD0_FACTORY")
+                +" NO_NON_EOS_DECODER_OR_RENDERER_PROOF"
                 +" NO_AUDIO_SUBSTITUTION");
     }
 
