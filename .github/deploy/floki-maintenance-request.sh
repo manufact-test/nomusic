@@ -1,6 +1,7 @@
 #!/bin/bash
 set -Eeuo pipefail
 umask 077
+# W214 request refreshed after the exact signed release preparation commit.
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 # Owner-authorized W214 update monitoring API/admin only. No audio/auth changes.
 # Surgical live-source patches; backup and parse all candidates before publication.
