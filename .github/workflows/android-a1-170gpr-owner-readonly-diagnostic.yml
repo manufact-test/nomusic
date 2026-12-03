@@ -174,6 +174,7 @@ jobs:
             android/native-yandex-hooklab/clone_native_identity_phase2_ephemeral.py \
             android/native-yandex-hooklab/clone_lspatch_loader_zero.py \
             android/native-yandex-hooklab/clone_native_arm13_redroid_gate.py \
+            android/native-yandex-hooklab/exit_callsite_witness_log.py \
             android/native-yandex-hooklab/ci/a1_resource_package_rename.py \
             android/native-yandex-hooklab/ci/a1_passport_sync_exact.py \
             android/native-yandex-hooklab/ci/a1_persistent_owner_signer.py \
@@ -184,6 +185,7 @@ jobs:
           python3 -m unittest discover -s android/native-yandex-hooklab/ci -p "test_a1_resource_package_rename.py" -v
           python3 -m unittest discover -s android/native-yandex-hooklab/ci -p "test_a1_passport_sync_exact.py" -v
           python3 -m unittest discover -s android/native-yandex-hooklab/tests -p "test_clone_lspatch_loader_zero.py" -v
+          python3 -m unittest discover -s android/native-yandex-hooklab/tests -p "test_exit_callsite_witness_log.py" -v
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = "pro.celikom.yandex.nativeclonelab"
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/java_init.list)" = "$(printf 'pro.celikom.a1exitwitness.ExitCallsiteWitness\npro.celikom.yandex.nativehooklab.NativeHookEntry')"
           grep -Fq 'SOURCE_FIRST_BATCH_READ_ONLY = true' android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java

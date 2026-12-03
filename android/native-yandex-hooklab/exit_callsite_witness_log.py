@@ -24,6 +24,51 @@ ERRORS = frozenset(("ILLEGAL_STATE", "SECURITY", "LINK", "OTHER_THROWABLE",
                     "EXC_LIFECYCLE", "EXC_OTHER"))
 THREADS = frozenset(("MAIN", "OTHER"))
 
+METRICA_EVENT_FIELDS = {
+    "METRICA_THROW_SITE": (frozenset(("METRICA_SDK",)), frozenset((
+        "SDK_LEGACY_PUBLIC", "SDK_LEGACY_IMPL", "SDK_COMMON_UTILS",
+        "SDK_COMMON_API", "SDK_IDENTIFIERS", "SDK_PUSH", "SDK_NETWORK",
+        "SDK_PLUGINS", "SDK_BILLING", "SDK_ANALYTICS", "SDK_COMMON_INTERNAL",
+        "SDK_UTILS", "SDK_LEGACY_OTHER", "SDK_CRASH", "SDK_SERVICE",
+        "SDK_STARTUP", "SDK_PROXY", "SDK_REPORTER", "SDK_INTERNAL",
+        "SDK_PUBLIC", "SDK_NO_FRAME"))),
+    "METRICA_THROW_HINT": (frozenset(("METRICA_SDK",)), frozenset((
+        "HINT_NONE", "HINT_LEGACY_API", "HINT_MODERN_API", "HINT_METRICA_GENERAL"))),
+    "METRICA_THROW_EXEC": (frozenset(("METRICA_SDK",)), frozenset((
+        "EXEC_COROUTINE", "EXEC_EXECUTOR", "EXEC_HANDLER", "EXEC_OTHER"))),
+    "METRICA_THROW_LOADER": (frozenset(("METRICA_SDK",)), frozenset((
+        "LOADER_UNKNOWN", "LOADER_NULL", "LOADER_MATCH", "LOADER_DIFFERENT"))),
+    "METRICA_PUSH_THROW_CLASS": (frozenset(("METRICA_SDK",)), frozenset((
+        "PUSH_NONE", "PUSH_IMPL", "PUSH_COMMON", "PUSH_SERVICE",
+        "PUSH_FIREBASE", "PUSH_CORE", "PUSH_OTHER"))),
+    "METRICA_PUSH_THROW_METHOD": (frozenset(("METRICA_SDK",)), frozenset((
+        "PUSH_METHOD_NONE", "PUSH_METHOD_INIT", "PUSH_METHOD_ACTIVATE",
+        "PUSH_METHOD_OBFUSCATED_A", "PUSH_METHOD_OBFUSCATED_L",
+        "PUSH_METHOD_OTHER"))),
+    "METRICA_DETAIL": (frozenset(("METRICA_SDK", "MUSIC_APP")), frozenset((
+        "DETAIL_UNKNOWN", "DETAIL_NOT_INITIALIZED", "DETAIL_ALREADY_ACTIVE",
+        "DETAIL_API_KEY", "DETAIL_PACKAGE_CONTEXT", "DETAIL_ANDROID_COMPONENT",
+        "DETAIL_CONFIG", "DETAIL_PERMISSION", "DETAIL_CRASH_HANDLER", "DETAIL_OTHER"))),
+    "METRICA_EXCEPTION": (frozenset(("METRICA_SDK", "MUSIC_APP")), frozenset((
+        "EXC_UNKNOWN", "EXC_SIGN_AND_AUTH", "EXC_SIGNATURE", "EXC_AUTH",
+        "EXC_PERMISSION", "EXC_LOCALE", "EXC_LIFECYCLE", "EXC_SDK_INIT",
+        "EXC_CONFIG", "EXC_ASYNC", "EXC_OTHER"))),
+    "METRICA_CONTEXT": (frozenset(("METRICA_LEGACY", "METRICA_MODERN")), frozenset((
+        "MISSING", "CLONE", "ORIGINAL", "OTHER"))),
+    "METRICA_LOADER": (frozenset(("METRICA_LEGACY", "METRICA_MODERN")), frozenset((
+        "LOADER_MATCH", "LOADER_DIFFERENT"))),
+    "METRICA_PHASE": (frozenset(("METRICA_LEGACY", "METRICA_MODERN")), frozenset((
+        "BEFORE_ONCREATE", "DURING_ONCREATE", "AFTER_ONCREATE"))),
+    "METRICA_ACTIVATE": (frozenset(("METRICA_LEGACY", "METRICA_MODERN")), frozenset((
+        "ENTER", "RETURN", "THROW"))),
+    "PUSH_INIT_HOOK": (frozenset(("METRICA_LEGACY", "METRICA_MODERN")), frozenset((
+        "REGISTERED", "NO_HOOK"))),
+    "PUSH_ACTIVATE_HOOK": (frozenset(("METRICA_LEGACY", "METRICA_MODERN")), frozenset((
+        "REGISTERED", "NO_HOOK"))),
+    "MODULES_IS_ACTIVATED": (frozenset(("METRICA_LEGACY", "METRICA_MODERN")), frozenset((
+        "TRUE", "FALSE", "THROW"))),
+}
+
 
 def classify_exit_witness(exit_dump: str, main_log: str) -> dict:
     """Never prints or returns PIDs, vendor classes, raw messages or secrets.
@@ -48,6 +93,8 @@ def classify_exit_witness(exit_dump: str, main_log: str) -> dict:
     last_main_run_case_by_pid: dict[int, str] = {}
     first_exit_run_case_by_pid: dict[int, str] = {}
     hi2_exception_categories: set[str] = set()
+    hi2_exception_pids: set[int] = set()
+    metrica_events_by_pid: dict[int, dict[str, dict[str, set[str]]]] = {}
     sig_error_seen_by_pid: set[int] = set()
     signature_before_mode2_by_pid: set[int] = set()
     full_ordered_chain_main_pids: set[int] = set()
@@ -72,15 +119,27 @@ def classify_exit_witness(exit_dump: str, main_log: str) -> dict:
             untrusted += 1
             continue
         event, origin, error, thread = (p[1] for p in parts)
+        number = int(pid)
+        if event in METRICA_EVENT_FIELDS:
+            allowed_origins, allowed_errors = METRICA_EVENT_FIELDS[event]
+            if origin not in allowed_origins or error not in allowed_errors or thread not in THREADS:
+                untrusted += 1
+                continue
+            by_event = metrica_events_by_pid.setdefault(number, {})
+            by_value = by_event.setdefault(event, {"origins": set(), "errors": set(), "threads": set()})
+            by_value["origins"].add(origin)
+            by_value["errors"].add(error)
+            by_value["threads"].add(thread)
+            continue
         if (event not in EVENTS or origin not in ORIGINS
                 or error not in ERRORS or thread not in THREADS):
             untrusted += 1
             continue
         kinds.add(event)
-        number = int(pid)
         if (event == "HI2_EXCEPTION" and origin == "STATIC_COROUTINE"
                 and error.startswith("EXC_")):
             hi2_exception_categories.add(error)
+            hi2_exception_pids.add(number)
             if error in ("EXC_SIGNATURE", "EXC_SIGN_AND_AUTH"):
                 sig_error_seen_by_pid.add(number)
         origins.add(origin)
@@ -110,6 +169,17 @@ def classify_exit_witness(exit_dump: str, main_log: str) -> dict:
                 first_exit_seen.add(number)
                 if number in last_main_prefix_by_pid:
                     first_exit_prefix_by_pid[number] = last_main_prefix_by_pid[number]
+    def hi2_metrica_values(event: str, field: str = "errors") -> list[str]:
+        values: set[str] = set()
+        for pid in hi2_exception_pids:
+            values.update(metrica_events_by_pid.get(pid, {}).get(event, {}).get(field, set()))
+        return sorted(values)
+
+    hi2_metrica_event_count = sum(
+        len(values.get("errors", set()))
+        for pid in hi2_exception_pids
+        for values in metrica_events_by_pid.get(pid, {}).values()
+    )
     return {
         "scoped_fresh_main_pid_available": bool(pids),
         "module_armed_on_main": armed,
@@ -120,6 +190,28 @@ def classify_exit_witness(exit_dump: str, main_log: str) -> dict:
         "first_exit_run_mode_main_pid_count_bounded": min(len(first_exit_run_case_by_pid), 10),
         "run_mode_observation_not_replacement": True,
         "hi2_exception_categories": sorted(hi2_exception_categories),
+        "hi2_metrica_throw_site_categories": hi2_metrica_values("METRICA_THROW_SITE"),
+        "hi2_metrica_throw_hint_categories": hi2_metrica_values("METRICA_THROW_HINT"),
+        "hi2_metrica_throw_execution_categories": hi2_metrica_values("METRICA_THROW_EXEC"),
+        "hi2_metrica_throw_loader_categories": hi2_metrica_values("METRICA_THROW_LOADER"),
+        "hi2_metrica_push_class_categories": hi2_metrica_values("METRICA_PUSH_THROW_CLASS"),
+        "hi2_metrica_push_method_categories": hi2_metrica_values("METRICA_PUSH_THROW_METHOD"),
+        "hi2_metrica_detail_categories": hi2_metrica_values("METRICA_DETAIL"),
+        "hi2_metrica_exception_categories": hi2_metrica_values("METRICA_EXCEPTION"),
+        "hi2_metrica_sdk_family_categories": sorted(
+            set(hi2_metrica_values("METRICA_CONTEXT", "origins"))
+            | set(hi2_metrica_values("METRICA_LOADER", "origins"))
+            | set(hi2_metrica_values("METRICA_PHASE", "origins"))
+            | set(hi2_metrica_values("METRICA_ACTIVATE", "origins"))),
+        "hi2_metrica_context_categories": hi2_metrica_values("METRICA_CONTEXT"),
+        "hi2_metrica_loader_categories": hi2_metrica_values("METRICA_LOADER"),
+        "hi2_metrica_phase_categories": hi2_metrica_values("METRICA_PHASE"),
+        "hi2_metrica_activation_categories": hi2_metrica_values("METRICA_ACTIVATE"),
+        "hi2_metrica_push_init_hook_categories": hi2_metrica_values("PUSH_INIT_HOOK"),
+        "hi2_metrica_push_activate_hook_categories": hi2_metrica_values("PUSH_ACTIVATE_HOOK"),
+        "hi2_metrica_modules_activation_categories": hi2_metrica_values("MODULES_IS_ACTIVATED"),
+        "hi2_metrica_same_main_pid_event_count_bounded": min(hi2_metrica_event_count, 60),
+        "hi2_metrica_context_available": hi2_metrica_event_count > 0,
         "hi2_signature_error_new_main_pids_bounded": min(len(sig_error_seen_by_pid), 10),
         "hi2_signature_error_precedes_mode2_in_main_pids_bounded":
             min(len(signature_before_mode2_by_pid), 10),
