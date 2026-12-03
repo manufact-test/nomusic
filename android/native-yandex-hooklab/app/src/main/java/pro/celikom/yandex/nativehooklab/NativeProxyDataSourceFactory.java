@@ -439,6 +439,9 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private static final class UnavailableLocalSource extends IOException {
             UnavailableLocalSource() {super("REPLACEMENT_FILE_UNAVAILABLE");}
         }
+        private static final class StaleSourceBinding extends IOException {
+            StaleSourceBinding() {super("STALE_SOURCE_BINDING");}
+        }
 
         private long open(Object[] args) throws Throwable {
             if(originalDataSource!=null)
@@ -451,7 +454,8 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 long count=openLocal(args);
                 alternateEverOpened=true;
                 return count;
-            } catch(FileNotFoundException | EOFException | UnavailableLocalSource failure) {
+            } catch(FileNotFoundException | EOFException
+                    | UnavailableLocalSource | StaleSourceBinding failure) {
                 // A race may remove/truncate the approved local asset AFTER
                 // the Factory precheck but before the first alternate open.
                 // Before any alternate has opened, delegation to one complete
@@ -538,7 +542,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private void ensureCurrent() throws IOException {
             if (!binding.isCurrent()) {
                 try { closeCurrent(); } catch (IOException ignored) {}
-                throw new IOException("STALE_SOURCE_BINDING");
+                throw new StaleSourceBinding();
             }
         }
 
