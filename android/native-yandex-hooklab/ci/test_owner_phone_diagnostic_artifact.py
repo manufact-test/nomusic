@@ -107,7 +107,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
             "observer_module_loaded": True,
             "diagnostic_panel_attached": True,
             "read_only_module_embedded": True,
-            "sigBypassLevel": 2,
+            "sigBypassLevel": 0,
             "owner_apk_signer_provenance": "PERSISTENT_OWNER_SIGNER",
             "owner_apk_signer_verified": True,
             "owner_apk_install_mode": "UPDATE_EXISTING",
@@ -124,17 +124,25 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
         self.assertEqual(result["size_bytes"], target.stat().st_size)
         self.assertEqual(result["install_mode"], "UPDATE_EXISTING")
-        self.assertEqual(result["sig_bypass_level"], 2)
+        self.assertEqual(result["sig_bypass_level"], 0)
         self.assertTrue(result["exported"])
 
-    def test_170gpr_export_rejects_missing_observer_or_bypass(self):
-        for key, value in (("observer_module_loaded", False), ("sigBypassLevel", 0),
+    def test_170gpr_export_rejects_missing_observer_or_nonzero_bypass(self):
+        for key, value in (("observer_module_loaded", False), ("sigBypassLevel", 2),
                            ("diagnostic_panel_attached", False), ("audio_or_decoder_tested", True)):
             report = self.accepted_170gpr_report()
             report[key] = value
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, "170GPR_OWNER_EXPORT_NATIVE_READONLY_ACCEPTANCE_REQUIRED"):
                 export_after_170gpr_readonly_acceptance(self.source, report, self.runner)
             self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
+
+
+    def test_170gpr_export_rejects_missing_bypass_level(self):
+        report = self.accepted_170gpr_report()
+        report.pop("sigBypassLevel")
+        with self.assertRaisesRegex(ValueError, "170GPR_OWNER_EXPORT_NATIVE_READONLY_ACCEPTANCE_REQUIRED"):
+            export_after_170gpr_readonly_acceptance(self.source, report, self.runner)
+        self.assertFalse((self.runner / "celikom-a1-owner-phone-test").exists())
 
     def test_170gpr_output_name_is_full_clone_update(self):
         self.assertEqual(OUTPUT_NAME_170GPR, "CELIKOM-A1-2010-BETA75-NAV95-HONOR50-20261203.apk")

@@ -164,7 +164,7 @@ jobs:
                                 "matches_pinned_owner_certificate": actual == expected}, sort_keys=True))
           PY
 
-      - name: Run source, signer and exact BETA74 signature-compatibility gates before downloading the host
+      - name: Run source, signer and zero-bypass compatibility gates before downloading the host
         shell: bash
         run: |
           set -euo pipefail
@@ -209,8 +209,6 @@ jobs:
           CELIKOM_A1_EXIT_WITNESS: "1"
           CELIKOM_A1_USE_OWNER_SIGNER: "1"
           CELIKOM_A1_EXPORT_DIAGNOSTIC_APK: "1"
-          CELIKOM_A1_EVAL_SIGBYPASS_LEVEL: "2"
-          CELIKOM_A1_OWNER_UPDATE_SIGCOMPAT2: "1"
         run: |
           set -euo pipefail
           python3 android/native-yandex-hooklab/clone_native_identity_phase2_ephemeral.py
@@ -241,4 +239,4 @@ jobs:
             "$RUNNER_TEMP/celikom-a1-exit-witness.apk" \
             "$RUNNER_TEMP/celikom-a1-owner-phone-test" \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/build
-          echo '{"owner_update_exported_only_after_native_readonly_gate":true,"sig_bypass_level":2,"audio_tested":false,"owner_phone_touched":false,"publisher_original_modified":false}'
+          echo '{"owner_update_exported_only_after_native_readonly_gate":true,"sig_bypass_level":0,"audio_tested":false,"owner_phone_touched":false,"publisher_original_modified":false}'
