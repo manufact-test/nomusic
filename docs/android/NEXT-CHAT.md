@@ -54,7 +54,7 @@
 2. Runtime correlation of the selected outer Lavn source child with the active inner Ledj SampleStream child. Their static source-object lineage is proven, but their child indices belong to different layers.
 3. Actual Lkg8 current-delegate object after URI-scheme dispatch.
 4. First active DataSource open/read object for the selected SampleStream.
-5. Exact Track → Queue item → local file reference identity, required by ChromaSync.
+5. Track → Queue → local file: Lzaj.f reads Wzi entries from Lz4j.Lglf and forwards them through Lc0n.U/y, but the list writer and concrete Lc0n receiver object are not present in retained evidence. See [A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md](A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md).
 6. Strict selected-stream → decoder boundary.
 7. Actual Lnzi.equals branch and provider type for «Как в 2010-м»; M0/setter reference identity is conditional. DASH timeline-to-M0 propagation is also open.
 
@@ -63,6 +63,7 @@
 - Do not repeat the broad six-DEX census or the now-closed Lkc6 selector/delegate register pass.
 - Continue with the remaining static gaps using retained artifacts only: identify the runtime-selected outer Lavn child and inner Ledj SampleStream child for the same source lineage, then continue the mandatory Track → Queue item → local-file identity bridge.
 - Do not repeat the now-closed static Lavn→Ledj lineage pass. The exact Lwxo source object is linked through Lfxc/Liaj/Lwmi/Lexc to the Lavn child timeline and through its original Lgdj to Ledj periods. See [A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md](A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md). The numeric indices are separate layers.
+- The remaining Track→Queue bridge is specifically Lzaj.f: it reads Wzi entries from Lz4j.Lglf and forwards them through Lc0n.U/y. The retained evidence does not include the Lz4j list writer or the method-handle caller that supplies Lzaj.f's Lc0n receiver. Do not assume that receiver is the Lfxc engine or a particular wrapper. See [A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md](A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md). The separate Lo4y.d → Lnro sibling-source path is documented there and must not be mistaken for the main audio item.
 - Do not repeat the now-closed Lal8/Lezi normalization pass. The exact branch is Lnzi.equals: equal reuses the setter Wzi; unequal creates a new Wzi through Lezi.a(). HLS/SmoothStreaming/RTSP preserve the provider Wzi through M0; DASH timeline-to-M0 remains open. See [A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md](A1-170-WZI-LAL8-NORMALIZATION-M0-IDENTITY-20261203.md).
 - The raw Lkc6.a() register trace is already present in retained artifact #15645969107. The selected wrapper Lkg8 and its exact base source Ldj8 are proven; do not download Yandex again for this path.
 - A runtime proof, if later possible through a compatible host, should capture the Lavn.m() → Lxkw.d() timeline child index; observe Ledj.a() after the original call and resolve SampleStream identity to MediaPeriod child index through its IdentityHashMap; then establish the cross-composite lineage before observing Lkg8.b()/read() for that same selected source. Record only object/class identity and child indices; no title, URI, headers, media bytes or private song data.
