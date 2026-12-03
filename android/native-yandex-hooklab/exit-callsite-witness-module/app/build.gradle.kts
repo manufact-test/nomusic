@@ -17,7 +17,7 @@ android {
     sourceSets.getByName("main").java.apply {
         srcDir("../../app/src/main/java")
         include("pro/celikom/a1exitwitness/**")
-        include("pro/celikom/yandex/nativehooklab/NativeSourceGate.java")
+        include("pro/celikom/yandex/nativehooklab/**")
         include("pro/celikom/yandex/nativehooklab/NativeTrackIdentityGate.java")
         include("pro/celikom/yandex/nativehooklab/NativeGrantContract.java")
         include("pro/celikom/yandex/nativehooklab/NativePrePrepareAdmission.java")
