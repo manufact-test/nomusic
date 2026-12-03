@@ -70,6 +70,10 @@ public final class NativeHookEntry extends XposedModule {
     private final NativeActiveChildSelectionWitness selectedChildWitness =
             new NativeActiveChildSelectionWitness(currentSourceWitness);
     private boolean compositePeriodHooked,selectedPeriodHooked;
+    private HookSpec.OuterTimelineContract outerTimelineContract;
+    private final NativeOuterTimelineIndexWitness outerTimelineWitness=
+            new NativeOuterTimelineIndexWitness();
+    private boolean outerWindowHooked,outerIndexHooked;
     private boolean toBuilderHooked,buildWziHooked,compositeWziHooked,
             nziEqualsHooked;
     private boolean setterUHooked;
@@ -517,6 +521,63 @@ public final class NativeHookEntry extends XposedModule {
                 // Missing/ambiguous Gdj child layout is not a selected source.
             }
         }
+        if(outerTimelineContract==null) {
+            try {outerTimelineContract=HookSpec.findOuterTimelineContract(loader);}
+            catch(Throwable ignored) {
+                // Unknown publisher outer timeline is NOT a source selection.
+            }
+        }
+        if(outerTimelineContract!=null && !outerIndexHooked) {
+            try {
+                hook(outerTimelineContract.childIndex)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object mapping=null;
+                        try {
+                            List<Object> args=chain.getArgs();
+                            if(args!=null && args.size()==4)mapping=args.get(0);
+                        } catch(Throwable ignored) {}
+                        Object result=chain.proceed();
+                        if(result instanceof Integer) {
+                            try {outerTimelineWitness.indexReturned(
+                                    mapping,(Integer)result);}
+                            catch(Throwable ignored) {}
+                        }
+                        return result;
+                    });
+                outerIndexHooked=true;
+            } catch(Throwable ignored) {}
+        }
+        if(outerIndexHooked && !outerWindowHooked) {
+            try {
+                hook(outerTimelineContract.window)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object timeline=null;
+                        NativeOuterTimelineIndexWitness.Frame frame=null;
+                        try {
+                            timeline=chain.getThisObject();
+                            frame=outerTimelineWitness.begin(timeline,
+                                outerTimelineContract.originalMapping(timeline),
+                                outerTimelineContract.childCount(timeline));
+                        } catch(Throwable ignored) {}
+                        boolean returned=false;
+                        try {
+                            Object result=chain.proceed();
+                            returned=true;
+                            return result;
+                        } finally {
+                            try {
+                                outerTimelineWitness.finish(frame,returned,
+                                    outerTimelineContract.originalMapping(timeline),
+                                    outerTimelineContract.childCount(timeline));
+                                safeOuterTimelineLog();
+                            } catch(Throwable ignored) {}
+                        }
+                    });
+                outerWindowHooked=true;
+            } catch(Throwable ignored) {}
+        }
         if(selectedChildContract==null) {
             try {
                 selectedChildContract=HookSpec.findSelectedChildContract(loader);
@@ -791,6 +852,20 @@ public final class NativeHookEntry extends XposedModule {
 
     private void recordCurrentEngine(Object player) {
         currentSourceWitness.engineObserved(player,exactCurrentEngine(player));
+    }
+
+    private void safeOuterTimelineLog() {
+        NativeOuterTimelineIndexWitness.Snapshot s=outerTimelineWitness.snapshot();
+        int total=s.selected+s.unavailable;
+        if(total==1 || total%20==0) {
+            Log.i(TAG,"observer: lavn-window-enter="+s.entered
+                    +" lavn-window-child-index="+s.selected
+                    +" lavn-window-unavailable="+s.unavailable
+                    +" lavn-window-ambiguous="+s.ambiguous
+                    +" lavn-window-nested="+s.nested
+                    +" lavn-window-unscoped="+s.unscoped
+                    +" OUTER_INDEX_NOT_LEDj_INNER_INDEX");
+        }
     }
 
     private void safeSelectedChildLog() {
