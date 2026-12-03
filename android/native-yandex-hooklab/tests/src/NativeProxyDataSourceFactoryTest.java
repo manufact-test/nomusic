@@ -273,6 +273,71 @@ public final class NativeProxyDataSourceFactoryTest {
                 "zero-byte local file selects original source before open");
         yes(originalCalls[0]==5,"each absent asset causes exactly one fallback");
 
+        // Source may become stale BETWEEN Factory.a() and DataSource.open().
+        // A whole-source publisher fallback is safe here because no alternate
+        // open/read has ever succeeded on this DataSource instance.
+        final boolean[] preOpenCurrent={true};
+        SyntheticFactory preOpenStale=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,9,"track-1","album-1","edition-1",
+                                () -> preOpenCurrent[0]),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource preOpenCandidate=preOpenStale.a();
+        yes(originalCalls[0]==5,"local Factory does not eagerly call publisher");
+        preOpenCurrent[0]=false;
+        yes(preOpenCandidate.b(new SyntheticDataSpec(0,-1))==0,
+                "stale after factory admission reverts to whole original source");
+        yes(preOpenCandidate.getUri().equals(file.toURI())
+                && preOpenCandidate.read(buffer,0,1)==-1,
+                "fallback URI and read forwarded to publisher");
+        preOpenCandidate.close();
+        yes(originalCalls[0]==6,"publisher fallback constructed once at first open");
+
+        File disappeared=file("before-open".getBytes());
+        SyntheticFactory disappearing=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                disappeared,10,"track-1","album-1","edition-1",
+                                () -> true),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource disappearingSource=disappearing.a();
+        yes(disappeared.delete(),"fixture disappears after factory admission");
+        yes(disappearingSource.b(new SyntheticDataSpec(0,-1))==0,
+                "disappeared file before open selects one original source");
+        disappearingSource.close();
+        yes(originalCalls[0]==7,"file race invokes original factory once");
+
+        final boolean[] committedCurrent={true};
+        SyntheticFactory committedFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,11,"track-1","album-1","edition-1",
+                                () -> committedCurrent[0]),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource committed=committedFactory.a();
+        yes(committed.b(new SyntheticDataSpec(0,-1))==file.length(),
+                "alternate opened successfully before queue change");
+        yes(committed.read(buffer,0,1)==1,
+                "alternate bytes already entered one decoder stream");
+        committed.close();
+        committedCurrent[0]=false;
+        try {
+            committed.b(new SyntheticDataSpec(0,-1));
+            throw new AssertionError("post-alternate-open source switched to publisher");
+        } catch(IOException expected) { tests++; }
+        yes(originalCalls[0]==7,
+                "after alternate commit no publisher fallback can mix streams");
+
         // Never retry the original Factory when it throws: the error is from
         // the original source creation, not from resolving the binding.
         final int[] failedOriginalCalls={0};
