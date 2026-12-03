@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "vendorVersion": "5.130.1",
-  "state": "checking",
-  "updatedAt": "2026-12-03T15:51:10.661Z",
+  "state": "failed",
+  "updatedAt": "2026-12-03T15:52:12.871Z",
   "startedAt": "2026-12-03T15:49:55.8539004+00:00",
-  "retryAt": "2026-12-03T15:56:10.661Z",
-  "reasonCode": ""
+  "retryAt": "2026-12-03T15:57:12.871Z",
+  "reasonCode": "RUNTIME_CONTRACT_CHANGED"
 }
