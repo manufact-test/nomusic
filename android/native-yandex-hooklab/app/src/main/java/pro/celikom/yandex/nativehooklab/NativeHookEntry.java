@@ -65,7 +65,8 @@ public final class NativeHookEntry extends XposedModule {
             new NativeCurrentSourceIdentityWitness();
     private boolean sourceRouterHooked;
     private HookSpec.WziNormalizationContract normalizationContract;
-    private boolean toBuilderHooked,buildWziHooked,compositeWziHooked;
+    private boolean toBuilderHooked,buildWziHooked,compositeWziHooked,
+            nziEqualsHooked;
     private boolean setterUHooked;
     private boolean setterYHooked;
     private boolean currentGetterHooked;
@@ -512,6 +513,29 @@ public final class NativeHookEntry extends XposedModule {
                 // a source/queue selection. Original host still runs.
             }
         }
+        if(normalizationContract!=null && !nziEqualsHooked) {
+            try {
+                hook(normalizationContract.nziEquals)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object nzi=null,inputNzi=null;
+                        try {
+                            nzi=chain.getThisObject();
+                            List<Object> args=chain.getArgs();
+                            if(args!=null && args.size()==1)
+                                inputNzi=args.get(0);
+                        } catch(Throwable ignored) {}
+                        Object result=chain.proceed();
+                        if(result instanceof Boolean) {
+                            try {currentSourceWitness.nziCompared(nzi,inputNzi,
+                                    (Boolean)result);}
+                            catch(Throwable ignored) {}
+                        }
+                        return result;
+                    });
+                nziEqualsHooked=true;
+            } catch(Throwable ignored) {}
+        }
         if(normalizationContract!=null && !toBuilderHooked) {
             try {
                 hook(normalizationContract.toBuilder)
@@ -572,8 +596,13 @@ public final class NativeHookEntry extends XposedModule {
                             List<Object> args=chain.getArgs();
                             if(args!=null && args.size()==1)arg=args.get(0);
                         } catch(Throwable ignored) {}
-                        try {currentSourceWitness.routerStarted(arg);}
-                        catch(Throwable ignored) {}
+                        try {
+                            Object nzi=arg==null || normalizationContract==null
+                                    ?null:normalizationContract.itemNzi.get(arg);
+                            currentSourceWitness.routerStarted(arg,nzi);
+                        } catch(Throwable ignored) {
+                            currentSourceWitness.routerStarted(arg,null);
+                        }
                         boolean returned=false;
                         try {
                             Object result=chain.proceed();
@@ -595,7 +624,8 @@ public final class NativeHookEntry extends XposedModule {
             }
         }
 
-        if(sourceRouterHooked && toBuilderHooked && buildWziHooked
+        if(sourceRouterHooked && nziEqualsHooked
+                && toBuilderHooked && buildWziHooked
                 && compositeWziHooked && !setterUHooked) {
             try {
                 hook(contract.setterU)
@@ -627,7 +657,8 @@ public final class NativeHookEntry extends XposedModule {
             }
         }
 
-        if(sourceRouterHooked && toBuilderHooked && buildWziHooked
+        if(sourceRouterHooked && nziEqualsHooked
+                && toBuilderHooked && buildWziHooked
                 && compositeWziHooked && !setterYHooked) {
             try {
                 hook(contract.setterY)
