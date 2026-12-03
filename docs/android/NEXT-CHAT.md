@@ -54,7 +54,7 @@
 2. Runtime correlation of the selected outer Lavn source child with the active inner Ledj SampleStream child. Their static source-object lineage is proven, but their child indices belong to different layers.
 3. Actual Lkg8 current-delegate object after URI-scheme dispatch.
 4. First active DataSource open/read object for the selected SampleStream.
-5. Track → Queue → local file: Lzaj.f reads Wzi entries from Lz4j.Lglf and forwards them through Lc0n.U/y, but the list writer and concrete Lc0n receiver object are not present in retained evidence. See [A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md](A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md).
+5. Track → Queue → local file: Lzaj.f reads Wzi entries from Lz4j.Lglf and forwards them through Lc0n.U/y, but the list writer and concrete Lc0n receiver object are not present in retained evidence. Wzi has a stable String field across normalization, but its meaning is not proven to be trackId. NativeProxyDataSourceFactory.Binding requires exact trackId + albumId + edition; no verified ID or local path exists yet for «Как в 2010-м». Earlier mismatched diagnostic IDs 78608850 and 48592121 must not be assigned to this track. See [A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md](A1-170-QUEUE-WZI-CALLBACK-AND-RECEIVER-GAP-20261203.md).
 6. Strict selected-stream → decoder boundary.
 7. Actual Lnzi.equals branch and provider type for «Как в 2010-м»; M0/setter reference identity is conditional. DASH timeline-to-M0 propagation is also open.
 
