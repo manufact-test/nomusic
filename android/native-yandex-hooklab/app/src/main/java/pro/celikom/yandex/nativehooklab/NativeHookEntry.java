@@ -65,6 +65,7 @@ public final class NativeHookEntry extends XposedModule {
             new NativeCurrentSourceIdentityWitness();
     private boolean sourceRouterHooked;
     private HookSpec.WziNormalizationContract normalizationContract;
+    private HookSpec.CompositeChildContract compositeChildContract;
     private boolean toBuilderHooked,buildWziHooked,compositeWziHooked,
             nziEqualsHooked;
     private boolean setterUHooked;
@@ -505,6 +506,13 @@ public final class NativeHookEntry extends XposedModule {
             return;
         }
 
+        if(compositeChildContract==null) {
+            try {
+                compositeChildContract=HookSpec.findCompositeChildContract(loader);
+            } catch(Throwable ignored) {
+                // Missing/ambiguous Gdj child layout is not a selected source.
+            }
+        }
         if(normalizationContract==null) {
             try {
                 normalizationContract=HookSpec.findWziNormalizationContract(loader);
@@ -609,6 +617,10 @@ public final class NativeHookEntry extends XposedModule {
                             returned=true;
                             try {
                                 currentSourceWitness.routerReturned(arg,result);
+                                if(compositeChildContract!=null)
+                                    currentSourceWitness.compositeChildObserved(
+                                        result,compositeChildContract
+                                            .exactProviderChildZero(result));
                             } catch(Throwable ignored) {}
                             return result;
                         } finally {
@@ -744,6 +756,9 @@ public final class NativeHookEntry extends XposedModule {
                     +" router-ambiguous-wzi="+s.ambiguousRouterWzi
                     +" source-wzi-exact="+s.compositeWziMatched
                     +" source-wzi-rejected="+s.compositeWziRejected
+                    +" provider-child0-bound="+s.providerChildBound
+                    +" provider-child0-missing="+s.providerChildMissing
+                    +" provider-child0-ambiguous="+s.providerChildAmbiguous
                     +" M0-unbound="+s.getterUnbound
                     +" queue-same-engine="+s.queueSameEngine
                     +" queue-selected-exact-wzi="+s.queueSelectedExact
