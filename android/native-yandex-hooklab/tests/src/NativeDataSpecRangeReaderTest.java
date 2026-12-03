@@ -68,11 +68,26 @@ public final class NativeDataSpecRangeReaderTest {
         NativeDataSpecRangeReader reader=NativeDataSpecRangeReader.resolveWithProbe(
                 FakeDataSpec.class,new FakeUri());
         yes(reader.hasUriPositionOffsetField(),"optional URI offset field discovered");
-        FakeDataSpec spec=new FakeDataSpec(new FakeUri(),11L,1,null,
+        FakeDataSpec spec=new FakeDataSpec(new FakeUri(),0L,1,null,
                 Collections.emptyMap(),37L,91L,"track",0);
         NativeProxyDataSourceFactory.Range range=reader.read(spec);
         yes(range.position==37L,"position field identified by constructor sentinel");
         yes(range.length==91L,"length field identified by constructor sentinel");
+
+        // A publisher URI offset cannot safely be reused when seeking an
+        // independently authorized local file, even if position is valid.
+        FakeDataSpec publisherOffset=new FakeDataSpec(new FakeUri(),11L,1,null,
+                Collections.emptyMap(),37L,91L,"original-uri-offset",0);
+        try {
+            reader.read(publisherOffset);
+            throw new AssertionError("nonzero publisher URI offset accepted");
+        } catch(IOException expected) {
+            yes("DATASPEC_ORIGINAL_URI_OFFSET_UNSUPPORTED".equals(
+                    expected.getMessage()),
+                    "nonzero original URI offset explicitly rejected");
+        }
+        yes(reader.read(spec).position==37L,
+                "rejected request does not poison later zero-offset seek");
     }
 
     private static void optionalUriOffsetDoesNotShiftRange() throws Exception {
