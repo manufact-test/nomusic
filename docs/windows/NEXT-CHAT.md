@@ -71,8 +71,8 @@
    - UI check/retry/install actions and duplicate-action lock;
    - Yandex-running and fresh-heartbeat states block install;
    - closed Yandex + known native state permits safe install without manual Stop.
-4. После зелёных CI проверить release workflow и правила sequence. Предыдущий owner artifact 0.24.87/34 подписан с устаревшего source commit. Не использовать его. Проверить, допускает ли workflow новый owner build с 0.24.87/34, поскольку public stable всё ещё 0.24.86/33 и прежний candidate не публиковался. Если workflow запрещает повторную выдачу seq34, только тогда согласованно решить version/sequence bump; не менять отдельные version surfaces вручную.
-5. Собрать новый P-256 owner-only installer с точного актуального main. Проверить SHA-256, manifest и latest signatures, package hash, PE identity и соответствие commit. Не публиковать customer stable.
+4. Release workflow уже просмотрен: owner-build `prepare` валидирует формат version/sequence и согласованность version surfaces; он не запрещает повторный owner-only build sequence 34 только потому, что раньше был подписан неопубликованный candidate. Public promotion — отдельный protected path. Поэтому сохраняем **0.24.87/34**, не повышаем версию без причины.
+5. Запустить `workflow_dispatch` из `main`: version `0.24.87`, sequence `34`, пустой `reuse_owner_run_id`, `publish_to_production=false`. Это должен быть новый P-256 owner-only build с текущего source commit, не reuse старого artifact. Проверить SHA-256, manifest/latest signatures, package hash, PE identity и source commit. Не публиковать customer stable.
 6. После проверки артефакта дать владельцу installer для реального теста поверх 0.24.86:
    - начать воспроизведение в Яндекс Музыке;
    - убедиться, что фоновая проверка/загрузка и прогресс не прерывают музыку;

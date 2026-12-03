@@ -20,7 +20,7 @@ All required Actions on code HEAD `7c8751f361eb27c3a1ab035596e9038e8fb5842a` pas
 
 Earlier Actions 47134700665 had one unrelated W186 timing outlier (102.45 ms vs <85 ms, 157/158 pass); the later code HEAD passed all required workflows. No W186/audio changes are warranted from that isolated result.
 
-The previous P-256 owner artifact 0.24.87/34 (run 47124069170, artifact 15730803713) came from older source commit `eb36c9deb773e354617b43f0dde501304f8a70ef`; it is stale for W212 and must not be used. After CI, inspect release workflow sequence guards and build a fresh owner-only artifact from current main. Do not publish customer stable until owner acceptance and protected approval.
+The previous P-256 owner artifact 0.24.87/34 (run 47124069170, artifact 15730803713) came from older source commit `eb36c9deb773e354617b43f0dde501304f8a70ef`; it is stale for W212 and must not be used. The release workflow owner-build path accepts a fresh owner-only build of 0.24.87/34 from current main; the old unpublished candidate does not require a sequence bump. Dispatch with `version=0.24.87`, `sequence=34`, empty `reuse_owner_run_id`, and `publish_to_production=false`. Do not publish customer stable until owner acceptance and protected approval.
 
 Full current handoff and test plan: `docs/windows/W212-0.24.87-STABLE-UPDATER-UI-RESUME-SAFE-INSTALL-20261203.md`. The W211 diagnostic and implementation history below remains historical context.
 
