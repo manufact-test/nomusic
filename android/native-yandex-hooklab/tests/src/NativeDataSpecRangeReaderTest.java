@@ -106,9 +106,14 @@ public final class NativeDataSpecRangeReaderTest {
                         Collections.emptyMap(),0,-2,"bad",0));
             } catch(IOException expected) {throw new IllegalStateException(expected);}
         },"invalid negative length");
-        fails(() -> NativeDataSpecRangeReader.resolveWithProbe(
-                MissingLengthDataSpec.class,new FakeUri()),
-                "constructor without identifiable length field");
+        fails(() -> {
+            try {
+                NativeDataSpecRangeReader.resolveWithProbe(
+                        MissingLengthDataSpec.class,new FakeUri());
+            } catch(Exception expected) {
+                throw new IllegalStateException(expected);
+            }
+        },"constructor without identifiable length field");
     }
 
     public static void main(String[] args) throws Exception {
