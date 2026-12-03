@@ -409,17 +409,27 @@ public final class HookSpec {
             this.children=children;
         }
         public Object exactProviderChildZero(Object source) {
-            if(source==null || source.getClass()!=compositeClass)return null;
+            if(sourceChildCount(source)<1)return null;
             try {
-                Object raw=children.get(source);
-                if(!(raw instanceof Object[]))return null;
-                Object[] items=(Object[])raw;
-                if(items.length<1 || items.length>8
-                        || items[0]==null || !childClass.isInstance(items[0]))
-                    return null;
+                Object[] items=(Object[])children.get(source);
                 return items[0];
             } catch(IllegalAccessException | RuntimeException unavailable) {
                 return null;
+            }
+        }
+
+        public int sourceChildCount(Object source) {
+            if(source==null || source.getClass()!=compositeClass)return -1;
+            try {
+                Object raw=children.get(source);
+                if(!(raw instanceof Object[]))return -1;
+                Object[] items=(Object[])raw;
+                if(items.length<1 || items.length>8)return -1;
+                for(Object item:items)
+                    if(item==null || !childClass.isInstance(item))return -1;
+                return items.length;
+            } catch(IllegalAccessException | RuntimeException unavailable) {
+                return -1;
             }
         }
     }
