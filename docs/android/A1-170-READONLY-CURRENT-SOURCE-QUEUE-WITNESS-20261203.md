@@ -47,3 +47,14 @@ Source-first, one Yandex player, no PCM mixer, no second audio engine. No arbitr
 - APK contains `classes.dex`, `classes2.dex` and LibXposed `META-INF/xposed/{java_init.list,module.prop,scope.list}`. Scope is `ru.yandex.music` and initializer is `pro.celikom.yandex.nativehooklab.NativeHookEntry`.
 - **This is NOT the first usable audio-test APK.** It is a read-only LibXposed module with no launcher; it cannot attach to the unpatched official Yandex app by simply installing it, and does not contain Yandex or any audio replacement activation. Do **not** ask the owner to install it as if it were the replacement player. This build proves Android packaging/compilation only, not a functional hook on the target, queue selection, decoder path or audible replacement.
 - Historical #46986334627 Gradle failure was external Maven HTTP 429; the ephemeral Google-hosted mirror fixed dependency retrieval in #46987154469. The app repo's committed `settings.gradle.kts` was not changed; mirror injection was CI-runner-only.
+
+
+## New static selected-child and Factory-path proof (2026-12-03)
+
+See [A1-170-STATIC-LEDJ-FACTORY-CHILD-CHAIN-20261203.md](A1-170-STATIC-LEDJ-FACTORY-CHILD-CHAIN-20261203.md).
+
+- `Lal8.c` child-array slot 0 is the exact `Q9j.c(Wzi)` return; `Lnro` and `Lvus` are sibling sources in the same array, passed into `Lgdj`.
+- `Lgdj.o` preserves source index `i` into the same-index `Lv1j` period array. `Ledj.a` maps exact `SampleStream` object identity to child index `i` through its `IdentityHashMap` and builds a separate active-child-period array.
+- Three candidate Factory paths are identified but deliberately not merged: inner content-type-selected `Lwk8.Le48 → Lal8.f → Q9j.c`, outer `Lal8.Le48 → Lnro.o → Lm48`, and outer `Lal8.Le48 → Lvus.o → Luus.q → Lm48`.
+- Offline retained-report workflow **#47059394377 SUCCESS**, artifact **#15696812557**. The report proves the seven core source-index/period-index/SampleStream-index edges. It does not claim runtime-selected child, actual active Factory, first DataSource open/read, Track/Queue/File identity or decoder boundary.
+- The module-only Android build #46987154469 remains a compile/package pass, not an installable audio-trial path. No new runtime hooks were activated and Proxy remains dormant.
