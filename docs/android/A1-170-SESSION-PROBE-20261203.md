@@ -1,3 +1,5 @@
+> **SUPERSEDED BY OWNER INSTRUCTION — DO NOT INSTALL OR USE.** The owner already has the full CELIKOM A1 Yandex Music clone with its diagnostic panel at the top. The required workflow is to play the test track in that same installed clone and press **«Скопировать диагностику»**. No separate sessionProbe, native-companion, equalizer or diagnostic APK is required. See [NEXT-CHAT.md](NEXT-CHAT.md) for the corrected owner procedure. This file remains only as historical evidence of the rejected sidecar experiment.
+
 # CELIKOM Android A1 — read-only session probe APK (2026-12-03)
 
 ## Purpose
