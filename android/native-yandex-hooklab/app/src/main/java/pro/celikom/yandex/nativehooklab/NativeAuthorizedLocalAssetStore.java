@@ -36,10 +36,17 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
         public final long durationMs;
         private final Object session,queueItem,trackRef,albumRef,sourceRef;
         private final String sessionId;
-        private Selection(long generation,Object session,String sessionId,Object queueItem,
+        private final NativeCurrentSourceIdentityWitness original;
+        private final NativeCurrentSourceIdentityWitness.SelectedSourceProof proof;
+        private Selection(long generation,
+                NativeCurrentSourceIdentityWitness original,
+                NativeCurrentSourceIdentityWitness.SelectedSourceProof proof,
+                Object session,String sessionId,Object queueItem,
                 Object trackRef,Object albumRef,Object sourceRef,
                 String track,String album,String edition,long durationMs) {
             this.generation=generation;
+            this.original=original;
+            this.proof=proof;
             this.session=session;
             this.sessionId=sessionId;
             this.queueItem=queueItem;
@@ -50,6 +57,12 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
             this.album=album;
             this.edition=edition;
             this.durationMs=durationMs;
+        }
+
+        boolean currentSelectedSource() {
+            return original!=null && proof!=null
+                    && proof.sameOriginalQueueAndSource(queueItem,sourceRef)
+                    && original.stillVerified(proof);
         }
     }
 
@@ -133,21 +146,30 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
     }
 
     /**
-     * Each selection/replay/Next/session transition invalidates prior work.
-     * sessionId MUST come from the unique current=true entry of CELIKOM's
-     * authenticated /auth/sessions response, not the audio URL or UI input.
+     * Exact selected publisher queue->composite evidence is required before
+     * the authorized owner-signed file can even be considered. Independent
+     * original TrackId/AlbumId/edition semantic attestation is STILL a
+     * separate upstream requirement. This must not derive IDs from a title.
      */
-    public synchronized Selection select(Object session,String sessionId,Object queueItem,
+    public synchronized Selection selectVerified(
+            NativeCurrentSourceIdentityWitness original,
+            NativeCurrentSourceIdentityWitness.SelectedSourceProof proof,
+            Object session,String sessionId,Object queueItem,
             Object trackRef,Object albumRef,Object sourceRef,String track,
             String album,String edition,long durationMs) {
         if(closed)throw new IllegalStateException("ASSET_STORE_CLOSED");
         invalidateLocked();
-        if(session==null || sessionId==null || !sessionId.matches("[1-9][0-9]{0,17}")
+        if(original==null || proof==null
+                || !proof.sameOriginalQueueAndSource(queueItem,sourceRef)
+                || !original.stillVerified(proof)
+                || session==null || sessionId==null
+                || !sessionId.matches("[1-9][0-9]{0,17}")
                 || queueItem==null || trackRef==null || albumRef==null
                 || sourceRef==null || !NativeGrantContract.isExactTrackId(track)
                 || !exact(album) || !exact(edition) || durationMs<=0
                 || durationMs>86_400_000L)return null;
-        current=new Selection(generation,session,sessionId,queueItem,trackRef,albumRef,
+        current=new Selection(generation,original,proof,
+                session,sessionId,queueItem,trackRef,albumRef,
                 sourceRef,track,album,edition,durationMs);
         return current;
     }
@@ -178,6 +200,7 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
 
     private boolean accepts(Selection s,NativeGrantContract.Grant grant) {
         return !closed && s!=null && current==s
+                && s.currentSelectedSource()
                 && NativeGrantContract.isAcceptable(grant,s.track,s.album,
                         s.edition,s.durationMs,origin,clock.getAsLong())
                 && hasSessionTicket(grant.audioUrl,s.sessionId);
@@ -293,7 +316,9 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
     private boolean live(Asset asset) {
         long now=clock.getAsLong();
         return !closed && asset!=null && ready==asset
-                && current==asset.selection && now>=0 && now<asset.expires
+                && current==asset.selection
+                && asset.selection.currentSelectedSource()
+                && now>=0 && now<asset.expires
                 && asset.unchanged();
     }
 
