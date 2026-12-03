@@ -21,6 +21,7 @@ public final class NativeActiveChildSelectionWitness {
         int selectedChild=-1;
         WeakReference<Object> selectedStream=new WeakReference<>(null);
         boolean conflicted;
+        int originalReadStatuses;
         PeriodLink(Object composite,Object period,long sourceEpoch,int childCount) {
             this.composite=new WeakReference<>(composite);
             this.period=new WeakReference<>(period);
@@ -180,8 +181,34 @@ public final class NativeActiveChildSelectionWitness {
             selectedReadRejected++;
             return;
         }
+        match.originalReadStatuses++;
         if(readReturn==-4)selectedReadBufferStatus++;
         else selectedReadFormatStatus++;
+    }
+
+    /**
+     * A single verified Gdj period has an original selected SampleStream
+     * mapped to INNER child 0 and an observed original readData status.
+     * Not sufficient to claim audio/decoder: -4 may be EOS and different
+     * media-periods cannot be conflated.
+     */
+    public synchronized Object uniqueCurrentChildZeroCompositeWithReadStatus() {
+        Object found=null;
+        int matches=0;
+        for(PeriodLink link:periods) {
+            Object composite=link.composite.get();
+            if(composite==null || link.period.get()==null
+                    || link.conflicted || link.selectedChild!=0
+                    || link.selectedStream.get()==null
+                    || link.originalReadStatuses<=0
+                    || currentSource.originalEpochForComposite(composite)
+                        !=link.sourceEpoch
+                    || !currentSource.isVerifiedComposite(composite))
+                continue;
+            if(++matches>1)return null;
+            found=composite;
+        }
+        return matches==1?found:null;
     }
 
     private PeriodLink find(Object period) {

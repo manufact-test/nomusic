@@ -644,6 +644,16 @@ public final class NativeCurrentSourceIdentityWitness {
                 && frame.generation==epoch ?frame.generation:-1;
     }
 
+    /**
+     * A provider's original Q9j.c(Wzi) argument is the exact normalized
+     * Wzi of the live Gdj, never a title/URI or neighboring queue item.
+     * This is only object identity evidence, NOT semantic Track/Album proof.
+     */
+    public synchronized boolean isVerifiedTimelineItem(Object source,Object item) {
+        return item!=null && committedExpectedWzi.get()==item
+                && isVerifiedComposite(source);
+    }
+
     public synchronized boolean isVerifiedComposite(Object source) {
         Object p=committedPlayer.get(),e=committedEngine.get();
         Object q=committedWzi.get(),t=committedExpectedWzi.get();

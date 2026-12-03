@@ -117,6 +117,36 @@ public final class NativeFactorySourceLineageWitness {
      * is the Gdj timeline item and its return is the exact Gdj child0 object.
      * No equals(), URI/title, or approximate class-name matching.
      */
+    /**
+     * A bounded same-original-Factory CANDIDATE bridge:
+     * Lal8.f(Kc6/Le48) -> Q9j.c -> Gdj child0 AND selected Ledj.a
+     * child0 SampleStream readData status AND one Kg8 created/open/read by
+     * the SAME Kc6 object. The last relationship is FACTORY-SCOPED ONLY.
+     * It does NOT prove that this Kg8 fed that SampleStream or a decoder.
+     * Never use this observation as a replacement/admission credential.
+     */
+    public synchronized Object factoryScopedPositiveReadCandidate(
+            NativeCurrentSourceIdentityWitness original,
+            NativeActiveChildSelectionWitness selected,
+            NativeKc6ReadWitness dataSources) {
+        if(original==null || selected==null || dataSources==null)return null;
+        Object composite=selected.uniqueCurrentChildZeroCompositeWithReadStatus();
+        if(composite==null)return null;
+        Child match=null;
+        for(Child child:children) {
+            if(child.composite.get()!=composite)continue;
+            if(match!=null)return null;
+            match=child;
+        }
+        if(match==null || match.conflicted || match.child.get()==null
+                || match.factory.get()==null || match.provider.get()==null
+                || poisoned(match.provider.get())
+                || !original.isVerifiedTimelineItem(composite,match.item.get()))
+            return null;
+        return dataSources.uniqueFactoryScopedPositiveReadCandidate(
+                match.factory.get());
+    }
+
     public synchronized Object originalFactoryForSelected(
             NativeCurrentSourceIdentityWitness witness,
             NativeCurrentSourceIdentityWitness.SelectedSourceProof proof,

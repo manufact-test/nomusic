@@ -12,10 +12,13 @@ import java.util.ArrayList;
 public final class NativeKc6ReadWitness {
     private static final int CAP=32;
     private static final class Link {
-        final WeakReference<Object> source;
+        final WeakReference<Object> source,factory;
         WeakReference<Object> current=new WeakReference<>(null);
-        boolean opened,conflicted;
-        Link(Object source){this.source=new WeakReference<>(source);}
+        boolean opened,conflicted,positiveRead;
+        Link(Object factory,Object source) {
+            this.factory=new WeakReference<>(factory);
+            this.source=new WeakReference<>(source);
+        }
     }
     private final ArrayList<Link> links=new ArrayList<>();
     private int factoryProducts,rejectedProducts,opens,positiveReads;
@@ -41,7 +44,7 @@ public final class NativeKc6ReadWitness {
             rejectedProducts++;
             return;
         }
-        links.add(new Link(source));
+        links.add(new Link(factory,source));
         factoryProducts++;
     }
 
@@ -78,7 +81,30 @@ public final class NativeKc6ReadWitness {
             delegateChanges++;
             return;
         }
+        link.positiveRead=true;
         positiveReads++;
+    }
+
+    /**
+     * Exactly one live original Kg8 created by this SAME Kc6/Le48 Factory,
+     * opened under one stable delegate and positively read. Merely a
+     * factory-scoped CANDIDATE: the publisher may prefetch with this Factory.
+     * Multiple Kg8 objects for one factory are unassignable even if one
+     * happened to read; never pick a "last active" data source.
+     */
+    public synchronized Object uniqueFactoryScopedPositiveReadCandidate(
+            Object exactFactory) {
+        if(exactFactory==null)return null;
+        Link match=null;
+        int seen=0;
+        for(Link link:links) {
+            if(link.factory.get()!=exactFactory)continue;
+            if(++seen>1)return null;
+            match=link;
+        }
+        return match!=null && !match.conflicted && match.opened
+                && match.positiveRead && match.current.get()!=null
+                ?match.source.get():null;
     }
 
     /** Original close is not evidence that audio played. */
@@ -86,6 +112,7 @@ public final class NativeKc6ReadWitness {
         Link link=find(source);
         if(link==null)return;
         link.opened=false;
+        link.positiveRead=false;
         link.current=new WeakReference<>(null);
         closed++;
     }

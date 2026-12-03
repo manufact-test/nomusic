@@ -1147,6 +1147,102 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "same factory product cannot be registered twice");
     }
 
+
+    /**
+     * This is a true SAME original factory identity bridge across the two
+     * independently observed branches. It deliberately refuses to infer
+     * Kg8->SampleStream->decoder from factory equality or read counters.
+     */
+    private static void factoryScopedKg8CandidateIsNotDecoderProof()
+            throws Exception {
+        NativeCurrentSourceIdentityWitness original=
+                new NativeCurrentSourceIdentityWitness();
+        NativeFactorySourceLineageWitness factoryLineage=
+                new NativeFactorySourceLineageWitness();
+        NativeActiveChildSelectionWitness active=
+                new NativeActiveChildSelectionWitness(original);
+        NativeKc6ReadWitness nativeReads=new NativeKc6ReadWitness();
+        HookSpec.CompositeChildContract childContract=
+                HookSpec.findCompositeChildContract(
+                    NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        HookSpec.SelectedChildContract selectionContract=
+                HookSpec.findSelectedChildContract(
+                    NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        HookSpec.NativeKc6ReadContract kc6Contract=
+                HookSpec.findKc6ReadContract(
+                    NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        Object player=new Object(),engine=new fxc();
+        wzi item=new wzi(),next=new wzi();
+        gdj composite=new gdj(item);
+        Object providerChild=childContract.exactProviderChildZero(composite);
+        kc6 exactFactory=new kc6();
+        al8 provider=new al8();
+        factoryLineage.builderReturned(exactFactory,provider);
+        factoryLineage.childCreated(provider,item,providerChild);
+        factoryLineage.compositeReturned(composite,providerChild);
+        edj period=(edj)composite.o(new Object(),new Object(),0);
+        Scope scope=original.begin(player,item,engine);
+        directRouter(original,item);
+        original.routerReturned(item,composite);
+        original.compositeChildObserved(composite,providerChild);
+        original.finish(scope,true,engine);
+        active.periodCreated(composite,period,childContract.sourceChildCount(composite));
+        SyntheticSelectedStream selected=new SyntheticSelectedStream();
+        period.selected.put(selected,0);
+        tuq[] one=new tuq[]{selected};
+        Integer child=selectionContract.uniqueStreamChild(period,one,3);
+        yes(child!=null && child==0,
+                "original Ledj selects inner Gdj child0, not timeline child index");
+        yes(!active.selectedStreamObserved(period,selected,child),
+                "child0 is not an active selection before original M0+queue proof");
+        yes(factoryLineage.factoryScopedPositiveReadCandidate(
+                original,active,nativeReads)==null,
+                "unverified queue and selected Stream never identify a candidate");
+        original.compositeItemReturned(composite,item);
+        original.currentItemReturned(player,item);
+        original.engineObserved(player,engine);
+        original.queuePayloadObserved(engine,java.util.List.of(item,next));
+        yes(active.selectedStreamObserved(period,selected,child),
+                "original active period+child0 joined after selected queue evidence");
+        kg8 source=(kg8)exactFactory.a();
+        nativeReads.factoryCreated(exactFactory,source);
+        a58 spec=new a58(android.net.Uri.parse("https://celikom.invalid"),0,1,
+                null,java.util.Collections.emptyMap(),0,-1,"test",0);
+        source.b(spec);
+        nativeReads.opened(source,kc6Contract.current(source),
+                kc6Contract.originalBase(source));
+        byte[] content=new byte[3];
+        int n=source.read(content,0,content.length);
+        nativeReads.read(source,kc6Contract.current(source),n);
+        yes(n>0 && factoryLineage.factoryScopedPositiveReadCandidate(
+                original,active,nativeReads)==null,
+                "positive original Kg8 read still has NO selected Stream proof");
+        active.streamReadReturned(selected,-4);
+        yes(active.uniqueCurrentChildZeroCompositeWithReadStatus()==composite,
+                "one selected original child0 with readData status proven");
+        yes(factoryLineage.factoryScopedPositiveReadCandidate(
+                original,active,nativeReads)==source,
+                "same Lal8.f/Kc6 factory identifies one original positive Kg8 candidate only");
+        // False positives: unrelated original DataSource factory, foreign
+        // selected stream and a second prefetch from the SAME Factory.
+        kg8 foreign=(kg8)new kc6().a();
+        NativeKc6ReadWitness foreignReads=new NativeKc6ReadWitness();
+        foreignReads.factoryCreated(new kc6(),foreign);
+        yes(factoryLineage.factoryScopedPositiveReadCandidate(
+                original,active,foreignReads)==null,
+                "different original Factory cannot borrow Kg8 positive reads");
+        kg8 prefetch=(kg8)exactFactory.a();
+        nativeReads.factoryCreated(exactFactory,prefetch);
+        yes(factoryLineage.factoryScopedPositiveReadCandidate(
+                original,active,nativeReads)==null,
+                "two Kg8 products from one factory: possible prefetch, no unique candidate");
+        original.begin(player,next,engine);
+        yes(active.uniqueCurrentChildZeroCompositeWithReadStatus()==null
+                && factoryLineage.factoryScopedPositiveReadCandidate(
+                        original,active,nativeReads)==null,
+                "Next revokes even an exact factory-scoped candidate");
+    }
+
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),player=new Object(),engine=new fxc();
@@ -1280,6 +1376,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         exactSelectedStreamReadDataMustNotFakeAudio();
         outerTimelineIndexIndependentFromLedjInnerChild();
         originalKc6FactorySourceAndCurrentDelegateFirstRead();
+        factoryScopedKg8CandidateIsNotDecoderProof();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();

@@ -9,6 +9,7 @@ import android.media.session.PlaybackState;
 import android.os.SystemClock;
 import android.util.Log;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.lang.reflect.Field;
 import java.lang.reflect.Constructor;
@@ -93,6 +94,9 @@ public final class NativeHookEntry extends XposedModule {
             new NativeFactorySourceLineageWitness();
     private final Set<Method> concreteMediaFactoryHooks=new HashSet<>();
     private boolean sourceFactoryBuilderHooked;
+    // Candidate only; not a decoder bridge or permission to replace audio.
+    private WeakReference<Object> lastFactoryScopedCandidateLogged=
+            new WeakReference<>(null);
     private boolean readerMethodHooked;
     private final Set<String> readerSourceMethodsHooked = new HashSet<>();
     private String processName;
@@ -618,6 +622,7 @@ public final class NativeHookEntry extends XposedModule {
                                     kc6ReadContract.current(source),
                                     kc6ReadContract.originalBase(source));
                             safeKc6ReadLog();
+                            safeFactoryScopedCandidateLog();
                         } catch(Throwable ignored) {}
                         return original;
                     });
@@ -634,10 +639,12 @@ public final class NativeHookEntry extends XposedModule {
                         catch(Throwable ignored) {}
                         Object original=chain.proceed();
                         if(original instanceof Integer && (Integer)original>0) {
-                            try {kc6ReadWitness.read(source,
+                            try {
+                                kc6ReadWitness.read(source,
                                     kc6ReadContract.current(source),
-                                    (Integer)original);}
-                            catch(Throwable ignored) {}
+                                    (Integer)original);
+                                safeFactoryScopedCandidateLog();
+                            } catch(Throwable ignored) {}
                         }
                         return original;
                     });
@@ -1008,6 +1015,23 @@ public final class NativeHookEntry extends XposedModule {
         currentSourceWitness.engineObserved(player,exactCurrentEngine(player));
     }
 
+    /**
+     * Read-only factory-scoped witness, NOT exact Kg8->Tuq attachment.
+     * Avoid source/track/URI fields in logs; only one aggregate signal
+     * when all original runtime identity guards match.
+     */
+    private synchronized void safeFactoryScopedCandidateLog() {
+        Object candidate=factoryLineage.factoryScopedPositiveReadCandidate(
+                currentSourceWitness,selectedChildWitness,kc6ReadWitness);
+        if(candidate==null || lastFactoryScopedCandidateLogged.get()==candidate)
+            return;
+        lastFactoryScopedCandidateLogged=new WeakReference<>(candidate);
+        Log.i(TAG,"observer: original-factory-scoped-kg8-positive-candidate"
+                +" SELECTED_CHILD0_PROVEN"
+                +" NO_KG8_TO_SAMPLESTREAM_DECODER_IDENTITY"
+                +" NO_AUDIO_SUBSTITUTION");
+    }
+
     private void safeKc6ReadLog() {
         NativeKc6ReadWitness.Snapshot s=kc6ReadWitness.snapshot();
         int total=s.factoryProducts+s.opens;
@@ -1058,6 +1082,7 @@ public final class NativeHookEntry extends XposedModule {
                         try {
                             selectedChildWitness.streamReadReturned(
                                     chain.getThisObject(),(Integer)original);
+                            safeFactoryScopedCandidateLog();
                             NativeActiveChildSelectionWitness.Snapshot s=
                                     selectedChildWitness.snapshot();
                             int count=s.selectedReadBufferStatus+
