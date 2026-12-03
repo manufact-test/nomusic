@@ -8,10 +8,33 @@ import java.lang.reflect.Method;
 // Synthetic exact-host method SHAPES only; NEVER a publisher API substitute.
 final class wzi {}
 interface t9j {}
+interface q9j { t9j c(wzi item); }
 interface c0n {}
 abstract class s93 implements c0n {}
 final class fxc extends s93 {}
 final class z4j {}
+interface cuv {}
+interface e48 { m48 a(); }
+interface m48 {
+    long b(a58 spec);
+    int read(byte[] buffer,int offset,int length);
+    void close();
+    android.net.Uri getUri();
+    java.util.Map<?,?> c();
+    void p(cuv listener);
+}
+final class a58 {
+    private final long uriOffset;
+    private final long position;
+    private final long length;
+    a58(android.net.Uri uri,long uriOffset,int method,byte[] body,
+            java.util.Map<?,?> headers,long position,long length,
+            String key,int flags) {
+        this.uriOffset=uriOffset;
+        this.position=position;
+        this.length=length;
+    }
+}
 final class zaj {
     static void f(c0n player,z4j queue) {}
 }
@@ -21,8 +44,9 @@ final class yzt {
     void y(wzi item,long startUs) {}
     wzi M0() {return null;}
 }
-final class al8 {
-    t9j c(wzi item) {return null;}
+final class al8 implements q9j {
+    static q9j f(Class<?> factoryClass,e48 dataFactory) {return null;}
+    @Override public t9j c(wzi item) {return null;}
 }
 
 /** Pure JVM. No Android app, network, player or copyrighted source. */
@@ -68,6 +92,34 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "exact Zaj.f queue caller");
         yes(queue.currentEngine.getType()==fxc.class,
                 "exact Lyzt.Lfxc engine type");
+        HookSpec.SourceFactoryContract source=
+                HookSpec.findSourceFactoryContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(source.mediaSourceFactoryBuilder.equals(
+                al8.class.getDeclaredMethod("f",Class.class,e48.class)),
+                "exact Lal8.f(Class,Le48) injection point");
+        yes(source.createMediaSource.equals(q9j.class.getMethod("c",wzi.class)),
+                "exact Q9j.createMediaSource(Wzi)");
+        yes(source.createDataSource.equals(e48.class.getMethod("a")),
+                "exact Le48.createDataSource()");
+        yes(source.open.equals(m48.class.getMethod("b",a58.class)),
+                "exact Lm48.open(La58)");
+        yes(source.read.equals(m48.class.getMethod(
+                "read",byte[].class,int.class,int.class)),
+                "exact Lm48.read(byte[],int,int)");
+        yes(source.close.equals(m48.class.getMethod("close")),
+                "exact Lm48.close()");
+        yes(source.dataSpecClass==a58.class,
+                "exact La58 DataSpec class");
+        yes(source.dataSpecRangeReader!=null,
+                "DataSpec position/length adapter resolved");
+        NativeProxyDataSourceFactory.Range range=
+                source.dataSpecRangeReader.read(new a58(
+                        android.net.Uri.parse("https://celikom.invalid/test"),
+                        9,1,null,java.util.Collections.emptyMap(),
+                        17,31,"test",0));
+        yes(range.position==17 && range.length==31,
+                "DataSpec adapter reads exact position and length");
         Object owner=new yzt();
         Object engine=queue.currentEngine.get(owner);
         yes(engine instanceof fxc && engine instanceof c0n,
