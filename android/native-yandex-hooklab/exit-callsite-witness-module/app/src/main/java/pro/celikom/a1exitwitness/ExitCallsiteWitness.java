@@ -5095,12 +5095,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                             try {
                                 Long alternateLength=null;
                                 try {
-                                    Field verified=originalUc2PositionField;
+                                    Field position=originalUc2PositionField;
+                                    Field length=originalUc2LengthField;
                                     Object spec=chain.getArg(0);
-                                    if(verified!=null && spec!=null
-                                            && verified.getDeclaringClass().isInstance(spec))
+                                    // Never override a finite vendor DataSpec
+                                    // with an unbounded alternative HTTP suffix.
+                                    // Both fields came from the exact pinned UC2
+                                    // constructor/field contract.
+                                    if(position!=null && length!=null && spec!=null
+                                            && position.getDeclaringClass()==length.getDeclaringClass()
+                                            && position.getDeclaringClass().isInstance(spec))
                                         alternateLength=NATIVE_ALT_EXO_BYTES.openIfApproved(
-                                            chain.getThisObject(),verified.getLong(spec));
+                                            chain.getThisObject(),position.getLong(spec),
+                                            length.getLong(spec));
                                 } catch(java.io.IOException sourceFailure) {
                                     NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.ALT_OPEN_FAILURE);
                                     // Once alternate was committed, never mix
