@@ -677,7 +677,7 @@ def rewrite_clone_owned_outer_resource_identity(apk, work, key, expected_fingerp
     fingerprints = [
         re.sub(r"[^0-9a-f]", "", match.lower())
         for match in re.findall(
-            r"certificate SHA-256 digest:\\s*([0-9A-Fa-f:]+)", certificate)
+            r"certificate SHA-256 digest:\s*([0-9A-Fa-f:]+)", certificate)
     ]
     if len(fingerprints) != 1 or fingerprints[0] != expected_fingerprint:
         raise arsc.TrialError("CLONE_OWN_RESOURCE_IDENTITY_SIGNER_CHANGED")
