@@ -38,6 +38,13 @@ public final class NativeCurrentSourceIdentityWitness {
     // NEVER proves which Track/queue element/MediaPeriod supplied audio.
     private WeakReference<Object> observedEngine=new WeakReference<>(null);
     private int queueCalls,queueSameEngine,queueOtherEngine,queueUnbound;
+    // Weak, exact reference observations only; never source authorization.
+    private WeakReference<Object> queueCallbackEngine=new WeakReference<>(null);
+    private final java.util.ArrayList<WeakReference<Object>> queueItems=
+            new java.util.ArrayList<>();
+    private WeakReference<Object> confirmedItem=new WeakReference<>(null);
+    private long queueCallbackEpoch=-1,queueSequence,matchedQueueSequence=-1;
+    private int queuePayloadSeen,queuePayloadRejected,queueSelectedExact;
     private int factoryBuilderCalls,factoryBuilderNullArgs,
             factoryBuilderNullResults,factoryBuilderThrown;
     private long epoch;
@@ -61,6 +68,11 @@ public final class NativeCurrentSourceIdentityWitness {
             starts++;
             acceptedEpoch=-1;
             getterConfirmedEpoch=-1;
+            confirmedItem=new WeakReference<>(null);
+            queueCallbackEngine=new WeakReference<>(null);
+            queueItems.clear();
+            queueCallbackEpoch=-1;
+            matchedQueueSequence=-1;
             committedPlayer=new WeakReference<>(null);
             committedWzi=new WeakReference<>(null);
             observedEngine=new WeakReference<>(null);
@@ -144,6 +156,58 @@ public final class NativeCurrentSourceIdentityWitness {
             return;
         }
         observedEngine=new WeakReference<>(engine);
+        tryConfirmSelectedQueue();
+    }
+
+    /**
+     * Only after the original Zaj.f returns normally: observe its typed
+     * Wzi list by reference. Never infer a track ID or an Album from this.
+     */
+    public synchronized void queuePayloadObserved(
+            Object engineArgument,java.util.List<?> items) {
+        queueSequence++;
+        queueItems.clear();
+        queueCallbackEngine=new WeakReference<>(null);
+        queueCallbackEpoch=-1;
+        if(engineArgument==null || items==null
+                || items.isEmpty() || items.size()>256) {
+            queuePayloadRejected++;
+            return;
+        }
+        java.util.IdentityHashMap<Object,Boolean> seen=
+                new java.util.IdentityHashMap<>();
+        for(Object item:items) {
+            if(item==null || seen.put(item,Boolean.TRUE)!=null) {
+                queueItems.clear();
+                queuePayloadRejected++;
+                return;
+            }
+            queueItems.add(new WeakReference<>(item));
+        }
+        queueCallbackEngine=new WeakReference<>(engineArgument);
+        queueCallbackEpoch=epoch;
+        queuePayloadSeen++;
+        tryConfirmSelectedQueue();
+    }
+
+    private void tryConfirmSelectedQueue() {
+        if(acceptedEpoch<0 || acceptedEpoch!=getterConfirmedEpoch
+                || queueCallbackEpoch!=acceptedEpoch
+                || matchedQueueSequence==queueSequence
+                || observedEngine.get()==null
+                || observedEngine.get()!=queueCallbackEngine.get()
+                || confirmedItem.get()==null
+                || committedWzi.get()!=confirmedItem.get())return;
+        int matches=0;
+        for(WeakReference<Object> ref:queueItems) {
+            Object value=ref.get();
+            if(value==null)return; // incomplete collection fails closed
+            if(value==confirmedItem.get())matches++;
+        }
+        if(matches==1) {
+            queueSelectedExact++;
+            matchedQueueSequence=queueSequence;
+        }
     }
 
     /** Compare Zaj.f first Lc0n argument by reference only, not track ID. */
@@ -174,15 +238,19 @@ public final class NativeCurrentSourceIdentityWitness {
                 || committedWzi.get()==null) {
             getterUnbound++;
             getterConfirmedEpoch=-1;
+            confirmedItem=new WeakReference<>(null);
             observedEngine=new WeakReference<>(null);
             return;
         }
         if(committedWzi.get()==item) {
             getterSameReference++;
             getterConfirmedEpoch=acceptedEpoch;
+            confirmedItem=new WeakReference<>(item);
+            tryConfirmSelectedQueue();
         } else {
             getterDifferentReference++;
             getterConfirmedEpoch=-1;
+            confirmedItem=new WeakReference<>(null);
             observedEngine=new WeakReference<>(null);
         }
     }
@@ -194,7 +262,8 @@ public final class NativeCurrentSourceIdentityWitness {
                 getterDifferentReference,getterUnbound,queueCalls,
                 queueSameEngine,queueOtherEngine,queueUnbound,
                 factoryBuilderCalls,factoryBuilderNullArgs,
-                factoryBuilderNullResults,factoryBuilderThrown);
+                factoryBuilderNullResults,factoryBuilderThrown,
+                queuePayloadSeen,queuePayloadRejected,queueSelectedExact);
     }
 
     public static final class Snapshot {
@@ -205,13 +274,15 @@ public final class NativeCurrentSourceIdentityWitness {
                 queueCalls,queueSameEngine,queueOtherEngine,queueUnbound,
                 factoryBuilderCalls,factoryBuilderNullArgs,
                 factoryBuilderNullResults,factoryBuilderThrown;
+        public final int queuePayloadSeen,queuePayloadRejected,queueSelectedExact;
 
         private Snapshot(int starts,int nested,int unscoped,int routers,
                 int refs,int returned,int thrown,int unique,int ambiguous,
                 int getterSame,int getterDifferent,int getterUnbound,
                 int queueCalls,int queueSame,int queueOther,int queueUnbound,
                 int factoryBuilderCalls,int factoryBuilderNullArgs,
-                int factoryBuilderNullResults,int factoryBuilderThrown) {
+                int factoryBuilderNullResults,int factoryBuilderThrown,
+                int queuePayloadSeen,int queuePayloadRejected,int queueSelectedExact) {
             this.starts=starts;
             this.nested=nested;
             this.unscopedFactory=unscoped;
@@ -232,6 +303,9 @@ public final class NativeCurrentSourceIdentityWitness {
             this.factoryBuilderNullArgs=factoryBuilderNullArgs;
             this.factoryBuilderNullResults=factoryBuilderNullResults;
             this.factoryBuilderThrown=factoryBuilderThrown;
+            this.queuePayloadSeen=queuePayloadSeen;
+            this.queuePayloadRejected=queuePayloadRejected;
+            this.queueSelectedExact=queueSelectedExact;
         }
     }
 }
