@@ -478,7 +478,7 @@ public class ProbeService extends Service {
    long platformDuration=metadata.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION);
    long platformAge=now-state.getLastPositionUpdateTime();
    long platformPosition=state.getPosition();
-   if(now-lastQueueIdentityReadAt>=1000){
+   if(now-lastQueueIdentityReadAt>=2000){
     lastQueueIdentityReadAt=now;
     recordPublicQueueIdentity(observer,metadata,state,alias,title,artist,duration,now);
    }
