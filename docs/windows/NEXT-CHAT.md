@@ -49,15 +49,16 @@
 - `windows-companion/w15/Celikom.Companion.Tests/Program.cs`
 - `windows-companion/w15/Celikom.Companion/CompactPopup.cs`
 
-## CI — не объявлять зелёным заранее
-На последнем проверенном code HEAD `7c8751f...`:
-- Actions 47134849481 — Windows integration: выполнялся W174/W175/W178/W188; Linux extension/server package job уже success.
-- Actions 47134849533 — общий CI: выполнялся.
-- Actions 47134849484 — Windows x64 cross-compile: выполнялся.
-- Actions 47134849482 — W188 exact Yandex 5.129.0: выполнялся.
-Проверить фактические terminal conclusions после открытия следующего чата.
+## CI — результаты на проверенном code HEAD
+На code HEAD `7c8751f361eb27c3a1ab035596e9038e8fb5842a` все четыре обязательных workflow завершились success:
+- Actions 47134849533 — общий CI: success.
+- Actions 47134849481 — Windows integration: success; Linux extension/server package job success; `W15_NATIVE_CONTRACT_PASS 580`; W174/W175/W178/W188 regression output — 185 pass, 0 fail.
+- Actions 47134849484 — Windows x64 cross-compile: success; Companion и UpdateSupervisor собраны с `-warnaserror`, 0 warnings / 0 errors.
+- Actions 47134849482 — W188 exact Yandex 5.129.0 candidate: success; native image and byte-exact restore passed.
 
-Отдельно: Actions 47134700665 на commit `7303476...` завершился failure в постороннем W186 timing-тесте `deadline avoids indefinite native playback stall`: 102.45 ms при тестовом пороге <85 ms; 157/158 тестов прошли. Это не ошибка W212 и не compile failure. Не ослаблять W186 и не менять аудиокод из-за одного timing outlier; проверить повтор на более новом commit. На commit `36a20c6...` общий CI и x64 cross-compile были success, W188 exact candidate был success.
+Предыдущий единичный failure Actions 47134700665 на commit `7303476...` был несвязанным W186 timing outlier: 102.45 ms при пороге <85 ms, 157/158 тестов прошли. На более новом code HEAD `7c8751f...` все обязательные workflow прошли. Не менять W186/audio code по этому единичному сбою.
+
+После CI создан документационный commit `6fd137f2177563610dd34446029418506cc45d95`; он не менял код. Текущий main HEAD — этот docs commit, проверенный code HEAD остаётся его родителем `7c8751f...`.
 
 ## Что делать дальше — строго по порядку
 1. Подтвердить актуальный HEAD `main` после документационного коммита и открыть последние Actions runs. Дождаться terminal status для CI, Windows integration, x64 cross-compile и W188.

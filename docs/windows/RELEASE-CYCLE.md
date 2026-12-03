@@ -12,7 +12,13 @@ W212 code commits:
 - `73034764766c99867ca5f8db21c160409ad18999`
 - `7c8751f361eb27c3a1ab035596e9038e8fb5842a`
 
-Latest known Actions for code HEAD `7c8751f...` were still in progress at the time of this snapshot: integration 47134849481 (Linux package job passed), CI 47134849533, x64 47134849484, W188 47134849482. A prior x64 workflow 47134700665 failed only because unrelated W186 timing test measured 102.45 ms against <85 ms (157/158 pass); inspect latest rerun before drawing conclusions.
+All required Actions on code HEAD `7c8751f361eb27c3a1ab035596e9038e8fb5842a` passed:
+- CI 47134849533 — success.
+- Windows integration 47134849481 — success; `W15_NATIVE_CONTRACT_PASS 580`; W174/W175/W178/W188 regression output 185 pass / 0 fail; Linux extension/server package job success.
+- Windows x64 47134849484 — success; Companion and UpdateSupervisor cross-compiled with 0 warnings / 0 errors.
+- W188 exact Yandex 5.129.0 47134849482 — success; native image and byte-exact restore passed.
+
+Earlier Actions 47134700665 had one unrelated W186 timing outlier (102.45 ms vs <85 ms, 157/158 pass); the later code HEAD passed all required workflows. No W186/audio changes are warranted from that isolated result.
 
 The previous P-256 owner artifact 0.24.87/34 (run 47124069170, artifact 15730803713) came from older source commit `eb36c9deb773e354617b43f0dde501304f8a70ef`; it is stale for W212 and must not be used. After CI, inspect release workflow sequence guards and build a fresh owner-only artifact from current main. Do not publish customer stable until owner acceptance and protected approval.
 
