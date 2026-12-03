@@ -16,7 +16,7 @@
 - Inno CELIKOM.iss
 - windows-stable-signed-release.yml dispatch defaults and production fallback version/sequence
 
-A push to main changing owner-build JSON starts the owner-only P-256 signed build. It does not publish to production; publish_to_production remains false. Validate manifest/signature/trust pin/SHA/PE metadata and provide the installer to the owner. Do not promote public stable until real playback is checked and protected approval is granted.
+Owner-only P-256 signed build already completed successfully from main commit eb36c9deb773e354617b43f0dde501304f8a70ef. Installer SHA-256: `684095c58425923484fdf2a8a8ef03cf29a421996e605c0621244c9daaf49d79`. The publish and approval-gated promotion jobs were skipped; no production files were changed. Do not promote public stable until real playback is checked and protected approval is granted.
 
 **Scope guard:** no renderer/audio adapter/decoder/queue/prefetch/Next/server authorization/updater changes in W211. No automatic rollback due to VPN/bridge/network. Keep background download and safe-point install.
 
