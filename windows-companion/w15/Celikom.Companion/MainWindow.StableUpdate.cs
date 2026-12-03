@@ -117,10 +117,15 @@ public partial class MainWindow
     {
         if (_stableUpdateCheckBusy || _closing) return;
         var initial = GetStableUpdateInstallContext();
-        if (initial.YandexProcessRunning || initial.BridgeEnabled)
+        if (initial.YandexProcessRunning)
         {
             DiagnosticLog.Record("STABLE_UPDATE_MANUAL_INSTALL_BLOCKED_YANDEX");
             SetStableUpdateUiState(StableUpdateUiState.InstallBlocked);
+            return;
+        }
+        if (initial.BridgeEnabled)
+        {
+            SetStableUpdateUiState(StableUpdateUiState.InstallWaitingForBridgeIdle);
             return;
         }
         if (!StableUpdateInstallSafety.CanInstall(
@@ -169,12 +174,23 @@ public partial class MainWindow
             }
 
             var current = GetStableUpdateInstallContext();
-            if (current.YandexProcessRunning || current.BridgeEnabled ||
-                !StableUpdateInstallSafety.CanInstall(current.BridgeEnabled,
+            if (current.YandexProcessRunning)
+            {
+                SetStableUpdateUiState(StableUpdateUiState.InstallBlocked,
+                    result.TargetVersion);
+                return;
+            }
+            if (current.BridgeEnabled)
+            {
+                SetStableUpdateUiState(StableUpdateUiState.InstallWaitingForBridgeIdle,
+                    result.TargetVersion);
+                return;
+            }
+            if (!StableUpdateInstallSafety.CanInstall(current.BridgeEnabled,
                     current.YandexProcessRunning, current.PlaybackStateKnown,
                     current.InstallerBusy))
             {
-                SetStableUpdateUiState(StableUpdateUiState.InstallBlocked,
+                SetStableUpdateUiState(StableUpdateUiState.InstallUnavailable,
                     result.TargetVersion);
                 return;
             }
@@ -233,7 +249,11 @@ public partial class MainWindow
         var nativeStateKnown = _nativeInstallState is
             NativeInstallState.Active or NativeInstallState.NotInstalled;
         return new StableUpdateInstallCoordinator.Context(
-            BridgeEnabled: _bridge.Enabled,
+            // The configured bridge may remain enabled while Yandex is closed.
+            // Only a live Yandex process or its fresh native heartbeat blocks install;
+            // the owner must not need to press Stop just to apply an update.
+            BridgeEnabled: StableUpdateInstallContextPolicy.BridgeBlocksInstall(
+                _bridge.Enabled, yandexRunning, _bridge.HasFreshHeartbeat),
             YandexProcessRunning: yandexRunning,
             PlaybackStateKnown: _bridgeStarted && nativeStateKnown,
             InstallerBusy: _integrationBusy || _updatingApplication ||

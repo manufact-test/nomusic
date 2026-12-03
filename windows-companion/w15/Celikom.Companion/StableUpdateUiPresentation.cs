@@ -10,6 +10,7 @@ internal enum StableUpdateUiState
     Ready,
     Failed,
     InstallBlocked,
+    InstallWaitingForBridgeIdle,
     InstallUnavailable,
     Installing
 }
@@ -31,10 +32,13 @@ internal static class StableUpdateUiPresentation
     internal static bool ActionEnabled(StableUpdateUiState state) =>
         state is StableUpdateUiState.Idle or StableUpdateUiState.Latest or
             StableUpdateUiState.Ready or StableUpdateUiState.Failed or
-            StableUpdateUiState.InstallBlocked or StableUpdateUiState.InstallUnavailable;
+            StableUpdateUiState.InstallBlocked or
+            StableUpdateUiState.InstallWaitingForBridgeIdle or
+            StableUpdateUiState.InstallUnavailable;
 
     internal static bool ActionRequestsInstall(StableUpdateUiState state) =>
         state is StableUpdateUiState.Ready or StableUpdateUiState.InstallBlocked or
+            StableUpdateUiState.InstallWaitingForBridgeIdle or
             StableUpdateUiState.InstallUnavailable;
 
     internal static bool ShowsProgress(StableUpdateUiState state, long totalBytes) =>
@@ -61,6 +65,8 @@ internal static class StableUpdateUiPresentation
                 "Не удалось загрузить обновление. Попробуйте ещё раз.",
             StableUpdateUiState.InstallBlocked =>
                 "Закройте Яндекс Музыку и попробуйте ещё раз.",
+            StableUpdateUiState.InstallWaitingForBridgeIdle =>
+                "Яндекс Музыка закрыта. Дождитесь завершения соединения CELIKOM и попробуйте ещё раз.",
             StableUpdateUiState.InstallUnavailable =>
                 "Не удалось проверить, что CELIKOM готов к обновлению. Попробуйте ещё раз.",
             StableUpdateUiState.Installing =>

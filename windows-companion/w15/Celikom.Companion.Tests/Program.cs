@@ -1058,6 +1058,13 @@ try
          new StableUpdateDownloadProgress(new Version(0, 24, 88), 512, 1024,
              StableUpdateDownloadPurpose.UpdatePackage).Percent == 50,
          "W212 exact Yandex-safe install message and resumable download progress are user-visible");
+    Test(StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, true, false) &&
+         StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, false, true) &&
+         !StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, false, false) &&
+         !StableUpdateInstallContextPolicy.BridgeBlocksInstall(false, false, true) &&
+         StableUpdateUiPresentation.Status(StableUpdateUiState.InstallWaitingForBridgeIdle)
+             .Contains("Яндекс Музыка закрыта"),
+         "W212 closing Yandex needs no manual Stop; only a live player/heartbeat blocks install");
     Test(StableUpdateInstallSafety.CanInstall(false, false, true, false) &&
          !StableUpdateInstallSafety.CanInstall(true, false, true, false) &&
          !StableUpdateInstallSafety.CanInstall(false, true, true, false) &&

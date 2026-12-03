@@ -407,6 +407,8 @@ public static class StableUpdatePackageStager
         var partialPath = GetPartialDownloadPath(root, release);
         CleanupPartialDownloads(root, partialPath);
         var offset = GetPartialLength(partialPath, release.PackageSize);
+        if (offset > 0 && offset < release.PackageSize)
+            DiagnosticLog.Record("STABLE_UPDATE_DOWNLOAD_RESUMED");
         var stagingDir = Path.Combine(root, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stagingDir);
         if (File.GetAttributes(stagingDir).HasFlag(FileAttributes.ReparsePoint))
