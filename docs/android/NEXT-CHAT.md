@@ -25,12 +25,13 @@
 
 - The original **Lkc6/Le48 Factory object reference is shared** by the inner content-type-selected provider path and the outer Lnro/Lvus sibling paths. This is exact reference-flow evidence, not a same-type assumption. The older sentence saying not to assume those Le48 values are the same object is stale and superseded.
 - Do **not** confuse shared Factory identity with shared DataSource identity. Each Le48.a() call can return a DataSource instance; the runtime-selected child and the concrete Lm48 object used by that child remain UNKNOWN.
-- Lal8 creates Lkc6. Its Context constructor creates Laj8 through Leef (which extends Le48) and writes selector field 9f238b23f401fd934de9 to value 2. Lkc6.a() reads that field and has a packed switch with keys 0/1; its three concrete Lm48 return candidates are Lkg8, Lyx6 and Llc6.
-- The retained report does not join the selector field read to switch register 0 or map switch target PCs to the three return sites. Therefore the selected Lkc6.a() wrapper remains UNKNOWN even though the constructor's selector value 2 is proven.
-- One Lkc6.a() branch calls Le48.a() and passes that exact Lm48 result into Lkg8.<init>. The Le48.a() receiver origin is NO_REACHING_DEFINITION, so do not claim that it is definitely the stored Laj8 instance.
-- Lkg8 implements Lm48. Its constructor's base-source field token is 806a0d93cb0f602841ae; its current-delegate field token is d493a638a019b628ed5f. Open, read and close use that same current-delegate field. Lkg8.b() rewrites it nine times and checks URI scheme twice, so the actual delegate is selected during open-time dispatch.
-- Laj8.a() can return Ldj8, a concrete HTTP DataSource candidate. Llc6 is a concrete local-file DataSource using FileInputStream. These are candidate implementations, not proof of the active source for the current track.
-- Full bounded evidence: [A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md](A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md). Offline validator: tools/android-native-gate1/a1_retained_lkc6_datasource_chain_gate.py; workflow: .github/workflows/android-a1-offline-ledj-selection-gate.yml. **CI #47066787663 SUCCESS**, sanitized artifact **#15699747601**. Verdict STATIC_LKC6_LM48_WRAPPER_CHAIN_PARTIALLY_PROVEN; nine static edges pass, seven identity/runtime edges remain UNKNOWN. No publisher binary download, owner-phone access, official Yandex modification or audio mutation.
+- Lal8 creates one concrete Lkc6 implementing Le48. Its Context constructor creates and stores Laj8 as the Leef delegate and sets selector field 9f238b23f401fd934de9 to value 2.
+- Raw instructions from retained artifact #15645969107 now close the exact register joins: Lkc6.a() loads selector field 26189 into v0 and packed-switch consumes v0; it loads the stored Leef field 26191 into v1 and invokes Le48.a() on v1.
+- The switch maps key 0 → Llc6, key 1 → Lyx6, and the default branch → Lkg8. Selector 2 therefore selects **Lkg8** for the Lal8-created instance.
+- The exact Le48.a() result in v1 is passed into Lkg8.<init>. Laj8.a() returns Ldj8, so **Ldj8 is the exact base HTTP DataSource stored by Lkg8**, not merely a candidate.
+- Lkg8's base-source field token is 806a0d93cb0f602841ae; its separate current-delegate field token is d493a638a019b628ed5f. Open/read/close use the current-delegate field. Lkg8.b() rewrites it nine times and checks URI scheme twice, so the active delegate after open-time dispatch remains UNKNOWN.
+- Llc6 is a separate local-file-capable branch reached by switch key 0, not selector 2. Do not claim that the Lal8-created Factory selects Llc6.
+- Full evidence: [A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md](A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md). Offline validator: tools/android-native-gate1/a1_retained_lkc6_datasource_chain_gate.py; workflow: .github/workflows/android-a1-offline-ledj-selection-gate.yml. **CI #47070267396 SUCCESS**, sanitized artifact **#15701732796**. Verdict STATIC_LKC6_SELECTOR_AND_LM48_WRAPPER_CHAIN_PROVEN; 12 static edges pass. Runtime child selection, active delegate/open-read identity and Track/Queue/local-file identity remain UNKNOWN. No publisher binary download, owner-phone access, official Yandex modification or audio mutation.
 
 ### Existing read-only identity observer and Android packaging
 
@@ -41,22 +42,21 @@
 ### Still UNKNOWN
 
 1. Runtime-selected Lavn timeline child and Ledj MediaPeriod/SampleStream child.
-2. Runtime/reference join between the Lavn timeline child index and Ledj MediaPeriod child index; do not equate indices by number alone.
-3. Selector field → Lkc6.a() switch register/return-site mapping.
-3. Stored Lkc6 Leef field → Le48.a() receiver register.
-4. Actual Lm48 delegate object after Lkg8 URI-scheme dispatch.
-5. First active DataSource open/read object for the selected SampleStream.
-6. Exact Track → Queue item → local file reference identity, required by ChromaSync.
-7. Strict selected-stream → decoder boundary.
-8. Same-object M0 current-track Wzi → setter Wzi for the actual playback session.
+2. Runtime/reference join between the Lavn timeline child and Ledj MediaPeriod child; do not equate indices by number alone.
+3. Actual Lkg8 current-delegate object after URI-scheme dispatch.
+4. First active DataSource open/read object for the selected SampleStream.
+5. Exact Track → Queue item → local file reference identity, required by ChromaSync.
+6. Strict selected-stream → decoder boundary.
+7. Same-object M0 current-track Wzi → setter Wzi for the actual playback session.
 
 ### Next exact work
 
-- Do not repeat the broad six-DEX census or any closed source/child pass.
-- The two missing Lkc6.a() register joins are identified precisely. The retained artifact #15607792063 contains sanitized method/callsite summaries but not the raw Lkc6.a() instruction/register stream. The repo and current working directory have no retained publisher APK/DEX. Per the guardrail, do not download Yandex again just to recover it.
-- If the already-downloaded signed DEX becomes available locally without a new publisher acquisition, trace only (a) the Lkc6 stored Leef field to the Le48.a() receiver register and (b) selector-field read to switch register/target return PC.
-- Otherwise, the next meaningful proof requires a permitted read-only runtime host: capture the Lavn.m() → Lxkw.d() returned timeline child index using the exact Lavn-owned mapping-array reference; observe Ledj.a() after the original call and resolve SampleStream identity to MediaPeriod child index through its IdentityHashMap; then establish the cross-composite lineage before observing Lkg8.b()/read() for that same selected source. Record only object/class identity and child indices; no title, URI, headers, media bytes or private song data.
+- Do not repeat the broad six-DEX census or the now-closed Lkc6 selector/delegate register pass.
+- Continue with the remaining static gaps using retained artifacts only: distinguish the engine-level Lavn timeline selection from the inner Ledj MediaPeriod/SampleStream selection, then continue the mandatory Track → Queue item → local-file identity bridge.
+- The raw Lkc6.a() register trace is already present in retained artifact #15645969107. The selected wrapper Lkg8 and its exact base source Ldj8 are proven; do not download Yandex again for this path.
+- A runtime proof, if later possible through a compatible host, should capture the Lavn.m() → Lxkw.d() timeline child index; observe Ledj.a() after the original call and resolve SampleStream identity to MediaPeriod child index through its IdentityHashMap; then establish the cross-composite lineage before observing Lkg8.b()/read() for that same selected source. Record only object/class identity and child indices; no title, URI, headers, media bytes or private song data.
 - Keep the original Factory fallback and Proxy dormant until selected-child identity and Track/Queue/local-file identity are proven. Do not generate or send another diagnostic APK until a compatible host exists; the current module cannot attach to unmodified official Yandex by ordinary installation.
+- Current acoustic verification track when a real test APK is available: **«Как в 2010-м» — Тотемы и Ямыч, «Восточный округ»**. Do not revert to «Ау».
 - BETA74 runtime baseline and BETA48 NAV68 acoustic archive remain untouched. No Android runtime changes, Proxy activation, official Yandex patch/reinstall, Play Protect/signature/auth/DRM bypass, second player, or PCM/AudioTrack path.
 
 ## PREVIOUS HANDOFF — source child 0 and conditional Wzi identity (2026-12-03)
