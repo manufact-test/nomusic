@@ -408,6 +408,17 @@ public final class HookSpec {
             childClass=child;
             this.children=children;
         }
+        /** Exact original Gdj child at the selected INNER index. */
+        public Object originalChildAt(Object composite,int index) {
+            if(index<0 || index>=sourceChildCount(composite))return null;
+            try {
+                Object[] items=(Object[])children.get(composite);
+                return childClass.isInstance(items[index])?items[index]:null;
+            } catch(IllegalAccessException | RuntimeException error) {
+                return null;
+            }
+        }
+
         public Object exactProviderChildZero(Object source) {
             if(sourceChildCount(source)<1)return null;
             try {

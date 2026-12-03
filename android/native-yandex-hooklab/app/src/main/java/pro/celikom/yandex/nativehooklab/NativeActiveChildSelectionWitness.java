@@ -186,6 +186,38 @@ public final class NativeActiveChildSelectionWitness {
         else selectedReadFormatStatus++;
     }
 
+    public static final class OriginalChildSelection {
+        public final Object composite;
+        public final int innerChildIndex;
+        private OriginalChildSelection(Object composite,int index) {
+            this.composite=composite;
+            this.innerChildIndex=index;
+        }
+    }
+
+    /**
+     * Unique verified Gdj/Ledj selected SampleStream with a readData status,
+     * not proven non-EOS audio. This is the dynamic INNER child index only.
+     */
+    public synchronized OriginalChildSelection uniqueCurrentChildWithReadStatus() {
+        PeriodLink match=null;
+        for(PeriodLink link:periods) {
+            Object composite=link.composite.get();
+            if(composite==null || link.period.get()==null || link.conflicted
+                    || link.selectedChild<0
+                    || link.selectedChild>=link.childCount
+                    || link.selectedStream.get()==null
+                    || link.originalReadStatuses<=0
+                    || currentSource.originalEpochForComposite(composite)
+                       !=link.sourceEpoch
+                    || !currentSource.isVerifiedComposite(composite))continue;
+            if(match!=null)return null;
+            match=link;
+        }
+        return match==null?null:new OriginalChildSelection(
+                match.composite.get(),match.selectedChild);
+    }
+
     /**
      * A single verified Gdj period has an original selected SampleStream
      * mapped to INNER child 0 and an observed original readData status.

@@ -8,6 +8,7 @@ import pro.celikom.yandex.nativehooklab.NativeActiveChildSelectionWitness;
 import pro.celikom.yandex.nativehooklab.NativeOuterTimelineIndexWitness;
 import pro.celikom.yandex.nativehooklab.NativeKc6ReadWitness;
 import pro.celikom.yandex.nativehooklab.NativeFactorySourceLineageWitness;
+import pro.celikom.yandex.nativehooklab.NativeOriginalSelectedChildFactory;
 
 import java.lang.reflect.Method;
 
@@ -25,6 +26,15 @@ final class ezi {
     wzi a(){return new wzi();}
 }
 interface t9j {}
+// Synthetic signed host shapes: exact Lnro/Lvus-held Le48 object refs.
+final class nro implements t9j {
+    final e48 factory;
+    nro(e48 factory){this.factory=factory;}
+}
+final class vus implements t9j {
+    final e48 factory;
+    vus(e48 factory){this.factory=factory;}
+}
 interface v1j {}
 final class g5v {}
 final class h5v {}
@@ -57,8 +67,11 @@ final class gdj implements t9j {
     private final wzi item;
     private final t9j[] children;
     gdj(wzi item){
+        this(item,new t9j() {},new t9j() {});
+    }
+    gdj(wzi item,t9j childOne,t9j childTwo){
         this.item=item;
-        this.children=new t9j[]{new t9j() {},new t9j() {},new t9j() {}};
+        this.children=new t9j[]{new t9j() {},childOne,childTwo};
     }
     wzi e(){return item;}
     v1j o(Object id,Object allocator,long position){return new edj();}

@@ -90,6 +90,7 @@ public final class NativeHookEntry extends XposedModule {
     private HookSpec.QueueEngineContract queueEngineContract;
     private boolean queueCallerHooked;
     private HookSpec.SourceFactoryContract sourceFactoryContract;
+    private NativeOriginalSelectedChildFactory originalSelectedChildFactory;
     private final NativeFactorySourceLineageWitness factoryLineage=
             new NativeFactorySourceLineageWitness();
     private final Set<Method> concreteMediaFactoryHooks=new HashSet<>();
@@ -724,6 +725,14 @@ public final class NativeHookEntry extends XposedModule {
                 outerWindowHooked=true;
             } catch(Throwable ignored) {}
         }
+        if(originalSelectedChildFactory==null && compositeChildContract!=null) {
+            try {
+                originalSelectedChildFactory=NativeOriginalSelectedChildFactory
+                        .resolve(loader,compositeChildContract);
+            } catch(Throwable missing) {
+                // Incomplete original Lnro/Lvus factory references are UNKNOWN.
+            }
+        }
         if(selectedReadContract==null) {
             try {selectedReadContract=HookSpec.findSampleStreamReadContract(loader);}
             catch(Throwable ignored) {
@@ -1021,13 +1030,18 @@ public final class NativeHookEntry extends XposedModule {
      * when all original runtime identity guards match.
      */
     private synchronized void safeFactoryScopedCandidateLog() {
-        Object candidate=factoryLineage.factoryScopedPositiveReadCandidate(
-                currentSourceWitness,selectedChildWitness,kc6ReadWitness);
+        Object candidate=originalSelectedChildFactory==null?null:
+                originalSelectedChildFactory.factoryScopedPositiveReadCandidate(
+                        selectedChildWitness,kc6ReadWitness);
+        boolean nativeChild=candidate!=null;
+        if(candidate==null)
+            candidate=factoryLineage.factoryScopedPositiveReadCandidate(
+                    currentSourceWitness,selectedChildWitness,kc6ReadWitness);
         if(candidate==null || lastFactoryScopedCandidateLogged.get()==candidate)
             return;
         lastFactoryScopedCandidateLogged=new WeakReference<>(candidate);
         Log.i(TAG,"observer: original-factory-scoped-kg8-positive-candidate"
-                +" SELECTED_CHILD0_PROVEN"
+                +(nativeChild?" DYNAMIC_LNRO_LVUS_CHILD":" Q9J_CHILD0")
                 +" NO_KG8_TO_SAMPLESTREAM_DECODER_IDENTITY"
                 +" NO_AUDIO_SUBSTITUTION");
     }
