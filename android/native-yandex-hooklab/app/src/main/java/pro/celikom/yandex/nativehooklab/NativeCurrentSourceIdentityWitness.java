@@ -605,6 +605,17 @@ public final class NativeCurrentSourceIdentityWitness {
                 player,engine,originalQueueItem,timelineItem,composite);
     }
 
+    /**
+     * Strictly ONE original queue/current-source lineage only. This gate
+     * is intentionally not an Album/edition/selected SampleStream witness.
+     */
+    public synchronized boolean isVerifiedComposite(Object source) {
+        Object p=committedPlayer.get(),e=committedEngine.get();
+        Object q=committedWzi.get(),t=committedExpectedWzi.get();
+        return source!=null
+                && verifiedSelectedSource(p,e,q,t,source)!=null;
+    }
+
     public synchronized boolean stillVerified(SelectedSourceProof proof) {
         if(proof==null || proof.generation!=acceptedEpoch
                 || proof.queueSequence!=queueSequence)return false;
