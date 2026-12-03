@@ -568,6 +568,84 @@ public final class HookSpec {
     }
 
     /**
+     * Pinned original engine-level Lavn window selection. Lxkw.d maps the
+     * Lavn-owned int[] to a dynamic child index into Lavn's H5v[] timeline.
+     * This index is distinct from Ledj's inner SampleStream child index.
+     */
+    public static final class OuterTimelineContract {
+        public final Method window,childIndex;
+        public final Field mapping,childTimelines;
+        private OuterTimelineContract(Method window,Method childIndex,
+                Field mapping,Field childTimelines) {
+            this.window=window;this.childIndex=childIndex;
+            this.mapping=mapping;this.childTimelines=childTimelines;
+        }
+        public Object originalMapping(Object timeline) {
+            if(timeline==null || !mapping.getDeclaringClass().isInstance(timeline))
+                return null;
+            try {
+                Object raw=mapping.get(timeline);
+                return raw instanceof int[]?raw:null;
+            } catch(IllegalAccessException | RuntimeException ignored) {
+                return null;
+            }
+        }
+        public int childCount(Object timeline) {
+            if(timeline==null ||
+                    !childTimelines.getDeclaringClass().isInstance(timeline))
+                return -1;
+            try {
+                Object raw=childTimelines.get(timeline);
+                if(!(raw instanceof Object[]))return -1;
+                Object[] items=(Object[])raw;
+                if(items.length<1 || items.length>128)return -1;
+                for(Object item:items)if(item==null)return -1;
+                return items.length;
+            } catch(IllegalAccessException | RuntimeException ignored) {
+                return -1;
+            }
+        }
+    }
+
+    public static OuterTimelineContract findOuterTimelineContract(
+            ClassLoader loader) throws Exception {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_LAVN_TIMELINE_LOADER_MISSING");
+        Class<?> avn=Class.forName("avn",false,loader);
+        Class<?> xkw=Class.forName("xkw",false,loader);
+        Class<?> g5v=Class.forName("g5v",false,loader);
+        Class<?> h5v=Class.forName("h5v",false,loader);
+        Method window=exactInstanceMethod(avn,"m",g5v,
+                int.class,g5v,long.class);
+        Method childIndex=xkw.getDeclaredMethod("d",
+                int[].class,int.class,boolean.class,boolean.class);
+        if(!Modifier.isStatic(childIndex.getModifiers())
+                || childIndex.getReturnType()!=int.class)
+            throw new NoSuchMethodException("EXACT_LXKW_D_INDEX_MISMATCH");
+        childIndex.setAccessible(true);
+        Field mapping=null,childTimelines=null;
+        Class<?> childArray=java.lang.reflect.Array.newInstance(h5v,0).getClass();
+        for(Field field:avn.getDeclaredFields()) {
+            if(Modifier.isStatic(field.getModifiers()))continue;
+            if(field.getType()==int[].class) {
+                if(mapping!=null)throw new NoSuchFieldException(
+                        "LAVN_MAPPING_AMBIGUOUS");
+                mapping=field;
+            } else if(field.getType()==childArray) {
+                if(childTimelines!=null)throw new NoSuchFieldException(
+                        "LAVN_TIMELINES_AMBIGUOUS");
+                childTimelines=field;
+            }
+        }
+        if(mapping==null || childTimelines==null)
+            throw new NoSuchFieldException("LAVN_TIMELINE_FIELDS_MISSING");
+        mapping.setAccessible(true);
+        childTimelines.setAccessible(true);
+        return new OuterTimelineContract(window,childIndex,
+                mapping,childTimelines);
+    }
+
+    /**
      * Exact #170gpr ChromaSync-equivalent Factory/DataSource contract.
      * Lal8.f(Class,Le48) constructs the selected MediaSource.Factory (Q9j)
      * with the shared Le48 DataSource.Factory. The Proxy remains dormant;
