@@ -1,0 +1,259 @@
+package pro.celikom.yandex.nativehooklab;
+
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** Synthetic authenticated-server response fixtures, not a publisher runtime test. */
+public final class NativeAuthorizedLocalAssetStoreTest {
+    private static final long NOW=1796300000000L;
+    private static final long EXPIRY=NOW+120000L;
+    private static final byte[] MEDIA="CELIKOM-authorized-audio-test".getBytes(StandardCharsets.US_ASCII);
+    private static final String ORIGIN="https://audio.example";
+    private static final String SESSION="42";
+    private static final String TRACK="132465315";
+    private static final String ALBUM="123";
+    private static final String EDITION="original";
+    private static final String TOKEN="a".repeat(64);
+
+    private static void check(boolean value,String reason) {
+        if(!value)throw new AssertionError(reason);
+    }
+    private static String etag(byte[] bytes,long version) throws Exception {
+        byte[] hash=MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder out=new StringBuilder("\"");
+        for(byte b:hash)out.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        return out.append('-').append(version).append('"').toString();
+    }
+    private static NativeGrantContract.Grant grant(String track,String album,
+            String edition,String session,long expires,boolean entitled) {
+        return new NativeGrantContract.Grant(track,album,edition,180000L,3,
+                true,entitled,ORIGIN+"/api/v1/audio/7?token="+TOKEN+
+                "&expires="+expires/1000L+(session==null?"":"&sid="+session),
+                expires,"audio/mpeg");
+    }
+    private static NativeGrantContract.Grant correctGrant() {
+        return grant(TRACK,ALBUM,EDITION,SESSION,EXPIRY,true);
+    }
+    private static final class Reply implements NativeAuthorizedLocalAssetStore.Response {
+        final InputStream stream;
+        final long length;
+        final String mime,tag;
+        boolean closed;
+        Reply(InputStream stream,long length,String mime,String tag) {
+            this.stream=stream;this.length=length;this.mime=mime;this.tag=tag;
+        }
+        @Override public InputStream body(){return stream;}
+        @Override public long length(){return length;}
+        @Override public String mime(){return mime;}
+        @Override public String etag(){return tag;}
+        @Override public void close()throws IOException{closed=true;stream.close();}
+    }
+    private static Reply reply(byte[] bytes,long length,String mime,String tag) {
+        return new Reply(new ByteArrayInputStream(bytes),length,mime,tag);
+    }
+    private static final class Fixture implements AutoCloseable {
+        final Object session=new Object(),queue=new Object(),track=new Object(),
+                album=new Object(),source=new Object();
+        final AtomicLong now=new AtomicLong(NOW);
+        final File cache;
+        final NativeAuthorizedLocalAssetStore store;
+        Reply pending;
+        int requests;
+        Fixture()throws Exception{
+            cache=Files.createTempDirectory("celikom-authorized-fixture").toFile();
+            store=new NativeAuthorizedLocalAssetStore(cache,ORIGIN,now::get,g->{
+                requests++;
+                if(pending==null)throw new IOException("FIXTURE_RESPONSE_MISSING");
+                Reply response=pending;pending=null;return response;
+            });
+        }
+        NativeAuthorizedLocalAssetStore.Selection select(){
+            return store.select(session,SESSION,queue,track,album,source,
+                    TRACK,ALBUM,EDITION,180000L);
+        }
+        NativeProxyDataSourceFactory.Binding bind(NativeAuthorizedLocalAssetStore.Selection selection){
+            return store.binding(selection,session,queue,track,album,source);
+        }
+        int files(){
+            File[] files=new File(cache,"authorized-source").listFiles();
+            return files==null?0:files.length;
+        }
+        @Override public void close()throws IOException{
+            store.close();
+            File dir=new File(cache,"authorized-source");
+            File[] files=dir.listFiles();
+            if(files!=null)for(File file:files)Files.deleteIfExists(file.toPath());
+            Files.deleteIfExists(dir.toPath());
+            Files.deleteIfExists(cache.toPath());
+        }
+    }
+
+    public interface Factory { Source create(); }
+    public interface Listener {}
+    public static final class Spec {
+        final long position,length;
+        Spec(long position,long length){this.position=position;this.length=length;}
+    }
+    public interface Source {
+        long open(Spec spec)throws IOException;
+        int read(byte[] out,int offset,int size)throws IOException;
+        void close()throws IOException;
+        URI getUri();
+        Map<String,java.util.List<String>> getResponseHeaders();
+        void addTransferListener(Listener l);
+    }
+    private static final class Original implements Source {
+        @Override public long open(Spec spec){return 0;}
+        @Override public int read(byte[] out,int offset,int size){return -1;}
+        @Override public void close(){}
+        @Override public URI getUri(){return null;}
+        @Override public Map<String,java.util.List<String>> getResponseHeaders(){return Map.of();}
+        @Override public void addTransferListener(Listener l){}
+    }
+    private static Factory factory(Fixture f,NativeAuthorizedLocalAssetStore.Selection selection,
+            int[] originals) {
+        Factory original=()->{originals[0]++;return new Original();};
+        return (Factory)NativeProxyDataSourceFactory.createWithOriginalFallback(
+                Factory.class.getClassLoader(),Factory.class,Source.class,Spec.class,
+                original,()->f.bind(selection),spec->{
+                    Spec r=(Spec)spec;
+                    return new NativeProxyDataSourceFactory.Range(r.position,r.length);
+                },File::toURI,NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS);
+    }
+
+    private static void exactAssetFactoryLifecycle()throws Exception {
+        try(Fixture f=new Fixture()){
+            NativeAuthorizedLocalAssetStore.Selection s=f.select();
+            int[] originals={0};
+            Factory factory=factory(f,s,originals);
+            check(factory.create() instanceof Original && originals[0]==1,
+                    "no asset must preserve exact original Factory");
+            check(!f.store.materialize(s,grant("1",ALBUM,EDITION,SESSION,EXPIRY,true)),
+                    "wrong track rejected");
+            check(!f.store.materialize(s,grant(TRACK,"999",EDITION,SESSION,EXPIRY,true)),
+                    "wrong album rejected");
+            check(!f.store.materialize(s,grant(TRACK,ALBUM,"remix",SESSION,EXPIRY,true)),
+                    "wrong edition rejected");
+            check(!f.store.materialize(s,grant(TRACK,ALBUM,EDITION,"99",EXPIRY,true)),
+                    "another authenticated session's ticket rejected");
+            check(!f.store.materialize(s,grant(TRACK,ALBUM,EDITION,null,EXPIRY,true)),
+                    "unscoped test ticket rejected");
+            check(!f.store.materialize(s,grant(TRACK,ALBUM,EDITION,SESSION,EXPIRY,false)),
+                    "not entitled rejected");
+            check(!f.store.materialize(s,grant(TRACK,ALBUM,EDITION,SESSION,NOW-1000,true)),
+                    "expired grant rejected");
+            check(f.requests==0 && f.files()==0,"no rejected grant reaches the transport");
+
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            Reply issued=f.pending;
+            check(f.store.materialize(s,correctGrant()) && issued.closed,
+                    "full response digest/version verified and closed");
+            check(f.requests==1 && f.files()==1,"only complete asset remains");
+            check(f.store.binding(s,new Object(),f.queue,f.track,f.album,f.source)==null,
+                    "different session object rejected");
+            check(f.store.binding(s,f.session,new Object(),f.track,f.album,f.source)==null,
+                    "wrong queue reference rejected despite same semantic ID");
+            check(f.store.binding(s,f.session,f.queue,new Object(),f.album,f.source)==null,
+                    "wrong Track ref rejected");
+            check(f.store.binding(s,f.session,f.queue,f.track,new Object(),f.source)==null,
+                    "wrong Album ref rejected");
+            check(f.store.binding(s,f.session,f.queue,f.track,f.album,new Object())==null,
+                    "wrong Source ref rejected");
+            NativeProxyDataSourceFactory.Binding bound=f.bind(s);
+            check(bound!=null && bound.isCurrent(),"same exact tuple owns local file");
+            check(Arrays.equals(MEDIA,Files.readAllBytes(bound.file.toPath())),
+                    "materialized bytes match authenticated complete response");
+            check(!f.store.materialize(s,correctGrant()) && f.requests==1,
+                    "same generation cannot replace published asset");
+
+            Source replacement=factory.create();
+            check(!(replacement instanceof Original),"exact binding provides alternate source");
+            byte[] out=new byte[32];
+            check(replacement.open(new Spec(3,5))==5,"bounded local open");
+            check(replacement.read(out,0,out.length)==5 &&
+                    Arrays.equals(Arrays.copyOfRange(MEDIA,3,8),Arrays.copyOf(out,5)),
+                    "Factory -> DataSource -> exact downloaded bytes");
+            check(replacement.read(out,0,1)==-1,"bounded EOF");
+            replacement.close();
+            check(replacement.open(new Spec(7,-1))==MEDIA.length-7,"seek same asset");
+            NativeAuthorizedLocalAssetStore.Selection next=f.select();
+            check(next.generation>s.generation && !bound.isCurrent() && f.bind(s)==null
+                    && f.bind(next)==null,"same ID replay invalidates previous file");
+            boolean stale=false;
+            try {replacement.read(out,0,1);}catch(IOException expected){stale=true;}
+            replacement.close();
+            check(stale && originals[0]==1,"committed old source never mixes original bytes");
+            check(factory.create() instanceof Original && originals[0]==2,
+                    "stale Factory cannot obtain new asset");
+            check(f.files()==0,"old complete asset cleaned up");
+        }
+    }
+
+    private static void assertBadResponse(Fixture f,
+            NativeAuthorizedLocalAssetStore.Selection s,Reply reply)throws Exception {
+        f.pending=reply;
+        boolean rejected=false;
+        try {f.store.materialize(s,correctGrant());}catch(IOException expected){rejected=true;}
+        check(rejected && reply.closed && f.bind(s)==null && f.files()==0,
+                "invalid response leaves no playable or partial file");
+    }
+    private static void invalidResponseAndRetry()throws Exception {
+        try(Fixture f=new Fixture()){
+            NativeAuthorizedLocalAssetStore.Selection s=f.select();
+            assertBadResponse(f,s,reply(MEDIA,MEDIA.length+1,"audio/mpeg",etag(MEDIA,3)));
+            assertBadResponse(f,s,reply(MEDIA,MEDIA.length-1,"audio/mpeg",etag(MEDIA,3)));
+            assertBadResponse(f,s,reply(MEDIA,0,"audio/mpeg",etag(MEDIA,3)));
+            assertBadResponse(f,s,reply(MEDIA,MEDIA.length,"audio/mp4",etag(MEDIA,3)));
+            assertBadResponse(f,s,reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,4)));
+            assertBadResponse(f,s,reply(MEDIA,MEDIA.length,"audio/mpeg",null));
+            byte[] other=MEDIA.clone();other[0]^=1;
+            assertBadResponse(f,s,reply(other,other.length,"audio/mpeg",etag(MEDIA,3)));
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            check(f.store.materialize(s,correctGrant()),"retry after failed response");
+            NativeProxyDataSourceFactory.Binding bound=f.bind(s);
+            check(bound!=null,"successful retry ready");
+            f.now.set(EXPIRY);
+            check(!bound.isCurrent() && f.bind(s)==null,
+                    "grant expiration forbids new/current alternate source use");
+            f.store.invalidate();
+            check(f.files()==0,"logout/Stop cleans local authorized asset");
+        }
+    }
+    private static void selectionChangesDuringDownload()throws Exception {
+        try(Fixture f=new Fixture()){
+            NativeAuthorizedLocalAssetStore.Selection before=f.select();
+            final NativeAuthorizedLocalAssetStore.Selection[] next={null};
+            InputStream body=new ByteArrayInputStream(MEDIA) {
+                @Override public synchronized int read(byte[] out,int offset,int length) {
+                    if(next[0]==null)next[0]=f.select();
+                    return super.read(out,offset,length);
+                }
+            };
+            Reply old=new Reply(body,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            f.pending=old;
+            check(!f.store.materialize(before,correctGrant()) && old.closed,
+                    "Next during full download cannot publish old generation");
+            check(next[0]!=null && f.files()==0 && f.bind(next[0])==null,
+                    "cancelled download removed its unique partial file");
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            check(f.store.materialize(next[0],correctGrant()) &&
+                    f.bind(before)==null && f.bind(next[0])!=null,
+                    "next generation owns only its separately validated asset");
+        }
+    }
+    public static void main(String[] args)throws Exception {
+        exactAssetFactoryLifecycle();
+        invalidResponseAndRetry();
+        selectionChangesDuringDownload();
+        System.out.println("AUTHORIZED_LOCAL_ASSET_EXACT_BINDING_AND_FACTORY_PASS");
+    }
+}
