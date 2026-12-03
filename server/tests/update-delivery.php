@@ -31,6 +31,11 @@ try {
         expect($r['stage']==='success'&&(int)$r['revision']===4&&(int)$r['failures']===1&&$r['last_failure']==='NETWORK_UNAVAILABLE','late failure cannot replace acknowledged success');
         $html=(new UpdateDeliveryAdminView($pdo))->render(['target'=>'0.24.88','update_kind'=>'celikom']);
         expect(str_contains($html,'Установилось после повторной попытки')&&str_contains($html,$device)&&str_contains($html,$other)&&str_contains($html,'NETWORK_UNAVAILABLE'),'admin identifies recovered and failed devices separately');
+        $newTarget=[...$success,'identity'=>str_repeat('b',64),'target'=>'0.24.89','current'=>'0.24.89.0','revision'=>1];
+        $service->receive($session,$newTarget);
+        $newHtml=(new UpdateDeliveryAdminView($pdo))->render(['update_kind'=>'celikom']);
+        expect(str_contains($newHtml,$other)&&str_contains($newHtml,'TARGET_NOT_RECEIVED'),
+            'device which never acknowledged a new target remains visible');
         foreach([['target'=>'https://signed.invalid/token'],['reason'=>'<script>'],['attempts'=>-1],['stage'=>'audio_authorized']] as $invalid){
             try{UpdateDeliveryService::normalize([...$data,...$invalid]);throw new RuntimeException('unsafe_report_accepted');}catch(InvalidArgumentException){}
         }

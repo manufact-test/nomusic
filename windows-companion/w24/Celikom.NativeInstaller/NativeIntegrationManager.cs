@@ -200,6 +200,12 @@ public static class NativeIntegrationManager
                     Directory.Move(previousSnapshot, backup);
                 throw;
             }
+            if (!allowCloseYandex)
+            {
+                var running = Process.GetProcessesByName("Яндекс Музыка");
+                try { if (running.Length != 0) throw new IOException("LIVE_YANDEX_NATIVE_UPDATE_DEFERRED"); }
+                finally { foreach (var process in running) process.Dispose(); }
+            }
             PairRecovery.ApplyStaged(root, backup, stagedExe, stagedAsar);
             if (Inspect(root, backup) != NativeInstallState.Active)
                 throw new IOException("INSTALLED_FILES_FAIL_VERIFICATION");

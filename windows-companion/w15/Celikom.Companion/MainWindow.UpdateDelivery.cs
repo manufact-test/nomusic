@@ -40,21 +40,41 @@ public sealed partial class MainWindow
         catch { DiagnosticLog.Record("UPDATE_DELIVERY_JOURNAL_UNAVAILABLE"); }
     }
 
-    private void RecordStableDelivery(string stage, string reason = "")
+    private void RecordStableDelivery(string stage, string reason = "", UpdateDeliveryJournal? journal = null)
     {
         try
         {
             var release = _deliveryStableRelease;
+            journal ??= CurrentDeliveryJournal();
             if (release is not null)
-                CurrentDeliveryJournal()?.Observe("celikom", release.Version.ToString(), release.Sha256,
+                journal?.Observe("celikom", release.Version.ToString(), release.Sha256,
+                    AppUpdateManager.RunningVersion.ToString(), stage, reason);
+            else if (journal?.Snapshot().Where(e => e.Kind == "celikom" && e.Stage != "success")
+                .OrderByDescending(e => e.StartedAt).FirstOrDefault() is { } pending)
+                journal.Observe("celikom", pending.Target, pending.Identity,
                     AppUpdateManager.RunningVersion.ToString(), stage, reason);
         }
         catch { DiagnosticLog.Record("UPDATE_DELIVERY_JOURNAL_UNAVAILABLE"); }
     }
 
+    private string? _deliveryModuleFingerprint;
+    private string YandexDeliveryIdentity(string version)
+    {
+        if (_deliveryModuleFingerprint is null)
+        {
+            var assets = NativeIntegrationManager.DefaultIntegrationAssets;
+            using var host = File.OpenRead(Path.Combine(assets, "host.cjs"));
+            using var renderer = File.OpenRead(Path.Combine(assets, "renderer.js"));
+            _deliveryModuleFingerprint = Convert.ToHexString(SHA256.HashData(host)) + Convert.ToHexString(SHA256.HashData(renderer));
+        }
+        return DeliveryHash(version + "|" + _deliveryModuleFingerprint);
+    }
+
     private bool YandexDeliveryFailed()
     {
-        var identity = DeliveryHash((_hostReport?.Version ?? "") + "|" + AppUpdateManager.RunningVersion);
+        string identity;
+        try { identity = YandexDeliveryIdentity(_hostReport?.Version ?? ""); }
+        catch { return false; }
         return _deliveryJournal?.Snapshot().Any(e => e.Kind == "yandex" && e.Identity == identity &&
             e.Stage is "failed" or "blocked") == true;
     }
@@ -67,12 +87,14 @@ public sealed partial class MainWindow
             if (YandexUpdatePresentation.ShortVersion(version).Length == 0) return;
             var applied = _nativeInstallState == NativeInstallState.Active && _installedModule.MatchesApplication;
             // Metadata receipt and exact native application are distinct outcomes.
-            var stage = applied ? "success" : _nativeInstallState == NativeInstallState.VerifiedVendorUpdate ? "waiting" : "preparing";
-            var identity = DeliveryHash(version + "|" + AppUpdateManager.RunningVersion);
+            var stage = applied ? "success" : _nativeInstallState == NativeInstallState.Interrupted ? "blocked" :
+                _nativeInstallState is NativeInstallState.VerifiedVendorUpdate or NativeInstallState.Active ? "waiting" : "preparing";
+            var identity = YandexDeliveryIdentity(version);
             var journal = CurrentDeliveryJournal();
             var old = journal?.Snapshot().FirstOrDefault(e => e.Kind == "yandex" && e.Identity == identity);
             if ((old?.Stage is "failed" or "blocked") && !applied) return;
-            journal?.Observe("yandex", version, identity, version, stage);
+            journal?.Observe("yandex", version, identity, version, stage,
+                stage == "blocked" ? "NATIVE_UPDATE_REQUIRES_RECOVERY" : "");
         }
         catch { DiagnosticLog.Record("UPDATE_DELIVERY_JOURNAL_UNAVAILABLE"); }
     }
@@ -117,7 +139,7 @@ public sealed partial class MainWindow
             if (!_stableUpdateCheckBusy && pending is not null &&
                 pending.RetryAt <= now && now >= _deliveryNextStableCheck)
             {
-                _deliveryNextStableCheck = now.AddMinutes(5);
+                _deliveryNextStableCheck = now.AddSeconds(30);
                 if (pending.Stage == "waiting")
                 {
                     var context = GetStableUpdateInstallContext();
@@ -156,15 +178,16 @@ public sealed partial class MainWindow
     private async Task RetryYandexDeliveryAsync(UpdateDeliveryJournal journal)
     {
         if (_integrationBusy || _stableUpdateCheckBusy || _hostProbeBusy || _closing ||
-            _nativeInstallState != NativeInstallState.VerifiedVendorUpdate) return;
+            !(_nativeInstallState == NativeInstallState.VerifiedVendorUpdate ||
+                _nativeInstallState == NativeInstallState.Active && !_installedModule.MatchesApplication)) return;
         var version = _hostReport?.Version ?? "";
-        var identity = DeliveryHash(version + "|" + AppUpdateManager.RunningVersion);
+        var identity = YandexDeliveryIdentity(version);
         var entry = journal.Snapshot().FirstOrDefault(e => e.Kind == "yandex" && e.Identity == identity);
         if (entry is null || entry.Stage is "success" or "blocked" || entry.RetryAt > DateTimeOffset.UtcNow) return;
         // Never call the interactive Start path: it may launch Yandex. Previously
         // approved exact pairs alone can be applied here, only after a normal exit.
         if (_bridge.HasFreshHeartbeat || TryGetYandexProcessRunning() != false ||
-            !NativeIntegrationManager.IsPreviouslyApprovedVendorUpdate()) return;
+            (_nativeInstallState != NativeInstallState.Active && !NativeIntegrationManager.IsPreviouslyApprovedVendorUpdate())) return;
         _integrationBusy = true;
         try
         {
@@ -179,7 +202,9 @@ public sealed partial class MainWindow
                 return;
             }
             if (_bridge.HasFreshHeartbeat || TryGetYandexProcessRunning() != false) return;
-            await Task.Run(() => NativeIntegrationManager.Install(allowCloseYandex: false));
+            var upgrade = _nativeInstallState == NativeInstallState.Active;
+            await Task.Run(() => upgrade ? NativeIntegrationManager.Upgrade(allowCloseYandex: false) :
+                NativeIntegrationManager.Install(allowCloseYandex: false));
         }
         catch
         {

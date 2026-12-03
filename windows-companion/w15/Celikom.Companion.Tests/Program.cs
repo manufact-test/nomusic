@@ -1064,7 +1064,7 @@ try
     Test(StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, true, false) &&
          StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, false, true) &&
          !StableUpdateInstallContextPolicy.BridgeBlocksInstall(true, false, false) &&
-         !StableUpdateInstallContextPolicy.BridgeBlocksInstall(false, false, true) &&
+         StableUpdateInstallContextPolicy.BridgeBlocksInstall(false, false, true) &&
          StableUpdateInstallContextPolicy.PlaybackStateKnown(false, true) &&
          !StableUpdateInstallContextPolicy.PlaybackStateKnown(true, true) &&
          !StableUpdateInstallContextPolicy.PlaybackStateKnown(false, false) &&
@@ -3703,6 +3703,9 @@ try
         !snapshot.Contains("test@example.com"), "diagnostics exclude credentials and email");
     if (Environment.GetEnvironmentVariable("CELIKOM_STABLE_OTA_LIVE_REPRO") == "1")
         await StableOtaLiveRepro.RunAsync(Test, folder);
+    Test(DiagnosticLog.ExportText("5.130.1.r22391770", "ACTIVE", true, true, true,
+        diagnosticDirectory: folder).Contains("YandexVersion=5.130.1.r22391770"),
+        "W214 private diagnostics retain genuine vendor revision instead of unknown");
     var deliveryFolder = Path.Combine(folder, "delivery");
     var delivery = new UpdateDeliveryJournal("account-a|device-a", deliveryFolder);
     var firstDelivery = delivery.Observe("celikom", "0.24.88", new string('a', 64), "0.24.87.0", "downloading");

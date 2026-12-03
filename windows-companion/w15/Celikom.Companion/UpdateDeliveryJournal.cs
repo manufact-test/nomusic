@@ -40,7 +40,7 @@ public sealed class UpdateDeliveryJournal
             var old = _entries.Find(e => e.Kind == kind && e.Identity == identity);
             // Success is terminal for this exact target; a fresh observation cannot
             // erase a confirmed outcome. New releases have independent identities.
-            if (old?.Stage == "success") return old;
+            if (old?.Stage == "success" || old?.Stage == "blocked" && stage != "success") return old;
             var failure = stage is "failed" or "blocked";
             var failures = (old?.Failures ?? 0) + (failure && (newAttempt || old?.Stage != stage) ? 1 : 0);
             var next = new Entry(kind, target, identity, current,
