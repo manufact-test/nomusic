@@ -59,6 +59,7 @@ final class SyntheticSelectedStream implements tuq {
             SyntheticDecoderBuffer buffer,int flags){return -4;}
 }
 final class edj implements v1j {
+    final v1j[] originalChildPeriods={new v1j(){},new v1j(){},new v1j(){}};
     final java.util.IdentityHashMap<tuq,Integer> selected=new java.util.IdentityHashMap<>();
     long a(iyc[] groups,boolean[] present,tuq[] streams,
             boolean[] resets,long position){return position;}
@@ -1265,7 +1266,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         HookSpec.SelectedChildContract contract=HookSpec.findSelectedChildContract(loader);
         HookSpec.NativeKc6ReadContract kc6Contract=HookSpec.findKc6ReadContract(loader);
         NativeOriginalSelectedChildFactory join=
-                NativeOriginalSelectedChildFactory.resolve(loader,layout);
+                NativeOriginalSelectedChildFactory.resolve(loader,layout,contract);
         NativeCurrentSourceIdentityWitness original=
                 new NativeCurrentSourceIdentityWitness();
         NativeActiveChildSelectionWitness selected=
@@ -1313,7 +1314,10 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         NativeActiveChildSelectionWitness.OriginalChildSelection witness=
                 selected.uniqueCurrentChildWithReadStatus();
         yes(witness!=null && witness.composite==composite
-                && witness.innerChildIndex==1,
+                && witness.innerChildIndex==1
+                && contract.exactOriginalChildPeriod(
+                        witness.originalCompositePeriod,witness.innerChildIndex)
+                    ==period.originalChildPeriods[1],
                 "retains actual inner child1 rather than assuming child0");
         yes(join.factoryScopedPositiveReadCandidate(selected,reads)==ds,
                 "same original selected Lnro Factory yields one Kg8 candidate");

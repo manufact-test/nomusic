@@ -480,15 +480,37 @@ public final class HookSpec {
      */
     public static final class SelectedChildContract {
         public final Method compositeCreatePeriod,periodSelectTracks;
-        public final Field streamToChildMap;
+        public final Field streamToChildMap,originalChildPeriods;
         public final Class<?> compositeClass,periodClass;
         private SelectedChildContract(Class<?> composite,Class<?> period,
-                Method create,Method select,Field map) {
+                Method create,Method select,Field map,Field children) {
             compositeClass=composite;
             periodClass=period;
             compositeCreatePeriod=create;
             periodSelectTracks=select;
             streamToChildMap=map;
+            originalChildPeriods=children;
+        }
+
+        /**
+         * A selected INNER child index only belongs to its exact original
+         * Lv1j period when Ledj retains a unique original Lv1j[] array.
+         * A runtime mapping alone cannot prove this child period identity.
+         */
+        public Object exactOriginalChildPeriod(Object compositePeriod,int innerIndex) {
+            if(exactPeriod(compositePeriod)==null || originalChildPeriods==null
+                    || innerIndex<0 || innerIndex>7)return null;
+            try {
+                Object[] children=(Object[])originalChildPeriods.get(compositePeriod);
+                if(children==null || children.length<1
+                        || children.length>8 || innerIndex>=children.length)return null;
+                for(Object child:children)
+                    if(child==null || !originalChildPeriods.getType()
+                            .getComponentType().isInstance(child))return null;
+                return children[innerIndex];
+            } catch(IllegalAccessException | RuntimeException error) {
+                return null;
+            }
         }
 
         public Object exactPeriod(Object period) {
@@ -594,7 +616,23 @@ public final class HookSpec {
         if(map==null)throw new NoSuchFieldException(
                 "LEDJ_SAMPLE_STREAM_MAP_MISSING");
         map.setAccessible(true);
-        return new SelectedChildContract(gdj,edj,create,select,map);
+        // Some editions may wrap child periods differently. Keep the existing
+        // read-only stream witness, but the stricter period join then denies.
+        Field children=null;
+        Class<?> arrayType=java.lang.reflect.Array.newInstance(period,0).getClass();
+        boolean ambiguous=false;
+        for(Class<?> type=edj;type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            for(Field candidate:type.getDeclaredFields()) {
+                if(Modifier.isStatic(candidate.getModifiers())
+                        || candidate.getType()!=arrayType)continue;
+                if(children!=null)ambiguous=true;
+                else children=candidate;
+            }
+        }
+        if(ambiguous)children=null;
+        if(children!=null)children.setAccessible(true);
+        return new SelectedChildContract(gdj,edj,create,select,map,children);
     }
 
     /**

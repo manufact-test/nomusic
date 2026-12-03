@@ -725,14 +725,6 @@ public final class NativeHookEntry extends XposedModule {
                 outerWindowHooked=true;
             } catch(Throwable ignored) {}
         }
-        if(originalSelectedChildFactory==null && compositeChildContract!=null) {
-            try {
-                originalSelectedChildFactory=NativeOriginalSelectedChildFactory
-                        .resolve(loader,compositeChildContract);
-            } catch(Throwable missing) {
-                // Incomplete original Lnro/Lvus factory references are UNKNOWN.
-            }
-        }
         if(selectedReadContract==null) {
             try {selectedReadContract=HookSpec.findSampleStreamReadContract(loader);}
             catch(Throwable ignored) {
@@ -744,6 +736,15 @@ public final class NativeHookEntry extends XposedModule {
                 selectedChildContract=HookSpec.findSelectedChildContract(loader);
             } catch(Throwable ignored) {
                 // Missing original Gdj.o/Ledj.a contract is UNKNOWN.
+            }
+        }
+        if(originalSelectedChildFactory==null && compositeChildContract!=null
+                && selectedChildContract!=null) {
+            try {
+                originalSelectedChildFactory=NativeOriginalSelectedChildFactory
+                        .resolve(loader,compositeChildContract,selectedChildContract);
+            } catch(Throwable missing) {
+                // Incomplete original Lnro/Lvus factory/period refs UNKNOWN.
             }
         }
         if(selectedChildContract!=null && compositeChildContract!=null

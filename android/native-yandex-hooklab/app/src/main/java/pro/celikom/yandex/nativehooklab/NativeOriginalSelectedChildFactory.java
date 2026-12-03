@@ -11,14 +11,17 @@ import java.lang.reflect.Modifier;
  */
 public final class NativeOriginalSelectedChildFactory {
     private final HookSpec.CompositeChildContract layout;
+    private final HookSpec.SelectedChildContract selectedLayout;
     private final Class<?> lnro,lvus,factoryType;
     private final Field lnroFactory,lvusFactory;
 
     private NativeOriginalSelectedChildFactory(
-            HookSpec.CompositeChildContract layout,Class<?> lnro,
-            Class<?> lvus,Class<?> factoryType,
+            HookSpec.CompositeChildContract layout,
+            HookSpec.SelectedChildContract selectedLayout,
+            Class<?> lnro,Class<?> lvus,Class<?> factoryType,
             Field lnroFactory,Field lvusFactory) {
         this.layout=layout;
+        this.selectedLayout=selectedLayout;
         this.lnro=lnro;
         this.lvus=lvus;
         this.factoryType=factoryType;
@@ -28,8 +31,10 @@ public final class NativeOriginalSelectedChildFactory {
 
     public static NativeOriginalSelectedChildFactory resolve(
             ClassLoader originalLoader,
-            HookSpec.CompositeChildContract layout) throws Exception {
-        if(originalLoader==null || layout==null
+            HookSpec.CompositeChildContract layout,
+            HookSpec.SelectedChildContract selectedLayout) throws Exception {
+        if(originalLoader==null || layout==null || selectedLayout==null
+                || layout.compositeClass!=selectedLayout.compositeClass
                 || layout.compositeClass.getClassLoader()!=originalLoader)
             throw new IllegalArgumentException("ORIGINAL_COMPOSITE_LOADER_REQUIRED");
         Class<?> lnro=Class.forName("nro",false,originalLoader);
@@ -39,7 +44,8 @@ public final class NativeOriginalSelectedChildFactory {
                 || !layout.childClass.isAssignableFrom(lnro)
                 || !layout.childClass.isAssignableFrom(lvus))
             throw new NoSuchFieldException("ORIGINAL_NATIVE_CHILD_TYPES_MISMATCH");
-        return new NativeOriginalSelectedChildFactory(layout,lnro,lvus,
+        return new NativeOriginalSelectedChildFactory(
+                layout,selectedLayout,lnro,lvus,
                 factory,uniqueFactoryField(lnro,factory),
                 uniqueFactoryField(lvus,factory));
     }
@@ -74,7 +80,10 @@ public final class NativeOriginalSelectedChildFactory {
         if(selected==null || dataSources==null)return null;
         NativeActiveChildSelectionWitness.OriginalChildSelection active=
                 selected.uniqueCurrentChildWithReadStatus();
-        if(active==null)return null;
+        if(active==null
+                || selectedLayout.exactOriginalChildPeriod(
+                        active.originalCompositePeriod,active.innerChildIndex)==null)
+            return null;
         Object child=layout.originalChildAt(
                 active.composite,active.innerChildIndex);
         if(child==null)return null;

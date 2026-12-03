@@ -187,10 +187,12 @@ public final class NativeActiveChildSelectionWitness {
     }
 
     public static final class OriginalChildSelection {
-        public final Object composite;
+        public final Object composite,originalCompositePeriod;
         public final int innerChildIndex;
-        private OriginalChildSelection(Object composite,int index) {
+        private OriginalChildSelection(
+                Object composite,Object period,int index) {
             this.composite=composite;
+            this.originalCompositePeriod=period;
             this.innerChildIndex=index;
         }
     }
@@ -215,7 +217,7 @@ public final class NativeActiveChildSelectionWitness {
             match=link;
         }
         return match==null?null:new OriginalChildSelection(
-                match.composite.get(),match.selectedChild);
+                match.composite.get(),match.period.get(),match.selectedChild);
     }
 
     /**
