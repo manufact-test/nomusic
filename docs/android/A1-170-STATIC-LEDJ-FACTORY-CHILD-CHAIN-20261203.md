@@ -68,7 +68,7 @@ These are sibling source-creation paths using the same original Factory object. 
 
 ### DataSource and DataSpec contract
 
-The bounded wrapper/open-read continuation is recorded separately in [A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md](A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md). It identifies Lkg8's open/read/close delegate field, URI-scheme rewrites, and the Ldj8 HTTP / Llc6 local-file candidates, while keeping the selected wrapper and actual active delegate UNKNOWN.
+The bounded wrapper/open-read continuation is recorded separately in [A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md](A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md). Raw instructions from retained artifact #15645969107 now prove selector 2 → Lkg8, the stored Laj8 delegate receiver, and the exact Ldj8 base DataSource passed into Lkg8. The active Lkg8 current-delegate object after URI-scheme dispatch remains UNKNOWN.
 
 - Le48.a() returns Lm48. The #170 DataSource contract exposes open as b(La58):long, read(byte[],int,int):int, close(), getUri(), response headers and a transfer-listener method.
 - La58's retained constructor shape is (Uri, uriPositionOffset, httpMethod, httpBody, headers, position, length, key, flags). The two longs after headers are passed in order into the HTTP open path as position and length.
@@ -89,7 +89,7 @@ Still UNKNOWN:
 - Runtime-selected child index for the current audio session.
 - Exact source object selected at that index.
 - Which source child is selected in an actual playback session.
-- Which Lm48 DataSource wrapper instance is returned by Lkc6.a() on the selected path.
+- Which runtime-selected child reaches Lkc6.a(), and which current delegate Lkg8 installs after URI-scheme dispatch for that playback.
 - Exact first DataSource open/read object for the selected stream.
 - Exact first DataSource open/read object for the selected stream.
 - Track → queue item → local file exact identity.
@@ -101,7 +101,7 @@ Still UNKNOWN:
 
 1. A supported runtime host is still required to observe Ledj.a on the exact #170gpr playback process. The compiled read-only LibXposed module cannot attach to the unmodified official app by ordinary installation. The previous Rootless LSPatch test was a separate CELIKOM test app; it does not authorize patching/reinstalling official Yandex. Do not touch the owner's installed Yandex or Play Protect.
 2. When a permitted host exists, observe Ledj.a after the original call: map non-null SampleStream identities through the exact IdentityHashMap to child index, then resolve that index against the Lgdj source-child array. Record only counts and indices.
-3. The bounded Lkc6.a() → Lm48 wrapper/open-read pass is now complete as far as retained sanitized evidence allows. See [A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md](A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md). Do not repeat it. The exact missing receiver-register and selector-switch joins require raw signed DEX; the retained artifact does not contain those instructions, and Yandex must not be downloaded again.
+3. The bounded Lkc6.a() → Lm48 wrapper/open-read pass is now closed at the static register level: selector 2 → Lkg8; stored Laj8 → Le48.a(); exact base DataSource Ldj8 → Lkg8. See [A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md](A1-170-LKC6-LM48-OPEN-READ-CHAIN-20261203.md). Do not repeat it. Only the runtime current-delegate choice after URI-scheme dispatch remains open.
 4. Add the exact Lal8.f(Class,Le48) HookSpec contract and wire NativeDataSpecRangeReader only as a dormant dependency. Keep the actual Factory replacement disabled until Track→Queue→local-file identity and the selected child are proven.
 5. Until a permitted runtime host exists, continue only with retained sanitized artifacts. No broad DEX census, no new publisher download and no patch/reinstall of official Yandex.
 
