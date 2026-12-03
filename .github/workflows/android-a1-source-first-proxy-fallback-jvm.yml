@@ -6,6 +6,9 @@ on:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeAuthorizedLocalAssetStore.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java
+      - android/native-yandex-hooklab/tests/src/pro/celikom/yandex/nativehooklab/NativeAuthorizedLocalAssetStoreTest.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDataSpecRangeReader.java
       - android/native-yandex-hooklab/tests/src/NativeDataSpecRangeReaderTest.java
       - android/native-yandex-hooklab/tests/src/android/net/Uri.java
@@ -45,9 +48,13 @@ jobs:
             android/native-yandex-hooklab/tests/src/android/net/Uri.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/HookSpec.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java \
-            android/native-yandex-hooklab/tests/src/NativeCurrentSourceIdentityWitnessTest.java
+            android/native-yandex-hooklab/tests/src/NativeCurrentSourceIdentityWitnessTest.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeAuthorizedLocalAssetStore.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/yandex/nativehooklab/NativeAuthorizedLocalAssetStoreTest.java
           java -cp "$RUNNER_TEMP/proxy-classes" NativeProxyDataSourceFactoryTest
           java -cp "$RUNNER_TEMP/proxy-classes" pro.celikom.yandex.nativehooklab.NativeDataSpecRangeReaderTest
           java -cp "$RUNNER_TEMP/proxy-classes" NativeCurrentSourceIdentityWitnessTest
+          java -cp "$RUNNER_TEMP/proxy-classes" pro.celikom.yandex.nativehooklab.NativeAuthorizedLocalAssetStoreTest
       - name: Verify no publisher package or APK build
         run: echo "JVM_SOURCE_FIRST_PROXY_ONLY_NO_APK_NO_VENDOR_DOWNLOAD"
