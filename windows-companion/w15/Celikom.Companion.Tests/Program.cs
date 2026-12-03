@@ -2766,6 +2766,16 @@ try
          EntitlementCheckRecovery.FailureCode(new TaskCanceledException()) ==
              "ACTIVE_ENTITLEMENT_TIMEOUT",
          "W72 captive-portal HTML, VPN redirect and timeout are classified safely");
+    Test(EntitlementCheckRecovery.IsTransient(new ApiFailure(408, "REQUEST_TIMEOUT")) &&
+         EntitlementCheckRecovery.FailureCode(new ApiFailure(408, "REQUEST_TIMEOUT")) ==
+             "ACTIVE_ENTITLEMENT_TIMEOUT",
+         "W211 HTTP 408 is a transient entitlement preview timeout");
+    Test(EntitlementCheckRecovery.ShouldKeepBridgeEnabled(true, true, true, true) &&
+         !EntitlementCheckRecovery.ShouldKeepBridgeEnabled(false, true, true, true) &&
+         !EntitlementCheckRecovery.ShouldKeepBridgeEnabled(true, false, true, true) &&
+         !EntitlementCheckRecovery.ShouldKeepBridgeEnabled(true, true, false, true) &&
+         !EntitlementCheckRecovery.ShouldKeepBridgeEnabled(true, true, true, false),
+         "W211 only an already-enabled bridge with a matching active native module survives transient preview failure");
     Test(EntitlementCheckRecovery.PollIntervalMs(false) == 15_000 &&
          EntitlementCheckRecovery.PollIntervalMs(true) == 3_000,
          "W89 suspended VPN recovery checks bounded to three seconds, healthy 15s unchanged");
