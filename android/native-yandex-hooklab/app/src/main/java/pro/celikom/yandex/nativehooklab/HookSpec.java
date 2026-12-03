@@ -339,6 +339,41 @@ public final class HookSpec {
 
 
     /**
+     * #170 Lal8 conditional Wzi normalization observed at original methods.
+     * Lal8.c compares Nzi, then either forwards its input Wzi unchanged or
+     * invokes Wzi.a() -> Ezi followed by Ezi.a() -> fresh Wzi.
+     * Gdj.e() returns the child-0 Wzi from the resulting composite.
+     *
+     * No mutable source/URI/metadata is inspected. These are passive,
+     * version-pinned method references, not source-replacement hooks.
+     */
+    public static final class WziNormalizationContract {
+        public final Method toBuilder, buildWzi, compositeWzi;
+        private WziNormalizationContract(Method toBuilder,
+                Method buildWzi,Method compositeWzi) {
+            this.toBuilder=toBuilder;
+            this.buildWzi=buildWzi;
+            this.compositeWzi=compositeWzi;
+        }
+    }
+
+    public static WziNormalizationContract findWziNormalizationContract(
+            ClassLoader loader) throws ClassNotFoundException,NoSuchMethodException {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_WZI_NORMALIZATION_LOADER_MISSING");
+        Class<?> wzi=Class.forName("wzi",false,loader);
+        Class<?> ezi=Class.forName("ezi",false,loader);
+        Class<?> gdj=Class.forName("gdj",false,loader);
+        Class<?> source=Class.forName("t9j",false,loader);
+        if(!source.isAssignableFrom(gdj))
+            throw new NoSuchMethodException("GDJ_NOT_NATIVE_MEDIA_SOURCE");
+        return new WziNormalizationContract(
+                exactInstanceMethod(wzi,"a",ezi),
+                exactInstanceMethod(ezi,"a",wzi),
+                exactInstanceMethod(gdj,"e",wzi));
+    }
+
+    /**
      * Exact #170gpr ChromaSync-equivalent Factory/DataSource contract.
      * Lal8.f(Class,Le48) constructs the selected MediaSource.Factory (Q9j)
      * with the shared Le48 DataSource.Factory. The Proxy remains dormant;
