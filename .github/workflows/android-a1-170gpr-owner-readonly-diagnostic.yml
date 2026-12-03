@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA75 NAV95 - #170gpr read-only owner diagnostic update
+name: "CELIKOM A1 BETA75 NAV95 - #170gpr read-only owner diagnostic update"
 
 on:
   push:
@@ -36,7 +36,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build-diagnostic-module:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Install Android 35 platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Compile full CELIKOM diagnostic module with both initializers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/native-yandex-hooklab/exit-callsite-witness-module/settings.gradle.kts")
+          raw = p.read_text()
+          if raw.count("mavenCentral()") != 2:
+              raise SystemExit("UNEXPECTED_MAVEN_REPOSITORY_CONFIGURATION")
+          raw = raw.replace(
+              "mavenCentral()",
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\\n        mavenCentral()')
+          p.write_text(raw)
+          PY
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
+          module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$module"
+          test "$(stat -c %s "$module")" -le 4194304
+          cp "$module" "$RUNNER_TEMP/celikom-a1-exit-witness.apk"
+
+      - name: Upload compiled diagnostic module for native ARM13 owner gate
+        uses: actions/upload-artifact@v4
+        with:
+          name: celikom-a1-170gpr-diagnostic-module
+          path: ${{ runner.temp }}/celikom-a1-exit-witness.apk
+          retention-days: 1
+          if-no-files-found: error
+
   owner-update:
+    needs: build-diagnostic-module
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 65
     env:
@@ -59,25 +114,33 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.11.1"
-
       - uses: android-actions/setup-android@v4
 
-      - name: Install Android 35 build tools for the private ARM13 clone gate
+      - name: Install Android 35 platform and native ARM Android tools
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          sdkmanager "platforms;android-35"
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
+          mkdir -p "$ANDROID_HOME/build-tools/35.0.0"
+          for tool in aapt apksigner zipalign; do
+            ln -sf "$(command -v "$tool")" "$ANDROID_HOME/build-tools/35.0.0/$tool"
+            test -x "$ANDROID_HOME/build-tools/35.0.0/$tool"
+          done
+
+      - name: Download compiled diagnostic module
+        uses: actions/download-artifact@v4
+        with:
+          name: celikom-a1-170gpr-diagnostic-module
+          path: ${{ runner.temp }}
 
       - name: Run source, signer and zero-bypass export gates before downloading the host
         shell: bash
         run: |
           set -euo pipefail
+          test -s "$RUNNER_TEMP/celikom-a1-exit-witness.apk"
+          echo "CELIKOM_A1_EXIT_WITNESS_APK=$RUNNER_TEMP/celikom-a1-exit-witness.apk" >> "$GITHUB_ENV"
           python3 -m py_compile \
             android/native-yandex-hooklab/clone_native_identity_phase2_ephemeral.py \
             android/native-yandex-hooklab/clone_lspatch_loader_zero.py \
@@ -89,35 +152,13 @@ jobs:
           python3 -m unittest discover -s android/native-yandex-hooklab/ci -p "test_a1_stage_b_audio_evidence.py" -v
           python3 -m unittest discover -s android/native-yandex-hooklab/tests -p "test_clone_lspatch_loader_zero.py" -v
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = "pro.celikom.yandex.nativeclonelab"
-          test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/java_init.list)" = "$(printf 'pro.celikom.a1exitwitness.ExitCallsiteWitness\npro.celikom.yandex.nativehooklab.NativeHookEntry')"
+          test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/java_init.list)" = "$(printf 'pro.celikom.a1exitwitness.ExitCallsiteWitness\\npro.celikom.yandex.nativehooklab.NativeHookEntry')"
           grep -Fq 'SOURCE_FIRST_BATCH_READ_ONLY = true' android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
           grep -Fq 'NativeHookEntry.diagnosticSummary()' android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java
           if grep -Fq 'NativeProxyDataSourceFactory.create(' android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java; then
             echo "::error::READ_ONLY_OBSERVER_MUST_NOT_ACTIVATE_SOURCE_PROXY"
             exit 1
           fi
-
-      - name: Compile the full CELIKOM diagnostic module with both initializers
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/native-yandex-hooklab/exit-callsite-witness-module/settings.gradle.kts")
-          raw = p.read_text()
-          if raw.count("mavenCentral()") != 2:
-              raise SystemExit("UNEXPECTED_MAVEN_REPOSITORY_CONFIGURATION")
-          raw = raw.replace(
-              "mavenCentral()",
-              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()')
-          p.write_text(raw)
-          PY
-          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon
-          module="android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$module"
-          test "$(stat -c %s "$module")" -le 4194304
-          cp "$module" "$RUNNER_TEMP/celikom-a1-exit-witness.apk"
-          echo "CELIKOM_A1_EXIT_WITNESS_APK=$RUNNER_TEMP/celikom-a1-exit-witness.apk" >> "$GITHUB_ENV"
 
       - name: Boot genuine native ARM64 plus ARMv7 Android 13 guest
         timeout-minutes: 16
