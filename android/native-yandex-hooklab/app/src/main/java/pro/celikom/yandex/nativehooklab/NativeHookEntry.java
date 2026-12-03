@@ -513,7 +513,6 @@ public final class NativeHookEntry extends XposedModule {
                             List<Object> args=chain.getArgs();
                             scope=currentSourceWitness.begin(chain.getThisObject(),
                                     args!=null && args.size()==1?args.get(0):null);
-                            recordCurrentEngine(chain.getThisObject());
                         } catch(Throwable ignored) {}
                         boolean returned=false;
                         try {
@@ -543,7 +542,6 @@ public final class NativeHookEntry extends XposedModule {
                             List<Object> args=chain.getArgs();
                             scope=currentSourceWitness.begin(chain.getThisObject(),
                                     args!=null && args.size()==2?args.get(0):null);
-                            recordCurrentEngine(chain.getThisObject());
                         } catch(Throwable ignored) {}
                         boolean returned=false;
                         try {
@@ -570,9 +568,10 @@ public final class NativeHookEntry extends XposedModule {
                     .intercept(chain -> {
                         Object result=chain.proceed();
                         try {
-                            recordCurrentEngine(chain.getThisObject());
                             currentSourceWitness.currentItemReturned(
                                     chain.getThisObject(),result);
+                            // Queue engine is scoped only after M0 confirms Wzi.
+                            recordCurrentEngine(chain.getThisObject());
                         } catch(Throwable ignored) {}
                         return result;
                     });
@@ -586,7 +585,7 @@ public final class NativeHookEntry extends XposedModule {
     private void recordCurrentEngine(Object player) {
         if(player==null || queueEngineContract==null)return;
         try {
-            currentSourceWitness.engineObserved(
+            currentSourceWitness.engineObserved(player,
                     queueEngineContract.currentEngine.get(player));
         } catch(Throwable ignored) {
             // An unrecognized/split classloader is UNKNOWN, not a match.
