@@ -51,7 +51,10 @@ New event: `yandex_public_media_service` records connected, controller-unavailab
 - Integrated diagnostic candidate: 0.3.86 / versionCode 87.
 - Original signing certificate is retained.
 - The candidate is built as an update to the existing CELIKOM app, not as a side-by-side app.
-- The dedicated CI job is test-only: it does not publish an APK, change the stable manifest or touch the stable update channel.
+- **CI #47085318400 — SUCCESS**; artifact **#15707299380** (`CELIKOM-Android-0.3.86-integrated-queue-diagnostics`).
+- APK: `CELIKOM-Android-0.3.86-INTEGRATED-QUEUE-DIAGNOSTICS-SIGNED.apk`; SHA-256 `025cd5483142d6401b7c1ab1bd22f1487a51d169b11cec6ba57afaabd5289e0b`.
+- Signing certificate SHA-256 remains `67fe81c56fac1c1d145344b69a0e3faf9005cf6607f4e26ca27d5926c3eefc4f`.
+- The dedicated CI job is test-only: it did not publish an APK, change the stable manifest or touch the stable update channel.
 - Physical phone verification and acoustic substitution are still false until the owner installs and tests the build.
 
 ## Owner test after CI succeeds
