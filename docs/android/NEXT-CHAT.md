@@ -18,6 +18,7 @@
 - Lgdj.o calls each source child at index i and stores its returned Lv1j MediaPeriod at the same index i. It passes that exact period array into Ledj.
 - Ledj.a calls the corresponding child period and maps each returned SampleStream object to child index i in an IdentityHashMap. It also builds a separate active-child-period array.
 - **The static source-child → MediaPeriod → SampleStream child-index mapping is proven.** Runtime-selected index remains UNKNOWN.
+- Timeline-side child dispatch is also statically located: Lavn.m(ILg5v;J)Lg5v calls Lxkw.d([IIZZ)I, then uses that returned index to select its Lh5v child timeline and matching child UID. Runtime index remains UNKNOWN, and no static reference join yet equates the Lavn index with Ledj.a's selected MediaPeriod index. Full evidence: [A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md](A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md).
 - Offline retained-artifact gate PASS: CI #47059394377, artifact #15696812557. The seven core index/selection edges are proven from retained JSON only.
 
 ### Factory identity — important correction
@@ -40,7 +41,8 @@
 ### Still UNKNOWN
 
 1. Runtime-selected Lavn timeline child and Ledj MediaPeriod/SampleStream child.
-2. Selector field → Lkc6.a() switch register/return-site mapping.
+2. Runtime/reference join between the Lavn timeline child index and Ledj MediaPeriod child index; do not equate indices by number alone.
+3. Selector field → Lkc6.a() switch register/return-site mapping.
 3. Stored Lkc6 Leef field → Le48.a() receiver register.
 4. Actual Lm48 delegate object after Lkg8 URI-scheme dispatch.
 5. First active DataSource open/read object for the selected SampleStream.
@@ -53,7 +55,7 @@
 - Do not repeat the broad six-DEX census or any closed source/child pass.
 - The two missing Lkc6.a() register joins are identified precisely. The retained artifact #15607792063 contains sanitized method/callsite summaries but not the raw Lkc6.a() instruction/register stream. The repo and current working directory have no retained publisher APK/DEX. Per the guardrail, do not download Yandex again just to recover it.
 - If the already-downloaded signed DEX becomes available locally without a new publisher acquisition, trace only (a) the Lkc6 stored Leef field to the Le48.a() receiver register and (b) selector-field read to switch register/target return PC.
-- Otherwise, the next meaningful proof requires a permitted read-only runtime host: observe Ledj.a() after the original call, resolve SampleStream identity to child index through its IdentityHashMap, then observe Lkg8.b()/read() identity for that same selected child. Record only object/class identity and child index; no title, URI, headers, media bytes or private song data.
+- Otherwise, the next meaningful proof requires a permitted read-only runtime host: capture the Lavn.m() → Lxkw.d() returned timeline child index using the exact Lavn-owned mapping-array reference; observe Ledj.a() after the original call and resolve SampleStream identity to MediaPeriod child index through its IdentityHashMap; then establish the cross-composite lineage before observing Lkg8.b()/read() for that same selected source. Record only object/class identity and child indices; no title, URI, headers, media bytes or private song data.
 - Keep the original Factory fallback and Proxy dormant until selected-child identity and Track/Queue/local-file identity are proven. Do not generate or send another diagnostic APK until a compatible host exists; the current module cannot attach to unmodified official Yandex by ordinary installation.
 - BETA74 runtime baseline and BETA48 NAV68 acoustic archive remain untouched. No Android runtime changes, Proxy activation, official Yandex patch/reinstall, Play Protect/signature/auth/DRM bypass, second player, or PCM/AudioTrack path.
 
