@@ -4,6 +4,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Field;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
+import java.util.Map;
 
 /**
  * Version-locked verified structural reflection contract from native Yandex
@@ -375,9 +376,7 @@ public final class HookSpec {
             throws NoSuchMethodException {
         Method method=owner.getMethod(name,arguments);
         if(Modifier.isStatic(method.getModifiers())
-                || method.getReturnType()!=expectedReturn
-                || Modifier.isAbstract(method.getModifiers())==false
-                        && owner.isInterface()) {
+                || method.getReturnType()!=expectedReturn) {
             throw new NoSuchMethodException("EXACT_PUBLIC_INSTANCE_CONTRACT_MISMATCH:"+name);
         }
         method.setAccessible(true);
