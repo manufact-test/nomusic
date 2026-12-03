@@ -48,7 +48,7 @@ public final class NativeCurrentSourceIdentityWitness {
     private WeakReference<Object> committedComposite=new WeakReference<>(null);
     private WeakReference<Object> lastGetterItem=new WeakReference<>(null);
     private WeakReference<Object> lastGetterPlayer=new WeakReference<>(null);
-    private long sourceWziConfirmedEpoch=-1;
+    private long sourceWziConfirmedEpoch=-1,sourceWziPoisonedEpoch=-1;
     private int directRouterWzi,rebuiltRouterWzi,ambiguousRouterWzi;
     private int compositeWziMatched,compositeWziRejected;
     private int getterNormalizedReference;
@@ -95,6 +95,7 @@ public final class NativeCurrentSourceIdentityWitness {
             acceptedEpoch=-1;
             getterConfirmedEpoch=-1;
             sourceWziConfirmedEpoch=-1;
+            sourceWziPoisonedEpoch=-1;
             lastGetterPlayer=new WeakReference<>(null);
             lastGetterItem=new WeakReference<>(null);
             confirmedItem=new WeakReference<>(null);
@@ -236,13 +237,15 @@ public final class NativeCurrentSourceIdentityWitness {
                 }
             }
             if(acceptedEpoch<0 || committedComposite.get()!=composite
-                    || committedExpectedWzi.get()==null)return;
+                    || committedExpectedWzi.get()==null
+                    || sourceWziPoisonedEpoch==acceptedEpoch)return;
             if(item==committedExpectedWzi.get()) {
                 compositeWziMatched++;
                 sourceWziConfirmedEpoch=acceptedEpoch;
                 confirmGetterForCurrentSource();
             } else {
                 compositeWziRejected++;
+                sourceWziPoisonedEpoch=acceptedEpoch;
                 sourceWziConfirmedEpoch=-1;
                 getterConfirmedEpoch=-1;
                 confirmedItem=new WeakReference<>(null);
@@ -254,7 +257,7 @@ public final class NativeCurrentSourceIdentityWitness {
     private void confirmGetterForCurrentSource() {
         Object expected=committedExpectedWzi.get();
         if(acceptedEpoch<0 || sourceWziConfirmedEpoch!=acceptedEpoch
-                || expected==null || lastGetterItem.get()!=expected
+                || sourceWziPoisonedEpoch==acceptedEpoch || expected==null || lastGetterItem.get()!=expected
                 || lastGetterPlayer.get()!=committedPlayer.get())return;
         getterConfirmedEpoch=acceptedEpoch;
         confirmedItem=new WeakReference<>(expected);
@@ -377,12 +380,17 @@ public final class NativeCurrentSourceIdentityWitness {
                 || observedEngine.get()==null
                 || observedEngine.get()!=queueCallbackEngine.get()
                 || confirmedItem.get()==null
-                || committedWzi.get()!=confirmedItem.get())return;
+                || committedExpectedWzi.get()!=confirmedItem.get()
+                || committedWzi.get()==null)return;
         int matches=0;
         for(WeakReference<Object> ref:queueItems) {
             Object value=ref.get();
             if(value==null)return; // incomplete collection fails closed
-            if(value==confirmedItem.get())matches++;
+            // The original Zaj.f queue contains the setter's Wzi. Lal8
+            // may construct a distinct Wzi for the source timeline, which
+            // M0 then returns. The exact builder->source.e->M0 chain is
+            // required before this legitimate original queue item matches.
+            if(value==committedWzi.get())matches++;
         }
         if(matches==1) {
             queueSelectedExact++;
@@ -411,28 +419,38 @@ public final class NativeCurrentSourceIdentityWitness {
         factoryBuilderThrown++;
     }
 
-    /** M0 returns Wzi after the original getter. Observation only. */
+    /**
+     * Original M0 may return the original setter Wzi OR the new Lal8
+     * normalized Wzi; comparison of Java refs alone would reject the
+     * latter. Never infer identity from equality or the Wzi's String field.
+     * Successful source.e observation is mandatory before queue admission.
+     */
     public synchronized void currentItemReturned(Object player,Object item) {
+        getterConfirmedEpoch=-1;
+        confirmedItem=new WeakReference<>(null);
+        observedEngine=new WeakReference<>(null);
+        lastGetterItem=new WeakReference<>(null);
+        lastGetterPlayer=new WeakReference<>(null);
         if(acceptedEpoch<0 || player==null || item==null
                 || committedPlayer.get()!=player
-                || committedWzi.get()==null) {
+                || committedWzi.get()==null
+                || committedExpectedWzi.get()==null) {
             getterUnbound++;
-            getterConfirmedEpoch=-1;
-            confirmedItem=new WeakReference<>(null);
-            observedEngine=new WeakReference<>(null);
             return;
         }
-        if(committedWzi.get()==item) {
+        Object selectedSourceItem=committedExpectedWzi.get();
+        if(item==committedWzi.get()) {
             getterSameReference++;
-            getterConfirmedEpoch=acceptedEpoch;
-            confirmedItem=new WeakReference<>(item);
-            tryConfirmSelectedQueue();
+        } else if(item==selectedSourceItem) {
+            getterNormalizedReference++;
         } else {
             getterDifferentReference++;
-            getterConfirmedEpoch=-1;
-            confirmedItem=new WeakReference<>(null);
-            observedEngine=new WeakReference<>(null);
+            return;
         }
+        if(item!=selectedSourceItem)return; // direct input while normalized
+        lastGetterItem=new WeakReference<>(item);
+        lastGetterPlayer=new WeakReference<>(player);
+        confirmGetterForCurrentSource();
     }
 
     public synchronized Snapshot snapshot() {
@@ -444,7 +462,9 @@ public final class NativeCurrentSourceIdentityWitness {
                 factoryBuilderCalls,factoryBuilderNullArgs,
                 factoryBuilderNullResults,factoryBuilderThrown,
                 queuePayloadSeen,queuePayloadRejected,queueSelectedExact,
-                setterEngineMatched,setterEngineMissing,setterEngineChanged);
+                setterEngineMatched,setterEngineMissing,setterEngineChanged,
+                directRouterWzi,rebuiltRouterWzi,ambiguousRouterWzi,
+                compositeWziMatched,compositeWziRejected,getterNormalizedReference);
     }
 
     public static final class Snapshot {
@@ -457,6 +477,8 @@ public final class NativeCurrentSourceIdentityWitness {
                 factoryBuilderNullResults,factoryBuilderThrown;
         public final int queuePayloadSeen,queuePayloadRejected,queueSelectedExact;
         public final int setterEngineMatched,setterEngineMissing,setterEngineChanged;
+        public final int directRouterWzi,rebuiltRouterWzi,ambiguousRouterWzi,
+                compositeWziMatched,compositeWziRejected,getterNormalizedReference;
 
         private Snapshot(int starts,int nested,int unscoped,int routers,
                 int refs,int returned,int thrown,int unique,int ambiguous,
@@ -465,7 +487,10 @@ public final class NativeCurrentSourceIdentityWitness {
                 int factoryBuilderCalls,int factoryBuilderNullArgs,
                 int factoryBuilderNullResults,int factoryBuilderThrown,
                 int queuePayloadSeen,int queuePayloadRejected,int queueSelectedExact,
-                int setterEngineMatched,int setterEngineMissing,int setterEngineChanged) {
+                int setterEngineMatched,int setterEngineMissing,int setterEngineChanged,
+                int directRouterWzi,int rebuiltRouterWzi,int ambiguousRouterWzi,
+                int compositeWziMatched,int compositeWziRejected,
+                int getterNormalizedReference) {
             this.starts=starts;
             this.nested=nested;
             this.unscopedFactory=unscoped;
@@ -492,6 +517,12 @@ public final class NativeCurrentSourceIdentityWitness {
             this.setterEngineMatched=setterEngineMatched;
             this.setterEngineMissing=setterEngineMissing;
             this.setterEngineChanged=setterEngineChanged;
+            this.directRouterWzi=directRouterWzi;
+            this.rebuiltRouterWzi=rebuiltRouterWzi;
+            this.ambiguousRouterWzi=ambiguousRouterWzi;
+            this.compositeWziMatched=compositeWziMatched;
+            this.compositeWziRejected=compositeWziRejected;
+            this.getterNormalizedReference=getterNormalizedReference;
         }
     }
 }
