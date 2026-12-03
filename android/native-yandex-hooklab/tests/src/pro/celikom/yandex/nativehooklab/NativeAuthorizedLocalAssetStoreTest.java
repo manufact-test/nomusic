@@ -62,7 +62,10 @@ public final class NativeAuthorizedLocalAssetStoreTest {
     }
     private static final class Fixture implements AutoCloseable {
         final Object session=new Object(),queue=new Object(),track=new Object(),
-                album=new Object(),source=new Object();
+                album=new Object(),source=new Object(),engine=new Object(),
+                player=new Object(),nzi=new Object();
+        final NativeCurrentSourceIdentityWitness publisher=
+                new NativeCurrentSourceIdentityWitness();
         final AtomicLong now=new AtomicLong(NOW);
         final File cache;
         final NativeAuthorizedLocalAssetStore store;
@@ -77,8 +80,22 @@ public final class NativeAuthorizedLocalAssetStoreTest {
             });
         }
         NativeAuthorizedLocalAssetStore.Selection select(){
-            return store.select(session,SESSION,queue,track,album,source,
-                    TRACK,ALBUM,EDITION,180000L);
+            NativeCurrentSourceIdentityWitness.Scope scope=
+                    publisher.begin(player,queue,engine);
+            publisher.routerStarted(queue,nzi);
+            publisher.nziCompared(new Object(),nzi,true);
+            publisher.routerReturned(queue,source);
+            publisher.finish(scope,true,engine);
+            publisher.compositeItemReturned(source,queue);
+            publisher.currentItemReturned(player,queue);
+            publisher.engineObserved(player,engine);
+            publisher.queuePayloadObserved(engine,java.util.List.of(queue));
+            NativeCurrentSourceIdentityWitness.SelectedSourceProof proof=
+                    publisher.verifiedSelectedSource(player,engine,queue,queue,source);
+            check(proof!=null && publisher.stillVerified(proof),
+                    "fixture original selected queue/Exo/Gdj source was proven");
+            return store.selectVerified(publisher,proof,session,SESSION,
+                    queue,track,album,source,TRACK,ALBUM,EDITION,180000L);
         }
         NativeProxyDataSourceFactory.Binding bind(NativeAuthorizedLocalAssetStore.Selection selection){
             return store.binding(selection,session,queue,track,album,source);
@@ -250,10 +267,45 @@ public final class NativeAuthorizedLocalAssetStoreTest {
                     "next generation owns only its separately validated asset");
         }
     }
+    private static void actualNextWithoutNewDownloadRevokesExistingAsset()
+            throws Exception {
+        try(Fixture f=new Fixture()){
+            NativeAuthorizedLocalAssetStore.Selection s=f.select();
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            check(f.store.materialize(s,correctGrant()),
+                    "correct original selected source and signed grant ready");
+            NativeProxyDataSourceFactory.Binding bound=f.bind(s);
+            check(bound!=null && bound.isCurrent(),
+                    "asset bound to exact current original queue and source");
+            // Native player moves to another item WITHOUT calling the
+            // CELIKOM store. The native witness itself must revoke bytes.
+            f.publisher.begin(f.player,new Object(),f.engine);
+            check(!bound.isCurrent() && f.bind(s)==null,
+                    "real native Next invalidates already created local file binding");
+            check(!f.store.materialize(s,correctGrant()),
+                    "stale native original queue cannot download a new source");
+            check(f.store.binding(s,f.session,f.queue,f.track,f.album,f.source)==null,
+                    "stale selected native source cannot be republished");
+        }
+    }
+
+    private static void invalidOriginalSelectionRejectedBeforeAnyDownload()
+            throws Exception {
+        try(Fixture f=new Fixture()){
+            check(f.store.selectVerified(f.publisher,null,f.session,SESSION,
+                    f.queue,f.track,f.album,f.source,TRACK,ALBUM,EDITION,
+                    180000L)==null,
+                    "no real original selected proof means no local asset selection");
+            check(f.requests==0 && f.files()==0,
+                    "missing original selection must never touch signed audio endpoint");
+        }
+    }
     public static void main(String[] args)throws Exception {
         exactAssetFactoryLifecycle();
         invalidResponseAndRetry();
         selectionChangesDuringDownload();
+        actualNextWithoutNewDownloadRevokesExistingAsset();
+        invalidOriginalSelectionRejectedBeforeAnyDownload();
         System.out.println("AUTHORIZED_LOCAL_ASSET_EXACT_BINDING_AND_FACTORY_PASS");
     }
 }
