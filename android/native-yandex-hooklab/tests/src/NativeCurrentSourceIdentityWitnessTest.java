@@ -216,21 +216,41 @@ public final class NativeCurrentSourceIdentityWitnessTest {
     private static void queueOwnerEqualityDoesNotProveQueueItem() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         fxc engine=new fxc(),other=new fxc();
+        Object item=new Object(),oldM0=new Object();
+        w.queueCallerObserved(engine); // no original setter
+        w.engineObserved(PLAYER,engine); // no verified Wzi
         w.queueCallerObserved(engine);
-        eq(1,w.snapshot().queueUnbound,
-                "queue without exact engine remains unbound");
-        w.engineObserved(engine);
+
+        Scope current=w.begin(PLAYER,item);
+        w.routerReturned(item,SOURCE);
+        w.finish(current,true);
+        w.engineObserved(PLAYER,engine); // no M0 confirmation yet
+        w.queueCallerObserved(engine);
+
+        w.currentItemReturned(PLAYER,item);
+        w.engineObserved(PLAYER,engine);
         w.queueCallerObserved(other);
-        eq(1,w.snapshot().queueOtherEngine,
-                "other engine is not current engine");
         w.queueCallerObserved(engine);
-        eq(1,w.snapshot().queueSameEngine,
-                "same object engine is a queue-owner witness only");
-        eq(3,w.snapshot().queueCalls,"all queue calls classified");
-        // Even a matched queue owner can be a prefetch playlist. This
-        // witness does not inspect queue contents or select audio.
-        eq(0,w.snapshot().uniqueRouterLinks,
-                "queue owner alone can never authorize source replacement");
+
+        w.currentItemReturned(PLAYER,oldM0); // normalized or different Wzi
+        w.queueCallerObserved(engine);
+        w.currentItemReturned(PLAYER,item);
+        w.engineObserved(new Object(),engine); // wrong Lyzt instance
+        w.queueCallerObserved(engine);
+        w.engineObserved(PLAYER,engine);
+        w.queueCallerObserved(engine);
+
+        w.begin(PLAYER,new Object()); // Next invalidates prior epoch
+        w.queueCallerObserved(engine);
+
+        Snapshot snapshot=w.snapshot();
+        eq(9,snapshot.queueCalls,"all queue callbacks accounted for");
+        eq(6,snapshot.queueUnbound,
+                "unconfirmed, rebuilt, wrong player and Next are unbound");
+        eq(1,snapshot.queueOtherEngine,"other queue engine not matching");
+        eq(2,snapshot.queueSameEngine,"only verified M0+Lyzt+engine matches");
+        eq(1,snapshot.uniqueRouterLinks,"setter-router link, not selected stream");
+        // Even a matched queue owner is NOT a selected queue item proof.
     }
 
     private static void factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy() {
