@@ -56,6 +56,20 @@ class PersistentOwnerSignerTests(unittest.TestCase):
             self.assertEqual(check.returncode, 0, check.stderr)
             self.assertIn("PrivateKeyEntry", check.stdout)
 
+    def test_supports_clone_builder_local_alias_without_changing_certificate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, env, expected = self.create_source_keystore(root)
+            result = prepare_persistent_owner_keystore(root, env, destination_alias="research")
+            self.assertEqual(result["alias"], "research")
+            self.assertEqual(result["certificate_sha256"], expected)
+            check = subprocess.run([
+                "keytool", "-list", "-v", "-keystore", result["keystore_path"],
+                "-storetype", "JKS", "-storepass", DEST_STORE_PASSWORD, "-alias", "research",
+            ], capture_output=True, text=True, timeout=90, check=False)
+            self.assertEqual(check.returncode, 0, check.stderr)
+            self.assertIn("PrivateKeyEntry", check.stdout)
+            self.assertFalse(source.exists())
     def test_accepts_text_file_trailing_newlines_in_secrets(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
