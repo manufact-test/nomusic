@@ -64,6 +64,8 @@ public final class NativeHookEntry extends XposedModule {
     private final NativeCurrentSourceIdentityWitness currentSourceWitness =
             new NativeCurrentSourceIdentityWitness();
     private boolean sourceRouterHooked;
+    private HookSpec.WziNormalizationContract normalizationContract;
+    private boolean toBuilderHooked,buildWziHooked,compositeWziHooked;
     private boolean setterUHooked;
     private boolean setterYHooked;
     private boolean currentGetterHooked;
@@ -502,6 +504,64 @@ public final class NativeHookEntry extends XposedModule {
             return;
         }
 
+        if(normalizationContract==null) {
+            try {
+                normalizationContract=HookSpec.findWziNormalizationContract(loader);
+            } catch(Throwable missing) {
+                // Incomplete exact Ezi/Gdj host contract cannot authorize
+                // a source/queue selection. Original host still runs.
+            }
+        }
+        if(normalizationContract!=null && !toBuilderHooked) {
+            try {
+                hook(normalizationContract.toBuilder)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object originalItem=null;
+                        try {originalItem=chain.getThisObject();}
+                        catch(Throwable ignored) {}
+                        Object result=chain.proceed();
+                        try {currentSourceWitness.builderReturned(originalItem,result);}
+                        catch(Throwable ignored) {}
+                        return result;
+                    });
+                toBuilderHooked=true;
+            } catch(Throwable ignored) {}
+        }
+        if(normalizationContract!=null && !buildWziHooked) {
+            try {
+                hook(normalizationContract.buildWzi)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object originalBuilder=null;
+                        try {originalBuilder=chain.getThisObject();}
+                        catch(Throwable ignored) {}
+                        Object result=chain.proceed();
+                        try {currentSourceWitness.rebuiltWziReturned(
+                                originalBuilder,result);}
+                        catch(Throwable ignored) {}
+                        return result;
+                    });
+                buildWziHooked=true;
+            } catch(Throwable ignored) {}
+        }
+        if(normalizationContract!=null && !compositeWziHooked) {
+            try {
+                hook(normalizationContract.compositeWzi)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object source=null;
+                        try {source=chain.getThisObject();}
+                        catch(Throwable ignored) {}
+                        Object result=chain.proceed();
+                        try {currentSourceWitness.compositeItemReturned(source,result);}
+                        catch(Throwable ignored) {}
+                        return result;
+                    });
+                compositeWziHooked=true;
+            } catch(Throwable ignored) {}
+        }
+
         if(!sourceRouterHooked) {
             try {
                 hook(contract.outerRouterC)
@@ -512,11 +572,22 @@ public final class NativeHookEntry extends XposedModule {
                             List<Object> args=chain.getArgs();
                             if(args!=null && args.size()==1)arg=args.get(0);
                         } catch(Throwable ignored) {}
-                        Object result=chain.proceed();
+                        try {currentSourceWitness.routerStarted(arg);}
+                        catch(Throwable ignored) {}
+                        boolean returned=false;
                         try {
-                            currentSourceWitness.routerReturned(arg,result);
-                        } catch(Throwable ignored) {}
-                        return result;
+                            Object result=chain.proceed();
+                            returned=true;
+                            try {
+                                currentSourceWitness.routerReturned(arg,result);
+                            } catch(Throwable ignored) {}
+                            return result;
+                        } finally {
+                            if(!returned) {
+                                try {currentSourceWitness.routerThrew();}
+                                catch(Throwable ignored) {}
+                            }
+                        }
                     });
                 sourceRouterHooked=true;
             } catch(Throwable ignored) {
@@ -524,7 +595,8 @@ public final class NativeHookEntry extends XposedModule {
             }
         }
 
-        if(sourceRouterHooked && !setterUHooked) {
+        if(sourceRouterHooked && toBuilderHooked && buildWziHooked
+                && compositeWziHooked && !setterUHooked) {
             try {
                 hook(contract.setterU)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
@@ -555,7 +627,8 @@ public final class NativeHookEntry extends XposedModule {
             }
         }
 
-        if(sourceRouterHooked && !setterYHooked) {
+        if(sourceRouterHooked && toBuilderHooked && buildWziHooked
+                && compositeWziHooked && !setterYHooked) {
             try {
                 hook(contract.setterY)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
@@ -634,6 +707,12 @@ public final class NativeHookEntry extends XposedModule {
                     +" setter-engine-changed="+s.setterEngineChanged
                     +" M0-same-wzi-ref="+s.getterSameReference
                     +" M0-different-wzi-ref="+s.getterDifferentReference
+                    +" M0-normalized-wzi-ref="+s.getterNormalizedReference
+                    +" router-direct-wzi="+s.directRouterWzi
+                    +" router-rebuilt-wzi="+s.rebuiltRouterWzi
+                    +" router-ambiguous-wzi="+s.ambiguousRouterWzi
+                    +" source-wzi-exact="+s.compositeWziMatched
+                    +" source-wzi-rejected="+s.compositeWziRejected
                     +" M0-unbound="+s.getterUnbound
                     +" queue-same-engine="+s.queueSameEngine
                     +" queue-selected-exact-wzi="+s.queueSelectedExact
