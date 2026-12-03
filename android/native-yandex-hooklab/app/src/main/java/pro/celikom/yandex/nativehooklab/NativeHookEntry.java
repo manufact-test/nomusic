@@ -533,7 +533,8 @@ public final class NativeHookEntry extends XposedModule {
                         try {
                             List<Object> args=chain.getArgs();
                             scope=currentSourceWitness.begin(chain.getThisObject(),
-                                    args!=null && args.size()==1?args.get(0):null);
+                                    args!=null && args.size()==1?args.get(0):null,
+                                    exactCurrentEngine(chain.getThisObject()));
                         } catch(Throwable ignored) {}
                         boolean returned=false;
                         try {
@@ -542,7 +543,8 @@ public final class NativeHookEntry extends XposedModule {
                             return result;
                         } finally {
                             try {
-                                currentSourceWitness.finish(scope,returned);
+                                currentSourceWitness.finish(scope,returned,
+                                        exactCurrentEngine(chain.getThisObject()));
                                 if(returned)safeCurrentSourceLog();
                             } catch(Throwable ignored) {}
                         }
@@ -562,7 +564,8 @@ public final class NativeHookEntry extends XposedModule {
                         try {
                             List<Object> args=chain.getArgs();
                             scope=currentSourceWitness.begin(chain.getThisObject(),
-                                    args!=null && args.size()==2?args.get(0):null);
+                                    args!=null && args.size()==2?args.get(0):null,
+                                    exactCurrentEngine(chain.getThisObject()));
                         } catch(Throwable ignored) {}
                         boolean returned=false;
                         try {
@@ -571,7 +574,8 @@ public final class NativeHookEntry extends XposedModule {
                             return result;
                         } finally {
                             try {
-                                currentSourceWitness.finish(scope,returned);
+                                currentSourceWitness.finish(scope,returned,
+                                        exactCurrentEngine(chain.getThisObject()));
                                 if(returned)safeCurrentSourceLog();
                             } catch(Throwable ignored) {}
                         }
@@ -603,14 +607,18 @@ public final class NativeHookEntry extends XposedModule {
         }
     }
 
-    private void recordCurrentEngine(Object player) {
-        if(player==null || queueEngineContract==null)return;
+    private Object exactCurrentEngine(Object player) {
+        if(player==null || queueEngineContract==null)return null;
         try {
-            currentSourceWitness.engineObserved(player,
-                    queueEngineContract.currentEngine.get(player));
+            return queueEngineContract.currentEngine.get(player);
         } catch(Throwable ignored) {
             // An unrecognized/split classloader is UNKNOWN, not a match.
+            return null;
         }
+    }
+
+    private void recordCurrentEngine(Object player) {
+        currentSourceWitness.engineObserved(player,exactCurrentEngine(player));
     }
 
     private void safeCurrentSourceLog() {
@@ -621,6 +629,9 @@ public final class NativeHookEntry extends XposedModule {
                     +" exact-nested-router="+s.uniqueRouterLinks
                     +" wrong-or-ambiguous="+s.ambiguous
                     +" setter-throws="+s.setterThrown
+                    +" setter-engine-match="+s.setterEngineMatched
+                    +" setter-engine-missing="+s.setterEngineMissing
+                    +" setter-engine-changed="+s.setterEngineChanged
                     +" M0-same-wzi-ref="+s.getterSameReference
                     +" M0-different-wzi-ref="+s.getterDifferentReference
                     +" M0-unbound="+s.getterUnbound
