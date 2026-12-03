@@ -98,6 +98,10 @@ public final class NativeHookEntry extends XposedModule {
     // Candidate only; not a decoder bridge or permission to replace audio.
     private WeakReference<Object> lastFactoryScopedCandidateLogged=
             new WeakReference<>(null);
+    private WeakReference<Object> lastExactPeriodDataSourceLogged=
+            new WeakReference<>(null);
+    private final AtomicInteger factoryScopedSourceCandidates=new AtomicInteger();
+    private final AtomicInteger exactSelectedPeriodKg8Candidates=new AtomicInteger();
     private boolean readerMethodHooked;
     private final Set<String> readerSourceMethodsHooked = new HashSet<>();
     private String processName;
@@ -1042,9 +1046,16 @@ public final class NativeHookEntry extends XposedModule {
         if(candidate==null)
             candidate=factoryLineage.factoryScopedPositiveReadCandidate(
                     currentSourceWitness,selectedChildWitness,kc6ReadWitness);
-        if(candidate==null || lastFactoryScopedCandidateLogged.get()==candidate)
-            return;
-        lastFactoryScopedCandidateLogged=new WeakReference<>(candidate);
+        if(candidate==null)return;
+        if(exact!=null) {
+            if(lastExactPeriodDataSourceLogged.get()==exact)return;
+            lastExactPeriodDataSourceLogged=new WeakReference<>(exact);
+            exactSelectedPeriodKg8Candidates.incrementAndGet();
+        } else {
+            if(lastFactoryScopedCandidateLogged.get()==candidate)return;
+            lastFactoryScopedCandidateLogged=new WeakReference<>(candidate);
+            factoryScopedSourceCandidates.incrementAndGet();
+        }
         Log.i(TAG,"observer: original-factory-scoped-kg8-positive-candidate"
                 +(exact!=null?" EXACT_LKRO_PERIOD_KG8":
                     nativeChild?" DYNAMIC_LNRO_LVUS_FACTORY":" Q9J_CHILD0_FACTORY")
@@ -1405,6 +1416,8 @@ public final class NativeHookEntry extends XposedModule {
         NativeSourceDispatchWitness.Snapshot d = n.sourceDispatch.snapshot();
         NativeReaderExecutionWitness.Snapshot r = n.readerExecution.snapshot();
         NativeOwnerConstructionWitness.Snapshot o = n.ownerConstruction.snapshot();
+        NativeActiveChildSelectionWitness.Snapshot child = n.selectedChildWitness.snapshot();
+        NativeKc6ReadWitness.Snapshot source = n.kc6ReadWitness.snapshot();
         return new String[] {
             "event=NATIVE_170GPR_OBSERVER;origin=HOOKS;error=ATTACH_" +
                 (n.attachHooked ? "YES" : "NO") + "_TARGET_" +
@@ -1444,7 +1457,19 @@ public final class NativeHookEntry extends XposedModule {
                 o.failures + "_EXACT_PAIRS_" + o.exactPairs +
                 "_MULTIPLE_CHILDREN_" + o.multipleChildren +
                 "_ORPHAN_CONSTRUCTORS_" + o.orphanConstructors +
-                "_BAD_FRAMES_" + o.badFrames + ";thread=OTHER"
+                "_BAD_FRAMES_" + o.badFrames + ";thread=OTHER",
+            "event=NATIVE_170GPR_SELECTED_PERIOD_DATASOURCE;origin=COUNTERS;error=" +
+                "FACTORY_SCOPED_CANDIDATE_" +
+                n.factoryScopedSourceCandidates.get() +
+                "_EXACT_LKRO_KG8_PERIOD_" +
+                n.exactSelectedPeriodKg8Candidates.get() +
+                "_SELECTED_READ_MINUS4_EOS_UNKNOWN_" +
+                child.selectedReadBufferStatus +
+                "_SELECTED_READ_MINUS5_FORMAT_" +
+                child.selectedReadFormatStatus +
+                "_KG8_POSITIVE_UNJOINED_" +
+                source.positiveReads +
+                "_AUDIO_DECODER_UNVERIFIED;thread=OTHER"
         };
     }
 
