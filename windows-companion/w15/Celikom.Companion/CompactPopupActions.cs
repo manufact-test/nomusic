@@ -137,15 +137,11 @@ public sealed partial class MainWindow
                 var bridgeWasDisabled = !_bridge.Enabled;
                 _resumeAfterNetworkFailure = false;
                 _bridge.SetEnabled(true);
-                if (bridgeWasDisabled)
-                {
-                    // A real re-enable must be acknowledged by a post-resume heartbeat.
-                    // The recovery epoch prevents an older heartbeat clearing this hold.
-                }
-                else if (!_networkRouteRecheckPending)
-                {
+                // If this check followed a real disable, SetEnabled(true) starts
+                // the existing generation-gated heartbeat handshake. If the bridge
+                // never stopped, a fresh allow can release the hold directly.
+                if (!bridgeWasDisabled && !_networkRouteRecheckPending)
                     _bridge.SetNativeNetworkRecoveryPending(false);
-                }
                 DiagnosticLog.Record("ACTIVE_ENTITLEMENT_RECOVERED");
             }
             else
