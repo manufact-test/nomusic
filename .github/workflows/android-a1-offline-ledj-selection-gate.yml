@@ -1,4 +1,4 @@
-name: "CELIKOM A1 - offline retained Ledj and Lkc6 DataSource chain gates"
+name: "CELIKOM A1 - offline retained Ledj and Lkc6 register-proof gates"
 
 on:
   push:
