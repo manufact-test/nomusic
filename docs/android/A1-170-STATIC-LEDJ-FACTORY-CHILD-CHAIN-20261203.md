@@ -37,6 +37,8 @@ The key point: **a runtime SampleStream can be mapped to its exact source-child 
 
 This is static code evidence. It does not tell us which child index was selected in an actual playback session.
 
+The timeline-side composite uses a separate dynamic mapping: Lavn.m(ILg5v;J)Lg5v calls Lxkw.d([IIZZ)I with its own int[] mapping field, then uses the returned child index to select an Lh5v child timeline and the corresponding child UID. The exact callsite and field origins are documented in [A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md](A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md). This locates the timeline-side index calculation, but does not prove that the Lavn index and Ledj MediaPeriod index are the same index space or same child for a real session.
+
 ## 3. Shared Le48 Factory instance and source paths
 
 ### Exact shared Factory identity
