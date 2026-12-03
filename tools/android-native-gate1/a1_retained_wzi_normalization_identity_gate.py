@@ -230,6 +230,26 @@ def run(boundary_zip: Path, expanded_zip: Path, output: Path) -> dict:
                      if x.get("operation") == "WRITE" and x.get("field_type") == "Lwzi;"]
     require(len(m0_wzi_writes) == 1, "Lg5v-b-writes-one-Wzi-field")
     m0_field_token = m0_wzi_writes[0]["field_identity_token"]
+    raw_lg5v_b = raw_method(
+        expanded, "Lg5v;", "b", "(JAVALwzi;JAVAJJJZZLnzi;JJIIJ)V"
+    )
+    lg5v_ins = {x["pc"]: x for x in raw_lg5v_b["instructions"]}
+    wzi_null_check = lg5v_ins.get(2, {})
+    wzi_nonnull_move = lg5v_ins.get(4, {})
+    wzi_field_store = lg5v_ins.get(8, {})
+    require(wzi_null_check.get("opcode") == "38"
+            and ((wzi_null_check.get("words", [0])[0] >> 8) & 0xFF) == 2
+            and wzi_null_check.get("successors") == [4, 6],
+            "Lg5v-builder-tests-Wzi-parameter1-for-null")
+    require(wzi_nonnull_move.get("opcode") == "07"
+            and wzi_nonnull_move.get("words") == [8455],
+            "Lg5v-builder-copies-nonnull-Wzi-v2-to-v1")
+    require(wzi_field_store.get("field", {}).get("field_index")
+            == m0_wzi_writes[0]["field_slot_index"]
+            and wzi_field_store.get("field", {}).get("role") == "INSTANCE_WRITE"
+            and wzi_field_store.get("opcode") == "5b"
+            and wzi_field_store.get("words") == [347, m0_wzi_writes[0]["field_slot_index"]],
+            "Lg5v-builder-stores-nonnull-Wzi-param1-into-M0-field")
 
     ls93_m0 = one_method(boundary, "Ls93;", "M0")
     ls93_reads = [x for x in ls93_m0["body"].get("all_field_accesses", [])
