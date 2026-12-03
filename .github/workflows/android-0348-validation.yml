@@ -292,6 +292,8 @@ jobs:
           set -euo pipefail
           ROOT=android/native-companion
           KIT="$RUNNER_TEMP/kit"
+          chmod +x "$KIT/build-tools/36.0.0/zipalign" "$KIT/build-tools/36.0.0/aapt"
+          test -x "$KIT/build-tools/36.0.0/zipalign" && test -x "$KIT/build-tools/36.0.0/aapt"
           cp "$KIT/native-companion/ci-dex-provenance.json" "$ROOT/ci-dex-provenance.json"
           OUT="$RUNNER_TEMP/CELIKOM-Android-0.3.86-INTEGRATED-QUEUE-DIAGNOSTICS-SIGNED.apk"
           python3 "$ROOT/build_release.py" \
