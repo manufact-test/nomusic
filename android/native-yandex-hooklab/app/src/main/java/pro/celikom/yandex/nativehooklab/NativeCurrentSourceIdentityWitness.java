@@ -15,6 +15,9 @@ public final class NativeCurrentSourceIdentityWitness {
         private final Scope parent;
         private final Object player;
         private final Object inputWzi;
+        // Exact #170 Lfxc field read before original setter invocation.
+        // Must remain the same after setter returns; no late engine rebinding.
+        private final Object setterEngine;
         private final long generation;
         private boolean eligible;
         private int factoryCalls;
@@ -22,10 +25,11 @@ public final class NativeCurrentSourceIdentityWitness {
         private int producedSources;
 
         private Scope(Scope parent, Object player, Object inputWzi,
-                long generation, boolean eligible) {
+                Object setterEngine,long generation, boolean eligible) {
             this.parent=parent;
             this.player=player;
             this.inputWzi=inputWzi;
+            this.setterEngine=setterEngine;
             this.generation=generation;
             this.eligible=eligible;
         }
@@ -37,7 +41,9 @@ public final class NativeCurrentSourceIdentityWitness {
     // Exact Lyzt.Lfxc instance only. Identifies a queue-owner receiver,
     // NEVER proves which Track/queue element/MediaPeriod supplied audio.
     private WeakReference<Object> observedEngine=new WeakReference<>(null);
+    private WeakReference<Object> committedEngine=new WeakReference<>(null);
     private int queueCalls,queueSameEngine,queueOtherEngine,queueUnbound;
+    private int setterEngineMatched,setterEngineMissing,setterEngineChanged;
     // Weak, exact reference observations only; never source authorization.
     private WeakReference<Object> queueCallbackEngine=new WeakReference<>(null);
     private final java.util.ArrayList<WeakReference<Object>> queueItems=
@@ -61,7 +67,13 @@ public final class NativeCurrentSourceIdentityWitness {
      * the original. A new setter attempt revokes the previous witness, even
      * if it later throws; stale M0 observations cannot authenticate it.
      */
+    /** Unarmed probe compatibility path; without exact engine, queue gate denies. */
     public Scope begin(Object player,Object inputWzi) {
+        return begin(player,inputWzi,null);
+    }
+
+    /** Caller passes only the exact pinned Lfxc field, never an inferred owner. */
+    public Scope begin(Object player,Object inputWzi,Object exactEngine) {
         Scope parent=active.get();
         synchronized(this) {
             epoch++;
@@ -76,11 +88,12 @@ public final class NativeCurrentSourceIdentityWitness {
             committedPlayer=new WeakReference<>(null);
             committedWzi=new WeakReference<>(null);
             observedEngine=new WeakReference<>(null);
+            committedEngine=new WeakReference<>(null);
             if(parent!=null) {
                 parent.eligible=false;
                 nested++;
             }
-            Scope current=new Scope(parent,player,inputWzi,epoch,
+            Scope current=new Scope(parent,player,inputWzi,exactEngine,epoch,
                     parent==null && player!=null && inputWzi!=null);
             active.set(current);
             return current;
@@ -114,7 +127,13 @@ public final class NativeCurrentSourceIdentityWitness {
      * Call in finally on both success and thrown original setter. No
      * telemetry may turn a failed/ambiguous setter into a valid binding.
      */
+    /** Unarmed probe compatibility; cannot certify any queue engine. */
     public void finish(Scope scope,boolean originalReturned) {
+        finish(scope,originalReturned,null);
+    }
+
+    /** exactEngineAfter comes from the same Lyzt engine Field after proceed(). */
+    public void finish(Scope scope,boolean originalReturned,Object exactEngineAfter) {
         if(scope==null)return;
         try {
             synchronized(this) {
@@ -134,6 +153,16 @@ public final class NativeCurrentSourceIdentityWitness {
                     acceptedEpoch=scope.generation;
                     committedPlayer=new WeakReference<>(scope.player);
                     committedWzi=new WeakReference<>(scope.inputWzi);
+                    if(scope.setterEngine!=null
+                            && scope.setterEngine==exactEngineAfter) {
+                        committedEngine=new WeakReference<>(exactEngineAfter);
+                        setterEngineMatched++;
+                    } else if(scope.setterEngine==null
+                            || exactEngineAfter==null) {
+                        setterEngineMissing++;
+                    } else {
+                        setterEngineChanged++;
+                    }
                 } else ambiguous++;
             }
         } finally {
@@ -151,7 +180,8 @@ public final class NativeCurrentSourceIdentityWitness {
     public synchronized void engineObserved(Object player,Object engine) {
         if(player==null || engine==null || acceptedEpoch<0
                 || getterConfirmedEpoch!=acceptedEpoch
-                || committedPlayer.get()!=player) {
+                || committedPlayer.get()!=player
+                || committedEngine.get()!=engine) {
             observedEngine=new WeakReference<>(null);
             return;
         }
@@ -263,7 +293,8 @@ public final class NativeCurrentSourceIdentityWitness {
                 queueSameEngine,queueOtherEngine,queueUnbound,
                 factoryBuilderCalls,factoryBuilderNullArgs,
                 factoryBuilderNullResults,factoryBuilderThrown,
-                queuePayloadSeen,queuePayloadRejected,queueSelectedExact);
+                queuePayloadSeen,queuePayloadRejected,queueSelectedExact,
+                setterEngineMatched,setterEngineMissing,setterEngineChanged);
     }
 
     public static final class Snapshot {
@@ -275,6 +306,7 @@ public final class NativeCurrentSourceIdentityWitness {
                 factoryBuilderCalls,factoryBuilderNullArgs,
                 factoryBuilderNullResults,factoryBuilderThrown;
         public final int queuePayloadSeen,queuePayloadRejected,queueSelectedExact;
+        public final int setterEngineMatched,setterEngineMissing,setterEngineChanged;
 
         private Snapshot(int starts,int nested,int unscoped,int routers,
                 int refs,int returned,int thrown,int unique,int ambiguous,
@@ -282,7 +314,8 @@ public final class NativeCurrentSourceIdentityWitness {
                 int queueCalls,int queueSame,int queueOther,int queueUnbound,
                 int factoryBuilderCalls,int factoryBuilderNullArgs,
                 int factoryBuilderNullResults,int factoryBuilderThrown,
-                int queuePayloadSeen,int queuePayloadRejected,int queueSelectedExact) {
+                int queuePayloadSeen,int queuePayloadRejected,int queueSelectedExact,
+                int setterEngineMatched,int setterEngineMissing,int setterEngineChanged) {
             this.starts=starts;
             this.nested=nested;
             this.unscopedFactory=unscoped;
@@ -306,6 +339,9 @@ public final class NativeCurrentSourceIdentityWitness {
             this.queuePayloadSeen=queuePayloadSeen;
             this.queuePayloadRejected=queuePayloadRejected;
             this.queueSelectedExact=queueSelectedExact;
+            this.setterEngineMatched=setterEngineMatched;
+            this.setterEngineMissing=setterEngineMissing;
+            this.setterEngineChanged=setterEngineChanged;
         }
     }
 }
