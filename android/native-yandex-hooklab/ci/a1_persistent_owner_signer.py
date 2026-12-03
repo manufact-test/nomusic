@@ -30,8 +30,10 @@ def _keytool(args: list[str], failure_code: str, timeout: int = 90) -> str:
         raise ValueError(failure_code)
     return result.stdout or ""
 
-def prepare_persistent_owner_keystore(work_directory, env=None) -> dict:
-    """Import the owner PKCS#12 into a short-lived JKS with the legacy pipeline alias."""
+def prepare_persistent_owner_keystore(work_directory, env=None, destination_alias=DEST_ALIAS) -> dict:
+    """Import the owner PKCS#12 into a short-lived JKS with a caller-selected local alias."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", str(destination_alias)):
+        raise ValueError("OWNER_SIGNER_DESTINATION_ALIAS_INVALID")
     values = os.environ if env is None else env
     if any(not str(values.get(name, "")).strip() for name in SECRET_NAMES):
         raise ValueError("OWNER_SIGNER_SECRETS_INCOMPLETE")
@@ -71,13 +73,13 @@ def prepare_persistent_owner_keystore(work_directory, env=None) -> dict:
             "-srckeypass", key_password,
             "-destkeystore", str(destination_path), "-deststoretype", "JKS",
             "-deststorepass", DEST_STORE_PASSWORD,
-            "-destkeypass", DEST_KEY_PASSWORD, "-destalias", DEST_ALIAS,
+            "-destkeypass", DEST_KEY_PASSWORD, "-destalias", destination_alias,
         ], "OWNER_SIGNER_KEYSTORE_IMPORT_FAILED")
         os.chmod(destination_path, 0o600)
         listing = _keytool([
             "keytool", "-list", "-v", "-keystore", str(destination_path),
             "-storetype", "JKS", "-storepass", DEST_STORE_PASSWORD,
-            "-alias", DEST_ALIAS,
+            "-alias", destination_alias,
         ], "OWNER_SIGNER_KEYSTORE_VERIFY_FAILED")
         if not re.search(r"(?im)^\s*Entry type:\s*PrivateKeyEntry\s*$", listing):
             raise ValueError("OWNER_SIGNER_PRIVATE_KEY_ENTRY_REQUIRED")
@@ -92,7 +94,7 @@ def prepare_persistent_owner_keystore(work_directory, env=None) -> dict:
         actual = next(iter(fingerprints))
         if actual != expected:
             raise ValueError("OWNER_SIGNER_CERTIFICATE_FINGERPRINT_MISMATCH")
-        return {"keystore_path": str(destination_path), "certificate_sha256": actual, "alias": DEST_ALIAS}
+        return {"keystore_path": str(destination_path), "certificate_sha256": actual, "alias": destination_alias}
     except Exception:
         destination_path.unlink(missing_ok=True)
         raise
