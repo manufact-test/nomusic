@@ -42,7 +42,7 @@ final class a58 {
 final class zaj {
     static void f(c0n player,z4j queue) {}
 }
-final class yzt {
+final class yzt implements c0n {
     private final fxc engine=new fxc();
     void U(wzi item) {}
     void y(wzi item,long startUs) {}
@@ -200,6 +200,35 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         eq(1,snap.queueSameEngine,"one concrete matching queue player type");
         eq(1,snap.queueOtherEngine,"other player's queue rejected");
         eq(1,snap.queueUnbound,"unverified c0n wrapper rejected");
+
+        // One queue callback returning from the actual original engine must
+        // remain associated with the current exact Wzi, NOT any other item.
+        proof.queuePayloadObserved(
+                contract.exactEngineForQueueReceiver(nested),
+                java.util.List.of(new wzi(),item));
+        eq(1,proof.snapshot().queueSelectedExact,
+                "wrapped same exact Exo engine and current Wzi prove membership");
+        proof.queuePayloadObserved(
+                contract.exactEngineForQueueReceiver(otherPlayer),
+                java.util.List.of(item));
+        eq(1,proof.snapshot().queueSelectedExact,
+                "foreign Exo engine cannot claim same Wzi entry");
+        proof.queuePayloadObserved(
+                contract.exactEngineForQueueReceiver(new foreignOwner((s93)original)),
+                java.util.List.of(item));
+        eq(1,proof.snapshot().queueSelectedExact,
+                "unknown wrapper cannot claim current Wzi");
+        proof.queuePayloadObserved(
+                contract.exactEngineForQueueReceiver(nested),
+                java.util.List.of(new wzi()));
+        eq(1,proof.snapshot().queueSelectedExact,
+                "adjacent Wzi cannot claim current selection");
+        proof.begin(realPlayer,new wzi());
+        proof.queuePayloadObserved(
+                contract.exactEngineForQueueReceiver(nested),
+                java.util.List.of(item));
+        eq(1,proof.snapshot().queueSelectedExact,
+                "Next invalidates earlier accepted queue owner membership");
     }
 
     private static void normalCurrentReferenceAndRebuiltWzi() {
