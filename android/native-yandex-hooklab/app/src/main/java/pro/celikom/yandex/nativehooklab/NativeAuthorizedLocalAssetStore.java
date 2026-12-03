@@ -35,11 +35,13 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
         public final String track,album,edition;
         public final long durationMs;
         private final Object session,queueItem,trackRef,albumRef,sourceRef;
-        private Selection(long generation,Object session,Object queueItem,
+        private final String sessionId;
+        private Selection(long generation,Object session,String sessionId,Object queueItem,
                 Object trackRef,Object albumRef,Object sourceRef,
                 String track,String album,String edition,long durationMs) {
             this.generation=generation;
             this.session=session;
+            this.sessionId=sessionId;
             this.queueItem=queueItem;
             this.trackRef=trackRef;
             this.albumRef=albumRef;
@@ -58,6 +60,7 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
         InputStream body() throws IOException;
         long length();
         String mime();
+        String etag();
         @Override void close() throws IOException;
     }
     private static final class Asset {
@@ -65,13 +68,11 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
         final File file;
         final long expires,length,modified;
         final Object fileKey;
-        final byte[] sha256;
-        Asset(Selection selection,File file,long expires,byte[] sha256)
+        Asset(Selection selection,File file,long expires)
                 throws IOException {
             this.selection=selection;
             this.file=file;
             this.expires=expires;
-            this.sha256=sha256.clone();
             BasicFileAttributes a=Files.readAttributes(file.toPath(),
                     BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
             if(!a.isRegularFile() || a.size()<=0)
@@ -131,17 +132,22 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
         this.transport=transport;
     }
 
-    /** Each selection, replay, Next or session transition invalidates prior work. */
-    public synchronized Selection select(Object session,Object queueItem,
+    /**
+     * Each selection/replay/Next/session transition invalidates prior work.
+     * sessionId MUST come from the unique current=true entry of CELIKOM's
+     * authenticated /auth/sessions response, not the audio URL or UI input.
+     */
+    public synchronized Selection select(Object session,String sessionId,Object queueItem,
             Object trackRef,Object albumRef,Object sourceRef,String track,
             String album,String edition,long durationMs) {
         if(closed)throw new IllegalStateException("ASSET_STORE_CLOSED");
         invalidateLocked();
-        if(session==null || queueItem==null || trackRef==null || albumRef==null
+        if(session==null || sessionId==null || !sessionId.matches("[1-9][0-9]{0,17}")
+                || queueItem==null || trackRef==null || albumRef==null
                 || sourceRef==null || !NativeGrantContract.isExactTrackId(track)
                 || !exact(album) || !exact(edition) || durationMs<=0
                 || durationMs>86_400_000L)return null;
-        current=new Selection(generation,session,queueItem,trackRef,albumRef,
+        current=new Selection(generation,session,sessionId,queueItem,trackRef,albumRef,
                 sourceRef,track,album,edition,durationMs);
         return current;
     }
@@ -174,13 +180,13 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
         return !closed && s!=null && current==s
                 && NativeGrantContract.isAcceptable(grant,s.track,s.album,
                         s.edition,s.durationMs,origin,clock.getAsLong())
-                && hasSessionTicket(grant.audioUrl);
+                && hasSessionTicket(grant.audioUrl,s.sessionId);
     }
 
-    private static boolean hasSessionTicket(String url) {
+    private static boolean hasSessionTicket(String url,String expectedSession) {
         try {
             for(String part:URI.create(url).getRawQuery().split("&"))
-                if(part.matches("sid=[1-9][0-9]{0,17}"))return true;
+                if(part.equals("sid="+expectedSession))return true;
         } catch(RuntimeException ignored) {}
         return false;
     }
@@ -208,12 +214,17 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
                 throw new IOException("ASSET_DIGEST_UNAVAILABLE");
             }
             long total=0,expected;
+            byte[] expectedDigest;
             try(Response response=transport.open(grant)) {
                 if(response==null)throw new IOException("ASSET_RESPONSE_MISSING");
                 expected=response.length();
                 if(expected<=0 || expected>MAX_BYTES
                         || !grant.mimeType.equals(response.mime()))
                     throw new IOException("ASSET_RESPONSE_INVALID");
+                // AudioController.php serves an authenticated strong ETag
+                // of "sha256-version". Require the approved version and
+                // verify all downloaded bytes against the catalog digest.
+                expectedDigest=etagDigest(response.etag(),grant.version);
                 try(InputStream input=response.body();
                         FileOutputStream output=new FileOutputStream(partial)) {
                     if(input==null)throw new IOException("ASSET_BODY_MISSING");
@@ -234,13 +245,15 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
                     output.getFD().sync();
                 }
             }
+            if(!MessageDigest.isEqual(expectedDigest,digest.digest()))
+                throw new IOException("ASSET_DIGEST_MISMATCH");
             synchronized(this) {
                 if(!accepts(selection,grant) || inFlight!=selection || ready!=null)
                     return false;
                 Files.move(partial.toPath(),complete.toPath(),
                         StandardCopyOption.ATOMIC_MOVE);
                 if(!complete.setReadOnly())throw new IOException("ASSET_NOT_SEALED");
-                Asset asset=new Asset(selection,complete,grant.expiresAtMs,digest.digest());
+                Asset asset=new Asset(selection,complete,grant.expiresAtMs);
                 if(asset.length!=expected)throw new IOException("ASSET_LENGTH_MISMATCH");
                 ready=asset;
                 published=true;
@@ -296,6 +309,15 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
         catch(IOException | RuntimeException ignored) {}
     }
 
+    private static byte[] etagDigest(String etag,long version) throws IOException {
+        if(etag==null || !etag.matches("\"[a-f0-9]{64}-"+version+"\""))
+            throw new IOException("ASSET_ETAG_VERSION_MISMATCH");
+        byte[] bytes=new byte[32];
+        for(int i=0;i<bytes.length;i++)
+            bytes[i]=(byte)Integer.parseInt(etag.substring(1+i*2,3+i*2),16);
+        return bytes;
+    }
+
     private static Response https(NativeGrantContract.Grant grant) throws IOException {
         final HttpsURLConnection conn;
         try {
@@ -315,6 +337,7 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
             if(encoding!=null && !"identity".equalsIgnoreCase(encoding))
                 throw new IOException("ASSET_ENCODING_UNSUPPORTED");
             final long length=conn.getContentLengthLong();
+            final String etag=conn.getHeaderField("ETag");
             final String contentType=conn.getContentType();
             final String mime=contentType==null?"":contentType.split(";",2)[0].trim();
             return new Response() {
@@ -324,6 +347,7 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
                 }
                 @Override public long length() {return length;}
                 @Override public String mime() {return mime;}
+                @Override public String etag() {return etag;}
                 @Override public void close() {conn.disconnect();}
             };
         } catch(RuntimeException | IOException failure) {
