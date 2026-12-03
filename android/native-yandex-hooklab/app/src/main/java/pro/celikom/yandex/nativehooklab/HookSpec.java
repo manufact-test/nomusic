@@ -646,6 +646,92 @@ public final class HookSpec {
     }
 
     /**
+     * Original Lal8-owned Lkc6 selector=2 creates the Lkg8 wrapper.
+     * The current Lkg8 Lm48 delegate is mutable and distinct from its
+     * constructor base Lm48 DataSource. Never claim that it is the active
+     * selected audio stream merely because its read() returns bytes.
+     */
+    public static final class NativeKc6ReadContract {
+        public final Method factoryCreate,open,read,close;
+        public final Field currentDelegate,baseDelegate;
+        public final Class<?> factoryClass,sourceClass,sourceInterface;
+        private NativeKc6ReadContract(Class<?> factory,Class<?> source,
+                Class<?> dataSource,Method create,Method open,Method read,
+                Method close,Field current,Field base) {
+            factoryClass=factory;sourceClass=source;sourceInterface=dataSource;
+            factoryCreate=create;this.open=open;this.read=read;this.close=close;
+            currentDelegate=current;baseDelegate=base;
+        }
+
+        public Object current(Object source) {
+            if(source==null || source.getClass()!=sourceClass)return null;
+            try {
+                Object result=currentDelegate.get(source);
+                return sourceInterface.isInstance(result)?result:null;
+            } catch(IllegalAccessException | RuntimeException ignored) {
+                return null;
+            }
+        }
+
+        public Object originalBase(Object source) {
+            if(source==null || source.getClass()!=sourceClass)return null;
+            try {
+                Object result=baseDelegate.get(source);
+                return sourceInterface.isInstance(result)?result:null;
+            } catch(IllegalAccessException | RuntimeException ignored) {
+                return null;
+            }
+        }
+    }
+
+    public static NativeKc6ReadContract findKc6ReadContract(
+            ClassLoader loader) throws Exception {
+        if(loader==null)throw new ClassNotFoundException(
+                "EXACT_KC6_LOADER_MISSING");
+        Class<?> kc6=Class.forName("kc6",false,loader);
+        Class<?> kg8=Class.forName("kg8",false,loader);
+        Class<?> factory=Class.forName("e48",false,loader);
+        Class<?> source=Class.forName("m48",false,loader);
+        Class<?> spec=Class.forName("a58",false,loader);
+        if(!factory.isAssignableFrom(kc6) || !source.isAssignableFrom(kg8))
+            throw new NoSuchMethodException("KC6_KG8_NOT_NATIVE_SOURCE_TYPES");
+        Method create=exactInstanceMethod(kc6,"a",source);
+        Method open=exactInstanceMethod(kg8,"b",long.class,spec);
+        Method read=kg8.getMethod("read",byte[].class,int.class,int.class);
+        Method close=kg8.getMethod("close");
+        if(Modifier.isStatic(read.getModifiers())
+                || read.getReturnType()!=int.class
+                || Modifier.isStatic(close.getModifiers())
+                || close.getReturnType()!=void.class)
+            throw new NoSuchMethodException("KG8_READ_CLOSE_CONTRACT_MISMATCH");
+        read.setAccessible(true);close.setAccessible(true);
+        Field current=null,base=null;
+        for(Class<?> type=kg8;type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            for(Field edge:type.getDeclaredFields()) {
+                if(Modifier.isStatic(edge.getModifiers())
+                        || edge.getType()!=source)continue;
+                if(Modifier.isFinal(edge.getModifiers())) {
+                    if(base!=null)throw new NoSuchFieldException(
+                            "KG8_BASE_DATASOURCE_AMBIGUOUS");
+                    base=edge;
+                } else {
+                    if(current!=null)throw new NoSuchFieldException(
+                            "KG8_CURRENT_DATASOURCE_AMBIGUOUS");
+                    current=edge;
+                }
+            }
+        }
+        // Do not infer the delegate from an arbitrary field name. The
+        // unique final base/nonfinal active shape is a strict hypothesis.
+        if(current==null || base==null)
+            throw new NoSuchFieldException("KG8_CURRENT_BASE_FIELDS_UNVERIFIED");
+        current.setAccessible(true);base.setAccessible(true);
+        return new NativeKc6ReadContract(kc6,kg8,source,create,
+                open,read,close,current,base);
+    }
+
+    /**
      * Exact #170gpr ChromaSync-equivalent Factory/DataSource contract.
      * Lal8.f(Class,Le48) constructs the selected MediaSource.Factory (Q9j)
      * with the shared Le48 DataSource.Factory. The Proxy remains dormant;
