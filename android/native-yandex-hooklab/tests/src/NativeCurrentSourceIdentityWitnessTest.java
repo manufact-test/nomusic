@@ -95,14 +95,14 @@ final class kg8 implements m48 {
         @Override public void p(cuv listener){}
     };
     m48 current;
-    @Override public long b(a58 spec) {
+    @Override public long b(a58 spec) throws java.io.IOException {
         current=base;
         return current.b(spec);
     }
-    @Override public int read(byte[] out,int offset,int length) {
+    @Override public int read(byte[] out,int offset,int length) throws java.io.IOException {
         return current==null?-1:current.read(out,offset,length);
     }
-    @Override public void close(){if(current!=null)current.close();current=null;}
+    @Override public void close() throws java.io.IOException {if(current!=null)current.close();current=null;}
     @Override public android.net.Uri getUri(){return null;}
     @Override public java.util.Map<?,?> c(){return java.util.Collections.emptyMap();}
     @Override public void p(cuv listener){}
