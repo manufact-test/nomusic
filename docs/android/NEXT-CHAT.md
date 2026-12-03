@@ -1,9 +1,23 @@
-# CELIKOM Android A1 — current continuation (2026-12-03, runtime read-only setter/queue-engine witnesses)
+# CELIKOM Android A1 — current continuation (2026-12-03, static Ledj child selection and Factory paths)
 
 > This is the current state and supersedes the older historical checkpoints below. Verify the live branch HEAD before making changes.
 
 
-## LATEST HANDOFF — read-only setter / source / queue-engine runtime witnesses (2026-12-03)
+## LATEST HANDOFF — setter/queue identity + Ledj selected-child static chain (2026-12-03)
+
+**Continue from this exact checkpoint. Do not repeat closed DEX research, re-download publisher Yandex, rebuild BETA48/BETA74, or touch the owner phone.**
+
+- Full audio-test APK is still **NOT READY**. The compiled read-only LibXposed APK is a module with no launcher and cannot attach to the unmodified official Yandex merely by installation. The prior Rootless LSPatch test was a separate CELIKOM test app; it does not authorize patching/reinstalling official Yandex. Do not modify official Yandex, Play Protect, authentication, DRM or signer.
+- New static source-selection proof: Lal8.c creates one Lt9j[] child array. Slot 0 receives the exact Q9j.c(Wzi) return; Lnro and Lvus are additional children in the same array. Lal8 passes this exact array to Lgdj, whose constructor stores it.
+- Lgdj.o calls each source child at index i and stores its returned Lv1j MediaPeriod at the same index i. It passes that exact period array into Ledj. Ledj.a calls the corresponding child period and maps each returned SampleStream object to child index i in an IdentityHashMap. It also builds a separate active-child-period array. **The static source-child → MediaPeriod → SampleStream child-index mapping is now proven.** Runtime-selected index remains UNKNOWN.
+- Factory branches are now separated: (1) content-type-selected Lwk8.Le48 → Lal8.f(Class,Le48) → Q9j provider → inner Q9j.c(Wzi) child; (2) outer Lal8.Le48 → Lnro.o → Le48.a → Lm48; (3) outer Lal8.Le48 → Lvus.o → Luus.q → Le48.a → Lm48. Do not assume these Le48 values are the same object. The concrete selected source and actual Factory instance remain UNKNOWN.
+- Offline retained-artifact gate PASS: CI **#47059394377**, artifact **#15696812557**, verdict STATIC_LEDj_SAMPLESTREAM_TO_CHILD_PERIOD_INDEX_PROVEN. It verifies seven core child-index edges from retained JSON only. No publisher binary download, owner phone access, private media or audio mutation.
+- Full static source/Factory chain: [A1-170-STATIC-LEDJ-FACTORY-CHILD-CHAIN-20261203.md](A1-170-STATIC-LEDJ-FACTORY-CHILD-CHAIN-20261203.md). Setter/queue runtime observer code and module build details: [A1-170-READONLY-CURRENT-SOURCE-QUEUE-WITNESS-20261203.md](A1-170-READONLY-CURRENT-SOURCE-QUEUE-WITNESS-20261203.md).
+- Read-only setter/outer-router/M0 and queue-engine reference hooks remain in NativeCurrentSourceIdentityWitness.java, HookSpec.java and NativeHookEntry.java. They do not change args/results or activate the dormant Proxy. JVM identity/fallback tests remain PASS.
+- Android module compile SUCCESS: CI #46987154469, artifact #15662926471, SHA256 4104b8a6983f5bdbf0b40a72e3edbb5f7666953e73bdb541c68aee009331f0cb. This is a module-only compile artifact, not a usable audio-test APK.
+- Still UNKNOWN: actual selected child index during playback; selected source object; whether inner and outer Le48 references are identical; first active Lm48 DataSource open/read instance; exact Track→queue item→local file identity; strict selected-stream→decoder boundary.
+- **Next exact work:** continue bounded static trace from the inner Q9j provider to its concrete source/Factory and first DataSource open/read, using retained sanitized reports only. If that path cannot be statically closed, record the exact missing edge. A real runtime Ledj.a observation requires a permitted host that does not patch/reinstall the official Yandex app; do not generate or send another diagnostic APK until such a host exists. No broad DEX census, no new publisher download, no speculative Proxy activation.
+- BETA74 runtime baseline, BETA48 NAV68 acoustic archive, owner phone and existing music pipeline remain untouched. ChromaSync Clone 3.0.1 remains the architecture reference; no duplicated player/PCM path.
 
 **Continue from this exact code checkpoint; do not redo closed DEX research or rebuild BETA48/BETA74.**
 
