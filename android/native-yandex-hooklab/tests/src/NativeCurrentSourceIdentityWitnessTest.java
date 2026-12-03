@@ -6,6 +6,7 @@ import pro.celikom.yandex.nativehooklab.NativeCurrentSourceIdentityWitness.Selec
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 import pro.celikom.yandex.nativehooklab.NativeActiveChildSelectionWitness;
 import pro.celikom.yandex.nativehooklab.NativeOuterTimelineIndexWitness;
+import pro.celikom.yandex.nativehooklab.NativeKc6ReadWitness;
 
 import java.lang.reflect.Method;
 
@@ -70,6 +71,35 @@ interface m48 {
     android.net.Uri getUri();
     java.util.Map<?,?> c();
     void p(cuv listener);
+}
+final class kg8 implements m48 {
+    final m48 base=new m48(){
+        @Override public long b(a58 spec){return 9;}
+        @Override public int read(byte[] out,int offset,int len) {
+            if(len==0)return 0;
+            out[offset]=42;
+            return 1;
+        }
+        @Override public void close(){}
+        @Override public android.net.Uri getUri(){return null;}
+        @Override public java.util.Map<?,?> c(){return java.util.Collections.emptyMap();}
+        @Override public void p(cuv listener){}
+    };
+    m48 current;
+    @Override public long b(a58 spec) {
+        current=base;
+        return current.b(spec);
+    }
+    @Override public int read(byte[] out,int offset,int length) {
+        return current==null?-1:current.read(out,offset,length);
+    }
+    @Override public void close(){if(current!=null)current.close();current=null;}
+    @Override public android.net.Uri getUri(){return null;}
+    @Override public java.util.Map<?,?> c(){return java.util.Collections.emptyMap();}
+    @Override public void p(cuv listener){}
+}
+final class kc6 implements e48 {
+    @Override public m48 a(){return new kg8();}
 }
 final class a58 {
     private final long uriOffset;
@@ -219,6 +249,19 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         yes(outer.originalMapping(timeline) instanceof int[]
                 && outer.childCount(timeline)==3,
                 "original outer mapping and child array resolved without index guesses");
+        HookSpec.NativeKc6ReadContract kc6Contract=
+                HookSpec.findKc6ReadContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        yes(kc6Contract.factoryCreate.equals(kc6.class.getDeclaredMethod("a")),
+                "exact original Kc6.Factory source construction");
+        yes(kc6Contract.open.equals(kg8.class.getDeclaredMethod("b",a58.class)),
+                "exact original Kg8.open source data spec");
+        yes(kc6Contract.read.equals(kg8.class.getMethod(
+                    "read",byte[].class,int.class,int.class)),
+                "exact original Kg8.read source byte method");
+        yes(kc6Contract.baseDelegate.getType()==m48.class
+                && kc6Contract.currentDelegate.getType()==m48.class,
+                "distinct exact base and mutable Kg8 delegate fields");
         HookSpec.SourceFactoryContract source=
                 HookSpec.findSourceFactoryContract(
                         NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
@@ -889,6 +932,48 @@ public final class NativeCurrentSourceIdentityWitnessTest {
                 "mapping array changed during original Lavn.m invalidates index");
     }
 
+    private static void originalKc6FactorySourceAndCurrentDelegateFirstRead()
+            throws Exception {
+        HookSpec.NativeKc6ReadContract contract=
+                HookSpec.findKc6ReadContract(
+                        NativeCurrentSourceIdentityWitnessTest.class.getClassLoader());
+        NativeKc6ReadWitness observer=new NativeKc6ReadWitness();
+        kc6 factory=new kc6();
+        kg8 source=(kg8)factory.a();
+        observer.factoryCreated(factory,source);
+        yes(observer.snapshot().factoryProducts==1,
+                "original Kc6 Factory creates exact Kg8 data source");
+        observer.opened(source,contract.current(source),contract.originalBase(source));
+        yes(observer.snapshot().opens==0,
+                "open before original Kg8 selects current delegate cannot prove I/O");
+        a58 spec=new a58(android.net.Uri.parse("https://celikom.invalid"),0,1,
+                null,java.util.Collections.emptyMap(),0,-1,"test",0);
+        yes(source.b(spec)==9,"original Kg8 source open executes");
+        observer.opened(source,contract.current(source),contract.originalBase(source));
+        yes(observer.snapshot().opens==1,
+                "same Kg8 returned from Factory has one exact current delegate");
+        byte[] bytes=new byte[4];
+        int n=source.read(bytes,0,bytes.length);
+        observer.read(source,contract.current(source),n);
+        yes(n==1 && bytes[0]==42 && observer.snapshot().positiveReads==1,
+                "same actual current delegate gives positive original bytes");
+        observer.read(new kg8(),contract.current(source),n);
+        yes(observer.snapshot().positiveReads==1,
+                "unrelated Kg8 cannot borrow original factory/source read");
+        source.current=new kc6().a();
+        observer.read(source,contract.current(source),1);
+        yes(observer.snapshot().positiveReads==1
+                && observer.snapshot().delegateChanges==1,
+                "Kg8 switched current delegate after open: fail closed");
+        source.close();
+        observer.closed(source);
+        yes(observer.snapshot().closed==1,
+                "close is tracked separately from selected audio status");
+        observer.factoryCreated(factory,source);
+        yes(observer.snapshot().rejectedProducts==1,
+                "same factory product cannot be registered twice");
+    }
+
     private static void unpinnedSetterMustNotProduceCurrentItemProof() {
         NativeCurrentSourceIdentityWitness w=new NativeCurrentSourceIdentityWitness();
         Object item=new Object(),player=new Object(),engine=new fxc();
@@ -1019,6 +1104,7 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         activeLedjSelectionCannotConfuseInnerChildWithTimeline();
         originalPeriodBornInsideSourceSetterIsOnlyProvisional();
         outerTimelineIndexIndependentFromLedjInnerChild();
+        originalKc6FactorySourceAndCurrentDelegateFirstRead();
         unpinnedSetterMustNotProduceCurrentItemProof();
         replacedEngineBetweenSetterAndGetterNeverProvesQueue();
         factoryBuilderWitnessCountsOnlyAndNeverAuthorizesProxy();
