@@ -34,6 +34,50 @@ final class NativeExoAlternateByteRoute {
     interface CursorFactory {
         Cursor create(String url,String expectedMime);
     }
+
+    /**
+     * Exo DataSpec may request a finite byte range. A cursor can fetch a
+     * complete HTTP suffix, but the selected DataSource MUST NOT expose bytes
+     * beyond the DataSpec length. This wrapper moves with its committed cursor
+     * when the old period is retired after Next (never to another source).
+     */
+    private static final class BoundedCursor implements Cursor {
+        private final Cursor delegate;
+        private final long requestedLength;
+        private long remaining=-1;
+        BoundedCursor(Cursor delegate,long requestedLength) {
+            if(delegate==null || requestedLength<-1)
+                throw new IllegalArgumentException("alternate_range_invalid");
+            this.delegate=delegate;
+            this.requestedLength=requestedLength;
+        }
+        @Override public long open(long start) throws IOException {
+            long available=delegate.open(start);
+            if(available<0)throw new IOException("alternate_unknown_source_length");
+            remaining=requestedLength<0 ? available
+                : Math.min(requestedLength,available);
+            return remaining;
+        }
+        @Override public synchronized int read(byte[] out,int offset,int size)
+                throws IOException {
+            if(out==null)throw new NullPointerException("buffer");
+            if(offset<0 || size<0 || offset>out.length-size)
+                throw new IndexOutOfBoundsException("buffer_range");
+            if(remaining<0)throw new IOException("alternate_not_open");
+            if(size==0)return 0;
+            if(remaining==0)return -1;
+            int request=(int)Math.min((long)size,remaining);
+            int read=delegate.read(out,offset,request);
+            if(read<=0 || read>request)
+                throw new IOException("alternate_range_premature_eof_or_invalid_read");
+            remaining-=read;
+            return read;
+        }
+        @Override public void close() {
+            delegate.close();
+        }
+    }
+
     private static final Pattern CONTENT_RANGE=
         Pattern.compile("bytes ([0-9]+)-([0-9]+)/([0-9]+)");
     static final class HttpsCursor implements Cursor {
@@ -235,6 +279,12 @@ final class NativeExoAlternateByteRoute {
     }
     /** Returns null: caller invokes original vendor open once, unchanged. */
     Long openIfApproved(Object source,long offset) throws IOException {
+        return openIfApproved(source,offset,-1L);
+    }
+
+    /** Length -1 means DataSpec.LENGTH_UNSET; all other negatives are invalid. */
+    Long openIfApproved(Object source,long offset,long dataSpecLength)
+            throws IOException {
         final Cursor cursor;
         final long token;
         final Object attempt=new Object();
@@ -243,10 +293,13 @@ final class NativeExoAlternateByteRoute {
             if(aborted || source==null || offset<0
                     || originalSource==null || originalSource.get()!=source
                     || signedUrl==null)return null;
+            if(dataSpecLength<-1)
+                throw new IOException("alternate_dataspec_length_invalid");
             if(pendingOpen!=null)throw new IOException("alternate_open_overlap");
             pendingOpen=attempt;
             token=revision;
-            try {cursor=factory.create(signedUrl,expectedMime);}
+            try {cursor=new BoundedCursor(factory.create(signedUrl,expectedMime),
+                    dataSpecLength);}
             catch(RuntimeException error) {
                 if(everCommitted)retire(source);
                 pendingOpen=null;
