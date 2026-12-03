@@ -92,10 +92,13 @@ def wrap_lab_base(base: Path, work: Path, own_signed_base: Path,
                 or witness_module.stat().st_size>8*1024*1024):
             stop("METRICA_WITNESS_OWN_MODULE_NOT_VERIFIED")
         with zipfile.ZipFile(witness_module) as mz:
+            initializer_classes = mz.read("META-INF/xposed/java_init.list").decode().split()
             if (mz.read("META-INF/xposed/scope.list").decode().split()
                     != ["pro.celikom.yandex.nativeclonelab"] or
-                    mz.read("META-INF/xposed/java_init.list").decode().strip()
-                    != "pro.celikom.a1exitwitness.ExitCallsiteWitness" or
+                    initializer_classes not in (
+                        ["pro.celikom.a1exitwitness.ExitCallsiteWitness"],
+                        ["pro.celikom.a1exitwitness.ExitCallsiteWitness",
+                         "pro.celikom.yandex.nativehooklab.NativeHookEntry"]) or
                     "minApiVersion=102" not in
                     mz.read("META-INF/xposed/module.prop").decode()):
                 stop("METRICA_WITNESS_SCOPE_OR_BOOTSTRAP_DRIFT")
