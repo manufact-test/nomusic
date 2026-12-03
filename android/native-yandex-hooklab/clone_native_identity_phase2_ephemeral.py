@@ -627,13 +627,28 @@ def run():
         source.gpr.inspect_publisher(apks)
         editor = work / "APKEditor.jar"
         arsc.download_editor(editor)
-        key = work / "ephemeral.jks"
-        arsc.run(["keytool", "-genkeypair", "-storetype", "JKS",
-                  "-keystore", str(key), "-storepass", "ephemeral-lab-only",
-                  "-keypass", "ephemeral-lab-only", "-alias", "research",
-                  "-keyalg", "RSA", "-keysize", "2048", "-validity", "1",
-                  "-dname", "CN=CELIKOM Non-distributable Lab, O=CELIKOM, C=XX"],
-                 "IDENTITY_LAB_KEY", 60)
+        owner_signer = None
+        use_owner_signer = os.getenv("CELIKOM_A1_USE_OWNER_SIGNER") == "1"
+        export_owner_apk = os.getenv("CELIKOM_A1_EXPORT_DIAGNOSTIC_APK") == "1"
+        if use_owner_signer != export_owner_apk:
+            raise arsc.TrialError("OWNER_SIGNER_AND_PRIVATE_EXPORT_MUST_BE_PAIRED")
+        if use_owner_signer:
+            from ci.a1_persistent_owner_signer import prepare_persistent_owner_keystore
+            owner_signer = prepare_persistent_owner_keystore(
+                work, destination_alias="research")
+            key = Path(owner_signer["keystore_path"])
+            print(json.dumps({"owner_signer_provenance": "PERSISTENT_OWNER_SIGNER",
+                              "owner_signer_verified": True,
+                              "owner_signer_fingerprint_matches_expected": True,
+                              "private_owner_update_mode": "UPDATE_EXISTING"}, sort_keys=True))
+        else:
+            key = work / "ephemeral.jks"
+            arsc.run(["keytool", "-genkeypair", "-storetype", "JKS",
+                      "-keystore", str(key), "-storepass", "ephemeral-lab-only",
+                      "-keypass", "ephemeral-lab-only", "-alias", "research",
+                      "-keyalg", "RSA", "-keysize", "2048", "-validity", "1",
+                      "-dname", "CN=CELIKOM Non-distributable Lab, O=CELIKOM, C=XX"],
+                     "IDENTITY_LAB_KEY", 60)
         original_splits, modified_splits = set(), set()
         clone_output_apks = []
         total_passport_provider_rewrites = 0
@@ -774,6 +789,8 @@ def run():
             if len(signer_lines) != 1:
                 raise arsc.TrialError("IDENTITY_SIGNER_COUNT_DRIFT")
             new_fingerprint = signer_lines[0].split("digest:", 1)[-1].strip().replace(":", "").lower()
+            if owner_signer is not None and new_fingerprint != owner_signer["certificate_sha256"]:
+                raise arsc.TrialError("PERSISTENT_OWNER_SIGNER_FINGERPRINT_DRIFT")
             if len(new_fingerprint) != 64 or new_fingerprint == source.RUSTORE_SHA256_CERT:
                 raise arsc.TrialError("IDENTITY_SIGNER_NOT_INDEPENDENT")
             new_meta = source.apkmeta(aligned)
@@ -893,7 +910,7 @@ def run():
                 raise arsc.TrialError("NATIVE_ARM13_REDDROID_STRICT_CLONE_GATE_REQUIRED")
             from clone_native_arm13_redroid_gate import test_independent_clone_and_original
             try:
-                return test_independent_clone_and_original(
+                report = test_independent_clone_and_original(
                     merged_clone, apks, new_fingerprint, loader_zero,
                     direct_clone=independent_signed_host_no_loader,
                     clone_splits=clone_output_apks)
@@ -901,6 +918,25 @@ def run():
                 if __import__("re").fullmatch("[A-Z0-9_]{6,96}", str(exc)):
                     raise arsc.TrialError(str(exc)) from None
                 raise arsc.TrialError("NATIVE_ARM13_REDDROID_PRIVATE_RUNTIME_FAILURE") from None
+            report["verdict"] = ("A1_170GPR_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO"
+                                 if report.get("native_clone_main_75s") is True
+                                 and report.get("native_original_main_alive_after_clone") is True
+                                 and report.get("observer_module_loaded") is True
+                                 and report.get("diagnostic_panel_attached") is True
+                                 else "A1_170GPR_READONLY_NATIVE_DIAGNOSTIC_NO_GO")
+            report["read_only_module_embedded"] = os.getenv("CELIKOM_A1_EXIT_WITNESS") == "1"
+            report["owner_apk_signer_provenance"] = (
+                "PERSISTENT_OWNER_SIGNER" if owner_signer is not None else "EPHEMERAL_LAB_SIGNER")
+            report["owner_apk_signer_verified"] = (
+                owner_signer is not None and new_fingerprint == owner_signer["certificate_sha256"])
+            report["owner_apk_install_mode"] = "UPDATE_EXISTING"
+            if export_owner_apk:
+                if report["verdict"] != "A1_170GPR_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO":
+                    raise arsc.TrialError("OWNER_APK_EXPORT_NATIVE_DIAGNOSTIC_GATE_NO_GO")
+                from ci.owner_phone_diagnostic_artifact import export_after_170gpr_readonly_acceptance
+                report["owner_apk_export"] = export_after_170gpr_readonly_acceptance(
+                    merged_clone, report, os.environ["RUNNER_TEMP"])
+            return report
         emulator_runtime = {}
         native_arm = os.getenv("CELIKOM_CLEAN_ARM_EMULATOR") == "1"
         translated_x64 = os.getenv("CELIKOM_CLEAN_ANDROID_TRANSLATION") == "1"
