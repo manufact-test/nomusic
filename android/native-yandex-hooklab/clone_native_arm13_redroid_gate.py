@@ -47,17 +47,10 @@ def fail(name: str):
 
 
 def lab_sigcompat_level() -> int:
-    requested = os.getenv("CELIKOM_A1_EVAL_SIGBYPASS_LEVEL", "")
-    if not requested:
-        return 0
-    if (requested != "2" or os.getenv("GITHUB_ACTIONS") != "true"
-            or os.getenv("GITHUB_REPOSITORY") != "manufact-test/nomusic"
-            or os.getenv("GITHUB_REF_NAME") != SIG_COMPAT_ISOLATED_BRANCH
-            or os.getenv("CELIKOM_CLEAN_ANDROID_NATIVE_REDDROID") != "1"
-            or os.getenv("CELIKOM_NATIVE_ARM13_REDDROID_CLONE") != "1"
-            or os.uname().machine != "aarch64"):
-        fail("SIGCOMPAT2_CI_BRANCH_NATIVE_GUEST_REQUIRED")
-    return 2
+    # Use the same exact branch/workflow/owner-signer guard as the wrapper.
+    # A second local policy copy previously rejected the authorized BETA75 update.
+    from clone_lspatch_loader_zero import lab_sigcompat_level as shared_gate
+    return shared_gate()
 
 
 def require_native_arm() -> dict:
