@@ -19,6 +19,7 @@ public final class NativeActiveChildSelectionWitness {
         final long sourceEpoch;
         final int childCount;
         int selectedChild=-1;
+        WeakReference<Object> selectedStream=new WeakReference<>(null);
         boolean conflicted;
         PeriodLink(Object composite,Object period,long sourceEpoch,int childCount) {
             this.composite=new WeakReference<>(composite);
@@ -33,6 +34,11 @@ public final class NativeActiveChildSelectionWitness {
     private int periodBound,periodRejected,periodAmbiguous;
     private int selectedChildStructural,selectedChildCurrent,selectedChildRejected;
     private int selectedChildConflict;
+    // Predecoder readData returns a status code, not rendered audio bytes.
+    // -4 may be end-of-stream: decoder/format/EOS proof remains absent.
+    private int selectedStreamBound,selectedStreamConflicts;
+    private int selectedReadBufferStatus,selectedReadFormatStatus,
+            selectedReadRejected;
 
     public NativeActiveChildSelectionWitness(
             NativeCurrentSourceIdentityWitness originalSource) {
@@ -114,6 +120,70 @@ public final class NativeActiveChildSelectionWitness {
         return true;
     }
 
+    /**
+     * Observe EXACT ONE non-null stream returned by original Ledj.a.
+     * Retain its identity even when M0/queue proof has not completed yet;
+     * do not count a current read until that same original epoch confirms.
+     * A period rebinding to a different stream is permanently ambiguous.
+     */
+    public synchronized boolean selectedStreamObserved(
+            Object period,Object stream,Integer child) {
+        PeriodLink link=find(period);
+        if(link==null || link.conflicted || stream==null || child==null
+                || child<0 || child>=link.childCount) {
+            selectedReadRejected++;
+            return false;
+        }
+        Object former=link.selectedStream.get();
+        if(former!=null && former!=stream) {
+            link.conflicted=true;
+            selectedStreamConflicts++;
+            return false;
+        }
+        if(link.selectedChild>=0 && link.selectedChild!=child.intValue()) {
+            link.conflicted=true;
+            selectedStreamConflicts++;
+            return false;
+        }
+        if(former==null) {
+            link.selectedStream=new WeakReference<>(stream);
+            selectedStreamBound++;
+        }
+        return streamChildSelected(period,child);
+    }
+
+    /**
+     * Called AFTER the unchanged selected concrete SampleStream.readData.
+     * This observes Exo read statuses only. -4 MAY BE EOS or metadata;
+     * neither status proves audio bytes, renderer consumption or decoder.
+     */
+    public synchronized void streamReadReturned(Object selectedStream,
+            int readReturn) {
+        if(readReturn!=-4 && readReturn!=-5)return;
+        if(selectedStream==null){selectedReadRejected++;return;}
+        PeriodLink match=null;
+        for(int i=periods.size()-1;i>=0;i--) {
+            PeriodLink link=periods.get(i);
+            if(link.selectedStream.get()!=selectedStream)continue;
+            if(match!=null) {
+                selectedReadRejected++;
+                return;
+            }
+            match=link;
+        }
+        if(match==null || match.conflicted || match.selectedChild<0
+                || match.selectedChild>=match.childCount
+                || match.composite.get()==null
+                || currentSource.originalEpochForComposite(
+                        match.composite.get())!=match.sourceEpoch
+                || !currentSource.isVerifiedComposite(match.composite.get())) {
+            selectedReadRejected++;
+            return;
+        }
+        if(readReturn==-4)selectedReadBufferStatus++;
+        else selectedReadFormatStatus++;
+    }
+
     private PeriodLink find(Object period) {
         if(period==null)return null;
         PeriodLink found=null;
@@ -134,14 +204,22 @@ public final class NativeActiveChildSelectionWitness {
     public synchronized Snapshot snapshot() {
         return new Snapshot(periodBound,periodRejected,periodAmbiguous,
                 selectedChildStructural,selectedChildCurrent,
-                selectedChildRejected,selectedChildConflict);
+                selectedChildRejected,selectedChildConflict,
+                selectedStreamBound,selectedStreamConflicts,
+                selectedReadBufferStatus,selectedReadFormatStatus,
+                selectedReadRejected);
     }
 
     public static final class Snapshot {
         public final int periodBound,periodRejected,periodAmbiguous;
         public final int selectedChildStructural,selectedChildCurrent,
                 selectedChildRejected,selectedChildConflict;
-        private Snapshot(int b,int r,int a,int s,int c,int sr,int conflict) {
+        public final int selectedStreamBound,selectedStreamConflicts,
+                selectedReadBufferStatus,selectedReadFormatStatus,
+                selectedReadRejected;
+        private Snapshot(int b,int r,int a,int s,int c,int sr,int conflict,
+                int streamBound,int streamConflicts,int bufferStatus,
+                int formatStatus,int readRejected) {
             periodBound=b;
             periodRejected=r;
             periodAmbiguous=a;
@@ -149,6 +227,11 @@ public final class NativeActiveChildSelectionWitness {
             selectedChildCurrent=c;
             selectedChildRejected=sr;
             selectedChildConflict=conflict;
+            selectedStreamBound=streamBound;
+            selectedStreamConflicts=streamConflicts;
+            selectedReadBufferStatus=bufferStatus;
+            selectedReadFormatStatus=formatStatus;
+            selectedReadRejected=readRejected;
         }
     }
 }
