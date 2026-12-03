@@ -46,6 +46,7 @@
 
 - NativeCurrentSourceIdentityWitness.java, HookSpec.java and NativeHookEntry.java contain read-only setter/router/M0 and queue-engine reference observers. They do not change args/results or activate the dormant Proxy. JVM identity/fallback tests remain PASS.
 - Android module compile SUCCESS: CI #46987154469, artifact #15662926471, SHA256 4104b8a6983f5bdbf0b40a72e3edbb5f7666953e73bdb541c68aee009331f0cb. This is a module-only packaging artifact, not a usable audio-test APK.
+- Separate read-only companion APK **sessionProbe 0.1.0** is built: **CI #47078617984 SUCCESS**, artifact **#15704663016**, SHA256 `f2cd33ee3b79563df3d8a7d38e7fa67e43742e2d29912d30f6329ad1c415e70a`. Package `pro.celikom.nativeprobe.sessionprobe` installs side-by-side with existing CELIKOM. No notification access, root, Xposed/LSPosed, Internet, microphone or storage permission. It reads only the public Yandex media session/queue; it does not change playback and is **not** the audio-substitution APK. Owner procedure: [A1-170-SESSION-PROBE-20261203.md](A1-170-SESSION-PROBE-20261203.md).
 - The M0/setter Wzi relationship is now statically conditional: HLS/SmoothStreaming/RTSP preserve the provider Wzi through M0, while Lal8.c either reuses the setter Wzi or constructs a new one depending on Lnzi.equals. The actual branch/provider for «Как в 2010-м» remain UNKNOWN. Queue-owner engine identity is not selected queue-item identity, and neither proves the active audio child.
 
 ### Still UNKNOWN
@@ -60,6 +61,7 @@
 
 ### Next exact work
 
+- First owner-side check: install the side-by-side sessionProbe APK, play **«Как в 2010-м»**, press **«Проверить состояние плеера Яндекса»** once, wait 5–10 seconds and send the copied report. This should provide a public Media ID/queue-item ID candidate or prove Yandex does not expose the public session. It does not test substitution and must not be described as the final audio APK.
 - Do not repeat the broad six-DEX census or the now-closed Lkc6 selector/delegate register pass.
 - Continue with the remaining static gaps using retained artifacts only: identify the runtime-selected outer Lavn child and inner Ledj SampleStream child for the same source lineage, then continue the mandatory Track → Queue item → local-file identity bridge.
 - Do not repeat the now-closed static Lavn→Ledj lineage pass. The exact Lwxo source object is linked through Lfxc/Liaj/Lwmi/Lexc to the Lavn child timeline and through its original Lgdj to Ledj periods. See [A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md](A1-170-LAVN-TIMELINE-CHILD-DISPATCH-20261203.md). The numeric indices are separate layers.
