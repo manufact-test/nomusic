@@ -1,4 +1,4 @@
-name: "CELIKOM A1 - offline retained Ledj SampleStream child-index gate"
+name: "CELIKOM A1 - offline retained Ledj and Lkc6 DataSource chain gates"
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/android-a1-offline-ledj-selection-gate.yml
       - tools/android-native-gate1/a1_retained_ledj_selection_gate.py
+      - tools/android-native-gate1/a1_retained_lkc6_datasource_chain_gate.py
   workflow_dispatch:
 
 permissions:
@@ -22,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Checkout evidence-only validator
+      - name: Checkout evidence-only validators
         uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -33,12 +34,15 @@ jobs:
           python-version: "3.11"
 
       - name: Validate Python syntax
-        run: python3 -m py_compile tools/android-native-gate1/a1_retained_ledj_selection_gate.py
+        run: |
+          python3 -m py_compile \
+            tools/android-native-gate1/a1_retained_ledj_selection_gate.py \
+            tools/android-native-gate1/a1_retained_lkc6_datasource_chain_gate.py
 
       - name: Retrieve retained sanitized JSON artifacts only
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: \${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/retained-ledj"
@@ -74,11 +78,38 @@ jobs:
           assert result["publisher_binary_downloaded"] is False
           PY
 
+      - name: Validate retained Lkc6 to concrete Lm48 wrapper/open-read paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/android-native-gate1/a1_retained_lkc6_datasource_chain_gate.py \
+            --boundary "$RUNNER_TEMP/retained-ledj/15607792063.zip" \
+            --out "$RUNNER_TEMP/retained-ledj/lkc6-datasource-chain-gate.json"
+          python3 - "$RUNNER_TEMP/retained-ledj/lkc6-datasource-chain-gate.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          result=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert result["verdict"] == "STATIC_LKC6_LM48_WRAPPER_CHAIN_PARTIALLY_PROVEN"
+          assert len(result["proven_static_edges"]) == 9
+          assert result["lal8_lkc6_selector_field_value"] == 2
+          assert result["lal8_lkc6_selected_wrapper"] == "UNKNOWN"
+          assert result["le48_a_receiver_origin"] == "NO_REACHING_DEFINITION"
+          assert result["lkg8_base_source_and_active_delegate_fields_are_distinct"] is True
+          assert result["first_active_datasource_open_read"] == "UNKNOWN"
+          assert result["track_queue_local_file_identity"] == "UNKNOWN"
+          assert result["proxy_activation"] == "NO_GO"
+          assert result["publisher_binary_downloaded"] is False
+          assert result["owner_phone_touched"] is False
+          assert result["official_yandex_modified"] is False
+          PY
+
       - name: Retain sanitized static proof only
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: celikom-a1-offline-ledj-sample-stream-selection-gate
-          path: ${{ runner.temp }}/retained-ledj/ledj-selection-gate.json
+          name: celikom-a1-offline-ledj-lkc6-datasource-chain-gate
+          path: |
+            \${{ runner.temp }}/retained-ledj/ledj-selection-gate.json
+            \${{ runner.temp }}/retained-ledj/lkc6-datasource-chain-gate.json
           if-no-files-found: ignore
           retention-days: 30
