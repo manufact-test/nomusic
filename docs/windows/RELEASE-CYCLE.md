@@ -487,3 +487,18 @@ audio-source ownership observation in addition to async provider handoff guard;
 259 JS regressions pass. Supersedes private revisions1/2; require final-source
 CI, signature/hash/PE/source verification and existing protected OTA gate.
 Owner audible acceptance pending.
+
+W216 final signed owner47305925080 SUCCESS, exactsource
+e6fe60f323cb428c32e18a597b4f23097495a7b3,0.24.90/37 revision3.
+Transfer15825987904 SHA256
+876eba6cd07b5e1ab220d86ac4f4a31a28aa560ba611240c59049310cacaabad.
+Installer85,203,224 bytes SHA256
+22fa2fb1d1b8f497de4ce726eac6dea5841be6b1577c6a6087b3cd3dc509c6a2.
+Local verification PASS:fixed P256 key pin,both manifest/latest signatures,
+package digest/size,PE0.24.90.0/Product0.24.90,exact source renderer+host hashes.
+Final-source CI47305925105,integration47305925121,x6447305925242,
+Yandex5.130.147305925190 SUCCESS. Yandex5.129.047305925112 still running
+at dispatch preparation; one-shot dispatch waits for ALL exact checks to pass.
+Production request uses existing windows-stable-production protected review,
+reuses exact owner47305925080 bytes. No new build, no bypass and no customer
+stable marker edited manually. Publication and owner audible acceptance pending.
