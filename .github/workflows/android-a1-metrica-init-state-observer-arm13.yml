@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA76 HOST0 single native #120 APK runtime integration
+name: CELIKOM A1 BETA77 HOST0 source-first native diagnostic
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -7,6 +7,7 @@ on:
       - 'android/native-yandex-hooklab/clone_main_crash_buffer.py'
       - 'android/native-yandex-hooklab/ci/test_metrica_manifest_preserved_detail_control.py'
       - 'android/native-yandex-hooklab/ci/a1_metrica_witness_private_parser.py'
+      - 'android/native-yandex-hooklab/ci/a1_own_mode0_packaged_dex_abi.py'
       - 'android/native-yandex-hooklab/ci/a1_metrica_service_snapshot.py'
       - 'android/native-yandex-hooklab/ci/test_a1_metrica_service_snapshot.py'
       - 'android/native-yandex-hooklab/ci/test_a1_metrica_witness_private_parser.py'
