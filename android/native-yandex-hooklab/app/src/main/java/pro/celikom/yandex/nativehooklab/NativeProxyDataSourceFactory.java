@@ -381,7 +381,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         }
 
         @Override
-        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        public synchronized Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             if (method.getDeclaringClass() == Object.class) {
                 switch (method.getName()) {
                     case "toString": return "CELIKOM-ProxyDataSource";
