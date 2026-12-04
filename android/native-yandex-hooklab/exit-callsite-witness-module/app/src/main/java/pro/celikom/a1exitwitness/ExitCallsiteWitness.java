@@ -4891,6 +4891,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     && setter[4].equals(rechecked[4]);
                                 if(!sameEpoch)
                                     join="ORIGINAL_SETTER_GENERATION_CHANGED_DURING_CHILD";
+                                else if(!(setter[4] instanceof Long)
+                                        || ((Long)setter[4]).longValue()
+                                            !=NATIVE_EARLY_ADMISSION.generation()) {
+                                    sameEpoch=false;
+                                    join="SETTER_GENERATION_NOT_EARLY_LIFECYCLE";
+                                }
                                 if(sameEpoch
                                         && shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
                                         && ("TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE"
@@ -4900,6 +4906,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     Object originalFactory=Native120Mode0Ir8ChildBridge
                                         .originalFactoryOfExactChild(
                                             loader,originalChild,chain.getArg(2));
+                                    String factoryRelation=STAGE_B_AUDIO
+                                        .classifyMode0OriginalFactoryCandidate(
+                                            chain.getArg(1),originalFactory);
+                                    emit("AUDIO_CHROMA120_MODE0_ORIGINAL_FACTORY_LINK",
+                                         "CHILD_SOURCE",factoryRelation);
                                     join=originalFactory==null
                                         ?"ORIGINAL_CHILD_FACTORY_MISSING"
                                         :("REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE"

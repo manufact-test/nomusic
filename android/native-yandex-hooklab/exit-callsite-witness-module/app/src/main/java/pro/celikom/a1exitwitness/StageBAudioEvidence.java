@@ -2088,6 +2088,30 @@ final class StageBAudioEvidence {
             :"TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE";
     }
 
+    /**
+     * Links the already observed ORIGINAL Ir8 CC2$a factory to the prior
+     * exact Track->descriptor->Exo factory product, if that product exists.
+     * No equivalence is inferred when build order differs or only a wrapper
+     * token has been observed. Never authorizes selected decoder/alternate.
+     */
+    synchronized String classifyMode0OriginalFactoryCandidate(
+            Object descriptor,Object originalIr8Factory) {
+        if(descriptor==null || originalIr8Factory==null)
+            return "IR8_FACTORY_OR_DESCRIPTOR_MISSING";
+        NativeTrackSourceLink link=findByDescriptor(descriptor);
+        if(link==null || link.playerSourceConflicted)
+            return "ORIGINAL_FACTORY_DESCRIPTOR_NOT_BOUND";
+        if(link.track==null || link.track.get()==null
+                || link.wrapper==null || link.wrapper.get()==null
+                || link.playerSource==null || link.playerSource.get()==null)
+            return "ORIGINAL_FACTORY_OWNER_WEAK_LOST";
+        Object observed=link.factoryResult==null?null:link.factoryResult.get();
+        if(observed==null)return "ORIGINAL_EXO_FACTORY_NOT_YET_OBSERVED";
+        return observed==originalIr8Factory
+            ?"IR8_CC2_FACTORY_EQUALS_ORIGINAL_EXO_FACTORY"
+            :"IR8_CC2_FACTORY_DIFFERS_FROM_EXO_FACTORY";
+    }
+
     synchronized void onOriginalChildHookRegistered() {
         mark(originalChildHookRegistered);
     }
