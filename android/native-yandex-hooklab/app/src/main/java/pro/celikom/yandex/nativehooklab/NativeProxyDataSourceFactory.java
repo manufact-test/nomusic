@@ -110,6 +110,18 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         }
     }
 
+    /**
+     * The original DataSpec is valid for publisher bytes, but a different
+     * local file cannot honor its original URI-relative byte coordinates.
+     * Only an UNOPENED DataSource may delegate the whole request to publisher.
+     * Defined at Proxy level so independent range adapters can signal it.
+     */
+    public static final class IncompatibleLocalDataSpec extends IOException {
+        public IncompatibleLocalDataSpec() {
+            super("DATASPEC_ORIGINAL_URI_OFFSET_UNSUPPORTED");
+        }
+    }
+
     private static final class Layout {
         final Method factoryCreate;
         final Method open;
@@ -461,7 +473,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 return openLocal(args);
             } catch(FileNotFoundException | EOFException
                     | UnavailableLocalSource | StaleSourceBinding
-                    | NativeDataSpecRangeReader.IncompatibleLocalDataSpec failure) {
+                    | IncompatibleLocalDataSpec failure) {
                 // A race may remove/truncate the approved local asset AFTER
                 // Factory precheck, or a valid publisher DataSpec may carry
                 // URI-relative coordinates unsafe for a different local file.
