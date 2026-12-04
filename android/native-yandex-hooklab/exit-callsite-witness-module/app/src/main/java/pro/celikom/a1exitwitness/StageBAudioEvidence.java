@@ -2161,7 +2161,9 @@ final class StageBAudioEvidence {
      * One weak, immutable, original Ir8/Of6/CC2$a candidate born at the
      * EXISTING #120 mode-0 callback. A source setter may be a prefetch:
      * storing a birth never selects it, opens it, or upgrades S02/S08.
-     * Second different child in one setter generation poisons the generation.
+     * Multiple distinct original child descriptors may exist for one
+     * source epoch (prefetch); reject selection only when the CURRENT Track
+     * and Source would match more than one live child.
      */
     private static final class Mode0OriginalChildBirth {
         final long generation;
@@ -2181,7 +2183,9 @@ final class StageBAudioEvidence {
             this.albumOrToken=new WeakReference<>(albumOrToken);
         }
     }
-    private Mode0OriginalChildBirth mode0OriginalChildBirth;
+    private static final int MAX_MODE0_CHILD_BIRTHS=64;
+    private final ArrayList<Mode0OriginalChildBirth> mode0OriginalChildBirths=
+        new ArrayList<>();
     private long mode0BirthGeneration=-1;
     private boolean mode0BirthConflicted;
 
@@ -2200,7 +2204,7 @@ final class StageBAudioEvidence {
             return "MODE0_BIRTH_SETTER_INCOMPLETE";
         if(epoch!=mode0BirthGeneration) {
             mode0BirthGeneration=epoch;
-            mode0OriginalChildBirth=null;
+            mode0OriginalChildBirths.clear();
             mode0BirthConflicted=false;
         }
         if(mode0BirthConflicted)return "MODE0_BIRTH_GENERATION_AMBIGUOUS";
@@ -2222,23 +2226,34 @@ final class StageBAudioEvidence {
         if(sourceBatchTrace==null || !sourceBatchTrace.hasUniqueSuccessfulTuple(
                 track,albumOrToken,source))
             return "MODE0_BIRTH_SUCCESSFUL_SETTER_TUPLE_MISSING";
-        Mode0OriginalChildBirth old=mode0OriginalChildBirth;
-        if(old!=null) {
-            if(old.child.get()!=child || old.item.get()!=item
-                    || old.descriptor.get()!=descriptor
-                    || old.wrapper.get()!=wrapper || old.track.get()!=track
-                    || old.source.get()!=source
+        // Do not call another child "conflicting" merely because prefetch
+        // spawned a sibling with its own descriptor. Remember ALL bounded
+        // original references. A single descriptor or child reused with
+        // different owners is a real conflict and invalidates this epoch.
+        for(Mode0OriginalChildBirth old:mode0OriginalChildBirths) {
+            Object oldChild=old.child.get(),oldDescriptor=old.descriptor.get();
+            if(oldChild==null || oldDescriptor==null) {
+                mode0BirthConflicted=true;
+                return "MODE0_BIRTH_PRIOR_IDENTITY_EXPIRED";
+            }
+            if(oldChild!=child && oldDescriptor!=descriptor)continue;
+            if(oldChild!=child || oldDescriptor!=descriptor
+                    || old.item.get()!=item || old.wrapper.get()!=wrapper
+                    || old.track.get()!=track || old.source.get()!=source
                     || old.originalFactory.get()!=exactOriginalFactory
                     || old.albumOrToken.get()!=albumOrToken) {
                 mode0BirthConflicted=true;
-                mode0OriginalChildBirth=null;
-                return "MODE0_BIRTH_SECOND_CHILD_CONFLICT";
+                return "MODE0_BIRTH_CHILD_DESCRIPTOR_REBOUND";
             }
             return "MODE0_BIRTH_SAME_CHILD_REOBSERVED";
         }
-        mode0OriginalChildBirth=new Mode0OriginalChildBirth(
+        if(mode0OriginalChildBirths.size()>=MAX_MODE0_CHILD_BIRTHS) {
+            mode0BirthConflicted=true;
+            return "MODE0_BIRTH_CAPACITY_SATURATED";
+        }
+        mode0OriginalChildBirths.add(new Mode0OriginalChildBirth(
             epoch,child,item,descriptor,wrapper,track,source,
-            exactOriginalFactory,albumOrToken);
+            exactOriginalFactory,albumOrToken));
         return "MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY";
     }
 
@@ -2252,16 +2267,25 @@ final class StageBAudioEvidence {
     synchronized String classifyMode0BirthAtCurrentRendererRead(
             Object originalTrack,Object originalAlbum,Object originalSource,
             long liveSetterGeneration) {
-        Mode0OriginalChildBirth b=mode0OriginalChildBirth;
-        if(b==null)return null; // No per-read diagnostic spam before a birth.
+        if(mode0OriginalChildBirths.isEmpty())return null;
         if(mode0BirthConflicted)return "MODE0_LATE_BIRTH_CONFLICTED";
-        if(b.generation!=liveSetterGeneration
-                || liveSetterGeneration!=mode0BirthGeneration)
+        if(liveSetterGeneration!=mode0BirthGeneration)
             return "MODE0_LATE_SETTER_GENERATION_CHANGED";
         if(originalTrack==null || originalAlbum==null || originalSource==null)
             return "MODE0_LATE_CURRENT_SOURCE_MISSING";
-        if(b.track.get()!=originalTrack || b.source.get()!=originalSource)
-            return "MODE0_LATE_CURRENT_SOURCE_NOT_MODE0_CHILD";
+        Mode0OriginalChildBirth b=null;
+        int candidateCount=0;
+        for(Mode0OriginalChildBirth birth:mode0OriginalChildBirths) {
+            if(birth.generation!=liveSetterGeneration)
+                return "MODE0_LATE_BIRTH_GENERATION_MIXED";
+            if(birth.track.get()==originalTrack
+                    && birth.source.get()==originalSource) {
+                candidateCount++;
+                if(candidateCount>1)return "MODE0_LATE_MULTIPLE_CHILDREN_FOR_SELECTED_SOURCE";
+                b=birth;
+            }
+        }
+        if(b==null)return "MODE0_LATE_CURRENT_SOURCE_NOT_MODE0_CHILD";
         Object wrapper=b.wrapper.get(),descriptor=b.descriptor.get(),
                factory=b.originalFactory.get(),token=b.albumOrToken.get();
         if(wrapper==null || descriptor==null || factory==null || token==null
