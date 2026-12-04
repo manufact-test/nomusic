@@ -33,3 +33,15 @@
 **Стоп-лист, пока не выполнено:** новые #170 эксперименты, полировка JVM fB0, новая чистая APK со своим плеером, повторное сканирование всей DEX и все startup-only CI как замена runtime proof; не выдавать owner APK без слышимой подмены. HOST native startup отдельно PASS; current selected-track bridge, committed alternate bytes и безопасность/допустимость релизного host остаются NO-GO.
 
 Оригинальный Яндекс у владельца, `main`, backend, Windows/OTA/stable, BETA75 archive, release draft, пользовательские данные не менять. Никаких контактов с Яндексом от имени владельца. Сверка: №204 и №209 — приоритет переопределён **только для статуса технического запуска и порядка работы**, а не для фактов об отсутствии альтернативной музыки.
+
+## 4. ПОВТОРНАЯ СВЕРКА С НАСТОЯЩИМ ФАЙЛОМ ВЛАДЕЛЬЦА (из Library, не по пересказу)
+
+Найден и повторно прочитан оригинальный `CELIKOM-A1-Diagnostics-1796322504145.txt` (2135 строк, 169934 байта). Он конкретизирует узкое место:
+
+- `FIRST_OPEN_CANDIDATE_ACCEPTED=ONE`, `FIRST_OPEN_SETTER_MATCH=ONE`, `FIRST_OPEN_PLAYER_SOURCE_BINDING_MATCH=ONE`, `AUDIO_EXO_FACTORY_NESTED_LINK=EXACT_BOUND` — штатные **DataSource birth / первый open / selected player-source setter уже совпадали по реальным объектам** хотя бы однажды. Это не просто «generic hook внедрён».
+- `FIRST_OPEN_DEFERRED_ARM_CALLED=ONE`, `FIRST_OPEN_DEFERRED_ARM_REJECTED=ONE` — в BETA75 попытка полного admission отсекается read-only и отсутствующей точной аттестацией, **не** неработающей фабрикой.
+- `SESSION_1_SOURCE_CHILD_DESCRIPTOR_CTOR_AT_CHILD=CONSTRUCTED`; `SESSION_1_SOURCE_CHILD_DESCRIPTOR_CTOR_WRAPPER=DIFFERENT_REF`; `SESSION_1_SOURCE_FACTORY_DESCRIPTOR_BUILDER=NOT_YET_SEEN`, `SESSION_1_SOURCE_DESCRIPTOR_BUILDER_AFTER_CHILD=MISSING`; `S02_DESCRIPTOR=MISSING`. Значит проблема конкретно в подтверждении **constructor QAa -> selected creator Track+real Album**; factory/child уже видят **тот же descriptor object** (`FIRST_OPEN_DESCRIPTOR_CHILD=SAME_REF`, `FIRST_OPEN_DESCRIPTOR_FACTORY=SAME_REF`). Нельзя считать `QAa` конструкторским `tCa` автоматически тем же selected wrapper.
+- `SOURCE_CHILD_SETTER_ALBUM_BRIDGE=SETTER_ALBUM_WRAPPER_TOKEN_ONLY`; `SOURCE_CHILD_LINK_ALBUM=UNAVAILABLE`; `FIRST_OPEN_ALBUM=UNAVAILABLE`; `S08_GUARDED_RENDERER_CALLBACKS=NONE`, `S08_RENDERER=MISSING`. Прямо объясняет, почему выпустить любую включённую «подмену на выбранную песню» сейчас нельзя без риска неверной композиции/смешивания.
+- `SOURCE_EXO_OPEN_CALLBACKS=MANY`, `SOURCE_EXO_POSITIVE_READ_CALLBACKS=MANY`: реальный штатный decode flow существует и успешно читается.
+
+**Инженерный вывод по приоритету:** первая техническая точка уже решена — *наша собственная APK запускает #120 Yandex и наши хуки внутри него* (но исторический LSPatch bypass недопустим как необдуманная product-база). Следующая **одна** работа — получить настоящий Album/edition/selected Track provenance на `QAa/iLb` в существующей BETA75 цепочке и подтвердить renderer; нет никакого основания снова переписывать DataSource или Factory, они уже доказали живую связь. Снять read-only флаг в текущем виде нельзя. Никаких последующих release/PCM/test задачи до этого подтверждения.
