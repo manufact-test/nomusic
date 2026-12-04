@@ -50,6 +50,8 @@ jobs:
             android/native-yandex-hooklab/ci/original_package_independent_signer_ab.py \
             android/native-yandex-hooklab/native_arm13_signed_original_control.py \
             android/native-yandex-hooklab/clone_native_arm13_redroid_gate.py
+          python3 -m unittest discover -s android/native-yandex-hooklab/tests \
+            -p 'test_a1_170_independent_signer_exit_differential.py' -v
       - name: Boot genuine disposable Android 13 native ARM64 and ARMv7 guest
         timeout-minutes: 16
         shell: bash

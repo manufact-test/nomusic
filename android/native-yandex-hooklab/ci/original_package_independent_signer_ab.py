@@ -35,6 +35,10 @@ from native_arm13_platform_contract import (
     classify_installed_permission_state,
     classify_public_system_denials,
 )
+from clone_main_crash_buffer import (
+    EXIT_BLOCK, main_exit_pids, classify_main_crash_buffer,
+    classify_main_exit_status,
+)
 
 ORIGINAL = source.SOURCE
 CLONE = source.DEST
@@ -134,7 +138,54 @@ def resign_without_publisher_payload_changes(
     return aligned, hashes[0]
 
 
+
+def classify_fresh_main_termination(
+        old_exit_info: str, new_exit_info: str,
+        crash_buffer: str, main_buffer: str) -> dict:
+    """Safe read-only A/B evidence for precisely this launch, not stale exits.
+
+    Only enums/booleans are returned. The raw dumpsys and logcat buffers
+    never leave the disposable Android guest. This cannot identify the
+    vendor call site or establish signature-check causation.
+    """
+    prior_pids = main_exit_pids(old_exit_info, ORIGINAL)
+    blocks = EXIT_BLOCK.split(new_exit_info[:250000])
+    if len(blocks) == 1:
+        blocks = new_exit_info[:250000].splitlines()
+    fresh = []
+    for block in blocks[:100]:
+        process = re.search(
+            r"\b(?:processName|process|process name)\s*[=:]\s*"
+            r"([A-Za-z0-9_.:]+)", block, re.I)
+        pid = re.search(r"\bpid\s*[=:]\s*(\d{1,8})\b", block, re.I)
+        if process is None or process.group(1) != ORIGINAL or pid is None:
+            continue
+        if int(pid.group(1)) not in prior_pids:
+            fresh.append(block)
+    filtered = "\n".join(fresh)
+    status = classify_main_exit_status(filtered, ORIGINAL)
+    crash = classify_main_crash_buffer(
+        filtered, crash_buffer + "\n" + main_buffer, ORIGINAL)
+    return {
+        "new_main_exit_record_seen": status["exact_main_exit_record_seen"],
+        "new_main_exit_reason": status["latest_main_exit_reason"],
+        "new_main_exit_status": status["latest_main_exit_status"],
+        "fresh_main_exit_records_bounded": status["main_exit_record_count_bounded"],
+        "android_runtime_fatal_main_seen": crash["android_runtime_fatal_main_seen"],
+        "main_crash_category": crash["fatal_category"],
+        "native_main_signal": crash["native_main_signal"],
+        "crash_main_pid_evidence_available": crash["crash_main_pid_evidence_available"],
+        "crash_buffer_main_pid_lines_seen": crash["crash_buffer_main_pid_lines_seen"],
+        "raw_logs_or_exit_text_exposed": False,
+        "vendor_exit_callsite_or_causality_proven": False,
+    }
+
+
 def try_launch() -> dict:
+    # Do not attribute a previous failed session's ApplicationExitInfo
+    # to the launch currently being compared.
+    previous_exit = adb(["shell", "dumpsys", "activity", "exit-info", ORIGINAL],
+                        timeout=45, allow=True)
     adb(["shell", "logcat", "-b", "all", "-c"])
     output = adb(["shell", "am", "start", "--user", "0",
                   "-n", ORIGINAL + "/" + MAIN], timeout=60, allow=True)
@@ -142,7 +193,18 @@ def try_launch() -> dict:
     early = snapshot(ORIGINAL)
     time.sleep(68)
     late = snapshot(ORIGINAL)
+    current_exit = adb(["shell", "dumpsys", "activity", "exit-info", ORIGINAL],
+                       timeout=45, allow=True)
+    crash_buffer = adb(["shell", "logcat", "-d", "-b", "crash",
+                        "-v", "threadtime", "-t", "10000"],
+                       timeout=45, allow=True)
+    main_buffer = adb(["shell", "logcat", "-d", "-b", "main",
+                       "-v", "threadtime", "-t", "12000"],
+                      timeout=45, allow=True)
+    termination = classify_fresh_main_termination(
+        previous_exit, current_exit, crash_buffer, main_buffer)
     return {
+        "bounded_main_termination": termination,
         "launch_intent_accepted": "Starting:" in output
             or "Warning: Activity not started" in output,
         "early_main_alive": early["main_alive"],
