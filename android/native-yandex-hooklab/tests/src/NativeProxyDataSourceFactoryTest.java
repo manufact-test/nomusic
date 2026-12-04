@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
-import pro.celikom.yandex.nativehooklab.NativeDataSpecRangeReader;
 
 public final class NativeProxyDataSourceFactoryTest {
     public interface SyntheticFactory {
@@ -464,7 +463,7 @@ public final class NativeProxyDataSourceFactoryTest {
                 spec -> {
                     SyntheticDataSpec item=(SyntheticDataSpec)spec;
                     if(item.position==9)
-                        throw new NativeDataSpecRangeReader.IncompatibleLocalDataSpec();
+                        throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
                     return rangeReader.read(spec);
                 };
         SyntheticFactory incompatibleFactory=(SyntheticFactory)
