@@ -91,7 +91,7 @@ def scan(splits):
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex", entry.filename):
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
                     continue
                 if entry.file_size > audit.DEX_MAX:
                     raise ValueError("SIGNED_MODEL_ACCESSOR_DEX_BOUND")
