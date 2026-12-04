@@ -13,7 +13,7 @@ No alternate player, broad Loading instance selection, forced Play/Pause/Seek,
 decoder, queue or server authorization change. Native metadata retries the real
 vendor method once only after a transient route failure, never invented data.
 
-Local full native suite: **226/226 PASS** (w22, all w23, w60), including historical
+Local full native suite: **227/227 PASS** (w22, all w23, w60), including historical
 VPN/403/source-left/manual-pause/Stop regressions and W215 conflict cases. Fresh
 signed owner .89/36 and exact official Yandex5.129.0 AND owner5.130.1 gates must
 pass with general CI, Windows integration and x64. Independently verify signed

@@ -43,7 +43,7 @@ export function createTransientSourceRecovery({
       job.timer = null;
       if (paused) { job.phase = "paused"; return; }
       if (!current(id, job)) { finish(id, job); return; }
-      if (canRun(id)) { job.readyDeadline = null; attempt(id, job); }
+      if (canRun(id)) attempt(id, job);
       else waitReady(id, job);
     }, Math.min(100, Math.max(0, job.readyDeadline - now())));
   }

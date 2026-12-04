@@ -479,3 +479,22 @@ test('W215 unready recovery expires without spending attempts and Next removes o
   assert.ok(events.includes('SOURCE_RECOVERY_WAIT_EXHAUSTED'));
   r.schedule('123','lookup');id='456';r.cancelObsolete(id);await pause(40);assert.equal(calls,0);assert.equal(r.pendingCount,0);r.cancel();
 });
+
+test('W215 readiness flapping cannot restart the bounded waiting window',async()=>{
+  let time=0,ready=false,calls=0,serial=0;const jobs=new Map(),events=[];
+  const advance=async delta=>{
+    const end=time+delta;
+    while(true){
+      const next=[...jobs.entries()].sort((a,b)=>a[1].at-b[1].at)[0];
+      if(!next||next[1].at>end)break;
+      jobs.delete(next[0]);time=next[1].at;await next[1].run();
+    }
+    time=end;
+  };
+  const r=createTransientSourceRecovery({prime:async()=>{calls++;return true;},reload:async()=>{calls++;return true;},
+    active:()=>true,currentTrackId:()=> '123',ready:()=>ready,now:()=>time,waitBudgetMs:300,delays:[120],
+    timer:(run,delay)=>{const id=++serial;jobs.set(id,{run,at:time+delay});return id;},clearTimer:id=>jobs.delete(id),onEvent:c=>events.push(c)});
+  r.schedule('123','expired');ready=true;await advance(100);ready=false;await advance(201);
+  assert.equal(calls,0);assert.equal(r.pendingCount,0);assert.equal(jobs.size,0);
+  assert.ok(events.includes('SOURCE_RECOVERY_WAIT_EXHAUSTED'));r.cancel();
+});

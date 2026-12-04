@@ -5,6 +5,22 @@
 historical. Public .88 and backend reporting are already live; no backend change
 is needed for this repair. Owner audio acceptance remains pending.
 
+## Final candidate checkpoint — private build revision2
+
+First signed owner47215569715 from8bc4573d passed independent SHA/P256/PE and
+source-asset verification, but is **SUPERSEDED; do not promote it**. Follow-up
+8739ceab fixes only a test-local C# variable collision;302c2a6b fixes only the
+5.130.1 CI harness loading of the already-reviewed catalog. Production trust
+and source selection are unchanged by those two commits. Actual5.130.1 signed
+install/byte-exact restore and hook smoke passed after the harness correction.
+
+Final revision2 also keeps the first recovery-readiness deadline across brief
+ready→Loading transitions; otherwise repeated flapping could restart the wait.
+A deterministic virtual-clock regression covers this with no prime/reload call.
+Final signed candidate must be freshly built from this source, then verified;
+all required CI must pass before protected ordinary OTA dispatch. Never promote
+an earlier private candidate simply because it has the same version/sequence.
+
 ## Implementation checkpoint
 
 - Production adapter reads the already-selected VE identity through Loading;
@@ -30,7 +46,7 @@ is needed for this repair. Owner audio acceptance remains pending.
 - Recovery waits for the selected player to become ready without consuming its
   prime/reload attempt budget. Waiting is independently bounded8000ms; exhaustion
   is diagnosed and surfaces a failed recovery rather than an endless spinner.
-- Local native acceptance: **226/226 PASS**, full w22/w23/w60 suites. Tests include
+- Local native acceptance: **227/227 PASS**, full w22/w23/w60 suites. Tests include
   A+prefetch B; A→B→A; out-of-order results; mixed single/batch same-ID dedup;
   VPN+Next playing/paused; Stop/logout in suspension; genuine no-version;
   vendor metadata retry/failure/Stop/timeout; Loading stale cleanup; promoted
