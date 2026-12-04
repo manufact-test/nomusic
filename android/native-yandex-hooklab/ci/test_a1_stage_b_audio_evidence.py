@@ -14,12 +14,38 @@ SRC = BASE / "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitw
 HOOK = SRC / "ExitCallsiteWitness.java"
 EVIDENCE = SRC / "StageBAudioEvidence.java"
 SOURCE_BATCH = SRC / "NativeSourceBatchTrace.java"
+FACTORY_PRODUCT = SRC / "NativeExoFactoryProductWitness.java"
 BETA_POLICY = SRC / "NativeTrackIdBetaPolicy.java"
 GRANT_CONTRACT = BASE / "app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java"
 HARNESS = """
 package pro.celikom.a1exitwitness;
 public final class StageBAudioEvidenceTest {
     static void check(boolean value) { if (!value) throw new AssertionError(); }
+    private static final class Mode0Inner { }
+    private static final class Mode0Outer {
+        final Mode0Inner inner;
+        Mode0Outer(Mode0Inner value) { inner=value; }
+    }
+    private static final class Mode0AmbiguousOuter {
+        final Mode0Inner first,second;
+        Mode0AmbiguousOuter(Mode0Inner value) { first=value;second=value; }
+    }
+    static void checkMode0NestedFactoryReferenceOnly() {
+        Mode0Inner inner=new Mode0Inner();
+        Mode0Outer outer=new Mode0Outer(inner);
+        check(NativeExoFactoryProductWitness.uniquelyReferencesNestedFactory(
+            outer,inner));
+        check(NativeExoFactoryProductWitness.referencesNestedFactory(
+            outer,inner));
+        check(!NativeExoFactoryProductWitness.uniquelyReferencesNestedFactory(
+            new Mode0Outer(new Mode0Inner()),inner));
+        Mode0AmbiguousOuter ambiguous=new Mode0AmbiguousOuter(inner);
+        check(!NativeExoFactoryProductWitness.uniquelyReferencesNestedFactory(
+            ambiguous,inner));
+        check(NativeExoFactoryProductWitness.referencesNestedFactory(
+            ambiguous,inner));
+    }
+
     static void bucket(String[] rows,int index,String category,String value) {
         String expected="event=AUDIO_STAGE_B_SUMMARY;origin="+category+
             ";error="+value+";thread=OTHER";
@@ -698,6 +724,7 @@ public final class StageBAudioEvidenceTest {
     }
 
     public static void main(String[] argv) {
+        checkMode0NestedFactoryReferenceOnly();
         testNav62RepeatedCallbacksPreserveExactFactoryGeneration();
         originalChildCoroutineCaptureFixture();
         firstOpenDescriptorPinFixture();
@@ -1226,7 +1253,8 @@ class StageBAudioEvidenceTest(unittest.TestCase):
             test = pathlib.Path(tmp) / "StageBAudioEvidenceTest.java"
             test.write_text(HARNESS, encoding="utf-8")
             compiled = subprocess.run(["javac", "-d", tmp, str(GRANT_CONTRACT),
-                                       str(BETA_POLICY), str(SOURCE_BATCH), str(EVIDENCE), str(test)],
+                                       str(BETA_POLICY), str(SOURCE_BATCH), str(FACTORY_PRODUCT),
+                                       str(EVIDENCE), str(test)],
                                       check=False, capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0,
                              compiled.stdout + "\\n" + compiled.stderr)
