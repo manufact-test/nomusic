@@ -55,24 +55,26 @@ public final class CelikomOriginalG73Factory170 implements e48 {
 
     private m48 choose(a58 originalSpec) {
         NativeProxyDataSourceFactory.Binding binding=null;
+        boolean admitted=false;
         try {
             binding=approvedCurrent.resolve();
-            if(binding!=null && binding.isCurrent()
+            admitted=binding!=null && binding.isCurrent()
                     && binding.file.isFile() && binding.file.canRead()
-                    && binding.file.length()>0) {
-                if(originalSpec!=null) {
-                    NativeProxyDataSourceFactory.Range exactRange;
-                    try {
-                        exactRange=reader.read(originalSpec);
-                    } catch(NativeProxyDataSourceFactory.IncompatibleLocalDataSpec
-                            validPublisherOnly) {
-                        // The publisher's URI-relative DataSpec is valid for
-                        // its own source but cannot address our local file.
-                        return originalFactory.a();
-                    } catch(IOException invalid) {
-                        throw new IllegalStateException(
-                                "ORIGINAL_LOCAL_DATASPEC_UNREADABLE",invalid);
-                    }
+                    && binding.file.length()>0;
+            if(admitted && originalSpec!=null) {
+                NativeProxyDataSourceFactory.Range exactRange=null;
+                try {
+                    exactRange=reader.read(originalSpec);
+                } catch(NativeProxyDataSourceFactory.IncompatibleLocalDataSpec
+                        publisherOnly) {
+                    // A valid ORIGINAL DataSpec may have URI-relative
+                    // coordinates that cannot address a local audio file.
+                    admitted=false;
+                } catch(IOException invalid) {
+                    throw new IllegalStateException(
+                            "ORIGINAL_LOCAL_DATASPEC_UNREADABLE",invalid);
+                }
+                if(admitted) {
                     if(exactRange==null)throw new IllegalStateException(
                             "ORIGINAL_LOCAL_DATASPEC_UNAVAILABLE");
                     long physicalLength=binding.file.length();
@@ -81,24 +83,33 @@ public final class CelikomOriginalG73Factory170 implements e48 {
                                 !=NativeProxyDataSourceFactory.Range.LENGTH_UNSET
                                 && exactRange.length
                                    >physicalLength-exactRange.position))
-                        return originalFactory.a();
+                        admitted=false;
                 }
-                // Local source extends signed g73, so the byte callbacks
-                // carry the actual concrete subclass instead of an m48 Proxy.
-                return new CelikomLocalG73DataSource170(binding,reader,uri);
             }
         } catch(RuntimeException unavailable) {
-            // Missing/changed authorized file: delegate exactly one original
-            // Factory after this catch. A malformed DataSpec is NOT a valid
-            // publisher/local selection decision and must not silently
-            // downgrade by swallowing it.
+            // A malformed DataSpec is NOT a valid reason to delegate bytes.
             if(unavailable instanceof IllegalStateException
                     && unavailable.getMessage()!=null
-                    && unavailable.getMessage().startsWith("ORIGINAL_LOCAL_DATASPEC_"))
+                    && unavailable.getMessage().startsWith(
+                            "ORIGINAL_LOCAL_DATASPEC_"))
                 throw unavailable;
+            admitted=false;
         }
-        // Selection is pinned at FIRST factory product creation. A later
-        // grant cannot flip this original DataSource to local bytes.
+
+        if(admitted) {
+            try {
+                // A REAL g73 instance satisfies publisher's concrete bytes
+                // callback. The selected local asset is again checked by
+                // the source's own binding before every read.
+                return new CelikomLocalG73DataSource170(binding,reader,uri);
+            } catch(RuntimeException localNotReady) {
+                // The ready asset may disappear between Factory admission and
+                // source construction; fallback only before source creation.
+            }
+        }
+        // Never call publisher Factory.a INSIDE the admission catch.
+        // If publisher creation throws, exactly one call must propagate
+        // without retrying and duplicating native player source creation.
         return originalFactory.a();
     }
 }

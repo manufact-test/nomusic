@@ -128,6 +128,24 @@ public final class CelikomLocalG73DataSource170Test {
             yes(oldFailed,"old g73 DataSource cannot resurrect bytes after Next");
             beforeGrant.close();
             afterNext.close();
+
+            // Publisher Factory exceptions are not a failed local admission.
+            // Retrying publisher Factory.a() could create two native sources
+            // and break the selected decoder/source relationship.
+            int[] throwingPublisherCreates={0};
+            e48 throwingPublisher=()->{
+                throwingPublisherCreates[0]++;
+                throw new IllegalStateException("ORIGINAL_FACTORY_FAULT");
+            };
+            CelikomOriginalG73Factory170 throwingFactory=
+                    new CelikomOriginalG73Factory170(
+                        throwingPublisher,()->null,field->null,
+                        value->android.net.Uri.parse(value.toURI().toString()));
+            boolean originalFaultObserved=false;
+            try {throwingFactory.a();}
+            catch(IllegalStateException expected) {originalFaultObserved=true;}
+            yes(originalFaultObserved && throwingPublisherCreates[0]==1,
+                    "failure of publisher Factory.a propagates without double-create");
         } finally {
             Files.deleteIfExists(file.toPath());
         }
