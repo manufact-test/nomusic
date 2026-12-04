@@ -529,7 +529,59 @@ public final class NativeAuthorizedLocalAssetStoreTest {
         }
     }
 
+
+    private static void expiredSameSelectionCanRefreshSignedAssetWithoutResurrectingOld()
+            throws Exception {
+        try(Fixture f=new Fixture()){
+            NativeAuthorizedLocalAssetStore.Selection first=f.select();
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            check(f.store.materialize(first,correctGrant()),
+                    "initial selected signed asset is available before expiration");
+            NativeProxyDataSourceFactory.Binding old=f.bind(first);
+            check(old!=null && old.isCurrent(),
+                    "initial signed data source is live before expiry");
+            f.now.set(EXPIRY);
+            check(!old.isCurrent() && f.bind(first)==null,
+                    "expired grant revokes old decoder binding");
+            // Re-observation from the very SAME original queue and Track
+            // must allow a genuinely new signed grant rather than returning
+            // an expired Selection forever.
+            NativeCurrentSourceIdentityWitness.SelectedSourceProof proof=
+                    f.publisher.verifiedSelectedSource(f.player,f.engine,
+                            f.queue,f.queue,f.source);
+            NativeAuthorizedLocalAssetStore.Selection renewed=
+                    f.store.selectVerified(f.publisher,proof,f.session,SESSION,
+                            f.queue,f.track,f.album,f.source,TRACK,ALBUM,EDITION,
+                            180000L);
+            check(renewed!=null && renewed!=first
+                    && renewed.generation>first.generation
+                    && f.bind(first)==null && f.files()==0,
+                    "expired current asset advances generation for same exact selected source");
+            long renewedExpiry=EXPIRY+120_000L;
+            NativeGrantContract.Grant refreshed=grant(
+                    TRACK,ALBUM,EDITION,SESSION,renewedExpiry,true);
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            check(f.store.materialize(renewed,refreshed)
+                    && f.requests==2 && f.files()==1,
+                    "same native selection can publish independently authorized renewed file");
+            NativeProxyDataSourceFactory.Binding current=f.bind(renewed);
+            check(current!=null && current.isCurrent()
+                    && f.bind(first)==null && !old.isCurrent(),
+                    "refreshed new asset cannot resurrect previous signed decoder binding");
+            int[] originals={0};
+            Source decoder=factory(f,renewed,originals).create();
+            byte[] afterRenew=new byte[4];
+            check(decoder.open(new Spec(2,4))==4
+                    && decoder.read(afterRenew,0,4)==4
+                    && Arrays.equals(afterRenew,Arrays.copyOfRange(MEDIA,2,6))
+                    && originals[0]==0,
+                    "renewed native selection reads exact verified local bytes");
+            decoder.close();
+        }
+    }
+
     public static void main(String[] args)throws Exception {
+        expiredSameSelectionCanRefreshSignedAssetWithoutResurrectingOld();
         invalidCandidateDoesNotDestroyCurrentAuthorizedAsset();
         changedIdentityRevokesEvenIfSourceReferenceIsReused();
         exactAssetFactoryLifecycle();

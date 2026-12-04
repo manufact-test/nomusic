@@ -177,8 +177,15 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
                 && current.track.equals(track)
                 && current.album.equals(album)
                 && current.edition.equals(edition)
-                && current.durationMs==durationMs)
-            return current;
+                && current.durationMs==durationMs) {
+            // Stable Pause/Resume must retain the current approved file.
+            // But a signed asset whose grant expired (or whose file became
+            // invalid) is NOT playable and must not permanently block a
+            // new grant for the same still-selected native Track/Album.
+            // Fresh selection advances the generation; existing DataSource
+            // bindings remain revoked even after a renewed file arrives.
+            if(ready==null || live(ready))return current;
+        }
         boolean verified=original!=null && proof!=null
                 && proof.sameOriginalQueueAndSource(queueItem,sourceRef)
                 && original.stillVerified(proof)
