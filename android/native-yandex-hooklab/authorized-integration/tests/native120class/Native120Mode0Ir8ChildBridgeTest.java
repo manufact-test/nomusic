@@ -82,6 +82,35 @@ public final class Native120Mode0Ir8ChildBridgeTest {
         yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
             loader,original,item,alternateFactory,null).child==original,
             "missing current-source gate denies");
+        // Read-only packaged-ABI probe: the real publisher and module must
+        // resolve exactly the SAME class objects. The JVM fixture has its
+        // keyword aliases rewritten just as the Android module does.
+        yes("MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED".equals(
+            Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi(loader,loader)),
+            "full own #120 class-backed ABI initializes in same loader");
+        ClassLoader missingModuleCc2=new ClassLoader(loader) {
+            @Override protected Class<?> loadClass(String name,boolean resolve)
+                    throws ClassNotFoundException {
+                if("CC2".equals(name))throw new ClassNotFoundException(name);
+                return super.loadClass(name,resolve);
+            }
+        };
+        yes("MODE0_OWN_CLASS_PUBLISHER_CLASS_MISSING_AT_MODULE_CC2".equals(
+            Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi(
+                loader,missingModuleCc2)),
+            "module cannot resolve host CC2: exact diagnostic, no fallback");
+        ClassLoader rejectedOwnDex=new ClassLoader(loader) {
+            @Override protected Class<?> loadClass(String name,boolean resolve)
+                    throws ClassNotFoundException {
+                if("CelikomLocalFB0DataSource120".equals(name))
+                    throw new VerifyError("synthetic verifier failure");
+                return super.loadClass(name,resolve);
+            }
+        };
+        yes("MODE0_OWN_CLASS_PUBLISHER_LINKAGE_ERROR_AT_OWN_LOCAL_CLASS_LOAD_VERIFY_ERROR"
+                .equals(Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi(
+                    loader,rejectedOwnDex)),
+            "own class verification failure reports exact boundary and error type");
         System.out.println("NATIVE120_MODE0_IR8_EXACT_CHILD_TESTS="+checked);
     }
 }
