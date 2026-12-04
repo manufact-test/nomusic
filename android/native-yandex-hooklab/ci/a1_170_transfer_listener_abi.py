@@ -60,8 +60,50 @@ def classify(method_definitions):
         "authorization_or_decoder_proven":False,
     }
 
+def _defined_interface_methods(dex):
+    """Include abstract virtual methods (code_off=0); code-body scanners
+    deliberately omit them, but cuv is an *interface* declaration."""
+    definitions=[]
+    interface_count=0
+    for class_index in range(dex.class_count):
+        class_off=dex.class_offset+class_index*32
+        if dex.descriptor(dex.u32(class_off))!=LISTENER:
+            continue
+        interface_count+=1
+        flags=dex.u32(class_off+4)
+        if not flags & 0x200:
+            raise ValueError("PUBLISHER_CUV_NOT_INTERFACE")
+        class_data_off=dex.u32(class_off+24)
+        if not class_data_off:
+            raise ValueError("PUBLISHER_CUV_CLASS_DATA_MISSING")
+        n_static,pos=signed._uleb(dex,class_data_off)
+        n_instance,pos=signed._uleb(dex,pos)
+        n_direct,pos=signed._uleb(dex,pos)
+        n_virtual,pos=signed._uleb(dex,pos)
+        if max(n_static,n_instance,n_direct,n_virtual)>128:
+            raise ValueError("PUBLISHER_CUV_CLASS_DATA_LIMIT")
+        for _ in range(n_static+n_instance):
+            _,pos=signed._uleb(dex,pos)
+            _,pos=signed._uleb(dex,pos)
+        for count in (n_direct,n_virtual):
+            index=0
+            for _ in range(count):
+                delta,pos=signed._uleb(dex,pos)
+                index+=delta
+                _,pos=signed._uleb(dex,pos) # access flags
+                _,pos=signed._uleb(dex,pos) # code offset, often ZERO
+                if index>=dex.method_count:
+                    raise ValueError("PUBLISHER_CUV_METHOD_INDEX_OOB")
+                triple=dex.method(index)
+                if triple[0]!=LISTENER:
+                    raise ValueError("PUBLISHER_CUV_METHOD_OWNER_MISMATCH")
+                definitions.append(triple)
+    return definitions,interface_count
+
+
 def inspect_verified_splits(split_paths):
     definitions=[]
+    interface_count=0
     dex_count=0
     for apk in split_paths:
         with zipfile.ZipFile(apk) as archive:
@@ -72,13 +114,15 @@ def inspect_verified_splits(split_paths):
                     raise ValueError("PUBLISHER_DEX_TOO_LARGE")
                 dex=signed.Dex(archive.read(entry.filename))
                 dex_count+=1
-                for index,flags,code in signed._method_definitions_with_flags(dex):
-                    owner,name,proto=dex.method(index)
-                    if owner==LISTENER:
-                        definitions.append((owner,name,proto))
+                declared,matched=_defined_interface_methods(dex)
+                definitions.extend(declared)
+                interface_count+=matched
     if dex_count!=MAX_DEX:
         raise ValueError("PINNED_DEX_COUNT_MISMATCH")
+    if interface_count!=1:
+        raise ValueError("PUBLISHER_CUV_INTERFACE_DEFINITION_NOT_UNIQUE")
     result=classify(definitions)
+    result["interface_definition_count"]=interface_count
     result["verified_signed_dex_count"]=dex_count
     return result
 
