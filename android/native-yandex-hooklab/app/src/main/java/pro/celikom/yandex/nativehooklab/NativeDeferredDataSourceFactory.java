@@ -27,13 +27,22 @@ import java.util.function.Predicate;
 public final class NativeDeferredDataSourceFactory implements InvocationHandler {
     private final Class<?> sourceInterface;
     private final Object validatedInnerFactory;
+    private final SourceAtFirstOpenSelector sourceAtFirstOpen;
     private final Method createSource, open, read, close, getUri, getHeaders, addListener;
 
+    /** Scoped issuer-selected source choice, invoked exactly once with the
+     * original DataSpec before the FIRST actual DataSource.open(). */
+    public interface SourceAtFirstOpenSelector {
+        Object select(Object exactOriginalDataSpec) throws Throwable;
+    }
+
     private NativeDeferredDataSourceFactory(Class<?> sourceInterface,
-            Object inner, Method createSource, Method open, Method read,
+            Object inner,SourceAtFirstOpenSelector sourceAtFirstOpen,
+            Method createSource, Method open, Method read,
             Method close, Method getUri, Method getHeaders, Method addListener) {
         this.sourceInterface=sourceInterface;
         this.validatedInnerFactory=inner;
+        this.sourceAtFirstOpen=sourceAtFirstOpen;
         this.createSource=createSource;
         this.open=open;
         this.read=read;
@@ -88,12 +97,40 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
     public static Object createWithVerifiedSourceFactory(ClassLoader loader,
             Class<?> factoryInterface,Class<?> sourceInterface,
             Class<?> dataSpecClass,Object verifiedSourceFactory) {
+        if(verifiedSourceFactory==null
+                || factoryInterface==null
+                || !factoryInterface.isInstance(verifiedSourceFactory))
+            throw new IllegalArgumentException("DEFERRED_VERIFIED_FACTORY_REQUIRED");
+        return createValidatedDeferredFactory(loader,factoryInterface,
+                sourceInterface,dataSpecClass,verifiedSourceFactory,null);
+    }
+
+    /**
+     * #195: only an original approved issuer host may provide this callback.
+     * The choice is made at the exact FIRST open with the original DataSpec,
+     * so URI-position-offset or range-incompatible local sources may select
+     * the unmodified publisher DataSource INSTEAD of cutting the song.
+     * No reselect or publisher/local mixing after this choice.
+     */
+    public static Object createWithVerifiedSourceSelector(ClassLoader loader,
+            Class<?> factoryInterface,Class<?> sourceInterface,
+            Class<?> dataSpecClass,SourceAtFirstOpenSelector originalScopedSelector) {
+        if(originalScopedSelector==null)
+            throw new IllegalArgumentException("DEFERRED_SOURCE_SELECTOR_REQUIRED");
+        return createValidatedDeferredFactory(loader,factoryInterface,
+                sourceInterface,dataSpecClass,null,originalScopedSelector);
+    }
+
+    private static Object createValidatedDeferredFactory(ClassLoader loader,
+            Class<?> factoryInterface,Class<?> sourceInterface,
+            Class<?> dataSpecClass,Object verifiedSourceFactory,
+            SourceAtFirstOpenSelector selector) {
         if(loader==null || factoryInterface==null
                 || !factoryInterface.isInterface()
                 || sourceInterface==null || !sourceInterface.isInterface()
-                || dataSpecClass==null || verifiedSourceFactory==null
-                || !factoryInterface.isInstance(verifiedSourceFactory))
-            throw new IllegalArgumentException("DEFERRED_VERIFIED_FACTORY_REQUIRED");
+                || dataSpecClass==null
+                || ((verifiedSourceFactory==null)==(selector==null)))
+            throw new IllegalArgumentException("DEFERRED_EXACT_CHOICE_REQUIRED");
         Method make=unique(factoryInterface.getMethods(),m->
                 m.getParameterCount()==0 && m.getReturnType()==sourceInterface);
         Method open=unique(sourceInterface.getMethods(),m->
@@ -119,7 +156,8 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                         && m.getParameterTypes()[0].isInterface()
                         && m.getReturnType()==void.class);
         NativeDeferredDataSourceFactory h=new NativeDeferredDataSourceFactory(
-                sourceInterface,verifiedSourceFactory,make,open,read,close,getUri,
+                sourceInterface,verifiedSourceFactory,selector,
+                make,open,read,close,getUri,
                 getHeaders,addListener);
         return Proxy.newProxyInstance(loader,new Class<?>[]{factoryInterface},h);
     }
@@ -226,7 +264,10 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                         sourceCreationAttempted=true;
                         // The ONLY resolver invocation at this level happens
                         // at open, not when the Factory or DataSource was made.
-                        Object chosen=call(createSource,validatedInnerFactory,null);
+                        Object chosen=sourceAtFirstOpen!=null
+                                ?sourceAtFirstOpen.select(
+                                    args!=null && args.length==1?args[0]:null)
+                                :call(createSource,validatedInnerFactory,null);
                         if(chosen==null || !sourceInterface.isInstance(chosen))
                             throw new IOException("DEFERRED_DATASOURCE_TYPE_MISMATCH");
                         selected=chosen;

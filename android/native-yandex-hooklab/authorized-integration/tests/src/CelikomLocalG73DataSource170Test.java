@@ -169,9 +169,11 @@ public final class CelikomLocalG73DataSource170Test {
                                     spec.position,spec.length);
                         },f->android.net.Uri.parse(f.toURI().toString()));
             e48 deferred=(e48)NativeDeferredDataSourceFactory
-                    .createWithVerifiedSourceFactory(
+                    .createWithVerifiedSourceSelector(
                         e48.class.getClassLoader(),e48.class,m48.class,
-                        a58.class,sourceFirstFactory);
+                        a58.class,originalSpec->
+                            sourceFirstFactory.selectForOriginalDataSpec(
+                                    (a58)originalSpec));
             m48 beforeGrant=deferred.a();
             yes(publisherCreates[0]==0,
                     "deferred g73 factory opens neither publisher nor local on Factory.a");
@@ -238,6 +240,47 @@ public final class CelikomLocalG73DataSource170Test {
             yes(malformedFactoryRejected,
                     "deferred class-backed selection rejects unrelated non-e48 factory");
             invalidInput.close();
+            // Publisher URI offset may be valid even when it cannot refer
+            // to an independently authorized local byte resource.
+            final int[] publisherOnlyCreates={0};
+            e48 publisherOnly=()->{
+                publisherOnlyCreates[0]++;
+                return publisher;
+            };
+            CelikomOriginalG73Factory170 offsetFactory=
+                    new CelikomOriginalG73Factory170(publisherOnly,
+                            ()->new NativeProxyDataSourceFactory.Binding(
+                                file,5,"track","album","edition",()->true),
+                            spec->{
+                                a58 item=(a58)spec;
+                                if(item.position==9)
+                                    throw new NativeProxyDataSourceFactory
+                                            .IncompatibleLocalDataSpec();
+                                return new NativeProxyDataSourceFactory.Range(
+                                        item.position,item.length);
+                            },f->android.net.Uri.parse(f.toURI().toString()));
+            e48 offsetDeferred=(e48)NativeDeferredDataSourceFactory
+                    .createWithVerifiedSourceSelector(
+                        e48.class.getClassLoader(),e48.class,m48.class,
+                        a58.class,originalSpec->
+                            offsetFactory.selectForOriginalDataSpec(
+                                    (a58)originalSpec));
+            m48 publisherOnlySource=offsetDeferred.a();
+            yes(publisherOnlyCreates[0]==0,
+                    "incompatible publisher DataSpec still waits until actual open");
+            yes(publisherOnlySource.b(new a58(9,1))==77
+                    && publisherOnlyCreates[0]==1,
+                    "unsupported local URI offset chooses one whole original source");
+            publisherOnlySource.close();
+            m48 tooLong=offsetDeferred.a();
+            yes(tooLong.b(new a58(8,10))==77
+                    && publisherOnlyCreates[0]==2,
+                    "local asset too short for fixed original DataSpec chooses publisher");
+            tooLong.close();
+            m48 safe=offsetDeferred.a();
+            yes(safe.b(new a58(3,3))==3 && publisherOnlyCreates[0]==2,
+                    "local class-backed DataSource still used when original range is safe");
+            safe.close();
         } finally {
             Files.deleteIfExists(file.toPath());
         }

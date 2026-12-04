@@ -238,9 +238,16 @@ public final class NativeProductionFactoryProxyGate {
             };
             Object exactFactory=ctor.newInstance(
                     originalFactory,approved,contract.dataSpecRangeReader,uriFactory);
-            return NativeDeferredDataSourceFactory.createWithVerifiedSourceFactory(
+            java.lang.reflect.Method select=selectedFactory.getMethod(
+                    "selectForOriginalDataSpec",specType);
+            return NativeDeferredDataSourceFactory.createWithVerifiedSourceSelector(
                     originalLoader,contract.dataSourceFactoryInterface,
-                    sourceType,specType,exactFactory);
+                    sourceType,specType,originalDataSpec->{
+                        try {return select.invoke(exactFactory,originalDataSpec);}
+                        catch(java.lang.reflect.InvocationTargetException denied) {
+                            throw denied.getCause();
+                        }
+                    });
         } catch(ReflectiveOperationException | RuntimeException denied) {
             // No class injection, no guessed ABI, no altered native source.
             return originalFactory;

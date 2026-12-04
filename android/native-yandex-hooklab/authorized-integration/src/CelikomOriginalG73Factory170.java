@@ -1,3 +1,4 @@
+import java.io.IOException;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 
 /**
@@ -34,19 +35,67 @@ public final class CelikomOriginalG73Factory170 implements e48 {
     }
 
     @Override public m48 a() {
+        // Pre-open product admission remains supported when the exact original
+        // DataSpec is not yet available. For strict source-first timing, the
+        // authorized caller should use selectForOriginalDataSpec(...) below.
+        return choose(null);
+    }
+
+    /**
+     * Called once by NativeDeferredDataSourceFactory on the exact first open.
+     * Validate the ORIGINAL DataSpec against the approved file BEFORE
+     * selecting a concrete g73 local source. Unsupported original URI offsets
+     * and fixed ranges too long for the local audio delegate the entire
+     * publisher source, not a byte mixture or silently clipped song.
+     */
+    public m48 selectForOriginalDataSpec(a58 originalSpec) throws IOException {
+        if(originalSpec==null)throw new IOException("ORIGINAL_DATASPEC_REQUIRED");
+        return choose(originalSpec);
+    }
+
+    private m48 choose(a58 originalSpec) {
         NativeProxyDataSourceFactory.Binding binding=null;
         try {
             binding=approvedCurrent.resolve();
             if(binding!=null && binding.isCurrent()
                     && binding.file.isFile() && binding.file.canRead()
                     && binding.file.length()>0) {
-                // Local source extends signed g73, so byte notifications
-                // have the exact concrete source class instead of a Proxy.
+                if(originalSpec!=null) {
+                    NativeProxyDataSourceFactory.Range exactRange;
+                    try {
+                        exactRange=reader.read(originalSpec);
+                    } catch(NativeProxyDataSourceFactory.IncompatibleLocalDataSpec
+                            validPublisherOnly) {
+                        // The publisher's URI-relative DataSpec is valid for
+                        // its own source but cannot address our local file.
+                        return originalFactory.a();
+                    } catch(IOException invalid) {
+                        throw new IllegalStateException(
+                                "ORIGINAL_LOCAL_DATASPEC_UNREADABLE",invalid);
+                    }
+                    if(exactRange==null)throw new IllegalStateException(
+                            "ORIGINAL_LOCAL_DATASPEC_UNAVAILABLE");
+                    long physicalLength=binding.file.length();
+                    if(exactRange.position>physicalLength
+                            || (exactRange.length
+                                !=NativeProxyDataSourceFactory.Range.LENGTH_UNSET
+                                && exactRange.length
+                                   >physicalLength-exactRange.position))
+                        return originalFactory.a();
+                }
+                // Local source extends signed g73, so the byte callbacks
+                // carry the actual concrete subclass instead of an m48 Proxy.
                 return new CelikomLocalG73DataSource170(binding,reader,uri);
             }
         } catch(RuntimeException unavailable) {
-            // Approved file is absent/changed. Do not retry an original
-            // Factory creation in this catch; delegate exactly once below.
+            // Missing/changed authorized file: delegate exactly one original
+            // Factory after this catch. A malformed DataSpec is NOT a valid
+            // publisher/local selection decision and must not silently
+            // downgrade by swallowing it.
+            if(unavailable instanceof IllegalStateException
+                    && unavailable.getMessage()!=null
+                    && unavailable.getMessage().startsWith("ORIGINAL_LOCAL_DATASPEC_"))
+                throw unavailable;
         }
         // Selection is pinned at FIRST factory product creation. A later
         // grant cannot flip this original DataSource to local bytes.
