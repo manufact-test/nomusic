@@ -11,6 +11,22 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from clone_main_crash_buffer import main_exit_pids, LOG
 
+def mode0_packaged_source_startup_status(raw_logcat: str) -> str:
+    """Only finite CELIKOM #120 own-class ABI verdict, never raw logcat."""
+    if not isinstance(raw_logcat, str):
+        return "UNAVAILABLE"
+    values = re.findall(
+        r'CELIKOM_A1_EXIT_WITNESS[^\n]{0,700}'
+        r'event=AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP;'
+        r'origin=HOST0;error=([A-Z0-9_]{3,110})(?:;|\s)',
+        raw_logcat)
+    if not values:
+        return "NOT_OBSERVED"
+    # No ambiguous wins when multiple startups disagree about loaded ABI.
+    unique = set(values)
+    return next(iter(unique)) if len(unique) == 1 else "MULTIPLE_DISTINCT_RESULTS"
+
+
 EVENTS={"ARMED","HI2_EXCEPTION","METRICA_EXCEPTION","APP_CONTEXT","LOADEDAPK_RESDIR","OWN_RES_ROUTE","MEDIA_DS_HOOK","MEDIA_DS_READ","MEDIA_DS_SOURCE","MEDIA_DS_EXTRACTOR_LINK","MEDIA_EXTRACTOR_HOOK","MEDIA_EXTRACTOR_SOURCE","MEDIA_EXTRACTOR_CALL",
         "AUDIO_FILEINFO_HOOK","AUDIO_DOWNLOADINFO_HOOK","AUDIO_EXO_FACTORY_HOOK",
         "AUDIO_EXO_OPEN_HOOK","AUDIO_EXO_READ_HOOK","AUDIO_EXO_DESCRIPTOR_HOOK",
