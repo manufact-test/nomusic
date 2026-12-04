@@ -244,13 +244,11 @@ public final class Native120Mode0Ir8ChildBridge {
             step="MODULE_FACTORY";
             if(Class.forName("CC2$a",false,ownModuleLoader)!=factory)
                 return "MODE0_STARTUP_SPLIT_FACTORY";
-            step="OWN_LOCAL_LOAD_ONLY";
-            Class.forName("CelikomLocalFB0DataSource120",false,ownModuleLoader);
-            step="OWN_FACTORY_LOAD_ONLY";
-            Class.forName("CelikomOriginalFB0Factory120",false,ownModuleLoader);
-            step="OWN_COORDINATOR_LOAD_ONLY";
-            Class.forName("CelikomMode0SourceFirstChild120",false,ownModuleLoader);
-            return "MODE0_STARTUP_OWN_SOURCE_LOADABLE_NOT_INITIALIZED";
+            // No OWN class loading here. Even initialize=false may force
+            // Android verifier linkage and cache a failed class before the
+            // genuine playback callback. Final DEX presence is checked by
+            // CI; full runtime linkage stays at real original mode-0.
+            return "MODE0_STARTUP_SIGNED_LOADER_SHARED_NO_OWN_CLASS_LOAD";
         } catch(ClassNotFoundException missing) {
             return "MODE0_STARTUP_CLASS_MISSING_AT_"+step;
         } catch(LinkageError incompatible) {
