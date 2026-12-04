@@ -2283,6 +2283,11 @@ public final class NativeRendererStreamEvidenceTest {
         nav44SetupItem(e);
         e.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
         e.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        final int[] matched={0};
+        e.setMode0ExactCurrentItemObserver((source,item)->{
+            check(source!=null && item!=null,"MODE0_EARLY_ITEM_CALLBACK_HAS_REAL_REFS");
+            matched[0]++;
+        });
         try {
             e.setOriginalPlayerEngineField(
                 Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
@@ -2320,10 +2325,12 @@ public final class NativeRendererStreamEvidenceTest {
         check("MODE0_EARLY_ITEM_SAME_ORIGINAL_REFERENCE_STRUCTURAL_ONLY".equals(
             e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
             "MODE0_PREPREPARE_SELECTED_TIMELINE_ITEM_EQUALS_SAME_SOURCE_ITEM");
+        check(matched[0]==1,"MODE0_EARLY_ITEM_ONLY_VERIFIED_SOURCE_REFERENCE_CALLBACK");
         source.item=new FakeMediaItem("ID_NOT_EVIDENCE");
         check("MODE0_EARLY_ITEM_DIFFERENT_ORIGINAL_REFERENCE".equals(
             e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
             "MODE0_EQUAL_TEXT_DIFFERENT_ITEM_CANNOT_SELECT_PREFETCH");
+        check(matched[0]==1,"MODE0_DIFFERENT_MEDIAITEM_NEVER_CALLS_STAGE_B");
         source.item=exactItem;
         engine.playback.timeline=new ItemTimeline(uid,exactItem);
         ((ItemTimeline)engine.playback.timeline).afterWindow=() ->

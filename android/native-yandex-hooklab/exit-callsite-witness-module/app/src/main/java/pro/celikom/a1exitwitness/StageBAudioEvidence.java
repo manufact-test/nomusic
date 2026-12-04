@@ -2304,6 +2304,63 @@ final class StageBAudioEvidence {
     }
 
     /**
+     * The same original publisher Timeline Of6 and native MediaSource Of6
+     * were reference-equal BEFORE original period.prepare, with verified
+     * original Player setter generation and exact p96 factory PeriodID.
+     * Join that reference ONLY to an already captured mode0 original child
+     * belonging to the same current Track/Source and original setter tuple.
+     * No publisher albumId/edition, signed owner grant or decoded audio.
+     */
+    synchronized String classifyMode0OriginalChildAtCurrentTimelineItem(
+            long epoch,Object track,Object originalAlbumOrToken,
+            Object source,Object selectedOriginalOf6) {
+        if(epoch<0 || track==null || originalAlbumOrToken==null
+                || source==null || selectedOriginalOf6==null)
+            return "MODE0_CURRENT_ITEM_ORIGINAL_TUPLE_INCOMPLETE";
+        if(mode0BirthConflicted)return "MODE0_CURRENT_ITEM_CHILD_LEDGER_CONFLICT";
+        if(epoch!=mode0BirthGeneration)
+            return "MODE0_CURRENT_ITEM_SETTER_GENERATION_MISMATCH";
+        Mode0OriginalChildBirth chosen=null;
+        for(Mode0OriginalChildBirth birth:mode0OriginalChildBirths) {
+            if(birth.generation!=epoch)
+                return "MODE0_CURRENT_ITEM_MIXED_GENERATIONS";
+            if(birth.track.get()==track && birth.source.get()==source) {
+                if(chosen!=null)
+                    return "MODE0_CURRENT_ITEM_PREFETCH_CHILD_AMBIGUOUS";
+                chosen=birth;
+            }
+        }
+        if(chosen==null)return "MODE0_CURRENT_ITEM_NO_ORIGINAL_CHILD";
+        Object item=chosen.item.get(),wrapper=chosen.wrapper.get(),
+            token=chosen.albumOrToken.get(),descriptor=chosen.descriptor.get();
+        if(item==null || wrapper==null || token==null || descriptor==null
+                || chosen.child.get()==null || chosen.originalFactory.get()==null)
+            return "MODE0_CURRENT_ITEM_CHILD_WEAK_LOST";
+        if(item!=selectedOriginalOf6)
+            return "MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD";
+        if(token!=originalAlbumOrToken)
+            return "MODE0_CURRENT_ITEM_ORIGINAL_SETTER_TOKEN_CHANGED";
+        if(sourceBatchTrace==null
+                || !sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
+                    epoch,wrapper,track,token,source))
+            return "MODE0_CURRENT_ITEM_ORIGINAL_SETTER_REVOKED";
+        Object realAlbum=findTrackAlbum(track);
+        Object[] original=exactOriginalTrackAlbumForWrapper(wrapper);
+        if(realAlbum==null || realAlbum==wrapper || original==null
+                || original.length!=2 || original[0]!=track
+                || original[1]!=realAlbum
+                || token!=wrapper && token!=realAlbum)
+            return "MODE0_CURRENT_ITEM_REAL_ALBUM_FLOW_NOT_ATTESTED";
+        NativeTrackSourceLink link=findByDescriptor(descriptor);
+        if(link==null || link.playerSourceConflicted || link.wrapper==null
+                || link.wrapper.get()!=wrapper || link.track==null
+                || link.track.get()!=track || link.playerSource==null
+                || link.playerSource.get()!=source)
+            return "MODE0_CURRENT_ITEM_DESCRIPTOR_SOURCE_REBOUND";
+        return "MODE0_CURRENT_ITEM_EXACT_CHILD_SELECTED_OF6_NO_ISSUER_EDITION";
+    }
+
+    /**
      * Real original #120 MediaPeriod BEFORE prepare. The native source setter
      * AND this period have already matched by reference in the existing
      * NativeRendererStreamEvidence code; do not infer current selected queue

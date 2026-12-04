@@ -2985,6 +2985,31 @@ public final class ExitCallsiteWitness extends XposedModule {
                 NATIVE_EARLY_ADMISSION);
             // Inspect the SAME publisher Lo96 pre-prepare before Exo opens
             // the original source. Original admission and veto are untouched.
+            NATIVE_RENDERER_EVIDENCE.setMode0ExactCurrentItemObserver(
+                (originalSource,selectedOriginalItem) -> {
+                    Object[] setter=NATIVE_RENDERER_EVIDENCE
+                        .exactOriginalSetterGenerationAtMode0(originalSource);
+                    if(setter==null || setter.length!=5
+                            || !(setter[4] instanceof Long)) {
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_SELECTED_CHILD_ITEM",
+                            "ORIGINAL_PERIOD","CURRENT_ITEM_SETTER_UNAVAILABLE");
+                        return;
+                    }
+                    long epoch=((Long)setter[4]).longValue();
+                    if(epoch!=NATIVE_EARLY_ADMISSION.generation()) {
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_SELECTED_CHILD_ITEM",
+                            "ORIGINAL_PERIOD","CURRENT_ITEM_SETTER_EPOCH_CHANGED");
+                        return;
+                    }
+                    String relation=STAGE_B_AUDIO
+                        .classifyMode0OriginalChildAtCurrentTimelineItem(
+                            epoch,setter[1],setter[2],setter[3],
+                            selectedOriginalItem);
+                    if(epoch!=NATIVE_EARLY_ADMISSION.generation())
+                        relation="CURRENT_ITEM_SETTER_CHANGED_DURING_JOIN";
+                    emitMode0Once("AUDIO_CHROMA120_MODE0_SELECTED_CHILD_ITEM",
+                        "ORIGINAL_PERIOD",relation);
+                });
             NATIVE_RENDERER_EVIDENCE.setMode0OriginalPrepareObserver(
                 new NativeRendererStreamEvidence.OriginalPeriodBeforePrepareObserver() {
                     @Override public void beforeOriginalPeriodPrepare(

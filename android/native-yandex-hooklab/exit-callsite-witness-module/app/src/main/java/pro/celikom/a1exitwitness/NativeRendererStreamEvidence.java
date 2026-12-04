@@ -1725,6 +1725,15 @@ final class NativeRendererStreamEvidence {
      * A same item is NOT publisher AlbumId/edition, authorization or decoder
      * evidence; never authorize audio from this marker.
      */
+    interface Mode0ExactCurrentItemObserver {
+        void originalSelectedSourceItem(Object originalSource,Object originalMediaItem);
+    }
+    private Mode0ExactCurrentItemObserver mode0ExactCurrentItemObserver;
+    synchronized void setMode0ExactCurrentItemObserver(
+            Mode0ExactCurrentItemObserver observer) {
+        mode0ExactCurrentItemObserver=observer;
+    }
+
     synchronized String classifyMode0PublisherCurrentItemAtOriginalPrepare(
             Object originalPeriod,Object originalSource) {
         String period=classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
@@ -1797,9 +1806,30 @@ final class NativeRendererStreamEvidence {
                         classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
                             originalPeriod,originalSource)))
                 return "MODE0_EARLY_ITEM_CHANGED_DURING_LOOKUP";
-            return currentItem==sourceItem
-                ? "MODE0_EARLY_ITEM_SAME_ORIGINAL_REFERENCE_STRUCTURAL_ONLY"
-                : "MODE0_EARLY_ITEM_DIFFERENT_ORIGINAL_REFERENCE";
+            if(currentItem!=sourceItem)
+                return "MODE0_EARLY_ITEM_DIFFERENT_ORIGINAL_REFERENCE";
+            // Pass ONLY the already validated signed-original Of6 object
+            // reference into the existing Stage B child ledger. The observer
+            // may report a finite reference verdict but cannot arm audio.
+            Mode0ExactCurrentItemObserver observer=mode0ExactCurrentItemObserver;
+            if(observer!=null) {
+                try {observer.originalSelectedSourceItem(originalSource,currentItem);}
+                catch(Throwable ignored) {
+                    return "MODE0_EARLY_ITEM_OBSERVER_REJECTED";
+                }
+                if(originalPlayerEngineField.get(player)!=engine
+                        || originalPlayerEngineLink!=owner
+                        || currentEnginePlaybackInfoField.get(engine)!=info
+                        || currentPlaybackIdField.get(info)!=playerId
+                        || selectedSourceMediaItemField.get(originalSource)!=currentItem
+                        || !holderFreeOriginalPeriodSourceStillExact(
+                            originalPeriod,originalSource)
+                        || !period.equals(
+                            classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+                                originalPeriod,originalSource)))
+                    return "MODE0_EARLY_ITEM_CHANGED_DURING_OBSERVER";
+            }
+            return "MODE0_EARLY_ITEM_SAME_ORIGINAL_REFERENCE_STRUCTURAL_ONLY";
         } catch(Throwable ignored) {
             return "MODE0_EARLY_ITEM_SIGNED_TIMELINE_LOOKUP_UNAVAILABLE";
         }
