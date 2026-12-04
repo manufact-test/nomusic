@@ -1,3 +1,23 @@
+# W215 — .89 ready; exact production run waiting for protected approval
+
+**Only remaining external step:**
+https://github.com/manufact-test/nomusic/actions/runs/47285525442
+Review deployments → windows-stable-production → Approve and deploy.
+
+Observed: one-shot47285506665 SUCCESS, dispatch source965afb0c030e32160917ae066f866862ec64e59c.
+Promotion47285525442 prepare SUCCESS; exact signed owner47284742886 was reused,
+all compile/sign steps SKIPPED, both artifact identities re-verified. Stage job
+144881500431 is WAITING on the existing protected environment. Public .88/35
+remains current until approval, Floki stage and public HTTPS verification pass.
+No code/build/diagnostics work is waiting for owner permission; the owner already
+authorized it. Do not remove/bypass the existing protected deployment review.
+After approval, follow THIS run; no duplicate dispatch/rebuild. Observe public
+P256/latest/immutable/full EXE checks SUCCESS, canonical .89/36 record, then
+owner-PC ordinary OTA .88→.89 and actual VPN+Next/pause result. Sound not yet
+owner-accepted. Final artifact/source/CI evidence follows below.
+
+---
+
 # CURRENT W215 — final 0.24.89/36 verified; protected OTA dispatch
 
 Final source **e49e5e596ccb738654a78d4e2581964439768f38**, direct main.

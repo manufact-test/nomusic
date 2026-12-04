@@ -243,3 +243,15 @@ Do not report all symptoms fixed or ask owner to retest the same known-bad path.
 
 Proceed with existing protected production flow reusing ONLY47284742886; no
 compile or re-sign. Owner-PC sound/VPN/ordinary .88→.89 acceptance remains pending.
+
+## Exact protected publication requested — WAITING
+
+Dispatcher47285506665 SUCCESS from965afb0c030e32160917ae066f866862ec64e59c.
+Publication https://github.com/manufact-test/nomusic/actions/runs/47285525442
+prepare SUCCESS: EXACT owner47284742886 reused, no compile or re-sign; release
+and transfer bytes re-verified. Stage144881500431 WAITING for existing
+windows-stable-production review. No automatic protected-approval operation is
+available in the connected GitHub tools. Do not bypass the gate or redispatch.
+Public .88/35 remains current until approval and public HTTPS verification finish.
+After owner approval observe the exact run, canonical .89/36 record and actual
+owner-PC OTA/audio result. Never claim public .89 or repaired sound prematurely.
