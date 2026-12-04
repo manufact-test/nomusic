@@ -7,7 +7,8 @@ python3 <<'PY'
 from pathlib import Path
 import re,urllib.request,base64,json
 conf=Path('/etc/nginx/sites-enabled/celikom-site-https').read_text()
-for root in re.findall(r'^\s*root\s+([^;]+);',conf,re.M): print('W217_WEB_ROOT',root)
+for line in conf.splitlines():
+ if re.search(r'\b(root|proxy_pass|include|index)\s',line):print('W217_WEB_ROUTE',line.strip())
 p=Path('/root/celikom-secrets/celikom-owner-basic-verification.txt')
 secret={}
 for line in p.read_text().splitlines():
@@ -16,6 +17,9 @@ for line in p.read_text().splitlines():
 auth=base64.b64encode((secret['http basic username']+':'+secret['http basic password']).encode()).decode()
 r=urllib.request.urlopen(urllib.request.Request('https://celikom.com/',headers={'Authorization':'Basic '+auth}),timeout=30)
 s=r.read(1500000).decode('utf-8');print('W217_HOME_STATUS',r.status)
+print('W217_HOME_TITLE',re.findall(r'<title>(.*?)</title>',s,re.S))
+print('W217_HOME_TEXT',re.sub(r'<[^>]+>',' ',re.sub(r'<(?:script|style)\b.*?</(?:script|style)>','',s,flags=re.S))[:9000])
+for m in re.finditer(r'<(?:a|script)\b[^>]*(?:href|src)=[\"\']([^\"\']+)[\"\'][^>]*>',s):print('W217_HOME_LINK',m[1])
 for m in re.finditer(r'.{0,180}(?:Windows|0\.24\.[0-9]+|CELIKOM-Windows|downloads/windows).{0,240}',s):print('W217_HOME_WINDOWS',m.group())
 for root in re.findall(r'^\s*root\s+([^;]+);',conf,re.M):
  p=Path(root)
