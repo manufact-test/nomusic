@@ -1,0 +1,103 @@
+name: CELIKOM A1 - signed-shape 120 fB0 class-backed source JVM (NO host)
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - 'android/native-yandex-hooklab/authorized-integration/src/CelikomLocalFB0DataSource120.java'
+      - 'android/native-yandex-hooklab/authorized-integration/tests/native120class/**'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java'
+      - '.github/workflows/android-a1-native120-class-backed-source-jvm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  120-class-backed-signed-shape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile isolated class-backed CELIKOM source and synthetic original ABI (no APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/celikom-120-class-backed"
+          mkdir -p "$out"
+          javac --release 17 -Xlint:all -d "$out" \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
+            android/native-yandex-hooklab/authorized-integration/src/CelikomLocalFB0DataSource120.java \
+            android/native-yandex-hooklab/tests/src/android/net/Uri.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/vC2.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/UC2.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/CC2.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/VJa.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/fB0.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/CelikomLocalFB0DataSource120Test.java
+          # Never manipulate or re-sign publisher binaries. Java keywords are
+          # not source-code method identifiers; rewrite ONLY exact UTF8
+          # method name CONSTANT-POOL entries of our OWN freshly compiled
+          # test fixture and isolated bridge classfiles, preserving lengths.
+          python3 - "$out" <<'PY'
+          from pathlib import Path
+          import struct
+          import sys
+
+          root=Path(sys.argv[1])
+          mapping={
+              b"iF":b"if", b"nEw":b"new", b"fOr":b"for",
+              b"eLse":b"else",b"tHrow":b"throw",b"wHile":b"while",
+              b"fInal":b"final",b"sUper":b"super",b"cLass":b"class",
+              b"cOnst":b"const",b"sTrictfp":b"strictfp",
+          }
+          counts={key:0 for key in mapping}
+          items=tuple(root.rglob("*.class"))
+          if len(items)<8 or len(items)>60:
+              raise SystemExit("NATIVE120_OWN_CLASSFILE_SET_INVALID")
+          for path in items:
+              data=bytearray(path.read_bytes())
+              if data[:4] != bytes.fromhex("cafebabe"):
+                  raise SystemExit("NATIVE120_OWN_CLASSFILE_MAGIC_INVALID")
+              number=struct.unpack_from(">H",data,8)[0]
+              position=10
+              index=1
+              while index<number:
+                  tag=data[position]
+                  position+=1
+                  if tag==1:
+                      length=struct.unpack_from(">H",data,position)[0]
+                      position+=2
+                      raw=bytes(data[position:position+length])
+                      if raw in mapping:
+                          replacement=mapping[raw]
+                          if len(replacement)!=length:
+                              raise SystemExit("NATIVE120_CP_SYMBOL_LENGTH_MISMATCH")
+                          data[position:position+length]=replacement
+                          counts[raw]+=1
+                      position+=length
+                  elif tag in (3,4,9,10,11,12,17,18):
+                      position+=4
+                  elif tag in (5,6):
+                      position+=8
+                      index+=1
+                  elif tag in (7,8,16,19,20):
+                      position+=2
+                  elif tag==15:
+                      position+=3
+                  else:
+                      raise SystemExit("NATIVE120_CP_UNSUPPORTED_TAG")
+                  if position>len(data):
+                      raise SystemExit("NATIVE120_CP_LENGTH_INVALID")
+                  index+=1
+              path.write_bytes(data)
+          if any(v<1 for v in counts.values()):
+              raise SystemExit("NATIVE120_EXACT_OWN_CP_SYMBOL_MISSING")
+          print("NATIVE120_OWN_CP_NAMES_ONLY_REWRITTEN")
+          PY
+          java -cp "$out" CelikomLocalFB0DataSource120Test
+          echo "CLASS_BACKED_F_B0_JVM_ONLY_NOT_AUTHORITATIVE_ISSUER_HOST"
