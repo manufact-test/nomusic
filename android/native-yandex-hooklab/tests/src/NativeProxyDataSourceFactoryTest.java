@@ -1834,6 +1834,7 @@ public final class NativeProxyDataSourceFactoryTest {
         final int[] stopInOpenCreates={0},stopInOpenOpens={0};
         final int[] stopInOpenCloses={0};
         final boolean[] stopOnceInOpen={true};
+        final boolean[] underlyingStillOpen={false};
         SyntheticDataSource stopInOpenPublisher=new SyntheticDataSource() {
             @Override public long b(SyntheticDataSpec spec) {
                 stopInOpenOpens[0]++;
@@ -1842,11 +1843,17 @@ public final class NativeProxyDataSourceFactoryTest {
                     try {deferredStopInOpen[0].close();}
                     catch(IOException impossible) {throw new IllegalStateException(impossible);}
                 }
+                // The original implementation may acquire/open a new
+                // native handle *after* the synchronous owner's close.
+                underlyingStillOpen[0]=true;
                 return 0;
             }
             @Override public int read(byte[] b,int at,int len) {return -1;}
             @Override public Map<String,List<String>> c() {return Map.of();}
-            @Override public void close() {stopInOpenCloses[0]++;}
+            @Override public void close() {
+                stopInOpenCloses[0]++;
+                underlyingStillOpen[0]=false;
+            }
             @Override public URI getUri() {return null;}
             @Override public void p(SyntheticListener item) {}
         };
@@ -1865,12 +1872,16 @@ public final class NativeProxyDataSourceFactoryTest {
                     .equals(expected.getMessage());
         }
         yes(deferredOpenCancelled && stopInOpenCreates[0]==1
-                && stopInOpenOpens[0]==1 && stopInOpenCloses[0]==1,
-                "deferred close inside original open cannot return stale success");
+                && stopInOpenOpens[0]==1 && stopInOpenCloses[0]==2
+                && !underlyingStillOpen[0],
+                "deferred cancellation closes original even if it reopened after callback");
         yes(deferredStopInOpen[0].b(new SyntheticDataSpec(0,-1))==0
-                && stopInOpenCreates[0]==1 && stopInOpenOpens[0]==2,
+                && stopInOpenCreates[0]==1 && stopInOpenOpens[0]==2
+                && underlyingStillOpen[0],
                 "fresh open may reuse original after deferred cancellation");
         deferredStopInOpen[0].close();
+        yes(stopInOpenCloses[0]==3 && !underlyingStillOpen[0],
+                "explicit close after new open shuts publisher stream once");
 
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }

@@ -216,7 +216,21 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                         registerOnce(listener);
                         abortIfCancelled();
                     }
-                    Object result=call(open,selected,args);
+                    Object result;
+                    try {
+                        result=call(open,selected,args);
+                    } finally {
+                        // A publisher DataSource can synchronously close via
+                        // owner callback and then reopen its own handle BEFORE
+                        // returning from open(). Its earlier close was not
+                        // sufficient. After any in-open cancellation, close
+                        // once more at the outer completion boundary so no
+                        // still-open native stream survives failed admission.
+                        if(openCancelled && selected!=null) {
+                            cancelCloseDelivered=true;
+                            call(close,selected,null);
+                        }
+                    }
                     // The pinned DataSource may call owner callbacks during
                     // open. Never report success after a reentrant close.
                     abortIfCancelled();
