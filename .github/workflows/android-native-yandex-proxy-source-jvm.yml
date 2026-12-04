@@ -5,6 +5,7 @@ on:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
       - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java'
       - 'android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java'
       - '.github/workflows/android-native-yandex-proxy-source-jvm.yml'
 permissions:
@@ -26,6 +27,7 @@ jobs:
           mkdir -p "$out"
           javac --release 17 -Xlint:all -d "$out" \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java \
             android/native-yandex-hooklab/tests/src/NativeProxyDataSourceFactoryTest.java
           java -cp "$out" NativeProxyDataSourceFactoryTest
           echo "PASS: Proxy Factory -> DataSource lifecycle, seek/read/close, stale binding and listener contract"
