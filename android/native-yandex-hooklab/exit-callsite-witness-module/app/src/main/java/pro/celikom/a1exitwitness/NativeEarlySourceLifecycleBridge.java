@@ -793,6 +793,31 @@ final class NativeEarlySourceLifecycleBridge
      * captured by that prepare; a later constructed sibling cannot enter.
      * Only returns a Java reference, never a grant or replacement permission.
      */
+    /**
+     * Read-only WHY for a missing exact pre-prepare DataSource at the
+     * publisher's actual first open. No fallback, no guess about prefetch,
+     * no alternate admission, no source metadata or object values exported.
+     */
+    synchronized String classifyMissingOriginalPeriodAtFirstOpen(
+            long generation,Object track,Object album,Object source,Object dataSource) {
+        if(dataSource==null)return "MODE0_FIRST_OPEN_DATASOURCE_NULL";
+        if(originalPeriodAmbiguous)return "MODE0_FIRST_OPEN_PERIOD_AMBIGUOUS";
+        if(!isSuccessfulOriginalSource(generation,track,album,source))
+            return "MODE0_FIRST_OPEN_SETTER_TUPLE_OR_EPOCH_CHANGED";
+        if(originalPeriodRef==null)return "MODE0_FIRST_OPEN_PERIOD_NOT_RECORDED";
+        Object period=originalPeriodRef.get();
+        if(period==null)return "MODE0_FIRST_OPEN_PERIOD_WEAK_LOST";
+        if(!sawOriginalPeriodPrePrepare(generation,period))
+            return "MODE0_FIRST_OPEN_PERIOD_PREPREPARE_UNATTESTED";
+        if(prePrepareSourceInstanceRef==null)
+            return "MODE0_FIRST_OPEN_DATASOURCE_NOT_PRESENT_AT_PREPREPARE";
+        Object captured=prePrepareSourceInstanceRef.get();
+        if(captured==null)return "MODE0_FIRST_OPEN_DATASOURCE_WEAK_LOST";
+        if(captured!=dataSource)
+            return "MODE0_FIRST_OPEN_DATASOURCE_DIFFERENT_FROM_PREPREPARE";
+        return "MODE0_FIRST_OPEN_EXACT_ORIGINAL_EVIDENCE_PRESENT";
+    }
+
     synchronized Object exactOriginalPeriodForFirstOpen(
             long generation,Object track,Object album,Object source,Object dataSource) {
         if(dataSource==null || originalPeriodAmbiguous
