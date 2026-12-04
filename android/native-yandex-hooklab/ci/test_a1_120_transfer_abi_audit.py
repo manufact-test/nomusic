@@ -2,7 +2,8 @@
 """Synthetic invariants for the narrow publisher #120 transfer-ABI audit."""
 import unittest
 from a1_120_transfer_abi_audit import (
-    TARGETS, combine_signature_maps, classify_exact_contract, DexError
+    TARGETS, combine_signature_maps, classify_exact_contract,
+    classify_source_assignability, DexError
 )
 
 
@@ -57,6 +58,42 @@ class Exact120TransferAbiTest(unittest.TestCase):
             rows["LVJa;"].add((f"v{i}",("I",),"V"))
         with self.assertRaisesRegex(DexError,"LISTENER_TOO_MANY"):
             classify_exact_contract(rows)
+
+    def test_class_backed_listener_rejects_interface_only_proxy(self):
+        profiles={
+            "LCC2;":{"is_interface":True,"superclass":"Ljava/lang/Object;",
+                      "interfaces":("LvC2;",)},
+            "LvC2;":{"is_interface":True,"superclass":"Ljava/lang/Object;",
+                       "interfaces":()},
+            "LfB0;":{"is_interface":False,"superclass":"Ljava/lang/Object;",
+                       "interfaces":("LCC2;",)},
+        }
+        verdict=classify_source_assignability(profiles)
+        self.assertFalse(verdict["cc2_proxy_is_fB0_assignable"])
+        self.assertEqual(verdict["source_proxy_transfer_compatible"],
+                         "PROXY_CC2_CANNOT_DISPATCH_F_B0_EVENTS")
+
+    def test_interface_compatible_listener_source_path(self):
+        profiles={
+            "LCC2;":{"is_interface":True,"superclass":"Ljava/lang/Object;",
+                      "interfaces":("LvC2;",)},
+            "LvC2;":{"is_interface":True,"superclass":"Ljava/lang/Object;",
+                       "interfaces":("LfB0;",)},
+            "LfB0;":{"is_interface":True,"superclass":"Ljava/lang/Object;",
+                       "interfaces":()},
+        }
+        verdict=classify_source_assignability(profiles)
+        self.assertTrue(verdict["cc2_proxy_is_fB0_assignable"])
+        self.assertEqual(verdict["source_proxy_transfer_compatible"],
+                         "STRUCTURALLY_COMPATIBLE")
+
+    def test_missing_signed_source_type_is_unknown_not_compatible(self):
+        profiles={"LCC2;":{"is_interface":True,
+                              "superclass":"Ljava/lang/Object;","interfaces":()}}
+        verdict=classify_source_assignability(profiles)
+        self.assertIsNone(verdict["cc2_proxy_is_fB0_assignable"])
+        self.assertEqual(verdict["source_proxy_transfer_compatible"],
+                         "UNKNOWN_MISSING_TYPE")
 
     def test_merge_aggregates_dex_signatures_without_looking_at_code(self):
         rows=fixture()
