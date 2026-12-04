@@ -228,6 +228,14 @@ public final class ExitCallsiteWitness extends XposedModule {
     // selected Track+Album+edition+queue and approved signed local file.
     private final java.util.concurrent.atomic.AtomicInteger mode0OriginalChildShapeEvents =
         new java.util.concurrent.atomic.AtomicInteger();
+    // ChromaSync's two OTHER original #120 callsites, observed in the SAME
+    // existing host module. Each original call always proceeds exactly once.
+    private boolean originalMode1SourceHookReady;
+    private boolean originalMode2PlayerTypeHookReady;
+    private final java.util.concurrent.atomic.AtomicInteger mode1OriginalSourceEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger mode2OriginalPlayerEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger mode0LateCurrentReadEvents =
         new java.util.concurrent.atomic.AtomicInteger();
     private boolean originalChildCoroutineConstructorHookReady;
@@ -5004,6 +5012,64 @@ public final class ExitCallsiteWitness extends XposedModule {
                 emit("AUDIO_ORIGINAL_MEDIAITEM_HOOK","CHILD_DESCRIPTOR","REGISTERED");
             } catch(Throwable ignored) {
                 emit("AUDIO_ORIGINAL_MEDIAITEM_HOOK","CHILD_DESCRIPTOR","NO_HOOK");
+            }
+        }
+        // The other TWO exact ChromaSync #120 roles are NOT equivalent to
+        // the Ir8 factory mutation. Register them in the EXISTING host for
+        // their original read-only behavior, not as replacement selection.
+        // mode 1 is the one-argument source/item route Oxa.goto(yEa).
+        if(!originalMode1SourceHookReady) {
+            try {
+                Class<?> route=Class.forName("Oxa",false,loader);
+                Method source=route.getDeclaredMethod(
+                    "goto",Class.forName("yEa",false,loader));
+                if(source.getReturnType()!=Object.class)
+                    throw new NoSuchMethodException("MODE1_EXACT_RETURN_REQUIRED");
+                source.setAccessible(true);
+                hook(source).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object original=chain.proceed(); // always original; no argument edits
+                        if(mode1OriginalSourceEvents.incrementAndGet()<=8)
+                            emit("AUDIO_CHROMA120_MODE1_ORIGINAL_ROUTE",
+                                "ORIGINAL_SOURCE",
+                                chain.getArg(0)==null
+                                    ?"ORIGINAL_ARG_NULL":"ORIGINAL_ARG_PRESENT");
+                        return original;
+                    });
+                originalMode1SourceHookReady=true;
+                emit("AUDIO_CHROMA120_MODE1_HOOK","ORIGINAL_SOURCE","REGISTERED");
+            } catch(Throwable ignored) {
+                emit("AUDIO_CHROMA120_MODE1_HOOK","ORIGINAL_SOURCE","NO_HOOK");
+            }
+        }
+        // mode 2 is the publisher's player-type decision VN7.if(aC7).
+        // Never synthesize EXO_PLAYER or change a return value from our
+        // source observer; retain the exact original player selection.
+        if(!originalMode2PlayerTypeHookReady) {
+            try {
+                Class<?> decision=Class.forName("VN7",false,loader);
+                Class<?> value=Class.forName("AA4$d",false,loader);
+                Method playerType=decision.getDeclaredMethod(
+                    "if",Class.forName("aC7",false,loader));
+                if(playerType.getReturnType()!=value)
+                    throw new NoSuchMethodException("MODE2_EXACT_RETURN_REQUIRED");
+                playerType.setAccessible(true);
+                hook(playerType).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object original=chain.proceed(); // publisher result unchanged
+                        if(mode2OriginalPlayerEvents.incrementAndGet()<=8)
+                            emit("AUDIO_CHROMA120_MODE2_ORIGINAL_PLAYER",
+                                "ORIGINAL_GATE",
+                                original==null?"ORIGINAL_RESULT_NULL":
+                                    value.isInstance(original)
+                                    ?"ORIGINAL_PLAYER_TYPE_RETURNED"
+                                    :"ORIGINAL_PLAYER_TYPE_UNEXPECTED");
+                        return original;
+                    });
+                originalMode2PlayerTypeHookReady=true;
+                emit("AUDIO_CHROMA120_MODE2_HOOK","ORIGINAL_GATE","REGISTERED");
+            } catch(Throwable ignored) {
+                emit("AUDIO_CHROMA120_MODE2_HOOK","ORIGINAL_GATE","NO_HOOK");
             }
         }
         // The signed 2025 source census found six allocation callsites

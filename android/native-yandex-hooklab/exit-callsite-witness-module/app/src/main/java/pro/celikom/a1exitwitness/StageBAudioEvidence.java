@@ -2234,6 +2234,11 @@ final class StageBAudioEvidence {
         if(real==null || real.length!=2 || real[0]!=originalTrack
                 || real[1]!=originalAlbum)
             return "MODE0_LATE_REAL_TRACK_ALBUM_NOT_LINKED";
+        // A replayed/reused Track may carry a historical birth Album. Do
+        // not call it the CURRENT Album merely because refs match the old
+        // setter: demand the independent present Track->Album association.
+        if(findTrackAlbum(originalTrack)!=originalAlbum)
+            return "MODE0_LATE_REUSED_TRACK_ALBUM_NOT_CURRENT";
         NativeTrackSourceLink link=findByDescriptor(descriptor);
         if(link==null || link.playerSourceConflicted || link.wrapper==null
                 || link.wrapper.get()!=wrapper || link.track==null
