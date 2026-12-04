@@ -32,3 +32,18 @@
 - Не активирован approved source-first ALT read через штатный декодер. **Подмену нельзя считать работающей**.
 - Вся диагностика строго fail-closed. Никакого нового подписания, LSPatch, #170 host, второго плеера, main, Windows, backend, OTA или stable.
 - В следующем реальном owner test искать `AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI` с уточнённым `_AT_` и `AUDIO_CHROMA120_MODE0_FIRST_OPEN_MISSING_REASON`, затем исправлять **конкретно обнаруженную несовместимость** исходных классов и original период/источник по №204/229. Не перепрыгивать к снятию защиты на основе одной диагностики.
+
+
+## Дополнение 05.12 — BETA77 source-first ABI/first-open (пока без подтверждённой альтернативы)
+
+**Основа строго прежняя:** #120/BETA76 owner-confirmed HOST0, свой ключ, существующий LSPatch2 host. Никаких изменений main, Windows, backend, OTA, подписей, original publisher, #170 базы.
+
+- В точном оригинальном `Ir8` donor теперь выдаётся безопасный reason: несоответствие фактического возвращённого класса, null constructor Factory, другой `Of6`, отсутствие/двойной тип поля. Сохранены предыдущие `inspectOriginalChild` fail-closed решения и original `chain.proceed()`.
+- Startup `AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP` читает **только** host/module Class identity и OWN availability с `initialize=false`. Не запускает own class initializers и не может «отравить» Java initialization до реального выбранного трека. Полная `inspectPackagedSourceAbi` сохраняется только на original mode0.
+- Реальный источник потери original preprepare DataSource теперь категоризируется на actual Exo first open, проверка правильного `originalPeriod` и отказ arm не ослаблены.
+- Добавлен независимый CI-верификатор **собранного DEX** `ci/a1_own_mode0_packaged_dex_abi.py`: проверяет в own module DEX пакеты `CelikomLocalFB0DataSource120`, `CelikomOriginalFB0Factory120`, `CelikomMode0SourceFirstChild120`, точные `CC2.if/read/close/new/for` сигнатуры и отсутствие compileOnly publisher определений, не анализируя/изменяя чужие APK. Три уже существующие Gradle-сборки модуля проверяются одинаково.
+- Сохранена BETA77 диагностическая метка и имя будущего приватного файла `CELIKOM-A1-BETA77-HOST0-Y2025-HONOR50-20261205.apk`; доставка только после штатного native ARM13 и собственного постоянного signer.
+- JVM signed-shape #120 [run 47427659729](https://github.com/manufact-test/nomusic/actions/runs/47427659729) SUCCESS. JVM renderer [run 47427975245](https://github.com/manufact-test/nomusic/actions/runs/47427975245) SUCCESS. Для полного native/D8 owner gate [run 47428966836](https://github.com/manufact-test/nomusic/actions/runs/47428966836) **результат на момент дополнения ещё не подтверждён**.
+- Архив BETA76 остаётся эталоном запуска на HONOR. Никакой BETA77 нельзя объявлять работающей с альтернативой до реального `ALT open/read>0` в одном оригинальном decoder и личного подтверждения владельца.
+
+Открытые блокеры без выдуманной диагностики: подлинный owner runtime classloader/linkage; выбранные original Track/настоящий AlbumId/edition/queue/Ir8/Factory; exact PeriodID→unopened DataSource; включение разрешённой версии только после всех этих доказательств, с guard `SOURCE_FIRST_BATCH_READ_ONLY=true` до этого.
