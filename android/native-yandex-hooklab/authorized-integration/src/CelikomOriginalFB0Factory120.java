@@ -7,7 +7,10 @@ import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 
 /**
  * Staged class-backed #120 original-vs-local source-first Factory.
- * Compile ONLY in authorized-integration; not part of CELIKOM read-only APK.
+ * Source lives in authorized-integration and is now COMPILED into the
+ * existing #120 diagnostic module. It remains fail-closed in the live hook:
+ * no verified selected Track+Album+edition+queue/grant, no replacement.
+ * The module-only debug build is NOT a ready CELIKOM owner APK.
  *
  * The source decision occurs exactly once per DataSource at its first
  * CC2.if(UC2). No title/latest lookup, no mid-stream source switching.

@@ -7,7 +7,9 @@ import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 
 /**
  * Staged issuer-ABI-compatible #120 local source for a lawful native host.
- * NOT packaged by the CELIKOM read-only module, NOT installed in Yandex.
+ * Packaged in the EXISTING CELIKOM #120 diagnostic Android module since
+ * 04.12.2026, but never installed into a proven owner Yandex APK and never
+ * activated as the selected audio source. Original bytes remain untouched.
  *
  * The ORIGINAL signed #120 fB0 is a PUBLIC ABSTRACT CLASS with fB0(boolean),
  * not an interface. VJa transfer callbacks require an actual fB0 receiver.
