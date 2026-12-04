@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - experiment/android-native-yandex-fileinfo-hooklab-20261109
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
       - 'android/native-yandex-hooklab/audit_native_exit_calls_static.py'
       - 'android/native-yandex-hooklab/tests/test_native_exit_targets.py'
