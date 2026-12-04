@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — передача разработки следующему чату, 04.12.2026
 
+> **АКТУАЛЬНО 04.12.2026 — #171 ПОДТВЕРЖДЁННЫЙ EXIT_SELF, APK NO-GO.** Новый контролируемый ARM13 A/B [#47296176928](https://github.com/manufact-test/nomusic/actions/runs/47296176928) **SUCCESS как диагностический эксперимент**: original-package direct-signed independent copy ставится, но точный MAIN закрывается (3 свежих записи ApplicationExitInfo; последняя `reason=EXIT_SELF`, `status=ZERO`; `AndroidRuntime FATAL` и native signal не обнаружены). На том же Android 13 publisher-signed original держит MAIN и resumed 75 с, новых MAIN exit-записей нет. Изменяемая разница — независимый сертификат/связанный Source Stamp; конкретный vendor callsite/условие самоотключения **НЕ ДОКАЗАН**. Не считать известной точную проверку подписи/DRM/auth, и не обходить их. Код новой bounded privacy-safe диагностики и 5 unit tests: [`ea0628b0`](https://github.com/manufact-test/nomusic/commit/ea0628b0d9ea8f38412f46c0e5e9d28f08b5050c). Подробности: [A1-171-ARM13-INDEPENDENT-SIGNER-EXACT-EXIT-20261204.md](A1-171-ARM13-INDEPENDENT-SIGNER-EXACT-EXIT-20261204.md). **Нет законно подтверждённого MAIN host → штатный decoder/audio недоступен → рабочей APK пока нет.** Не повторять package/zipalign/grants/direct-sign A/B; дальше нужен разрешённый publisher-integrated host/signing либо новое доказательство допустимого самостоятельного host без обходов. Это ограничение не снимает №12, №15–19.
+
+
 **Статус передачи: работа НЕ завершена, APK с подтверждённой аудиоподменой НЕТ.**
 **Репозиторий:** `manufact-test/nomusic`.
 **Рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
