@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+import pro.celikom.yandex.nativehooklab.NativeDeferredDataSourceFactory;
 
 public final class NativeProxyDataSourceFactoryTest {
     public interface SyntheticFactory {
@@ -769,6 +770,86 @@ public final class NativeProxyDataSourceFactoryTest {
                 "callback close rejects in-flight read and closes once");
         yes(originalCalls[0]==11,
                 "reentrant callback close never mixes publisher bytes");
+
+        // Source-first timing: the original factory can exist BEFORE a signed
+        // asset is ready. Resolving at Factory.a() loses that still-valid
+        // opportunity; the deferred adapter chooses only at the FIRST open.
+        final boolean[] deferredReady={false};
+        final int[] deferredResolves={0};
+        int originalBeforeDeferred=originalCalls[0];
+        SyntheticFactory deferred=(SyntheticFactory)
+                NativeDeferredDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> {
+                            deferredResolves[0]++;
+                            return deferredReady[0]
+                                    ? new NativeProxyDataSourceFactory.Binding(
+                                            file,280,"track-deferred","album-deferred",
+                                            "edition-deferred",()->deferredReady[0])
+                                    : null;
+                        },rangeReader,File::toURI,events);
+        SyntheticDataSource deferredLocal=deferred.a();
+        yes(deferredResolves[0]==0 && originalCalls[0]==originalBeforeDeferred,
+                "Factory.a creates neither publisher nor alternate before DataSource.open");
+        boolean deferredReadBeforeOpenRejected=false;
+        try {deferredLocal.read(buffer,0,1);}
+        catch(IOException expected) {deferredReadBeforeOpenRejected=true;}
+        yes(deferredReadBeforeOpenRejected,
+                "deferred source never fabricates bytes before its first open");
+        deferredReady[0]=true;
+        yes(deferredLocal.b(new SyntheticDataSpec(2,3))==3,
+                "asset ready after Factory.a but before first open is admitted");
+        yes(deferredResolves[0]==1
+                && originalCalls[0]==originalBeforeDeferred,
+                "first open resolves once without touching publisher Factory");
+        yes(deferredLocal.read(buffer,0,3)==3
+                && new String(buffer,0,3).equals("cde"),
+                "deferred local source delivers exact signed-file byte range");
+        deferredLocal.close();
+        deferredReady[0]=false;
+        boolean noSourceFlipAfterLocal=false;
+        try {deferredLocal.b(new SyntheticDataSpec(0,2));}
+        catch(IOException expected) {noSourceFlipAfterLocal=true;}
+        yes(noSourceFlipAfterLocal
+                && originalCalls[0]==originalBeforeDeferred
+                && deferredResolves[0]==1,
+                "after local commit, neither a late re-open nor Next switches to publisher");
+
+        SyntheticDataSource deferredPublisher=deferred.a();
+        yes(deferredPublisher.b(new SyntheticDataSpec(0,-1))==0,
+                "without ready asset the first open uses complete publisher source");
+        yes(originalCalls[0]==originalBeforeDeferred+1
+                && deferredResolves[0]==2,
+                "deferred publisher factory constructs one original source");
+        deferredReady[0]=true;
+        yes(deferredPublisher.b(new SyntheticDataSpec(1,2))==0
+                && originalCalls[0]==originalBeforeDeferred+1
+                && deferredResolves[0]==2,
+                "late asset after first original open never upgrades or remixes audio");
+        deferredPublisher.close();
+
+        final int[] failedDeferredOriginalCalls={0};
+        SyntheticFactory failedDeferred=(SyntheticFactory)
+                NativeDeferredDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,
+                        (SyntheticFactory)() -> {
+                            failedDeferredOriginalCalls[0]++;
+                            throw new IllegalStateException("ORIGINAL_FAILED");
+                        },
+                        () -> null,rangeReader,File::toURI,events);
+        SyntheticDataSource failedDeferredSource=failedDeferred.a();
+        boolean failedCreation=false;
+        try {failedDeferredSource.b(new SyntheticDataSpec(0,-1));}
+        catch(IllegalStateException expected) {failedCreation=true;}
+        boolean refusedRetry=false;
+        try {failedDeferredSource.b(new SyntheticDataSpec(0,-1));}
+        catch(IOException expected) {refusedRetry=true;}
+        yes(failedCreation && refusedRetry && failedDeferredOriginalCalls[0]==1,
+                "deferred source never retries a failed publisher factory creation");
 
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
