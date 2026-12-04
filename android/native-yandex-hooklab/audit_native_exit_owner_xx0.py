@@ -272,6 +272,7 @@ def prefix_result_kill_flow(dex, code_off: int, kill_pc: int | None) -> dict:
             "CODE_BOUNDS", "EXCEPTION_EDGES_UNRESOLVED",
             "UNKNOWN_OR_TRUNCATED_OPCODE", "INVALID_SWITCH_PAYLOAD",
             "INVALID_SWITCH_HEADER", "TRUNCATED_SWITCH", "BAD_BRANCH_TARGET",
+            "BRANCH_TARGET_OUT_OF_RANGE", "BRANCH_TARGET_POINTS_TO_PAYLOAD",
             "REGISTER_OUT_OF_BOUNDS", "SOURCE_REGISTER_OUT_OF_BOUNDS",
             "UNSUPPORTED_TRANSFER",
         }

@@ -291,7 +291,8 @@ def exact_constructor_mode(dex, code_off: int, call_pc: int, op: int) -> dict:
         allowed = {
             "CODE_BOUNDS", "EXCEPTION_EDGES_UNRESOLVED",
             "INVALID_CATCH_ENCODING", "INVALID_CATCH_TARGET",
-            "INVALID_TRY_REGION",
+            "INVALID_TRY_REGION", "BRANCH_TARGET_OUT_OF_RANGE",
+            "BRANCH_TARGET_POINTS_TO_PAYLOAD",
             "UNKNOWN_OR_TRUNCATED_OPCODE", "INVALID_SWITCH_PAYLOAD",
             "INVALID_SWITCH_HEADER", "TRUNCATED_SWITCH", "BAD_BRANCH_TARGET",
             "REGISTER_OUT_OF_BOUNDS", "SOURCE_REGISTER_OUT_OF_BOUNDS",
