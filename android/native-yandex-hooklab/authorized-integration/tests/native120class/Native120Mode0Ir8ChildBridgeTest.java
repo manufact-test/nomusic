@@ -1,0 +1,75 @@
+import java.lang.reflect.Proxy;
+import java.util.concurrent.atomic.AtomicInteger;
+import pro.celikom.a1exitwitness.Native120Mode0Ir8ChildBridge;
+
+public final class Native120Mode0Ir8ChildBridgeTest {
+    private static int checked;
+    private static void yes(boolean value,String what) {
+        checked++;
+        if(!value)throw new AssertionError(what);
+    }
+    private static CC2.a factory() {
+        return (CC2.a)Proxy.newProxyInstance(CC2.a.class.getClassLoader(),
+            new Class<?>[]{CC2.a.class},(p,m,a)->null);
+    }
+    public static void main(String[] args) {
+        final Of6 item=new Of6();
+        final CC2.a originalFactory=factory();
+        final CC2.a alternateFactory=factory();
+        final lC2 chain=new lC2();
+        final PF3 platform=new PF3();
+        final NP5 report=new NP5();
+        final Sr4 audio=new Sr4();
+        final Ir8 original=new Ir8(item,originalFactory,chain,platform,
+            report,27,audio);
+        final ClassLoader loader=Ir8.class.getClassLoader();
+        Native120Mode0Ir8ChildBridge.Result valid=
+            Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+                loader,original,item,alternateFactory,()->true);
+        yes(valid.verdict==Native120Mode0Ir8ChildBridge.Verdict.REBUILT_EXACT_CHILD,
+            "exact signed-shape mode0 child accepted");
+        yes(valid.child instanceof Ir8 && valid.child!=original,
+            "new original-class child (not second player)");
+        Ir8 updated=(Ir8)valid.child;
+        yes(updated.originalItem==item,"same original Of6");
+        yes(updated.factory==alternateFactory,"only factory changed");
+        yes(updated.chain==chain && updated.platform==platform
+            && updated.report==report && updated.audio==audio,
+            "all original host dependencies preserved");
+        yes(updated.flags==27,"original int field preserved");
+        yes(original.factory==originalFactory,"donor stays untouched");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,original,item,null,()->true).child==original,
+            "missing signed Factory fails to original");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,original,item,alternateFactory,()->false).child==original,
+            "unselected child rejects");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,original,new Of6(),alternateFactory,()->true).child==original,
+            "sibling Of6 cannot borrow selected Factory");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,original,item,new Object(),()->true).child==original,
+            "non-CC2 Factory rejects");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,new Object(),item,alternateFactory,()->true).child!=null,
+            "unrelated donor remains unchanged");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,original,item,alternateFactory,()->{throw new RuntimeException();})
+            .child==original,"verifier exception preserves original");
+        AtomicInteger callCount=new AtomicInteger();
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,original,item,alternateFactory,
+            ()->callCount.incrementAndGet()<3).child==original,
+            "post-construction selection invalidation rejects");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            new ClassLoader(null){},original,item,alternateFactory,()->true)
+            .child==original,"alien host class loader rejects");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,null,item,alternateFactory,()->true).child==null,
+            "null child is never constructed");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+            loader,original,item,alternateFactory,null).child==original,
+            "missing current-source gate denies");
+        System.out.println("NATIVE120_MODE0_IR8_EXACT_CHILD_TESTS="+checked);
+    }
+}
