@@ -51,6 +51,15 @@ def classify(method_definitions):
         "owner":LISTENER,
         "type":"publisher_transfer_listener_interface",
         "definition_count":len(definitions),
+        # Four original method names and ABI descriptors only. No DEX
+        # bodies, constants, callsites, URLs or proprietary audio.
+        # This is required to distinguish a genuine alternate ABI from
+        # a parser error without guessing signature order.
+        "declared_methods":sorted(
+            [{"name":name,"descriptor":proto}
+             for owner,name,proto in definitions
+             if owner==LISTENER],key=lambda row:(row["name"],row["descriptor"])
+        )[:8],
         "three_same_shape_callbacks":common if exact else [],
         "bytes_callback":bytes_methods[0] if exact else None,
         "initializing_callback":"NOT_PROVEN",
