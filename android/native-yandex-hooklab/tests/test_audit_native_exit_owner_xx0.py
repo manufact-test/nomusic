@@ -5,7 +5,7 @@ import sys
 import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from audit_native_exit_owner_xx0 import (control_flow_shape, guard_path_evidence,
-                                         prefix_result_kill_flow, KOTLIN_PREFIX)
+                                         prefix_result_kill_flow)
 
 class FakeDex:
     def __init__(self, instructions, tries=0):
@@ -23,15 +23,6 @@ class FakeDex:
     def u16(self, off):
         self.bounds(off, 2)
         return struct.unpack_from("<H", self.data, off)[0]
-
-class PrefixDex(FakeDex):
-    method_count = 1
-    def __init__(self, instructions):
-        super().__init__(instructions)
-        struct.pack_into("<H", self.data, 0, 6)
-    def method(self, index):
-        return KOTLIN_PREFIX
-
 
 class BranchShape(unittest.TestCase):
     def test_two_instruction_calls_and_no_branches(self):
@@ -54,18 +45,30 @@ class BranchShape(unittest.TestCase):
     def test_if_eqz_false_prefix_result_is_the_only_kill_path(self):
         # invoke-static {v0,v1,v2}; move-result v3; if-eqz v3,+3;
         # return-void; kill-site placeholder return-void.
-        dex = PrefixDex([0x3071, 0, 0x0210, 0x030a,
-                         0x0338, 3, 0x000e, 0x000e])
-        result = prefix_result_kill_flow(dex, 0, 7)
+        instructions = {
+            0: (0x71, (0x3071, 0, 0x0210), 3),
+            3: (0x0a, (0x030a,), 4),
+            4: (0x38, (0x0338, 3), 6),
+            6: (0x0e, (0x000e,), 7),
+            7: (0x0e, (0x000e,), 8),
+        }
+        graph = {0: [3], 3: [4], 4: [6, 7], 6: [], 7: []}
+        result = prefix_result_kill_flow(0, 7, instructions, graph)
         self.assertTrue(result["exact_prefix_result_flow_proven"])
         self.assertTrue(result["prefix_false_only_kill_path"])
         self.assertFalse(result["prefix_true_only_kill_path"])
         self.assertFalse(result["runtime_execution_proven"])
 
     def test_if_nez_true_prefix_result_is_the_only_kill_path(self):
-        dex = PrefixDex([0x3071, 0, 0x0210, 0x030a,
-                         0x0339, 3, 0x000e, 0x000e])
-        result = prefix_result_kill_flow(dex, 0, 7)
+        instructions = {
+            0: (0x71, (0x3071, 0, 0x0210), 3),
+            3: (0x0a, (0x030a,), 4),
+            4: (0x39, (0x0339, 3), 6),
+            6: (0x0e, (0x000e,), 7),
+            7: (0x0e, (0x000e,), 8),
+        }
+        graph = {0: [3], 3: [4], 4: [6, 7], 6: [], 7: []}
+        result = prefix_result_kill_flow(0, 7, instructions, graph)
         self.assertTrue(result["exact_prefix_result_flow_proven"])
         self.assertTrue(result["prefix_true_only_kill_path"])
         self.assertFalse(result["prefix_false_only_kill_path"])
