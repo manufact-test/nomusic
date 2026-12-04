@@ -2963,8 +2963,8 @@ try
         Test(SessionStore.IsHexToken(token), "isolated bridge token issued");
         bridge.SetEnabled(false);
         bridge.SetNativeNetworkRecoveryPending(true);
-        using (var suspended = await Request("/v1/resolve?track_id=123", HttpMethod.Get, token: token))
-        using (var suspendedJson = JsonDocument.Parse(await suspended.Content.ReadAsStringAsync()))
+        using (var w215SuspendedResponse = await Request("/v1/resolve?track_id=123", HttpMethod.Get, token: token))
+        using (var suspendedJson = JsonDocument.Parse(await w215SuspendedResponse.Content.ReadAsStringAsync()))
             Test(!suspendedJson.RootElement.GetProperty("found").GetBoolean() &&
                  suspendedJson.RootElement.GetProperty("retryable").GetBoolean(),
                  "W215 transient network suspension is not authoritative catalog absence");
