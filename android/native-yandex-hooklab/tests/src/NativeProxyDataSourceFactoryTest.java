@@ -1088,6 +1088,54 @@ public final class NativeProxyDataSourceFactoryTest {
                         +"without reselecting publisher source");
         delayedListener.close();
 
+        // A listener registered BEFORE the first open may fail while the
+        // deferred source is replaying its listener list. Reopening must
+        // retry only that listener; original Factory creation stays one-shot.
+        final int[] pendingReplayAttempts={0}, pendingSourceCreates={0};
+        final int[] pendingOpenCalls={0};
+        SyntheticDataSource pendingListenerOriginal=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                pendingOpenCalls[0]++;
+                return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {
+                pendingReplayAttempts[0]++;
+                if(pendingReplayAttempts[0]==1)
+                    throw new IllegalStateException("TRANSIENT_PREOPEN_LISTENER");
+            }
+        };
+        SyntheticFactory pendingListenerFactory=(SyntheticFactory)
+                NativeDeferredDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,() -> {
+                            pendingSourceCreates[0]++;
+                            return pendingListenerOriginal;
+                        },() -> null,rangeReader,File::toURI,events);
+        SyntheticDataSource pendingListenerSource=pendingListenerFactory.a();
+        SyntheticListener pendingListener=new SyntheticListener(){};
+        pendingListenerSource.p(pendingListener);
+        yes(pendingReplayAttempts[0]==0 && pendingSourceCreates[0]==0,
+                "pre-open listener registers without constructing publisher");
+        boolean pendingFirstOpenRejected=false;
+        try {pendingListenerSource.b(new SyntheticDataSpec(0,-1));}
+        catch(IllegalStateException expected) {pendingFirstOpenRejected=true;}
+        yes(pendingFirstOpenRejected && pendingReplayAttempts[0]==1
+                && pendingSourceCreates[0]==1 && pendingOpenCalls[0]==0,
+                "failed replay never opens unregistered source or retries factory");
+        yes(pendingListenerSource.b(new SyntheticDataSpec(0,-1))==0
+                && pendingReplayAttempts[0]==2
+                && pendingSourceCreates[0]==1 && pendingOpenCalls[0]==1,
+                "second open replays missing listener to same original source");
+        pendingListenerSource.p(pendingListener);
+        yes(pendingReplayAttempts[0]==2,
+                "successful pre-open listener replay is identity-deduplicated");
+        pendingListenerSource.close();
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }

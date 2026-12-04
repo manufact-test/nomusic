@@ -135,9 +135,36 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
 
     private final class DeferredSource implements InvocationHandler {
         private final List<Object> listeners=new ArrayList<>();
+        private final List<Object> registered=new ArrayList<>();
+        private final List<Object> registering=new ArrayList<>();
         private Object selected;
         private boolean sourceCreationAttempted;
         private boolean inOpen;
+
+        private boolean containsIdentity(List<Object> values,Object item) {
+            for(Object value:values)if(value==item)return true;
+            return false;
+        }
+
+        private void removeIdentity(List<Object> values,Object item) {
+            for(int i=values.size()-1;i>=0;i--)
+                if(values.get(i)==item) {values.remove(i);break;}
+        }
+
+        private void registerOnce(Object listener) throws Throwable {
+            if(containsIdentity(registered,listener)
+                    || containsIdentity(registering,listener))return;
+            registering.add(listener);
+            try {
+                // Commit only after the actual selected source acknowledges
+                // listener registration. A transient failure must be retryable
+                // on the SAME pinned DataSource, not silently lose callbacks.
+                call(addListener,selected,new Object[]{listener});
+                registered.add(listener);
+            } finally {
+                removeIdentity(registering,listener);
+            }
+        }
 
         @Override public synchronized Object invoke(Object proxy,Method method,Object[] args)
                 throws Throwable {
@@ -163,9 +190,12 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                         if(chosen==null || !sourceInterface.isInstance(chosen))
                             throw new IOException("DEFERRED_DATASOURCE_TYPE_MISMATCH");
                         selected=chosen;
-                        for(Object listener:listeners)
-                            call(addListener,selected,new Object[]{listener});
                     }
+                    // Replay missing listeners on every open attempt, but
+                    // never double-register ones the source accepted earlier.
+                    // Retry neither Factory creation nor source selection.
+                    for(Object listener:new ArrayList<>(listeners))
+                        registerOnce(listener);
                     return call(open,selected,args);
                 } finally {
                     inOpen=false;
@@ -174,25 +204,16 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
             if(method.equals(addListener)) {
                 Object l=args==null?null:args[0];
                 if(l!=null) {
-                    boolean exists=false;
-                    for(Object prev:listeners)if(prev==l){exists=true;break;}
-                    if(!exists) {
-                        listeners.add(l);
-                        try {
-                            if(selected!=null)
-                                call(addListener,selected,new Object[]{l});
-                        } catch(Throwable failure) {
-                            // A publisher DataSource may reject registration
-                            // transiently. Do not retain the failed listener
-                            // as "already installed": a subsequent retry must
-                            // reach the exact same selected source.
-                            for(int i=listeners.size()-1;i>=0;i--)
-                                if(listeners.get(i)==l) {
-                                    listeners.remove(i);
-                                    break;
-                                }
-                            throw failure;
-                        }
+                    boolean exists=containsIdentity(listeners,l);
+                    if(!exists)listeners.add(l);
+                    try {
+                        if(selected!=null)registerOnce(l);
+                    } catch(Throwable failure) {
+                        // Only newly-added post-selection listeners roll back.
+                        // A pre-open listener remains pending for the next
+                        // open, so a failed callback replay is recoverable.
+                        if(!exists)removeIdentity(listeners,l);
+                        throw failure;
                     }
                 }
                 return null;
