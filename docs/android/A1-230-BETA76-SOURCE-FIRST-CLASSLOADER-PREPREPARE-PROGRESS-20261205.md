@@ -1,0 +1,34 @@
+# A1 №230 — BETA76 #120: выполнение №229, classloader и first-open (05.12.2026)
+
+> Это **только запись выполненных изменений и проверок**. Главный утверждённый план — [№204](A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md), приоритетная передача — [№229](A1-229-NEXT-CHAT-BETA76-SOURCE-FIRST-NO-SIGNING-20261204.md). Никакого нового плана, архитектуры, host или подписи.
+
+## Исходные подтверждённые условия
+
+- BETA76 исходного коммита `73c3ed3a` установлена и работает на HONOR 50 Android 13: UI, логин, оригинальная музыка, mode 0/1/2, оригинальный Exo open/read.
+- **Альтернативный звук «Как в 2010-м» не подтверждён и не воспроизводится.**
+- Анализ `CELIKOM-A1-Diagnostics-1796417457222.txt` и №228: `MODE0_OWN_CLASS_PUBLISHER_CLASS_MISSING`, `MODE0_OWN_CLASS_PUBLISHER_LINKAGE_ERROR`, `REAL_TRACK_ALBUM_CONSTRUCTOR_MISSING`, `MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE`.
+- Конструктор Album наблюдался у других Track: `TRACK_ALBUM_CONSTRUCTOR_LINK=MANY` **не доказывает** Album у текущего Track. `FLOW_TRACK_ALBUM_LINK=ONE` также не разрешает придумывать AlbumId.
+- `SOURCE_BATCH_READ_ONLY=ONE`, `DEFERRED_ARM_ENTER=NONE`, `DEFERRED_ARM_ACCEPTED=NONE`. Отказ arm **ожидается**, это не основание снимать read-only gate.
+
+## Реально изменено в Android-ветке
+
+1. `edc6a47c`: для существующего `Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi` введён поэтапный **read-only** runtime verdict: identity классов `CC2/UC2/fB0/CC2$a` между host/module loader; OWN load → init → hierarchy → exact method ABI; тип `LinkageError` и категория первого отказа. Никаких объектов Factory/MP3, исключений с приватными путями или переключения аудио. Различаются `ClassNotFoundException`, `NoClassDefFoundError`, `VerifyError`, initializer error и split classloader.
+2. `a0fc1383`: реальные synthetic #120 JVM проверки позитивного одного loader, отсутствия `CC2` в модульном loader и verifier error, не зависящие от телефона.
+3. `8f41b31c` + `683f6aaf`: в существующем `NativeEarlySourceLifecycleBridge` и на фактическом первом `RetryingBalancingDataSource.if(UC2)` добавлен **только диагностический** enum `AUDIO_CHROMA120_MODE0_FIRST_OPEN_MISSING_REASON`. Он различает отсутствие оригинального Period, смену epoch/Track/Album/Source, повторный prepare, DataSource, ещё не созданный до prepare, слабую ссылку и другой DataSource на первом open. Прежний `AUDIO_CHROMA120_MODE0_SELECTED_FIRST_OPEN` и отказ arm оставлены без изменений.
+4. `0bb76887`: актуализированы регрессионные CI-маркеры с давно снятой BETA75 на настоящую BETA76; прежняя CI-проверка ломалась на устаревшем текстовом assert, не на Java-коде.
+5. `67c780e3`: добавлены JVM-regressions original period→DataSource первого open: exact, другой DataSource, Next epoch, повторный prepare.
+   
+## Подтверждённые проверки
+
+- Signed-shape #120 class-backed JVM workflow #47425209934: **SUCCESS** (после изменений).
+- Exact native renderer observer JVM #47425965725: **SUCCESS**; после теста `67c780e3` workflow #47426111802: **SUCCESS**.
+- Native BETA76 HOST0 workflow, запущенный push: #47426111929 **на момент записи ещё выполняется**. Не считать APK собранной или звук проверенным до завершения.
+- Старый failed #47425719697 объяснён устаревшим assert `NAV_V75_Y2025_PINNED_OWNER_DIAGNOSTICS` в workflow. Обновлён на настоящий `NAV_V76_Y2025_HOST0_NATIVE_INTEGRATION`, CI после обновления зелёный.
+
+## Что НЕ сделано / критерий продолжения
+
+- Не устранена runtime classloader/linkage в владельческой APK: **новые verdict требуют реального отчёта после обновления APK**; при проверке кода без телефона нельзя угадать фактический loader exception и менять ABI наугад.
+- Не восстановлена проверенная идентичность выбранного Track + независимого настоящего Album + publisher AlbumId/editionId + queue + original Child + original Factory + exact period/DataSource.
+- Не активирован approved source-first ALT read через штатный декодер. **Подмену нельзя считать работающей**.
+- Вся диагностика строго fail-closed. Никакого нового подписания, LSPatch, #170 host, второго плеера, main, Windows, backend, OTA или stable.
+- В следующем реальном owner test искать `AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI` с уточнённым `_AT_` и `AUDIO_CHROMA120_MODE0_FIRST_OPEN_MISSING_REASON`, затем исправлять **конкретно обнаруженную несовместимость** исходных классов и original период/источник по №204/229. Не перепрыгивать к снятию защиты на основе одной диагностики.
