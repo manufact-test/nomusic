@@ -1,34 +1,27 @@
-# CURRENT W215 — .89 LIVE and installed; first owner VPN/Next test positive
+# CURRENT W216 — CRITICAL wrong-song incident on .89; repair not yet implemented
 
-Promotion47285525442 is SUCCESS, including protected Floki stage and public
-HTTPS signatures/full-EXE verification. Canonical stable6955cae1b records
-0.24.89/sequence36 with the verified installer hash. No approval remains pending.
-Owner diagnostics generated2026-12-04T08:00:36Z confirm ordinary .88→.89 OTA,
-SupervisorHealthy,0 rollback attempts, NativeACTIVE/matches and enabled/signed in.
+Owner saw Basta in BOTH Yandex and CELIKOM while hearing Скриптонит —Танцуй сама.
+Seek followed the heard song; manual Next restored the match. Further background
+misassignments are not excluded. .89 is not fully playback-accepted.
 
-Owner reports yesterday's failures absent: VPN+Next waits, then starts the
-replacement directly, without audible original/replacement jumps or remaining
-stuck on pause; subsequent songs also worked. This is the first positive owner
-run; longer normal listening is ongoing, not universal playback acceptance.
+Fresh08:41:27Z diagnostic: last selected native source48592437 (Танцуй сама)
+at08:38:34Z; pause current-ID48591588 at08:40:41Z (owner saw Basta), with no fresh
+native request for48591588. No VPN/resolve failures/recovery reload in this window.
+This supports a real queue/audio association incident, not merely a CELIKOM label
+or the old VPN failure. Exact assignment/root cause remains UNPROVED: examine
+native preload/cache, late entity/source ownership, multiple VE instances AND
+read-only live asset identities. No decoder kUrl witness in the exported trace.
 
-Fresh trace (before persistent-history line1036):14 route-change events,
-11 pause/resume route cycles,32 single+9 batch mappings. Temporary resolver/native
-network errors recovered;2 vendor metadata retries both mapped afterward.
-Two batch-selection budget warnings occurred, then natural single requests
-mapped those IDs; no deferred promotion, recovery reload or recovery exhaustion.
-Do not describe the log as error-free:2 fast-pause markers exist, followed by
-engine starts; neither establishes a stuck UI pause. Decoder/403/CORS/source-left/
-event-loop errors absent. No decoder kUrl witness: logs alone cannot prove
-which audio was audible. Owner listening supplies that part of the evidence.
-
-**Current action: keep .89 unchanged and review further owner diagnostics.**
-No .90/new playback patch requested. Analysis/evidence:
-[W215](W215-VPN-NEXT-ANALYSIS-AND-REPAIR-PLAN-20261204.md).
-Historical pending approval/build checkpoints below are superseded.
+Read [W216 evidence/next steps](W216-WRONG-SONG-BASTA-SKRIPTONIT-INCIDENT-20261204.md).
+Current .89/36 stays public/installed Healthy. No code change/new build/rollback
+requested yet: owner is gathering diagnostics through the day before repair.
+Preserve .89 VPN improvements; no speculative timeout or broad player rewrite.
+Earlier first positive W215 test is only evidence for its own earlier window.
+Historical checkpoints below are superseded by this current incident.
 
 ---
 
- CURRENT W215 — final 0.24.89/36 verified; protected OTA dispatch
+CURRENT W215 — final 0.24.89/36 verified; protected OTA dispatch
 
 Final source **e49e5e596ccb738654a78d4e2581964439768f38**, direct main.
 All final-source CI SUCCESS: general47284742906, Windows integration47284742836,
