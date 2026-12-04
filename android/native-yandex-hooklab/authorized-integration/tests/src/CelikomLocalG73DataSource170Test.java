@@ -299,6 +299,43 @@ public final class CelikomLocalG73DataSource170Test {
             yes(safe.b(new a58(3,3))==3 && publisherOnlyCreates[0]==2,
                     "local class-backed DataSource still used when original range is safe");
             safe.close();
+
+            // #196: A real g73.h(a58) callback can trigger owner Pause while
+            // the outer deferred DataSource is still inside FIRST open.
+            // Neither the outer Proxy nor the genuine signed-class source may
+            // expose stale bytes after that synchronous cancellation.
+            final m48[] closingOuter={null};
+            final List<String> closeOrder=new ArrayList<>();
+            cuv stopDuringNativeStart=new cuv() {
+                @Override public void c(m48 src,a58 spec,boolean network) {
+                    closeOrder.add("init");
+                }
+                @Override public void y(m48 src,a58 spec,boolean network) {
+                    closeOrder.add("start");
+                    try {closingOuter[0].close();}
+                    catch(IOException unexpected) {
+                        throw new IllegalStateException(unexpected);
+                    }
+                }
+                @Override public void a(g73 src,a58 spec,boolean network,int n) {
+                    closeOrder.add("bytes:"+n);
+                }
+                @Override public void i(m48 src,a58 spec,boolean network) {
+                    closeOrder.add("end");
+                }
+            };
+            closingOuter[0]=offsetDeferred.a();
+            closingOuter[0].p(stopDuringNativeStart);
+            boolean cancelledNativeFirstOpen=false;
+            try {closingOuter[0].b(new a58(0,3));}
+            catch(IOException expected) {cancelledNativeFirstOpen=true;}
+            boolean noStaleBytes=false;
+            try {closingOuter[0].read(new byte[1],0,1);}
+            catch(IOException expected) {noStaleBytes=true;}
+            yes(cancelledNativeFirstOpen && noStaleBytes
+                    && closeOrder.equals(List.of("init","start","end"))
+                    && publisherOnlyCreates[0]==2,
+                    "deferred owner Pause during genuine g73 start aborts local decoder bytes");
         } finally {
             Files.deleteIfExists(file.toPath());
         }
