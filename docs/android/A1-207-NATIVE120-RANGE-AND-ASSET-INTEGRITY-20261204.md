@@ -21,7 +21,7 @@
 ## Проверки
 
 - `#120 exact ABI JVM`: [#47351644314](https://github.com/manufact-test/nomusic/actions/runs/47351644314) **SUCCESS / 44 checks**, включая first-open pinned range и valid seek; Android compile также SUCCESS.
-- `#120 current check`: [#47351901277](https://github.com/manufact-test/nomusic/actions/runs/47351901277): isolated JVM job **SUCCESS / 46 checks**, включая symlink rejection. Android compile job — статус уточнить по завершении (не объявлять PASS без CI).
+- `#120 current check`: [#47351901277](https://github.com/manufact-test/nomusic/actions/runs/47351901277): isolated JVM job **SUCCESS / 46 checks**, включая symlink rejection. Android compile job **SUCCESS** (Gradle source compile, не native Yandex APK).
 - Прежние [#170 Proxy JVM #47348814034](https://github.com/manufact-test/nomusic/actions/runs/47348814034) и [source-first JVM #47348813969](https://github.com/manufact-test/nomusic/actions/runs/47348813969) **SUCCESS** до нового #120 hardening.
 - Новая механика всё ещё **не подключена** к `NativeHookEntry`, original Yandex ни разу не изменён и не пересобирался.
 
