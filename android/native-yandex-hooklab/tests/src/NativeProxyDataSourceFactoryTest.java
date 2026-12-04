@@ -2267,6 +2267,91 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(stopInOpenCloses[0]==3 && !underlyingStillOpen[0],
                 "explicit close after new open shuts publisher stream once");
 
+        // #199: DataSpec calibration is an external owner callback, not an
+        // atomic operation. A Stop inside it must cancel the OPEN before any
+        // transfer init/start; the first attempt must never leave a phantom
+        // local stream or emit bytes after Pause.
+        Events rangeStopEvents=new Events();
+        final SyntheticDataSource[] stopInsideRange={null};
+        final boolean[] rangeStopOnce={true};
+        SyntheticFactory rangeStopFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.create(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,
+                        ()->new NativeProxyDataSourceFactory.Binding(
+                                file,199,"range-stop","album","edition",()->true),
+                        spec->{
+                            if(rangeStopOnce[0]) {
+                                rangeStopOnce[0]=false;
+                                stopInsideRange[0].close();
+                            }
+                            return rangeReader.read(spec);
+                        },File::toURI,rangeStopEvents);
+        stopInsideRange[0]=rangeStopFactory.a();
+        stopInsideRange[0].p(new SyntheticListener(){});
+        boolean cancelledDuringRange=false;
+        try {stopInsideRange[0].b(new SyntheticDataSpec(0,3));}
+        catch(IOException expected) {cancelledDuringRange=true;}
+        yes(cancelledDuringRange && rangeStopEvents.initializing==0
+                && rangeStopEvents.starts==0 && rangeStopEvents.ends==0,
+                "Stop during DataSpec parsing aborts before local transfer starts");
+        boolean noReadAfterRangeStop=false;
+        try {stopInsideRange[0].read(new byte[1],0,1);}
+        catch(IOException expected) {noReadAfterRangeStop=true;}
+        yes(noReadAfterRangeStop,
+                "DataSpec callback cancellation cannot expose decoder bytes");
+        yes(stopInsideRange[0].b(new SyntheticDataSpec(0,3))==3
+                && rangeStopEvents.initializing==1
+                && rangeStopEvents.starts==1,
+                "fresh explicit open after DataSpec Stop keeps same selected source");
+        stopInsideRange[0].close();
+
+        // #200: getUri is not allowed to publish a stale selected source
+        // after a current-grant or file-URI callback synchronously closes it.
+        final SyntheticDataSource[] stopInsideUri={null};
+        final boolean[] stopAtVerifier={false},stopAtUriFactory={false};
+        Events uriStopEvents=new Events();
+        SyntheticFactory uriStopFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.create(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,
+                        ()->new NativeProxyDataSourceFactory.Binding(
+                                file,200,"uri-stop","album","edition",()->{
+                                    if(stopAtVerifier[0]) {
+                                        stopAtVerifier[0]=false;
+                                        try {stopInsideUri[0].close();}
+                                        catch(IOException unexpected) {
+                                            throw new IllegalStateException(unexpected);
+                                        }
+                                    }
+                                    return true;
+                                }),
+                        rangeReader,f->{
+                            if(stopAtUriFactory[0]) {
+                                stopAtUriFactory[0]=false;
+                                stopInsideUri[0].close();
+                            }
+                            return f.toURI();
+                        },uriStopEvents);
+        stopInsideUri[0]=uriStopFactory.a();
+        stopInsideUri[0].p(new SyntheticListener(){});
+        yes(stopInsideUri[0].b(new SyntheticDataSpec(0,2))==2,
+                "URI callback race fixture opens one correct local source");
+        stopAtVerifier[0]=true;
+        yes(stopInsideUri[0].getUri()==null && uriStopEvents.ends==1,
+                "close during current-binding check cannot leak stale audio URI");
+        yes(stopInsideUri[0].b(new SyntheticDataSpec(0,2))==2,
+                "URI race permits explicit fresh seek");
+        stopAtUriFactory[0]=true;
+        yes(stopInsideUri[0].getUri()==null && uriStopEvents.ends==2,
+                "close during file-URI mapping cannot leak stale audio URI");
+        boolean noBytesAfterUriStop=false;
+        try {stopInsideUri[0].read(new byte[1],0,1);}
+        catch(IOException expected) {noBytesAfterUriStop=true;}
+        yes(noBytesAfterUriStop,
+                "closed URI callback source never emits stale decoder bytes");
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }

@@ -439,9 +439,21 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             }
             if (method.equals(layout.getUri)) {
                 if (originalDataSource != null) return invokeOriginal(method,args);
-                if (!opened || !binding.isCurrent()) return null;
+                // Both the grant verifier and UriFactory are untrusted
+                // callbacks: either may synchronously Stop/seek the player.
+                // A stale URI must never identify the newer/closed source.
+                if(!opened || file==null || completedFile!=file)return null;
+                RandomAccessFile uriSource=file;
+                Object uriSpec=activeDataSpec;
+                if(!binding.isCurrent() || !opened || file!=uriSource
+                        || completedFile!=uriSource
+                        || activeDataSpec!=uriSpec)return null;
                 Object uri = uriFactory.fromFile(binding.file);
-                if (!binding.isCurrent()) return null;
+                if(!opened || file!=uriSource || completedFile!=uriSource
+                        || activeDataSpec!=uriSpec)return null;
+                if(!binding.isCurrent() || !opened || file!=uriSource
+                        || completedFile!=uriSource
+                        || activeDataSpec!=uriSpec)return null;
                 if (uri != null && !method.getReturnType().isInstance(uri)) {
                     throw new IllegalStateException("DATASOURCE_URI_TYPE_MISMATCH");
                 }
@@ -591,10 +603,20 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             if(thisOpenEpoch!=localOpenEpoch || file!=null || opened)
                 throw new IOException("DATASOURCE_LOCAL_OPEN_SUPERSEDED");
             ensureCurrent();
+            // The grant/current-source verifier is owner-controlled. It may
+            // synchronously Stop or reopen during isCurrent() yet return true.
+            // Never go on to emit g73/Exo initializing for a cancelled open.
+            if(thisOpenEpoch!=localOpenEpoch || file!=null || opened)
+                throw new IOException("DATASOURCE_LOCAL_OPEN_SUPERSEDED");
             if (args == null || args.length != 1 || args[0] == null) {
                 throw new IOException("DATASPEC_REQUIRED");
             }
             Range range = rangeReader.read(args[0]);
+            // DataSpec calibration can call back into owner Stop/Next/seek
+            // before any RandomAccessFile exists. Check its epoch BEFORE
+            // opening a file or announcing an active transfer.
+            if(thisOpenEpoch!=localOpenEpoch || file!=null || opened)
+                throw new IOException("DATASOURCE_LOCAL_OPEN_SUPERSEDED");
             if (range == null) throw new IOException("DATASPEC_RANGE_UNAVAILABLE");
             if (!binding.file.isFile() || !binding.file.canRead()) {
                 throw new UnavailableLocalSource();
@@ -630,6 +652,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 // Next may race with file open or DataSpec calibration. A
                 // stale generation must never publish an alternate stream.
                 ensureCurrent();
+                // ensureCurrent() also runs a foreign BooleanSupplier. Closing
+                // inside it must not resurrect the already stopped source.
+                if(thisOpenEpoch!=localOpenEpoch || file!=null || opened)
+                    throw new IOException("DATASOURCE_LOCAL_OPEN_SUPERSEDED");
                 file = openedFile;
                 opened = true;
                 // Listener callbacks are externally observable and can themselves
