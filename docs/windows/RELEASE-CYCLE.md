@@ -1,24 +1,34 @@
-# W215 — .89 ready; exact production run waiting for protected approval
+# CURRENT W215 — .89 LIVE and installed; first owner VPN/Next test positive
 
-**Only remaining external step:**
-https://github.com/manufact-test/nomusic/actions/runs/47285525442
-Review deployments → windows-stable-production → Approve and deploy.
+Promotion47285525442 is SUCCESS, including protected Floki stage and public
+HTTPS signatures/full-EXE verification. Canonical stable6955cae1b records
+0.24.89/sequence36 with the verified installer hash. No approval remains pending.
+Owner diagnostics generated2026-12-04T08:00:36Z confirm ordinary .88→.89 OTA,
+SupervisorHealthy,0 rollback attempts, NativeACTIVE/matches and enabled/signed in.
 
-Observed: one-shot47285506665 SUCCESS, dispatch source965afb0c030e32160917ae066f866862ec64e59c.
-Promotion47285525442 prepare SUCCESS; exact signed owner47284742886 was reused,
-all compile/sign steps SKIPPED, both artifact identities re-verified. Stage job
-144881500431 is WAITING on the existing protected environment. Public .88/35
-remains current until approval, Floki stage and public HTTPS verification pass.
-No code/build/diagnostics work is waiting for owner permission; the owner already
-authorized it. Do not remove/bypass the existing protected deployment review.
-After approval, follow THIS run; no duplicate dispatch/rebuild. Observe public
-P256/latest/immutable/full EXE checks SUCCESS, canonical .89/36 record, then
-owner-PC ordinary OTA .88→.89 and actual VPN+Next/pause result. Sound not yet
-owner-accepted. Final artifact/source/CI evidence follows below.
+Owner reports yesterday's failures absent: VPN+Next waits, then starts the
+replacement directly, without audible original/replacement jumps or remaining
+stuck on pause; subsequent songs also worked. This is the first positive owner
+run; longer normal listening is ongoing, not universal playback acceptance.
+
+Fresh trace (before persistent-history line1036):14 route-change events,
+11 pause/resume route cycles,32 single+9 batch mappings. Temporary resolver/native
+network errors recovered;2 vendor metadata retries both mapped afterward.
+Two batch-selection budget warnings occurred, then natural single requests
+mapped those IDs; no deferred promotion, recovery reload or recovery exhaustion.
+Do not describe the log as error-free:2 fast-pause markers exist, followed by
+engine starts; neither establishes a stuck UI pause. Decoder/403/CORS/source-left/
+event-loop errors absent. No decoder kUrl witness: logs alone cannot prove
+which audio was audible. Owner listening supplies that part of the evidence.
+
+**Current action: keep .89 unchanged and review further owner diagnostics.**
+No .90/new playback patch requested. Analysis/evidence:
+[W215](W215-VPN-NEXT-ANALYSIS-AND-REPAIR-PLAN-20261204.md).
+Historical pending approval/build checkpoints below are superseded.
 
 ---
 
-# CURRENT W215 — final 0.24.89/36 verified; protected OTA dispatch
+ CURRENT W215 — final 0.24.89/36 verified; protected OTA dispatch
 
 Final source **e49e5e596ccb738654a78d4e2581964439768f38**, direct main.
 All final-source CI SUCCESS: general47284742906, Windows integration47284742836,

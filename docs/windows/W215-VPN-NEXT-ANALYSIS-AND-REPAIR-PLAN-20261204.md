@@ -255,3 +255,51 @@ available in the connected GitHub tools. Do not bypass the gate or redispatch.
 Public .88/35 remains current until approval and public HTTPS verification finish.
 After owner approval observe the exact run, canonical .89/36 record and actual
 owner-PC OTA/audio result. Never claim public .89 or repaired sound prematurely.
+
+## 2026-12-04 — public OTA and first owner listening check POSITIVE
+
+Release47285525442 all jobs SUCCESS (protected stage/public HTTPS included).
+Canonical6955cae1b records .89/36 with the exact final installer SHA. The previous
+approval-waiting checkpoint is superseded; never ask for that approval again.
+
+Owner file `Вставленный текст(20261204-080040).txt`,
+Librarylibfile_5241582cebb081919dfcf1aa11b1c153; SHA256
+b7801af0ba8f55a611721f8ff229b4ffd9d9fe5118d76059666709b6ef5235df.
+2036 lines; first1035 are fresh diagnostics, line1036 starts persistent seven-day
+history. Generated2026-12-04T08:00:36.803Z; App0.24.89.0, Yandex5.130.1.r22391770,
+module0.24.32 Matches=true, NativeACTIVE/bridge started/enabled/signed in.
+SupervisorHealthy, .88/35→.89/36,0 rollback attempts and expected session retained.
+
+Owner: yesterday's failures were not heard; simultaneous VPN+Next now waits then
+starts our version immediately, no audible source jumps; next song worked too.
+He will continue normal listening. Record as first positive check, not all-case
+acceptance or proof of zero possible delays.
+
+Fresh-window observations:
+-14 route-change and14 settled events (not necessarily14 physical VPN clicks),
+  11 renderer route pause/resume cycles;1 entitlement network suspension/recovery.
+-32 SOURCE_MAPPED +9 SOURCE_BATCH_MAPPED. No SOURCE_DEFERRED_PROMOTED and no
+  SOURCE_RECOVERY_* scheduled/reload-failed/reload-ok/exhausted events. The old
+  natural-mapping→stale recovery reload chain is absent from this window.
+-4 resolver network failures,1 local timeout/error,7 selection retry events.
+  2 selection-exhausted/UNKNOWN/deferred-waiting warnings, associated with
+  batch requests for42601865 and106040459. Subsequent natural single calls map
+  those same IDs at07:56:59.577Z and07:58:22.316Z; no delayed recovery reload.
+  These warnings must not be hidden or equated to an audible failed song.
+-2 native metadata errors/retries for132465315 at07:58:18.610Z and07:58:37.182Z;
+  subsequent mapping at07:58:21.397Z and07:58:39.974Z. Genuine native method retry
+  ran in the real session and recovered; no synthetic metadata was needed.
+-2 ENGINE_FAST_PAUSE markers: startup07:55:42.488Z and track transition
+  07:57:05.276Z, followed by engine starts. Not evidence of a stuck manual UI
+  pause or of a new source-recovery reload. Do not claim no pause events exist.
+-17 PLAYER_NET_FAILED events can include canceled old/prefetched streams on
+  Next; fixed diagnostics do not establish the failure cause for every stream.
+-No observed decoder/403/CORS/query-mismatch/source-left/event-loop-stall events.
+  Current decoder URL witness absent. Mapping/206/engine-start cannot alone
+  certify audible replacement or exact original-first timing; async diagnostics
+  also cannot measure precise audible wait duration. User listening is separate.
+
+Decision: retain current .89; no new code/build/release for this review. Monitor
+future owner-provided diagnostics and concrete audible regressions before
+proposing further changes. Update route/prefetch warnings only if they correlate
+with a user-visible failure; do not restart the old speculative repair cycle.
