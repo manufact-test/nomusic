@@ -27,6 +27,23 @@ public final class Native120Mode0Ir8ChildBridgeTest {
             loader,original,item)==
             Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
             "original Ir8 donor is EXACT signed shape");
+        yes("ORIGINAL_IR8_ABI_EXACT_DONOR".equals(
+            Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
+                loader,original,item)),
+            "complete original constructor and one-to-one donor field ABI");
+        yes("ORIGINAL_IR8_RETURN_NOT_EXACT_CLASS".equals(
+            Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
+                loader,new Object(),item)),
+            "foreign mode0 child must never be treated as signed Ir8");
+        yes("ORIGINAL_IR8_OF6_REFERENCE_DIFFERENT".equals(
+            Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
+                loader,original,new Of6())),
+            "an exact type is not proof of the same selected Of6");
+        Ir8 incomplete=new Ir8(item,null,chain,platform,report,27,audio);
+        yes("ORIGINAL_IR8_DONOR_FIELD_NULL_1".equals(
+            Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
+                loader,incomplete,item)),
+            "null original factory cannot be replaced by an inferred factory");
         yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
             loader,original,new Of6())!=
             Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
