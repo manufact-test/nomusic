@@ -1,3 +1,5 @@
+> **UPDATE #209 / 04.12.2026 — это исследование ПРОДОЛЖЕНО: уже ДОКАЗАНО, что signed `fB0` — public abstract CLASS (не интерфейс), а его original final helpers осуществляют init/start/bytes/end через `VJa`. Блокер чистого `Proxy CC2` закрыт staged `CelikomLocalFB0DataSource120 extends fB0` и `CelikomOriginalFB0Factory120` (см. [№209](A1-209-NATIVE120-CLASS-BACKED-SOURCE-FIRST-FACTORY-20261204.md)). [Exact original static run #47354050453](https://github.com/manufact-test/nomusic/actions/runs/47354050453) PASS; [#120 class-backed JVM+Factory #47355327018](https://github.com/manufact-test/nomusic/actions/runs/47355327018) SUCCESS, 31+29 synthetic checks. Это НЕ разрешённый native host и НЕ APK. Нижние «неизвестны callback roles» — исторический статус до указанного follow-up.**
+
 # CELIKOM A1 #208 — exact signed #120 DataSource / TransferListener ABI
 
 Дата: 04.12.2026; ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`; продолжение [#206](A1-206-NATIVE120-SOURCE-FIRST-ADAPTER-IMPLEMENTATION-20261204.md), [#207](A1-207-NATIVE120-RANGE-AND-ASSET-INTEGRITY-20261204.md). **Strict static ABI proof, НЕ runtime/audio/APK proof.**
