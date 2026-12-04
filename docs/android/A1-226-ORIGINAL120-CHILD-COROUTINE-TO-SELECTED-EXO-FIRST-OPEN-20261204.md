@@ -1,0 +1,25 @@
+# CELIKOM Android A1 №226 — original #120 выбранный Child → настоящий первый Exo open
+
+**04.12.2026. Прямое продолжение №204 и №225. Цель остаётся #120/BETA75 и единая штатная APK. Не менять архитектуру.**
+
+**GitHub:** `manufact-test/nomusic`, `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Исходный HEAD `83137ee5f06f8bca2d5056c3e6eb7ad289a2004a` подтверждён перед работой. Коммиты:
+- [`e5e9830b`](https://github.com/manufact-test/nomusic/commit/e5e9830bee277148666c9512d6cacf3ef06698d8)
+- [`c3b77f15`](https://github.com/manufact-test/nomusic/commit/c3b77f15a2b3c99ff1c43c7547ff903e25043f47)
+- [`a4c29db7`](https://github.com/manufact-test/nomusic/commit/a4c29db7c729927423fb0b653e65cf5d0aa148ad)
+- [`3650b5a1`](https://github.com/manufact-test/nomusic/commit/3650b5a1b3ef7758b4afda8410512d5bdc54330f)
+
+## Реальные исправления в существующей цепочке
+
+**1. Исправлен невозможный lifetime-доказатель в Stage B.** `classifyMode0OriginalChildAtCurrentTimelineItem` вызывал `hasExactOriginalChildMediaItem`, который проверяет **только** ThreadLocal frame *живой* оригинальной Child coroutine. При позднем MediaPeriod.prepare этот scope уже закрыт или другой поток; ранее положительный original Child не мог быть признан даже если все Java объекты и source совпадали. Теперь первоначальная аутентификация **по-прежнему обязательна при рождении** Child, а поздняя проверка использует удержанный тогда `Mode0OriginalChildBirth` weak tuple (epoch + original Child + original Of6 + descriptor + wrapper + Track + Sl6 source + original Factory + token), с текущей successful setter generation, независимым real Album Flow и Factory product. Не сохраняются исходные ID, значения и аудио. JVM-регрессии покрывают смену epoch, descriptor, Child Of6, Source, Factory, token.
+
+**2. Убрано ошибочное требование `o96.source instanceof iLb`.** Original signed конкретный period хранит `Sl6` source. Он не обязан сам быть `iLb`, у которого NAV44 умеет читать MediaItem родителя, и **родительский Of6 может отличаться от производного Of6 Child**. Реальная current Timeline Of6 сравнивается с выбранным Child, который Stage B подтвердил в предыдущем пункте. Доверяем только whitelist результату `MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION`, при exact original successful setter, original PeriodID ↔ current PlaybackInfo, source и неизменном Timeline. Отрицательные callbacks не повышают статус. Сохранены проверки изменения source/PeriodID и source parent item во время и после оригинальных Timeline callbacks. JVM-тест моделирует несовпадение классов Sl6 и iLb и fail closed при совпадающем textual MediaId, но другом объекте.
+
+**3. Реальный DataSource `RetryingBalancingDataSource.if(UC2)` в существующей #120, без новой Factory/плеера.** На первом **фактическом** открытии, а не при первом конструировании prefetched DataSource, извлекается только тот **самый** original `o96` period, чей pre-prepare на текущем Track/Album-slot/Sl6 source epoch зафиксировал именно этот ещё не открытый DataSource instance. Ровно в открывающем hook заново проверяется current publisher PeriodID + current Timeline Of6 ↔ original Child + factory, со свежим epoch, затем подтверждается повторно тот же preprepare DataSource instance. Новый приватный read-only marker `AUDIO_CHROMA120_MODE0_SELECTED_FIRST_OPEN` с вариантами `MODE0_FIRST_OPEN_EXACT_SELECTED_CHILD_DATASOURCE_NO_ISSUER_EDITION`, `MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE`, `MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED` и probe unavailable. Ни original `chain.proceed()`, ни байты, ни Factory/Decoder не переключены. Положительный marker пока НЕ наблюдался на телефоне/живом треке.
+
+### Проверки и границы
+
+[JVM #47408567847](https://github.com/manufact-test/nomusic/actions/runs/47408567847), [#47408761966](https://github.com/manufact-test/nomusic/actions/runs/47408761966), [#47408852079](https://github.com/manufact-test/nomusic/actions/runs/47408852079), [#47409531805](https://github.com/manufact-test/nomusic/actions/runs/47409531805): **SUCCESS**. Изолированные Android/ARM13 проверки последнего изменения запускались, их итог необходимо отдельно перепроверить (исторический гостевой boot иногда падает независимо от Java).
+
+**Существенное:** #120 **не** доказал живую штатную воспроизводимую альтернативу. Не установлены publisher semantic `albumId` и `editionId` на том же current Track+Period+Child; а потому StageB signed grant, ALT open/read, actual decoder и аудиозвук **NO-GO**. SOURCE_FIRST_BATCH_READ_ONLY=true **НЕ менять**, исходный publisher APK и BETA75 архивы не менять. Исторический LSPatch signature level2 НЕ разрешать для релизной пользовательской APK. `main`, backend, Windows, OTA/stable, телефон и данные не трогать.
+
+**Дальше строго по №204:** подтвердить реальный publisher origin albumId/editionId в точно уже выбранном Track/Album/Child/Period/source **до** первого open, не повторять опровергнутые сканы №222; лишь затем активировать approved single-source Factory/DataSource, проверить реальный ALT positive open/read, Exo decoder, Android13 control/regression и 19 gates, сделать одну допустимую owner APK.
