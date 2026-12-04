@@ -20,7 +20,7 @@
 - #185 two-level Proxy JVM [#47320563225](https://github.com/manufact-test/nomusic/actions/runs/47320563225): **SUCCESS**.
 - #184 source-first [#47320423242](https://github.com/manufact-test/nomusic/actions/runs/47320423242) **SUCCESS**, two-level [#47320423226](https://github.com/manufact-test/nomusic/actions/runs/47320423226) **SUCCESS**.
 - #183 source-first [#47320260519](https://github.com/manufact-test/nomusic/actions/runs/47320260519) **SUCCESS**, two-level [#47320260083](https://github.com/manufact-test/nomusic/actions/runs/47320260083) **SUCCESS**. #183 observer-only module [#47320260020](https://github.com/manufact-test/nomusic/actions/runs/47320260020) **SUCCESS**.
-- #185 Android standalone module [#47320563202](https://github.com/manufact-test/nomusic/actions/runs/47320563202) and read-only observer [#47320563135](https://github.com/manufact-test/nomusic/actions/runs/47320563135) were running when this checkpoint was prepared. Verify final result before reporting Android compiler PASS.
+- #185 Android standalone module [#47320563202](https://github.com/manufact-test/nomusic/actions/runs/47320563202) and read-only observer [#47320563135](https://github.com/manufact-test/nomusic/actions/runs/47320563135) both **SUCCESS**. This confirms Android module compilation but **not** authorized native host or decoder audio.
 
 ## Product blockers remain
 
