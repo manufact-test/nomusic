@@ -69,7 +69,7 @@ public final class Native120SourceFirstAdapterTest {
                                     position+=count;
                                     return count;
                                 case "new":return new File("original").toURI();
-                                case "headers":return Map.of("publisher",List.of("yes"));
+                                case "for":return Map.of("publisher",List.of("yes"));
                                 case "else":return null;
                                 case "close":closed=true;return null;
                                 default:throw new AssertionError("Unexpected "+method);
