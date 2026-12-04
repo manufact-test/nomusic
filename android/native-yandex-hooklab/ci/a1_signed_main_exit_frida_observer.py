@@ -30,7 +30,7 @@ from native_arm13_startup_observer import only_new_main_exit_info
 
 PACKAGE = "ru.yandex.music"
 MAIN = "ru.yandex.music.main.MainScreenActivity"
-FRIDA_VERSION = "17.30.2"
+FRIDA_VERSION = "16.7.19"
 ALLOWED_EVENTS = {
     "observer_script_loaded", "observer_java_unavailable",
     "java_perform_enter", "observer_error", "observer_ready",

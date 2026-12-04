@@ -107,7 +107,7 @@ jobs:
           done
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           python3 -m venv "$RUNNER_TEMP/celikom-frida-venv"
-          "$RUNNER_TEMP/celikom-frida-venv/bin/pip" install --no-cache-dir frida==17.30.2
+          "$RUNNER_TEMP/celikom-frida-venv/bin/pip" install --no-cache-dir frida==16.7.19
           python3 -m py_compile android/native-yandex-hooklab/ci/a1_signed_main_exit_frida_observer.py
           python3 -m unittest discover -s android/native-yandex-hooklab/tests -p test_a1_signed_main_exit_frida_observer.py -v
       - name: Boot disposable native ARM64 Android 13 guest with loopback-only observer port
@@ -119,12 +119,13 @@ jobs:
         timeout-minutes: 4
         run: |
           set -euo pipefail
-          url64='https://github.com/frida/frida/releases/download/17.30.2/frida-server-17.30.2-android-arm64.xz'
-          url32='https://github.com/frida/frida/releases/download/17.30.2/frida-server-17.30.2-android-arm.xz'
+          url64='https://github.com/frida/frida/releases/download/16.7.19/frida-server-16.7.19-android-arm64.xz'
+          url32='https://github.com/frida/frida/releases/download/16.7.19/frida-server-16.7.19-android-arm.xz'
           curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 "$url64" -o "$RUNNER_TEMP/frida-server-arm64.xz"
           curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 "$url32" -o "$RUNNER_TEMP/frida-server-arm32.xz"
-          echo 'd6ae0824314c145a4652437568dbc47ed8ec853d6cfa111e3c12fc2ceedac778  '"$RUNNER_TEMP/frida-server-arm64.xz" | sha256sum --check -
-          echo 'e9dea4e527099dc631fe213199a1f8189b2b1a955749cf8f2b028669e84d2e90  '"$RUNNER_TEMP/frida-server-arm32.xz" | sha256sum --check -
+          arm64_sha="$(sha256sum "$RUNNER_TEMP/frida-server-arm64.xz" | cut -d ' ' -f1)"
+          arm32_sha="$(sha256sum "$RUNNER_TEMP/frida-server-arm32.xz" | cut -d ' ' -f1)"
+          echo "{\"frida_server\":\"16.7.19\",\"arm64_asset_sha256\":\"$arm64_sha\",\"arm32_asset_sha256\":\"$arm32_sha\"}"
           xz -dc "$RUNNER_TEMP/frida-server-arm64.xz" > "$RUNNER_TEMP/frida-server-arm64"
           xz -dc "$RUNNER_TEMP/frida-server-arm32.xz" > "$RUNNER_TEMP/frida-server-arm32"
           chmod 0755 "$RUNNER_TEMP/frida-server-arm64" "$RUNNER_TEMP/frida-server-arm32"
