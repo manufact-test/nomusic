@@ -1721,6 +1721,61 @@ public final class NativeProxyDataSourceFactoryTest {
                 && originalCalls[0]==publisherBeforeBytesSeek,
                 "bytes-triggered seek has balanced events and no publisher mixing");
 
+        // #202–203: even a successful owner verifier can synchronously
+        // seek/reopen while the old RandomAccessFile.read() is in progress.
+        // Old read MUST NOT decrement the newer selected stream's remaining
+        // byte count or return its discarded bytes to the old decoder.
+        for(int reopenOnCheck:new int[]{2,3}) {
+            final SyntheticDataSource[] verifierReopened={null};
+            final int[] readChecks={0};
+            final boolean[] checkingRead={false},reopenedDuringRead={false};
+            final long[] approvedNewRange={-1};
+            final int originalBeforeReadVerifier=originalCalls[0];
+            SyntheticFactory verifierFactory=(SyntheticFactory)
+                    NativeProxyDataSourceFactory.createWithOriginalFallback(
+                            SyntheticFactory.class.getClassLoader(),
+                            SyntheticFactory.class,SyntheticDataSource.class,
+                            SyntheticDataSpec.class,publisherFactory,
+                            ()->new NativeProxyDataSourceFactory.Binding(
+                                    file,202+reopenOnCheck,"track-read-verifier",
+                                    "album-read-verifier","edition-read-verifier",
+                                    ()->{
+                                        if(checkingRead[0]
+                                                && ++readChecks[0]==reopenOnCheck) {
+                                            checkingRead[0]=false;
+                                            reopenedDuringRead[0]=true;
+                                            try {
+                                                approvedNewRange[0]=verifierReopened[0].b(
+                                                        new SyntheticDataSpec(6,2));
+                                            } catch(IOException unexpected) {
+                                                throw new IllegalStateException(unexpected);
+                                            }
+                                        }
+                                        return true;
+                                    }),
+                            rangeReader,File::toURI,events);
+            verifierReopened[0]=verifierFactory.a();
+            yes(verifierReopened[0].b(new SyntheticDataSpec(0,4))==4,
+                    "original local stream starts before verification seek");
+            checkingRead[0]=true;
+            boolean discardedReadRejected=false;
+            try {verifierReopened[0].read(new byte[4],0,2);}
+            catch(IOException expected) {discardedReadRejected=true;}
+            checkingRead[0]=false;
+            yes(reopenedDuringRead[0] && discardedReadRejected
+                    && approvedNewRange[0]==2,
+                    "reentrant seek at read binding checkpoint invalidates old bytes");
+            byte[] afterVerifiedSeek=new byte[3];
+            yes(verifierReopened[0].read(afterVerifiedSeek,0,2)==2
+                    && new String(afterVerifiedSeek,0,2).equals("gh"),
+                    "new source range survives old read with no dropped bytes");
+            yes(verifierReopened[0].read(afterVerifiedSeek,0,1)==-1,
+                    "new source EOF remains exact after old verifier callback");
+            verifierReopened[0].close();
+            yes(originalCalls[0]==originalBeforeReadVerifier,
+                    "reentrant read verifier never switches to publisher bytes");
+        }
+
         // Listener registration after FIRST open must be retryable if the
         // exact selected original source rejects it transiently. A stale
         // dedupe entry would permanently suppress all later transfer events.

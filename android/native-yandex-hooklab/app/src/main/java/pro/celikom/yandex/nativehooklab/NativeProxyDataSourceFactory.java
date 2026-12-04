@@ -781,14 +781,28 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             // local file read. Refuse to return these bytes to the old decoder
             // after Next; no original-byte fallback is ever attempted here.
             ensureCurrent();
+            // The verification callback can synchronously close/reopen this
+            // source and still return TRUE. Do not decrement the NEW stream's
+            // range or report the old transfer after it was superseded.
+            if(!opened || file!=readingFile || completedFile!=readingFile
+                    || activeDataSpec!=readingSpec)
+                throw new IOException("DATASOURCE_CHANGED_DURING_READ");
             remaining -= count;
             if (count > 0) notifyBytes(count);
             // A transfer listener may synchronously advance the queue, close,
             // or seek/reopen this instance. Never return bytes from a handle
             // that is no longer the same active decoder-facing DataSource.
-            if (!opened || file != readingFile || activeDataSpec != readingSpec)
+            if (!opened || file != readingFile
+                    || completedFile != readingFile
+                    || activeDataSpec != readingSpec)
                 throw new IOException("DATASOURCE_CHANGED_DURING_READ");
             ensureCurrent();
+            // This final binding.isCurrent() also calls foreign owner code.
+            // It is not safe to return stale bytes merely because it said
+            // true after it reopened the selected source.
+            if(!opened || file!=readingFile || completedFile!=readingFile
+                    || activeDataSpec!=readingSpec)
+                throw new IOException("DATASOURCE_CHANGED_DURING_READ");
             return count;
         }
 
