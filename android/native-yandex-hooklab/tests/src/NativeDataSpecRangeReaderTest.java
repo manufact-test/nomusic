@@ -82,9 +82,10 @@ public final class NativeDataSpecRangeReaderTest {
             reader.read(publisherOffset);
             throw new AssertionError("nonzero publisher URI offset accepted");
         } catch(IOException expected) {
-            yes("DATASPEC_ORIGINAL_URI_OFFSET_UNSUPPORTED".equals(
-                    expected.getMessage()),
-                    "nonzero original URI offset explicitly rejected");
+            yes(expected instanceof NativeProxyDataSourceFactory.IncompatibleLocalDataSpec
+                    && "DATASPEC_ORIGINAL_URI_OFFSET_UNSUPPORTED".equals(
+                            expected.getMessage()),
+                    "valid original URI offset must carry typed local-incompatibility");
         }
         yes(reader.read(spec).position==37L,
                 "rejected request does not poison later zero-offset seek");
