@@ -36,13 +36,30 @@ jobs:
           PYTHONPATH=tools/android-native-hooklab python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_audit_native_exit_schedule_by0.py' -v
       - name: Read-only explicit process termination callsite inventory on untouched publisher-signed source
         timeout-minutes: 15
-        run: PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_calls_static.py
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_calls_static.py | tee "$RUNNER_TEMP/explicit-exit-static.json"
       - name: Read-only exact observed MAIN exit runnable owner and incoming callers
         timeout-minutes: 15
-        run: PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_owner_xx0.py
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_owner_xx0.py | tee "$RUNNER_TEMP/xx0-owner-static.json"
       - name: Read-only scheduler and lifecycle provenance for observed exit runnable
         timeout-minutes: 15
-        run: PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_schedule_by0.py
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_schedule_by0.py | tee "$RUNNER_TEMP/xx0-scheduler-static.json"
+      - name: Retain bounded sanitized signed exit provenance for engineering review
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CELIKOM-A1-171-EXIT-PROVENANCE
+          path: |
+            ${{ runner.temp }}/explicit-exit-static.json
+            ${{ runner.temp }}/xx0-owner-static.json
+            ${{ runner.temp }}/xx0-scheduler-static.json
+          retention-days: 1
+          if-no-files-found: error
       - name: Assert no vendor artifacts or binaries were retained
         if: always()
         shell: bash
