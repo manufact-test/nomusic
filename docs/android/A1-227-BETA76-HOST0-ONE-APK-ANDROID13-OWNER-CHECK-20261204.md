@@ -1,5 +1,8 @@
 # CELIKOM Android A1 №227 — BETA76 HOST-0, одна APK и реальный Android 13 native test
 
+> **АКТУАЛЬНО ПОСЛЕ HONOR 50, 04.12.2026 — BETA76 ПРОВЕРЕНА ВЛАДЕЛЬЦЕМ.** [Новая передача №228](A1-228-BETA76-HONOR50-OWNER-PLAYBACK-ACCEPTANCE-NEXT-20261204.md). Владелец установил BETA76 на HONOR 50: штатный UI, авторизация и **обычная музыка работают**. Диагностика V76 подтверждает реальные вызовы mode 0/1/2, `EXO_OPEN_OK/EXO_READ_POSITIVE=MANY`, `OWNER_RESOLVE_APPROVED=ONE`, но **подмена песен не работает**: `SOURCE_FIRST=NOT_CONNECTED`, `DATASOURCE_ARMED/AUDIO_OPEN/AUDIO_READ=NONE`. Точные видимые проблемы: `MODE0_OWN_CLASS_PUBLISHER_CLASS_MISSING` / `MODE0_OWN_CLASS_PUBLISHER_LINKAGE_ERROR` (точная причина исключения ещё не установлена), `REAL_TRACK_ALBUM_CONSTRUCTOR_MISSING`, `MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE`, `FIRST_OPEN_DEFERRED_ARM_REJECTED`. **HOST-0 запуск/штатный звук подтверждены на настоящем телефоне; полная source-first связность остаётся OPEN.** Продолжать в существующей #120, исправлять указанные связи, пользоваться всеми результатами ChromaSync/#170 по плану №204, без новой архитектуры, без собственного LSPatch сейчас. Не путать ошибку распознавания голоса «админы» с реальной задачей: владелец сказал «подмены песен». Старые утверждения «owner acceptance ещё не получена» ниже относятся к состоянию ДО этой проверки и здесь обновлены. 
+
+
 Дата: 04.12.2026. **Приоритет только задача №1 из утверждённого плана №204.**
 
 **Репозиторий:** `manufact-test/nomusic`.
