@@ -30,6 +30,9 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
             "publisher_app_and_clone_can_be_concurrently_installed": True,
             "single_clone_installed_after_original": True,
             "original_splits_installed_before_clone": 16,
+            "host0_registration_gate": "PASS",
+            "host0_original_yandex_and_celikom_same_main_registration": True,
+            "host0_task_1_completed": False,
             "owner_apk_signer_provenance": "PERSISTENT_OWNER_SIGNER",
             "owner_apk_signer_verified": True,
             "owner_apk_install_mode": "UPDATE_EXISTING",
@@ -42,6 +45,19 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertEqual(result["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
         self.assertEqual(result["size_bytes"], target.stat().st_size)
         self.assertTrue(result["exported"])
+
+    def test_host0_export_rejects_missing_single_apk_runtime_components(self):
+        for key,value in (
+            ("host0_registration_gate","NO_GO"),
+            ("host0_original_yandex_and_celikom_same_main_registration",False),
+            ("host0_task_1_completed",True),
+        ):
+            report=self.accepted_report()
+            report[key]=value
+            with self.subTest(key=key),self.assertRaisesRegex(
+                    ValueError,"NATIVE_ACCEPTANCE_REQUIRED"):
+                export_after_native_acceptance(self.source,report,self.runner)
+            self.assertFalse((self.runner/"celikom-a1-owner-phone-test").exists())
 
     def test_rejects_failed_or_partial_native_run(self):
         report = self.accepted_report()
@@ -95,7 +111,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
 
 
     def test_output_name_is_explicitly_owner_consented_trial(self):
-        self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-2010-BETA75-NAV95-Y2025-HONOR50-20261203.apk")
+        self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-BETA76-HOST0-Y2025-HONOR50-20261204.apk")
         self.assertIn("HONOR50", OUTPUT_NAME)
 
     def accepted_170gpr_report(self):
@@ -155,7 +171,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertIn("if: success() &&", block)
         self.assertIn("inputs.export_diagnostic_apk", block)
         self.assertIn("Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed", raw)
-        self.assertIn("CELIKOM-A1-2010-BETA75-NAV95-Y2025-HONOR50-20261203.apk", raw)
+        self.assertIn("CELIKOM-A1-BETA76-HOST0-Y2025-HONOR50-20261204.apk", raw)
         self.assertNotIn("CELIKOM-A1-RAMIL-AU-BETA36-HONOR50-20261128.apk", raw)
         self.assertIn("NativeRendererStreamEvidenceTest.java", raw)
         self.assertIn("pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest", raw)
