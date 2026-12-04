@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — exact ChromaSync #120 Chain semantics → Yandex #170 crosswalk
 
+> **04.12.2026: ВАЖНО — ЭТО ИСТОРИЧЕСКАЯ КАРТА #120→#170, А НЕ ПЛАН ЦЕЛЕВОЙ ВЕРСИИ.** Теперь целевая база — совместимая #120 с известными тремя ChromaSync hook roles и source-first контрактом. Результаты #170 переносятся **семантически** (identity, гонки, DataSpec, fallback), не бинарно, не по class names. См. [единый план №204](A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md). `#170` signed host по-прежнему не запускается в no-bypass independent signer A/B, `#120` BETA75 исторически использовала LSPatch signature-compat level2; ни одно само по себе не закрывает разрешённый native host.
+
+
 Date: 2026-12-02  
 Repository: \`manufact-test/nomusic\`  
 Branch: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`  
