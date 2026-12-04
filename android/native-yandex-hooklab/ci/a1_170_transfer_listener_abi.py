@@ -132,6 +132,7 @@ def _original_g73_class_abi(dex):
             _,pos=signed._uleb(dex,pos)
         ctors=[]
         abstract=[]
+        public_or_protected_methods=[]
         methods=0
         for count in (n_direct,n_virtual):
             index=0
@@ -146,19 +147,22 @@ def _original_g73_class_abi(dex):
                 if own!=BYTES_SOURCE:
                     raise ValueError("ORIGINAL_G73_METHOD_OWNER_MISMATCH")
                 methods+=1
-                item={"descriptor":proto,"public":bool(flags & 0x1),
+                item={"name":name,"descriptor":proto,
+                      "public":bool(flags & 0x1),
                       "protected":bool(flags & 0x4),
                       "private":bool(flags & 0x2),
+                      "final":bool(flags & 0x10),
                       "has_code":bool(code)}
                 if name=="<init>":ctors.append(item)
-                if flags & 0x400:
-                    item["name"]=name
-                    abstract.append(item)
+                if flags & 0x400:abstract.append(item)
+                if flags & (0x1 | 0x4):
+                    public_or_protected_methods.append(item)
         rows.append({"public_class":bool(class_flags & 0x1),
                      "final_class":bool(class_flags & 0x10),
                      "abstract_class":bool(class_flags & 0x400),
                      "constructor_contracts":ctors[:8],
                      "abstract_methods":abstract[:32],
+                     "subclass_accessible_methods":public_or_protected_methods[:16],
                      "method_count":methods})
     return rows
 
