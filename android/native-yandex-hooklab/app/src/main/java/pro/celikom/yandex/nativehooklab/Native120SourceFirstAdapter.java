@@ -165,8 +165,8 @@ public final class Native120SourceFirstAdapter {
                                                 || range.length<=approved.bytes-range.position)
                                             && expected.same(scope.current())) {
                                         SignedAsset pinned=approved;
-                                        Object altFactory=NativeProxyDataSourceFactory.create(
-                                                loader,factory,source,spec,
+                                        Object altFactory=NativeProxyDataSourceFactory.createWithOriginalFallback(
+                                                loader,factory,source,spec,originalFactory,
                                                 () -> pinnedBinding(scope,expected,pinned),
                                                 request -> ranges.map(request,expected,pinned),
                                                 uri,events);
