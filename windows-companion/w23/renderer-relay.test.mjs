@@ -32,7 +32,9 @@ function createRenderer({
     async getFileInfoBatchRequest(params) { return this.getFileInfoBatch(params); }
     async getMediaSource(params) {
       const result=await this.getFileInfo(params);
-      return {src:result.downloadInfo.urls[0],url:result.downloadInfo.url};
+      const source={src:result.downloadInfo.urls[0],url:result.downloadInfo.url,data:result.downloadInfo};
+      if(params?.entity) params.entity.mediaSourceData=source;
+      return source;
     }
     async getMediaSourceBatch(params) {
       const ids=(params?.entities||[]).map(entity=>String(entity?.data?.meta?.id||""));
@@ -1327,3 +1329,91 @@ for (const signedIn of [true,false]) {
     assert.equal(r.window.__celikomBridgeNativeDrain().length,0);assert.deepEqual(p.reloadReasons,[]);r.handlers.beforeunload();
   });
 }
+
+for(const status of ['playing','paused']){
+ test(`W216 current Basta with cached Skriptonit is repaired once, preserving ${status} and seek`,async()=>{
+  const r=createRenderer({withPlayer:true}),p=new r.NativeYandexPlayer({trackId:'48592437',status,position:73.4});
+  void p.state;r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+  const mapped=new r.Resource().getFileInfo({trackId:'48592437'});await tick();
+  for(const req of r.window.__celikomBridgeNativeDrain())r.window.__celikomBridgeNativeReceive(req.requestId,makeGrant(req.trackId));
+  const data=(await mapped).downloadInfo;
+  const entity=p.snapshot.queueState.currentEntity.value.entity;
+  entity.mediaSourceData={data};entity.data.meta.id='48591588';void p.state;
+  r.window.__celikomBridgeNativeCheckDeferred();await tick();
+  assert.equal(r.window.__celikomBridgeNativeStatus(),'NATIVE_RECOVERING');
+  const req=r.window.__celikomBridgeNativeDrain();assert.equal(req.length,1);assert.equal(req[0].trackId,'48591588');
+  r.window.__celikomBridgeNativeReceive(req[0].requestId,makeGrant('48591588'));
+  await tick();await tick();await tick();
+  assert.deepEqual(p.reloadReasons,['QUALITY_CHANGE']);
+  assert.equal(entity.mediaSourceData.data.trackId,'48591588');
+  assert.equal(entity.mediaSourceData.data.url,makeGrant('48591588').audioUrl+'&celikom_native_query_guard=0');
+  assert.equal(p.snapshot.playerState.status.value,status);assert.equal(p.snapshot.playerState.progress.value.position,73.4);
+  for(let i=0;i<5;i++)r.window.__celikomBridgeNativeCheckDeferred();await tick();
+  assert.deepEqual(p.reloadReasons,['QUALITY_CHANGE']);assert.equal(r.window.__celikomBridgeNativeDrain().length,0);
+  const codes=[];for(let page;(page=r.window.__celikomBridgeNativeDrainDiagnostics()).length;)codes.push(...page.map(x=>x[0]));
+  assert.ok(codes.includes('CURRENT_SOURCE_IDENTITY_MISMATCH'));assert.ok(codes.includes('CURRENT_SOURCE_IDENTITY_REPAIRED'));
+  assert.equal(r.window.__celikomBridgeNativeStatus(),'NATIVE_MAPPING_ACCEPTED');r.handlers.beforeunload();
+ });
+}
+test('W216 Stop during wrong-song repair cannot reload after a late grant',async()=>{
+ const r=createRenderer({withPlayer:true}),p=new r.NativeYandexPlayer({trackId:'123'});void p.state;
+ r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+ const first=new r.Resource().getFileInfo({trackId:'123'});await tick();
+ for(const q of r.window.__celikomBridgeNativeDrain())r.window.__celikomBridgeNativeReceive(q.requestId,makeGrant(q.trackId));
+ const entity=p.snapshot.queueState.currentEntity.value.entity;entity.mediaSourceData={data:(await first).downloadInfo};entity.data.meta.id='456';void p.state;
+ r.window.__celikomBridgeNativeCheckDeferred();await tick();const requests=r.window.__celikomBridgeNativeDrain();
+ assert.equal(requests.length,1);r.window.__celikomBridgeNativeSetState({enabled:false,signedIn:true,apiOrigin:origin});
+ r.window.__celikomBridgeNativeReceive(requests[0].requestId,makeGrant('456'));await tick();await tick();
+ assert.deepEqual(p.reloadReasons,[]);assert.equal(r.window.__celikomBridgeNativeStatus(),'ORIGINAL');r.handlers.beforeunload();
+});
+test('W216 genuine original audio is never corrected based on its metadata alone',async()=>{
+ const r=createRenderer({withPlayer:true}),p=new r.NativeYandexPlayer({trackId:'123'});void p.state;
+ r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+ p.snapshot.queueState.currentEntity.value.entity.mediaSourceData={data:{trackId:'456',urls:['https://official.yandex.example/native']}};
+ r.window.__celikomBridgeNativeCheckDeferred();await tick();assert.deepEqual(p.reloadReasons,[]);
+ assert.equal(r.window.__celikomBridgeNativeDrain().length,0);r.handlers.beforeunload();
+});
+
+test('W216 an authoritative missing replacement restores the actual original song while paused',async()=>{
+ const r=createRenderer({withPlayer:true}),p=new r.NativeYandexPlayer({trackId:'123',status:'paused',position:49});void p.state;
+ r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+ const first=new r.Resource().getFileInfo({trackId:'123'});await tick();
+ for(const q of r.window.__celikomBridgeNativeDrain())r.window.__celikomBridgeNativeReceive(q.requestId,makeGrant(q.trackId));
+ const entity=p.snapshot.queueState.currentEntity.value.entity;entity.mediaSourceData={data:(await first).downloadInfo};entity.data.meta.id='456';void p.state;
+ r.window.__celikomBridgeNativeCheckDeferred();await tick();
+ const qs=r.window.__celikomBridgeNativeDrain();assert.equal(qs.length,1);r.window.__celikomBridgeNativeReceive(qs[0].requestId,null);
+ await tick();await tick();await tick();
+ assert.deepEqual(p.reloadReasons,['QUALITY_CHANGE']);assert.equal(entity.mediaSourceData.data.trackId,'456');
+ assert.equal(entity.mediaSourceData.data.url,'https://official.yandex.example/stream');
+ assert.equal(p.snapshot.playerState.status.value,'paused');assert.equal(p.snapshot.playerState.progress.value.position,49);
+ assert.equal(r.window.__celikomBridgeNativeStatus(),'NATIVE_CONNECTED');r.handlers.beforeunload();
+});
+test('W216 Next during identity repair cancels the obsolete B refresh',async()=>{
+ const r=createRenderer({withPlayer:true}),p=new r.NativeYandexPlayer({trackId:'123'});void p.state;
+ r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+ const first=new r.Resource().getFileInfo({trackId:'123'});await tick();
+ for(const q of r.window.__celikomBridgeNativeDrain())r.window.__celikomBridgeNativeReceive(q.requestId,makeGrant(q.trackId));
+ const entity=p.snapshot.queueState.currentEntity.value.entity;entity.mediaSourceData={data:(await first).downloadInfo};entity.data.meta.id='456';void p.state;
+ r.window.__celikomBridgeNativeCheckDeferred();await tick();const requests=r.window.__celikomBridgeNativeDrain();assert.equal(requests.length,1);
+ entity.data.meta.id='789';entity.mediaSourceData=null;void p.state;
+ r.window.__celikomBridgeNativeReceive(requests[0].requestId,makeGrant('456'));await tick();await tick();
+ assert.deepEqual(p.reloadReasons,[]);r.handlers.beforeunload();
+});
+
+test('W216 unresolved native identity repair is bounded and cannot start a reload loop',async()=>{
+ const r=createRenderer({withPlayer:true}),p=new r.NativeYandexPlayer({trackId:'123'});void p.state;
+ r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+ const first=new r.Resource().getFileInfo({trackId:'123'});await tick();
+ for(const q of r.window.__celikomBridgeNativeDrain())r.window.__celikomBridgeNativeReceive(q.requestId,makeGrant(q.trackId));
+ const entity=p.snapshot.queueState.currentEntity.value.entity;entity.mediaSourceData={data:(await first).downloadInfo};entity.data.meta.id='456';void p.state;
+ p.reloadEntity=async reason=>{p.reloadReasons.push(reason);throw Error('genuine vendor failure');};
+ r.window.__celikomBridgeNativeCheckDeferred();await tick();
+ const requests=r.window.__celikomBridgeNativeDrain();assert.equal(requests.length,1);
+ r.window.__celikomBridgeNativeReceive(requests[0].requestId,makeGrant('456'));
+ await tick();await tick();await tick();await tick();
+ assert.equal(r.window.__celikomBridgeNativeStatus(),'NATIVE_SOURCE_FAILED');
+ assert.deepEqual(p.reloadReasons,['QUALITY_CHANGE','QUALITY_CHANGE']);
+ for(let i=0;i<5;i++)r.window.__celikomBridgeNativeCheckDeferred();await tick();
+ assert.equal(r.window.__celikomBridgeNativeDrain().length,0);
+ assert.equal(p.reloadReasons.length,2);r.handlers.beforeunload();
+});

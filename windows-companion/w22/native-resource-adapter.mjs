@@ -99,6 +99,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
   const pending = new Map();
   const cache = new Map();
   const mappedTracks = new Set();
+  const sourceOwners = new Map();
   const sourceClassifications = new Map();
   let status = 'OFF', networkSuspended = false, networkHint = false, networkEpoch = 0;
   const stateWaiters = new Set(), selections = new Map();
@@ -120,6 +121,16 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       sourceClassifications.delete(sourceClassifications.keys().next().value);
     sourceClassifications.delete(id);
     sourceClassifications.set(id, classification);
+  }
+  function rememberSource(info, id) {
+    const url = info?.urls?.[0];
+    if (typeof url !== 'string') return;
+    if (sourceOwners.size >= 64 && !sourceOwners.has(url))
+      sourceOwners.delete(sourceOwners.keys().next().value);
+    sourceOwners.set(url, id);
+  }
+  function identifyMappedSource(info) {
+    try { return sourceOwners.get(info?.urls?.[0]) || ''; } catch { return ''; }
   }
   function markMapped(id) {
     if (!id) return;
@@ -395,6 +406,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
       emit(field === 'fileInfo' ? 'FILEINFO_SHAPE_FILE' : 'FILEINFO_SHAPE_DOWNLOAD', id);
       observeOriginalFileInfo(value[field], emit, id);
       const replacement = toDownloadInfo(value[field], id, grant.signedUrl, grant.mimeType, params?.quality);
+      rememberSource(replacement, id);
       markMapped(id);
       setClassification(id, 'ACTIVE_REPLACEMENT');
       emit('SOURCE_ACTIVE_REPLACEMENT', id);
@@ -479,6 +491,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
           observeOriginalFileInfo(list[index], emit, id);
           list[index] = toDownloadInfo(list[index],
             id, grant.signedUrl, grant.mimeType, params?.quality);
+          rememberSource(list[index], id);
           markMapped(id);
           setClassification(id, 'ACTIVE_REPLACEMENT');
           emit('SOURCE_ACTIVE_REPLACEMENT', id);
@@ -513,6 +526,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     if (disposed) return;
     disable(); disposed = true;
     mappedTracks.clear();
+    sourceOwners.clear();
     sourceClassifications.clear();
     if (prototype) {
       if (prototype.getFileInfo === ownSingle) prototype.getFileInfo = originalSingle;
@@ -522,7 +536,7 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     prototype = null;
   }
   const adapter = Object.freeze({ attach, prime, revalidate, enable, disable, original,
-    trackChanged, setNetworkHint, suspendForNetwork, hasPendingSelection, hasMappedTrack, forgetMappedTrack, classificationForTrack, hasConfirmedOriginal, dispose,
+    trackChanged, identifyMappedSource, setNetworkHint, suspendForNetwork, hasPendingSelection, hasMappedTrack, forgetMappedTrack, classificationForTrack, hasConfirmedOriginal, dispose,
     get status() { return status; },
     get enabled() { return enabled && !disposed; }
   });

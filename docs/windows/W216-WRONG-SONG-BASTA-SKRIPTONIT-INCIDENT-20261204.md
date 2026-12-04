@@ -1,9 +1,9 @@
-# W216 — CRITICAL: displayed Basta while hearing Skriptonit, analysis pending
+# W216 — wrong-song source ownership repair;0.24.90/37 release checks
 
-Owner listening acceptance of .89 is now BLOCKED by this new incident. The first
-positive VPN/Next run remains valid for that earlier window only. Keep current
-public .89/36; no runtime edit, rollback, build or publication was requested in
-this review. Owner is collecting diagnostics through the day before repair.
+Owner explicitly authorized immediate repair after the diagnostic review; no
+additional owner recording/reproduction is required. Direct main and ordinary
+OTA are authorized. Candidate0.24.90/37; do not promote until all checks pass.
+Previously recorded analysis-only restrictions below are historical.
 
 ## Owner observation
 
@@ -87,3 +87,57 @@ Do not claim .89 isolation introduced it without a baseline comparison.
 
 Current action: record W216 as critical and keep gathering owner diagnostics.
 No code/version/production change made in this incident analysis.
+
+## Implemented repair — final local checks before release
+
+Read-only live audit47301604029 from2710ab45a SUCCESS,0 DB writes:
+48591588 = Баста,Моя игра,replacement18/version3,270472ms,sourceSHA256
+ d8b2b8bf5759edad3275f8dc7493b0377b2a05e4ab60e5020d7df561996df2e0;
+48592437 = Скриптонит,Танцуй сама,replacement19/version2,276846ms,sourceSHA256
+ 992ad34d60821feb6e373540b15ea599561ae2867d5c070f8c491293b2585be1.
+Both files match recorded digests;gain0/no offline variant. Distinct asset and
+replacement identities rule out a simple shared-file association, but ffprobe
+was absent remotely: independent audible content validation is not claimed.
+
+A controlled regression using the exact signed5.130.1 getMediaSource/getFileInfo
+methods reproduces an unsafe asynchronous ownership path on unchanged .89:
+a prefetch entity changes48592437→48591588 while its file-info is pending; the
+original .89 hook returns source48592437, which the actual vendor method writes
+to the now48591588 entity. Fixed hook returns source48591588 in the SAME scenario.
+No alternate player/constructor/network/credentials or fabricated metadata runs.
+This proves the old ownership gap and correction, not the exact unlogged PC
+instruction which triggered the owner episode. Baseline is exacte49e5e596.
+
+Changes:
+- Recheck the request entity's actual identity after async file-info completion;
+  redo through the same provider/adapter for its new ID. Unchanged B prefetch
+  while A plays remains valid. No global cancellation/current-only gate.
+- Guard the actual getMediaSource handoff. A recorded CELIKOM A source cannot be
+  returned as B: bounded genuine vendor retry with disableCache, then explicit
+  integrity failure if still mismatched. No wrong-source fallback, no fabricated
+  metadata. Native original aliases remain transparent. Stop/dispose cancels
+  extra work. Restore the original method descriptor on disposal.
+- Bounded in-memory source URL→track ownership survives vendor cache cloning;
+  never exported/persisted. Read-only inspection of the SAME selected queue
+  entry detects cached known-CELIKOM sourceA under currentB, even after historical
+  B mapping. Revalidate exactB and use existing pause/seek-preserving QUALITY_CHANGE
+  path; at most2 repairs, no repeat polling loop, stale Next/Stop cannot reload.
+  Unknown/unmodified original sources never trigger automatic correction.
+- Fixed numeric-only mismatch/observed-ID/repair diagnostics and honest failed/
+  recovering status. No raw URLs/keys/tokens, audio probe, decoder/auth change,
+  native player selection rebind, forced Play/Pause/Seek or queue edits.
+- Mandatory .129/.130 gates now execute the real signed-vendor ownership smoke.
+  Pure contracts cover cache mismatch, late mutation, valid prefetch, Stop,
+  persistent failure bounds, original alias transparency. Bundled renderer
+  contracts cover playing/paused cached wrong-source repair, position, no-version
+  original restore, Next/Stop cancellation, unknown original no-op and loop bound.
+
+Require complete final-source CI, fresh signed0.24.90/37 artifact validation and
+existing protected normal OTA. Actual owner background-listening acceptance
+remains pending after install; do not claim universal sound correctness from CI.
+
+Final local acceptance:256/256 native/vendor JS contracts and25 signed-release
+contracts PASS; repository lint PASS. Genuine original fallback is retained for
+identity repair during a transient grant failure: a foreign A source is not
+left as B solely because the CELIKOM lookup missed. This uses the ordinary bounded
+native selection, not offline authorization or a synthetic audio response.

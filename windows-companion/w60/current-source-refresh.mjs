@@ -175,8 +175,19 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
       return typeof value === "string" && EXACT_ID.test(value) ? value : "";
     } catch { return ""; }
   }
+  function sourceOwnership(identify) {
+    if (disposed || typeof identify !== "function") return null;
+    const player = current?.deref();
+    if (!player) return null;
+    try {
+      const item = currentEntity(player.state);
+      if (!item || !ALLOWED_STATUS.has(item.status)) return null;
+      const sourceId = identify(item.entry.mediaSourceData?.data);
+      return sourceId ? {id:item.id,sourceId} : null;
+    } catch { return null; }
+  }
   function currentTrackId() { return currentTrack()?.id || ""; }
 
-  return Object.freeze({attach, request, dispose, currentTrack, currentTrackId, currentEntityTrackId,
+  return Object.freeze({attach, request, dispose, currentTrack, currentTrackId, currentEntityTrackId, sourceOwnership,
     get attached() { return !!prototype && !disposed; }});
 }

@@ -1,10 +1,11 @@
+import {guardMediaSource, entityTrackId} from "./source-ownership-guard.mjs";
 export function createLiveMediaProviderHook({onEvent = () => {}} = {}) {
   let playerPrototype = null, originalState = null, observedState = null;
   let currentPlayer = null, disposed = false;
   let providerPrototype = null, originalSingleDescriptor = null;
   let originalBatchDescriptor = null, singleBridge = null, batchBridge = null;
-  let adapterShim = null;
-  const note = code => { try { onEvent(code); } catch {} };
+  let adapterShim = null, mediaDescriptor = null, guardedMedia = null;
+  const note = (code, id = null) => { try { onEvent(code, id); } catch {} };
   const validId = raw => {
     if (typeof raw === "number" && Number.isSafeInteger(raw) && raw > 0) return String(raw);
     return typeof raw === "string" && /^[1-9][0-9]{0,23}$/.test(raw) ? raw : null;
@@ -114,14 +115,22 @@ export function createLiveMediaProviderHook({onEvent = () => {}} = {}) {
     if (typeof originalBatch === "function")
       shim.getFileInfoBatch = function(params, ...rest) { return originalBatch.call(this, params, ...rest); };
     try { if (!adapter.attach(shim)) return false; } catch { return false; }
-    const bridgeSingle = function(params, ...rest) {
+    const bridgeSingle = async function(params, ...rest) {
       let raw;
-      try { raw = params?.trackId ?? params?.entity?.data?.meta?.id ??
+      try { raw = params?.entity?.data?.meta?.id ?? params?.trackId ??
         params?.entity?.data?.id ?? params?.entity?.id; } catch {}
       const id = validId(raw);
       const next = id && params && typeof params === "object" && params.trackId !== id
         ? { ...params, trackId: id } : params;
-      return shim.getFileInfo.call(this, next, ...rest);
+      const result = await shim.getFileInfo.call(this, next, ...rest);
+      const after = entityTrackId(params?.entity);
+      if (id && after && after !== id && !disposed && adapter.enabled) {
+        note("FILEINFO_ENTITY_IDENTITY_CHANGED", after);
+        // Retry through the same adapter/provider for the entity's new ID.
+        // A genuine prefetch with an unchanged entity remains valid off-current.
+        return shim.getFileInfo.call(this, {...params,trackId:after,disableCache:true}, ...rest);
+      }
+      return result;
     };
     let bridgeBatch = null;
     try {
@@ -140,6 +149,16 @@ export function createLiveMediaProviderHook({onEvent = () => {}} = {}) {
       try { adapter.dispose(); } catch {}
       return false;
     }
+    const sourceDescriptor = Object.getOwnPropertyDescriptor(proto, "getMediaSource");
+    if (sourceDescriptor?.value && sourceDescriptor.configurable !== false &&
+        typeof adapter.identifyMappedSource === "function") {
+      guardedMedia = guardMediaSource(sourceDescriptor.value, {
+        active: () => !disposed && adapter.enabled === true,
+        identify: data => adapter.identifyMappedSource(data), onEvent: note
+      });
+      Object.defineProperty(proto, "getMediaSource", {...sourceDescriptor,value:guardedMedia});
+      mediaDescriptor = sourceDescriptor;
+    }
     providerPrototype = proto;
     originalSingleDescriptor = singleDescriptor;
     originalBatchDescriptor = batchDescriptor || null;
@@ -150,6 +169,9 @@ export function createLiveMediaProviderHook({onEvent = () => {}} = {}) {
   function dispose() {
     if (disposed) return;
     disposed = true; currentPlayer = null;
+    if (providerPrototype && guardedMedia && providerPrototype.getMediaSource === guardedMedia) {
+      try { Object.defineProperty(providerPrototype, "getMediaSource", mediaDescriptor); } catch {}
+    }
     if (providerPrototype && singleBridge && providerPrototype.getFileInfo === singleBridge) {
       try { Object.defineProperty(providerPrototype, "getFileInfo", originalSingleDescriptor); } catch {}
     }
@@ -161,7 +183,7 @@ export function createLiveMediaProviderHook({onEvent = () => {}} = {}) {
       try { Object.defineProperty(playerPrototype, "state", originalState); } catch {}
     }
     providerPrototype = originalSingleDescriptor = originalBatchDescriptor = null;
-    singleBridge = batchBridge = adapterShim = null;
+    singleBridge = batchBridge = adapterShim = mediaDescriptor = guardedMedia = null;
     playerPrototype = originalState = observedState = null;
   }
   return { attach, findFileInfoProvider, attachAdapter, dispose };

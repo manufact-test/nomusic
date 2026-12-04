@@ -171,8 +171,15 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     }
   };
   const playerSourceRefresh = createCurrentSourceRefresh({onEvent: report});
-  const liveMediaProviderHook = createLiveMediaProviderHook({onEvent: report});
+  const liveMediaProviderHook = createLiveMediaProviderHook({onEvent: (code,id) => {
+    report(code,id);
+    if (code === "SOURCE_HANDOFF_IDENTITY_BLOCKED") {
+      adapter.forgetMappedTrack(id);
+      identityJob = {id,sourceId:"",generation:stateTransitionGeneration,pending:false,failed:true};
+    }
+  }});
   let expiredSourceTrack = null, expiredSourceFailedTrack = null;
+  let identityJob = null;
   let deferredSourceTrack = null, deferredSourceFailedTrack = null;
   let lastExpiredAttemptTrack = null, lastExpiredAttemptAt = 0;
   let lastUnfetchedAttemptTrack = null, lastUnfetchedAttemptAt = 0;
@@ -303,6 +310,63 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       }
     }
   });
+  function checkCurrentSourceOwnership() {
+    if (stopped || !attached || !adapter.enabled || networkRecoveryPending) return;
+    const witness = playerSourceRefresh.sourceOwnership(data => adapter.identifyMappedSource(data));
+    if (!witness) {
+      const current = playerSourceRefresh.currentEntityTrackId();
+      const original = identityJob && playerSourceRefresh.sourceOwnership(data => {
+        const value = data?.trackId;
+        return typeof value === "number" && Number.isSafeInteger(value) ? String(value) :
+          typeof value === "string" && /^[1-9][0-9]{0,23}$/.test(value) ? value : "";
+      });
+      if (identityJob && (current && current !== identityJob.id ||
+          original && original.id === original.sourceId)) identityJob = null;
+      return;
+    }
+    if (witness.id === witness.sourceId) {
+      if (identityJob?.id === witness.id) report("CURRENT_SOURCE_IDENTITY_REPAIRED", witness.id);
+      identityJob = null; return;
+    }
+    const {id, sourceId} = witness;
+    if (adapter.hasPendingSelection(id)) return;
+    const generation = stateTransitionGeneration;
+    if (identityJob?.id === id && identityJob.sourceId === sourceId &&
+        identityJob.generation === generation) return;
+    const job = identityJob = {id,sourceId,generation,pending:true,failed:false};
+    report("CURRENT_SOURCE_IDENTITY_MISMATCH", id);
+    report("CURRENT_SOURCE_IDENTITY_OBSERVED", sourceId);
+    const live = () => identityJob === job && !stopped && adapter.enabled &&
+      !networkRecoveryPending && generation === stateTransitionGeneration &&
+      playerSourceRefresh.currentTrackId() === id;
+    void (async () => {
+      for (let attempt = 0; attempt < 2 && live(); attempt++) {
+        adapter.forgetMappedTrack(id);
+        const found = await adapter.revalidate(id);
+        if (!live()) return;
+        const fresh = playerSourceRefresh.sourceOwnership(data => adapter.identifyMappedSource(data));
+        if (!fresh || fresh.id !== id || fresh.sourceId === id) return;
+        if (adapter.hasPendingSelection(id)) { if (identityJob === job) identityJob = null; return; }
+        // A known foreign A stream must not remain B's source just because
+        // the CELIKOM grant is temporarily unavailable. The ordinary native
+        // selection still waits its bounded VPN budget and can return genuine B.
+        if (!found && !adapter.hasConfirmedOriginal(id))
+          report("CURRENT_SOURCE_IDENTITY_NATIVE_FALLBACK", id);
+        routeSourceReload.invalidate(id);
+        const ok = await routeSourceReload.request(id);
+        if (!live()) return;
+        const after = playerSourceRefresh.sourceOwnership(data => adapter.identifyMappedSource(data));
+        if (ok && (!after || after.id === id && after.sourceId === id)) {
+          report("CURRENT_SOURCE_IDENTITY_REPAIRED", id);
+          if (identityJob === job) identityJob = null;
+          return;
+        }
+      }
+      if (live()) { job.failed = true; report("CURRENT_SOURCE_IDENTITY_REPAIR_FAILED", id); }
+    })().catch(() => {
+      if (live()) { job.failed = true; report("CURRENT_SOURCE_IDENTITY_REPAIR_FAILED", id); }
+    }).finally(() => { job.pending = false; });
+  }
   function checkInitialCurrentSource() {
     const check = initialCurrentSourceCheck;
     if (!check || stopped || !attached || !adapter.enabled ||
@@ -315,7 +379,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     // mappings, known-original songs and prefetched tracks never reload.
     initialCurrentSourceCheck = null;
     const trackId = current.id;
-    if (adapter.hasPendingSelection(trackId) || sourceRecovery.hasPending(trackId) ||
+    if (identityJob?.id === trackId && identityJob.generation === stateTransitionGeneration || adapter.hasPendingSelection(trackId) || sourceRecovery.hasPending(trackId) ||
         deferredRecovery.hasPending(trackId)) return trackId;
     if (adapter.hasMappedTrack(trackId) ||
         adapter.classificationForTrack(trackId) !== "UNKNOWN") return trackId;
@@ -368,7 +432,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
       currentCatchup.attempted = true;
       return;
     }
-    if (adapter.hasPendingSelection(current.id) || sourceRecovery.hasPending(current.id) ||
+    if (identityJob?.id === current.id && identityJob.generation === stateTransitionGeneration || adapter.hasPendingSelection(current.id) || sourceRecovery.hasPending(current.id) ||
         deferredRecovery.hasPending(current.id)) return;
     if (initialCurrentSourceCheck || currentCatchup.attempted ||
         now - currentCatchup.firstSeenAt < 3500) return;
@@ -399,6 +463,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   }
   window.__celikomBridgeNativeCheckDeferred = () => {
     sourceRecovery.cancelObsolete(playerSourceRefresh.currentTrackId());
+    checkCurrentSourceOwnership();
     const deferred = deferredRecovery.check();
     const initialAttemptId = checkInitialCurrentSource();
     checkCurrentCatchup(initialAttemptId);
@@ -759,6 +824,8 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
   window.__celikomBridgeNativeStatus = () => {
     if (stopped || !attached || !adapter.enabled) return "ORIGINAL";
     const currentId = playerSourceRefresh.currentTrackId();
+    if (identityJob?.id === currentId && identityJob.generation === stateTransitionGeneration)
+      return identityJob.failed ? "NATIVE_SOURCE_FAILED" : "NATIVE_RECOVERING";
     if ((expiredSourceTrack && expiredSourceTrack === currentId) ||
         (deferredSourceTrack && deferredSourceTrack === currentId))
       return "NATIVE_RECOVERING";

@@ -2,6 +2,7 @@ import {createRequire} from 'node:module';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import {createNativeResourceAdapter} from '../w22/native-resource-adapter.mjs';
 import {createLiveMediaProviderHook} from '../w23/live-media-provider-hook.mjs';
 const require=createRequire(new URL('../w23/package.json',import.meta.url));
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -129,4 +130,59 @@ export async function smokeVendorHook(contract) {
   assert.equal(await provider.getFileInfoBatchRequest(batch),batch);
  } finally {hook.dispose();}
  return true;
+}
+
+// W216: execute the real signed vendor source methods, including their async
+// entity.mediaSourceData write. No constructor, installer, account or network.
+export async function smokeVendorSourceOwnership(contract, {
+ adapterFactory=createNativeResourceAdapter, hookFactory=createLiveMediaProviderHook,
+ expectProtected=true
+}={}) {
+ const method=contract.provider.methods.find(x=>x.startsWith('async getMediaSource('));
+ const quality=method?.match(/\(0,([\w$]+)\.i\)\(\{productQuality/)?.[1];
+ const entityType=method?.match(/\(0,([\w$]+)\.l\)\(/)?.[1];
+ const transport=method?.match(/([\w$]+)\.o\.RAW/)?.[1];
+ const codec=method?.match(/([\w$]+)\.DM\.includes/)?.[1];
+ assert.ok(quality&&entityType&&transport&&codec,'verified vendor source method dependencies');
+ const context=vm.createContext({[quality]:{i:()=> 'nq'},[entityType]:{l:()=>false},
+  [transport]:{o:{RAW:'raw',ENCRAW:'encraw'}},[codec]:{DM:['mp3','aac']}},
+  {codeGeneration:{strings:false,wasm:false}});
+ const product=vm.runInContext('({'+[contract.player.state,contract.player.reload,
+  ...contract.provider.methods].join(',')+'})',context,{timeout:100});
+ const proto=Object.fromEntries(['getFileInfo','getMediaSource','getFileInfoBatchRequest'].map(k=>[k,product[k]]));
+ const provider=Object.create(proto);
+ Object.assign(provider,{variables:{isMediaSourcePreloadEnabled:false},
+  mediaConfigController:{quality:{value:'nq'}},transport:'raw',codecs:['mp3'],
+  getFileInfoFromResource:async({trackId})=>({downloadInfo:{trackId,codec:'aac',transport:'raw',
+   urls:['https://official.example/'+trackId],key:'native-key'},responseTime:17}),
+  createMediaSource:({downloadInfo})=>({data:downloadInfo,src:downloadInfo.urls[0]})});
+ class Player {reloadEntity(){}}
+ Object.defineProperty(Player.prototype,'state',Object.getOwnPropertyDescriptor(product,'state'));
+ const player=new Player();player.mediaController={currentMediaPlayer:{value:{mediaProvider:{getFileInfoProvider:provider,getMediaSource(){}}}}};
+ player.playbackState={queueState:{currentEntity:{value:{entity:{data:{meta:{id:'999'}}}}}},playerState:{status:{value:'playing'}}};
+ const req=id=>id===7123?{VE:Player}:null;req.m={7123(){}};
+ const replies=new Map(),events=[];
+ const origin='https://api.celikom.example',expires=Math.floor(Date.now()/1000)*1000+120000;
+ const grant=id=>({trackId:id,approved:true,entitled:true,mimeType:'audio/mpeg',expiresAt:expires,
+  audioUrl:origin+'/api/v1/audio/'+id+'?token='+'a'.repeat(64)+'&expires='+expires/1000});
+ const adapter=adapterFactory({resolve:id=>new Promise(r=>replies.set(id,r)),allowedOrigin:origin,
+  currentEntityId:()=> '999',selectionBudgetMs:1000,deadlineMs:500});
+ const hook=hookFactory({onEvent:(c,id)=>events.push([c,id])});
+ try {
+  assert.equal(hook.attach(req),true);void player.state;
+  assert.equal(hook.attachAdapter(adapter),true);adapter.enable();
+  const entity={data:{meta:{id:'48592437'}}};
+  const result=provider.getMediaSource({entity});
+  await new Promise(setImmediate);assert.ok(replies.has('48592437'));
+  entity.data.meta.id='48591588';replies.get('48592437')(grant('48592437'));
+  await new Promise(setImmediate);
+  if(expectProtected){assert.ok(replies.has('48591588'));replies.get('48591588')(grant('48591588'));}
+  const source=await result;
+  assert.equal(entity.data.meta.id,'48591588');
+  assert.equal(source.data.trackId,expectProtected?'48591588':'48592437');
+  assert.equal(entity.mediaSourceData,source);
+  assert.equal(source.data.urls[0].includes('/audio/'+(expectProtected?'48591588':'48592437')+'?'),true);
+  if(expectProtected)assert.ok(events.some(([c])=>c==='FILEINFO_ENTITY_IDENTITY_CHANGED'));
+  return {entityId:entity.data.meta.id,sourceId:source.data.trackId};
+ } finally {hook.dispose();adapter.dispose();}
 }

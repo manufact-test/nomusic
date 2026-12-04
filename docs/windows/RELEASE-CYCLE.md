@@ -1,27 +1,28 @@
-# CURRENT W216 — CRITICAL wrong-song incident on .89; repair not yet implemented
+# CURRENT W216 — immediate repair implemented;0.24.90/37 release checks
 
-Owner saw Basta in BOTH Yandex and CELIKOM while hearing Скриптонит —Танцуй сама.
-Seek followed the heard song; manual Next restored the match. Further background
-misassignments are not excluded. .89 is not fully playback-accepted.
+Owner authorized fixing the critical wrong-song incident immediately; no more
+owner evidence needed before implementation. Direct main/ordinary OTA authorized.
+Do not wait for end-of-day collection or ask for another reproduction.
 
-Fresh08:41:27Z diagnostic: last selected native source48592437 (Танцуй сама)
-at08:38:34Z; pause current-ID48591588 at08:40:41Z (owner saw Basta), with no fresh
-native request for48591588. No VPN/resolve failures/recovery reload in this window.
-This supports a real queue/audio association incident, not merely a CELIKOM label
-or the old VPN failure. Exact assignment/root cause remains UNPROVED: examine
-native preload/cache, late entity/source ownership, multiple VE instances AND
-read-only live asset identities. No decoder kUrl witness in the exported trace.
+The exact signed Yandex5.130.1 methods reproduce wrong source ownership on .89
+when an awaited prefetch entity changes ID; the fixed hook preserves matching
+entity/source. Additional guard checks final native handoff and bounded repair
+of known wrong cached CELIKOM sources, retaining pause/seek and valid prefetch.
+Live read-only audit47301604029 confirms Basta/Skriptonit are distinct recorded
+assets. Exact PC trigger is not yet provable from the older limited trace.
 
-Read [W216 evidence/next steps](W216-WRONG-SONG-BASTA-SKRIPTONIT-INCIDENT-20261204.md).
-Current .89/36 stays public/installed Healthy. No code change/new build/rollback
-requested yet: owner is gathering diagnostics through the day before repair.
-Preserve .89 VPN improvements; no speculative timeout or broad player rewrite.
-Earlier first positive W215 test is only evidence for its own earlier window.
-Historical checkpoints below are superseded by this current incident.
+Candidate0.24.90/37. Finish native/vendor regressions and full final-source CI,
+then fresh signing, SHA/P256/PE/source verification, exact protected OTA promotion.
+Preserve .89 VPN improvements and hard Stop/logout. No queue/player rebind,
+forced Play/Pause/Seek, decoder or backend authorization change. Native originals
+remain transparent. Owner audio acceptance is still pending.
+
+See [W216 evidence/implementation](W216-WRONG-SONG-BASTA-SKRIPTONIT-INCIDENT-20261204.md).
+Historical analysis-only/build checkpoints below are superseded.
 
 ---
 
-CURRENT W215 — final 0.24.89/36 verified; protected OTA dispatch
+URRENT W215 — final 0.24.89/36 verified; protected OTA dispatch
 
 Final source **e49e5e596ccb738654a78d4e2581964439768f38**, direct main.
 All final-source CI SUCCESS: general47284742906, Windows integration47284742836,

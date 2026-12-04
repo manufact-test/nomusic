@@ -86,6 +86,8 @@ jobs:
           $asar = Join-Path $env:RUNNER_TEMP 'yandex-51290-app.asar'
           node windows-companion/w81/automatic-compatibility.mjs $asar $asar (Join-Path $env:RUNNER_TEMP 'w213-reference-contract.json')
           if ($LASTEXITCODE -ne 0) { throw 'W213_APPROVED_REFERENCE_CONTRACT_FAILED' }
+          node windows-companion/w81/source-ownership-vendor-smoke.mjs $asar
+          if ($LASTEXITCODE -ne 0) { throw 'W216_REAL_VENDOR_SOURCE_OWNERSHIP_FAILED' }
       - name: Run W174 native, recovery and companion contracts
         shell: pwsh
         run: |

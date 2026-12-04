@@ -567,3 +567,15 @@ test('W215 real missing version completes immediately without retrying',async()=
   assert.equal((await proto.getFileInfo({trackId:'123'})).downloadInfo.url,'https://official.example/native');
   assert.equal(calls,1);assert.ok(Date.now()-start<100);assert.equal(a.hasConfirmedOriginal('123'),true);a.dispose();
 });
+
+test('W216 mapped source ownership survives native cache cloning without conflating A and B',async()=>{
+ const a=create(async id=>grant(id,{audioUrl:url.replace('/audio/22','/audio/'+id)}));
+ const {proto}=resource();a.attach(proto);a.enable();
+ const first=(await proto.getFileInfo({trackId:'123'})).downloadInfo;
+ const other=(await proto.getFileInfo({trackId:'456'})).downloadInfo;
+ assert.equal(a.identifyMappedSource(structuredClone(first)),'123');
+ assert.equal(a.identifyMappedSource(structuredClone(other)),'456');
+ assert.equal(a.identifyMappedSource({trackId:'123',urls:['https://official.example/native']}),'');
+ a.disable();assert.equal(a.identifyMappedSource(first),'123','identity alone never enables playback');
+ a.dispose();assert.equal(a.identifyMappedSource(first),'');
+});

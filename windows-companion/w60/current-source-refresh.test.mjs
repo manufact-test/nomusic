@@ -220,3 +220,11 @@ test('W215 Loading identity reads the selected player without selecting a prefet
   selected.snapshot.playerState.status.value='paused';void selected.state;
   assert.equal(r.currentTrackId(),'123');assert.equal(r.currentEntityTrackId(),'123');r.dispose();
 });
+
+test('W216 source ownership inspects only the selected entry and exports IDs only',()=>{
+ const h=harness(),r=createCurrentSourceRefresh();r.attach(h.webpackRequire);const p=new h.NativeYandexPlayback();void p.state;
+ p.snapshot.queueState.currentEntity.value.entity.mediaSourceData={data:{trackId:'456',urls:['private-url-not-exported']}};
+ assert.deepEqual(r.sourceOwnership(data=>data?.trackId),{id:'123',sourceId:'456'});
+ p.snapshot.playerState.status.value='loading';assert.equal(r.sourceOwnership(data=>data?.trackId),null);
+ r.dispose();assert.equal(r.sourceOwnership(data=>data?.trackId),null);
+});
