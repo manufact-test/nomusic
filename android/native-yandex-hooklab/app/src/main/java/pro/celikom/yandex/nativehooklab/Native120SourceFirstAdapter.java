@@ -73,8 +73,11 @@ public final class Native120SourceFirstAdapter {
         }
 
         private static boolean valid(String text) {
-            return text!=null && !text.isEmpty() && text.length()<=128
-                    && text.trim().equals(text) && !text.contains("\n");
+            if (text==null || text.isEmpty() || text.length()>128
+                    || !text.trim().equals(text))return false;
+            for (int i=0;i<text.length();i++)
+                if (Character.isISOControl(text.charAt(i)))return false;
+            return true;
         }
     }
 
@@ -119,7 +122,8 @@ public final class Native120SourceFirstAdapter {
             NativeProxyDataSourceFactory.TransferListenerBridge events) {
         if (loader==null || originalFactory==null || expected==null
                 || expected.factory!=originalFactory || scope==null
-                || ranges==null || uri==null || events==null)
+                || ranges==null || uri==null || events==null
+                || events==NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS)
             throw new IllegalArgumentException("NATIVE120_DEPENDENCIES_REQUIRED");
         try {
             Class<?> factory=exact(loader,"CC2$a");
