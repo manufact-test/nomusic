@@ -590,6 +590,14 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             localOpenDepth++;
             try {
                 return openLocalOnce(args,thisOpenEpoch);
+            } catch(IOException failure) {
+                // Source admission may throw a normal "stale/unavailable"
+                // failure AFTER a grant verifier also invoked owner Stop.
+                // The caller's generic publisher fallback must NOT resurrect
+                // original playback for an already cancelled selection.
+                if(thisOpenEpoch!=localOpenEpoch)
+                    throw new IOException("DATASOURCE_LOCAL_OPEN_SUPERSEDED",failure);
+                throw failure;
             } finally {
                 localOpenDepth--;
             }

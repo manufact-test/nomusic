@@ -2307,6 +2307,48 @@ public final class NativeProxyDataSourceFactoryTest {
                 "fresh explicit open after DataSpec Stop keeps same selected source");
         stopInsideRange[0].close();
 
+        // #201: If a grant callback closes the source and returns "stale",
+        // that is an OWNER STOP, not a reason to start publisher fallback.
+        final SyntheticDataSource[] stopAtGrant={null};
+        final boolean[] cancelInsideGrant={false};
+        final int[] originalStartsAfterStop={0};
+        SyntheticFactory stopAtGrantPublisher=()->{
+            originalStartsAfterStop[0]++;
+            return publisherDataSource;
+        };
+        SyntheticFactory stopAtGrantFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,stopAtGrantPublisher,
+                        ()->new NativeProxyDataSourceFactory.Binding(
+                                file,201,"grant-stop","album","edition",()->{
+                                    if(cancelInsideGrant[0]) {
+                                        cancelInsideGrant[0]=false;
+                                        try {stopAtGrant[0].close();}
+                                        catch(IOException unexpected) {
+                                            throw new IllegalStateException(unexpected);
+                                        }
+                                        return false;
+                                    }
+                                    return true;
+                                }),
+                        rangeReader,File::toURI,events);
+        stopAtGrant[0]=stopAtGrantFactory.a();
+        cancelInsideGrant[0]=true;
+        boolean deniedOriginalRestart=false;
+        try {stopAtGrant[0].b(new SyntheticDataSpec(0,3));}
+        catch(IOException expected) {
+            deniedOriginalRestart="DATASOURCE_LOCAL_OPEN_SUPERSEDED"
+                    .equals(expected.getMessage());
+        }
+        yes(deniedOriginalRestart && originalStartsAfterStop[0]==0,
+                "Stop from stale grant callback must never start original audio");
+        yes(stopAtGrant[0].b(new SyntheticDataSpec(0,3))==3
+                && originalStartsAfterStop[0]==0,
+                "after cancelled first open owner may explicitly resume local source");
+        stopAtGrant[0].close();
+
         // #200: getUri is not allowed to publish a stale selected source
         // after a current-grant or file-URI callback synchronously closes it.
         final SyntheticDataSource[] stopInsideUri={null};
