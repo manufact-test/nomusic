@@ -873,6 +873,111 @@ public final class NativeProxyDataSourceFactoryTest {
                 "nested callback reads cannot advance local DataSpec EOF");
         callbackNestedRead[0].close();
 
+
+        // #185: Re-opening the same DataSource can notify onEnd for the old
+        // stream, and that callback can synchronously perform a NEW seek.
+        // The outer open must not overwrite/leak the reentrant new handle.
+        final SyntheticDataSource[] onEndReopenSource={null};
+        final boolean[] onEndSeekAccepted={false};
+        final int[] onEndReopenCount={0};
+        NativeProxyDataSourceFactory.TransferListenerBridge onEndReopenEvents=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            @Override public void onInitializing(Object l,Object source,Object spec) {}
+            @Override public void onStart(Object l,Object source,Object spec) {}
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {}
+            @Override public void onEnd(Object l,Object source,Object spec) {
+                if(++onEndReopenCount[0]==1) {
+                    try {
+                        onEndSeekAccepted[0]=onEndReopenSource[0]
+                                .b(new SyntheticDataSpec(7,3))==3;
+                    } catch(IOException unexpected) {
+                        throw new IllegalStateException(unexpected);
+                    }
+                }
+            }
+        };
+        int beforeOnEndOriginal=originalCalls[0];
+        SyntheticFactory onEndReopenFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,304,"track-end-seek","album-end-seek",
+                                "edition-end-seek",()->true),
+                        rangeReader,File::toURI,onEndReopenEvents);
+        onEndReopenSource[0]=onEndReopenFactory.a();
+        onEndReopenSource[0].p(new SyntheticListener(){});
+        yes(onEndReopenSource[0].b(new SyntheticDataSpec(0,4))==4,
+                "initial local stream ready for onEnd reentrant seek");
+        boolean staleOuterSeekDenied=false;
+        try {onEndReopenSource[0].b(new SyntheticDataSpec(4,2));}
+        catch(IOException expected) {
+            staleOuterSeekDenied="DATASOURCE_LOCAL_OPEN_SUPERSEDED"
+                    .equals(expected.getMessage());
+        }
+        byte[] endReopenedBytes=new byte[3];
+        yes(staleOuterSeekDenied && onEndSeekAccepted[0]
+                && onEndReopenSource[0].read(endReopenedBytes,0,3)==3
+                && new String(endReopenedBytes).equals("hij"),
+                "onEnd reentrant seek wins; interrupted outer seek preserves new bytes");
+        onEndReopenSource[0].close();
+        yes(originalCalls[0]==beforeOnEndOriginal,
+                "onEnd reentrant seek never requests publisher fallback");
+
+        // #185: Stop from onEnd without a nested seek must also cancel the
+        // interrupted open, not restart audio after a synchronous Pause.
+        final SyntheticDataSource[] onEndStopSource={null};
+        final int[] endStopCount={0};
+        NativeProxyDataSourceFactory.TransferListenerBridge onEndStopEvents=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            @Override public void onInitializing(Object l,Object source,Object spec) {}
+            @Override public void onStart(Object l,Object source,Object spec) {}
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {}
+            @Override public void onEnd(Object l,Object source,Object spec) {
+                if(++endStopCount[0]==1) {
+                    try {onEndStopSource[0].close();}
+                    catch(IOException unexpected) {
+                        throw new IllegalStateException(unexpected);
+                    }
+                }
+            }
+        };
+        SyntheticFactory onEndStopFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,305,"track-end-stop","album-end-stop",
+                                "edition-end-stop",()->true),
+                        rangeReader,File::toURI,onEndStopEvents);
+        onEndStopSource[0]=onEndStopFactory.a();
+        onEndStopSource[0].p(new SyntheticListener(){});
+        yes(onEndStopSource[0].b(new SyntheticDataSpec(0,2))==2,
+                "initial local stream ready for onEnd stop callback");
+        boolean endStopCancelledOuter=false;
+        try {onEndStopSource[0].b(new SyntheticDataSpec(4,2));}
+        catch(IOException expected) {
+            endStopCancelledOuter="DATASOURCE_LOCAL_OPEN_SUPERSEDED"
+                    .equals(expected.getMessage());
+        }
+        boolean endStopNoRead=true;
+        try {onEndStopSource[0].read(new byte[1],0,1);endStopNoRead=false;}
+        catch(IOException expected) {}
+        yes(endStopCancelledOuter && endStopNoRead,
+                "owner close inside onEnd cancels outer seek without resurrecting audio");
+        byte[] resumedEndStop=new byte[2];
+        yes(onEndStopSource[0].b(new SyntheticDataSpec(5,2))==2
+                && onEndStopSource[0].read(resumedEndStop,0,2)==2
+                && new String(resumedEndStop).equals("fg"),
+                "a later explicit open can resume cleanly after onEnd-stop");
+        onEndStopSource[0].close();
+        yes(originalCalls[0]==beforeOnEndOriginal,
+                "onEnd stop/resume cannot mix publisher audio");
+
         // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
         // source change, not a harmless notification. A successful local open
         // must never silently become an original-source open after the event.

@@ -385,6 +385,12 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         // nested read must not consume decoder bytes out of order while an
         // earlier read's transfer callback is still being delivered.
         private boolean readingLocal;
+        // A transfer onEnd callback fires while a local seek's previous
+        // stream is being closed. It may synchronously reopen or stop this
+        // DataSource. The interrupted seek must NOT then open another handle
+        // over the new one or resurrect audio after the owner has stopped it.
+        private long localOpenEpoch;
+        private int localOpenDepth;
         private Object activeDataSpec;
         private long remaining;
         private boolean opened;
@@ -426,6 +432,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 // the outer call could OPEN after Pause/Stop had closed it.
                 if (inOriginalOpen) originalOpenCancelled=true;
                 if (originalDataSource != null) return invokeOriginal(method,args);
+                if (localOpenDepth>0) localOpenEpoch++;
                 closeCurrent();
                 return null;
             }
@@ -564,7 +571,22 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         }
 
         private long openLocal(Object[] args) throws IOException {
+            long thisOpenEpoch=++localOpenEpoch;
+            localOpenDepth++;
+            try {
+                return openLocalOnce(args,thisOpenEpoch);
+            } finally {
+                localOpenDepth--;
+            }
+        }
+
+        private long openLocalOnce(Object[] args,long thisOpenEpoch) throws IOException {
             closeCurrent();
+            // The previous stream's onEnd may have opened a NEW stream or
+            // invoked close while this seek was waiting to begin. Preserve
+            // that callback decision, not a stale outer seek.
+            if(thisOpenEpoch!=localOpenEpoch || file!=null || opened)
+                throw new IOException("DATASOURCE_LOCAL_OPEN_SUPERSEDED");
             ensureCurrent();
             if (args == null || args.length != 1 || args[0] == null) {
                 throw new IOException("DATASPEC_REQUIRED");
@@ -615,14 +637,16 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 // An owner Next/close during initializing invalidates this
                 // stream BEFORE any onStart. No start-after-end and no clean
                 // successful open after synchronous cancellation.
-                if (!opened || file != openedFile || activeDataSpec != args[0])
+                if (thisOpenEpoch!=localOpenEpoch || !opened
+                        || file != openedFile || activeDataSpec != args[0])
                     throw new IOException("DATASOURCE_CHANGED_DURING_INITIALIZING");
                 ensureCurrent();
                 transferStarted = true;
                 notifyStart();
                 // Re-entrant listener callbacks may close or reopen this
                 // DataSource without changing the owner generation.
-                if (!opened || file != openedFile || activeDataSpec != args[0])
+                if (thisOpenEpoch!=localOpenEpoch || !opened
+                        || file != openedFile || activeDataSpec != args[0])
                     throw new IOException("DATASOURCE_CHANGED_DURING_OPEN");
                 ensureCurrent();
                 completedFile = openedFile;
