@@ -69,6 +69,44 @@ def declared_ir8_constructors(dex: Dex) -> list[tuple[tuple[str, ...], bool]]:
     return results
 
 
+
+def declared_ir8_field_types(dex: Dex) -> dict[str, int]:
+    """Count only declared Ir8 instance field *types*, never names or values."""
+    result = {}
+    fields_count, fields_off = struct.unpack_from("<II", dex.data, 80)
+    if fields_count > 100000 or fields_off + fields_count * 8 > len(dex.data):
+        raise DexError("MODE0_FIELDS_TABLE_INVALID")
+    for i in range(dex.class_count):
+        base = dex.class_off + 32 * i
+        class_idx, = struct.unpack_from("<I", dex.data, base)
+        if dex.type(class_idx) != "LIr8;":
+            continue
+        off, = struct.unpack_from("<I", dex.data, base + 24)
+        if off == 0:
+            raise DexError("MODE0_CHILD_FIELDS_DATA_MISSING")
+        static_count, off = uleb(dex.data, off)
+        instance_count, off = uleb(dex.data, off)
+        _, off = uleb(dex.data, off)
+        _, off = uleb(dex.data, off)
+        if static_count + instance_count > 1024:
+            raise DexError("MODE0_CHILD_FIELDS_BOUND")
+        for is_static, count in ((True, static_count), (False, instance_count)):
+            index = 0
+            for _ in range(count):
+                step, off = uleb(dex.data, off)
+                index += step
+                _, off = uleb(dex.data, off)
+                if index >= fields_count:
+                    raise DexError("MODE0_CHILD_FIELD_INDEX_INVALID")
+                owner_idx, type_idx, _ = struct.unpack_from(
+                    "<HHI", dex.data, fields_off + index * 8)
+                if dex.type(owner_idx) != "LIr8;":
+                    raise DexError("MODE0_CHILD_FIELD_OWNER_INVALID")
+                if not is_static:
+                    typ = dex.type(type_idx)
+                    result[typ] = result.get(typ, 0) + 1
+    return result
+
 def classify_mode0(methods: set, ctors: list) -> dict:
     """Fail closed on ambiguous or incompatible host child-source shapes."""
     if EXPECTED_CHILD not in methods:
@@ -114,6 +152,7 @@ def audit_xapk(path: Path) -> dict:
             raise DexError("MODE0_SIGNED_SPLITS_INVALID")
         methods = set()
         constructors = []
+        field_counts = {}
         dex_count = 0
         for split in splits:
             with zipfile.ZipFile(split) as apk:
@@ -134,12 +173,19 @@ def audit_xapk(path: Path) -> dict:
                         if owner in TARGET_CLASSES:
                             methods.add(exact_method_prototype(dex, i))
                     constructors.extend(declared_ir8_constructors(dex))
+                    for typ, n in declared_ir8_field_types(dex).items():
+                        field_counts[typ] = field_counts.get(typ, 0) + n
         if dex_count != 6:
             raise DexError("MODE0_ISSUER_DEX_COUNT_INVALID")
         return {
             "verified_original_splits": signed["verified_issuer_signed_splits"],
             "issuer_dex_count": dex_count,
             **classify_mode0(methods, constructors),
+            "ir8_instance_ctor_type_field_counts": {
+                typ: field_counts.get(typ, 0) for typ in
+                classify_mode0(methods, constructors)["ir8_constructor_arg_types"]
+                if typ != "LCC2$a;"
+            },
         }
 
 
