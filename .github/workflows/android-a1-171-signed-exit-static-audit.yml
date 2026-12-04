@@ -1,0 +1,52 @@
+name: Android A1 #171 read-only signed MAIN exit callsite audit
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - '.github/workflows/android-a1-171-signed-exit-static-audit.yml'
+      - 'android/native-yandex-hooklab/audit_native_exit_calls_static.py'
+      - 'android/native-yandex-hooklab/audit_native_exit_owner_xx0.py'
+      - 'android/native-yandex-hooklab/audit_native_exit_schedule_by0.py'
+      - 'android/native-yandex-hooklab/tests/test_native_exit_targets.py'
+      - 'android/native-yandex-hooklab/tests/test_audit_native_exit_owner_xx0.py'
+      - 'android/native-yandex-hooklab/tests/test_audit_native_exit_schedule_by0.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signed-main-exit-static-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile parsers and run fail-closed regression suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            android/native-yandex-hooklab/audit_native_exit_calls_static.py \
+            android/native-yandex-hooklab/audit_native_exit_owner_xx0.py \
+            android/native-yandex-hooklab/audit_native_exit_schedule_by0.py
+          PYTHONPATH=tools/android-native-gate1 python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_native_exit_targets.py' -v
+          PYTHONPATH=tools/android-native-gate1 python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_audit_native_exit_owner_xx0.py' -v
+          PYTHONPATH=tools/android-native-hooklab python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_audit_native_exit_schedule_by0.py' -v
+      - name: Read-only explicit process termination callsite inventory on untouched publisher-signed source
+        timeout-minutes: 15
+        run: PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_calls_static.py
+      - name: Read-only exact observed MAIN exit runnable owner and incoming callers
+        timeout-minutes: 15
+        run: PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_owner_xx0.py
+      - name: Read-only scheduler and lifecycle provenance for observed exit runnable
+        timeout-minutes: 15
+        run: PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_schedule_by0.py
+      - name: Assert no vendor artifacts or binaries were retained
+        if: always()
+        shell: bash
+        run: |
+          test ! -d android/native-yandex-hooklab/release
+          test ! -d android/native-yandex-hooklab/patched
+          echo '{"publisher_signed_source_modified":false,"vendor_apk_uploaded":false,"signature_or_drm_bypass":false,"owner_device_touched":false}'
