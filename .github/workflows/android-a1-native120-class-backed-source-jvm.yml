@@ -6,6 +6,7 @@ on:
     paths:
       - 'android/native-yandex-hooklab/authorized-integration/src/CelikomLocalFB0DataSource120.java'
       - 'android/native-yandex-hooklab/authorized-integration/src/CelikomOriginalFB0Factory120.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/Native120Mode0Ir8ChildBridge.java'
       - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java'
       - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java'
       - 'android/native-yandex-hooklab/authorized-integration/tests/native120class/**'
@@ -38,12 +39,15 @@ jobs:
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java \
             android/native-yandex-hooklab/authorized-integration/src/CelikomLocalFB0DataSource120.java \
             android/native-yandex-hooklab/authorized-integration/src/CelikomOriginalFB0Factory120.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/Native120Mode0Ir8ChildBridge.java \
             android/native-yandex-hooklab/tests/src/android/net/Uri.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/vC2.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/UC2.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/CC2.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/VJa.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/fB0.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/Ir8.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/Native120Mode0Ir8ChildBridgeTest.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/CelikomLocalFB0DataSource120Test.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/CelikomOriginalFB0Factory120Test.java
           # Never manipulate or re-sign publisher binaries. Java keywords are
@@ -108,4 +112,5 @@ jobs:
           PY
           java -cp "$out" CelikomLocalFB0DataSource120Test
           java -cp "$out" CelikomOriginalFB0Factory120Test
+          java -cp "$out" Native120Mode0Ir8ChildBridgeTest
           echo "CLASS_BACKED_F_B0_AND_SOURCE_FIRST_FACTORY_JVM_ONLY_NOT_AUTHORITATIVE_ISSUER_HOST"
