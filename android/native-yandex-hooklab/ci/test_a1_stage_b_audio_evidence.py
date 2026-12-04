@@ -38,7 +38,6 @@ public final class StageBAudioEvidenceTest {
         Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
         Object source=new Object(),item=new Object(),descriptor=new Object();
         Object coroutine=new Object();
-        e.onNativeTrackAlbumConstructed(track,realAlbum);
         e.onNativeTrackFlowEmission(track);
         e.enterNativeTcaCreatorOwner(new Object());
         try {
@@ -181,8 +180,8 @@ public final class StageBAudioEvidenceTest {
     }
 
     static void testMode0RetainsOnlyExactPendingAlbumBirth() {
-        // Original #120 selected Child may be created BEFORE the independent
-        // Track->Album constructor and Flow association becomes visible.
+        // Original #120 Child can precede the independent Flow
+        // association even though the Track already holds its real Album.
         // Never invent an album, selected queue or alternate source at birth.
         StageBAudioEvidence e=new StageBAudioEvidence();
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
@@ -190,6 +189,9 @@ public final class StageBAudioEvidenceTest {
         Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
         Object source=new Object(),item=new Object(),descriptor=new Object();
         Object coroutine=new Object(),factory=new Mode0Inner(),child=new Object();
+        // The real Album exists on this very Track, but the original Flow
+        // emission may happen only AFTER its Child coroutine exits.
+        e.onNativeTrackAlbumConstructed(track,realAlbum);
         e.enterNativeTcaCreatorOwner(new Object());
         try {
             e.enterNativeTcaCreatorTrackScope(track,1);
