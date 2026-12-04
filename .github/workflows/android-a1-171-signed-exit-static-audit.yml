@@ -127,16 +127,17 @@ jobs:
           docker cp "$RUNNER_TEMP/frida-server" celikom-native-arm-android13:/data/local/tmp/frida-server
           docker exec -u 0:0 celikom-native-arm-android13 chmod 0755 /data/local/tmp/frida-server
           adb connect 127.0.0.1:5555
-          adb root
-          adb wait-for-device
-          test "$(adb shell id -u | tr -d '\r')" = "0"
-          adb forward tcp:27042 tcp:27042
+          adb_device='127.0.0.1:5555'
+          adb -s "$adb_device" root
+          adb -s "$adb_device" wait-for-device
+          test "$(adb -s "$adb_device" shell id -u | tr -d '\r')" = "0"
+          adb -s "$adb_device" forward tcp:27042 tcp:27042
           # Start from an Android shell so ART/Android runtime environment
           # variables are inherited by Frida's helper VM.
-          adb shell "nohup /data/local/tmp/frida-server -l 127.0.0.1:27042 >/data/local/tmp/frida-server.log 2>&1 </dev/null &"
+          adb -s "$adb_device" shell "nohup /data/local/tmp/frida-server -l 127.0.0.1:27042 >/data/local/tmp/frida-server.log 2>&1 </dev/null &"
           ready=false
           for _ in $(seq 1 50); do
-            server_pid="$(adb shell pidof frida-server 2>/dev/null | tr -d '\r' || true)"
+            server_pid="$(adb -s "$adb_device" shell pidof frida-server 2>/dev/null | tr -d '\r' || true)"
             if [ -n "$server_pid" ] && python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",27042),timeout=.3); s.close()' 2>/dev/null; then
               ready=true
               break
@@ -144,7 +145,7 @@ jobs:
             sleep .2
           done
           if [ "$ready" != true ]; then
-            adb shell cat /data/local/tmp/frida-server.log 2>/dev/null || true
+            adb -s "$adb_device" shell cat /data/local/tmp/frida-server.log 2>/dev/null || true
             echo 'FRIDA_SERVER_ANDROID_SHELL_START_FAILED'
             exit 1
           fi
@@ -159,7 +160,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          adb forward --remove-all >/dev/null 2>&1 || true
+          adb -s 127.0.0.1:5555 forward --remove-all >/dev/null 2>&1 || true
           docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
           sudo umount /dev/binderfs >/dev/null 2>&1 || true
           sudo modprobe -r binder_linux >/dev/null 2>&1 || true
