@@ -22,7 +22,7 @@ public final class Native120SourceFirstAdapterTest {
         try { return m.invoke(receiver,args); }
         catch(InvocationTargetException e) {throw e.getCause();}
     }
-    private static final Method MAKE,OPEN,READ,CLOSE,URI,LISTEN;
+    private static final Method MAKE,OPEN,READ,CLOSE,URI,LISTEN,HEADERS;
     static {
         try {
             MAKE=CC2.a.class.getMethod("for");
