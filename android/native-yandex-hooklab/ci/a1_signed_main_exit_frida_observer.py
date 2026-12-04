@@ -73,11 +73,16 @@ def safe_event(payload: object) -> dict | None:
         return None
     result = {"type": kind}
     if kind == "observer_script_loaded":
+        pointer_size = payload.get("pointer_size")
         if (type(payload.get("java_bridge_defined")) is not bool
-                or type(payload.get("java_available")) is not bool):
+                or type(payload.get("java_available")) is not bool
+                or pointer_size not in (4, 8)
+                or type(payload.get("libart_loaded")) is not bool):
             return None
         result["java_bridge_defined"] = payload["java_bridge_defined"]
         result["java_available"] = payload["java_available"]
+        result["pointer_size"] = pointer_size
+        result["libart_loaded"] = payload["libart_loaded"]
     elif kind == "observer_error":
         category = payload.get("category")
         if category not in {
