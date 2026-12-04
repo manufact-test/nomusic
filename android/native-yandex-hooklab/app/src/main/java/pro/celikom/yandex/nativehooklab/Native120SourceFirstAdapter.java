@@ -149,7 +149,8 @@ public final class Native120SourceFirstAdapter {
             // interface-only fB0; this is NEVER a production host proof.
             if (!listenerSource.isInterface()
                     || !listenerSource.isAssignableFrom(source))
-                throw new IllegalArgumentException("NATIVE120_ABI_CLASS_MISMATCH");
+                throw new IllegalArgumentException(
+                        "NATIVE120_CLASS_BACKED_LISTENER_SOURCE_REQUIRED");
             Method make=method(factory,"for");
             Method open=method(source,"if",spec);
             Method read=method(source,"read",byte[].class,int.class,int.class);
