@@ -216,6 +216,8 @@ jobs:
           test "$GITHUB_REF_NAME" = experiment/android-a1-metrica-init-state-observer-arm13-20261112
           test "$(cat android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/resources/META-INF/xposed/scope.list)" = pro.celikom.yandex.nativeclonelab
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
+          python3 -B android/native-yandex-hooklab/ci/a1_own_mode0_packaged_dex_abi.py \\
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk
           mkdir -p "$RUNNER_TEMP/celikom-own-metrica-module"
           cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
       # Save before any private input or signing material is accessed.
@@ -326,6 +328,8 @@ jobs:
           python3 -B android/a1-permission-catch-sourcecheck/permission_catch.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk" --provider-java "$provider_target"
           test -s "$provider_target"
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
+          python3 -B android/native-yandex-hooklab/ci/a1_own_mode0_packaged_dex_abi.py \\
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk
           cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
       - name: Install cryptographic publisher verification and own signing tools before MediaDataSource target generation
         shell: bash
@@ -382,6 +386,8 @@ jobs:
             --private-java "$child_target"
           test -s "$child_target"
           gradle -p android/native-yandex-hooklab/exit-callsite-witness-module :app:assembleDebug --no-daemon --no-build-cache
+          python3 -B android/native-yandex-hooklab/ci/a1_own_mode0_packaged_dex_abi.py \\
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk
           cp android/native-yandex-hooklab/exit-callsite-witness-module/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/celikom-own-metrica-module/app-debug.apk"
           python3 - <<'PY'
           from pathlib import Path
