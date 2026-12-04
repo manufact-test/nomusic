@@ -2323,7 +2323,11 @@ public final class NativeRendererStreamEvidenceTest {
         final int[] matched={0};
         e.setMode0ExactCurrentItemObserver((source,item)->{
             check(source!=null && item!=null,"MODE0_EARLY_ITEM_CALLBACK_HAS_REAL_REFS");
-            matched[0]++;
+            if(((FakeSource)source).item==item) {
+                matched[0]++;
+                return "MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION";
+            }
+            return "MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD";
         });
         try {
             e.setOriginalPlayerEngineField(
@@ -2359,9 +2363,9 @@ public final class NativeRendererStreamEvidenceTest {
             e.onNativePeriodAdapterReturn(frame,adapted);
         } finally {e.exitNativePeriodAdapter(frame);}
 
-        check("MODE0_EARLY_ITEM_SAME_ORIGINAL_REFERENCE_STRUCTURAL_ONLY".equals(
+        check("MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION".equals(
             e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
-            "MODE0_PREPREPARE_SELECTED_TIMELINE_ITEM_EQUALS_SAME_SOURCE_ITEM");
+            "MODE0_PREPREPARE_SELECTED_TIMELINE_ITEM_MATCHES_AUTHENTICATED_CHILD");
         check(matched[0]==1,"MODE0_EARLY_ITEM_ONLY_VERIFIED_SOURCE_REFERENCE_CALLBACK");
         source.item=new FakeMediaItem("ID_NOT_EVIDENCE");
         check("MODE0_EARLY_ITEM_DIFFERENT_ORIGINAL_REFERENCE".equals(

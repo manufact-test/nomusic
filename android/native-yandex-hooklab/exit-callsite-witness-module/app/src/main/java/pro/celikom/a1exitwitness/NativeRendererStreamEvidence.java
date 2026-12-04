@@ -1726,7 +1726,7 @@ final class NativeRendererStreamEvidence {
      * evidence; never authorize audio from this marker.
      */
     interface Mode0ExactCurrentItemObserver {
-        void originalSelectedSourceItem(Object originalSource,Object originalMediaItem);
+        String originalSelectedSourceItem(Object originalSource,Object originalMediaItem);
     }
     private Mode0ExactCurrentItemObserver mode0ExactCurrentItemObserver;
     synchronized void setMode0ExactCurrentItemObserver(
@@ -1748,9 +1748,14 @@ final class NativeRendererStreamEvidence {
                 || selectedSourceMediaItemField==null
                 || selectedPeriodConstructor==null || selectedWindowConstructor==null)
             return "MODE0_EARLY_ITEM_SIGNED_TIMELINE_FIELDS_UNAVAILABLE";
-        if(!selectedSourceMediaItemField.getDeclaringClass()
-                .isInstance(originalSource))
-            return "MODE0_EARLY_ITEM_SOURCE_NOT_SIGNED_MEDIAITEM_OWNER";
+        // The signed Sl6 source of the concrete o96 Period may be a
+        // wrapper/child MediaSource rather than the parent iLb declaring
+        // the Of6 field used by NAV44's late read. Do NOT discard the
+        // actual pre-prepare period merely for not being that iLb class:
+        // the original Child birth ledger separately attests its Of6.
+        final boolean sourceHasDirectPublisherItem=
+            selectedSourceMediaItemField.getDeclaringClass()
+                .isInstance(originalSource);
         OriginalPlayerEngineLink owner=originalPlayerEngineLink;
         if(owner==null || owner.engine.get()==null)
             return "MODE0_EARLY_ITEM_OWNER_ENGINE_MISSING";
@@ -1769,9 +1774,8 @@ final class NativeRendererStreamEvidence {
             // Capture source MediaItem BEFORE calling original Timeline
             // methods. Their callbacks may mutate the owner/source; reading
             // it only afterwards could disguise a mid-query replacement.
-            Object sourceItemBefore=selectedSourceMediaItemField.get(originalSource);
-            if(sourceItemBefore==null)
-                return "MODE0_EARLY_ITEM_CURRENT_OR_SOURCE_ITEM_MISSING";
+            Object sourceItemBefore=sourceHasDirectPublisherItem
+                ?selectedSourceMediaItemField.get(originalSource):null;
             Object periodScratch=selectedPeriodConstructor.newInstance();
             Object timelinePeriod=selectedPeriodByUid.invoke(
                 timeline,uid,periodScratch);
@@ -1786,9 +1790,10 @@ final class NativeRendererStreamEvidence {
             if(window!=windowScratch)
                 return "MODE0_EARLY_ITEM_WINDOW_LOOKUP_NOT_EXACT";
             Object currentItem=selectedWindowMediaItemField.get(window);
-            Object sourceItem=selectedSourceMediaItemField.get(originalSource);
-            if(currentItem==null || sourceItem==null)
-                return "MODE0_EARLY_ITEM_CURRENT_OR_SOURCE_ITEM_MISSING";
+            Object sourceItem=sourceHasDirectPublisherItem
+                ?selectedSourceMediaItemField.get(originalSource):null;
+            if(currentItem==null)
+                return "MODE0_EARLY_ITEM_CURRENT_ITEM_MISSING";
             // The original Timeline lookups can run code. A transition,
             // source mutation, engine rebind or reused PeriodID in those
             // callbacks must discard the observation before any equality.
@@ -1798,22 +1803,25 @@ final class NativeRendererStreamEvidence {
                     || currentPlaybackIdField.get(info)!=playerId
                     || currentPeriodUidField.get(playerId)!=uid
                     || selectedPlaybackTimelineField.get(info)!=timeline
-                    || sourceItem!=sourceItemBefore
-                    || selectedSourceMediaItemField.get(originalSource)!=sourceItemBefore
+                    || sourceHasDirectPublisherItem
+                        && (sourceItem!=sourceItemBefore
+                            || selectedSourceMediaItemField.get(originalSource)
+                                !=sourceItemBefore)
                     || !holderFreeOriginalPeriodSourceStillExact(
                         originalPeriod,originalSource)
                     || !period.equals(
                         classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
                             originalPeriod,originalSource)))
                 return "MODE0_EARLY_ITEM_CHANGED_DURING_LOOKUP";
-            if(currentItem!=sourceItem)
-                return "MODE0_EARLY_ITEM_DIFFERENT_ORIGINAL_REFERENCE";
-            // Pass ONLY the already validated signed-original Of6 object
-            // reference into the existing Stage B child ledger. The observer
-            // may report a finite reference verdict but cannot arm audio.
+            // The original iLb parent may contain a DIFFERENT Of6 from
+            // the derived mode0 Child. Positive child evidence must come
+            // from Stage B's previously authenticated original birth ledger,
+            // not equality with iLb's parent item or a logical ID string.
+            String childVerdict=null;
             Mode0ExactCurrentItemObserver observer=mode0ExactCurrentItemObserver;
             if(observer!=null) {
-                try {observer.originalSelectedSourceItem(originalSource,currentItem);}
+                try {childVerdict=observer.originalSelectedSourceItem(
+                    originalSource,currentItem);}
                 catch(Throwable ignored) {
                     return "MODE0_EARLY_ITEM_OBSERVER_REJECTED";
                 }
@@ -1821,7 +1829,11 @@ final class NativeRendererStreamEvidence {
                         || originalPlayerEngineLink!=owner
                         || currentEnginePlaybackInfoField.get(engine)!=info
                         || currentPlaybackIdField.get(info)!=playerId
-                        || selectedSourceMediaItemField.get(originalSource)!=currentItem
+                        || selectedPlaybackTimelineField.get(info)!=timeline
+                        || currentPeriodUidField.get(playerId)!=uid
+                        || sourceHasDirectPublisherItem
+                            && selectedSourceMediaItemField.get(originalSource)
+                                !=sourceItemBefore
                         || !holderFreeOriginalPeriodSourceStillExact(
                             originalPeriod,originalSource)
                         || !period.equals(
@@ -1829,7 +1841,18 @@ final class NativeRendererStreamEvidence {
                                 originalPeriod,originalSource)))
                     return "MODE0_EARLY_ITEM_CHANGED_DURING_OBSERVER";
             }
-            return "MODE0_EARLY_ITEM_SAME_ORIGINAL_REFERENCE_STRUCTURAL_ONLY";
+            // Only a whitelisted Stage B result is allowed to strengthen
+            // the original selected-child claim. All others remain structural
+            // or unavailable; NO alternative audio can be admitted here.
+            if("MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION"
+                    .equals(childVerdict))
+                return "MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION";
+            if(sourceHasDirectPublisherItem) {
+                if(currentItem==sourceItem)
+                    return "MODE0_EARLY_ITEM_SAME_ORIGINAL_REFERENCE_STRUCTURAL_ONLY";
+                return "MODE0_EARLY_ITEM_DIFFERENT_ORIGINAL_REFERENCE";
+            }
+            return "MODE0_EARLY_ITEM_CHILD_NOT_PROVEN_FOR_WRAPPED_SOURCE";
         } catch(Throwable ignored) {
             return "MODE0_EARLY_ITEM_SIGNED_TIMELINE_LOOKUP_UNAVAILABLE";
         }

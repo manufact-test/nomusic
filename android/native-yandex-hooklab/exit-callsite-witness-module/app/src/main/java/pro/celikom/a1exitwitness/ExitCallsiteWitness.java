@@ -2993,13 +2993,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                             || !(setter[4] instanceof Long)) {
                         emitMode0Once("AUDIO_CHROMA120_MODE0_SELECTED_CHILD_ITEM",
                             "ORIGINAL_PERIOD","CURRENT_ITEM_SETTER_UNAVAILABLE");
-                        return;
+                        return "MODE0_CURRENT_ITEM_SETTER_UNAVAILABLE";
                     }
                     long epoch=((Long)setter[4]).longValue();
                     if(epoch!=NATIVE_EARLY_ADMISSION.generation()) {
                         emitMode0Once("AUDIO_CHROMA120_MODE0_SELECTED_CHILD_ITEM",
                             "ORIGINAL_PERIOD","CURRENT_ITEM_SETTER_EPOCH_CHANGED");
-                        return;
+                        return "MODE0_CURRENT_ITEM_SETTER_EPOCH_CHANGED";
                     }
                     String relation=STAGE_B_AUDIO
                         .classifyMode0OriginalChildAtCurrentTimelineItem(
@@ -3009,6 +3009,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         relation="CURRENT_ITEM_SETTER_CHANGED_DURING_JOIN";
                     emitMode0Once("AUDIO_CHROMA120_MODE0_SELECTED_CHILD_ITEM",
                         "ORIGINAL_PERIOD",relation);
+                    return relation;
                 });
             NATIVE_RENDERER_EVIDENCE.setMode0OriginalPrepareObserver(
                 new NativeRendererStreamEvidence.OriginalPeriodBeforePrepareObserver() {
