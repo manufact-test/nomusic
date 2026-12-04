@@ -355,6 +355,11 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private final TransferListenerBridge transferEvents;
         private final Object originalFactory;
         private final List<Object> listeners = new ArrayList<>();
+        // Local transfer callbacks are scoped to one opened stream. A close
+        // inside onInitializing must not emit onEnd before onStart; a close
+        // inside the first onStart must not notify a second listener that
+        // never received start. Keep per-stream identity, not global listeners.
+        private final List<Object> startedLocalListeners = new ArrayList<>();
         // Registration is an acknowledgement from the pinned publisher source.
         // A failed callback must not poison deduplication or skip a pre-open
         // listener on the next open. Identity, not equals(), is the contract.
@@ -375,6 +380,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private Object activeDataSpec;
         private long remaining;
         private boolean opened;
+        private boolean transferStarted;
 
         DataSourceHandler(Binding binding, Layout layout,
                 DataSpecRangeReader rangeReader, UriFactory uriFactory,
@@ -598,6 +604,13 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 // run: a callback-triggered Next must not cause publisher fallback.
                 alternateEverOpened = true;
                 notifyInitializing();
+                // An owner Next/close during initializing invalidates this
+                // stream BEFORE any onStart. No start-after-end and no clean
+                // successful open after synchronous cancellation.
+                if (!opened || file != openedFile || activeDataSpec != args[0])
+                    throw new IOException("DATASOURCE_CHANGED_DURING_INITIALIZING");
+                ensureCurrent();
+                transferStarted = true;
                 notifyStart();
                 // Re-entrant listener callbacks may close or reopen this
                 // DataSource without changing the owner generation.
@@ -681,17 +694,20 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private void closeCurrent() throws IOException {
             IOException failure = null;
             RandomAccessFile closing = file;
-            boolean wasOpened = opened;
+            boolean started = transferStarted;
+            List<Object> completed = new ArrayList<>(startedLocalListeners);
             Object oldSpec = activeDataSpec;
             file = null;
             opened = false;
+            transferStarted = false;
+            startedLocalListeners.clear();
             remaining = 0;
             activeDataSpec = null;
             if (closing != null) {
                 try { closing.close(); }
                 catch (IOException error) { failure = error; }
             }
-            if (wasOpened) notifyEnd(oldSpec);
+            if (started) notifyEnd(oldSpec,completed);
             if (failure != null) throw failure;
         }
 
@@ -722,29 +738,46 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             }
         }
 
+        private boolean sameLocalStream(RandomAccessFile source,Object spec) {
+            return opened && file==source && activeDataSpec==spec
+                    && binding.isCurrent();
+        }
+
         private void notifyInitializing() {
+            RandomAccessFile source=file;
+            Object spec=activeDataSpec;
             for (Object listener : snapshotListeners()) {
-                try { transferEvents.onInitializing(listener, proxy, activeDataSpec); }
+                if(!sameLocalStream(source,spec))break;
+                try { transferEvents.onInitializing(listener, proxy, spec); }
                 catch (Throwable ignored) {}
             }
         }
 
         private void notifyStart() {
+            RandomAccessFile source=file;
+            Object spec=activeDataSpec;
             for (Object listener : snapshotListeners()) {
-                try { transferEvents.onStart(listener, proxy, activeDataSpec); }
+                if(!sameLocalStream(source,spec))break;
+                // Record before callback: a synchronous close must emit end
+                // for this listener, but not for later unstarted listeners.
+                startedLocalListeners.add(listener);
+                try { transferEvents.onStart(listener, proxy, spec); }
                 catch (Throwable ignored) {}
             }
         }
 
         private void notifyBytes(int count) {
-            for (Object listener : snapshotListeners()) {
-                try { transferEvents.onBytesTransferred(listener, proxy, activeDataSpec, count); }
+            RandomAccessFile source=file;
+            Object spec=activeDataSpec;
+            for (Object listener : new ArrayList<>(startedLocalListeners)) {
+                if(!sameLocalStream(source,spec))break;
+                try { transferEvents.onBytesTransferred(listener, proxy, spec, count); }
                 catch (Throwable ignored) {}
             }
         }
 
-        private void notifyEnd(Object dataSpec) {
-            for (Object listener : snapshotListeners()) {
+        private void notifyEnd(Object dataSpec,List<Object> started) {
+            for (Object listener : started) {
                 try { transferEvents.onEnd(listener, proxy, dataSpec); }
                 catch (Throwable ignored) {}
             }

@@ -638,6 +638,134 @@ public final class NativeProxyDataSourceFactoryTest {
         } catch(IllegalArgumentException expected) { tests++; }
 
 
+
+        // #181: onInitializing can synchronously close the source. It must
+        // never be followed by onStart, and onEnd is illegal before start.
+        final SyntheticDataSource[] initCloseSource={null};
+        final int[] initCloseCounts={0,0,0};
+        NativeProxyDataSourceFactory.TransferListenerBridge closeDuringInit=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            @Override public void onInitializing(Object l,Object source,Object spec) {
+                initCloseCounts[0]++;
+                try {initCloseSource[0].close();}
+                catch(IOException unexpected) {throw new IllegalStateException(unexpected);}
+            }
+            @Override public void onStart(Object l,Object source,Object spec) {
+                initCloseCounts[1]++;
+            }
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {}
+            @Override public void onEnd(Object l,Object source,Object spec) {
+                initCloseCounts[2]++;
+            }
+        };
+        int beforeInitCancellationOriginal=originalCalls[0];
+        SyntheticFactory initCloseFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,299,"track-init-close","album-init-close",
+                                "edition-init-close",()->true),
+                        rangeReader,File::toURI,closeDuringInit);
+        initCloseSource[0]=initCloseFactory.a();
+        initCloseSource[0].p(new SyntheticListener(){});
+        initCloseSource[0].p(new SyntheticListener(){});
+        boolean initCloseRejected=false;
+        try {initCloseSource[0].b(new SyntheticDataSpec(1,3));}
+        catch(IOException expected) {initCloseRejected=true;}
+        yes(initCloseRejected && initCloseCounts[0]==1
+                && initCloseCounts[1]==0 && initCloseCounts[2]==0,
+                "close during initializing sends neither start nor premature end");
+        yes(originalCalls[0]==beforeInitCancellationOriginal,
+                "onInitializing close cannot revert to publisher source");
+        initCloseSource[0].close();
+
+        // #181: Next during initializing invalidates source before start
+        // even when a second listener is queued.
+        final boolean[] initNextCurrent={true};
+        final int[] initNextCounts={0,0,0};
+        NativeProxyDataSourceFactory.TransferListenerBridge nextDuringInit=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            @Override public void onInitializing(Object l,Object source,Object spec) {
+                initNextCounts[0]++;initNextCurrent[0]=false;
+            }
+            @Override public void onStart(Object l,Object source,Object spec) {
+                initNextCounts[1]++;
+            }
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {}
+            @Override public void onEnd(Object l,Object source,Object spec) {
+                initNextCounts[2]++;
+            }
+        };
+        SyntheticFactory initNextFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,300,"track-init-next","album-init-next",
+                                "edition-init-next",()->initNextCurrent[0]),
+                        rangeReader,File::toURI,nextDuringInit);
+        SyntheticDataSource initNextSource=initNextFactory.a();
+        initNextSource.p(new SyntheticListener(){});
+        initNextSource.p(new SyntheticListener(){});
+        boolean initNextRejected=false;
+        try {initNextSource.b(new SyntheticDataSpec(0,3));}
+        catch(IOException expected) {initNextRejected=true;}
+        yes(initNextRejected && initNextCounts[0]==1
+                && initNextCounts[1]==0 && initNextCounts[2]==0,
+                "Next during initializing cannot notify a stale listener or start");
+        yes(originalCalls[0]==beforeInitCancellationOriginal,
+                "Next during initializing cannot activate original audio");
+        initNextSource.close();
+
+        // #181: A close inside the FIRST onStart should send that listener
+        // one balanced end but should not start/end a second listener.
+        final SyntheticDataSource[] firstStartCloser={null};
+        final int[] firstStartCounts={0,0,0};
+        NativeProxyDataSourceFactory.TransferListenerBridge closeAtFirstStart=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            @Override public void onInitializing(Object l,Object source,Object spec) {
+                firstStartCounts[0]++;
+            }
+            @Override public void onStart(Object l,Object source,Object spec) {
+                firstStartCounts[1]++;
+                if(firstStartCounts[1]==1) {
+                    try {firstStartCloser[0].close();}
+                    catch(IOException unexpected) {throw new IllegalStateException(unexpected);}
+                }
+            }
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {}
+            @Override public void onEnd(Object l,Object source,Object spec) {
+                firstStartCounts[2]++;
+            }
+        };
+        SyntheticFactory firstStartFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,301,"track-start-close","album-start-close",
+                                "edition-start-close",()->true),
+                        rangeReader,File::toURI,closeAtFirstStart);
+        firstStartCloser[0]=firstStartFactory.a();
+        firstStartCloser[0].p(new SyntheticListener(){});
+        firstStartCloser[0].p(new SyntheticListener(){});
+        boolean firstStartRejected=false;
+        try {firstStartCloser[0].b(new SyntheticDataSpec(0,3));}
+        catch(IOException expected) {firstStartRejected=true;}
+        yes(firstStartRejected && firstStartCounts[0]==2
+                && firstStartCounts[1]==1 && firstStartCounts[2]==1,
+                "onStart reentrant close balances only actually started listener");
+        yes(originalCalls[0]==beforeInitCancellationOriginal,
+                "multi-listener close cannot mix publisher bytes");
+        firstStartCloser[0].close();
+
         // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
         // source change, not a harmless notification. A successful local open
         // must never silently become an original-source open after the event.
