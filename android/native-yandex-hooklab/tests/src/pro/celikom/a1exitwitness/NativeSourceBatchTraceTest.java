@@ -1592,6 +1592,66 @@ public final class NativeSourceBatchTraceTest {
             "mode0_rejected_new_setter_never_selected");
     }
 
+    private static void testCurrentIndependentAlbumFromOriginalWrapperToken() {
+        Object wrapper=new Object(),track=new Object(),realAlbum=new Object(),
+            source=new Object(),wrongSource=new Object();
+        NativeSourceBatchTrace token=new NativeSourceBatchTrace();
+        token.begin(71L);
+        token.pending(71L,wrapper,track,wrapper,source);
+        verify(!token.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,source),
+            "mode0_real_album_not_allowed_before_original_setter_success");
+        token.completed(71L,true);
+        verify(token.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,source),
+            "mode0_original_token_does_not_replace_independent_real_album");
+        verify(!token.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,wrapper,source),
+            "mode0_wrapper_token_is_not_real_album");
+        verify(!token.hasCurrentOriginalSetterForIndependentAlbum(
+            new Object(),track,realAlbum,source),
+            "mode0_wrong_original_wrapper_not_current");
+        verify(!token.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,wrongSource),
+            "mode0_wrong_original_source_not_current");
+        token.begin(72L);
+        verify(!token.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,source),
+            "mode0_pending_next_revokes_prior_token_album_bridge");
+        token.pending(72L,wrapper,track,wrapper,wrongSource);
+        token.completed(72L,true);
+        verify(token.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,wrongSource),
+            "mode0_independent_album_follows_only_new_original_source");
+
+        NativeSourceBatchTrace realSetter=new NativeSourceBatchTrace();
+        realSetter.begin(8L);
+        realSetter.pending(8L,wrapper,track,realAlbum,source);
+        realSetter.completed(8L,true);
+        verify(realSetter.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,source),
+            "mode0_real_album_original_setter_remains_supported");
+
+        NativeSourceBatchTrace duplicate=new NativeSourceBatchTrace();
+        duplicate.begin(3L);
+        duplicate.pending(3L,wrapper,track,realAlbum,source);
+        duplicate.completed(3L,true);
+        duplicate.begin(4L);
+        duplicate.pending(4L,wrapper,track,wrapper,source);
+        duplicate.completed(4L,true);
+        verify(!duplicate.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,source),
+            "mode0_mixed_historical_real_album_and_token_same_source_ambiguous");
+        NativeSourceBatchTrace rejected=new NativeSourceBatchTrace();
+        rejected.begin(5L);
+        rejected.pending(5L,wrapper,track,wrapper,source);
+        rejected.completed(5L,true);
+        rejected.rejected(5L);
+        verify(!rejected.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,source),
+            "mode0_rejected_original_token_cannot_promote_real_album");
+    }
+
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -1640,6 +1700,7 @@ public final class NativeSourceBatchTraceTest {
         testB73ExactSetterAlbumBridgeRequiresSelectedChildAndSetterTuple();
         testB73ObserverCarriesExactSetterWrapper();
         testCurrentMode0SetterEpochCannotBeReusedAfterNextBegins();
+        testCurrentIndependentAlbumFromOriginalWrapperToken();
         testB70WrongConstructorAlbumAndDescriptorFailClosed();
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();

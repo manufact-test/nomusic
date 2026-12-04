@@ -74,8 +74,15 @@ final class StageBAudioEvidence {
         if(link==null || link.playerSourceConflicted || link.track==null
                 || link.track.get()!=track || link.playerSource==null)return null;
         Object source=link.playerSource.get();
+        // On signed #120, this ORIGINAL setter can carry wrapper as a
+        // token where the creator/Flow still has the independent real Album.
+        // Requiring the impossible Track+realAlbum+Source setter tuple made
+        // exactFlowCreatorBirthForLiveSource permanently unavailable for
+        // that route. Require the exact latest successful setter instead,
+        // with its ACTUAL Album-or-token and unique original source.
         if(source==null || sourceBatchTrace==null
-                || !sourceBatchTrace.hasUniqueSuccessfulTuple(track,album,source))return null;
+                || !sourceBatchTrace.hasCurrentOriginalSetterForIndependentAlbum(
+                    wrapper,track,album,source))return null;
         Object linkedAlbum=link.albumInstance==null?null:link.albumInstance.get();
         if(linkedAlbum!=null && linkedAlbum!=album)return null;
         return birth;

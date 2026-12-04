@@ -434,6 +434,40 @@ final class NativeSourceBatchTrace {
             generation,wrapper,track,album,source);
     }
 
+    /**
+     * A native Track+Flow may witness a real constructed Album even though
+     * the original issuer source setter stores only its wrapper TOKEN in the
+     * same Album parameter position. Do not equate the objects: prove the
+     * independent real Album in the caller, then check precisely the latest
+     * successful issuer setter and its ACTUAL stored Album or wrapper token.
+     *
+     * Historical same-source setter epochs (including different Album or
+     * token references) remain ambiguous. This is original-reference
+     * evidence ONLY, never publisher albumId/edition/queue, S02/S08, source
+     * replacement admission or alternate decoder evidence.
+     */
+    synchronized boolean hasCurrentOriginalSetterForIndependentAlbum(
+            Object wrapper,Object track,Object independentAlbum,Object source) {
+        if(wrapper==null || track==null || independentAlbum==null
+                || source==null || independentAlbum==wrapper
+                || frames.isEmpty())return false;
+        Frame current=frames.get(frames.size()-1);
+        if(current.invalid || !current.successful || current.setterWrapper==null
+                || current.setterWrapper.get()!=wrapper || current.track==null
+                || current.track.get()!=track || current.source==null
+                || current.source.get()!=source || current.album==null)
+            return false;
+        Object actual=current.album.get();
+        if(actual!=wrapper && actual!=independentAlbum)return false;
+        for(Frame other:frames) {
+            if(other==current || other.invalid || !other.successful
+                    || other.track==null || other.track.get()!=track)continue;
+            Object oldSource=other.source==null?null:other.source.get();
+            if(oldSource==source)return false; // Another live original owner.
+        }
+        return hasUniqueSuccessfulTuple(track,actual,source);
+    }
+
     private Frame sourceEpoch(Object track,Object album,Object source) {
         return album==null?uniqueSourceEpoch(track,source):uniqueTupleEpoch(track,album,source);
     }

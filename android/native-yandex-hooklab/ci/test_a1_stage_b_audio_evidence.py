@@ -71,6 +71,19 @@ public final class StageBAudioEvidenceTest {
             trace.begin(101L);
             trace.pending(101L,wrapper,track,wrapper,source);
             trace.completed(101L,true);
+            // Exercise the ORIGINAL Stage B source-qualified Flow creator
+            // bridge, not merely the trace helper: its setter stores wrapper
+            // while its original Track constructor stores realAlbum.
+            java.lang.reflect.Method flowCreator;
+            try {
+                flowCreator=StageBAudioEvidence.class.getDeclaredMethod(
+                    "exactFlowCreatorBirthForLiveSource",Object.class);
+                flowCreator.setAccessible(true);
+                check(flowCreator.invoke(e,wrapper)!=null,
+                    "MODE0_FLOW_REAL_ALBUM_SURVIVES_ORIGINAL_SETTER_TOKEN");
+            } catch(ReflectiveOperationException reflection) {
+                throw new AssertionError("MODE0_ORIGINAL_FLOW_BRIDGE_INVOCATION",reflection);
+            }
             // Real #120 constructor Album differs from the original setter
             // wrapper-token. This exact child used to be silently discarded.
             check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
@@ -106,6 +119,12 @@ public final class StageBAudioEvidenceTest {
             // Next begins before a new setter returns. The OLD successful
             // setter remains historical, but may not select this Ir8 again.
             trace.begin(102L);
+            try {
+                check(flowCreator.invoke(e,wrapper)==null,
+                    "MODE0_PENDING_NEXT_REVOKES_FLOW_CREATOR_TOKEN_SOURCE");
+            } catch(ReflectiveOperationException reflection) {
+                throw new AssertionError("MODE0_PENDING_NEXT_FLOW_BRIDGE",reflection);
+            }
             check("MODE0_PREPARE_ORIGINAL_SETTER_EPOCH_REVOKED".equals(
                 e.classifyMode0BirthAtOriginalPeriodPrepare(
                     101L,track,wrapper,source,new Object(),null)),
