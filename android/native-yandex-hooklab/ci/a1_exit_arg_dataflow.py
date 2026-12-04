@@ -26,15 +26,91 @@ def _not(reason: str) -> dict:
             "exact_argument_dataflow": False, "runtime_execution_proven": False}
 
 
+def _uleb(dex, pos: int) -> tuple[int, int]:
+    value = 0
+    for i in range(5):
+        if pos < 0 or pos >= len(dex.data):
+            raise ValueError("INVALID_CATCH_ENCODING")
+        byte = dex.data[pos]
+        pos += 1
+        value |= (byte & 127) << (7 * i)
+        if byte < 128:
+            return value, pos
+    raise ValueError("INVALID_CATCH_ENCODING")
+
+
+def _sleb(dex, pos: int) -> tuple[int, int]:
+    value = 0
+    shift = 0
+    for i in range(5):
+        if pos < 0 or pos >= len(dex.data):
+            raise ValueError("INVALID_CATCH_ENCODING")
+        byte = dex.data[pos]
+        pos += 1
+        value |= (byte & 127) << shift
+        shift += 7
+        if byte < 128:
+            if byte & 64:
+                value -= 1 << shift
+            return value, pos
+    raise ValueError("INVALID_CATCH_ENCODING")
+
+
+def _exception_edges(dex, code_off, length, tries, ins) -> dict:
+    """Parse ordinary DEX try_item/encoded_catch_handler_list.
+
+    An exceptional transfer forgets ALL prior register constants. It cannot
+    strengthen an argument proof and cannot expose exception messages.
+    """
+    if tries == 0:
+        return {}
+    if tries > 2048:
+        raise ValueError("INVALID_CATCH_ENCODING")
+    start = code_off + 16 + length * 2 + (2 if length & 1 else 0)
+    handlers_at = start + tries * 8
+    num_handlers, pos = _uleb(dex, handlers_at)
+    if num_handlers > 2048:
+        raise ValueError("INVALID_CATCH_ENCODING")
+    handler_map = {}
+    for _ in range(num_handlers):
+        relative = pos - handlers_at
+        size, pos = _sleb(dex, pos)
+        if abs(size) > 256:
+            raise ValueError("INVALID_CATCH_ENCODING")
+        destinations = []
+        for _ in range(abs(size)):
+            _, pos = _uleb(dex, pos)  # type index: deliberately discarded
+            address, pos = _uleb(dex, pos)
+            destinations.append(address)
+        if size <= 0:
+            catch_all, pos = _uleb(dex, pos)
+            destinations.append(catch_all)
+        if not destinations or any(addr not in ins or
+                (ins[addr][0] == 0 and ins[addr][1][0] != 0)
+                for addr in destinations):
+            raise ValueError("INVALID_CATCH_TARGET")
+        handler_map[relative] = tuple(destinations)
+    exceptional = {}
+    for i in range(tries):
+        at = start + 8 * i
+        begin = dex.u32(at)
+        span = dex.u16(at + 4)
+        offset = dex.u16(at + 6)
+        if not span or begin + span > length or offset not in handler_map:
+            raise ValueError("INVALID_TRY_REGION")
+        for pc, (_, _, after) in ins.items():
+            if begin <= pc < begin + span and (ins[pc][0] != 0 or
+                                                 ins[pc][1][0] == 0):
+                exceptional.setdefault(pc, set()).update(handler_map[offset])
+    return {pc: sorted(targets) for pc, targets in exceptional.items()}
+
+
 def _decode(dex, code_off: int):
     length = dex.u32(code_off + 12)
     regs = dex.u16(code_off)
     tries = dex.u16(code_off + 6)
     if not 1 <= length <= MAX_UNITS or not 1 <= regs <= MAX_REGISTERS:
         raise ValueError("CODE_BOUNDS")
-    # Exception handler entry paths cannot be represented by ordinary edges.
-    if tries:
-        raise ValueError("EXCEPTION_EDGES_UNRESOLVED")
     start = code_off + 16
     ins = {}
     pc = 0
@@ -85,7 +161,8 @@ def _decode(dex, code_off: int):
             if target not in ins or (ins[target][0] == 0 and
                                      ins[target][1][0] != 0):
                 raise ValueError("BAD_BRANCH_TARGET")
-    return regs, ins, edges
+    exceptional = _exception_edges(dex, code_off, length, tries, ins)
+    return regs, ins, edges, exceptional
 
 
 def _transfer(state: tuple, op: int, w: tuple, regs: int) -> tuple:
@@ -162,7 +239,7 @@ def exact_constructor_mode(dex, code_off: int, call_pc: int, op: int) -> dict:
     if op not in (0x70, 0x76):
         return _not("NOT_DIRECT_CONSTRUCTOR")
     try:
-        registers, ins, edges = _decode(dex, code_off)
+        registers, ins, edges, exceptional = _decode(dex, code_off)
         if call_pc not in ins or ins[call_pc][0] != op:
             return _not("CALLSITE_MISMATCH")
         w = ins[call_pc][1]
@@ -184,14 +261,20 @@ def exact_constructor_mode(dex, code_off: int, call_pc: int, op: int) -> dict:
                 return _not("ANALYSIS_BUDGET")
             pc = waiting.popleft()
             state = _transfer(incoming[pc], ins[pc][0], ins[pc][1], registers)
-            for dst in edges[pc]:
+            # Ordinary normal-flow result, plus an overapproximation of
+            # every possible exceptional handler entry with UNKNOWN state.
+            # Even a supposedly non-throwing opcode in a try range may
+            # contribute an extra path; false negatives are acceptable.
+            successors = [(dst, state) for dst in edges[pc]]
+            successors += [(dst, unknown) for dst in exceptional.get(pc, ())]
+            for dst, value in successors:
                 if dst not in incoming:
-                    incoming[dst] = state
+                    incoming[dst] = value
                     waiting.append(dst)
                 else:
                     old = incoming[dst]
                     merged = tuple(v if v == old[i] else None
-                                   for i, v in enumerate(state))
+                                   for i, v in enumerate(value))
                     if merged != old:
                         incoming[dst] = merged
                         waiting.append(dst)
@@ -207,6 +290,8 @@ def exact_constructor_mode(dex, code_off: int, call_pc: int, op: int) -> dict:
         # Only labels defined in this parser, never DEX text/operands.
         allowed = {
             "CODE_BOUNDS", "EXCEPTION_EDGES_UNRESOLVED",
+            "INVALID_CATCH_ENCODING", "INVALID_CATCH_TARGET",
+            "INVALID_TRY_REGION",
             "UNKNOWN_OR_TRUNCATED_OPCODE", "INVALID_SWITCH_PAYLOAD",
             "INVALID_SWITCH_HEADER", "TRUNCATED_SWITCH", "BAD_BRANCH_TARGET",
             "REGISTER_OUT_OF_BOUNDS", "SOURCE_REGISTER_OUT_OF_BOUNDS",

@@ -11,13 +11,19 @@ from a1_exit_arg_dataflow import exact_constructor_mode
 
 
 class FakeCode:
-    def __init__(self, words, registers=6, tries=0):
+    def __init__(self, words, registers=6, tries=0, protected=None):
         self.data = bytearray(16 + len(words) * 2)
         struct.pack_into("<H", self.data, 0, registers)
         struct.pack_into("<H", self.data, 6, tries)
         struct.pack_into("<I", self.data, 12, len(words))
         for i, word in enumerate(words):
             struct.pack_into("<H", self.data, 16 + i * 2, word)
+        if protected is not None:
+            start, span, handler = protected
+            if len(words) & 1:
+                self.data.extend(b"\x00\x00")
+            self.data.extend(struct.pack("<IHH", start, span, 1))
+            self.data.extend(bytes([1, 1, 0, handler]))
     def u16(self, offset):
         return struct.unpack_from("<H", self.data, offset)[0]
     def u32(self, offset):
@@ -94,6 +100,30 @@ class ExactConstructorModeTests(unittest.TestCase):
     def test_out_of_bounds_argument_register(self):
         self.assertMode([0x2212, *INV, 0xe], 1, "NOT_PROVEN",
                         registers=2)
+
+
+    def test_exception_handler_merge_conflict_not_proven(self):
+        # try invoke-static at pc1, normal goto pc9, exceptional pc5
+        # sets a distinct mode 3 before reaching same constructor call.
+        words = [0x2212, 0x1071, 0, 0, 0x0528,
+                 0x000d, 0x3212, 0x0228, 0x0000,
+                 *INV, 0xe]
+        self.assertMode(words, 9, "NOT_PROVEN",
+                        tries=1, protected=(1, 3, 5))
+
+    def test_exception_handler_same_value_on_all_paths(self):
+        words = [0x2212, 0x1071, 0, 0, 0x0528,
+                 0x000d, 0x2212, 0x0228, 0x0000,
+                 *INV, 0xe]
+        self.assertMode(words, 9, 2,
+                        tries=1, protected=(1, 3, 5))
+
+    def test_catch_out_of_range_is_never_proven(self):
+        words = [0x2212, 0x1071, 0, 0, 0x0528,
+                 0x000d, 0x2212, 0x0228, 0x0000,
+                 *INV, 0xe]
+        self.assertMode(words, 9, "NOT_PROVEN",
+                        tries=1, protected=(1, 3, 99))
 
     def test_infinite_goto_loop_budget_and_unreachable(self):
         self.assertMode([0x0028, *INV, 0xe], 1, "NOT_PROVEN")
