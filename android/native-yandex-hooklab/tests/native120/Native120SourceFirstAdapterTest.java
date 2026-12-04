@@ -301,6 +301,7 @@ public final class Native120SourceFirstAdapterTest {
                     return new NativeProxyDataSourceFactory.Range(data.position,data.length);
                 },URI_FACTORY,rangeRace.events);
         Object raceSource=invoke(MAKE,raceFactory);
+        invoke(LISTEN,raceSource,new VJa(){});
         yes("ABCDEFGHIJ".equals(rangeRace.playback(
                 raceSource,new UC2(0,-1,true))),
                 "initial verified range is pinned and delivered, no second mapper call");
