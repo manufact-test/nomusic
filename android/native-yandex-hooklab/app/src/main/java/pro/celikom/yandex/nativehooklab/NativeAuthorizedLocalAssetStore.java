@@ -179,16 +179,29 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
                 && current.edition.equals(edition)
                 && current.durationMs==durationMs)
             return current;
+        boolean verified=original!=null && proof!=null
+                && proof.sameOriginalQueueAndSource(queueItem,sourceRef)
+                && original.stillVerified(proof)
+                && session!=null && sessionId!=null
+                && sessionId.matches("[1-9][0-9]{0,17}")
+                && queueItem!=null && trackRef!=null && albumRef!=null
+                && sourceRef!=null && NativeGrantContract.isExactTrackId(track)
+                && exact(album) && exact(edition) && durationMs>0
+                && durationMs<=86_400_000L;
+        if(!verified) {
+            // A rejected prefetch or incomplete identity observer is NOT a
+            // verified queue transition. Never delete an already current
+            // signed asset merely because an unrelated proposal is invalid.
+            // Genuine Next already revokes it through the original witness;
+            // clear that stale asset when this path notices the transition.
+            if(current!=null && !current.currentSelectedSource())
+                invalidateLocked();
+            return null;
+        }
+        // A DIFFERENT VERIFIED selection (including a changed semantic
+        // edition) is the only selection proposal that can replace an
+        // otherwise live asset. Explicit invalidate()/close() still revoke.
         invalidateLocked();
-        if(original==null || proof==null
-                || !proof.sameOriginalQueueAndSource(queueItem,sourceRef)
-                || !original.stillVerified(proof)
-                || session==null || sessionId==null
-                || !sessionId.matches("[1-9][0-9]{0,17}")
-                || queueItem==null || trackRef==null || albumRef==null
-                || sourceRef==null || !NativeGrantContract.isExactTrackId(track)
-                || !exact(album) || !exact(edition) || durationMs<=0
-                || durationMs>86_400_000L)return null;
         current=new Selection(generation,original,proof,
                 session,sessionId,queueItem,trackRef,albumRef,
                 sourceRef,track,album,edition,durationMs);

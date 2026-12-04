@@ -494,7 +494,43 @@ public final class NativeAuthorizedLocalAssetStoreTest {
         }
     }
 
+
+    private static void invalidCandidateDoesNotDestroyCurrentAuthorizedAsset()
+            throws Exception {
+        try(Fixture f=new Fixture()){
+            NativeAuthorizedLocalAssetStore.Selection s=f.select();
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            check(f.store.materialize(s,correctGrant()) && f.bind(s)!=null,
+                    "validated current audio file starts available");
+            NativeProxyDataSourceFactory.Binding saved=f.bind(s);
+            check(f.store.selectVerified(f.publisher,null,f.session,SESSION,
+                    f.queue,f.track,f.album,f.source,TRACK,ALBUM,EDITION,
+                    180000L)==null,
+                    "incomplete observer never obtains a new selection");
+            check(f.store.selectVerified(f.publisher,f.proof,f.session,SESSION,
+                    f.queue,f.track,f.album,new Object(),TRACK,ALBUM,EDITION,
+                    180000L)==null,
+                    "unselected prefetch source reference cannot borrow approved file");
+            check(f.store.selectVerified(f.publisher,f.proof,f.session,SESSION,
+                    f.queue,f.track,f.album,f.source,"",ALBUM,EDITION,
+                    180000L)==null,
+                    "invalid semantic ID cannot replace selection");
+            check(saved.isCurrent() && f.bind(s)!=null && f.files()==1,
+                    "failed observer/pre-fetch calls do not interrupt selected audio");
+            // A REAL native queue transition revokes the existing selected
+            // source independently of any CELIKOM store update.
+            f.publisher.begin(f.player,new Object(),f.engine);
+            check(!saved.isCurrent(),
+                    "publisher Next revokes old source even before store call");
+            check(f.store.selectVerified(f.publisher,null,f.session,SESSION,
+                    f.queue,f.track,f.album,f.source,TRACK,ALBUM,EDITION,
+                    180000L)==null && f.bind(s)==null && f.files()==0,
+                    "stale proof cleanup removes asset after genuine Next");
+        }
+    }
+
     public static void main(String[] args)throws Exception {
+        invalidCandidateDoesNotDestroyCurrentAuthorizedAsset();
         changedIdentityRevokesEvenIfSourceReferenceIsReused();
         exactAssetFactoryLifecycle();
         productionFactoryGateUsesOnlySelectedOriginal();
