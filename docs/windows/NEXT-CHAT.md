@@ -702,3 +702,18 @@ at dispatch preparation; one-shot dispatch waits for ALL exact checks to pass.
 Production request uses existing windows-stable-production protected review,
 reuses exact owner47305925080 bytes. No new build, no bypass and no customer
 stable marker edited manually. Publication and owner audible acceptance pending.
+
+W216 final release checkpoint:ALL final-source gates SUCCESS:
+CI47305925105,integration47305925121(600 W15/39 supervisor contracts),
+x6447305925242,Yandex5.129.047305925112,Yandex5.130.147305925190,
+signed owner47305925080. Local259 JS + signed-package verification PASS.
+One-shot dispatch47306508291 SUCCESS. Actual protected promotion47306533234
+prepare/reuse/byte-identity verification SUCCESS; stage144951319490 WAITING
+for existing windows-stable-production GitHub review. Exact owner bytes reused;
+DO NOT rebuild,redispatch or bypass review.
+Review URL:https://github.com/manufact-test/nomusic/actions/runs/47306533234
+After review observe SAME run publication + public HTTPS fullEXE/P256 checks
+and canonical stable marker0.24.90/37. Until then public stable remains0.24.89/36.
+Then owner checks background autoNext/metadata-vs-sound,pause/seek and VPN.
+No actual audible acceptance claimed. Additional owner reproduction not required
+to finish this prepared release.
