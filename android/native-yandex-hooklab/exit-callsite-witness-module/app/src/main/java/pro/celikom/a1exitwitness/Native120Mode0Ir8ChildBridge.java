@@ -132,54 +132,128 @@ public final class Native120Mode0Ir8ChildBridge {
      * keyword-named CC2.if(UC2) compiled method. Read-only and bounded enums.
      * Successful class linkage is NOT source admission or alternate audio.
      */
+    /**
+     * Runtime linkage failures must identify the exact FIRST failed boundary.
+     * Android may turn the initial missing dependency into a cached
+     * NoClassDefFoundError on later calls. Never print throwable messages:
+     * they can contain runtime file paths, URLs or classloader internals.
+     */
+    private static String ownAbiFailureType(Throwable failure) {
+        if(failure instanceof VerifyError)return "VERIFY_ERROR";
+        if(failure instanceof NoClassDefFoundError)return "NO_CLASS_DEF";
+        if(failure instanceof ExceptionInInitializerError)return "INIT_ERROR";
+        if(failure instanceof NoSuchMethodError)return "NO_SUCH_METHOD";
+        if(failure instanceof IllegalAccessError)return "ILLEGAL_ACCESS";
+        if(failure instanceof IncompatibleClassChangeError)return "INCOMPATIBLE_CLASS";
+        return failure instanceof LinkageError?"OTHER_LINKAGE":"OTHER_ERROR";
+    }
+
+    private static String ownAbiFailureCause(Throwable failure) {
+        Throwable cause=failure instanceof ExceptionInInitializerError
+            ?((ExceptionInInitializerError)failure).getException()
+            :failure.getCause();
+        if(cause==null || cause==failure)return "";
+        if(cause instanceof ClassNotFoundException)return "_CAUSE_CLASS_MISSING";
+        if(cause instanceof NoClassDefFoundError)return "_CAUSE_NO_CLASS_DEF";
+        if(cause instanceof NoSuchMethodException)return "_CAUSE_NO_SUCH_METHOD";
+        if(cause instanceof VerifyError)return "_CAUSE_VERIFY_ERROR";
+        if(cause instanceof LinkageError)return "_CAUSE_LINKAGE";
+        if(cause instanceof IllegalAccessException)return "_CAUSE_ACCESS";
+        return "_CAUSE_OTHER";
+    }
+
     public static String inspectPackagedSourceAbi(
             ClassLoader originalHostLoader,ClassLoader ownModuleLoader) {
         if(originalHostLoader==null || ownModuleLoader==null)
             return "MODE0_ABI_LOADER_MISSING";
+        String step="HOST_CC2";
         try {
             Class<?> cc2=Class.forName("CC2",false,originalHostLoader);
+            step="HOST_UC2";
             Class<?> spec=Class.forName("UC2",false,originalHostLoader);
+            step="HOST_FB0";
             Class<?> base=Class.forName("fB0",false,originalHostLoader);
+            step="HOST_CC2_FACTORY";
             Class<?> signedFactory=Class.forName("CC2$a",false,originalHostLoader);
-            // Force ONLY CELIKOM-owned static method-ABI lookups to run.
-            // These initializers resolve CC2/fB0 methods but never construct
-            // a publisher source, select audio or invoke a DataSpec open.
-            // false would incorrectly call an uninitializable class "ready".
+
+            // A compiled CELIKOM class cannot implement the publisher ABI
+            // when its module loader resolves a DIFFERENT copy of CC2/UC2
+            // or cannot see the original fB0 at all. Test Class identity,
+            // not matching names, before initializing any own class.
+            step="MODULE_CC2";
+            Class<?> moduleCc2=Class.forName("CC2",false,ownModuleLoader);
+            if(moduleCc2!=cc2)
+                return "MODE0_OWN_CLASS_PUBLISHER_SPLIT_LOADER_CC2";
+            step="MODULE_UC2";
+            Class<?> moduleSpec=Class.forName("UC2",false,ownModuleLoader);
+            if(moduleSpec!=spec)
+                return "MODE0_OWN_CLASS_PUBLISHER_SPLIT_LOADER_UC2";
+            step="MODULE_FB0";
+            Class<?> moduleBase=Class.forName("fB0",false,ownModuleLoader);
+            if(moduleBase!=base)
+                return "MODE0_OWN_CLASS_PUBLISHER_SPLIT_LOADER_FB0";
+            step="MODULE_CC2_FACTORY";
+            Class<?> moduleFactory=Class.forName("CC2$a",false,ownModuleLoader);
+            if(moduleFactory!=signedFactory)
+                return "MODE0_OWN_CLASS_PUBLISHER_SPLIT_LOADER_CC2_FACTORY";
+
+            step="OWN_LOCAL_CLASS_LOAD";
             Class<?> own=Class.forName(
-                "CelikomLocalFB0DataSource120",true,ownModuleLoader);
+                "CelikomLocalFB0DataSource120",false,ownModuleLoader);
+            step="OWN_FACTORY_CLASS_LOAD";
             Class<?> ownFactory=Class.forName(
-                "CelikomOriginalFB0Factory120",true,ownModuleLoader);
+                "CelikomOriginalFB0Factory120",false,ownModuleLoader);
+            step="OWN_COORDINATOR_CLASS_LOAD";
             Class<?> ownCoordinator=Class.forName(
-                "CelikomMode0SourceFirstChild120",true,ownModuleLoader);
+                "CelikomMode0SourceFirstChild120",false,ownModuleLoader);
+            step="OWN_HIERARCHY";
             if(base.isInterface() || !cc2.isInterface() || !signedFactory.isInterface()
                     || !base.isAssignableFrom(own)
                     || !cc2.isAssignableFrom(own)
                     || ownFactory.isInterface() || ownCoordinator.isInterface())
                 return "MODE0_OWN_CLASS_PUBLISHER_HIERARCHY_MISMATCH";
-            // getMethod() could silently resolve an abstract CC2 method
-            // inherited by the OWN class even when our own bytecode still
-            // contains javac-safe aliases (iF/nEw/fOr). Declared methods are
-            // required to prove the actual own-APK ABI rewrite succeeded.
-            if(own.getDeclaredMethod("if",spec).getReturnType()!=long.class
-                    || own.getDeclaredMethod("read",byte[].class,int.class,int.class)
-                        .getReturnType()!=int.class
-                    || own.getDeclaredMethod("close").getReturnType()!=void.class
-                    || own.getDeclaredMethod("new").getReturnType()
-                        !=Class.forName("android.net.Uri",false,originalHostLoader)
-                    || !java.util.Map.class.isAssignableFrom(
-                        own.getDeclaredMethod("for").getReturnType()))
+
+            // Force real static initializer linkage only after all referenced
+            // publisher types are confirmed SAME Class objects. No source
+            // instances, Factories, opens, listener registration or playback.
+            step="OWN_LOCAL_CLASS_INIT";
+            Class.forName("CelikomLocalFB0DataSource120",true,ownModuleLoader);
+            step="OWN_FACTORY_CLASS_INIT";
+            Class.forName("CelikomOriginalFB0Factory120",true,ownModuleLoader);
+            step="OWN_COORDINATOR_CLASS_INIT";
+            Class.forName("CelikomMode0SourceFirstChild120",true,ownModuleLoader);
+
+            // An inherited interface method does NOT prove that the own
+            // classfile's javac keyword aliases were rewritten before D8.
+            step="OWN_METHOD_IF";
+            if(own.getDeclaredMethod("if",spec).getReturnType()!=long.class)
                 return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISMATCH";
-            // Initializers completed under the actual original/module
-            // loaders. No Factory instance, file handle, decoder or audio.
+            step="OWN_METHOD_READ";
+            if(own.getDeclaredMethod("read",byte[].class,int.class,int.class)
+                    .getReturnType()!=int.class)
+                return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISMATCH";
+            step="OWN_METHOD_CLOSE";
+            if(own.getDeclaredMethod("close").getReturnType()!=void.class)
+                return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISMATCH";
+            step="OWN_METHOD_NEW";
+            if(own.getDeclaredMethod("new").getReturnType()
+                    !=Class.forName("android.net.Uri",false,originalHostLoader))
+                return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISMATCH";
+            step="OWN_METHOD_FOR";
+            if(!java.util.Map.class.isAssignableFrom(
+                    own.getDeclaredMethod("for").getReturnType()))
+                return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISMATCH";
             return "MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED";
-        } catch(NoSuchMethodException unavailable) {
-            return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISSING";
-        } catch(ClassNotFoundException unavailable) {
-            return "MODE0_OWN_CLASS_PUBLISHER_CLASS_MISSING";
+        } catch(NoSuchMethodException missing) {
+            return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISSING_AT_"+step;
+        } catch(ClassNotFoundException missing) {
+            return "MODE0_OWN_CLASS_PUBLISHER_CLASS_MISSING_AT_"+step;
         } catch(LinkageError incompatible) {
-            return "MODE0_OWN_CLASS_PUBLISHER_LINKAGE_ERROR";
+            return "MODE0_OWN_CLASS_PUBLISHER_LINKAGE_ERROR_AT_"+step+"_"
+                +ownAbiFailureType(incompatible)+ownAbiFailureCause(incompatible);
         } catch(Throwable denied) {
-            return "MODE0_OWN_CLASS_PUBLISHER_CHECK_UNAVAILABLE";
+            return "MODE0_OWN_CLASS_PUBLISHER_CHECK_UNAVAILABLE_AT_"+step+"_"
+                +ownAbiFailureType(denied)+ownAbiFailureCause(denied);
         }
     }
 
