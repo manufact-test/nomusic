@@ -4914,7 +4914,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         // same exact loader and class ABI as the real mode-0 child callback.
         // This is observation ONLY and never constructs a publisher source.
         emitMode0Once("AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP",
-            "HOST0",Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi(
+            "HOST0",Native120Mode0Ir8ChildBridge.inspectPackagedSourceLoaderOnly(
                 loader,ExitCallsiteWitness.class.getClassLoader()));
         installNativeTrackSourceContinuityWitness(loader);
         // Witness the unique original coroutine and its actual captured source.
