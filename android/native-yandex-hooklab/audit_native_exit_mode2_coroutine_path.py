@@ -230,12 +230,55 @@ def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
                     "reason": "ILLEGAL_STATE_RECEIVER_IDENTITY_UNKNOWN",
                     "runtime_throw_proven": False}
         throw_sites = []
+        returned = False
         for pc, (op, words, _after) in instructions.items():
-            if op != 0x27 or pc not in incoming:
+            if pc not in incoming:
                 continue
-            throw_reg = (words[0] >> 8) & 255
-            if throw_reg < registers and incoming[pc][throw_reg] == token:
-                throw_sites.append(pc)
+            if op == 0x27:
+                throw_reg = (words[0] >> 8) & 255
+                if throw_reg < registers and incoming[pc][throw_reg] == token:
+                    throw_sites.append(pc)
+            elif op == 0x11:
+                return_reg = (words[0] >> 8) & 255
+                returned |= return_reg < registers and incoming[pc][return_reg] == token
+
+        def invoke_registers(opcode: int, words: tuple[int, ...]) -> list[int]:
+            first_word = words[0]
+            if opcode in (0x70, 0x71, 0x72):
+                argc = (first_word >> 12) & 15
+                packed = words[2]
+                all_regs = [(packed >> (4 * n)) & 15 for n in range(4)]
+                all_regs.append((first_word >> 8) & 15)
+                return all_regs[:argc]
+            if opcode in (0x74, 0x75, 0x76, 0x77, 0x78):
+                argc = (first_word >> 8) & 255
+                first_reg = words[2]
+                return list(range(first_reg, first_reg + argc))
+            return []
+
+        use_categories = []
+        for method_index, pc, opcode in invoked_method_indexes(dex, code_off):
+            if pc == ctor_pc or pc not in incoming or pc not in instructions:
+                continue
+            regs_used = invoke_registers(opcode, instructions[pc][1])
+            if not any(reg < registers and incoming[pc][reg] == token
+                       for reg in regs_used):
+                continue
+            owner, name, _prototype = dex.method(method_index)
+            if owner == "Lkotlin/ResultKt;" and name == "createFailure":
+                category = "KOTLIN_RESULT_FAILURE"
+            elif owner == "Lkotlin/ResultKt;" and name == "throwOnFailure":
+                category = "KOTLIN_THROW_CHECK"
+            elif owner == "Lkotlin/coroutines/Continuation;" and name == "resumeWith":
+                category = "COROUTINE_RESUME"
+            elif owner == "Landroid/os/Handler;" and name in ("post", "postDelayed"):
+                category = "HANDLER_SCHEDULE"
+            elif name in ("invoke", "invokeSuspend"):
+                category = "COROUTINE_INVOKE"
+            else:
+                category = "OTHER_INVOKE"
+            use_categories.append(category)
+
         prior_throw_sites = [
             pc for pc in throw_sites
             if pc < mode2_pc and reachable(successors, ctor_pc, pc)
@@ -246,6 +289,9 @@ def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
             "same_exception_object_throw_sites_bounded": min(len(throw_sites), 20),
             "same_exception_object_throw_before_mode2_bounded":
                 min(len(prior_throw_sites), 20),
+            "exception_object_returned": returned,
+            "exception_object_invoke_use_categories": sorted(set(use_categories)),
+            "exception_object_invoke_uses_bounded": min(len(use_categories), 20),
             "mode2_path_reachable_after_exception_ctor":
                 reachable(successors, ctor_pc, mode2_pc),
             "exception_throw_and_mode2_both_reachable":

@@ -202,17 +202,26 @@ def main() -> dict:
                         events.append(item)
             # Never persist Frida error text, stack traces or arbitrary script text.
 
-        # Python Frida Device.spawn takes the package identifier as a
-        # string (the JS API's argv-array form is not valid here).
-        pid = device.spawn(PACKAGE)
+        # Launch through Android first, then attach to the actual resumed
+        # MAIN process. Frida-spawned package stubs may not yet host ART.
+        control.adb(["shell", "am", "start", "--user", "0", "-n",
+                     PACKAGE + "/" + MAIN], timeout=45, allow=True)
+        pid_text = ""
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            pid_text = control.adb(["shell", "pidof", PACKAGE], allow=True).strip()
+            if pid_text and all(x.isdigit() for x in pid_text.split()):
+                break
+            time.sleep(0.1)
+        if not pid_text:
+            raise ValueError("PUBLISHER_MAIN_PID_NOT_FOUND")
+        pid = int(pid_text.split()[0])
         session = device.attach(pid)
         js_path = HERE / "a1_signed_main_exit_frida_observer.js"
         script = session.create_script(js_path.read_text(encoding="utf-8"))
         script.on("message", on_message)
         script.load()
-        device.resume(pid)
 
-        # Wait until Java hooks are installed, then explicitly deliver MAIN.
         deadline = time.monotonic() + 18
         while time.monotonic() < deadline:
             with lock:
@@ -220,8 +229,6 @@ def main() -> dict:
             if ready:
                 break
             time.sleep(0.1)
-        control.adb(["shell", "am", "start", "--user", "0", "-n",
-                     PACKAGE + "/" + MAIN], timeout=45, allow=True)
         time.sleep(24)
 
         pid_text = control.adb(["shell", "pidof", PACKAGE], allow=True).strip()
@@ -248,11 +255,6 @@ def main() -> dict:
             session.detach()
         except Exception:
             pass
-        try:
-            device.kill(pid)
-        except Exception:
-            pass
-
         modes = [x["mode"] for x in captured
                  if x["type"] == "xx0_ctor"]
         runs = [x["mode"] for x in captured
@@ -290,6 +292,7 @@ if __name__ == "__main__":
             "FRIDA_SERVER_NOT_REACHABLE", "PINNED_PUBLISHER_ARCHIVE_DRIFT",
             "PUBLISHER_SPLIT_COUNT_CHANGED", "PUBLISHER_ORIGINAL_INSTALL_FAILED",
             "PUBLISHER_ORIGINAL_FIVE_SPLITS_NOT_PRESENT",
+            "PUBLISHER_MAIN_PID_NOT_FOUND",
         }
         reason = str(error)
         print(json.dumps({
