@@ -16,6 +16,13 @@ android {
     // native hooklab project. No fork or second copy of the state machine.
     sourceSets.getByName("main").java.apply {
         srcDir("../../app/src/main/java")
+        // The already tested #120 coordinator/Factory/fB0 source is packaged
+        // in THIS original diagnostic module, not a second player. Class-backed
+        // host ABI stubs are compileOnly and never packaged as publisher code.
+        srcDir("../../authorized-integration/src")
+        include("CelikomMode0SourceFirstChild120.java")
+        include("CelikomOriginalFB0Factory120.java")
+        include("CelikomLocalFB0DataSource120.java")
         include("pro/celikom/a1exitwitness/**")
         include("pro/celikom/yandex/nativehooklab/**")
         include("pro/celikom/yandex/nativehooklab/NativeTrackIdentityGate.java")
@@ -31,4 +38,30 @@ android {
     }
     packaging { resources { merges += "META-INF/xposed/*" } }
 }
-dependencies { compileOnly("io.github.libxposed:api:102.0.0") }
+dependencies {
+    compileOnly("io.github.libxposed:api:102.0.0")
+    // Exact source-level signed #120 shapes are compile-time placeholders.
+    // These synthetic fixtures MUST NOT be present in CELIKOM's APK.
+    compileOnly(project(":signed120abi"))
+}
+
+// Java source cannot spell issuer's keyword-named CC2 methods. Restore
+// their verified names only inside the freshly compiled OWN class file;
+// never patch any Yandex binary or the compileOnly publisher shapes.
+tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+    doLast {
+        val root = destinationDirectory.get().asFile
+        val owned = java.io.File(root, "CelikomLocalFB0DataSource120.class")
+        if (owned.exists()) {
+            val script = rootProject.file("../ci/a1_own_mode0_classfile_abi.py")
+            val process = ProcessBuilder(
+                "python3", script.absolutePath, root.absolutePath)
+                .inheritIO().start()
+            check(process.waitFor() == 0) {
+                "NATIVE120_OWN_CLASSFILE_ABI_REWRITE_FAILED"
+            }
+        } else if (name == "compileDebugJavaWithJavac") {
+            error("NATIVE120_OWN_CLASS_BACKED_SOURCE_NOT_COMPILED")
+        }
+    }
+}

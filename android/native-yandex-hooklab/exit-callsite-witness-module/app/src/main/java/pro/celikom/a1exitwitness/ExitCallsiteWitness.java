@@ -4907,6 +4907,43 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             ?"REAL_ALBUM_FACTORY_SETTER_TOKEN_NO_EDITION_QUEUE"
                                             :"TRACK_ALBUM_SOURCE_FACTORY_NO_EDITION_QUEUE");
                                 }
+                                // Actually invoke the staged #120
+                                // coordinator in THIS host hook. All seven
+                                // required dependencies except the donor are
+                                // deliberately NULL while issuer edition,
+                                // queue, S02/S08 and asset ownership are not
+                                // verified; its only valid return is ORIGINAL.
+                                // This is a safe runtime linkage proof, NOT
+                                // an alternate selected source or decoder.
+                                String staged="STAGED_NOT_ATTEMPTED";
+                                if(shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR) {
+                                    try {
+                                        Class<?> coordinator=Class.forName(
+                                            "CelikomMode0SourceFirstChild120",false,
+                                            ExitCallsiteWitness.class.getClassLoader());
+                                        Method choose=coordinator.getMethod(
+                                            "chooseAtOriginalChild",
+                                            ClassLoader.class,Object.class,Object.class,
+                                            pro.celikom.yandex.nativehooklab
+                                                .Native120SourceFirstAdapter.Selected.class,
+                                            pro.celikom.yandex.nativehooklab
+                                                .Native120SourceFirstAdapter.LiveSelection.class,
+                                            pro.celikom.yandex.nativehooklab
+                                                .Native120SourceFirstAdapter.LocalRangeMap.class,
+                                            pro.celikom.yandex.nativehooklab
+                                                .NativeProxyDataSourceFactory.UriFactory.class);
+                                        Object result=choose.invoke(null,loader,
+                                            originalChild,chain.getArg(2),
+                                            null,null,null,null);
+                                        staged=result==originalChild
+                                            ?"COORDINATOR_INVOKED_ORIGINAL_FALLBACK"
+                                            :"UNEXPECTED_STAGED_CHILD_REJECTED";
+                                    } catch(Throwable notLoadable) {
+                                        staged="COORDINATOR_CLASSLOADER_OR_ABI_NOT_READY";
+                                    }
+                                }
+                                emit("AUDIO_CHROMA120_MODE0_STAGED_COUPLING",
+                                     "CHILD_SOURCE",staged);
                                 // Bounded diagnostics: never emit private track
                                 // IDs, titles, source URLs, pointers or audio.
                                 emit("AUDIO_CHROMA120_MODE0_SETTER_CHILD_JOIN",
