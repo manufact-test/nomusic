@@ -118,10 +118,16 @@ def resign_without_publisher_payload_changes(
         fail("INDEPENDENT_SIGNER_AB_DEX_NATIVE_PAYLOAD_DRIFT")
     try:
         with zipfile.ZipFile(apk) as original, zipfile.ZipFile(aligned) as lab:
+            original_names=set(original.namelist())
+            lab_names=set(lab.namelist())
             for name in ("AndroidManifest.xml", "resources.arsc"):
-                if original.read(name) != lab.read(name):
+                # Some configuration splits have no resources. Preserve that
+                # exact absence, rather than expecting a base-APK layout.
+                if (name in original_names) != (name in lab_names):
+                    fail("INDEPENDENT_SIGNER_AB_RESOURCE_ENTRY_SET_DRIFT")
+                if name in original_names and original.read(name)!=lab.read(name):
                     fail("INDEPENDENT_SIGNER_AB_PACKAGE_RESOURCE_DRIFT")
-    except (ValueError, KeyError, zipfile.BadZipFile):
+    except (OSError, zipfile.BadZipFile):
         fail("INDEPENDENT_SIGNER_AB_PACKAGE_PARITY_UNAVAILABLE")
     return aligned, hashes[0]
 
