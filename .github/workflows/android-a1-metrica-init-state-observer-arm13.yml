@@ -410,6 +410,9 @@ jobs:
             ln -sf "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
           done
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+      - name: Syntax-check ARM13 guest boot script before privileged Android container
+        shell: bash
+        run: bash -n android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh
       - name: Boot fresh native ARM64 plus ARMv7 Android13 guest
         timeout-minutes: 16
         shell: bash

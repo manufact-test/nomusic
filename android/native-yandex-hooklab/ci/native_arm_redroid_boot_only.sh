@@ -29,9 +29,7 @@ fi
 # A runner can intermittently start a container which immediately exits.
 # Retry ONCE in a CLEAN throwaway /data (no APK installed yet). Never
 # re-use the failed guest, downgrade signature checks or fake an Android pass.
-# Keep the failed *disposable* guest for diagnosis until an enum-only
-# reason is classified. No user/issuer APK has been installed at this phase.
-# This is a CI guest lifecycle change, NOT a host/LSPatch/signer change.
+# No publisher or user APK exists in this throwaway guest.
 boot=false
 used_second_attempt=false
 docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
@@ -48,8 +46,8 @@ for boot_attempt in 1 2; do
   fi
   runerr="$(mktemp "$RUNNER_TEMP/celikom-a1-redroid-runerr.XXXXXX")"
   boot_reason="GUEST_BOOT_COMPLETION_TIMEOUT"
-  # Do NOT print raw Docker stderr or Android logs; retain only fixed enums.
-  # Without --rm, a guest that exits before Android init can be classified.
+  # Do NOT emit raw Docker/Android logs; only fixed, bounded reason categories.
+  # Keep a failed container for classification, then destroy it before retry.
   if docker run -d --privileged \
       --name celikom-native-arm-android13 \
       --network bridge \
@@ -59,27 +57,7 @@ for boot_attempt in 1 2; do
       "$image" androidboot.use_memfd=1 >/dev/null 2>"$runerr"; then
     for attempt in $(seq 1 90); do
       if ! docker inspect celikom-native-arm-android13 \
-          --format '{{.State.Running}}' 2>/dev/null | grep -q '^true
-if [ "$boot" != "true" ]; then
-  echo '{"result":"CONTAINER_ARM_ANDROID_TWO_CLEAN_BOOT_ATTEMPTS_FAILED","owner_phone_touched":false,"vendor_apk_installed":false}'
-  exit 2
-fi
-echo "{\"result\":\"NATIVE_ARM_ANDROID_BOOT_RETRY_STATUS\",\"second_clean_boot_attempt_used\":$used_second_attempt,\"vendor_apk_installed\":false}"
-
-sdk="$(docker exec celikom-native-arm-android13 getprop ro.build.version.sdk 2>/dev/null || true)"
-abi="$(docker exec celikom-native-arm-android13 getprop ro.product.cpu.abilist 2>/dev/null || true)"
-abi32="$(docker exec celikom-native-arm-android13 getprop ro.product.cpu.abilist32 2>/dev/null || true)"
-guest_kernel="$(docker exec celikom-native-arm-android13 uname -m 2>/dev/null || true)"
-native64=false
-native32=false
-if [ "$guest_kernel" = "aarch64" ] && printf '%s' "$abi" | grep -q 'arm64-v8a'; then native64=true; fi
-if printf '%s' "$abi32" | grep -q 'armeabi-v7a'; then native32=true; fi
-if [ "$sdk" != "33" ] || [ "$native64" != "true" ]; then
-  echo "{\"result\":\"CONTAINER_NATIVE_ANDROID_ABI_OR_VERSION_INVALID\",\"api33\":false,\"native64\":$native64,\"native32\":$native32,\"vendor_apk_installed\":false}"
-  exit 2
-fi
-echo "{\"result\":\"NATIVE_ARM_ANDROID_13_CONTAINER_BOOTED\",\"sdk33\":true,\"native64\":$native64,\"native32\":$native32,\"ready_for_armv7_lspatch\":$native32,\"owner_phone_touched\":false,\"vendor_apk_installed\":false,\"account_tested\":false,\"audio_tested\":false,\"play_protect_tested\":false}"
-; then
+          --format '{{.State.Running}}' 2>/dev/null | grep -q '^true$'; then
         boot_reason="GUEST_EXITED_BEFORE_BOOT"
         break
       fi
