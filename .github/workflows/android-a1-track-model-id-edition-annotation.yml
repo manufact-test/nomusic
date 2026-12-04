@@ -4,6 +4,7 @@ on:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
     paths:
       - 'android/native-yandex-hooklab/ci/a1_private_track_model_identity_annotation.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py'
       - 'android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py'
       - 'android/native-yandex-hooklab/ci/a1_private_uc2_dataspec_position_contract.py'
       - 'android/native-yandex-hooklab/ci/a1_private_original_period_prepare_shape.py'
@@ -79,6 +80,13 @@ jobs:
           set -euo pipefail
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_uc2_dataspec_position_contract.py
           python3 -B android/native-yandex-hooklab/ci/a1_private_uc2_dataspec_position_contract.py \
+            --xapk "$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: Verify exact signed Album and Track semantic getter candidates (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py
+          python3 -B android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py \
             --xapk "$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Securely remove research input; no APK or runtime changes
         if: always()
