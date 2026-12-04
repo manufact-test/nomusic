@@ -21,7 +21,9 @@ EVENTS={"ARMED","HI2_EXCEPTION","METRICA_EXCEPTION","APP_CONTEXT","LOADEDAPK_RES
         "AUDIO_NATIVE_TRACK_RESUME_HOOK","AUDIO_NATIVE_MAIN_RESUME_HOOK",
         "AUDIO_ISSUER_PROXY_HOOK",
         "AUDIO_NATIVE_TRACK_WRAPPER_HOOK","AUDIO_NATIVE_TCA_CREATOR_HOOK","AUDIO_NATIVE_MAIN_CONTINUATION_HOOK",
-        "AUDIO_NATIVE_MAIN_SOURCE_HOOK","AUDIO_NATIVE_RENDERER_HOOK","UNCAUGHT",
+        "AUDIO_NATIVE_MAIN_SOURCE_HOOK","AUDIO_NATIVE_RENDERER_HOOK",
+        "AUDIO_ORIGINAL_MEDIAITEM_HOOK","AUDIO_CHROMA120_MODE1_HOOK",
+        "AUDIO_CHROMA120_MODE2_HOOK","UNCAUGHT",
         "FATAL_HOOK","FATAL_DISPATCH","METRICA_DETAIL","FATAL_DETAIL",
         "LAB_METRICA_FAILOPEN","PREFIX_HOOK","APP_LIFECYCLE",
          "METRICA_ACTIVATE","METRICA_CONTEXT","METRICA_LOADER","METRICA_PHASE",
@@ -69,6 +71,7 @@ ORIGINS={"METRICA_SDK","MUSIC_APP","NO_METRICA_FRAME",
            "TRACK_ALBUM","TRACK_ALBUM_COPY","TRACK_FLOW","TRACK_REQUEST","TRACK_CONTINUATION","TRACK_WRAPPER","TRACK_CREATOR",
            "TRACK_CONTINUATION_RESUME","MAIN_CONTINUATION_RESUME","ISSUER_TRACKID_PROXY",
            "MAIN_CONTINUATION","MAIN_SOURCE",
+          "CHILD_DESCRIPTOR","ORIGINAL_SOURCE","ORIGINAL_GATE",
           "TRACK_PLAYER_SOURCE_SCOPE","NATIVE_PLAYER_SOURCE_SETTER",
           "NATIVE_PERIOD_ADAPTER","NATIVE_PERIOD_FACTORY",
           "ORIGINAL_PERIOD_PREPARE","CURRENT_MEDIAITEM_SOURCE",
@@ -135,6 +138,11 @@ ERRORS={"EXC_UNKNOWN","EXC_SIGN_AND_AUTH","EXC_SIGNATURE","EXC_AUTH",
          "BEFORE_ONCREATE","DURING_ONCREATE","AFTER_ONCREATE"}
 # The owner already embeds all of these inside ONE Android13 runtime.
 # These are registration claims only; playback still requires later evidence.
+HOST0_EXACT_CHAIN_MODES=(
+    ("AUDIO_ORIGINAL_MEDIAITEM_HOOK","CHILD_DESCRIPTOR"),
+    ("AUDIO_CHROMA120_MODE1_HOOK","ORIGINAL_SOURCE"),
+    ("AUDIO_CHROMA120_MODE2_HOOK","ORIGINAL_GATE"),
+)
 HOST0_REQUIRED_NATIVE_HOOKS=(
     "TRACK_PLAYER_SOURCE_SCOPE",
     "NATIVE_PLAYER_SOURCE_SETTER",
@@ -155,6 +163,7 @@ def host0_complete_original_harness_registration(witness:dict)->bool:
     return bool(
         witness.get("host0_current_apk_all_mode0_hooks_registered")
         and witness.get("read_only_witness_arm_marker_seen")
+        and witness.get("host0_original_chromasync_three_modes_registered")
         and all(value=="REGISTERED" for value in
             witness.get("stage_b_pinned_source_registration",{}).values())
         and len(witness.get("stage_b_pinned_source_registration",{}))==8
@@ -191,6 +200,7 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
     extractor_events=[] # one bounded source-to-Android-extractor observation
     audio_source_hooks=[] # independently capped finite registrations
     mode0_hooks={} # last bounded true original hook registrations, not 250-event prefix
+    chain_hooks={} # original Chroma mode0/1/2 exact signed roles
     for line in logcat.splitlines()[-25000:]:
         parsed=LOG.match(line)
         if parsed is None or int(parsed.group(1)) not in owned:
@@ -210,6 +220,9 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
             # Latest exact hook status wins. A late NO_HOOK revokes an
             # earlier registration; a sibling/foreign PID cannot count.
             mode0_hooks[origin]=error
+        if (event,origin) in HOST0_EXACT_CHAIN_MODES and error in (
+                "REGISTERED","NO_HOOK"):
+            chain_hooks[(event,origin)]=error
         if event in ("PUSH_SERVICE_HOOK","PUSH_SERVICE_CALL","PUSH_SERVICE_PHASE","PUSH_SERVICE_ERROR",
                      "PUSH_PROVIDER_HOOK","PUSH_PROVIDER_CALL","PUSH_PROVIDER_PHASE","PUSH_PROVIDER_ERROR",
                      "PUSH_PROVIDER_REASON","PUSH_FATAL_PROVIDER_LINK",
@@ -353,6 +366,16 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                       for event,val in extractor_events)
             for state in ("ENTER","RETURN","THROW")},
         "read_only_extractor_no_source_values_disclosed":True,
+        "host0_original_chromasync_chain_registration":{
+            label:chain_hooks.get((event,origin),"NOT_SEEN")
+            for label,(event,origin) in zip(
+                ("MODE0_CHILD","MODE1_SOURCE","MODE2_PLAYER"),
+                HOST0_EXACT_CHAIN_MODES)
+        },
+        "host0_original_chromasync_three_modes_registered":all(
+            chain_hooks.get((event,origin))=="REGISTERED"
+            for event,origin in HOST0_EXACT_CHAIN_MODES
+        ),
         "host0_current_apk_mode0_native_registration":{
             name:mode0_hooks.get(name,"NOT_SEEN")
             for name in HOST0_REQUIRED_NATIVE_HOOKS

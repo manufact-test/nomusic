@@ -12,12 +12,34 @@ def log(pid,s):
 
 
 class ReadOnlyMetricaWitnessTest(unittest.TestCase):
+    def test_host0_chromasync_mode0_mode1_mode2_are_one_real_main(self):
+        from a1_metrica_witness_private_parser import HOST0_EXACT_CHAIN_MODES
+        events=""
+        for event,origin in HOST0_EXACT_CHAIN_MODES:
+            events+=log(431,f"event={event};origin={origin};error=REGISTERED;thread=MAIN")
+        got=scoped_metrica_witness(EXIT,events)
+        self.assertTrue(got["host0_original_chromasync_three_modes_registered"])
+        self.assertEqual(got["host0_original_chromasync_chain_registration"],{
+            "MODE0_CHILD":"REGISTERED",
+            "MODE1_SOURCE":"REGISTERED",
+            "MODE2_PLAYER":"REGISTERED",
+        })
+        outsider=events.replace(
+            log(431,"event=AUDIO_CHROMA120_MODE2_HOOK;origin=ORIGINAL_GATE;error=REGISTERED;thread=MAIN"),
+            log(432,"event=AUDIO_CHROMA120_MODE2_HOOK;origin=ORIGINAL_GATE;error=REGISTERED;thread=MAIN"))
+        self.assertFalse(scoped_metrica_witness(EXIT,outsider)[
+            "host0_original_chromasync_three_modes_registered"])
+        revoked=events+log(431,"event=AUDIO_ORIGINAL_MEDIAITEM_HOOK;origin=CHILD_DESCRIPTOR;error=NO_HOOK;thread=MAIN")
+        self.assertFalse(scoped_metrica_witness(EXIT,revoked)[
+            "host0_original_chromasync_three_modes_registered"])
+
     def test_host0_complete_harness_requires_all_existing_components(self):
         from a1_metrica_witness_private_parser import (
             HOST0_REQUIRED_NATIVE_HOOKS,host0_complete_original_harness_registration
         )
         expected={
             "host0_current_apk_all_mode0_hooks_registered":True,
+            "host0_original_chromasync_three_modes_registered":True,
             "read_only_witness_arm_marker_seen":True,
             "stage_b_pinned_source_registration":{str(i):"REGISTERED" for i in range(8)},
             "stage_b_native_track_source_hooks":{str(i):"REGISTERED" for i in range(12)},
@@ -25,6 +47,7 @@ class ReadOnlyMetricaWitnessTest(unittest.TestCase):
         }
         self.assertTrue(host0_complete_original_harness_registration(expected))
         for key in ("host0_current_apk_all_mode0_hooks_registered",
+                    "host0_original_chromasync_three_modes_registered",
                     "read_only_witness_arm_marker_seen"):
             changed={**expected,key:False}
             self.assertFalse(host0_complete_original_harness_registration(changed))
