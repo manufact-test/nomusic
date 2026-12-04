@@ -181,6 +181,8 @@ public final class Native120SourceFirstAdapterTest {
         yes(f.events.init==1&&f.events.start==1&&f.events.bytes==3,
                 "local transfer starts and reads are observed");
         yes(f.file.toURI().equals(invoke(URI,first)),"local URI");
+        yes(((Map<?,?>)invoke(HEADERS,first)).isEmpty(),
+                "alternate headers retained under exact #120 method");
         invoke(CLOSE,first);
         yes(f.events.end==1,"balanced transfer end");
 
