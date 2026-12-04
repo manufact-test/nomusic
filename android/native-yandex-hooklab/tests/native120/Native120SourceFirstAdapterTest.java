@@ -31,6 +31,7 @@ public final class Native120SourceFirstAdapterTest {
             CLOSE=CC2.class.getMethod("close");
             URI=CC2.class.getMethod("new");
             LISTEN=CC2.class.getMethod("else",VJa.class);
+            HEADERS=CC2.class.getMethod("for");
         } catch(NoSuchMethodException e) {throw new ExceptionInInitializerError(e);}
     }
 
