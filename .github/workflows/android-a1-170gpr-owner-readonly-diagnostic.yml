@@ -18,6 +18,7 @@ on:
       # compilation, not merely the independent JVM contract gate.
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDataSpecRangeReader.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProductionFactoryProxyGate.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeAuthorizedLocalAssetStore.java
       - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeCurrentSourceIdentityWitness.java
