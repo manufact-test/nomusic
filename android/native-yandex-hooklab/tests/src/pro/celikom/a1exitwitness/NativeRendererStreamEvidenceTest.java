@@ -1973,6 +1973,78 @@ public final class NativeRendererStreamEvidenceTest {
               "NAV47_SAME_CALLBACK_STARTED_NON_EOS_LIVE_SLOT_SOURCE_MATCH");
     }
 
+    private static void testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod() {
+        // Tests the REAL renderer callback wiring. The existing original S08
+        // witness may see UNKNOWN_EOS, but the newer mode0 current-child
+        // observer must never inherit that weaker callback.
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        StageBAudioEvidence stage=new StageBAudioEvidence();
+        nav47Setup(e);
+        e.setScopedAlbumEvidence(stage::classifyNativeTrackAlbumForWrapper);
+        e.setExactOriginalTrackAlbumEvidence(stage::exactOriginalTrackAlbumForWrapper);
+        Object track=new Object(),album=new Object(),wrapper=new Object();
+        stage.onNativeTrackAlbumConstructed(track,album);
+        stage.enterNativeTcaCreatorOwner(new Object());
+        try {
+            stage.enterNativeTcaCreatorTrackScope(track,1);
+            try {stage.onNativeTrackWrapperCreated(wrapper);}
+            finally {stage.exitNativeTcaCreatorTrackScope();}
+        } finally {stage.exitNativeTcaCreatorOwner();}
+        stage.onNativeTrackFlowEmission(track);
+        check(stage.classifyNativeTrackAlbumForWrapper(wrapper)==16,
+            "MODE0_STRICT_FIXTURE_REQUIRES_INDEPENDENT_FLOW_ALBUM");
+
+        FakeSource source=new FakeSource();
+        Object uid=new Object(),renderer=new Object();
+        FakeStreamAdapter adapter=new FakeStreamAdapter(new FakeChildStream());
+        FakePeriod period=new FakePeriod(source);
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,adapter);
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        nav43LinkOriginalSource(e,wrapper,source);
+        e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
+        e.onHookRegistration("HOLDER_SELECT_PHASE",true);
+        e.onExactHolderSelectPhase(holder,false);
+        e.onExactHolderSelectPhase(holder,true);
+        nav41Attach(e,engine,holder,renderer,adapter);
+        FakeNested current=new FakeNested(period);
+        current.adapters=new FakeStreamAdapter[]{adapter};
+        holder.nested=current;
+        final int[] originalCallbacks={0},strictCallbacks={0};
+        e.setActiveOriginalTrackObserver((t,a,s)->{
+            check(t==track && a==album && s==source,
+                "MODE0_STRICT_PRESERVES_ORIGINAL_S08_TUPLE");
+            originalCallbacks[0]++;
+        });
+        e.setMode0StrictCurrentReadObserver((t,a,s)->{
+            check(t==track && a==album && s==source,
+                "MODE0_STRICT_SELECTED_REF_ONLY");
+            strictCallbacks[0]++;
+        });
+        e.onRendererTypeStateRead(renderer,adapter,1,1,-4,Boolean.FALSE);
+        check(strictCallbacks[0]==0,"MODE0_STRICT_ENABLED_NOT_STARTED");
+        e.onRendererTypeStateRead(renderer,adapter,1,2,-4,null);
+        check(originalCallbacks[0]>=1,"MODE0_STRICT_EXISTING_S08_UNCHANGED");
+        check(strictCallbacks[0]==0,"MODE0_STRICT_UNKNOWN_EOS_REJECTED");
+        e.onRendererTypeStateRead(renderer,adapter,1,2,-4,Boolean.TRUE);
+        e.onRendererTypeStateRead(renderer,adapter,1,2,-5,Boolean.FALSE);
+        check(strictCallbacks[0]==0,"MODE0_STRICT_EOS_AND_FORMAT_NOT_SELECTED");
+        adapter.child=null;
+        e.onRendererTypeStateRead(renderer,adapter,1,2,-4,Boolean.FALSE);
+        check(strictCallbacks[0]==0,"MODE0_STRICT_NO_CHILD_SAMPLESTREAM");
+        adapter.child=new FakeChildStream();
+        e.onRendererTypeStateRead(renderer,adapter,1,2,-4,Boolean.FALSE);
+        check(strictCallbacks[0]==1,"MODE0_STRICT_ONE_CURRENT_NON_EOS_SOURCE");
+        engine.playback.currentId=new Nav41Id(uid,-1,6);
+        e.onRendererTypeStateRead(renderer,adapter,1,2,-4,Boolean.FALSE);
+        check(strictCallbacks[0]==1,"MODE0_STRICT_OTHER_QUEUE_GENERATION");
+        engine.playback.currentId=id;
+        period.source=new FakeSource();
+        e.onRendererTypeStateRead(renderer,adapter,1,2,-4,Boolean.FALSE);
+        check(strictCallbacks[0]==1,"MODE0_STRICT_OTHER_PERIOD_SOURCE");
+    }
+
     private static void testNav47DifferentRendererStreamCannotMatchPeriodAdapter() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -3999,6 +4071,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav71ExactCreatorBirthDisambiguatesReusedTrackAlbumBySourceEpoch();
         testNav36ConstructorWitnessCannotCrossWrongSource();
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
+        testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();
         testNav47AdapterWithoutChildCannotPromote();
         testNav50AlternateSourceReadIsJoinedToLiveCurrentPeriod();
