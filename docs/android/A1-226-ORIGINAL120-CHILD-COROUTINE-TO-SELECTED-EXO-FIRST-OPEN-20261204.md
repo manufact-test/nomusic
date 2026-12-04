@@ -7,6 +7,7 @@
 - [`c3b77f15`](https://github.com/manufact-test/nomusic/commit/c3b77f15a2b3c99ff1c43c7547ff903e25043f47)
 - [`a4c29db7`](https://github.com/manufact-test/nomusic/commit/a4c29db7c729927423fb0b653e65cf5d0aa148ad)
 - [`3650b5a1`](https://github.com/manufact-test/nomusic/commit/3650b5a1b3ef7758b4afda8410512d5bdc54330f)
+- [`a1c72648`](https://github.com/manufact-test/nomusic/commit/a1c72648135c17d8734148c93f278a33c84b7c24) — **настоящая интеграционная JVM-регрессия Stage B**, а не искусственная подмена результата observer: создание Track+Album Flow, original wrapper/descriptor/source и производного Child Of6 внутри активного оригинального coroutine scope; затем validated `rememberOriginalMode0ChildForLaterCurrentRead`, закрытие scope и **положительная** `classifyMode0OriginalChildAtCurrentTimelineItem` из сохранённых weak birth + epoch + Factory. Фейковые parent Of6, соседний Of6 и Next-epoch дают только отрицательные статусы. [JVM #47409928525](https://github.com/manufact-test/nomusic/actions/runs/47409928525) **SUCCESS**.
 
 ## Реальные исправления в существующей цепочке
 
@@ -18,7 +19,7 @@
 
 ### Проверки и границы
 
-[JVM #47408567847](https://github.com/manufact-test/nomusic/actions/runs/47408567847), [#47408761966](https://github.com/manufact-test/nomusic/actions/runs/47408761966), [#47408852079](https://github.com/manufact-test/nomusic/actions/runs/47408852079), [#47409531805](https://github.com/manufact-test/nomusic/actions/runs/47409531805): **SUCCESS**. Изолированные Android/ARM13 проверки последнего изменения запускались, их итог необходимо отдельно перепроверить (исторический гостевой boot иногда падает независимо от Java).
+[JVM #47408567847](https://github.com/manufact-test/nomusic/actions/runs/47408567847), [#47408761966](https://github.com/manufact-test/nomusic/actions/runs/47408761966), [#47408852079](https://github.com/manufact-test/nomusic/actions/runs/47408852079), [#47409531805](https://github.com/manufact-test/nomusic/actions/runs/47409531805), [#47409928525](https://github.com/manufact-test/nomusic/actions/runs/47409928525): **SUCCESS**. Изолированные Android/ARM13 проверки последнего изменения запускались, их итог необходимо отдельно перепроверить (исторический гостевой boot иногда падает независимо от Java).
 
 **Существенное:** #120 **не** доказал живую штатную воспроизводимую альтернативу. Не установлены publisher semantic `albumId` и `editionId` на том же current Track+Period+Child; а потому StageB signed grant, ALT open/read, actual decoder и аудиозвук **NO-GO**. SOURCE_FIRST_BATCH_READ_ONLY=true **НЕ менять**, исходный publisher APK и BETA75 архивы не менять. Исторический LSPatch signature level2 НЕ разрешать для релизной пользовательской APK. `main`, backend, Windows, OTA/stable, телефон и данные не трогать.
 
