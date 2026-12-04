@@ -4910,6 +4910,12 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private synchronized void installExactNativeExoSourceWitness(ClassLoader loader) {
         if (loader == null || !PACKAGE.equals(Application.getProcessName())) return;
+        // Preflight on the already running #120 host, before music is played:
+        // same exact loader and class ABI as the real mode-0 child callback.
+        // This is observation ONLY and never constructs a publisher source.
+        emitMode0Once("AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP",
+            "HOST0",Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi(
+                loader,ExitCallsiteWitness.class.getClassLoader()));
         installNativeTrackSourceContinuityWitness(loader);
         // Witness the unique original coroutine and its actual captured source.
         installExactOriginalChildCoroutineSourceWitness(loader);
@@ -5037,6 +5043,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                      "CHILD_SOURCE",
                                      shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
                                          ?"EXACT_SIGNED_SHAPE":"NOT_EXACT");
+                                if(shape!=Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR)
+                                    emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_CHILD_ABI_REASON",
+                                        "CHILD_SOURCE",
+                                        Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
+                                            loader,originalChild,chain.getArg(2)));
                                 Object source=STAGE_B_AUDIO.exactOriginalChildCoroutineSource();
                                 Object[] setter=source==null?null:
                                     NATIVE_RENDERER_EVIDENCE
