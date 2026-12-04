@@ -299,6 +299,16 @@ public final class CelikomLocalG73DataSource170Test {
             yes(safe.b(new a58(3,3))==3 && publisherOnlyCreates[0]==2,
                     "local class-backed DataSource still used when original range is safe");
             safe.close();
+            // Negative positions are malformed coordinates, NOT a valid
+            // original-only URI offset. Never create a publisher DataSource
+            // as a fallback for malformed local range calibration.
+            m48 malformed=offsetDeferred.a();
+            boolean malformedSpecDenied=false;
+            try {malformed.b(new a58(-1,2));}
+            catch(IllegalStateException expected) {malformedSpecDenied=true;}
+            yes(malformedSpecDenied && publisherOnlyCreates[0]==2,
+                    "malformed DataSpec cannot silently downgrade to publisher audio");
+            malformed.close();
 
             // #196: A real g73.h(a58) callback can trigger owner Pause while
             // the outer deferred DataSource is still inside FIRST open.

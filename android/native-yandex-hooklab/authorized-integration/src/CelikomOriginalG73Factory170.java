@@ -73,6 +73,11 @@ public final class CelikomOriginalG73Factory170 implements e48 {
                 } catch(IOException invalid) {
                     throw new IllegalStateException(
                             "ORIGINAL_LOCAL_DATASPEC_UNREADABLE",invalid);
+                } catch(RuntimeException invalid) {
+                    // Range constructor invalidity is never grounds to
+                    // switch malformed source coordinates to publisher.
+                    throw new IllegalStateException(
+                            "ORIGINAL_LOCAL_DATASPEC_MALFORMED",invalid);
                 }
                 if(admitted) {
                     if(exactRange==null)throw new IllegalStateException(
