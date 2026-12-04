@@ -2053,6 +2053,43 @@ public final class NativeRendererStreamEvidenceTest {
     }
 
 
+    private static void testMode0RetainedOriginalChildBirthAcrossClosedCoroutineScope() {
+        Object child=new Object(),item=new Object(),descriptor=new Object(),
+            wrapper=new Object(),track=new Object(),source=new Object(),
+            originalFactory=new Object(),albumToken=new Object();
+        StageBAudioEvidence.Mode0OriginalChildBirth exact=
+            new StageBAudioEvidence.Mode0OriginalChildBirth(
+                17L,child,item,descriptor,wrapper,track,source,originalFactory,albumToken);
+        // No ThreadLocal child coroutine frame exists here; snapshot is
+        // deliberately valid only as previously authenticated birth refs.
+        check(StageBAudioEvidence.sameRetainedOriginalMode0ChildBirth(
+            exact,17L,child,item,descriptor,wrapper,track,source,originalFactory,albumToken),
+            "MODE0_BIRTH_CAN_BE_RECHECKED_AFTER_ORIGINAL_COROUTINE_EXITS");
+        check(!StageBAudioEvidence.sameRetainedOriginalMode0ChildBirth(
+            exact,18L,child,item,descriptor,wrapper,track,source,originalFactory,albumToken),
+            "MODE0_STALE_NEXT_GENERATION_REJECTED");
+        check(!StageBAudioEvidence.sameRetainedOriginalMode0ChildBirth(
+            exact,17L,child,new Object(),descriptor,wrapper,track,source,
+            originalFactory,albumToken),
+            "MODE0_OTHER_PREFETCH_CHILD_ITEM_REJECTED");
+        check(!StageBAudioEvidence.sameRetainedOriginalMode0ChildBirth(
+            exact,17L,child,item,new Object(),wrapper,track,source,
+            originalFactory,albumToken),
+            "MODE0_OTHER_DESCRIPTOR_REJECTED");
+        check(!StageBAudioEvidence.sameRetainedOriginalMode0ChildBirth(
+            exact,17L,child,item,descriptor,wrapper,track,new Object(),
+            originalFactory,albumToken),
+            "MODE0_REBOUND_SOURCE_REJECTED");
+        check(!StageBAudioEvidence.sameRetainedOriginalMode0ChildBirth(
+            exact,17L,child,item,descriptor,wrapper,track,source,
+            new Object(),albumToken),
+            "MODE0_CHANGED_ORIGINAL_FACTORY_REJECTED");
+        check(!StageBAudioEvidence.sameRetainedOriginalMode0ChildBirth(
+            exact,17L,child,item,descriptor,wrapper,track,source,
+            originalFactory,new Object()),
+            "MODE0_WRAPPER_TOKEN_NOT_REWRITTEN_TO_ALBUM");
+    }
+
     private static void testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -4448,6 +4485,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav29RejectsUnscopedAndConflictingWrapper();
         testNav30AdapterMapsExactFactoryToLiveWrapper();
         testMode0OriginalFactoryPeriodIdBeforePrepare();
+        testMode0RetainedOriginalChildBirthAcrossClosedCoroutineScope();
         testNav30SameFrameUnrelatedAdapterNeverLinks();
         testNav30AdapterNoScopeOrWrongFactoryFailsClosed();
         testNav30RejectsNestedDuplicateFactoryAndDetach();

@@ -2188,7 +2188,7 @@ final class StageBAudioEvidence {
      * source epoch (prefetch); reject selection only when the CURRENT Track
      * and Source would match more than one live child.
      */
-    private static final class Mode0OriginalChildBirth {
+    static final class Mode0OriginalChildBirth {
         final long generation;
         final WeakReference<Object> child,item,descriptor,wrapper,track;
         final WeakReference<Object> source,originalFactory,albumOrToken;
@@ -2206,6 +2206,30 @@ final class StageBAudioEvidence {
             this.albumOrToken=new WeakReference<>(albumOrToken);
         }
     }
+    /**
+     * The child-coroutine ThreadLocal belongs ONLY to the synchronous
+     * birth callback. At a later original MediaPeriod.prepare (possibly on a
+     * different thread) that scope is already closed: re-reading it would
+     * reject every genuine child. The successful birth is instead pinned
+     * here as a bounded tuple of WEAK original Java references. All later
+     * checks still require exact current setter generation, real Album Flow
+     * and unchanged descriptor->Factory->Source lineage. No audio admission.
+     */
+    static boolean sameRetainedOriginalMode0ChildBirth(
+            Mode0OriginalChildBirth birth,long epoch,Object child,
+            Object item,Object descriptor,Object wrapper,Object track,
+            Object source,Object originalFactory,Object token) {
+        return birth!=null && birth.generation==epoch && child!=null
+            && item!=null && descriptor!=null && wrapper!=null && track!=null
+            && source!=null && originalFactory!=null && token!=null
+            && birth.child.get()==child && birth.item.get()==item
+            && birth.descriptor.get()==descriptor
+            && birth.wrapper.get()==wrapper && birth.track.get()==track
+            && birth.source.get()==source
+            && birth.originalFactory.get()==originalFactory
+            && birth.albumOrToken.get()==token;
+    }
+
     private static final int MAX_MODE0_CHILD_BIRTHS=64;
     private final ArrayList<Mode0OriginalChildBirth> mode0OriginalChildBirths=
         new ArrayList<>();
@@ -2357,8 +2381,14 @@ final class StageBAudioEvidence {
                 || link.track.get()!=track || link.playerSource==null
                 || link.playerSource.get()!=source)
             return "MODE0_CURRENT_ITEM_DESCRIPTOR_SOURCE_REBOUND";
-        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
-            return "MODE0_CURRENT_ITEM_CHILD_MEDIAITEM_BINDING_REVOKED";
+        // A retained birth was originally admitted only after the real
+        // original child-coroutine frame authenticated its item/descriptor.
+        // That ThreadLocal cannot be required again at original prepare.
+        // Recheck the COMPLETE immutable weak birth tuple here instead.
+        if(!sameRetainedOriginalMode0ChildBirth(chosen,epoch,
+                chosen.child.get(),item,descriptor,wrapper,track,source,
+                chosen.originalFactory.get(),token))
+            return "MODE0_CURRENT_ITEM_CHILD_BIRTH_SNAPSHOT_REVOKED";
         // Require the SAME #120 original factory product relationship; a
         // selected MediaItem ref alone can still be an unrelated child.
         Object outer=link.factoryResult==null?null:link.factoryResult.get();
