@@ -503,6 +503,11 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 throw new IOException("REENTRANT_ORIGINAL_OPEN");
             if(originalDataSource!=null)
                 return openOriginal(args);
+            // After a publisher Factory creation attempt fails, this exact
+            // DataSource cannot later switch to newly available local bytes.
+            // Source selection starts at FIRST open, including failed opens.
+            if(originalCreationAttempted)
+                throw new IOException("ORIGINAL_SOURCE_CREATION_ALREADY_FAILED");
             if(!alternateEverOpened && originalFactory!=null
                     && (!binding.isCurrent() || !binding.file.isFile()
                         || !binding.file.canRead() || binding.file.length()==0))

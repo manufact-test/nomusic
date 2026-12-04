@@ -1330,6 +1330,15 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(initialFailureSeen && refusedDuplicateCreate
                 && failingPinnedCreates[0]==1,
                 "failed publisher Factory creation cannot replay on same DataSource");
+        failingPinnedCurrent[0]=true;
+        boolean refusedLateLocalUpgrade=false;
+        try {failingPinned.b(new SyntheticDataSpec(1,2));}
+        catch(IOException expected) {
+            refusedLateLocalUpgrade="ORIGINAL_SOURCE_CREATION_ALREADY_FAILED"
+                    .equals(expected.getMessage());
+        }
+        yes(refusedLateLocalUpgrade && failingPinnedCreates[0]==1,
+                "failed original first-open cannot upgrade to late local bytes");
 
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
