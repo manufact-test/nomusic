@@ -381,6 +381,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         // before the decoder-facing open() actually returns success. Only
         // the exact successfully completed RandomAccessFile may emit bytes.
         private RandomAccessFile completedFile;
+        // Transfer events can synchronously re-enter the same source. A
+        // nested read must not consume decoder bytes out of order while an
+        // earlier read's transfer callback is still being delivered.
+        private boolean readingLocal;
         private Object activeDataSpec;
         private long remaining;
         private boolean opened;
@@ -644,6 +648,16 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         }
 
         private int read(Object[] args) throws IOException {
+            if (readingLocal) throw new IOException("REENTRANT_LOCAL_READ");
+            readingLocal = true;
+            try {
+                return readOnce(args);
+            } finally {
+                readingLocal = false;
+            }
+        }
+
+        private int readOnce(Object[] args) throws IOException {
             ensureCurrent();
             if (file == null || !opened) throw new IOException("DATASOURCE_NOT_OPEN");
             if (completedFile != file)

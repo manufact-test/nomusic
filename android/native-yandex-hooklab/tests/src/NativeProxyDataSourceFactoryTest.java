@@ -822,6 +822,57 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(originalCalls[0]==beforeInitCancellationOriginal,
                 "callback early-read guard cannot invoke original publisher");
 
+
+        // #183: A transfer callback can synchronously invoke read() on the
+        // SAME DataSource. Such a nested read must not consume bytes that the
+        // native decoder has not requested. An outer read is still committed
+        // and must retain the exact in-order stream.
+        final SyntheticDataSource[] callbackNestedRead={null};
+        final boolean[] nestedReadDenied={false};
+        final int[] nestedBytesCallback={0};
+        NativeProxyDataSourceFactory.TransferListenerBridge nestedReadEvents=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            @Override public void onInitializing(Object l,Object source,Object spec) {}
+            @Override public void onStart(Object l,Object source,Object spec) {}
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {
+                nestedBytesCallback[0]++;
+                try {
+                    callbackNestedRead[0].read(new byte[4],0,4);
+                } catch(IOException expected) {
+                    nestedReadDenied[0]="REENTRANT_LOCAL_READ"
+                            .equals(expected.getMessage());
+                }
+            }
+            @Override public void onEnd(Object l,Object source,Object spec) {}
+        };
+        SyntheticFactory nestedReadFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,303,"track-nested-read","album-nested-read",
+                                "edition-nested-read",()->true),
+                        rangeReader,File::toURI,nestedReadEvents);
+        callbackNestedRead[0]=nestedReadFactory.a();
+        callbackNestedRead[0].p(new SyntheticListener(){});
+        yes(callbackNestedRead[0].b(new SyntheticDataSpec(1,6))==6,
+                "nested read fixture opens exact local byte source");
+        byte[] firstReadChunk=new byte[3],secondReadChunk=new byte[3];
+        yes(callbackNestedRead[0].read(firstReadChunk,0,3)==3
+                && new String(firstReadChunk).equals("bcd")
+                && nestedReadDenied[0] && nestedBytesCallback[0]==1,
+                "nested read during bytes callback rejected before consuming bytes");
+        nestedReadDenied[0]=false;
+        yes(callbackNestedRead[0].read(secondReadChunk,0,3)==3
+                && new String(secondReadChunk).equals("efg")
+                && nestedReadDenied[0] && nestedBytesCallback[0]==2,
+                "next decoder read receives contiguous bytes, not nested-skip");
+        yes(callbackNestedRead[0].read(new byte[1],0,1)==-1,
+                "nested callback reads cannot advance local DataSpec EOF");
+        callbackNestedRead[0].close();
+
         // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
         // source change, not a harmless notification. A successful local open
         // must never silently become an original-source open after the event.
