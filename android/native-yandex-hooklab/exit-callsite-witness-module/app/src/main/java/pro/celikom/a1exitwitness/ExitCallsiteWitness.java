@@ -5431,6 +5431,48 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         chain.getThisObject(),creator[0],
                                         setter==null?null:setter[1]);
                                     if(setter!=null && sourceBound) {
+                                        // Close the original #120 period->Child->
+                                        // Factory->DataSource read-only proof at
+                                        // the ACTUAL first open, not at the
+                                        // first constructed prefetch instance.
+                                        // Recheck the live publisher Timeline,
+                                        // PeriodID, Track+source epoch and
+                                        // exact pre-prepare DataSource. This
+                                        // still cannot attest edition/grant,
+                                        // authorize audio or change the decoder.
+                                        try {
+                                            long epoch=((Long)setter[0]).longValue();
+                                            Object originalPeriod=NATIVE_EARLY_ADMISSION
+                                                .exactOriginalPeriodForFirstOpen(
+                                                    epoch,creator[1],creator[2],
+                                                    setter[1],chain.getThisObject());
+                                            String firstOpen=originalPeriod==null
+                                                ?"MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE"
+                                                :NATIVE_RENDERER_EVIDENCE
+                                                    .classifyMode0PublisherCurrentItemAtOriginalPrepare(
+                                                        originalPeriod,setter[1]);
+                                            if(originalPeriod!=null
+                                                    && "MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION"
+                                                        .equals(firstOpen)
+                                                    && epoch==NATIVE_EARLY_ADMISSION.generation()
+                                                    && NATIVE_EARLY_ADMISSION
+                                                        .wasPrePrepareOriginalSourceInstance(
+                                                            epoch,originalPeriod,
+                                                            chain.getThisObject()))
+                                                firstOpen=
+                                                    "MODE0_FIRST_OPEN_EXACT_SELECTED_CHILD_DATASOURCE_NO_ISSUER_EDITION";
+                                            else if(originalPeriod!=null)
+                                                firstOpen=
+                                                    "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED";
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_SELECTED_FIRST_OPEN",
+                                                "EXO_DATASOURCE",firstOpen);
+                                        } catch(Throwable ignoredIdentity) {
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_SELECTED_FIRST_OPEN",
+                                                "EXO_DATASOURCE",
+                                                "MODE0_FIRST_OPEN_IDENTITY_PROBE_UNAVAILABLE");
+                                        }
                                         STAGE_B_AUDIO.onExoFirstOpenDeferredArmCalled();
                                         boolean armed=NATIVE_EARLY_ADMISSION
                                             .armDeferredOriginalDataSource(

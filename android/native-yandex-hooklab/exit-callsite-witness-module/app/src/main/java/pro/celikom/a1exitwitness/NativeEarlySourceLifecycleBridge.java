@@ -786,6 +786,23 @@ final class NativeEarlySourceLifecycleBridge
             && prePrepareSourceInstanceRef.get()==dataSource;
     }
 
+    /**
+     * The already-established original source/period binding carried from
+     * BEFORE publisher MediaPeriod.prepare to the FIRST attempted Exo open.
+     * The DataSource must be exactly the SAME unopened factory product
+     * captured by that prepare; a later constructed sibling cannot enter.
+     * Only returns a Java reference, never a grant or replacement permission.
+     */
+    synchronized Object exactOriginalPeriodForFirstOpen(
+            long generation,Object track,Object album,Object source,Object dataSource) {
+        if(dataSource==null || originalPeriodAmbiguous
+                || !isSuccessfulOriginalSource(generation,track,album,source)
+                || originalPeriodRef==null)return null;
+        Object period=originalPeriodRef.get();
+        return period!=null && wasPrePrepareOriginalSourceInstance(
+                generation,period,dataSource) ?period:null;
+    }
+
     synchronized boolean sawOriginalPeriodPrePrepare(long generation,Object period) {
         return !originalPeriodAmbiguous
             && generation==originalPeriodPrePrepareGeneration

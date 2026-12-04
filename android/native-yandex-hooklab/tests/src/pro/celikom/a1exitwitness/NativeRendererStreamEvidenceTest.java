@@ -3809,6 +3809,19 @@ public final class NativeRendererStreamEvidenceTest {
         check(bridge.wasPrePrepareOriginalSourceInstance(
                 frame.generation,originalPeriod,dataSource),
             "EXACT_ORIGINAL_PERIOD_AND_UNOPENED_DATASOURCE_CANDIDATE");
+        check(bridge.exactOriginalPeriodForFirstOpen(
+                frame.generation,track,album,originalSource,dataSource)
+                    ==originalPeriod,
+            "MODE0_FIRST_OPEN_SAME_ORIGINAL_PREPREPARE_PERIOD_AND_DATASOURCE");
+        check(bridge.exactOriginalPeriodForFirstOpen(
+                frame.generation,track,album,originalSource,new Object())==null
+                && bridge.exactOriginalPeriodForFirstOpen(
+                    frame.generation,track,new Object(),originalSource,dataSource)==null
+                && bridge.exactOriginalPeriodForFirstOpen(
+                    frame.generation,track,album,new FakeSource(),dataSource)==null
+                && bridge.exactOriginalPeriodForFirstOpen(
+                    frame.generation+1,track,album,originalSource,dataSource)==null,
+            "MODE0_FIRST_OPEN_OTHER_ASSET_ALBUM_SOURCE_EPOCH_REJECTED");
         check(!bridge.wasPrePrepareOriginalSourceInstance(
                 frame.generation,new FakePeriod(originalSource),dataSource)
                 && !bridge.wasPrePrepareOriginalSourceInstance(
@@ -3821,12 +3834,18 @@ public final class NativeRendererStreamEvidenceTest {
         check(!bridge.wasPrePrepareOriginalSourceInstance(
                 frame.generation,originalPeriod,dataSource),
             "DUPLICATE_PREPARE_CANNOT_REUSE_FIRST_UNOPENED_SOURCE");
+        check(bridge.exactOriginalPeriodForFirstOpen(
+                frame.generation,track,album,originalSource,dataSource)==null,
+            "MODE0_REPEAT_PREPARE_NEVER_RECOVERS_REVOKED_FIRST_OPEN_PERIOD");
         // A later different prepare, even with the same source, irrevocably
         // cancels the supposedly unique period candidate for this revision.
         e.onOriginalPeriodBeforePrepare(new FakePeriod(originalSource));
         check(!bridge.wasPrePrepareOriginalSourceInstance(
                 frame.generation,originalPeriod,dataSource),
             "PREFETCH_SECOND_PERIOD_REVOKES_CANDIDATE");
+        check(bridge.exactOriginalPeriodForFirstOpen(
+                frame.generation,track,album,originalSource,dataSource)==null,
+            "MODE0_PREFETCH_SECOND_PERIOD_NEVER_UPGRADES_FIRST_OPEN");
         // A real opened instance is too late to classify as pre-open.
         stage.onExoSourceInstanceOpenAttempt(dataSource);
         check(stage.exactFreshSourceInstanceForCreator(wrapper,track,album)==null,
