@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections import deque
 import sys
 import tempfile
 import zipfile
@@ -20,6 +21,7 @@ import clone_native_splits_ephemeral as exact
 from audit_native_exit_calls_static import safe_method_meta
 from inspect_android_host import Dex, DexError
 from trace_native_callers import OP_WIDTH, invoked_method_indexes, method_definitions, payload_width
+from ci.a1_exit_arg_dataflow import _decode, _transfer
 
 TARGET = ("Lxx0;", "run", "()V")
 MAX_CODE_UNITS = 500_000
@@ -28,6 +30,10 @@ EXIT_TARGETS = frozenset((
     ("Ljava/lang/Runtime;", "exit", "(I)V"),
     ("Landroid/os/Process;", "killProcess", "(I)V"),
 ))
+KOTLIN_PREFIX = (
+    "Lkotlin/text/c;", "r",
+    "(Ljava/lang/String;Ljava/lang/String;Z)Z",
+)
 
 
 def control_flow_shape(dex, code_off: int) -> dict:
@@ -68,6 +74,150 @@ def control_flow_shape(dex, code_off: int) -> dict:
         "absence_of_branches_not_proof_of_unconditional_execution": True,
     }
 
+
+
+def prefix_result_kill_flow(dex, code_off: int, kill_pc: int | None) -> dict:
+    """Trace the exact boolean return register from Kotlin startsWith to a branch.
+
+    Reports whether startsWith(true) or startsWith(false) has a CFG path to
+    killProcess. This is static reachability only, never runtime causality.
+    """
+    try:
+        registers, instructions, normal_edges, exceptional = _decode(dex, code_off)
+        prefix_calls = [
+            (pc, opcode) for index, pc, opcode in
+            invoked_method_indexes(dex, code_off)
+            if dex.method(index) == KOTLIN_PREFIX
+        ]
+        if len(prefix_calls) != 1 or kill_pc is None:
+            return {"exact_prefix_result_flow_proven": False,
+                    "reason": "PREFIX_OR_KILL_SITE_NOT_UNIQUE",
+                    "runtime_execution_proven": False}
+        call_pc, _call_opcode = prefix_calls[0]
+        move_result_pc = instructions[call_pc][2]
+        if (move_result_pc not in instructions
+                or instructions[move_result_pc][0] != 0x0A):
+            return {"exact_prefix_result_flow_proven": False,
+                    "reason": "BOOLEAN_MOVE_RESULT_NOT_IMMEDIATE",
+                    "runtime_execution_proven": False}
+        result_reg = (instructions[move_result_pc][1][0] >> 8) & 255
+        start_pc = instructions[move_result_pc][2]
+        if result_reg >= registers or start_pc not in instructions:
+            return {"exact_prefix_result_flow_proven": False,
+                    "reason": "PREFIX_RESULT_REGISTER_UNAVAILABLE",
+                    "runtime_execution_proven": False}
+
+        graph = {pc: list(edges) for pc, edges in normal_edges.items()}
+        for pc, handlers in exceptional.items():
+            graph[pc].extend(x for x in handlers if x not in graph[pc])
+        def reaches_kill(start: int) -> bool:
+            if start not in graph or kill_pc not in graph:
+                return False
+            seen, stack = set(), [start]
+            while stack:
+                node = stack.pop()
+                if node == kill_pc:
+                    return True
+                if node in seen:
+                    continue
+                seen.add(node)
+                stack.extend(graph.get(node, ()))
+            return False
+
+        token = "PREFIX_BOOLEAN_RESULT"
+        state = [None] * registers
+        state[result_reg] = token
+        incoming = {start_pc: tuple(state)}
+        waiting = deque([start_pc])
+        branch_results = []
+        iterations = 0
+        while waiting:
+            iterations += 1
+            if iterations > 300000:
+                return {"exact_prefix_result_flow_proven": False,
+                        "reason": "PREFIX_FLOW_BUDGET",
+                        "runtime_execution_proven": False}
+            pc = waiting.popleft()
+            op, words, after = instructions[pc]
+            current = incoming[pc]
+            true_succ = false_succ = None
+            if op in (0x38, 0x39):
+                tested = (words[0] >> 8) & 255
+                if tested < registers and current[tested] == token:
+                    delta = words[1]
+                    delta = delta - 65536 if delta >= 32768 else delta
+                    target = pc + delta
+                    if op == 0x38:  # if-eqz: true result falls through
+                        true_succ, false_succ = after, target
+                    else:  # if-nez: true result takes the branch
+                        true_succ, false_succ = target, after
+            elif op in (0x32, 0x33):
+                a = (words[0] >> 8) & 15
+                b = (words[0] >> 12) & 15
+                token_a = a < registers and current[a] == token
+                token_b = b < registers and current[b] == token
+                other_zero = ((token_a and b < registers and current[b] == 0)
+                              or (token_b and a < registers and current[a] == 0))
+                if (token_a or token_b) and other_zero:
+                    delta = words[1]
+                    delta = delta - 65536 if delta >= 32768 else delta
+                    target = pc + delta
+                    if op == 0x32:  # if-eq: true when boolean result is zero
+                        true_succ, false_succ = target, after
+                    else:  # if-ne: true when boolean result is nonzero
+                        true_succ, false_succ = after, target
+            if true_succ is not None and false_succ is not None:
+                branch_results.append({
+                    "true_can_reach_kill": reaches_kill(true_succ),
+                    "false_can_reach_kill": reaches_kill(false_succ),
+                })
+
+            output = tuple(_transfer(current, op, words, registers))
+            for dst in normal_edges.get(pc, ()):
+                if dst not in incoming:
+                    incoming[dst] = output
+                    waiting.append(dst)
+                else:
+                    old = incoming[dst]
+                    merged = tuple(v if v == old[i] else None
+                                   for i, v in enumerate(output))
+                    if merged != old:
+                        incoming[dst] = merged
+                        waiting.append(dst)
+            for dst in exceptional.get(pc, ()):
+                unknown = (None,) * registers
+                if dst not in incoming:
+                    incoming[dst] = unknown
+                    waiting.append(dst)
+                else:
+                    old = incoming[dst]
+                    merged = tuple(None for _ in old)
+                    if merged != old:
+                        incoming[dst] = merged
+                        waiting.append(dst)
+
+        gated = [x for x in branch_results
+                 if x["true_can_reach_kill"] != x["false_can_reach_kill"]]
+        return {
+            "exact_prefix_result_flow_proven": bool(branch_results),
+            "prefix_result_branch_count_bounded": min(len(branch_results), 30),
+            "kill_gating_branch_count_bounded": min(len(gated), 30),
+            "prefix_true_can_reach_kill": any(
+                x["true_can_reach_kill"] for x in gated),
+            "prefix_false_can_reach_kill": any(
+                x["false_can_reach_kill"] for x in gated),
+            "prefix_true_only_kill_path": any(
+                x["true_can_reach_kill"] and not x["false_can_reach_kill"]
+                for x in gated),
+            "prefix_false_only_kill_path": any(
+                x["false_can_reach_kill"] and not x["true_can_reach_kill"]
+                for x in gated),
+            "runtime_execution_proven": False,
+        }
+    except (ValueError, IndexError, TypeError, KeyError, OverflowError):
+        return {"exact_prefix_result_flow_proven": False,
+                "reason": "PREFIX_FLOW_UNSUPPORTED_OR_UNSAFE",
+                "runtime_execution_proven": False}
 
 
 def guard_path_evidence(dex, code_off: int) -> dict:
@@ -220,6 +370,8 @@ def guard_path_evidence(dex, code_off: int) -> dict:
         "system_exit_invocations": min(len(exits), 4),
         "control_flow_guarding_kill_count_bounded": min(len(gated), 100),
         "prefix_comparison_precedes_one_guard_to_kill": prefix_before_guard,
+        "prefix_boolean_kill_flow": prefix_result_kill_flow(
+            dex, code_off, kill_pc),
         "running_process_enumeration_precedes_kill": bool(
             kill_pc is not None and any(pc < kill_pc for pc in process_api)),
         "package_name_lookup_precedes_kill": bool(
