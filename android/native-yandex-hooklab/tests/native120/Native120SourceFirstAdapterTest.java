@@ -346,6 +346,28 @@ public final class Native120SourceFirstAdapterTest {
                 "same semantic track ID with different Track object is not proof");
         invoke(CLOSE,wrongTrackSource);
 
+        Fixture requireTransfer=new Fixture();
+        boolean dummyBridgeRejected=false;
+        try {
+            Native120SourceFirstAdapter.create(CC2.class.getClassLoader(),
+                    requireTransfer.original,requireTransfer.expected,
+                    requireTransfer.scope,
+                    (a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
+                    File::toURI,NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS);
+        } catch(IllegalArgumentException denied) {dummyBridgeRejected=true;}
+        yes(dummyBridgeRejected,
+                "production #120 admission cannot accept dummy transfer listeners");
+
+        boolean controlIdRejected=false;
+        try {
+            new Native120SourceFirstAdapter.Selected(requireTransfer.track,
+                    requireTransfer.album,requireTransfer.edition,
+                    requireTransfer.queue,requireTransfer.child,
+                    requireTransfer.original,42L,"track-real",
+                    "album-real","edition\\rwrong");
+        } catch(IllegalArgumentException denied) {controlIdRejected=true;}
+        yes(controlIdRejected,"control characters cannot become edition identity");
+
         System.out.println("NATIVE120_EXACT_ABI_SOURCE_FIRST_PASS checks="+checks);
     }
 }
