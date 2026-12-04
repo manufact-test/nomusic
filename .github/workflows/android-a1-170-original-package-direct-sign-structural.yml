@@ -1,0 +1,47 @@
+name: "CELIKOM A1 #170 direct-sign only structural A-B (no APK export)"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/ci/original_package_direct_sign_structural.py
+      - .github/workflows/android-a1-170-original-package-direct-sign-structural.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare-original-apk-zip-layout-vs-own-signature:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CELIKOM_170_DIRECT_SIGN_STRUCTURAL: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v4
+      - name: Install Android 35 signing toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          python3 -m py_compile \
+            android/native-yandex-hooklab/ci/original_package_direct_sign_structural.py
+      - name: Direct signature-only without changing original ZIP entries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 android/native-yandex-hooklab/ci/original_package_direct_sign_structural.py
+      - name: Explicit non-delivery
+        run: |
+          echo '{"structural_ab_only":true,"no_apk_export":true,"owner_phone_untouched":true,"no_playback_or_login_test":true}'
