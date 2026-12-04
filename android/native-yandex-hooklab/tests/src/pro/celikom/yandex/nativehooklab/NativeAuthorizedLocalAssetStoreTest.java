@@ -597,9 +597,10 @@ public final class NativeAuthorizedLocalAssetStoreTest {
         Files.write(neighboring.toPath(),"keep".getBytes(StandardCharsets.US_ASCII));
         NativeAuthorizedLocalAssetStore first=null;
         NativeAuthorizedLocalAssetStore second=null;
+        String approvedTag=etag(MEDIA,3);
         try {
             first=new NativeAuthorizedLocalAssetStore(cache,ORIGIN,()->NOW,
-                    g->reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3)));
+                    g->reply(MEDIA,MEDIA.length,"audio/mpeg",approvedTag));
             check(!stalePart.exists() && !staleComplete.exists()
                     && neighboring.isFile(),
                     "startup purges only previous crashed signed source files");
@@ -608,7 +609,7 @@ public final class NativeAuthorizedLocalAssetStoreTest {
             boolean overlapDenied=false;
             try(NativeAuthorizedLocalAssetStore impossible=
                     new NativeAuthorizedLocalAssetStore(cache,ORIGIN,()->NOW,
-                        g->reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3)))) {
+                        g->reply(MEDIA,MEDIA.length,"audio/mpeg",approvedTag))) {
                 // Unexpected: would delete a live file from first store.
             } catch(IOException expected) {
                 overlapDenied=true;
@@ -619,7 +620,7 @@ public final class NativeAuthorizedLocalAssetStoreTest {
             first=null;
             Files.write(stalePart.toPath(),MEDIA);
             second=new NativeAuthorizedLocalAssetStore(cache,ORIGIN,()->NOW,
-                    g->reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3)));
+                    g->reply(MEDIA,MEDIA.length,"audio/mpeg",approvedTag));
             check(!stalePart.exists() && neighboring.isFile(),
                     "new process may clean crash files after prior owner closed");
         } finally {
