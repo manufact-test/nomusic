@@ -47,7 +47,7 @@ jobs:
           root = Path(sys.argv[1])
           for name, replacements in {
               "CC2$a.class": {b"fOr": b"for"},
-              "CC2.class": {b"iF": b"if", b"nEw": b"new", b"eLse": b"else"},
+              "CC2.class": {b"iF": b"if", b"nEw": b"new", b"eLse": b"else", b"fOr": b"for"},
           }.items():
               path = root / name
               data = path.read_bytes()
