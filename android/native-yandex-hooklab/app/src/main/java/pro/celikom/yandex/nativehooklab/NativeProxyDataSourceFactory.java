@@ -576,8 +576,18 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 }
                 openedFile.seek(range.position);
                 long available = fileLength - range.position;
+                // A fixed DataSpec length is an exact byte requirement, not
+                // a suggested maximum. Clamping to physical file EOF turns
+                // a truncated alternate recording into clean EOS and can
+                // produce the wrong song duration without any failure.
+                // Before local commit, let the caller use one WHOLE original
+                // source instead. After local commit this exception remains
+                // fatal for this DataSource; never mix sources.
+                if (range.length != Range.LENGTH_UNSET
+                        && range.length > available)
+                    throw new EOFException("AUTHORIZED_LOCAL_SOURCE_TOO_SHORT_FOR_DATASPEC");
                 remaining = range.length == Range.LENGTH_UNSET
-                        ? available : Math.min(range.length, available);
+                        ? available : range.length;
                 // Next may race with file open or DataSpec calibration. A
                 // stale generation must never publish an alternate stream.
                 ensureCurrent();

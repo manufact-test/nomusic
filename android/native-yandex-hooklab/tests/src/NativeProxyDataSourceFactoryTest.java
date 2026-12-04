@@ -430,6 +430,62 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(originalCalls[0]==10,
                 "truncated asset race invokes original Factory exactly once");
 
+
+        // #179: A signed local file shorter than the exact publisher
+        // DataSpec length must not report a shortened SUCCESS. That would
+        // produce silent partial audio or premature clean EOS. Only a source
+        // that has never committed local bytes can use whole original audio.
+        File shortAsset=file("abc".getBytes());
+        final int[] shortOriginalCreates={0};
+        SyntheticFactory shortPublisher=() -> {
+            shortOriginalCreates[0]++;
+            return publisherDataSource;
+        };
+        SyntheticFactory shortSourceFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,shortPublisher,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                shortAsset,297,"track-short","album-short",
+                                "edition-short",()->true),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource shortBeforeCommit=shortSourceFactory.a();
+        yes(shortBeforeCommit.b(new SyntheticDataSpec(1,4))==0
+                && shortOriginalCreates[0]==1
+                && shortBeforeCommit.read(buffer,0,1)==-1,
+                "short local file must fall back to whole publisher before commit");
+        shortBeforeCommit.close();
+        SyntheticDataSource shortAfterCommit=shortSourceFactory.a();
+        yes(shortAfterCommit.b(new SyntheticDataSpec(1,2))==2
+                && shortAfterCommit.read(buffer,0,2)==2
+                && new String(buffer,0,2).equals("bc"),
+                "exact in-bounds local range commits and reads correctly");
+        shortAfterCommit.close();
+        boolean shortAfterCommitRejected=false;
+        try {shortAfterCommit.b(new SyntheticDataSpec(0,4));}
+        catch(EOFException expected) {
+            shortAfterCommitRejected="AUTHORIZED_LOCAL_SOURCE_TOO_SHORT_FOR_DATASPEC"
+                    .equals(expected.getMessage());
+        }
+        yes(shortAfterCommitRejected && shortOriginalCreates[0]==1,
+                "short fixed range AFTER local commit cannot switch to publisher");
+        shortAfterCommit.close();
+        SyntheticFactory noFallbackShort=(SyntheticFactory)
+                NativeProxyDataSourceFactory.create(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                shortAsset,298,"track-short","album-short",
+                                "edition-short",()->true),
+                        rangeReader,File::toURI,events);
+        boolean sourceWithoutFallbackRejected=false;
+        try {noFallbackShort.a().b(new SyntheticDataSpec(0,8));}
+        catch(EOFException expected) {sourceWithoutFallbackRejected=true;}
+        yes(sourceWithoutFallbackRejected && shortOriginalCreates[0]==1,
+                "short exact range with no original fallback fails closed");
+
         // Range parsing errors are not missing-file errors. Never mask them
         // by falling back to the publisher or initiating a second open.
         SyntheticFactory malformedDataSpec=(SyntheticFactory)
