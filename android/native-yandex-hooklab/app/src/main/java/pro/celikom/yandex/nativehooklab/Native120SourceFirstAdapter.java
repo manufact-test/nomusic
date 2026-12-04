@@ -140,12 +140,12 @@ public final class Native120SourceFirstAdapter {
             Method read=method(source,"read",byte[].class,int.class,int.class);
             Method close=method(source,"close");
             Method getUri=method(source,"new");
+            Class<?> uriType=exact(loader,"android.net.Uri");
             Method addListener=method(source,"else",listener);
             if (make.getReturnType()!=source || open.getReturnType()!=long.class
                     || read.getReturnType()!=int.class || close.getReturnType()!=void.class
                     || addListener.getReturnType()!=void.class
-                    || getUri.getReturnType().isPrimitive()
-                    || getUri.getReturnType()==void.class)
+                    || getUri.getReturnType()!=uriType)
                 throw new IllegalArgumentException("NATIVE120_ABI_METHOD_MISMATCH");
             Method headers=method(source,"for");
             if (!Map.class.isAssignableFrom(headers.getReturnType()))
