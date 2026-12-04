@@ -1245,6 +1245,92 @@ public final class NativeProxyDataSourceFactoryTest {
                 "post-open retry succeeds, duplicate registration suppressed");
         laterCandidate.close();
 
+
+        // #177: A publisher Factory can synchronously re-enter the wrapper
+        // while it has not yet returned its DataSource. The nested call must
+        // neither open a local stream nor construct a second original source.
+        final int[] creatingOriginalCalls={0},creatingOriginalOpens={0};
+        final boolean[] nestedFactoryDenied={false};
+        final boolean[] nestedListenerDenied={false};
+        final SyntheticDataSource[] recursiveSource={null};
+        final SyntheticDataSource recursivePublisher=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                creatingOriginalOpens[0]++;return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {
+                try {recursiveSource[0].b(new SyntheticDataSpec(1,-1));}
+                catch(IOException expected) {
+                    nestedListenerDenied[0]="REENTRANT_ORIGINAL_OPEN"
+                            .equals(expected.getMessage());
+                }
+            }
+        };
+        SyntheticFactory recursivePublisherFactory=() -> {
+            creatingOriginalCalls[0]++;
+            try {recursiveSource[0].b(new SyntheticDataSpec(1,-1));}
+            catch(IOException expected) {
+                nestedFactoryDenied[0]="REENTRANT_ORIGINAL_OPEN"
+                        .equals(expected.getMessage());
+            }
+            return recursivePublisher;
+        };
+        final boolean[] recursiveCurrent={true};
+        SyntheticFactory recursiveFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,recursivePublisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,293,"track-recursive","album-recursive",
+                                "edition-recursive",()->recursiveCurrent[0]),
+                        rangeReader,File::toURI,events);
+        recursiveSource[0]=recursiveFactory.a();
+        recursiveSource[0].p(new SyntheticListener(){});
+        recursiveCurrent[0]=false;
+        yes(recursiveSource[0].b(new SyntheticDataSpec(0,-1))==0
+                && nestedFactoryDenied[0] && nestedListenerDenied[0],
+                "original Factory creation and listener replay deny nested open");
+        yes(creatingOriginalCalls[0]==1 && creatingOriginalOpens[0]==1,
+                "original recursion cannot create extra publisher or local stream");
+        recursiveSource[0].close();
+
+        // #177: On an admitted local instance, failed original Factory.a()
+        // remains a one-shot terminal creation attempt. The caller can make a
+        // NEW Factory product, but must not repeat side effects on this one.
+        final int[] failingPinnedCreates={0};
+        SyntheticFactory failingPinnedPublisher=() -> {
+            failingPinnedCreates[0]++;
+            throw new IllegalStateException("ORIGINAL_CREATION_FAILURE");
+        };
+        final boolean[] failingPinnedCurrent={true};
+        SyntheticFactory failingPinnedFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,failingPinnedPublisher,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,294,"track-failed","album-failed",
+                                "edition-failed",()->failingPinnedCurrent[0]),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource failingPinned=failingPinnedFactory.a();
+        failingPinnedCurrent[0]=false;
+        boolean initialFailureSeen=false;
+        try {failingPinned.b(new SyntheticDataSpec(0,-1));}
+        catch(IllegalStateException expected) {initialFailureSeen=true;}
+        boolean refusedDuplicateCreate=false;
+        try {failingPinned.b(new SyntheticDataSpec(0,-1));}
+        catch(IOException expected) {
+            refusedDuplicateCreate="ORIGINAL_SOURCE_CREATION_ALREADY_FAILED"
+                    .equals(expected.getMessage());
+        }
+        yes(initialFailureSeen && refusedDuplicateCreate
+                && failingPinnedCreates[0]==1,
+                "failed publisher Factory creation cannot replay on same DataSource");
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }

@@ -361,6 +361,11 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private final List<Object> registeredOriginalListeners = new ArrayList<>();
         private final List<Object> registeringOriginalListeners = new ArrayList<>();
         private Object originalDataSource;
+        // Reject publisher factory/open recursion on the SAME DataSource.
+        // A callback invoked by Factory.a(), listener p() or original open
+        // must not open another stream before the outer transition commits.
+        private boolean inOriginalOpen;
+        private boolean originalCreationAttempted;
         // Once any alternate open succeeded, this instance must never
         // switch back to publisher bytes, including after seek/close.
         private boolean alternateEverOpened;
@@ -454,24 +459,34 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         // alternate open. The original factory is invoked exactly once for
         // this instance; subsequent read/seek/close go to that same object.
         private long openOriginal(Object[] args) throws Throwable {
-            if(originalDataSource==null) {
-                if(originalFactory==null)
-                    throw new IOException("ORIGINAL_SOURCE_UNAVAILABLE");
-                final Object created;
-                try {
-                    created=layout.factoryCreate.invoke(originalFactory);
-                } catch(java.lang.reflect.InvocationTargetException failure) {
-                    throw failure.getCause();
+            if(inOriginalOpen || !registeringOriginalListeners.isEmpty())
+                throw new IOException("REENTRANT_ORIGINAL_OPEN");
+            inOriginalOpen=true;
+            try {
+                if(originalDataSource==null) {
+                    if(originalCreationAttempted)
+                        throw new IOException("ORIGINAL_SOURCE_CREATION_ALREADY_FAILED");
+                    if(originalFactory==null)
+                        throw new IOException("ORIGINAL_SOURCE_UNAVAILABLE");
+                    originalCreationAttempted=true;
+                    final Object created;
+                    try {
+                        created=layout.factoryCreate.invoke(originalFactory);
+                    } catch(java.lang.reflect.InvocationTargetException failure) {
+                        throw failure.getCause();
+                    }
+                    if(!layout.factoryCreate.getReturnType().isInstance(created))
+                        throw new IOException("ORIGINAL_DATASOURCE_TYPE_MISMATCH");
+                    originalDataSource=created;
                 }
-                if(!layout.factoryCreate.getReturnType().isInstance(created))
-                    throw new IOException("ORIGINAL_DATASOURCE_TYPE_MISMATCH");
-                originalDataSource=created;
+                // Retry unacknowledged listeners on the same pinned source,
+                // never opening publisher bytes from inside registration.
+                for(Object listener:snapshotListeners())
+                    registerOriginalListenerOnce(listener);
+                return ((Long)invokeOriginal(layout.open,args)).longValue();
+            } finally {
+                inOriginalOpen=false;
             }
-            // Also replay after a previous listener failure. A pinned
-            // original source must NOT open with silently missing listeners.
-            for(Object listener:snapshotListeners())
-                registerOriginalListenerOnce(listener);
-            return ((Long)invokeOriginal(layout.open,args)).longValue();
         }
 
         private static final class UnavailableLocalSource extends IOException {
@@ -482,6 +497,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         }
 
         private long open(Object[] args) throws Throwable {
+            // The original Factory may invoke callbacks before returning
+            // its DataSource. Do not select local bytes in that gap.
+            if(inOriginalOpen || !registeringOriginalListeners.isEmpty())
+                throw new IOException("REENTRANT_ORIGINAL_OPEN");
             if(originalDataSource!=null)
                 return openOriginal(args);
             if(!alternateEverOpened && originalFactory!=null
