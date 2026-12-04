@@ -143,13 +143,9 @@ public final class Native120SourceFirstAdapter {
                     || getUri.getReturnType().isPrimitive()
                     || getUri.getReturnType()==void.class)
                 throw new IllegalArgumentException("NATIVE120_ABI_METHOD_MISMATCH");
-            int headerMethods=0;
-            for (Method m:source.getMethods())
-                if (m.getParameterCount()==0
-                        && Map.class.isAssignableFrom(m.getReturnType()))
-                    headerMethods++;
-            if (headerMethods!=1)
-                throw new IllegalArgumentException("NATIVE120_HEADERS_MISSING_OR_AMBIGUOUS");
+            Method headers=method(source,"for");
+            if (!Map.class.isAssignableFrom(headers.getReturnType()))
+                throw new IllegalArgumentException("NATIVE120_HEADERS_ABI_MISMATCH");
 
             // The chosen source is created only inside the FIRST actual open.
             // DeferredSource owns its single pinned choice across seeks/close.
