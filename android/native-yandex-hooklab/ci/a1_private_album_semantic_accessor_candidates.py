@@ -120,6 +120,50 @@ def exact_album_if_to_album_id_api_arg(dex, method, flags, off, instructions, ca
     return False
 
 
+def original_album_id_argument_kind(dex, caller, flags, code_off, ins, call_index, arg_reg):
+    """Bounded 10-callsite producer census, no field/method names or values."""
+    if arg_reg is None:
+        return "ARGUMENT_REGISTER_UNAVAILABLE"
+    current = arg_reg
+    for j in range(call_index - 1, -1, -1):
+        _pc, op, words = ins[j]
+        if op in BRANCHES:
+            return "BRANCH_PATH_UNPROVEN"
+        moved = move_object_registers(op, words)
+        if moved is not None and moved[0] == current:
+            current = moved[1]
+            continue
+        if audit.written_register(op, words) != current:
+            continue
+        if op in (0x1a, 0x1b):
+            return "CONSTANT_STRING_NOT_ALBUM_OBJECT"
+        if op == 0x54:
+            owner, _name, _type = audit.field_id(dex, words[1])
+            return ("DIRECT_ALBUM_MODEL_FIELD" if owner == MODELS["album"]
+                    else "DIRECT_TRACK_MODEL_FIELD" if owner == MODELS["track"]
+                    else "OTHER_OBJECT_FIELD")
+        if op == 0x0c and j:
+            prev_op, prev_words = ins[j-1][1:]
+            if prev_op in audit.INVOKES:
+                target = dex.method(prev_words[1])
+                return ("ALBUM_IF_DIRECT_GETTER" if target == ALBUM_STRING_GETTER
+                    else "OTHER_ALBUM_METHOD" if target[0] == MODELS["album"]
+                    else "TRACK_MODEL_METHOD" if target[0] == MODELS["track"]
+                    else "OTHER_METHOD_RETURN")
+        return "UNPROVEN_LOCAL_REGISTER_WRITE"
+    # If not written locally, only a formal String parameter is classifiable.
+    width = dex.u16(code_off)
+    params = dex.u16(code_off+2)
+    if params > width:
+        return "CALLER_REGISTER_WINDOW_INVALID"
+    reg = width - params + (0 if flags & 0x8 else 1)
+    for typ in audit.parse_types(caller[2]):
+        if reg == current:
+            return "FORMAL_STRING_PARAMETER" if typ == "Ljava/lang/String;" else "OTHER_FORMAL_PARAMETER"
+        reg += 2 if typ in ("J", "D") else 1
+    return "UNKNOWN_ORIGINAL_PRODUCER"
+
+
 def inspect_exact_annotated_album_id_api_provenance(splits):
     """Target only signed Yandex *Api classes annotated albumId, not all ID-like fields."""
     targets = {}
@@ -151,6 +195,7 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                             raise ValueError("SIGNED_ALBUMID_API_METHOD_LIMIT")
     candidates = 0
     direct_album_getter_feeds = 0
+    producer_counts = {}
     if targets:
         for apk in splits:
             with zipfile.ZipFile(apk) as archive:
@@ -177,10 +222,15 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                                 if exact_album_if_to_album_id_api_arg(
                                         dex, method, flags, off, ins, index, reg):
                                     direct_album_getter_feeds += 1
+                                category = original_album_id_argument_kind(
+                                    dex, method, flags, off, ins, index, reg)
+                                producer_counts[category] = producer_counts.get(category, 0) + 1
     return {
         "signed_yandex_api_class_count": api_class_count,
         "signed_api_album_id_parameter_method_count": len(targets),
         "album_id_annotated_api_callsite_count": candidates,
+        "album_id_annotated_argument_exact_producer_categories":
+            dict(sorted(producer_counts.items())),
         "exact_album_if_result_supplies_annotated_album_id_count":
             direct_album_getter_feeds,
         "same_original_selected_track_album_edition_proven": False,
