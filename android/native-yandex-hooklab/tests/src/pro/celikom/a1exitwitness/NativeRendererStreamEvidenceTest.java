@@ -4479,7 +4479,34 @@ public final class NativeRendererStreamEvidenceTest {
                 "BETA74_DIRECT_BRIDGE_DOES_NOT_PROMOTE_S02");
             check(out.contains("SESSION_1_S08_RENDERER;error=MISSING"),
                 "BETA74_DIRECT_BRIDGE_DOES_NOT_PROMOTE_S08");
+            // #226: prove that the *real* Stage B original-child birth
+            // verified inside the coroutine is still recognizable by the
+            // next callback AFTER that coroutine scope has exited. This
+            // must NOT rely on a ThreadLocal carried across Exo threads.
+            Object originalIr8Child=new Object(),originalIr8Factory=new Object();
+            stage.onExoFactoryCreated(descriptor,originalIr8Factory);
+            String birth=stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                originalIr8Child,childItem,descriptor,originalIr8Factory,
+                new Object[]{wrapper,track,album,source,Long.valueOf(2)});
+            check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(birth),
+                "MODE0_REAL_STAGE_B_BIRTH_RECOVERED_WITH_COROUTINE_ACTIVE");
             stage.exitOriginalChildCoroutineResume();
+            check("MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION"
+                    .equals(stage.classifyMode0OriginalChildAtCurrentTimelineItem(
+                        2,track,album,source,childItem)),
+                "MODE0_TRUE_STAGE_B_CURRENT_ITEM_AFTER_COROUTINE_EXIT");
+            check("MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD"
+                    .equals(stage.classifyMode0OriginalChildAtCurrentTimelineItem(
+                        2,track,album,source,sourceItem)),
+                "MODE0_PARENT_OF6_CANNOT_STAND_IN_FOR_DERIVED_CHILD");
+            check("MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD"
+                    .equals(stage.classifyMode0OriginalChildAtCurrentTimelineItem(
+                        2,track,album,source,new Object())),
+                "MODE0_OTHER_PREFETCH_OF6_CAN_NOT_JOIN_SELECTED_CHILD");
+            check("MODE0_CURRENT_ITEM_SETTER_GENERATION_MISMATCH"
+                    .equals(stage.classifyMode0OriginalChildAtCurrentTimelineItem(
+                        3,track,album,source,childItem)),
+                "MODE0_NEXT_GENERATION_NEVER_REUSES_PREVIOUS_CHILD");
         }
     }
 
