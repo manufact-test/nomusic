@@ -5,9 +5,13 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.util.Objects;
@@ -111,6 +115,11 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
     private final String origin;
     private final LongSupplier clock;
     private final Transport transport;
+    // Serialize all stores sharing the app-private source root, including
+    // remote service processes. A second store must never delete the live
+    // first store's file while purging crash leftovers on startup.
+    private final FileChannel rootLockChannel;
+    private final FileLock rootLock;
     private long generation;
     private Selection current;
     private Selection inFlight;
@@ -140,9 +149,51 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
         if(!root.equals(root.getCanonicalFile())
                 || Files.isSymbolicLink(root.toPath()))
             throw new IOException("ASSET_DIRECTORY_REDIRECT");
+        FileChannel channel=null;
+        FileLock acquired=null;
+        try {
+            // FileLock is an OS-visible exclusive lease; unlike a static
+            // in-process set it also protects against Android :remote
+            // processes using the same signed audio directory.
+            channel=FileChannel.open(new File(root,".celikom-store.lock").toPath(),
+                    StandardOpenOption.CREATE,StandardOpenOption.WRITE,
+                    LinkOption.NOFOLLOW_LINKS);
+            acquired=channel.tryLock();
+            if(acquired==null)throw new IOException("ASSET_STORE_ALREADY_ACTIVE");
+            purgeOrphanSourceFiles(root);
+        } catch(IOException | OverlappingFileLockException failure) {
+            if(acquired!=null)try {acquired.release();}catch(IOException ignored){}
+            if(channel!=null)try {channel.close();}catch(IOException ignored){}
+            throw new IOException("ASSET_STORE_STARTUP_UNAVAILABLE",failure);
+        } catch(RuntimeException failure) {
+            if(acquired!=null)try {acquired.release();}catch(IOException ignored){}
+            if(channel!=null)try {channel.close();}catch(IOException ignored){}
+            throw failure;
+        }
+        rootLockChannel=channel;
+        rootLock=acquired;
         this.origin=origin;
         clock=unixClock;
         this.transport=transport;
+    }
+
+    /**
+     * A process crash cannot call invalidate()/close(), leaving .part and
+     * sealed .ready files behind. This directory is reserved exclusively
+     * for this cache, so delete ONLY our recognized generated source names
+     * under a held cross-process lock. Never follow symlinks or delete
+     * arbitrary neighboring files.
+     */
+    private static void purgeOrphanSourceFiles(File root) throws IOException {
+        File[] entries=root.listFiles();
+        if(entries==null)throw new IOException("ASSET_ORPHAN_SCAN_FAILED");
+        for(File entry:entries) {
+            String name=entry.getName();
+            if(name.startsWith("source-")
+                    && (name.endsWith(".part")
+                        || name.endsWith(".part.ready")))
+                Files.deleteIfExists(entry.toPath());
+        }
     }
 
     /**
@@ -365,8 +416,13 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
 
     @Override public synchronized void close() {
         if(closed)return;
-        invalidateLocked();
-        closed=true;
+        try {
+            invalidateLocked();
+        } finally {
+            closed=true;
+            try {rootLock.release();}catch(IOException ignored){}
+            try {rootLockChannel.close();}catch(IOException ignored){}
+        }
     }
 
     private static void delete(File f) {

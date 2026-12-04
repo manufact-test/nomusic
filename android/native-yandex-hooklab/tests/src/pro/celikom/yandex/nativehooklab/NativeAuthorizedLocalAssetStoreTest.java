@@ -103,7 +103,11 @@ public final class NativeAuthorizedLocalAssetStoreTest {
         }
         int files(){
             File[] files=new File(cache,"authorized-source").listFiles();
-            return files==null?0:files.length;
+            if(files==null)return 0;
+            int count=0;
+            for(File f:files)
+                if(!".celikom-store.lock".equals(f.getName()))count++;
+            return count;
         }
         @Override public void close()throws IOException{
             store.close();
@@ -580,7 +584,56 @@ public final class NativeAuthorizedLocalAssetStoreTest {
         }
     }
 
+
+    private static void orphanAudioCleanupIsProcessExclusive() throws Exception {
+        File cache=Files.createTempDirectory("celikom-cache-crash-fixture").toFile();
+        File reserved=new File(cache,"authorized-source");
+        check(reserved.mkdir(),"can create dedicated startup fixture directory");
+        File stalePart=new File(reserved,"source-orphan.part");
+        File staleComplete=new File(reserved,"source-orphan.part.ready");
+        File neighboring=new File(reserved,"unrelated-user-file.txt");
+        Files.write(stalePart.toPath(),MEDIA);
+        Files.write(staleComplete.toPath(),MEDIA);
+        Files.write(neighboring.toPath(),"keep".getBytes(StandardCharsets.US_ASCII));
+        NativeAuthorizedLocalAssetStore first=null;
+        NativeAuthorizedLocalAssetStore second=null;
+        try {
+            first=new NativeAuthorizedLocalAssetStore(cache,ORIGIN,()->NOW,
+                    g->reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3)));
+            check(!stalePart.exists() && !staleComplete.exists()
+                    && neighboring.isFile(),
+                    "startup purges only previous crashed signed source files");
+            // Another Android process serving the same app-private path
+            // must NOT run its constructor cleanup over a live source.
+            boolean overlapDenied=false;
+            try(NativeAuthorizedLocalAssetStore impossible=
+                    new NativeAuthorizedLocalAssetStore(cache,ORIGIN,()->NOW,
+                        g->reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3)))) {
+                // Unexpected: would delete a live file from first store.
+            } catch(IOException expected) {
+                overlapDenied=true;
+            }
+            check(overlapDenied,
+                    "live cache owner holds exclusive cross-process file lease");
+            first.close();
+            first=null;
+            Files.write(stalePart.toPath(),MEDIA);
+            second=new NativeAuthorizedLocalAssetStore(cache,ORIGIN,()->NOW,
+                    g->reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3)));
+            check(!stalePart.exists() && neighboring.isFile(),
+                    "new process may clean crash files after prior owner closed");
+        } finally {
+            if(first!=null)first.close();
+            if(second!=null)second.close();
+            File[] left=reserved.listFiles();
+            if(left!=null)for(File item:left)Files.deleteIfExists(item.toPath());
+            Files.deleteIfExists(reserved.toPath());
+            Files.deleteIfExists(cache.toPath());
+        }
+    }
+
     public static void main(String[] args)throws Exception {
+        orphanAudioCleanupIsProcessExclusive();
         expiredSameSelectionCanRefreshSignedAssetWithoutResurrectingOld();
         invalidCandidateDoesNotDestroyCurrentAuthorizedAsset();
         changedIdentityRevokesEvenIfSourceReferenceIsReused();
