@@ -371,6 +371,15 @@ public final class NativeAuthorizedLocalAssetStoreTest {
                     f.track,f.album,uri,events);
             check(before==originalFactory,
                     "no admitted authorized file means exact original Factory unchanged");
+            // This JVM suite intentionally has NO original g73 and no
+            // authorized class-backed bridge installed. Unlike the new
+            // isolated #192 synthetic fixture, real production must
+            // preserve the publisher Factory when that class is absent.
+            check(NativeProductionFactoryProxyGate.prepareOriginalG73Deferred(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri)==originalFactory,
+                    "without signed g73 compatible host exact issuer Factory stays original");
             check(NativeProductionFactoryProxyGate.prepareDeferred(
                     loader,contract,lineage,f.publisher,f.proof,f.store,selection,
                     originalFactory,f.queue,f.queue,f.source,child,f.session,
