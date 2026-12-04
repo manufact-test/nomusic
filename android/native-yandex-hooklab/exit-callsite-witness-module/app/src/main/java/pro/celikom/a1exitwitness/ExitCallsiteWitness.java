@@ -236,8 +236,20 @@ public final class ExitCallsiteWitness extends XposedModule {
         new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger mode2OriginalPlayerEvents =
         new java.util.concurrent.atomic.AtomicInteger();
-    private final java.util.concurrent.atomic.AtomicInteger mode0LateCurrentReadEvents =
-        new java.util.concurrent.atomic.AtomicInteger();
+    // Observe every real Ir8 child, including a target selected after long
+    // sessions/prefetch. Bound LOGS by distinct finite enums instead of
+    // incorrectly disabling identity collection after eight child births.
+    private final java.util.Set<String> mode0EmittedWitnessEnums =
+        java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    private void emitMode0Once(String event,String origin,String reason) {
+        if(event==null || reason==null)return;
+        String key=event+"|"+reason;
+        synchronized(mode0EmittedWitnessEnums) {
+            if(mode0EmittedWitnessEnums.size()>=64
+                    || !mode0EmittedWitnessEnums.add(key))return;
+        }
+        emit(event,origin,reason);
+    }
     private boolean originalChildCoroutineConstructorHookReady;
     private volatile boolean originalChildCoroutineSourceHookReady;
     private boolean exactExoDataOpenWitnessReady;
@@ -2962,9 +2974,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                         originalTrack,originalAlbum,activeSource,epoch);
                     if(late!=null && epoch!=NATIVE_EARLY_ADMISSION.generation())
                         late="MODE0_LATE_GENERATION_CHANGED_DURING_READ";
-                    if(late!=null && mode0LateCurrentReadEvents.incrementAndGet()<=12)
-                        emit("AUDIO_CHROMA120_MODE0_LATE_CURRENT_SOURCE",
-                             "LIVE_RENDERER",late);
+                    if(late!=null)
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_LATE_CURRENT_SOURCE",
+                            "LIVE_RENDERER",late);
                 });
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
                 NATIVE_EARLY_ADMISSION::observeRendererCurrentCreatorProbe);
@@ -4886,11 +4898,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                         // No source switch while S02/S08, edition and queue
                         // are unproven; do not promote prefetch or wrapper ID.
                         try {
-                            if(mode0OriginalChildShapeEvents.incrementAndGet()<=8) {
+                            // This identity join must run for EVERY
+                            // child, not only startup's first eight (which
+                            // may all be prefetch). Only emitted enum reasons
+                            // are bounded by emitMode0Once below.
+                            mode0OriginalChildShapeEvents.incrementAndGet();
+                            {
                                 Native120Mode0Ir8ChildBridge.Verdict shape=
                                     Native120Mode0Ir8ChildBridge.inspectOriginalChild(
                                         loader,originalChild,chain.getArg(2));
-                                emit("AUDIO_CHROMA120_MODE0_ORIGINAL_CHILD",
+                                emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_CHILD",
                                      "CHILD_SOURCE",
                                      shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
                                          ?"EXACT_SIGNED_SHAPE":"NOT_EXACT");
@@ -4932,7 +4949,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     String factoryRelation=STAGE_B_AUDIO
                                         .classifyMode0OriginalFactoryCandidate(
                                             chain.getArg(1),originalFactory);
-                                    emit("AUDIO_CHROMA120_MODE0_ORIGINAL_FACTORY_LINK",
+                                    emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_FACTORY_LINK",
                                          "CHILD_SOURCE",factoryRelation);
                                     join=originalFactory==null
                                         ?"ORIGINAL_CHILD_FACTORY_MISSING"
@@ -4976,7 +4993,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         staged="COORDINATOR_CLASSLOADER_OR_ABI_NOT_READY";
                                     }
                                 }
-                                emit("AUDIO_CHROMA120_MODE0_STAGED_COUPLING",
+                                emitMode0Once("AUDIO_CHROMA120_MODE0_STAGED_COUPLING",
                                      "CHILD_SOURCE",staged);
                                 // Capture this ORIGINAL child's birth
                                 // for a later same-PeriodID/SLOT_B audio read.
@@ -4991,17 +5008,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         .rememberOriginalMode0ChildForLaterCurrentRead(
                                             originalChild,chain.getArg(2),
                                             chain.getArg(1),originalFactory,setter);
-                                    emit("AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH",
+                                    emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH",
                                          "CHILD_SOURCE",born);
                                 }
                                 String sourceAbi=Native120Mode0Ir8ChildBridge
                                     .inspectPackagedSourceAbi(
                                         loader,ExitCallsiteWitness.class.getClassLoader());
-                                emit("AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI",
+                                emitMode0Once("AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI",
                                      "CHILD_SOURCE",sourceAbi);
                                 // Bounded diagnostics: never emit private track
                                 // IDs, titles, source URLs, pointers or audio.
-                                emit("AUDIO_CHROMA120_MODE0_SETTER_CHILD_JOIN",
+                                emitMode0Once("AUDIO_CHROMA120_MODE0_SETTER_CHILD_JOIN",
                                      "CHILD_SOURCE",join);
                             }
                         } catch(Throwable ignored) { }
