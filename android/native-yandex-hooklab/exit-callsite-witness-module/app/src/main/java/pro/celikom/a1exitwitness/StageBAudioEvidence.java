@@ -2233,9 +2233,23 @@ final class StageBAudioEvidence {
             return "MODE0_BIRTH_COROUTINE_NOT_SETTER";
         Object[] creator=exactOriginalChildCoroutineCreator(item);
         if(creator==null || creator.length<4 || creator[0]!=wrapper
-                || creator[1]!=track || creator[3]!=source
-                || (creator[2]!=wrapper && creator[2]!=albumOrToken))
+                || creator[1]!=track || creator[3]!=source)
             return "MODE0_BIRTH_CHILD_CREATOR_MISMATCH";
+        // The signed #120 setter can carry wrapper itself as a token.
+        // The independently constructed real Album is a DIFFERENT object:
+        // accepting only (wrapper || albumOrToken) here discarded genuine
+        // real Album children before their original Ir8 birth was recorded.
+        Object realAlbum=findTrackAlbum(track);
+        if(realAlbum==null || realAlbum==wrapper)
+            return "MODE0_BIRTH_INDEPENDENT_REAL_ALBUM_MISSING";
+        if(albumOrToken!=wrapper && albumOrToken!=realAlbum)
+            return "MODE0_BIRTH_SETTER_ALBUM_OR_TOKEN_CONFLICT";
+        if(creator[2]!=wrapper && creator[2]!=realAlbum)
+            return "MODE0_BIRTH_CHILD_CREATOR_ALBUM_CONFLICT";
+        Object[] linked=exactOriginalTrackAlbumForWrapper(wrapper);
+        if(linked==null || linked.length!=2 || linked[0]!=track
+                || linked[1]!=realAlbum)
+            return "MODE0_BIRTH_REAL_ALBUM_WRAPPER_CONTINUITY_MISSING";
         if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
             return "MODE0_BIRTH_MEDIAITEM_NOT_PINNED";
         NativeTrackSourceLink link=findByDescriptor(descriptor);
@@ -2244,9 +2258,13 @@ final class StageBAudioEvidence {
                 || link.track.get()!=track || link.playerSource==null
                 || link.playerSource.get()!=source)
             return "MODE0_BIRTH_DESCRIPTOR_SOURCE_NOT_EXACT";
-        if(sourceBatchTrace==null || !sourceBatchTrace.hasUniqueSuccessfulTuple(
-                track,albumOrToken,source))
-            return "MODE0_BIRTH_SUCCESSFUL_SETTER_TUPLE_MISSING";
+        // An identical Track/Source from a previous successful Next/replay
+        // is not this child's original setter. Only the exact generation,
+        // wrapper and actual token/Album stored by THAT setter may qualify.
+        if(sourceBatchTrace==null
+                || !sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                    epoch,wrapper,track,albumOrToken,source))
+            return "MODE0_BIRTH_SUCCESSFUL_SETTER_GENERATION_MISMATCH";
         // Do not call another child "conflicting" merely because prefetch
         // spawned a sibling with its own descriptor. Remember ALL bounded
         // original references. A single descriptor or child reused with

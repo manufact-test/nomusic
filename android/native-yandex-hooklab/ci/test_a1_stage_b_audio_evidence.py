@@ -63,9 +63,33 @@ public final class StageBAudioEvidenceTest {
                     || "SETTER_WRAPPER_TUPLE_NOT_SUCCESSFUL".equals(
                 e.classifyMode0OriginalSetterAtChild(item,descriptor,tokenSetter)),
                 "MODE0_TOKEN_NO_SUCCESSFUL_SETTER_CANNOT_PROMOTE");
+            Object originalChild=new Object(),originalInnerFactory=new Mode0Inner();
+            check("MODE0_BIRTH_SUCCESSFUL_SETTER_GENERATION_MISMATCH".equals(
+                e.rememberOriginalMode0ChildForLaterCurrentRead(
+                    originalChild,item,descriptor,originalInnerFactory,tokenSetter)),
+                "MODE0_BIRTH_UNCOMMITTED_SETTER_MUST_NOT_BIND");
             trace.begin(101L);
             trace.pending(101L,wrapper,track,wrapper,source);
             trace.completed(101L,true);
+            // Real #120 constructor Album differs from the original setter
+            // wrapper-token. This exact child used to be silently discarded.
+            check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
+                e.rememberOriginalMode0ChildForLaterCurrentRead(
+                    originalChild,item,descriptor,originalInnerFactory,tokenSetter)),
+                "MODE0_BIRTH_ACCEPTS_REAL_ALBUM_WITH_DISTINCT_SETTER_TOKEN");
+            check("MODE0_BIRTH_SAME_CHILD_REOBSERVED".equals(
+                e.rememberOriginalMode0ChildForLaterCurrentRead(
+                    originalChild,item,descriptor,originalInnerFactory,tokenSetter)),
+                "MODE0_BIRTH_SAME_CHILD_IS_IDEMPOTENT");
+            check("MODE0_LATE_EXO_FACTORY_NOT_OBSERVED".equals(
+                e.classifyMode0BirthAtCurrentRendererRead(
+                    track,realAlbum,source,101L)),
+                "MODE0_BIRTH_DOES_NOT_INVENT_FACTORY_OR_CURRENT_DECODER");
+            Object[] priorEpoch={wrapper,track,wrapper,source,Long.valueOf(100L)};
+            check("MODE0_BIRTH_SUPERSEDED_GENERATION".equals(
+                e.rememberOriginalMode0ChildForLaterCurrentRead(
+                    new Object(),item,descriptor,originalInnerFactory,priorEpoch)),
+                "MODE0_BIRTH_OLDER_CALLBACK_CANNOT_ERASE_CURRENT_CHILD");
             check("REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE".equals(
                 e.classifyMode0OriginalSetterAtChild(item,descriptor,tokenSetter)),
                 "MODE0_TOKEN_LEDGER_PLUS_INDEPENDENT_CONSTRUCTOR_REAL_ALBUM_ONLY");
