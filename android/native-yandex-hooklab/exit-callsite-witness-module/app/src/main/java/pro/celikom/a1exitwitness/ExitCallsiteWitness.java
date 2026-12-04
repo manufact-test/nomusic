@@ -2990,10 +2990,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                     @Override public void beforeOriginalPeriodPrepare(
                             long generation,Object track,Object album,Object source,
                             Object period,Object originalDataSourceCandidate) {
-                        String status=STAGE_B_AUDIO
-                            .classifyMode0BirthAtOriginalPeriodPrepare(
+                        // The preceding production observer has already
+                        // recorded the exact same original period. If a
+                        // second/prefetch period poisoned this generation,
+                        // suppress any seemingly positive stage relation.
+                        String status=NATIVE_EARLY_ADMISSION
+                            .sawOriginalPeriodPrePrepare(generation,period)
+                            ?STAGE_B_AUDIO.classifyMode0BirthAtOriginalPeriodPrepare(
                                 generation,track,album,source,period,
-                                originalDataSourceCandidate);
+                                originalDataSourceCandidate)
+                            :"MODE0_PREPARE_EXISTING_LIFECYCLE_NOT_UNIQUE";
                         if(generation!=NATIVE_EARLY_ADMISSION.generation())
                             status="MODE0_PREPARE_GENERATION_CHANGED_DURING_OBSERVE";
                         emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_PREPARE",
