@@ -1,5 +1,7 @@
 # CELIKOM Android A1 — актуально: #120 single-APK integration; #170 archived source-first evidence
 
+> **#207 / 04.12.2026 — #120 source-first range/asset fix:** исправлен дефект double-map: первый `UC2`/local Range теперь единый и пинится для first-open; seek проверяется заново, смешивание с publisher после alternate commit запрещено. SHA-asset отвергает symlink/изменения метаданных при проверке. [Код и решение №207](A1-207-NATIVE120-RANGE-AND-ASSET-INTEGRITY-20261204.md), [#120 JVM+Android source compile #47351901277](https://github.com/manufact-test/nomusic/actions/runs/47351901277) **SUCCESS, JVM 46 checks**. **HOST-0 BLOCKED**, реальные Album/selected source/decoder и одна APK остаются NO-GO. Архивы/main не менялись.
+
 > **#206 / 04.12.2026 — ВЫПОЛНЕНО: создан и JVM-проверен конкретный #120 source-first bridge**, на exact `CC2$a.for → CC2.if(UC2)/read` и реальном локальном тест-файле; 40 strict selection/fallback checks PASS в [CI #47350473743](https://github.com/manufact-test/nomusic/actions/runs/47350473743), включая строгий `android.net.Uri` ABI. [Новая реализация, файлы и оставшиеся блокеры](A1-206-NATIVE120-SOURCE-FIRST-ADAPTER-IMPLEMENTATION-20261204.md). **Это dormant adapter, а не работающая native APK**: HOST-0/реальный Album/selected source/decoder всё ещё не доказаны; никакого signature bypass, сборки для владельца или отката ветки. CI [#47349715763](https://github.com/manufact-test/nomusic/actions/runs/47349715763) **SUCCESS**: JVM + Android source compile, без native host/APK.
 
 
