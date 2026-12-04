@@ -403,6 +403,22 @@ public final class Native120SourceFirstAdapterTest {
         } catch(IllegalArgumentException denied) {controlIdRejected=true;}
         yes(controlIdRejected,"control characters cannot become edition identity");
 
+        Fixture symlink=new Fixture();
+        java.nio.file.Path alias=Files.createTempFile("celikom120-link-",".bin");
+        Files.delete(alias);
+        Files.createSymbolicLink(alias,symlink.file.toPath());
+        alias.toFile().deleteOnExit();
+        symlink.grant[0]=new Native120SourceFirstAdapter.SignedAsset(
+                new NativeProxyDataSourceFactory.Binding(alias.toFile(),
+                    42L,"track-real","album-real","edition-real",()->true),
+                10,hash(symlink.file),"audio/mpeg",System.currentTimeMillis()+100000L);
+        Object aliasSource=symlink.source();
+        yes(symlink.playback(aliasSource,new UC2(0,-1,true)).startsWith("original"),
+                "signed media path symlink cannot impersonate sealed local file");
+        yes(symlink.publisher.creates==1,
+                "symlink denial preserves one complete original DataSource");
+        invoke(CLOSE,aliasSource);
+
         System.out.println("NATIVE120_EXACT_ABI_SOURCE_FIRST_PASS checks="+checks);
     }
 }
