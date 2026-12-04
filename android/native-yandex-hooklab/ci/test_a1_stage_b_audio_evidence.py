@@ -30,6 +30,46 @@ public final class StageBAudioEvidenceTest {
         final Mode0Inner first,second;
         Mode0AmbiguousOuter(Mode0Inner value) { first=value;second=value; }
     }
+    static void testMode0MultipleChildBirthsNeverPromotePrefetch() {
+        try {
+            StageBAudioEvidence e=new StageBAudioEvidence();
+            java.lang.reflect.Field epoch=StageBAudioEvidence.class
+                .getDeclaredField("mode0BirthGeneration");
+            epoch.setAccessible(true);
+            epoch.setLong(e,11L);
+            java.lang.reflect.Field history=StageBAudioEvidence.class
+                .getDeclaredField("mode0OriginalChildBirths");
+            history.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            java.util.ArrayList<Object> births=
+                (java.util.ArrayList<Object>)history.get(e);
+            Class<?> type=Class.forName(
+                "pro.celikom.a1exitwitness.StageBAudioEvidence$Mode0OriginalChildBirth");
+            java.lang.reflect.Constructor<?> ctor=type.getDeclaredConstructor(
+                long.class,Object.class,Object.class,Object.class,Object.class,
+                Object.class,Object.class,Object.class,Object.class);
+            ctor.setAccessible(true);
+            Object selectedTrack=new Object(),selectedSource=new Object();
+            // Same original Player Source with TWO distinct child descriptors:
+            // a prefetch sibling must NOT become the selected decoder.
+            for(int i=0;i<2;i++)
+                births.add(ctor.newInstance(11L,new Object(),new Object(),
+                    new Object(),new Object(),selectedTrack,selectedSource,
+                    new Object(),new Object()));
+            check("MODE0_LATE_MULTIPLE_CHILDREN_FOR_SELECTED_SOURCE".equals(
+                e.classifyMode0BirthAtCurrentRendererRead(
+                    selectedTrack,new Object(),selectedSource,11L)));
+            check("MODE0_LATE_SETTER_GENERATION_CHANGED".equals(
+                e.classifyMode0BirthAtCurrentRendererRead(
+                    selectedTrack,new Object(),selectedSource,12L)));
+            check("MODE0_LATE_CURRENT_SOURCE_NOT_MODE0_CHILD".equals(
+                e.classifyMode0BirthAtCurrentRendererRead(
+                    selectedTrack,new Object(),new Object(),11L)));
+        } catch(ReflectiveOperationException error) {
+            throw new AssertionError("MODE0_BIRTH_FIXTURE_INVALID",error);
+        }
+    }
+
     static void checkOriginalMode1ToMode0ReferenceOnly() {
         StageBAudioEvidence e=new StageBAudioEvidence();
         Object mode0Of6=new Object(),notMode0Of6=new Object();
@@ -738,6 +778,7 @@ public final class StageBAudioEvidenceTest {
     public static void main(String[] argv) {
         checkMode0NestedFactoryReferenceOnly();
         checkOriginalMode1ToMode0ReferenceOnly();
+        testMode0MultipleChildBirthsNeverPromotePrefetch();
         testNav62RepeatedCallbacksPreserveExactFactoryGeneration();
         originalChildCoroutineCaptureFixture();
         firstOpenDescriptorPinFixture();
