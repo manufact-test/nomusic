@@ -161,6 +161,8 @@ def main() -> dict:
         import frida
         manager = frida.get_device_manager()
         device = manager.add_remote_device("127.0.0.1:27042")
+        # Validate the Frida RPC handshake before asking Android to spawn.
+        device.enumerate_processes()
         events: list[dict] = []
         lock = threading.Lock()
 
@@ -173,7 +175,9 @@ def main() -> dict:
                             events.append(item)
             # Never persist Frida errors, stack traces or arbitrary script text.
 
-        pid = device.spawn([PACKAGE])
+        # Python Frida Device.spawn takes the package identifier as a
+        # string (the JS API's argv-array form is not valid here).
+        pid = device.spawn(PACKAGE)
         session = device.attach(pid)
         js_path = HERE / "a1_signed_main_exit_frida_observer.js"
         script = session.create_script(js_path.read_text(encoding="utf-8"))
