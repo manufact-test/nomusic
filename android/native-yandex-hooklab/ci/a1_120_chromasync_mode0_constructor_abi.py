@@ -265,6 +265,7 @@ def audit_xapk(path: Path) -> dict:
             "issuer_dex_count": dex_count,
             **classify_mode0(methods, constructors),
             "signed_llb_if_to_ir8_ctor_calls": ctor_calls,
+            "ir8_instance_factory_field_count": field_counts.get("LCC2$a;", 0),
             "ir8_instance_ctor_type_field_counts": {
                 typ: field_counts.get(typ, 0) for typ in
                 classify_mode0(methods, constructors)["ir8_constructor_arg_types"]
