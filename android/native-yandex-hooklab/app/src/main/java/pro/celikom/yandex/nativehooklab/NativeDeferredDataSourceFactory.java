@@ -104,6 +104,10 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
     private static Object call(Method method,Object receiver,Object[] args)
             throws Throwable {
         try {
+            // The pinned #170 DataSource interface may be package-private.
+            // A Method received by the outer Proxy is a NEW reflection
+            // object, not the accessible cached contract Method.
+            method.setAccessible(true);
             return method.invoke(receiver,args);
         } catch(InvocationTargetException error) {
             throw error.getCause();
