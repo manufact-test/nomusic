@@ -178,7 +178,21 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                     for(Object prev:listeners)if(prev==l){exists=true;break;}
                     if(!exists) {
                         listeners.add(l);
-                        if(selected!=null)call(addListener,selected,new Object[]{l});
+                        try {
+                            if(selected!=null)
+                                call(addListener,selected,new Object[]{l});
+                        } catch(Throwable failure) {
+                            // A publisher DataSource may reject registration
+                            // transiently. Do not retain the failed listener
+                            // as "already installed": a subsequent retry must
+                            // reach the exact same selected source.
+                            for(int i=listeners.size()-1;i>=0;i--)
+                                if(listeners.get(i)==l) {
+                                    listeners.remove(i);
+                                    break;
+                                }
+                            throw failure;
+                        }
                     }
                 }
                 return null;

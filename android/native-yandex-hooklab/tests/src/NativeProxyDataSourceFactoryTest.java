@@ -1046,6 +1046,48 @@ public final class NativeProxyDataSourceFactoryTest {
                 && originalCalls[0]==publisherBeforeBytesSeek,
                 "bytes-triggered seek has balanced events and no publisher mixing");
 
+        // Listener registration after FIRST open must be retryable if the
+        // exact selected original source rejects it transiently. A stale
+        // dedupe entry would permanently suppress all later transfer events.
+        final int[] registrationAttempts={0}, selectedOriginalCreates={0};
+        SyntheticDataSource listenerFlakyOriginal=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {return 0;}
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {
+                registrationAttempts[0]++;
+                if(registrationAttempts[0]==1)
+                    throw new IllegalStateException("TRANSIENT_LISTENER_REGISTRATION");
+            }
+        };
+        SyntheticFactory listenerFlakyFactory=() -> {
+            selectedOriginalCreates[0]++;
+            return listenerFlakyOriginal;
+        };
+        SyntheticFactory deferredListenerFactory=(SyntheticFactory)
+                NativeDeferredDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,listenerFlakyFactory,
+                        () -> null,rangeReader,File::toURI,events);
+        SyntheticDataSource delayedListener=deferredListenerFactory.a();
+        yes(delayedListener.b(new SyntheticDataSpec(0,-1))==0,
+                "deferred fixture pins original source at first open");
+        SyntheticListener flakyListener=new SyntheticListener(){};
+        boolean listenerRejected=false;
+        try {delayedListener.p(flakyListener);}
+        catch(IllegalStateException expected) {listenerRejected=true;}
+        yes(listenerRejected && registrationAttempts[0]==1,
+                "first original listener registration failure propagates");
+        delayedListener.p(flakyListener);
+        delayedListener.p(flakyListener);
+        yes(registrationAttempts[0]==2 && selectedOriginalCreates[0]==1,
+                "failed listener is retryable, successful registration deduped "
+                        +"without reselecting publisher source");
+        delayedListener.close();
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }
