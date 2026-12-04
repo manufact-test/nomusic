@@ -924,6 +924,42 @@ public final class NativeProxyDataSourceFactoryTest {
                 "after concurrent seek/open only the last authorized local range is read");
         concurrent.close();
 
+        // An authenticated local asset may be truncated by a concurrent
+        // cache cleaner or storage failure after DataSource.open(). It must
+        // never look like the song ended naturally or switch mid-stream to
+        // an unrelated publisher byte source.
+        File truncatedDuringRead=file("authenticated-track".getBytes());
+        int publisherBeforeTruncation=originalCalls[0];
+        SyntheticFactory truncatedReadFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                truncatedDuringRead,30,"track-truncated",
+                                "album-truncated","edition-truncated",()->true),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource truncatedRead=truncatedReadFactory.a();
+        yes(truncatedRead.b(new SyntheticDataSpec(0,-1))==19,
+                "verified local source opens full declared length");
+        Files.write(truncatedDuringRead.toPath(),new byte[0]);
+        boolean earlyEofRejected=false;
+        try {truncatedRead.read(buffer,0,4);}
+        catch(EOFException expected) {
+            earlyEofRejected="AUTHORIZED_LOCAL_SOURCE_TRUNCATED".equals(
+                    expected.getMessage());
+        }
+        yes(earlyEofRejected,
+                "truncated original-length local file is an error, never clean EOF");
+        boolean closedAfterTruncate=false;
+        try {truncatedRead.read(buffer,0,1);}
+        catch(IOException expected) {closedAfterTruncate=true;}
+        yes(closedAfterTruncate,
+                "corrupt local source is closed and cannot leak a second read");
+        truncatedRead.close();
+        yes(originalCalls[0]==publisherBeforeTruncation,
+                "no publisher fallback after alternate bytes had been admitted");
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }
