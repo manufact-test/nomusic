@@ -245,6 +245,109 @@ def prefix_result_kill_flow(prefix_pc: int, kill_pc: int | None,
     }
 
 
+def trace_branch_condition_source(branch_pc: int, register: int,
+                                  instructions: dict, invocations: list) -> dict:
+    """Bounded backward slice of one conditional register to its last writer."""
+    invoke_by_pc = {pc: method for pc, method in invocations}
+    ordered = sorted((pc for pc in instructions if pc < branch_pc), reverse=True)
+    current = register
+    for pc in ordered:
+        op, words, after = instructions[pc]
+        dest = None
+        if op == 0x01:
+            dest = (words[0] >> 8) & 15
+            source = (words[0] >> 12) & 15
+        elif op == 0x02:
+            dest, source = (words[0] >> 8) & 255, words[1]
+        elif op == 0x03:
+            dest, source = words[1], words[2]
+        elif op in (0x07, 0x08, 0x09):
+            dest = ((words[0] >> 8) & 15 if op == 0x07 else
+                    ((words[0] >> 8) & 255 if op == 0x08 else words[1]))
+            source = ((words[0] >> 12) & 15 if op == 0x07 else
+                      (words[2] if op == 0x09 else words[1]))
+        elif op in (0x04, 0x05, 0x06):
+            dest = ((words[0] >> 8) & 15 if op == 0x04 else
+                    ((words[0] >> 8) & 255 if op == 0x05 else words[1]))
+            if dest == current:
+                return {"source_category": "WIDE_REGISTER_WRITE",
+                        "definition_code_unit_offset_bounded": min(pc, MAX_CODE_UNITS),
+                        "linear_predecessor_trace_only": True}
+        elif op in (0x0A, 0x0B, 0x0C, 0x0D):
+            dest = (words[0] >> 8) & 255
+            if dest == current:
+                previous = next((p for p in ordered if p < pc and
+                                 instructions[p][2] == pc), None)
+                method = invoke_by_pc.get(previous)
+                if method:
+                    owner, name, _prototype = method
+                    categories = {
+                        ("Ljava/util/Iterator;", "hasNext"): "ITERATOR_HAS_NEXT",
+                        ("Landroid/app/ActivityManager;", "getRunningAppProcesses"):
+                            "RUNNING_PROCESS_LIST",
+                        ("Landroid/content/Context;", "getPackageName"): "PACKAGE_NAME",
+                        ("Lkotlin/text/c;", "r"): "STRING_PREFIX",
+                        ("Landroid/content/pm/PackageManager;",
+                         "getComponentEnabledSetting"): "COMPONENT_STATE",
+                        ("Landroid/os/LocaleList;", "isEmpty"): "LOCALE_EMPTY",
+                    }
+                    category = categories.get((owner, name), "OTHER_METHOD_RESULT")
+                else:
+                    category = "MOVE_RESULT_SOURCE_UNKNOWN"
+                return {"source_category": category,
+                        "definition_code_unit_offset_bounded": min(pc, MAX_CODE_UNITS),
+                        "linear_predecessor_trace_only": True}
+        elif op == 0x12:
+            dest = (words[0] >> 8) & 15
+            if dest == current:
+                literal = _s((words[0] >> 12) & 15, 4)
+                return {"source_category": "CONST_ZERO" if literal == 0 else
+                        "CONST_NONZERO",
+                        "definition_code_unit_offset_bounded": min(pc, MAX_CODE_UNITS),
+                        "linear_predecessor_trace_only": True}
+        elif op in (0x13, 0x14, 0x15):
+            dest = (words[0] >> 8) & 255
+            if dest == current:
+                if op == 0x13:
+                    literal = _s(words[1], 16)
+                elif op == 0x14:
+                    literal = _s(words[1] | (words[2] << 16), 32)
+                else:
+                    literal = _s(words[1], 16) << 16
+                return {"source_category": "CONST_ZERO" if literal == 0 else
+                        "CONST_NONZERO",
+                        "definition_code_unit_offset_bounded": min(pc, MAX_CODE_UNITS),
+                        "linear_predecessor_trace_only": True}
+        else:
+            if op in (0x1A, 0x1B, 0x1C, 0x1F, 0x22,
+                      *range(0x2D, 0x32), *range(0x44, 0x4B),
+                      *range(0x60, 0x67), *range(0x90, 0xB0),
+                      *range(0xD0, 0xE3), 0xFE, 0xFF):
+                dest = (words[0] >> 8) & 255
+            elif op in (0x20, 0x21, 0x23, *range(0x52, 0x59),
+                        *range(0x7B, 0x90), *range(0xB0, 0xD0)):
+                dest = (words[0] >> 8) & 15
+            if dest == current:
+                if 0x44 <= op <= 0x4A:
+                    category = "ARRAY_READ"
+                elif 0x52 <= op <= 0x66:
+                    category = "FIELD_READ"
+                elif 0x90 <= op <= 0xE2:
+                    category = "ARITHMETIC_OR_CONVERSION"
+                elif op in (0x20, 0x21, 0x23):
+                    category = "COMPUTED_VALUE"
+                else:
+                    category = "OTHER_REGISTER_WRITE"
+                return {"source_category": category,
+                        "definition_code_unit_offset_bounded": min(pc, MAX_CODE_UNITS),
+                        "linear_predecessor_trace_only": True}
+        if dest == current and op in (0x01, 0x02, 0x03, 0x07, 0x08, 0x09):
+            current = source
+    return {"source_category": "ENTRY_OR_UNRESOLVED",
+            "definition_code_unit_offset_bounded": 0,
+            "linear_predecessor_trace_only": True}
+
+
 def guard_path_evidence(dex, code_off: int) -> dict:
     """Only CFG edges and public method families. No string operands or bypass.
 
@@ -357,9 +460,18 @@ def guard_path_evidence(dex, code_off: int) -> dict:
             options = [reaches(arm, kill_pc) for arm in succ[branch]]
             if len(options) == 2 and options[0] != options[1]:
                 gated.append(branch)
+                tested_register = ((words[0] >> 8) & 255 if op >= 0x38
+                                   else (words[0] >> 8) & 15)
+                source = trace_branch_condition_source(
+                    branch, tested_register, instructions, invocations)
                 gated_evidence.append({
                     "code_unit_offset_bounded": min(branch, MAX_CODE_UNITS),
                     "branch_kind": branch_names[op],
+                    "tested_register_slot_bounded": min(tested_register, 255),
+                    "condition_source_category": source["source_category"],
+                    "condition_definition_offset_bounded":
+                        source["definition_code_unit_offset_bounded"],
+                    "condition_trace_linear_only": True,
                     "fallthrough_can_reach_kill": options[0],
                     "taken_can_reach_kill": options[1],
                 })

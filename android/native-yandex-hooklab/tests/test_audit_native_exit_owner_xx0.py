@@ -5,7 +5,8 @@ import sys
 import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from audit_native_exit_owner_xx0 import (control_flow_shape, guard_path_evidence,
-                                         prefix_result_kill_flow)
+                                         prefix_result_kill_flow,
+                                         trace_branch_condition_source)
 
 class FakeDex:
     def __init__(self, instructions, tries=0):
@@ -72,6 +73,29 @@ class BranchShape(unittest.TestCase):
         self.assertTrue(result["exact_prefix_result_flow_proven"])
         self.assertTrue(result["prefix_true_only_kill_path"])
         self.assertFalse(result["prefix_false_only_kill_path"])
+
+    def test_gated_branch_source_traces_iterator_has_next_result(self):
+        instructions = {
+            0: (0x6e, (0x106e, 0, 0), 3),
+            3: (0x0a, (0x000a,), 4),
+            4: (0x3d, (0x003d, 1), 6),
+        }
+        invocations = [(0, ("Ljava/util/Iterator;", "hasNext", "()Z"))]
+        result = trace_branch_condition_source(4, 0, instructions, invocations)
+        self.assertEqual(result["source_category"], "ITERATOR_HAS_NEXT")
+        self.assertTrue(result["linear_predecessor_trace_only"])
+
+    def test_gated_branch_source_follows_register_move_chain(self):
+        instructions = {
+            0: (0x6e, (0x106e, 0, 0), 3),
+            3: (0x0a, (0x010a,), 4),
+            4: (0x01, (0x1001,), 5),
+            5: (0x3d, (0x003d, 1), 7),
+        }
+        invocations = [(0, ("Landroid/app/ActivityManager;",
+                            "getRunningAppProcesses", "()Ljava/util/List;"))]
+        result = trace_branch_condition_source(5, 0, instructions, invocations)
+        self.assertEqual(result["source_category"], "RUNNING_PROCESS_LIST")
 
     def test_guard_path_no_invocations_returns_false_flags(self):
         dex = FakeDex([0x0038, 0x0003, 0x000e, 0x000e])

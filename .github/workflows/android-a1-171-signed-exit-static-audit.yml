@@ -133,7 +133,9 @@ jobs:
           docker exec -u 0:0 celikom-native-arm-android13 chmod 0755 /data/local/tmp/frida-server-arm64 /data/local/tmp/frida-server-arm32
           adb connect 127.0.0.1:5555
           adb_device='127.0.0.1:5555'
-          adb -s "$adb_device" root
+          # adbd may close the transport while switching to root; wait
+          # for its restarted endpoint, then verify actual guest UID.
+          adb -s "$adb_device" root || true
           adb -s "$adb_device" wait-for-device
           test "$(adb -s "$adb_device" shell id -u | tr -d '\r')" = "0"
           adb -s "$adb_device" forward tcp:27042 tcp:27042
