@@ -20,7 +20,7 @@ The local RandomAccessFile was marked `opened=true` before asynchronous/reentran
 
 - [Two-level Proxy JVM #47319236809](https://github.com/manufact-test/nomusic/actions/runs/47319236809) **SUCCESS**.
 - [Full source-first JVM #47319237034](https://github.com/manufact-test/nomusic/actions/runs/47319237034) **SUCCESS**.
-- Android source-only module [#47319236783](https://github.com/manufact-test/nomusic/actions/runs/47319236783) and observer [#47319236780](https://github.com/manufact-test/nomusic/actions/runs/47319236780) were still running when this doc was written. Verify final result before calling those two PASS.
+- Android source-only module [#47319236783](https://github.com/manufact-test/nomusic/actions/runs/47319236783) and observer [#47319236780](https://github.com/manufact-test/nomusic/actions/runs/47319236780) both **SUCCESS** as source-only module compilation; neither constitutes a native host or audio proof.
 
 ## Release boundary
 
