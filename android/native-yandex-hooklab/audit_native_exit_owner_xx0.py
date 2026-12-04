@@ -82,8 +82,10 @@ def prefix_result_kill_flow(dex, code_off: int, kill_pc: int | None) -> dict:
     Only moves and known destination writes are followed. Unknown opcodes
     erase the taint, so an unsupported path cannot produce a positive result.
     """
+    stage = "decode"
     try:
         registers, instructions, normal_edges, exceptional = _decode(dex, code_off)
+        stage = "prefix_callsite"
         prefix_calls = [
             (pc, opcode) for index, pc, opcode in
             invoked_method_indexes(dex, code_off)
@@ -100,6 +102,7 @@ def prefix_result_kill_flow(dex, code_off: int, kill_pc: int | None) -> dict:
             return {"exact_prefix_result_flow_proven": False,
                     "reason": "BOOLEAN_MOVE_RESULT_NOT_IMMEDIATE",
                     "runtime_execution_proven": False}
+        stage = "result_register"
         result_reg = (instructions[move_result_pc][1][0] >> 8) & 255
         start_pc = instructions[move_result_pc][2]
         if result_reg >= registers or start_pc not in instructions:
@@ -125,6 +128,7 @@ def prefix_result_kill_flow(dex, code_off: int, kill_pc: int | None) -> dict:
                 stack.extend(graph.get(node, ()))
             return False
 
+        stage = "taint_flow"
         token = "PREFIX_BOOLEAN_RESULT"
         incoming = {start_pc: frozenset((result_reg,))}
         waiting = deque([start_pc])
@@ -263,9 +267,18 @@ def prefix_result_kill_flow(dex, code_off: int, kill_pc: int | None) -> dict:
                 for x in gated),
             "runtime_execution_proven": False,
         }
-    except (ValueError, IndexError, TypeError, KeyError, OverflowError):
+    except (ValueError, IndexError, TypeError, KeyError, OverflowError) as error:
+        allowed = {
+            "CODE_BOUNDS", "EXCEPTION_EDGES_UNRESOLVED",
+            "UNKNOWN_OR_TRUNCATED_OPCODE", "INVALID_SWITCH_PAYLOAD",
+            "INVALID_SWITCH_HEADER", "TRUNCATED_SWITCH", "BAD_BRANCH_TARGET",
+            "REGISTER_OUT_OF_BOUNDS", "SOURCE_REGISTER_OUT_OF_BOUNDS",
+            "UNSUPPORTED_TRANSFER",
+        }
+        reason = str(error)
         return {"exact_prefix_result_flow_proven": False,
-                "reason": "PREFIX_FLOW_UNSUPPORTED_OR_UNSAFE",
+                "reason": reason if reason in allowed else "UNSUPPORTED_OR_UNSAFE",
+                "stage": stage,
                 "runtime_execution_proven": False}
 
 

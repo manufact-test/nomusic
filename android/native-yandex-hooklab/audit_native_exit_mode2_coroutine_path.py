@@ -257,6 +257,7 @@ def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
             return []
 
         use_categories = []
+        owner_families = []
         for method_index, pc, opcode in invoked_method_indexes(dex, code_off):
             if pc == ctor_pc or pc not in incoming or pc not in instructions:
                 continue
@@ -265,6 +266,21 @@ def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
                        for reg in regs_used):
                 continue
             owner, name, prototype = dex.method(method_index)
+            if owner.startswith(("Lru/yandex/passport/", "Lcom/yandex/passport/")):
+                owner_family = "PASSPORT_API"
+            elif owner.startswith(("Lru/yandex/music/", "Lcom/yandex/music/")):
+                owner_family = "YANDEX_MUSIC_INTERNAL"
+            elif owner.startswith("Lcom/yandex/"):
+                owner_family = "YANDEX_PLATFORM"
+            elif owner.startswith("Lkotlin/"):
+                owner_family = "KOTLIN_RUNTIME"
+            elif owner.startswith("Landroid/"):
+                owner_family = "ANDROID_PLATFORM"
+            elif owner.startswith("Ljava/"):
+                owner_family = "JAVA_PLATFORM"
+            else:
+                owner_family = "OBFUSCATED_OR_OTHER"
+            owner_families.append(owner_family)
             if owner == "Lkotlin/ResultKt;" and name == "createFailure":
                 category = "KOTLIN_RESULT_FAILURE"
             elif owner == "Lkotlin/ResultKt;" and name == "throwOnFailure":
@@ -277,20 +293,8 @@ def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
                 category = "COROUTINE_INVOKE"
             elif "Ljava/lang/Throwable;" in prototype or "Ljava/lang/Exception;" in prototype:
                 category = "THROWABLE_CONSUMER"
-            elif owner.startswith(("Lru/yandex/passport/", "Lcom/yandex/passport/")):
-                category = "PASSPORT_API"
-            elif owner.startswith(("Lru/yandex/music/", "Lcom/yandex/music/")):
-                category = "YANDEX_MUSIC_INTERNAL"
-            elif owner.startswith("Lcom/yandex/"):
-                category = "YANDEX_PLATFORM"
-            elif owner.startswith("Lkotlin/"):
-                category = "KOTLIN_RUNTIME"
-            elif owner.startswith("Landroid/"):
-                category = "ANDROID_PLATFORM"
-            elif owner.startswith("Ljava/"):
-                category = "JAVA_PLATFORM"
             else:
-                category = "OBFUSCATED_OR_OTHER"
+                category = owner_family
             use_categories.append(category)
 
         prior_throw_sites = [
@@ -305,6 +309,7 @@ def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
                 min(len(prior_throw_sites), 20),
             "exception_object_returned": returned,
             "exception_object_invoke_use_categories": sorted(set(use_categories)),
+            "exception_object_invoke_owner_families": sorted(set(owner_families)),
             "exception_object_invoke_uses_bounded": min(len(use_categories), 20),
             "mode2_path_reachable_after_exception_ctor":
                 reachable(successors, ctor_pc, mode2_pc),
