@@ -1,6 +1,6 @@
 import unittest
 from a1_170_transfer_listener_abi import (
-    classify,LISTENER,SIG_COMMON,SIG_BYTES
+    classify,LISTENER,SIG_COMMON,SIG_BYTES,verified_g73_event_caller_shape
 )
 
 class ExactListenerAbiTest(unittest.TestCase):
@@ -48,6 +48,26 @@ class ExactListenerAbiTest(unittest.TestCase):
 
     def test_no_methods_denied(self):
         self.assertEqual(classify([])["verdict"],"UNPROVEN")
+
+    def test_g73_original_caller_shape_without_semantics(self):
+        rows=[
+            {"caller":"g","caller_descriptor":"(La58;)V",
+             "callback":"c","callback_descriptor":SIG_COMMON},
+            {"caller":"f","caller_descriptor":"()V",
+             "callback":"i","callback_descriptor":SIG_COMMON},
+            {"caller":"d","caller_descriptor":"(I)V",
+             "callback":"a","callback_descriptor":SIG_BYTES},
+            {"caller":"h","caller_descriptor":"(La58;)V",
+             "callback":"y","callback_descriptor":SIG_COMMON},
+        ]
+        self.assertTrue(verified_g73_event_caller_shape(rows))
+        self.assertFalse(verified_g73_event_caller_shape(rows[:3]))
+        duplicate=rows[:3]+[rows[0]]
+        self.assertFalse(verified_g73_event_caller_shape(duplicate))
+        changed=list(rows)
+        changed[0]={"caller":"g","caller_descriptor":"(La58;)V",
+                    "callback":"i","callback_descriptor":SIG_COMMON}
+        self.assertFalse(verified_g73_event_caller_shape(changed))
 
     def test_signed_concrete_source_is_not_interface_subtype(self):
         from a1_170_transfer_listener_abi import _is_assignable

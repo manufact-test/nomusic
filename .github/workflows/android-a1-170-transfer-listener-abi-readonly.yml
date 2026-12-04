@@ -57,6 +57,9 @@ jobs:
           assert p["data_source_assignable_to_bytes_parameter"] is False
           assert p["bytes_callback"]=="a"
           assert p["three_same_shape_callbacks"]==["c","i","y"]
+          assert p["g73_event_caller_shape_verified"] is True
+          assert p["g73_event_callsite_count"]==4
+          assert p["event_semantics_from_static_shape"]=="NOT_PROVEN"
           assert p["source_type_relationships"]["Lg73;"]["is_interface"] is False
           assert p["source_type_relationships"]["Lg73;"]["is_abstract"] is True
           assert "Lm48;" in p["source_type_relationships"]["Lg73;"]["parents"]

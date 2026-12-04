@@ -151,6 +151,26 @@ def _signed_g73_event_callers(dex):
     return rows
 
 
+def verified_g73_event_caller_shape(calls):
+    """Signed static link of 4 original BaseDataSource methods to cuv.
+
+    These are *method* links only. Mapping c/i/y to human event names
+    remains NOT_PROVEN absent independent original lifecycle evidence.
+    """
+    exact={
+        ("d","(I)V","a",SIG_BYTES),
+        ("f","()V","i",SIG_COMMON),
+        ("g","(La58;)V","c",SIG_COMMON),
+        ("h","(La58;)V","y",SIG_COMMON),
+    }
+    observed=[
+        (c.get("caller"),c.get("caller_descriptor"),
+         c.get("callback"),c.get("callback_descriptor"))
+        for c in calls
+    ]
+    return len(observed)==len(exact) and set(observed)==exact
+
+
 def inspect_verified_splits(split_paths):
     definitions=[]
     relationships={}
@@ -209,6 +229,7 @@ def inspect_verified_splits(split_paths):
     result["g73_original_event_calls"]=sorted(
         calls,key=lambda row:(row["caller"],row["instruction_ordinal"]))
     result["g73_event_callsite_count"]=len(calls)
+    result["g73_event_caller_shape_verified"]=verified_g73_event_caller_shape(calls)
     result["event_semantics_from_static_shape"]="NOT_PROVEN"
     result["verified_signed_dex_count"]=dex_count
     return result
