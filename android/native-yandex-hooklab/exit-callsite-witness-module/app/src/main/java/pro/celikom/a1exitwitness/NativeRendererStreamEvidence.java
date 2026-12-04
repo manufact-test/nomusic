@@ -200,6 +200,14 @@ final class NativeRendererStreamEvidence {
             OriginalPeriodBeforePrepareObserver observer) {
         originalPeriodBeforePrepareObserver=observer;
     }
+    // Existing publisher before-prepare boundary, but an INDEPENDENT read-only
+    // observer: cannot seal, alter, or approve an original period. Not selected
+    // queue identity; a prefetch period can also prepare.
+    private OriginalPeriodBeforePrepareObserver mode0OriginalPrepareObserver;
+    synchronized void setMode0OriginalPrepareObserver(
+            OriginalPeriodBeforePrepareObserver observer) {
+        mode0OriginalPrepareObserver=observer;
+    }
 
     /**
      * Resolve the wrapper only from the exact MediaPeriod source field that
@@ -275,6 +283,15 @@ final class NativeRendererStreamEvidence {
             originalPeriodBeforePrepareObserver.beforeOriginalPeriodPrepare(
                 saved.generation,evidence[0],evidence[1],source,period,
                 dataSourceCandidate);
+            // Never make this optional diagnostic observer responsible for
+            // production admission, exceptions or sealing.
+            if(mode0OriginalPrepareObserver!=null) {
+                try {
+                    mode0OriginalPrepareObserver.beforeOriginalPeriodPrepare(
+                        saved.generation,evidence[0],evidence[1],source,
+                        period,dataSourceCandidate);
+                } catch(Throwable ignored) { }
+            }
             return true;
         } catch(Throwable ignored) {
             sealUnverifiedOriginalPeriodPrepare();

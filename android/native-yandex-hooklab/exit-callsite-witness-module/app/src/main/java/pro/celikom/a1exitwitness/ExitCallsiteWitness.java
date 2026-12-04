@@ -2983,6 +2983,27 @@ public final class ExitCallsiteWitness extends XposedModule {
                 NATIVE_EARLY_ADMISSION::observeRendererCurrentCreatorProbe);
             NATIVE_RENDERER_EVIDENCE.setOriginalPeriodBeforePrepareObserver(
                 NATIVE_EARLY_ADMISSION);
+            // Inspect the SAME publisher Lo96 pre-prepare before Exo opens
+            // the original source. Original admission and veto are untouched.
+            NATIVE_RENDERER_EVIDENCE.setMode0OriginalPrepareObserver(
+                new NativeRendererStreamEvidence.OriginalPeriodBeforePrepareObserver() {
+                    @Override public void beforeOriginalPeriodPrepare(
+                            long generation,Object track,Object album,Object source,
+                            Object period,Object originalDataSourceCandidate) {
+                        String status=STAGE_B_AUDIO
+                            .classifyMode0BirthAtOriginalPeriodPrepare(
+                                generation,track,album,source,period,
+                                originalDataSourceCandidate);
+                        if(generation!=NATIVE_EARLY_ADMISSION.generation())
+                            status="MODE0_PREPARE_GENERATION_CHANGED_DURING_OBSERVE";
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_PREPARE",
+                            "ORIGINAL_PERIOD",status);
+                    }
+                    @Override public void beforeUnverifiedOriginalPeriodPrepare() {
+                        // Only the EXISTING production observer seals an
+                        // unknown period. This debug observer never does.
+                    }
+                });
             // This is the already captured original creator->descriptor->
             // factory->DataSource Java lineage, still not selected/approved.
             NATIVE_RENDERER_EVIDENCE.setOriginalPrePrepareSourceInstanceEvidence(

@@ -2258,6 +2258,81 @@ final class StageBAudioEvidence {
     }
 
     /**
+     * Real original #120 MediaPeriod BEFORE prepare. The native source setter
+     * AND this period have already matched by reference in the existing
+     * NativeRendererStreamEvidence code; do not infer current selected queue
+     * from a prefetch source. Return finite private status, never a grant.
+     */
+    synchronized String classifyMode0BirthAtOriginalPeriodPrepare(
+            long epoch,Object originalTrack,Object originalAlbumOrToken,
+            Object originalSource,Object originalPeriod,Object dataSourceCandidate) {
+        if(epoch<0 || originalTrack==null || originalAlbumOrToken==null
+                || originalSource==null || originalPeriod==null)
+            return "MODE0_PREPARE_ORIGINAL_TUPLE_INCOMPLETE";
+        if(mode0BirthConflicted)return "MODE0_PREPARE_BIRTH_CONFLICTED";
+        if(mode0OriginalChildBirths.isEmpty())
+            return "MODE0_PREPARE_NO_CHILD_BIRTH";
+        if(epoch!=mode0BirthGeneration)
+            return "MODE0_PREPARE_SETTER_GENERATION_CHANGED";
+        Mode0OriginalChildBirth chosen=null;
+        int n=0;
+        for(Mode0OriginalChildBirth birth:mode0OriginalChildBirths) {
+            if(birth.generation!=epoch)
+                return "MODE0_PREPARE_MIXED_BIRTH_GENERATION";
+            if(birth.track.get()==originalTrack
+                    && birth.source.get()==originalSource) {
+                if(++n>1)return "MODE0_PREPARE_SIBLING_CHILD_AMBIGUOUS";
+                chosen=birth;
+            }
+        }
+        if(chosen==null)return "MODE0_PREPARE_NO_CHILD_FOR_SETTER_SOURCE";
+        Object wrapper=chosen.wrapper.get(),desc=chosen.descriptor.get(),
+               factory=chosen.originalFactory.get(),token=chosen.albumOrToken.get();
+        if(wrapper==null || desc==null || factory==null || token==null
+                || chosen.child.get()==null || chosen.item.get()==null)
+            return "MODE0_PREPARE_CHILD_IDENTITY_WEAK_LOST";
+        if(token!=originalAlbumOrToken)
+            return "MODE0_PREPARE_SETTER_ALBUM_TOKEN_CHANGED";
+        Object realAlbum=findTrackAlbum(originalTrack);
+        if(realAlbum==null || realAlbum==wrapper)
+            return "MODE0_PREPARE_INDEPENDENT_REAL_ALBUM_MISSING";
+        if(token!=wrapper && token!=realAlbum)
+            return "MODE0_PREPARE_ALBUM_NOT_ORIGINAL";
+        Object[] real=exactOriginalTrackAlbumForWrapper(wrapper);
+        if(real==null || real.length!=2 || real[0]!=originalTrack
+                || real[1]!=realAlbum)
+            return "MODE0_PREPARE_REAL_ALBUM_NO_WRAPPER_CONTINUITY";
+        NativeTrackSourceLink link=findByDescriptor(desc);
+        if(link==null || link.playerSourceConflicted || link.wrapper==null
+                || link.wrapper.get()!=wrapper || link.track==null
+                || link.track.get()!=originalTrack || link.playerSource==null
+                || link.playerSource.get()!=originalSource)
+            return "MODE0_PREPARE_DESCRIPTOR_SOURCE_CHANGED";
+        Object outer=link.factoryResult==null?null:link.factoryResult.get();
+        if(outer==null)return "MODE0_PREPARE_OUTER_FACTORY_UNAVAILABLE";
+        if(outer!=factory) {
+            try {
+                if(!NativeExoFactoryProductWitness.uniquelyReferencesNestedFactory(
+                        outer,factory))
+                    return "MODE0_PREPARE_INNER_FACTORY_NOT_UNIQUE";
+            } catch(Throwable ignored) {
+                return "MODE0_PREPARE_FACTORY_REFLECTION_UNAVAILABLE";
+            }
+        }
+        // Exo factory may create a DataSource later than the period. A
+        // missing candidate is ordinary incomplete evidence, not an opening.
+        if(dataSourceCandidate==null)
+            return "MODE0_PREPARE_SOURCE_FACTORY_ONLY_NO_DATASOURCE";
+        if(link.sourceInstance==null
+                || link.sourceInstance.get()!=dataSourceCandidate
+                || !link.factorySourceIdentityBound)
+            return "MODE0_PREPARE_DATASOURCE_NOT_EXACT_FACTORY_PRODUCT";
+        return token==wrapper
+            ?"MODE0_PREPARE_FACTORY_DATASOURCE_REAL_ALBUM_TOKEN_NO_EDITION_QUEUE"
+            :"MODE0_PREPARE_FACTORY_DATASOURCE_REAL_ALBUM_NO_EDITION_QUEUE";
+    }
+
+    /**
      * Call ONLY from the already guarded original state=STARTED, track-type
      * audio -4 live SLOT_B / same PlaybackInfo PeriodID renderer read. This
      * retrospective proof can distinguish a prefetched Ir8 from the now
