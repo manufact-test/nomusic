@@ -8,14 +8,19 @@
 
 const javaBridgeDefined = (typeof Java !== 'undefined');
 const javaAvailableAtAttach = javaBridgeDefined && !!Java.available;
+const javaPerformNowAvailable = javaBridgeDefined &&
+  (typeof Java.performNow === 'function');
 send({ type: 'observer_script_loaded',
        java_bridge_defined: javaBridgeDefined,
        java_available: javaAvailableAtAttach,
+       java_perform_now_available: javaPerformNowAvailable,
        pointer_size: Process.pointerSize,
        libart_loaded: Process.findModuleByName('libart.so') !== null });
 if (!javaBridgeDefined) {
   send({ type: 'observer_java_unavailable' });
-} else Java.perform(function () {
+} else {
+  const performJava = javaPerformNowAvailable ? Java.performNow : Java.perform;
+  performJava.call(Java, function () {
   send({ type: 'java_perform_enter' });
   const events = [];
   const activeModeByTid = Object.create(null);
@@ -143,4 +148,5 @@ if (!javaBridgeDefined) {
   });
 
   send({ type: 'observer_ready', hooks: events });
-});
+  });
+}

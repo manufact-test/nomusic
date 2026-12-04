@@ -76,18 +76,21 @@ def safe_event(payload: object) -> dict | None:
         pointer_size = payload.get("pointer_size")
         if (type(payload.get("java_bridge_defined")) is not bool
                 or type(payload.get("java_available")) is not bool
+                or type(payload.get("java_perform_now_available")) is not bool
                 or pointer_size not in (4, 8)
                 or type(payload.get("libart_loaded")) is not bool):
             return None
         result["java_bridge_defined"] = payload["java_bridge_defined"]
         result["java_available"] = payload["java_available"]
+        result["java_perform_now_available"] = payload["java_perform_now_available"]
         result["pointer_size"] = pointer_size
         result["libart_loaded"] = payload["libart_loaded"]
     elif kind == "observer_error":
         category = payload.get("category")
         if category not in {
             "JAVA_BRIDGE_MISSING", "JAVA_CLASS_NOT_FOUND",
-            "JAVA_PERFORM_ERROR", "FRIDA_SCRIPT_ERROR",
+            "JAVA_PERFORM_ERROR", "JS_TYPE_ERROR", "JS_REFERENCE_ERROR",
+            "JS_SYNTAX_ERROR", "FRIDA_SCRIPT_ERROR",
         }:
             return None
         result["category"] = category
@@ -196,6 +199,12 @@ def main() -> dict:
                     category = "JAVA_BRIDGE_MISSING"
                 elif "classnotfound" in description or "class not found" in description:
                     category = "JAVA_CLASS_NOT_FOUND"
+                elif "typeerror" in description:
+                    category = "JS_TYPE_ERROR"
+                elif "referenceerror" in description:
+                    category = "JS_REFERENCE_ERROR"
+                elif "syntaxerror" in description:
+                    category = "JS_SYNTAX_ERROR"
                 elif "perform" in description:
                     category = "JAVA_PERFORM_ERROR"
                 else:

@@ -150,6 +150,9 @@ def prefix_result_kill_flow(prefix_pc: int, kill_pc: int | None,
                     true_succ, false_succ = target, after
         if true_succ is not None and false_succ is not None:
             branch_results.append({
+                "branch_pc": pc,
+                "true_successor_pc": true_succ,
+                "false_successor_pc": false_succ,
                 "true_can_reach_kill": reaches_kill(true_succ),
                 "false_can_reach_kill": reaches_kill(false_succ),
             })
@@ -221,6 +224,12 @@ def prefix_result_kill_flow(prefix_pc: int, kill_pc: int | None,
     return {
         "exact_prefix_result_flow_proven": bool(branch_results),
         "prefix_result_branch_count_bounded": min(len(branch_results), 30),
+        "prefix_result_branch_offsets_bounded": [
+            min(x["branch_pc"], MAX_CODE_UNITS) for x in branch_results[:10]],
+        "prefix_result_branch_successors_bounded": [
+            {"true_successor": min(x["true_successor_pc"], MAX_CODE_UNITS),
+             "false_successor": min(x["false_successor_pc"], MAX_CODE_UNITS)}
+            for x in branch_results[:10]],
         "kill_gating_branch_count_bounded": min(len(gated), 30),
         "prefix_true_can_reach_kill": any(
             x["true_can_reach_kill"] for x in gated),
@@ -335,6 +344,12 @@ def guard_path_evidence(dex, code_off: int) -> dict:
             stack.extend(succ[x])
         return False
     gated = []
+    gated_evidence = []
+    branch_names = {
+        0x32: "IF_EQ", 0x33: "IF_NE", 0x34: "IF_LT", 0x35: "IF_GE",
+        0x36: "IF_GT", 0x37: "IF_LE", 0x38: "IF_EQZ", 0x39: "IF_NEZ",
+        0x3A: "IF_LTZ", 0x3B: "IF_GEZ", 0x3C: "IF_GTZ", 0x3D: "IF_LEZ",
+    }
     if kill_pc is not None:
         for branch, op in ops.items():
             if not 0x32 <= op <= 0x3D or branch >= kill_pc:
@@ -342,6 +357,16 @@ def guard_path_evidence(dex, code_off: int) -> dict:
             options = [reaches(arm, kill_pc) for arm in succ[branch]]
             if len(options) == 2 and options[0] != options[1]:
                 gated.append(branch)
+                gated_evidence.append({
+                    "code_unit_offset_bounded": min(branch, MAX_CODE_UNITS),
+                    "branch_kind": branch_names[op],
+                    "fallthrough_can_reach_kill": options[0],
+                    "taken_can_reach_kill": options[1],
+                })
+    prefix_flow = prefix_result_kill_flow(
+        kotlin_prefix[0] if kotlin_prefix else -1, kill_pc,
+        instructions, succ, dex.u16(code_off + 6))
+    prefix_offsets = set(prefix_flow.get("prefix_result_branch_offsets_bounded", ()))
     prefix_before_guard = bool(
         kill_pc is not None and kotlin_prefix and
         any(p < branch < kill_pc and branch - p <= 18
@@ -389,9 +414,10 @@ def guard_path_evidence(dex, code_off: int) -> dict:
         "system_exit_invocations": min(len(exits), 4),
         "control_flow_guarding_kill_count_bounded": min(len(gated), 100),
         "prefix_comparison_precedes_one_guard_to_kill": prefix_before_guard,
-        "prefix_boolean_kill_flow": prefix_result_kill_flow(
-            kotlin_prefix[0] if kotlin_prefix else -1, kill_pc,
-            instructions, succ, dex.u16(code_off + 6)),
+        "prefix_boolean_kill_flow": prefix_flow,
+        "prefix_result_branch_is_kill_gating_branch": any(
+            x in gated for x in prefix_offsets),
+        "control_flow_guarding_kill_sites_bounded": gated_evidence[:10],
         "running_process_enumeration_precedes_kill": bool(
             kill_pc is not None and any(pc < kill_pc for pc in process_api)),
         "package_name_lookup_precedes_kill": bool(
