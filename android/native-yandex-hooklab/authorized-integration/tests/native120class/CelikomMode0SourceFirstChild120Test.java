@@ -1,0 +1,136 @@
+import java.io.File;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter;
+import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+
+/** Exact ChromaSync MODE-0 child -> class-backed fB0 -> local bytes, OWN fixtures. */
+public final class CelikomMode0SourceFirstChild120Test {
+    private static int checked;
+    private static void yes(boolean condition,String message) {
+        checked++;
+        if(!condition)throw new AssertionError(message+" (#"+checked+")");
+    }
+    private static final class Fixture {
+        int originalCreates;
+        final Of6 item=new Of6();
+        final CC2.a originalFactory=(CC2.a)Proxy.newProxyInstance(
+                CC2.a.class.getClassLoader(),new Class<?>[]{CC2.a.class},
+                (p,m,args)->{
+                    if(m.getDeclaringClass()==Object.class)
+                        return m.getName().equals("hashCode")
+                                ?System.identityHashCode(p)
+                                :m.getName().equals("equals")?p==args[0]:"original";
+                    originalCreates++;
+                    throw new AssertionError("Original factory called during approved local path");
+                });
+        final Ir8 child=new Ir8(item,originalFactory,new lC2(),new PF3(),
+                new NP5(),12,new Sr4());
+        final Object track=new Object(),album=new Object(),edition=new Object(),
+                queue=new Object();
+        final File file;
+        final Native120SourceFirstAdapter.Selected expected;
+        final Native120SourceFirstAdapter.Selected[] current=new Native120SourceFirstAdapter.Selected[1];
+        final Native120SourceFirstAdapter.SignedAsset[] approved=new Native120SourceFirstAdapter.SignedAsset[1];
+        final Native120SourceFirstAdapter.LiveSelection live=
+                new Native120SourceFirstAdapter.LiveSelection(){
+                    public Native120SourceFirstAdapter.Selected current(){return current[0];}
+                    public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                            Native120SourceFirstAdapter.Selected ignored){return approved[0];}
+                };
+        Fixture() throws Exception {
+            file=File.createTempFile("celikom-chroma120-mode0-",".bin");
+            file.deleteOnExit();
+            Files.write(file.toPath(),"ABCDEFGHIJ".getBytes(StandardCharsets.UTF_8));
+            expected=new Native120SourceFirstAdapter.Selected(
+                track,album,edition,queue,child,originalFactory,71,
+                "501","601","701");
+            current[0]=expected;
+            NativeProxyDataSourceFactory.Binding binding=
+                new NativeProxyDataSourceFactory.Binding(file,71,"501","601","701",
+                        ()->expected.same(current[0]));
+            byte[] digest=MessageDigest.getInstance("SHA-256").digest(
+                    Files.readAllBytes(file.toPath()));
+            StringBuilder sha=new StringBuilder(64);
+            for(byte b:digest)sha.append(String.format("%02x",b&0xff));
+            approved[0]=new Native120SourceFirstAdapter.SignedAsset(
+                binding,10,sha.toString(),"audio/mpeg",System.currentTimeMillis()+100000L);
+        }
+        Object choose(){
+            return CelikomMode0SourceFirstChild120.chooseAtOriginalChild(
+                Ir8.class.getClassLoader(),child,item,expected,live,
+                (originalSpec,selected,asset)->{
+                    UC2 spec=(UC2)originalSpec;
+                    return new NativeProxyDataSourceFactory.Range(spec.position,spec.length);
+                },file->android.net.Uri.parse(file.toURI().toString()));
+        }
+        Native120SourceFirstAdapter.Selected wrongAlbum(){
+            return new Native120SourceFirstAdapter.Selected(
+                track,new Object(),edition,queue,child,originalFactory,71,
+                "501","601","701");
+        }
+    }
+
+    public static void main(String[] args) throws Throwable {
+        Fixture f=new Fixture();
+        Object chosen=f.choose();
+        yes(chosen instanceof Ir8 && chosen!=f.child,
+                "verified exact selected Ir8 child constructed");
+        Ir8 child=(Ir8)chosen;
+        yes(child.originalItem==f.item && child.factory!=f.originalFactory,
+                "only original Factory replaced; same Of6");
+        yes(child.chain==f.child.chain && child.platform==f.child.platform
+                && child.report==f.child.report && child.audio==f.child.audio
+                && child.flags==f.child.flags,
+                "five non-factory host dependencies and flags unchanged");
+        yes(f.child.factory==f.originalFactory,"original child untouched");
+        Method make=CC2.a.class.getMethod("for");
+        Object source=make.invoke(child.factory);
+        yes(f.originalCreates==0,"no publisher fallback before first local open");
+        Method open=CC2.class.getMethod("if",UC2.class);
+        long amount=(Long)open.invoke(source,new UC2(1,3));
+        yes(amount==3L,"exact DataSpec bound range length");
+        byte[] buffer=new byte[16];
+        int n=(Integer)CC2.class.getMethod("read",byte[].class,int.class,int.class)
+            .invoke(source,buffer,0,buffer.length);
+        yes(n==3 && "BCD".equals(new String(buffer,0,n,StandardCharsets.UTF_8)),
+                "Chroma mode0 child -> deferred signed fB0 -> selected file bytes");
+        yes(f.originalCreates==0,"single native decoder source, no original stream mixing");
+        CC2.class.getMethod("close").invoke(source);
+
+        Fixture missing=new Fixture();
+        missing.approved[0]=null;
+        yes(missing.choose()==missing.child,"no signed file means unchanged original child");
+        Fixture stale=new Fixture();
+        stale.current[0]=stale.wrongAlbum();
+        yes(stale.choose()==stale.child,"same IDs wrong original Album cannot switch child");
+        Fixture wrongHash=new Fixture();
+        NativeProxyDataSourceFactory.Binding binding=wrongHash.approved[0].binding;
+        wrongHash.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
+            binding,10,"0".repeat(64),"audio/mpeg",System.currentTimeMillis()+100000);
+        yes(wrongHash.choose()==wrongHash.child,"invalid SHA keeps original child");
+        Fixture expired=new Fixture();
+        expired.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
+            expired.approved[0].binding,10,expired.approved[0].sha256,
+            "audio/mpeg",System.currentTimeMillis()-1000);
+        yes(expired.choose()==expired.child,"expired local grant rejected");
+        Fixture vanished=new Fixture();
+        yes(vanished.file.delete(),"fixture local file removed");
+        yes(vanished.choose()==vanished.child,"missing file keeps original child");
+        Fixture owner=new Fixture();
+        yes(CelikomMode0SourceFirstChild120.chooseAtOriginalChild(
+            Ir8.class.getClassLoader(),owner.child,new Of6(),owner.expected,
+            owner.live,(a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
+            file->android.net.Uri.parse(file.toURI().toString()))==owner.child,
+            "wrong exact Of6 refuses mode0 transplant");
+        yes(CelikomMode0SourceFirstChild120.chooseAtOriginalChild(
+            Ir8.class.getClassLoader(),owner.child,owner.item,null,
+            owner.live,(a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
+            file->android.net.Uri.parse(file.toURI().toString()))==owner.child,
+            "no selected proof keeps unchanged host child");
+        System.out.println("NATIVE120_CHROMA_MODE0_FULL_SOURCE_FIRST_JVM="+checked);
+    }
+}
