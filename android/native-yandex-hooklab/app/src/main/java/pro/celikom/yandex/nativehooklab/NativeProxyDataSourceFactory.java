@@ -386,6 +386,11 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         // nested read must not consume decoder bytes out of order while an
         // earlier read's transfer callback is still being delivered.
         private boolean readingLocal;
+        // A verified original candidate may Stop us during the very first
+        // isCurrent() preflight, BEFORE a local open has entered its epoch.
+        // Track that synchronous admission too; otherwise it resurrects the
+        // publisher fallback even after an explicit Stop.
+        private boolean inPreOpenAdmission;
         // A transfer onEnd callback fires while a local seek's previous
         // stream is being closed. It may synchronously reopen or stop this
         // DataSource. The interrupted seek must NOT then open another handle
@@ -565,10 +570,25 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             // Source selection starts at FIRST open, including failed opens.
             if(originalCreationAttempted)
                 throw new IOException("ORIGINAL_SOURCE_CREATION_ALREADY_FAILED");
-            if(!alternateEverOpened && originalFactory!=null
-                    && (!binding.isCurrent() || !binding.file.isFile()
-                        || !binding.file.canRead() || binding.file.length()==0))
-                return openOriginal(args);
+            if(!alternateEverOpened && originalFactory!=null) {
+                if(inPreOpenAdmission)
+                    throw new IOException("REENTRANT_LOCAL_ADMISSION");
+                long beforePreflight=localOpenEpoch;
+                boolean current;
+                inPreOpenAdmission=true;
+                localOpenDepth++;
+                try {
+                    current=binding.isCurrent();
+                } finally {
+                    localOpenDepth--;
+                    inPreOpenAdmission=false;
+                }
+                if(beforePreflight!=localOpenEpoch)
+                    throw new IOException("DATASOURCE_LOCAL_OPEN_SUPERSEDED");
+                if(!current || !binding.file.isFile()
+                        || !binding.file.canRead() || binding.file.length()==0)
+                    return openOriginal(args);
+            }
             try {
                 return openLocal(args);
             } catch(FileNotFoundException | EOFException
