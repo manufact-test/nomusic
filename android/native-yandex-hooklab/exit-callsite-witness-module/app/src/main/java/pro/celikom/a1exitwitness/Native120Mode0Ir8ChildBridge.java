@@ -73,6 +73,57 @@ public final class Native120Mode0Ir8ChildBridge {
     }
 
     /**
+     * Read-only reason for an original signed-child rejection. BETA76 observed
+     * NOT_EXACT at the real mode-0 return; distinguish wrong return class,
+     * exact Of6 mismatch, missing constructor, ambiguous/null donor fields.
+     * This routine cannot build a child, replace a Factory or select a source.
+     * Only bounded category names are exported: never class names or values.
+     */
+    public static String inspectOriginalChildAbiReason(
+            ClassLoader originalHostLoader,Object originalChild,Object exactOf6) {
+        if(originalHostLoader==null)return "ORIGINAL_IR8_HOST_LOADER_MISSING";
+        if(originalChild==null)return "ORIGINAL_IR8_CHILD_NULL";
+        if(exactOf6==null)return "ORIGINAL_IR8_OF6_NULL";
+        try {
+            Class<?> exact=Class.forName("Ir8",false,originalHostLoader);
+            if(originalChild.getClass()!=exact)
+                return "ORIGINAL_IR8_RETURN_NOT_EXACT_CLASS";
+            Class<?>[] types=new Class<?>[CTOR_TYPES.length];
+            for(int i=0;i<types.length;i++) {
+                types[i]="int".equals(CTOR_TYPES[i])?int.class
+                    :Class.forName(CTOR_TYPES[i],false,originalHostLoader);
+            }
+            if(!types[0].isInstance(exactOf6))
+                return "ORIGINAL_IR8_OF6_TYPE_NOT_SIGNED";
+            if(!Modifier.isPublic(exact.getConstructor(types).getModifiers()))
+                return "ORIGINAL_IR8_CONSTRUCTOR_NOT_PUBLIC";
+            for(int i=0;i<types.length;i++) {
+                Object value;
+                try {
+                    value=uniqueField(originalChild,types[i]);
+                } catch(NoSuchFieldException missing) {
+                    return "ORIGINAL_IR8_DONOR_FIELD_MISSING_"+i;
+                } catch(IllegalStateException ambiguous) {
+                    return "ORIGINAL_IR8_DONOR_FIELD_AMBIGUOUS_"+i;
+                }
+                if(value==null && types[i]!=int.class)
+                    return "ORIGINAL_IR8_DONOR_FIELD_NULL_"+i;
+                if(i==0 && value!=exactOf6)
+                    return "ORIGINAL_IR8_OF6_REFERENCE_DIFFERENT";
+            }
+            return "ORIGINAL_IR8_ABI_EXACT_DONOR";
+        } catch(NoSuchMethodException unavailable) {
+            return "ORIGINAL_IR8_CONSTRUCTOR_NOT_FOUND";
+        } catch(ClassNotFoundException unavailable) {
+            return "ORIGINAL_IR8_SIGNED_CLASS_MISSING";
+        } catch(LinkageError incompatible) {
+            return "ORIGINAL_IR8_SIGNED_LINKAGE_ERROR";
+        } catch(Throwable denied) {
+            return "ORIGINAL_IR8_INSPECTION_UNAVAILABLE";
+        }
+    }
+
+    /**
      * Live BETA75 hook observation: confirm the original returned child has
      * the exact signed constructor donor layout. This is strictly structural
      * and cannot authorize a song/source, grant, or mode-0 substitution.
