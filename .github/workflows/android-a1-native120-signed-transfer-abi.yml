@@ -1,0 +1,63 @@
+name: CELIKOM A1 - publisher signed 120 TransferListener exact ABI (READ ONLY)
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - 'android/native-yandex-hooklab/ci/a1_120_transfer_abi_audit.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_120_transfer_abi_audit.py'
+      - '.github/workflows/android-a1-native120-signed-transfer-abi.yml'
+  workflow_dispatch:
+permissions:
+  # Draft original is retained in this private repo; write scope is needed
+  # for access to private draft metadata, not used to publish or modify it.
+  contents: write
+jobs:
+  signed-120-transfer-interface:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Synthetic exact-transfer ABI gate, no signed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
+          test "$GITHUB_REF_NAME" = "experiment/android-a1-metrica-init-state-observer-arm13-20261112"
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_120_transfer_abi_audit.py
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_120_transfer_abi_audit.py' -v
+      - name: Install only Android package integrity tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo timeout 120 apt-get update -qq
+          sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+      - name: Download exact private signed 2025 #120 original (no patch/install)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-120-exact-transfer-abi"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/celikom-120-exact-transfer-abi" --clobber >/dev/null
+          file="$RUNNER_TEMP/celikom-120-exact-transfer-abi/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$file")" = 45961661
+          test "$(sha256sum "$file" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+      - name: Verify all 16 publisher signatures and inspect ONLY transfer interface prototypes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_120_transfer_abi_audit.py \
+            --xapk "$RUNNER_TEMP/celikom-120-exact-transfer-abi/yandex-music-2025-10-4-120-1gpr.xapk"
+          echo "STATIC_PUBLISHER_120_TRANSFER_ABI_ONLY_NO_HOST_NO_AUDIO"
+      - name: Purge private signed bytes and prohibit release output
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/celikom-120-exact-transfer-abi"
+          echo '{"publisher_modified":false,"artifact_uploaded":false,"real_yandex_decoder_tested":false,"owner_device_touched":false}'
