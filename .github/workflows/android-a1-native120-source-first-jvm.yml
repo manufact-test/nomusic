@@ -32,6 +32,7 @@ jobs:
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java \
+            android/native-yandex-hooklab/tests/src/android/net/Uri.java \
             android/native-yandex-hooklab/tests/native120/vC2.java \
             android/native-yandex-hooklab/tests/native120/VJa.java \
             android/native-yandex-hooklab/tests/native120/UC2.java \
