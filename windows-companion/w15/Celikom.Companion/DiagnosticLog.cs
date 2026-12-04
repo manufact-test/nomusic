@@ -63,6 +63,9 @@ public static class DiagnosticLog
              "PLAYER_DECODER_CELIKOM_SOURCE_MATCHED" or
              "SOURCE_ACTIVE_REPLACEMENT" or "SOURCE_ORIGINAL" or "SOURCE_UNKNOWN" or
              "SOURCE_LEFT_CURRENT_ALREADY_ORIGINAL" or "SOURCE_LEFT_CURRENT_RECOVERY_SCHEDULED") ||
+         code.StartsWith("CURRENT_SOURCE_IDENTITY_", StringComparison.Ordinal) ||
+         code.StartsWith("SOURCE_HANDOFF_", StringComparison.Ordinal) ||
+         code == "FILEINFO_ENTITY_IDENTITY_CHANGED" ||
          code.StartsWith("NATIVE_ORIGINAL_SOURCE_", StringComparison.Ordinal) ||
          code.StartsWith("NATIVE_UNKNOWN_SOURCE_", StringComparison.Ordinal) ||
          code.StartsWith("NATIVE_REPLACEMENT_SOURCE_", StringComparison.Ordinal) ||
@@ -277,7 +280,10 @@ public static class DiagnosticLog
                 "PLAYER_DECODER_CELIKOM_SOURCE_MATCHED" or
                 "SOURCE_ACTIVE_REPLACEMENT" or "SOURCE_ORIGINAL" or "SOURCE_UNKNOWN" or
                 "SOURCE_LEFT_CURRENT_ALREADY_ORIGINAL" or "SOURCE_LEFT_CURRENT_RECOVERY_SCHEDULED") ||
-            code.StartsWith("NATIVE_ORIGINAL_SOURCE_", StringComparison.Ordinal) ||
+            code.StartsWith("CURRENT_SOURCE_IDENTITY_", StringComparison.Ordinal) ||
+         code.StartsWith("SOURCE_HANDOFF_", StringComparison.Ordinal) ||
+         code == "FILEINFO_ENTITY_IDENTITY_CHANGED" ||
+         code.StartsWith("NATIVE_ORIGINAL_SOURCE_", StringComparison.Ordinal) ||
             code.StartsWith("NATIVE_UNKNOWN_SOURCE_", StringComparison.Ordinal) ||
             code.StartsWith("NATIVE_REPLACEMENT_SOURCE_", StringComparison.Ordinal) ||
             code.StartsWith("NATIVE_ROUTE_CURRENT_SOURCE_", StringComparison.Ordinal) ||

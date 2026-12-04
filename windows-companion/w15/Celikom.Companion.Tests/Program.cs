@@ -3511,6 +3511,18 @@ try
          snapshot.Contains("PlayerCelikomSourceLeftObserved=true"),
         "W54 owner summary correctly reflects native resource and current-player events");
     Test(!snapshot.Contains("SENSITIVE"),"W53 malformed native lines cannot leak signed query or sid");
+    var w216Earlier = DateTimeOffset.UtcNow.AddHours(-2).ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+    File.AppendAllText(Path.Combine(fixtureLogsDirectory, "native-events.log"),
+        w216Earlier + "|CURRENT_SOURCE_IDENTITY_MISMATCH|track=48591588\n" +
+        w216Earlier + "|CURRENT_SOURCE_IDENTITY_OBSERVED|track=48592437\n" +
+        w216Earlier + "|SOURCE_HANDOFF_IDENTITY_RETRY|track=48591588\n");
+    var w216ArchivedExport = DiagnosticLog.ExportText("5.130.1.r22391770", "ACTIVE", true, true, true,
+        diagnosticDirectory: fixtureLogsDirectory);
+    Test(w216ArchivedExport.Contains("CURRENT_SOURCE_IDENTITY_MISMATCH|track=48591588") &&
+         w216ArchivedExport.Contains("CURRENT_SOURCE_IDENTITY_OBSERVED|track=48592437") &&
+         w216ArchivedExport.Contains("SOURCE_HANDOFF_IDENTITY_RETRY|track=48591588") &&
+         !w216ArchivedExport.Contains("SENSITIVE"),
+        "W216 wrong-source identity pair survives the 15-minute window in the private incident archive");
     var importedNativeIncidents = DiagnosticLog.ReadIncidentHistory(fixtureLogsDirectory);
     Test(importedNativeIncidents.Any(x => x.Contains("|NATIVE_ELECTRON_EVENT_LOOP_STALL")) &&
          importedNativeIncidents.Any(x => x.Contains("|NATIVE_ELECTRON_MEMORY_HIGH")) &&

@@ -141,3 +141,10 @@ contracts PASS; repository lint PASS. Genuine original fallback is retained for
 identity repair during a transient grant failure: a foreign A source is not
 left as B solely because the CELIKOM lookup missed. This uses the ordinary bounded
 native selection, not offline authorization or a synthetic audio response.
+
+Final build revision2 also archives the new numeric-only identity markers in the
+existing seven-day bounded incident history and prioritizes them in support
+snapshots. An actual export regression places the two IDs and retry marker two
+hours before export to prove they survive the15min ordinary window. No extra
+user collection is required. Initial private owner candidate47304367499 is
+SUPERSEDED; only a fresh final revision2 candidate may be promoted.
