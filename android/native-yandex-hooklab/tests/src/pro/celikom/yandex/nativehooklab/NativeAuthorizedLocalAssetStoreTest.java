@@ -151,6 +151,10 @@ public final class NativeAuthorizedLocalAssetStoreTest {
     private static void exactAssetFactoryLifecycle()throws Exception {
         try(Fixture f=new Fixture()){
             NativeAuthorizedLocalAssetStore.Selection s=f.select();
+            check(f.store.selectVerified(f.publisher,f.proof,f.session,SESSION,
+                    f.queue,f.track,f.album,f.source,TRACK,ALBUM,EDITION,
+                    180000L)==s,
+                    "same live publisher source re-observed before download is idempotent");
             int[] originals={0};
             Factory factory=factory(f,s,originals);
             check(factory.create() instanceof Original && originals[0]==1,
@@ -176,6 +180,18 @@ public final class NativeAuthorizedLocalAssetStoreTest {
             check(f.store.materialize(s,correctGrant()) && issued.closed,
                     "full response digest/version verified and closed");
             check(f.requests==1 && f.files()==1,"only complete asset remains");
+            NativeCurrentSourceIdentityWitness.SelectedSourceProof freshProof=
+                    f.publisher.verifiedSelectedSource(f.player,f.engine,
+                            f.queue,f.queue,f.source);
+            check(freshProof!=null && freshProof!=f.proof
+                    && f.proof.sameOriginalSelection(freshProof),
+                    "new proof instance identifies unchanged original source epoch");
+            NativeAuthorizedLocalAssetStore.Selection repeated=f.store.selectVerified(
+                    f.publisher,freshProof,f.session,SESSION,f.queue,f.track,
+                    f.album,f.source,TRACK,ALBUM,EDITION,180000L);
+            check(repeated==s && f.bind(s)!=null && f.files()==1
+                    && f.requests==1,
+                    "pause/resume observer must preserve approved file and generation");
             check(f.store.binding(s,new Object(),f.queue,f.track,f.album,f.source)==null,
                     "different session object rejected");
             check(f.store.binding(s,f.session,new Object(),f.track,f.album,f.source)==null,
@@ -409,7 +425,33 @@ public final class NativeAuthorizedLocalAssetStoreTest {
         }
     }
 
+    private static void changedIdentityRevokesEvenIfSourceReferenceIsReused()
+            throws Exception {
+        try(Fixture f=new Fixture()){
+            NativeAuthorizedLocalAssetStore.Selection s=f.select();
+            f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
+            check(f.store.materialize(s,correctGrant()) && f.bind(s)!=null,
+                    "authorized source exists before identity drift");
+            NativeCurrentSourceIdentityWitness.SelectedSourceProof fresh=
+                    f.publisher.verifiedSelectedSource(f.player,f.engine,
+                            f.queue,f.queue,f.source);
+            check(fresh!=null && s==f.store.selectVerified(
+                    f.publisher,fresh,f.session,SESSION,f.queue,f.track,
+                    f.album,f.source,TRACK,ALBUM,EDITION,180000L),
+                    "fresh equivalent native proof does not reset asset");
+            NativeAuthorizedLocalAssetStore.Selection changed=f.store.selectVerified(
+                    f.publisher,fresh,f.session,SESSION,f.queue,f.track,
+                    f.album,f.source,TRACK,ALBUM,"different-edition",180000L);
+            check(changed!=null && changed!=s && f.bind(s)==null
+                    && f.files()==0,
+                    "edition change always invalidates old asset despite same source ref");
+            check(f.bind(changed)==null,
+                    "different semantic edition requires separately approved grant");
+        }
+    }
+
     public static void main(String[] args)throws Exception {
+        changedIdentityRevokesEvenIfSourceReferenceIsReused();
         exactAssetFactoryLifecycle();
         productionFactoryGateUsesOnlySelectedOriginal();
         invalidResponseAndRetry();
