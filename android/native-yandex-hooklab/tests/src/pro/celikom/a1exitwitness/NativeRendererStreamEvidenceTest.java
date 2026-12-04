@@ -746,6 +746,9 @@ public final class NativeRendererStreamEvidenceTest {
         FakeMediaItem(String mediaId){this.mediaId=mediaId;}
     }
     private static final class FakeSource { FakeMediaItem item; }
+    // Same Of6 field type as iLb, but NOT the signed original Sl6 source.
+    // Test that an original child Period is not wrongly required to be iLb.
+    private static final class FakeUnrelatedMediaItemOwner { FakeMediaItem item; }
     private interface FakePublisherPeriodInterface {}
     private static final class FakeOtherPublisherPeriod implements FakePublisherPeriodInterface {}
     private static final class FakePeriod implements FakePublisherPeriodInterface {
@@ -2390,6 +2393,30 @@ public final class NativeRendererStreamEvidenceTest {
         check("MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD".equals(
             e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
             "MODE0_SOURCE_SWAP_CANNOT_REUSE_PREPREPARE_ITEM");
+        period.source=source;
+        // Real original o96 stores an Sl6 MediaSource which need not be the
+        // parent iLb declaring NAV44's optional direct Of6 field. The
+        // selected child can still be attested by its immutable birth ledger.
+        try {
+            e.setSelectedMediaItemSourceFields(
+                Nav41Info.class.getDeclaredField("timeline"),
+                ItemPeriod.class.getDeclaredField("windowIndex"),
+                ItemWindow.class.getDeclaredField("mediaItem"),
+                FakeUnrelatedMediaItemOwner.class.getDeclaredField("item"),
+                ItemTimeline.class.getDeclaredMethod("getPeriodByUid",
+                    Object.class,ItemPeriod.class),
+                ItemTimeline.class.getDeclaredMethod("getWindow",
+                    int.class,ItemWindow.class,long.class),
+                ItemPeriod.class.getDeclaredConstructor(),
+                ItemWindow.class.getDeclaredConstructor());
+        } catch(ReflectiveOperationException err){throw new AssertionError(err);}
+        check("MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
+            "MODE0_SELECTED_CHILD_FROM_SL6_WITHOUT_FALSIFYING_ILB_SOURCE_TYPE");
+        source.item=new FakeMediaItem("ID_NOT_EVIDENCE");
+        check("MODE0_EARLY_ITEM_CHILD_NOT_PROVEN_FOR_WRAPPED_SOURCE".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
+            "MODE0_UNTYPED_SOURCE_WITHOUT_REAL_CHILD_NEVER_GUESSES_BY_MEDIA_ID");
     }
 
     private static void testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod() {
