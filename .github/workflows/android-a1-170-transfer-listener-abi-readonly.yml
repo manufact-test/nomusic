@@ -1,0 +1,62 @@
+name: "CELIKOM A1 - signed original #170 TransferListener exact ABI (READ ONLY)"
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/ci/a1_170_transfer_listener_abi.py
+      - android/native-yandex-hooklab/ci/test_a1_170_transfer_listener_abi.py
+      - .github/workflows/android-a1-170-transfer-listener-abi-readonly.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-issuer-transfer-abi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test fail-closed method ABI mapping before accessing signed publisher
+        run: |
+          set -euo pipefail
+          python3 -m py_compile android/native-yandex-hooklab/ci/a1_170_transfer_listener_abi.py
+          PYTHONPATH=android/native-yandex-hooklab/ci             python3 -m unittest -v test_a1_170_transfer_listener_abi
+      - name: Install publisher signature verification dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+      - name: Inspect exact cuv methods in pinned signed original and delete source
+        run: |
+          set -euo pipefail
+          umask 077
+          dir="$(mktemp -d "$RUNNER_TEMP/celikom-cuv-evidence.XXXXXXXX")"
+          trap 'rm -rf -- "$dir"' EXIT
+          python3 android/native-yandex-hooklab/ci/a1_170_transfer_listener_abi.py \
+            --report "$dir/method-shape-only.json"
+          python3 - "$dir/method-shape-only.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          assert p["publisher_signed_splits_verified"]
+          assert p["verified_signed_dex_count"]==6
+          assert p["original_binary_exported"] is False
+          assert p["source_mutation_enabled"] is False
+          assert p["authorization_or_decoder_proven"] is False
+          assert p["semantic_event_order_proven"] is False
+          assert p["verdict"]=="EXACT_SHAPE_ONLY"
+          print("SIGNED_CUV_SHAPE_VERIFIED_NO_EVENT_SEMANTIC_MAPPING")
+          PY
+      - name: Assert no modified publisher binaries or CELIKOM playback activation
+        if: always()
+        run: |
+          set -euo pipefail
+          test ! -d android/native-yandex-hooklab/release
+          test ! -d android/native-yandex-hooklab/patched
+          echo "READ_ONLY_NO_PUBLISHER_APK_UPLOAD_NO_DECODER_NO_AUDIO"
