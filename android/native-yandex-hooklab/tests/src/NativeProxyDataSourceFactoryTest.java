@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 import pro.celikom.yandex.nativehooklab.NativeDeferredDataSourceFactory;
+import pro.celikom.yandex.nativehooklab.NativeExactTransferListenerBridge;
 
 public final class NativeProxyDataSourceFactoryTest {
     public interface SyntheticFactory {
@@ -24,6 +25,15 @@ public final class NativeProxyDataSourceFactoryTest {
         void p(SyntheticListener listener);
     }
     public interface SyntheticListener {}
+    // Exo-like four transfer callbacks; names are deliberately opaque and
+    // not distinguishable for init/start/end by method signatures.
+    public interface SyntheticIssuerListener extends SyntheticListener {
+        void q(SyntheticDataSource source,SyntheticDataSpec spec,boolean network);
+        void r(SyntheticDataSource source,SyntheticDataSpec spec,boolean network);
+        void s(SyntheticDataSource source,SyntheticDataSpec spec,
+                boolean network,int count);
+        void t(SyntheticDataSource source,SyntheticDataSpec spec,boolean network);
+    }
     public static final class SyntheticDataSpec {
         final long position;
         final long length;
@@ -1052,6 +1062,73 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(lateStopReadDenied,
                 "Stop during late registration cannot resurrect local decoder read");
         lateStopSource[0].close();
+
+
+        // #188: Four publisher transfer callbacks share a version-pinned ABI.
+        // Init/start/end have identical descriptors, so guessing their names
+        // would silently permute lifecycle events and break the selected
+        // DataSource's transfer observers. Require exact independent mapping.
+        NativeExactTransferListenerBridge issuerBridge=
+                NativeExactTransferListenerBridge.resolve(
+                        SyntheticIssuerListener.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,"q","r","s","t");
+        final List<String> issuerTransferOrder=new ArrayList<>();
+        SyntheticIssuerListener issuerListener=new SyntheticIssuerListener() {
+            @Override public void q(SyntheticDataSource source,
+                    SyntheticDataSpec spec,boolean network) {
+                if(network)throw new AssertionError("local file marked network");
+                issuerTransferOrder.add("init");
+            }
+            @Override public void r(SyntheticDataSource source,
+                    SyntheticDataSpec spec,boolean network) {
+                if(network)throw new AssertionError("local file marked network");
+                issuerTransferOrder.add("start");
+            }
+            @Override public void s(SyntheticDataSource source,
+                    SyntheticDataSpec spec,boolean network,int n) {
+                if(network)throw new AssertionError("local file marked network");
+                issuerTransferOrder.add("bytes:"+n);
+            }
+            @Override public void t(SyntheticDataSource source,
+                    SyntheticDataSpec spec,boolean network) {
+                if(network)throw new AssertionError("local file marked network");
+                issuerTransferOrder.add("end");
+            }
+        };
+        SyntheticFactory issuerFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,309,"track-issuer-events","album-issuer-events",
+                                "edition-issuer-events",()->true),
+                        rangeReader,File::toURI,issuerBridge);
+        SyntheticDataSource issuerSource=issuerFactory.a();
+        issuerSource.p(issuerListener);
+        yes(issuerSource.b(new SyntheticDataSpec(1,3))==3
+                && issuerSource.read(new byte[3],0,3)==3,
+                "exact original-style transfer bridge supports selected local bytes");
+        issuerSource.close();
+        yes(issuerTransferOrder.equals(List.of(
+                        "init","start","bytes:3","end")),
+                "explicit issuer mapping preserves start/bytes/end and local network=false");
+        boolean issuerAmbiguousDenied=false;
+        try {
+            NativeExactTransferListenerBridge.resolve(
+                    SyntheticIssuerListener.class,SyntheticDataSource.class,
+                    SyntheticDataSpec.class,"q","q","s","t");
+        } catch(IllegalArgumentException expected) {issuerAmbiguousDenied=true;}
+        yes(issuerAmbiguousDenied,
+                "ambiguous identical-shaped publisher methods must never be guessed");
+        boolean issuerMissingDenied=false;
+        try {
+            NativeExactTransferListenerBridge.resolve(
+                    SyntheticIssuerListener.class,SyntheticDataSource.class,
+                    SyntheticDataSpec.class,"q","r","not-original","t");
+        } catch(IllegalArgumentException expected) {issuerMissingDenied=true;}
+        yes(issuerMissingDenied,
+                "unverified publisher transfer method descriptor fails closed");
 
         // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
         // source change, not a harmless notification. A successful local open
