@@ -1,0 +1,61 @@
+name: CELIKOM A1 - exact Yandex 120 source-first ABI JVM
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java'
+      - 'android/native-yandex-hooklab/tests/native120/**'
+      - '.github/workflows/android-a1-native120-source-first-jvm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native120-exact-abi-source-first:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile isolated production source bridge and host-ABI fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/celikom-native120"
+          mkdir -p "$out"
+          javac --release 17 -Xlint:all -d "$out" \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java \
+            android/native-yandex-hooklab/tests/native120/vC2.java \
+            android/native-yandex-hooklab/tests/native120/VJa.java \
+            android/native-yandex-hooklab/tests/native120/UC2.java \
+            android/native-yandex-hooklab/tests/native120/CC2.java \
+            android/native-yandex-hooklab/tests/native120/Native120SourceFirstAdapterTest.java
+
+          # Java source syntax rejects reserved obfuscated DEX method names
+          # (for/if/new/else). Patch ONLY same-length fixture classfile UTF8
+          # symbols after javac; production source and issuer binaries stay intact.
+          python3 - "$out" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          for name, replacements in {
+              "CC2$a.class": {b"fOr": b"for"},
+              "CC2.class": {b"iF": b"if", b"nEw": b"new", b"eLse": b"else"},
+          }.items():
+              path = root / name
+              data = path.read_bytes()
+              for before, after in replacements.items():
+                  if len(before) != len(after) or data.count(before) != 1:
+                      raise SystemExit(f"UNEXPECTED_FIXTURE_UTF8_SHAPE:{name}")
+                  data = data.replace(before, after)
+              path.write_bytes(data)
+          PY
+          java -cp "$out" Native120SourceFirstAdapterTest
+          echo "NATIVE120_JVM_PASS_NOT_NATIVE_HOST_OR_AUDIO"
