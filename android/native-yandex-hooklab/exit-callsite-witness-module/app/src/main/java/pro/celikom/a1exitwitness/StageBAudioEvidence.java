@@ -2120,6 +2120,138 @@ final class StageBAudioEvidence {
             :"IR8_CC2_FACTORY_DIFFERS_FROM_EXO_FACTORY";
     }
 
+    /**
+     * One weak, immutable, original Ir8/Of6/CC2$a candidate born at the
+     * EXISTING #120 mode-0 callback. A source setter may be a prefetch:
+     * storing a birth never selects it, opens it, or upgrades S02/S08.
+     * Second different child in one setter generation poisons the generation.
+     */
+    private static final class Mode0OriginalChildBirth {
+        final long generation;
+        final WeakReference<Object> child,item,descriptor,wrapper,track;
+        final WeakReference<Object> source,originalFactory,albumOrToken;
+        Mode0OriginalChildBirth(long generation,Object child,Object item,
+                Object descriptor,Object wrapper,Object track,Object source,
+                Object originalFactory,Object albumOrToken) {
+            this.generation=generation;
+            this.child=new WeakReference<>(child);
+            this.item=new WeakReference<>(item);
+            this.descriptor=new WeakReference<>(descriptor);
+            this.wrapper=new WeakReference<>(wrapper);
+            this.track=new WeakReference<>(track);
+            this.source=new WeakReference<>(source);
+            this.originalFactory=new WeakReference<>(originalFactory);
+            this.albumOrToken=new WeakReference<>(albumOrToken);
+        }
+    }
+    private Mode0OriginalChildBirth mode0OriginalChildBirth;
+    private long mode0BirthGeneration=-1;
+    private boolean mode0BirthConflicted;
+
+    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(
+            Object child,Object item,Object descriptor,Object exactOriginalFactory,
+            Object[] setter) {
+        if(child==null || item==null || descriptor==null || exactOriginalFactory==null
+                || setter==null || setter.length!=5
+                || !(setter[4] instanceof Long))
+            return "MODE0_BIRTH_INCOMPLETE";
+        long epoch=((Long)setter[4]).longValue();
+        if(epoch<0)return "MODE0_BIRTH_INVALID_GENERATION";
+        Object wrapper=setter[0],track=setter[1],albumOrToken=setter[2],
+               source=setter[3];
+        if(wrapper==null || track==null || albumOrToken==null || source==null)
+            return "MODE0_BIRTH_SETTER_INCOMPLETE";
+        if(epoch!=mode0BirthGeneration) {
+            mode0BirthGeneration=epoch;
+            mode0OriginalChildBirth=null;
+            mode0BirthConflicted=false;
+        }
+        if(mode0BirthConflicted)return "MODE0_BIRTH_GENERATION_AMBIGUOUS";
+        if(source!=exactOriginalChildCoroutineSource())
+            return "MODE0_BIRTH_COROUTINE_NOT_SETTER";
+        Object[] creator=exactOriginalChildCoroutineCreator(item);
+        if(creator==null || creator.length<4 || creator[0]!=wrapper
+                || creator[1]!=track || creator[3]!=source
+                || (creator[2]!=wrapper && creator[2]!=albumOrToken))
+            return "MODE0_BIRTH_CHILD_CREATOR_MISMATCH";
+        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
+            return "MODE0_BIRTH_MEDIAITEM_NOT_PINNED";
+        NativeTrackSourceLink link=findByDescriptor(descriptor);
+        if(link==null || link.playerSourceConflicted || link.wrapper==null
+                || link.wrapper.get()!=wrapper || link.track==null
+                || link.track.get()!=track || link.playerSource==null
+                || link.playerSource.get()!=source)
+            return "MODE0_BIRTH_DESCRIPTOR_SOURCE_NOT_EXACT";
+        if(sourceBatchTrace==null || !sourceBatchTrace.hasUniqueSuccessfulTuple(
+                track,albumOrToken,source))
+            return "MODE0_BIRTH_SUCCESSFUL_SETTER_TUPLE_MISSING";
+        Mode0OriginalChildBirth old=mode0OriginalChildBirth;
+        if(old!=null) {
+            if(old.child.get()!=child || old.item.get()!=item
+                    || old.descriptor.get()!=descriptor
+                    || old.wrapper.get()!=wrapper || old.track.get()!=track
+                    || old.source.get()!=source
+                    || old.originalFactory.get()!=exactOriginalFactory
+                    || old.albumOrToken.get()!=albumOrToken) {
+                mode0BirthConflicted=true;
+                mode0OriginalChildBirth=null;
+                return "MODE0_BIRTH_SECOND_CHILD_CONFLICT";
+            }
+            return "MODE0_BIRTH_SAME_CHILD_REOBSERVED";
+        }
+        mode0OriginalChildBirth=new Mode0OriginalChildBirth(
+            epoch,child,item,descriptor,wrapper,track,source,
+            exactOriginalFactory,albumOrToken);
+        return "MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY";
+    }
+
+    /**
+     * Call ONLY from the already guarded original state=STARTED, track-type
+     * audio -4 live SLOT_B / same PlaybackInfo PeriodID renderer read. This
+     * retrospective proof can distinguish a prefetched Ir8 from the now
+     * selected original source. It is intentionally TOO LATE to authorize
+     * a source switch for an already active decoder.
+     */
+    synchronized String classifyMode0BirthAtCurrentRendererRead(
+            Object originalTrack,Object originalAlbum,Object originalSource,
+            long liveSetterGeneration) {
+        Mode0OriginalChildBirth b=mode0OriginalChildBirth;
+        if(b==null)return null; // No per-read diagnostic spam before a birth.
+        if(mode0BirthConflicted)return "MODE0_LATE_BIRTH_CONFLICTED";
+        if(b.generation!=liveSetterGeneration
+                || liveSetterGeneration!=mode0BirthGeneration)
+            return "MODE0_LATE_SETTER_GENERATION_CHANGED";
+        if(originalTrack==null || originalAlbum==null || originalSource==null)
+            return "MODE0_LATE_CURRENT_SOURCE_MISSING";
+        if(b.track.get()!=originalTrack || b.source.get()!=originalSource)
+            return "MODE0_LATE_CURRENT_SOURCE_NOT_MODE0_CHILD";
+        Object wrapper=b.wrapper.get(),descriptor=b.descriptor.get(),
+               factory=b.originalFactory.get(),token=b.albumOrToken.get();
+        if(wrapper==null || descriptor==null || factory==null || token==null
+                || b.child.get()==null || b.item.get()==null)
+            return "MODE0_LATE_CHILD_IDENTITY_WEAK_LOST";
+        Object[] real=exactOriginalTrackAlbumForWrapper(wrapper);
+        if(real==null || real.length!=2 || real[0]!=originalTrack
+                || real[1]!=originalAlbum)
+            return "MODE0_LATE_REAL_TRACK_ALBUM_NOT_LINKED";
+        NativeTrackSourceLink link=findByDescriptor(descriptor);
+        if(link==null || link.playerSourceConflicted || link.wrapper==null
+                || link.wrapper.get()!=wrapper || link.track==null
+                || link.track.get()!=originalTrack || link.playerSource==null
+                || link.playerSource.get()!=originalSource)
+            return "MODE0_LATE_CHILD_DESCRIPTOR_REBOUND";
+        // Token in the original successful setter is not a real Album.
+        // Require independent current Flow pairing even if the token matches.
+        if(token!=wrapper && token!=originalAlbum)
+            return "MODE0_LATE_SETTER_ALBUM_TOKEN_CONFLICT";
+        Object produced=link.factoryResult==null?null:link.factoryResult.get();
+        if(produced==null)return "MODE0_LATE_EXO_FACTORY_NOT_OBSERVED";
+        if(produced!=factory)return "MODE0_LATE_IR8_FACTORY_NOT_EXO_FACTORY";
+        return token==wrapper
+            ?"MODE0_LATE_CURRENT_FACTORY_REAL_ALBUM_SETTER_TOKEN_NO_EDITION"
+            :"MODE0_LATE_CURRENT_FACTORY_REAL_ALBUM_NO_EDITION";
+    }
+
     synchronized void onOriginalChildHookRegistered() {
         mark(originalChildHookRegistered);
     }

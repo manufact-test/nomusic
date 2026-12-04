@@ -228,6 +228,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     // selected Track+Album+edition+queue and approved signed local file.
     private final java.util.concurrent.atomic.AtomicInteger mode0OriginalChildShapeEvents =
         new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger mode0LateCurrentReadEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
     private boolean originalChildCoroutineConstructorHookReady;
     private volatile boolean originalChildCoroutineSourceHookReady;
     private boolean exactExoDataOpenWitnessReady;
@@ -2942,7 +2944,20 @@ public final class ExitCallsiteWitness extends XposedModule {
             // Player setter. Only confirm the exact same source reference;
             // do NOT treat its late read as pre-prepare authorization.
             NATIVE_RENDERER_EVIDENCE.setActiveOriginalTrackObserver(
-                NATIVE_EARLY_ADMISSION);
+                (originalTrack,originalAlbum,activeSource) -> {
+                    // Preserve the existing admission observer exactly; the
+                    // new late mode-0 relation is read-only and cannot arm.
+                    NATIVE_EARLY_ADMISSION.observe(
+                        originalTrack,originalAlbum,activeSource);
+                    long epoch=NATIVE_EARLY_ADMISSION.generation();
+                    String late=STAGE_B_AUDIO.classifyMode0BirthAtCurrentRendererRead(
+                        originalTrack,originalAlbum,activeSource,epoch);
+                    if(late!=null && epoch!=NATIVE_EARLY_ADMISSION.generation())
+                        late="MODE0_LATE_GENERATION_CHANGED_DURING_READ";
+                    if(late!=null && mode0LateCurrentReadEvents.incrementAndGet()<=12)
+                        emit("AUDIO_CHROMA120_MODE0_LATE_CURRENT_SOURCE",
+                             "LIVE_RENDERER",late);
+                });
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
                 NATIVE_EARLY_ADMISSION::observeRendererCurrentCreatorProbe);
             NATIVE_RENDERER_EVIDENCE.setOriginalPeriodBeforePrepareObserver(
@@ -4955,6 +4970,22 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 }
                                 emit("AUDIO_CHROMA120_MODE0_STAGED_COUPLING",
                                      "CHILD_SOURCE",staged);
+                                // Capture this ORIGINAL child's birth
+                                // for a later same-PeriodID/SLOT_B audio read.
+                                // Still no selected queue/edition in this
+                                // construction callback; never substitute.
+                                if(shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
+                                        && sameEpoch) {
+                                    Object originalFactory=Native120Mode0Ir8ChildBridge
+                                        .originalFactoryOfExactChild(
+                                            loader,originalChild,chain.getArg(2));
+                                    String born=STAGE_B_AUDIO
+                                        .rememberOriginalMode0ChildForLaterCurrentRead(
+                                            originalChild,chain.getArg(2),
+                                            chain.getArg(1),originalFactory,setter);
+                                    emit("AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH",
+                                         "CHILD_SOURCE",born);
+                                }
                                 String sourceAbi=Native120Mode0Ir8ChildBridge
                                     .inspectPackagedSourceAbi(
                                         loader,ExitCallsiteWitness.class.getClassLoader());
