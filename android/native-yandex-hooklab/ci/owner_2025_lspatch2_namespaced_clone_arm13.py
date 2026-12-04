@@ -826,7 +826,7 @@ def run(xapk):
                 "postlogin_entry_hook_smoke"]["registration_pass"]
             raw_logcat=guest("logcat","-v","threadtime","-d",timeout=55).stdout
             report["mode0_packaged_source_startup"]=mode0_packaged_source_startup_status(raw_logcat)
-        report["master_key_init_runtime_status"]=_fresh_master_key_init_status(raw_logcat)
+            report["master_key_init_runtime_status"]=_fresh_master_key_init_status(raw_logcat)
             report["onboarding_writer_hook_status"]=_onboarding_writer_hook_status(raw_logcat)
             report["activity_result_delivery_hook_status"]=_activity_result_delivery_hook_status(raw_logcat)
             report["master_token_read_hook_status"]=_master_token_read_hook_status(raw_logcat)
