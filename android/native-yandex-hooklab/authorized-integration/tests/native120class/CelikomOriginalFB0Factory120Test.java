@@ -283,6 +283,59 @@ public final class CelikomOriginalFB0Factory120Test {
         } catch(IllegalArgumentException rejected){mismatch=true;}
         yes(mismatch,"prepared Factory must be exact current publisher object");
 
+        Fixture brokenObserver=new Fixture();
+        Native120SourceFirstAdapter.LiveSelection throwingOwner=
+                new Native120SourceFirstAdapter.LiveSelection() {
+                    public Native120SourceFirstAdapter.Selected current() {
+                        throw new IllegalStateException("synthetic stale queue owner");
+                    }
+                    public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                            Native120SourceFirstAdapter.Selected selected) {
+                        throw new AssertionError("grant must not be queried");
+                    }
+                };
+        CC2.a originalOnOwnerLoss=CelikomOriginalFB0Factory120.prepare(
+                brokenObserver.original,brokenObserver.expected,
+                throwingOwner,(a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
+                file->android.net.Uri.parse(file.toURI().toString()));
+        Object lost=brokenObserver.source(originalOnOwnerLoss);
+        yes("publisher-music".equals(brokenObserver.playback(lost,new UC2(0,-1))),
+                "missing current identity observer cannot promote local source");
+        yes(brokenObserver.publisher.creates==1,
+                "observer exception still delegates to exact original once");
+        invoke(CC2.class.getMethod("close"),lost);
+
+        Fixture guardFixture=new Fixture();
+        boolean simpleProxyForbidden=false;
+        try {
+            Native120SourceFirstAdapter.create(
+                    CC2.class.getClassLoader(),guardFixture.original,
+                    guardFixture.expected,guardFixture.live,
+                    (a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
+                    file->android.net.Uri.parse(file.toURI().toString()),
+                    new NativeProxyDataSourceFactory.TransferListenerBridge() {
+                        public void onInitializing(Object l,Object s,Object spec){}
+                        public void onStart(Object l,Object s,Object spec){}
+                        public void onBytesTransferred(Object l,Object s,Object spec,int count){}
+                        public void onEnd(Object l,Object s,Object spec){}
+                    });
+        } catch(IllegalArgumentException incompatibility) {
+            simpleProxyForbidden="NATIVE120_CLASS_BACKED_LISTENER_SOURCE_REQUIRED"
+                    .equals(incompatibility.getMessage());
+        }
+        yes(simpleProxyForbidden,
+                "real signed fB0 class forbids old interface-only source Proxy");
+        yes(guardFixture.publisher.creates==0,
+                "ABI rejection never touches original factory or player");
+
+        Fixture missingFile=new Fixture();
+        Object disappeared=missingFile.source(missingFile.prepare());
+        yes(missingFile.file.delete(),"local file disappears before first open");
+        yes(missingFile.playback(disappeared,new UC2(0,-1))
+                .equals("publisher-music"),
+                "file removed before first source choice keeps entire publisher original");
+        invoke(CC2.class.getMethod("close"),disappeared);
+
         System.out.println("NATIVE120_STAGED_CLASS_FACTORY_JVM_PASS checks="+assertions);
     }
 }
