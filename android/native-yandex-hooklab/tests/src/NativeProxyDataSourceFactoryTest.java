@@ -766,6 +766,62 @@ public final class NativeProxyDataSourceFactoryTest {
                 "multi-listener close cannot mix publisher bytes");
         firstStartCloser[0].close();
 
+
+        // #182: transfer callbacks are inside DataSource.open(). A callback
+        // must never read positive alternate bytes before the outer open has
+        // returned a verified current source (even after onStart is emitted).
+        final SyntheticDataSource[] earlyReadSource={null};
+        final boolean[] initReadDenied={false},startReadDenied={false};
+        final int[] earlyReadEvents={0,0,0};
+        NativeProxyDataSourceFactory.TransferListenerBridge callbackEarlyRead=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            @Override public void onInitializing(Object l,Object source,Object spec) {
+                earlyReadEvents[0]++;
+                try {earlyReadSource[0].read(new byte[2],0,2);}
+                catch(IOException expected) {
+                    initReadDenied[0]="DATASOURCE_LOCAL_OPEN_INCOMPLETE"
+                            .equals(expected.getMessage());
+                }
+            }
+            @Override public void onStart(Object l,Object source,Object spec) {
+                earlyReadEvents[1]++;
+                try {earlyReadSource[0].read(new byte[2],0,2);}
+                catch(IOException expected) {
+                    startReadDenied[0]="DATASOURCE_LOCAL_OPEN_INCOMPLETE"
+                            .equals(expected.getMessage());
+                }
+            }
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {}
+            @Override public void onEnd(Object l,Object source,Object spec) {
+                earlyReadEvents[2]++;
+            }
+        };
+        SyntheticFactory callbackReadFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,302,"track-read-open","album-read-open",
+                                "edition-read-open",()->true),
+                        rangeReader,File::toURI,callbackEarlyRead);
+        earlyReadSource[0]=callbackReadFactory.a();
+        earlyReadSource[0].p(new SyntheticListener(){});
+        yes(earlyReadSource[0].b(new SyntheticDataSpec(1,3))==3
+                && initReadDenied[0] && startReadDenied[0],
+                "callbacks cannot expose local bytes before successful outer open");
+        byte[] completedOpenBytes=new byte[3];
+        yes(earlyReadSource[0].read(completedOpenBytes,0,3)==3
+                && new String(completedOpenBytes).equals("bcd"),
+                "same selected DataSource exposes exact bytes after open returns");
+        earlyReadSource[0].close();
+        yes(earlyReadEvents[0]==1 && earlyReadEvents[1]==1
+                && earlyReadEvents[2]==1,
+                "rejected callback reads leave balanced transfer lifecycle");
+        yes(originalCalls[0]==beforeInitCancellationOriginal,
+                "callback early-read guard cannot invoke original publisher");
+
         // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
         // source change, not a harmless notification. A successful local open
         // must never silently become an original-source open after the event.

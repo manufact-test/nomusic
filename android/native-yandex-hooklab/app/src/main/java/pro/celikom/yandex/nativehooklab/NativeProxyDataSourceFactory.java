@@ -377,6 +377,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private boolean alternateEverOpened;
         private Object proxy;
         private RandomAccessFile file;
+        // A callback can reenter read() while onInitializing/onStart runs,
+        // before the decoder-facing open() actually returns success. Only
+        // the exact successfully completed RandomAccessFile may emit bytes.
+        private RandomAccessFile completedFile;
         private Object activeDataSpec;
         private long remaining;
         private boolean opened;
@@ -617,6 +621,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 if (!opened || file != openedFile || activeDataSpec != args[0])
                     throw new IOException("DATASOURCE_CHANGED_DURING_OPEN");
                 ensureCurrent();
+                completedFile = openedFile;
                 return remaining;
             } catch (Throwable failure) {
                 if (file == openedFile) {
@@ -641,6 +646,8 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private int read(Object[] args) throws IOException {
             ensureCurrent();
             if (file == null || !opened) throw new IOException("DATASOURCE_NOT_OPEN");
+            if (completedFile != file)
+                throw new IOException("DATASOURCE_LOCAL_OPEN_INCOMPLETE");
             if (args == null || args.length != 3
                     || !(args[0] instanceof byte[])
                     || !(args[1] instanceof Integer)
@@ -698,6 +705,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             List<Object> completed = new ArrayList<>(startedLocalListeners);
             Object oldSpec = activeDataSpec;
             file = null;
+            completedFile = null;
             opened = false;
             transferStarted = false;
             startedLocalListeners.clear();
