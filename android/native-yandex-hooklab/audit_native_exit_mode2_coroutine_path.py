@@ -264,7 +264,7 @@ def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
             if not any(reg < registers and incoming[pc][reg] == token
                        for reg in regs_used):
                 continue
-            owner, name, _prototype = dex.method(method_index)
+            owner, name, prototype = dex.method(method_index)
             if owner == "Lkotlin/ResultKt;" and name == "createFailure":
                 category = "KOTLIN_RESULT_FAILURE"
             elif owner == "Lkotlin/ResultKt;" and name == "throwOnFailure":
@@ -275,8 +275,22 @@ def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
                 category = "HANDLER_SCHEDULE"
             elif name in ("invoke", "invokeSuspend"):
                 category = "COROUTINE_INVOKE"
+            elif "Ljava/lang/Throwable;" in prototype or "Ljava/lang/Exception;" in prototype:
+                category = "THROWABLE_CONSUMER"
+            elif owner.startswith(("Lru/yandex/passport/", "Lcom/yandex/passport/")):
+                category = "PASSPORT_API"
+            elif owner.startswith(("Lru/yandex/music/", "Lcom/yandex/music/")):
+                category = "YANDEX_MUSIC_INTERNAL"
+            elif owner.startswith("Lcom/yandex/"):
+                category = "YANDEX_PLATFORM"
+            elif owner.startswith("Lkotlin/"):
+                category = "KOTLIN_RUNTIME"
+            elif owner.startswith("Landroid/"):
+                category = "ANDROID_PLATFORM"
+            elif owner.startswith("Ljava/"):
+                category = "JAVA_PLATFORM"
             else:
-                category = "OTHER_INVOKE"
+                category = "OBFUSCATED_OR_OTHER"
             use_categories.append(category)
 
         prior_throw_sites = [

@@ -6,9 +6,12 @@
  */
 'use strict';
 
+const javaBridgeDefined = (typeof Java !== 'undefined');
+const javaAvailableAtAttach = javaBridgeDefined && !!Java.available;
 send({ type: 'observer_script_loaded',
-       java_available: (typeof Java !== 'undefined') && !!Java.available });
-if (typeof Java === 'undefined' || !Java.available) {
+       java_bridge_defined: javaBridgeDefined,
+       java_available: javaAvailableAtAttach });
+if (!javaBridgeDefined) {
   send({ type: 'observer_java_unavailable' });
 } else Java.perform(function () {
   send({ type: 'java_perform_enter' });

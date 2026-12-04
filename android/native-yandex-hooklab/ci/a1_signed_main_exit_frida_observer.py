@@ -73,8 +73,10 @@ def safe_event(payload: object) -> dict | None:
         return None
     result = {"type": kind}
     if kind == "observer_script_loaded":
-        if type(payload.get("java_available")) is not bool:
+        if (type(payload.get("java_bridge_defined")) is not bool
+                or type(payload.get("java_available")) is not bool):
             return None
+        result["java_bridge_defined"] = payload["java_bridge_defined"]
         result["java_available"] = payload["java_available"]
     elif kind == "observer_error":
         category = payload.get("category")
