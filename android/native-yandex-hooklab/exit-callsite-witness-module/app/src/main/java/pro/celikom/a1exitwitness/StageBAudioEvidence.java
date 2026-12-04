@@ -2271,16 +2271,31 @@ final class StageBAudioEvidence {
         // accepting only (wrapper || albumOrToken) here discarded genuine
         // real Album children before their original Ir8 birth was recorded.
         Object realAlbum=findTrackAlbum(track);
-        if(realAlbum==null || realAlbum==wrapper)
-            return "MODE0_BIRTH_INDEPENDENT_REAL_ALBUM_MISSING";
-        if(albumOrToken!=wrapper && albumOrToken!=realAlbum)
-            return "MODE0_BIRTH_SETTER_ALBUM_OR_TOKEN_CONFLICT";
-        if(creator[2]!=wrapper && creator[2]!=realAlbum)
-            return "MODE0_BIRTH_CHILD_CREATOR_ALBUM_CONFLICT";
-        Object[] linked=exactOriginalTrackAlbumForWrapper(wrapper);
-        if(linked==null || linked.length!=2 || linked[0]!=track
-                || linked[1]!=realAlbum)
-            return "MODE0_BIRTH_REAL_ALBUM_WRAPPER_CONTINUITY_MISSING";
+        // Original #120 can create its Ir8 Child before Track construction
+        // and Flow have linked the independently real Album to this Track.
+        // Retain a strictly authenticated, immutable original birth *only*
+        // when the issuer setter and Child creator both carry the same
+        // wrapper token. This does NOT invent an Album or grant a source:
+        // the later original prepare/Timeline/renderer gates must establish
+        // the independent real Album and exact wrapper/Factory linkage.
+        boolean realAlbumPresent=realAlbum!=null && realAlbum!=wrapper;
+        if(!realAlbumPresent) {
+            if(albumOrToken!=wrapper || creator[2]!=wrapper)
+                return "MODE0_BIRTH_INDEPENDENT_REAL_ALBUM_MISSING";
+        } else {
+            if(albumOrToken!=wrapper && albumOrToken!=realAlbum)
+                return "MODE0_BIRTH_SETTER_ALBUM_OR_TOKEN_CONFLICT";
+            if(creator[2]!=wrapper && creator[2]!=realAlbum)
+                return "MODE0_BIRTH_CHILD_CREATOR_ALBUM_CONFLICT";
+        }
+        Object[] linked=realAlbumPresent
+            ?exactOriginalTrackAlbumForWrapper(wrapper):null;
+        boolean albumFlowExact=realAlbumPresent && linked!=null
+            && linked.length==2 && linked[0]==track && linked[1]==realAlbum;
+        // A missing Flow join at birth stays pending; a contradictory
+        // original Track/Album association is never accepted as pending.
+        if(realAlbumPresent && linked!=null && !albumFlowExact)
+            return "MODE0_BIRTH_REAL_ALBUM_WRAPPER_CONTINUITY_CONFLICT";
         if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
             return "MODE0_BIRTH_MEDIAITEM_NOT_PINNED";
         NativeTrackSourceLink link=findByDescriptor(descriptor);
@@ -2324,7 +2339,9 @@ final class StageBAudioEvidence {
         mode0OriginalChildBirths.add(new Mode0OriginalChildBirth(
             epoch,child,item,descriptor,wrapper,track,source,
             exactOriginalFactory,albumOrToken));
-        return "MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY";
+        return albumFlowExact
+            ?"MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY"
+            :"MODE0_BIRTH_PENDING_REAL_ALBUM_FLOW_READ_ONLY";
     }
 
     /**
