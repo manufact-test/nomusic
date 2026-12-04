@@ -114,20 +114,24 @@ final class NativeRendererStreamEvidence {
     // Lp96.transient call on the SAME receiver. No class-name guesses or
     // reading media values. A stale/ambiguous frame never becomes evidence.
     static final class NativePeriodAdapterScope {
-        final Object owner;
+        final Object owner,requestedPeriodId;
         final NativePeriodAdapterScope parent;
-        Object factoryPeriod;
+        Object factoryPeriod,factoryPeriodId;
         boolean ambiguous;
-        NativePeriodAdapterScope(Object owner,NativePeriodAdapterScope parent) {
+        NativePeriodAdapterScope(Object owner,Object requestedPeriodId,
+                NativePeriodAdapterScope parent) {
             this.owner=owner;
+            this.requestedPeriodId=requestedPeriodId;
             this.parent=parent;
         }
     }
     private static final class NativePeriodAdapterLink {
-        final WeakReference<Object> returnedPeriod, exactLo96;
-        NativePeriodAdapterLink(Object returned,Object inner) {
+        final WeakReference<Object> returnedPeriod, exactLo96,periodId;
+        boolean periodIdConflicted;
+        NativePeriodAdapterLink(Object returned,Object inner,Object originalPeriodId) {
             this.returnedPeriod=new WeakReference<>(returned);
             this.exactLo96=new WeakReference<>(inner);
+            this.periodId=new WeakReference<>(originalPeriodId);
         }
     }
     private final ThreadLocal<NativePeriodAdapterScope> inPeriodAdapter=new ThreadLocal<>();
@@ -1294,7 +1298,12 @@ final class NativeRendererStreamEvidence {
     }
 
     NativePeriodAdapterScope enterNativePeriodAdapter(Object owner) {
-        NativePeriodAdapterScope frame=new NativePeriodAdapterScope(owner,inPeriodAdapter.get());
+        return enterNativePeriodAdapter(owner,null); // historical read-only fixtures
+    }
+    NativePeriodAdapterScope enterNativePeriodAdapter(
+            Object owner,Object originalPeriodId) {
+        NativePeriodAdapterScope frame=new NativePeriodAdapterScope(
+            owner,originalPeriodId,inPeriodAdapter.get());
         inPeriodAdapter.set(frame);
         synchronized(this) {
             if(owner!=null)periodAdapterScopeEnter=inc(periodAdapterScopeEnter);
@@ -1314,6 +1323,10 @@ final class NativeRendererStreamEvidence {
     }
 
     synchronized void onNativePeriodFactoryResult(Object owner,Object originalPeriod) {
+        onNativePeriodFactoryResult(owner,null,originalPeriod); // legacy fixture
+    }
+    synchronized void onNativePeriodFactoryResult(
+            Object owner,Object originalPeriodId,Object originalPeriod) {
         NativePeriodAdapterScope frame=inPeriodAdapter.get();
         if(frame==null || frame.owner==null || frame.owner!=owner
                 || originalPeriod==null || exactPeriodClass==null
@@ -1323,7 +1336,17 @@ final class NativeRendererStreamEvidence {
         if(frame.factoryPeriod!=null) {
             frame.ambiguous=true;
             periodFactoryConflict=inc(periodFactoryConflict);
-        } else frame.factoryPeriod=originalPeriod;
+        } else {
+            frame.factoryPeriod=originalPeriod;
+            frame.factoryPeriodId=originalPeriodId;
+            // Original p96.goto / p96.transient typed arguments must be the
+            // SAME instance, not a cloned or prefetched sibling PeriodID.
+            if(frame.requestedPeriodId!=originalPeriodId
+                    && (frame.requestedPeriodId!=null || originalPeriodId!=null)) {
+                frame.ambiguous=true;
+                periodFactoryConflict=inc(periodFactoryConflict);
+            }
+        }
     }
 
     synchronized void onNativePeriodAdapterReturn(
@@ -1354,14 +1377,56 @@ final class NativeRendererStreamEvidence {
                     frame.ambiguous=true;
                     periodFactoryConflict=inc(periodFactoryConflict);
                     periodAdapters.remove(i);
+                } else if(old.periodId.get()!=frame.requestedPeriodId) {
+                    // Same period reused for a different queue ID cannot
+                    // retain the historical positive period attribution.
+                    old.periodIdConflicted=true;
                 }
                 return;
             }
         }
         if(periodAdapters.size()>=MAX_HANDLES)periodAdapters.remove(0);
         periodAdapters.add(new NativePeriodAdapterLink(
-            originalReturn,frame.factoryPeriod));
+            originalReturn,frame.factoryPeriod,
+            frame.factoryPeriodId==frame.requestedPeriodId
+                ?frame.requestedPeriodId:null));
         periodAdapterLinkCreated=inc(periodAdapterLinkCreated);
+    }
+
+    /**
+     * Original p96.goto(PeriodID) -> p96.transient(PeriodID) -> o96, observed
+     * BEFORE prepare. The same source and ID references are mandatory. This
+     * is factory lineage only, NEVER selected PlaybackInfo, current queue,
+     * publisher Album/edition ID, signed grant or replacement permission.
+     * No ID value is exported; references are weak.
+     */
+    synchronized String classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+            Object originalPeriod,Object originalSource) {
+        if(poisoned || originalPeriod==null || originalSource==null
+                || exactPeriodClass==null
+                || !exactPeriodClass.isInstance(originalPeriod)
+                || periodSourceField==null)
+            return "MODE0_FACTORY_PERIOD_ID_UNAVAILABLE";
+        try {
+            if(periodSourceField.get(originalPeriod)!=originalSource)
+                return "MODE0_FACTORY_PERIOD_ID_SOURCE_MISMATCH";
+        } catch(Throwable ignored) {
+            return "MODE0_FACTORY_PERIOD_ID_SOURCE_UNAVAILABLE";
+        }
+        NativePeriodAdapterLink unique=null;
+        for(NativePeriodAdapterLink candidate:periodAdapters) {
+            if(candidate.exactLo96.get()!=originalPeriod)continue;
+            if(unique!=null)return "MODE0_FACTORY_PERIOD_ID_AMBIGUOUS_PERIOD";
+            unique=candidate;
+        }
+        if(unique==null)return "MODE0_FACTORY_PERIOD_ID_NO_ORIGINAL_FACTORY_LINK";
+        if(unique.periodIdConflicted)
+            return "MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT";
+        if(unique.returnedPeriod.get()==null)
+            return "MODE0_FACTORY_PERIOD_ID_ADAPTER_WEAK_LOST";
+        if(unique.periodId.get()==null)
+            return "MODE0_FACTORY_PERIOD_ID_UNCAPTURED_OR_WEAK_LOST";
+        return "MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED";
     }
 
     synchronized void setExactActivePeriodFields(Field holderWrapper,Field wrapperPeriod,

@@ -842,6 +842,68 @@ public final class NativeRendererStreamEvidenceTest {
         check(contains(e.exportLines(),"origin=IDENTITY_STATUS;error=STRUCTURAL_ONLY"),
               "NAV30_NO_ALBUM_EDITION_GENERATION");
     }
+    // PeriodID identity is captured at the real signed factory boundary.
+    // Prefetched periods and replay must never become selected by this fact.
+    private static void testMode0OriginalFactoryPeriodIdBeforePrepare() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        setUpNav29(e);
+        e.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        e.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        Object owner=new Object(),periodId=new Object();
+        FakeSource source=new FakeSource();
+        FakePeriod inner=new FakePeriod(source);
+        FakeNested adapted=new FakeNested(inner);
+        NativeRendererStreamEvidence.NativePeriodAdapterScope frame=
+            e.enterNativePeriodAdapter(owner,periodId);
+        try {
+            e.onNativePeriodFactoryResult(owner,periodId,inner);
+            e.onNativePeriodAdapterReturn(frame,adapted);
+        } finally {e.exitNativePeriodAdapter(frame);}
+        check("MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED".equals(
+            e.classifyMode0OriginalFactoryPeriodIdBeforePrepare(inner,source)),
+            "MODE0_REAL_ORIGINAL_PERIOD_ID_BRIDGED_ONLY_NOT_SELECTED");
+        check("MODE0_FACTORY_PERIOD_ID_SOURCE_MISMATCH".equals(
+            e.classifyMode0OriginalFactoryPeriodIdBeforePrepare(inner,new FakeSource())),
+            "MODE0_PERIOD_ID_NEVER_BORROWS_OTHER_SOURCE");
+        NativeRendererStreamEvidence.NativePeriodAdapterScope replay=
+            e.enterNativePeriodAdapter(owner,new Object());
+        try {
+            e.onNativePeriodFactoryResult(owner,replay.requestedPeriodId,inner);
+            e.onNativePeriodAdapterReturn(replay,adapted);
+        } finally {e.exitNativePeriodAdapter(replay);}
+        check("MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT".equals(
+            e.classifyMode0OriginalFactoryPeriodIdBeforePrepare(inner,source)),
+            "MODE0_PERIOD_REUSE_DIFFERENT_ID_STICKY_REJECT");
+
+        NativeRendererStreamEvidence wrong=new NativeRendererStreamEvidence();
+        setUpNav29(wrong);
+        wrong.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        wrong.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        NativeRendererStreamEvidence.NativePeriodAdapterScope mismatch=
+            wrong.enterNativePeriodAdapter(owner,new Object());
+        try {
+            wrong.onNativePeriodFactoryResult(owner,new Object(),inner);
+            wrong.onNativePeriodAdapterReturn(mismatch,adapted);
+        } finally {wrong.exitNativePeriodAdapter(mismatch);}
+        check("MODE0_FACTORY_PERIOD_ID_NO_ORIGINAL_FACTORY_LINK".equals(
+            wrong.classifyMode0OriginalFactoryPeriodIdBeforePrepare(inner,source)),
+            "MODE0_DIFFERENT_GOTO_TRANSIENT_PERIOD_IDS_FAIL_CLOSED");
+
+        NativeRendererStreamEvidence noId=new NativeRendererStreamEvidence();
+        setUpNav29(noId);
+        noId.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        noId.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        NativeRendererStreamEvidence.NativePeriodAdapterScope legacy=
+            noId.enterNativePeriodAdapter(owner);
+        try {
+            noId.onNativePeriodFactoryResult(owner,inner);
+            noId.onNativePeriodAdapterReturn(legacy,adapted);
+        } finally {noId.exitNativePeriodAdapter(legacy);}
+        check("MODE0_FACTORY_PERIOD_ID_UNCAPTURED_OR_WEAK_LOST".equals(
+            noId.classifyMode0OriginalFactoryPeriodIdBeforePrepare(inner,source)),
+            "MODE0_OLD_REFERENCE_ONLY_CANNOT_CLAIM_PERIOD_ID");
+    }
+
     private static void testNav30SameFrameUnrelatedAdapterNeverLinks() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         setUpNav29(e);
@@ -4114,6 +4176,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav29RejectsOtherSourceOrChangedQueueSlot();
         testNav29RejectsUnscopedAndConflictingWrapper();
         testNav30AdapterMapsExactFactoryToLiveWrapper();
+        testMode0OriginalFactoryPeriodIdBeforePrepare();
         testNav30SameFrameUnrelatedAdapterNeverLinks();
         testNav30AdapterNoScopeOrWrongFactoryFailsClosed();
         testNav30RejectsNestedDuplicateFactoryAndDetach();

@@ -2998,6 +2998,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                         // Existing original-period admission has already run.
                         // Probe SAME Lo96 against a currently attached live
                         // SLOT_B + PeriodID, with no grant or factory mutation.
+                        String factoryPeriodId=NATIVE_RENDERER_EVIDENCE
+                            .classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                                period,source);
+                        if(generation!=NATIVE_EARLY_ADMISSION.generation())
+                            factoryPeriodId="MODE0_FACTORY_PERIOD_ID_GENERATION_CHANGED";
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_FACTORY_PERIOD_ID",
+                            "ORIGINAL_PERIOD",factoryPeriodId);
                         String prepareQueue=NATIVE_RENDERER_EVIDENCE
                             .classifyMode0CurrentOriginalPeriodBeforePrepare(
                                 period,source);
@@ -3252,7 +3259,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 NativeRendererStreamEvidence.NativePeriodAdapterScope frame=null;
                                 try {
                                     frame=NATIVE_RENDERER_EVIDENCE.enterNativePeriodAdapter(
-                                        chain.getThisObject());
+                                        chain.getThisObject(),chain.getArg(0));
                                 } catch(Throwable ignored) { }
                                 try {
                                     Object original=chain.proceed(); // one unchanged original
@@ -3287,7 +3294,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 Object original=chain.proceed(); // once, unchanged
                                 try {
                                     NATIVE_RENDERER_EVIDENCE.onNativePeriodFactoryResult(
-                                        chain.getThisObject(),original);
+                                        chain.getThisObject(),chain.getArg(0),original);
                                 } catch(Throwable ignored) { }
                                 return original;
                             });
