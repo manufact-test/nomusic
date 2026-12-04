@@ -978,6 +978,81 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(originalCalls[0]==beforeOnEndOriginal,
                 "onEnd stop/resume cannot mix publisher audio");
 
+
+        // #186: An additional listener registered AFTER the local
+        // DataSource.open returned used to remain in listeners but never
+        // receive any transfer bytes, because it wasn't in startedLocalListeners.
+        final Events addedAfterOpen=new Events();
+        SyntheticFactory addedAfterOpenFactory=factory(file,306,()->true,addedAfterOpen);
+        SyntheticDataSource afterOpenSource=addedAfterOpenFactory.a();
+        SyntheticListener initialListener=new SyntheticListener(){};
+        SyntheticListener lateListener=new SyntheticListener(){};
+        afterOpenSource.p(initialListener);
+        yes(afterOpenSource.b(new SyntheticDataSpec(1,4))==4,
+                "post-open listener fixture commits source");
+        afterOpenSource.p(lateListener);
+        afterOpenSource.p(lateListener);
+        byte[] lateRead=new byte[4];
+        yes(afterOpenSource.read(lateRead,0,4)==4
+                && new String(lateRead).equals("bcde"),
+                "late listener does not change decoder byte ordering");
+        afterOpenSource.close();
+        yes(addedAfterOpen.initializing==2 && addedAfterOpen.starts==2
+                && addedAfterOpen.bytes==8 && addedAfterOpen.ends==2,
+                "late transfer listener joins current local stream exactly once");
+        yes(addedAfterOpen.order.equals(List.of(
+                        "init","start","init","start",
+                        "bytes:4","bytes:4","end","end")),
+                "late listener joins without duplicates or unpaired end");
+
+        // #186: If an owner triggers Stop during the late listener's
+        // onInitializing, it must NOT get a start or end for a closed source.
+        final SyntheticDataSource[] lateStopSource={null};
+        final int[] lateStopEvents={0,0,0};
+        NativeProxyDataSourceFactory.TransferListenerBridge lateStopBridge=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            @Override public void onInitializing(Object l,Object source,Object spec) {
+                lateStopEvents[0]++;
+                if(lateStopEvents[0]==2) {
+                    try {lateStopSource[0].close();}
+                    catch(IOException unexpected) {
+                        throw new IllegalStateException(unexpected);
+                    }
+                }
+            }
+            @Override public void onStart(Object l,Object source,Object spec) {
+                lateStopEvents[1]++;
+            }
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {}
+            @Override public void onEnd(Object l,Object source,Object spec) {
+                lateStopEvents[2]++;
+            }
+        };
+        SyntheticFactory lateStopFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,307,"track-late-stop","album-late-stop",
+                                "edition-late-stop",()->true),
+                        rangeReader,File::toURI,lateStopBridge);
+        lateStopSource[0]=lateStopFactory.a();
+        lateStopSource[0].p(new SyntheticListener(){});
+        yes(lateStopSource[0].b(new SyntheticDataSpec(0,2))==2,
+                "late-stop fixture opens local source");
+        lateStopSource[0].p(new SyntheticListener(){});
+        yes(lateStopEvents[0]==2 && lateStopEvents[1]==1
+                && lateStopEvents[2]==1,
+                "Stop from late initializing ends only previously started listener");
+        boolean lateStopReadDenied=false;
+        try {lateStopSource[0].read(new byte[1],0,1);}
+        catch(IOException expected) {lateStopReadDenied=true;}
+        yes(lateStopReadDenied,
+                "Stop during late registration cannot resurrect local decoder read");
+        lateStopSource[0].close();
+
         // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
         // source change, not a harmless notification. A successful local open
         // must never silently become an original-source open after the event.

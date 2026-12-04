@@ -458,6 +458,8 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                     try {
                         if (originalDataSource != null)
                             registerOriginalListenerOnce(listener);
+                        else if(!alreadyKnown && opened && completedFile==file)
+                            registerStartedLocalListenerOnce(listener);
                     } catch (Throwable failure) {
                         // Only a new post-selection registration rolls back.
                         // Pre-open listeners remain pending for openOriginal().
@@ -787,6 +789,28 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private boolean sameLocalStream(RandomAccessFile source,Object spec) {
             return opened && file==source && activeDataSpec==spec
                     && binding.isCurrent();
+        }
+
+        /**
+         * A TransferListener may be registered after the local source has
+         * already opened. Without an explicit join it never receives byte
+         * updates or a balanced end for the current song. Only an actually
+         * completed and still-current open can start that new listener.
+         * onInitializing may synchronously Next/close/reopen, in which case
+         * the old stream must not emit a delayed onStart.
+         */
+        private void registerStartedLocalListenerOnce(Object listener) {
+            if(containsIdentity(startedLocalListeners,listener))return;
+            RandomAccessFile source=file;
+            Object spec=activeDataSpec;
+            if(source==null || completedFile!=source
+                    || !sameLocalStream(source,spec))return;
+            try { transferEvents.onInitializing(listener,proxy,spec); }
+            catch(Throwable ignored) {}
+            if(source!=completedFile || !sameLocalStream(source,spec))return;
+            startedLocalListeners.add(listener);
+            try { transferEvents.onStart(listener,proxy,spec); }
+            catch(Throwable ignored) {}
         }
 
         private void notifyInitializing() {
