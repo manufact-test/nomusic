@@ -4877,15 +4877,35 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         .exactOriginalSetterGenerationAtMode0(source);
                                 String join=STAGE_B_AUDIO.classifyMode0OriginalSetterAtChild(
                                     chain.getArg(2),chain.getArg(1),setter);
-                                if(shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
-                                        && "TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE"
-                                            .equals(join)) {
+                                // Next/replay may race the child callback:
+                                // never publish a positive stale generation.
+                                Object[] rechecked=source==null?null:
+                                    NATIVE_RENDERER_EVIDENCE
+                                        .exactOriginalSetterGenerationAtMode0(source);
+                                boolean sameEpoch=setter!=null && rechecked!=null
+                                    && setter.length==5 && rechecked.length==5
+                                    && setter[0]==rechecked[0]
+                                    && setter[1]==rechecked[1]
+                                    && setter[2]==rechecked[2]
+                                    && setter[3]==rechecked[3]
+                                    && setter[4].equals(rechecked[4]);
+                                if(!sameEpoch)
+                                    join="ORIGINAL_SETTER_GENERATION_CHANGED_DURING_CHILD";
+                                if(sameEpoch
+                                        && shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
+                                        && ("TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE"
+                                            .equals(join)
+                                            || "REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE"
+                                                .equals(join))) {
                                     Object originalFactory=Native120Mode0Ir8ChildBridge
                                         .originalFactoryOfExactChild(
                                             loader,originalChild,chain.getArg(2));
                                     join=originalFactory==null
                                         ?"ORIGINAL_CHILD_FACTORY_MISSING"
-                                        :"TRACK_ALBUM_SOURCE_FACTORY_NO_EDITION_QUEUE";
+                                        :("REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE"
+                                            .equals(join)
+                                            ?"REAL_ALBUM_FACTORY_SETTER_TOKEN_NO_EDITION_QUEUE"
+                                            :"TRACK_ALBUM_SOURCE_FACTORY_NO_EDITION_QUEUE");
                                 }
                                 // Bounded diagnostics: never emit private track
                                 // IDs, titles, source URLs, pointers or audio.

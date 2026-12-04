@@ -2050,7 +2050,14 @@ final class StageBAudioEvidence {
             return "ORIGINAL_GENERATION_INVALID";
         if(wrapper==null || track==null || album==null || source==null)
             return "ORIGINAL_SETTER_TUPLE_INCOMPLETE";
-        if(album==wrapper)return "SETTER_ALBUM_WRAPPER_TOKEN_ONLY";
+        // The early #120 setter can contain an explicit wrapper token in
+        // its Album slot. This does NOT turn the token into an Album: only
+        // the independent original Track constructor may supply that object.
+        Object realAlbum=findTrackAlbum(track);
+        if(realAlbum==null || realAlbum==wrapper)
+            return "REAL_TRACK_ALBUM_CONSTRUCTOR_MISSING";
+        if(album!=wrapper && album!=realAlbum)
+            return "SETTER_ALBUM_NOT_REAL_TRACK_ALBUM";
         if(source!=exactOriginalChildCoroutineSource())
             return "COROUTINE_SOURCE_NOT_SELECTED_SETTER";
         Object[] creator=exactOriginalChildCoroutineCreator(item);
@@ -2058,10 +2065,8 @@ final class StageBAudioEvidence {
                 || creator[1]!=track || creator[3]!=source)
             return "CHILD_CREATOR_NOT_SELECTED_SETTER";
         // Creator token is allowed only as a token, not as the real Album.
-        if(creator[2]!=wrapper && creator[2]!=album)
+        if(creator[2]!=wrapper && creator[2]!=realAlbum)
             return "CHILD_CREATOR_ALBUM_TOKEN_CONFLICT";
-        if(findTrackAlbum(track)!=album)
-            return "REAL_TRACK_ALBUM_IDENTITY_MISSING";
         if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
             return "CHILD_MEDIAITEM_IDENTITY_MISSING";
         NativeTrackSourceLink link=findByDescriptor(descriptor);
@@ -2070,12 +2075,17 @@ final class StageBAudioEvidence {
                 || link.track.get()!=track || link.playerSource==null
                 || link.playerSource.get()!=source)
             return "CHILD_DESCRIPTOR_SOURCE_NOT_EXACT";
-        if(exactAlbumForLink(link)!=album)
+        if(exactAlbumForLink(link)!=realAlbum)
             return "CHILD_DESCRIPTOR_REAL_ALBUM_MISSING";
         if(sourceBatchTrace==null
                 || !sourceBatchTrace.hasUniqueSuccessfulTuple(track,album,source))
             return "SUCCESSFUL_TRACK_ALBUM_SOURCE_TUPLE_MISSING";
-        return "TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE";
+        // When Album at the setter was the wrapper token, preserve the
+        // distinct weaker verdict even with a REAL constructor Album.
+        // Neither result is S02/S08, edition, queue or playback authorization.
+        return album==wrapper
+            ?"REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE"
+            :"TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE";
     }
 
     synchronized void onOriginalChildHookRegistered() {
