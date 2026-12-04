@@ -60,8 +60,16 @@ public final class CelikomOriginalFB0Factory120 {
                 .createWithVerifiedSourceSelector(
                         CC2.a.class.getClassLoader(),
                         CC2.a.class,CC2.class,UC2.class,originalSpec -> {
-                            if(!(originalSpec instanceof UC2)
-                                    || !expected.same(current.current()))
+                            // A provider can throw while the queue is
+                            // being replaced; never turn that into an
+                            // alternate admission or unhandled runtime error.
+                            boolean sameAtEntry;
+                            try {
+                                sameAtEntry=expected.same(current.current());
+                            } catch(RuntimeException ownerUnavailable) {
+                                sameAtEntry=false;
+                            }
+                            if(!(originalSpec instanceof UC2) || !sameAtEntry)
                                 return original(exactOriginalFactory);
                             Native120SourceFirstAdapter.SignedAsset signed;
                             try {
