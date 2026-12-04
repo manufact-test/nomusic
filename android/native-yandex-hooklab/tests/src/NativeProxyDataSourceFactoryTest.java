@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+import pro.celikom.yandex.nativehooklab.NativeDataSpecRangeReader;
 
 public final class NativeProxyDataSourceFactoryTest {
     public interface SyntheticFactory {
@@ -449,6 +450,57 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(malformedRejected && originalCalls[0]==10,
                 "malformed DataSpec never invokes original fallback");
         malformedCandidate.close();
+
+        // A nonzero publisher uriPositionOffset is a VALID original DataSpec,
+        // but cannot safely address a different local asset. Preserve normal
+        // Yandex playback by delegating the whole source before first local
+        // open. Never delegate it AFTER an alternate source has succeeded.
+        final int[] incompatibleFallbackCalls={0};
+        SyntheticFactory incompatibleOriginal=() -> {
+            incompatibleFallbackCalls[0]++;
+            return publisherDataSource;
+        };
+        NativeProxyDataSourceFactory.DataSpecRangeReader incompatibleReader =
+                spec -> {
+                    SyntheticDataSpec item=(SyntheticDataSpec)spec;
+                    if(item.position==9)
+                        throw new NativeDataSpecRangeReader.IncompatibleLocalDataSpec();
+                    return rangeReader.read(spec);
+                };
+        SyntheticFactory incompatibleFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,incompatibleOriginal,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,151,"track-1","album-1","edition-1",
+                                () -> true),
+                        incompatibleReader,File::toURI,events);
+        SyntheticDataSource validPublisherSpec=incompatibleFactory.a();
+        yes(validPublisherSpec.b(new SyntheticDataSpec(9,-1))==0,
+                "incompatible local coordinates use intact publisher source");
+        yes(validPublisherSpec.read(buffer,0,1)==-1,
+                "publisher receives read calls after unsupported local offset");
+        validPublisherSpec.close();
+        yes(incompatibleFallbackCalls[0]==1,
+                "unsupported local DataSpec creates original exactly once");
+
+        SyntheticDataSource alternateCommitted=incompatibleFactory.a();
+        yes(alternateCommitted.b(new SyntheticDataSpec(1,2))==2,
+                "independent local stream opens with valid local coordinates");
+        yes(alternateCommitted.read(buffer,0,2)==2,
+                "local bytes enter decoder-facing source before second open");
+        boolean incompatibleAfterCommitRejected=false;
+        try {
+            alternateCommitted.b(new SyntheticDataSpec(9,-1));
+        } catch(IOException expected) {
+            incompatibleAfterCommitRejected=true;
+        }
+        yes(incompatibleAfterCommitRejected,
+                "unsupported DataSpec after local open cannot switch to publisher");
+        alternateCommitted.close();
+        yes(incompatibleFallbackCalls[0]==1,
+                "after alternate commit no publisher bytes can mix into stream");
 
 
         // Next may happen while the alternate file is being opened,
