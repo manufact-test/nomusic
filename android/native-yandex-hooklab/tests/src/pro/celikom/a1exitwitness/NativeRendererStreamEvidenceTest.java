@@ -2106,6 +2106,17 @@ public final class NativeRendererStreamEvidenceTest {
         FakeSource source=new FakeSource();
         FakePeriod period=new FakePeriod(source);
         Object uid=new Object(),owner=new Object(),renderer=new Object();
+        Object wrapper=new Object(),track=new Object(),album=new Object();
+        e.setEarlyOriginalSourceEvidence(w ->
+            w==wrapper?new Object[]{track,album}:null);
+        NativeRendererStreamEvidence.TrackPlayerScope setter=
+            e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame success=
+                e.beginEarlyOriginalSourceSet(source);
+            check(success!=null,"MODE0_EARLY_TEST_ORIGINAL_SETTER_READY");
+            e.finishEarlyOriginalSourceSet(success,true);
+        } finally {e.exitTrackPlayerSource(setter);}
         Nav41Id factoryId=new Nav41Id(uid,-1,5);
         Nav41Id holderId=new Nav41Id(uid,-1,5);
         Nav41Id playerId=new Nav41Id(uid,-1,5);
@@ -2158,6 +2169,17 @@ public final class NativeRendererStreamEvidenceTest {
         check("MODE0_FACTORY_PERIOD_ID_SOURCE_MISMATCH".equals(
             e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
             "MODE0_REBOUND_PERIOD_SOURCE_REVOKES_ORIGINAL_FACTORY_ID");
+        period.source=source;
+        NativeRendererStreamEvidence.TrackPlayerScope next=e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame nextSetter=
+                e.beginEarlyOriginalSourceSet(source);
+            check(nextSetter!=null,"MODE0_NEXT_SETTER_OBSERVED");
+            e.finishEarlyOriginalSourceSet(nextSetter,true);
+        } finally {e.exitTrackPlayerSource(next);}
+        check("MODE0_FACTORY_CURRENT_SETTER_SUPERSEDED".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
+            "MODE0_NEXT_WITH_IDENTICAL_SOURCE_AND_ID_REVOKES_PREVIOUS_FACTORY");
     }
 
     private static void testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod() {

@@ -127,13 +127,15 @@ final class NativeRendererStreamEvidence {
     }
     private static final class NativePeriodAdapterLink {
         final WeakReference<Object> returnedPeriod, exactLo96,periodId,sourceAtCreation;
+        final long originalSetterGenerationAtFactory;
         boolean periodIdConflicted;
         NativePeriodAdapterLink(Object returned,Object inner,Object originalPeriodId,
-                Object originalSourceAtCreation) {
+                Object originalSourceAtCreation,long originalSetterGenerationAtFactory) {
             this.returnedPeriod=new WeakReference<>(returned);
             this.exactLo96=new WeakReference<>(inner);
             this.periodId=new WeakReference<>(originalPeriodId);
             this.sourceAtCreation=new WeakReference<>(originalSourceAtCreation);
+            this.originalSetterGenerationAtFactory=originalSetterGenerationAtFactory;
         }
     }
     private final ThreadLocal<NativePeriodAdapterScope> inPeriodAdapter=new ThreadLocal<>();
@@ -1370,6 +1372,22 @@ final class NativeRendererStreamEvidence {
             } catch(Throwable ignored) { exactAlias=false; }
         }
         if(!exactAlias)return;
+        // A period created under a different successful original Player
+        // setter (even if it reuses the same Java source and PeriodID) can
+        // never be an early selected continuation of this generation.
+        Object sourceAtCreation=null;
+        if(periodSourceField!=null) {
+            try {sourceAtCreation=periodSourceField.get(frame.factoryPeriod);}
+            catch(Throwable ignored) { }
+        }
+        long setterAtFactory=-1;
+        OriginalSetterLineage original=exactOriginalSetterLineage;
+        if(sourceAtCreation!=null && original!=null
+                && original.source.get()==sourceAtCreation
+                && original.generation==earlySourceGeneration
+                && exactEarlySetterSourceAtGeneration(
+                    sourceAtCreation,original.generation)!=null)
+            setterAtFactory=original.generation;
         for(int i=periodAdapters.size()-1;i>=0;i--) {
             NativePeriodAdapterLink old=periodAdapters.get(i);
             Object ret=old.returnedPeriod.get(),inner=old.exactLo96.get();
@@ -1379,27 +1397,20 @@ final class NativeRendererStreamEvidence {
                     frame.ambiguous=true;
                     periodFactoryConflict=inc(periodFactoryConflict);
                     periodAdapters.remove(i);
-                } else if(old.periodId.get()!=frame.requestedPeriodId) {
-                    // Same period reused for a different queue ID cannot
-                    // retain the historical positive period attribution.
+                } else if(old.periodId.get()!=frame.requestedPeriodId
+                        || old.originalSetterGenerationAtFactory!=setterAtFactory) {
+                    // Same period reused for a different queue ID or setter
+                    // generation cannot retain the previous positive marker.
                     old.periodIdConflicted=true;
                 }
                 return;
             }
         }
-        // A MediaPeriod object can be reused. Capture the signed original
-        // source reference at factory birth, not merely the one later shown
-        // to the before-prepare callback.
-        Object sourceAtCreation=null;
-        if(periodSourceField!=null) {
-            try {sourceAtCreation=periodSourceField.get(frame.factoryPeriod);}
-            catch(Throwable ignored) { }
-        }
         if(periodAdapters.size()>=MAX_HANDLES)periodAdapters.remove(0);
         periodAdapters.add(new NativePeriodAdapterLink(
             originalReturn,frame.factoryPeriod,
             frame.factoryPeriodId==frame.requestedPeriodId
-                ?frame.requestedPeriodId:null,sourceAtCreation));
+                ?frame.requestedPeriodId:null,sourceAtCreation,setterAtFactory));
         periodAdapterLinkCreated=inc(periodAdapterLinkCreated);
     }
 
@@ -1460,14 +1471,26 @@ final class NativeRendererStreamEvidence {
         if(!"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED".equals(factory))
             return factory;
         Object factoryId=null;
+        NativePeriodAdapterLink candidateLink=null;
         int matches=0;
         for(NativePeriodAdapterLink candidate:periodAdapters) {
             if(candidate.exactLo96.get()!=originalPeriod)continue;
             if(++matches>1)return "MODE0_FACTORY_CURRENT_PERIOD_LINK_AMBIGUOUS";
+            candidateLink=candidate;
             factoryId=candidate.periodId.get();
         }
-        if(matches!=1 || factoryId==null)
+        if(matches!=1 || factoryId==null || candidateLink==null)
             return "MODE0_FACTORY_CURRENT_PERIOD_ID_LOST";
+        if(candidateLink.originalSetterGenerationAtFactory<0)
+            return "MODE0_FACTORY_CURRENT_SETTER_GENERATION_UNPROVEN";
+        OriginalSetterLineage currentSetter=exactOriginalSetterLineage;
+        if(currentSetter==null || earlySourceInFlight!=null
+                || currentSetter.generation!=earlySourceGeneration
+                || currentSetter.generation!=candidateLink.originalSetterGenerationAtFactory
+                || currentSetter.source.get()!=originalSource
+                || exactEarlySetterSourceAtGeneration(
+                    originalSource,currentSetter.generation)==null)
+            return "MODE0_FACTORY_CURRENT_SETTER_SUPERSEDED";
         if(currentEnginePlaybackInfoField==null || currentPlaybackIdField==null
                 || currentHolderInfoField==null || currentHolderIdField==null
                 || currentPeriodUidField==null || currentPeriodFirstIntField==null
@@ -1530,6 +1553,11 @@ final class NativeRendererStreamEvidence {
                     || !holderStillHasExactPeriod(
                         currentHolder,originalPeriod,originalSource)
                     || !originalPeriodIdStillCurrent(currentEngine,currentHolder)
+                    || exactOriginalSetterLineage!=currentSetter
+                    || currentSetter.generation!=earlySourceGeneration
+                    || currentSetter.generation!=candidateLink.originalSetterGenerationAtFactory
+                    || exactEarlySetterSourceAtGeneration(
+                        originalSource,currentSetter.generation)==null
                     || !"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED"
                          .equals(classifyMode0OriginalFactoryPeriodIdBeforePrepare(
                              originalPeriod,originalSource)))
