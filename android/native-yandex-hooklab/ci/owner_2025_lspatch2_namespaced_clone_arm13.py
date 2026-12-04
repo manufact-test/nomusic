@@ -483,9 +483,9 @@ def _mode0_packaged_source_startup_status(raw_logcat: str) -> str:
     if not isinstance(raw_logcat, str):
         return "UNAVAILABLE"
     values = re.findall(
-        r'CELIKOM_A1_EXIT_WITNESS[^\\n]{0,700}'
+        r'CELIKOM_A1_EXIT_WITNESS[^\n]{0,700}'
         r'event=AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP;'
-        r'origin=HOST0;error=([A-Z0-9_]{3,110})(?:;|\\s)',
+        r'origin=HOST0;error=([A-Z0-9_]{3,110})(?:;|\s)',
         raw_logcat)
     if not values:
         return "NOT_OBSERVED"
