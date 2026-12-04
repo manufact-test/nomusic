@@ -30,15 +30,6 @@ public final class NativeDataSpecRangeReader
     private static final long LENGTH_SENTINEL=407L;
     private static final String PROBE_KEY="CELIKOM_DATASPEC_FIELD_PROBE";
 
-    /** A valid publisher DataSpec whose URI byte coordinates cannot be reused
-     * for a distinct local asset. Safe to delegate the WHOLE unopened source
-     * back to the original Factory; never switch after local open succeeded. */
-    public static final class IncompatibleLocalDataSpec extends IOException {
-        public IncompatibleLocalDataSpec() {
-            super("DATASPEC_ORIGINAL_URI_OFFSET_UNSUPPORTED");
-        }
-    }
-
     private final Class<?> dataSpecClass;
     private final Field positionField;
     private final Field lengthField;
@@ -136,7 +127,7 @@ public final class NativeDataSpecRangeReader
             // Until an independently constructed local descriptor is proven,
             // decline this request rather than deliver the wrong audio bytes.
             if(uriOffsetField!=null && uriOffsetField.getLong(dataSpec)!=0L)
-                throw new IncompatibleLocalDataSpec();
+                throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
             long position=positionField.getLong(dataSpec);
             long length=lengthField.getLong(dataSpec);
             return new NativeProxyDataSourceFactory.Range(position,length);
