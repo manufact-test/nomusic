@@ -17,7 +17,8 @@ import struct
 import tempfile
 import zipfile
 
-from a1_private_push_dex_method import Dex, DexError, EXPECTED_LEN, EXPECTED_SHA
+from a1_private_push_dex_method import Dex, DexError, EXPECTED_LEN, EXPECTED_SHA, uleb
+from a1_private_dex_flow import decode_instructions, FlowDecodeError, INVOKE_METHOD
 from uptodown_2025_gpr_ephemeral_verify import unbundle_candidate, verify_split_set
 
 TARGETS = frozenset({
@@ -144,6 +145,75 @@ def classify_source_assignability(profiles):
     }
 
 
+def exact_fB0_base_methods(dex: Dex):
+    """Only methods DECLARED by the exact original fB0 base class.
+
+    Read declaration flags and immediate listener invokes; no vendor source
+    code, register values, audio or arbitrary string constants are output.
+    """
+    out=[]
+    for i in range(dex.class_count):
+        base=dex.class_off+32*i
+        owner=dex.type(struct.unpack_from("<I",dex.data,base)[0])
+        if owner!="LfB0;":continue
+        pos=struct.unpack_from("<I",dex.data,base+24)[0]
+        if not pos:raise DexError("120_F_B0_ABSTRACT_METHODS_UNAVAILABLE")
+        static,pos=uleb(dex.data,pos)
+        instance,pos=uleb(dex.data,pos)
+        direct,pos=uleb(dex.data,pos)
+        virtual,pos=uleb(dex.data,pos)
+        if max(static,instance,direct,virtual)>128:
+            raise DexError("120_F_B0_METHOD_BOUND")
+        for _ in range(static+instance):
+            _,pos=uleb(dex.data,pos)
+            _,pos=uleb(dex.data,pos)
+        for count in (direct,virtual):
+            mid=0
+            for _ in range(count):
+                step,pos=uleb(dex.data,pos)
+                mid+=step
+                flags,pos=uleb(dex.data,pos)
+                off,pos=uleb(dex.data,pos)
+                if mid>=dex.method_count:
+                    raise DexError("120_F_B0_METHOD_INDEX")
+                m_owner,name,args,returns=exact_method_prototype(dex,mid)
+                if m_owner!="LfB0;":
+                    raise DexError("120_F_B0_METHOD_OWNER")
+                listener_calls=[]
+                if off:
+                    if off+16>len(dex.data):
+                        raise DexError("120_F_B0_CODE_HEADER")
+                    n=struct.unpack_from("<I",dex.data,off+12)[0]
+                    if n>100000 or off+16+n*2>len(dex.data):
+                        raise DexError("120_F_B0_CODE_BOUND")
+                    instructions=dex.data[off+16:off+16+n*2]
+                    try:
+                        decoded=decode_instructions(instructions)
+                    except FlowDecodeError:
+                        raise DexError("120_F_B0_CODE_UNDECODABLE") from None
+                    for pc,op,_ in decoded:
+                        if op not in INVOKE_METHOD:continue
+                        ref=struct.unpack_from("<H",instructions,pc+2)[0]
+                        if ref>=dex.method_count:
+                            raise DexError("120_F_B0_INVOKE_REF")
+                        target,tname,params,ret=exact_method_prototype(dex,ref)
+                        if target=="LVJa;":
+                            listener_calls.append(tname)
+                out.append({
+                    "name":name,
+                    "args":list(args),
+                    "returns":returns,
+                    "public":bool(flags & 0x1),
+                    "protected":bool(flags & 0x4),
+                    "final":bool(flags & 0x10),
+                    "abstract":bool(flags & 0x400),
+                    "listener_methods_invoked":sorted(set(listener_calls)),
+                })
+                if len(out)>48:
+                    raise DexError("120_F_B0_BASE_TOO_MANY_METHODS")
+    return out
+
+
 def classify_exact_contract(rows):
     factory=rows["LCC2$a;"]
     source=rows["LCC2;"]
@@ -201,6 +271,7 @@ def audit_xapk(path: Path):
             raise DexError("120_ISSUER_SPLIT_COUNT_INVALID")
         maps=[]
         profiles={}
+        base_methods=[]
         dex_count=0
         for split in signed_splits:
             with zipfile.ZipFile(split) as apk:
@@ -216,6 +287,7 @@ def audit_xapk(path: Path):
                         raise DexError("120_DEX_COUNT_INVALID")
                     dex=Dex(data)
                     maps.append(target_method_signatures(dex))
+                    base_methods.extend(exact_fB0_base_methods(dex))
                     for owner,profile in exact_interface_profiles(dex).items():
                         if owner in profiles and profiles[owner]!=profile:
                             raise DexError("120_CONFLICTING_CLASS_PROFILES")
@@ -227,7 +299,10 @@ def audit_xapk(path: Path):
             "issuer_dex_count":dex_count,
             "original_modified":False,
             **classify_exact_contract(combine_signature_maps(maps)),
-            **classify_source_assignability(profiles)
+            **classify_source_assignability(profiles),
+            "publisher_fB0_base_methods":sorted(base_methods,key=lambda item:(
+                item["name"],item["args"],item["returns"])),
+            "fB0_class_backed_source_implemented":False
         }
 
 
