@@ -61,8 +61,10 @@ def exact_kill_guard_state(dex, code_off: int, guard_pc: int,
             "reason": reason,
             "runtime_execution_proven": False,
         }
+    stage = "DECODE"
     try:
         regs, instructions, edges, exception_edges = _decode(dex, code_off)
+        stage = "PROPAGATE"
         if guard_pc not in instructions or kill_pc not in instructions:
             return unproven("MISSING_GUARD_OR_KILL")
         op, words, _ = instructions[guard_pc]
@@ -134,5 +136,17 @@ def exact_kill_guard_state(dex, code_off: int, guard_pc: int,
             "reason": "EXACT_CFG_CONSTANT",
             "runtime_execution_proven": False,
         }
-    except (ValueError, KeyError, TypeError, IndexError, OverflowError):
-        return unproven("UNSUPPORTED_DEX_CFG")
+    except (ValueError, KeyError, TypeError, IndexError, OverflowError) as error:
+        # Only reason codes defined in our parser. Never expose a DEX string.
+        categories = {
+            "CODE_BOUNDS", "EXCEPTION_EDGES_UNRESOLVED",
+            "UNKNOWN_OR_TRUNCATED_OPCODE", "BAD_BRANCH_TARGET",
+            "BRANCH_TARGET_OUT_OF_RANGE", "BRANCH_TARGET_POINTS_TO_PAYLOAD",
+            "INVALID_SWITCH_PAYLOAD", "INVALID_SWITCH_HEADER",
+            "TRUNCATED_SWITCH", "INVALID_CATCH_ENCODING",
+            "INVALID_CATCH_TARGET", "INVALID_TRY_REGION",
+            "SOURCE_REGISTER_OUT_OF_BOUNDS", "REGISTER_OUT_OF_BOUNDS",
+            "UNSUPPORTED_TRANSFER",
+        }
+        code = str(error) if str(error) in categories else "UNSUPPORTED_DEX_CFG"
+        return unproven(stage + "_" + code)
