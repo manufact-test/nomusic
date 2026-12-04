@@ -18,6 +18,10 @@ import zipfile
 from pathlib import Path
 
 import lft2_class_inspection as trusted
+from a1_private_track_id_api_provenance import (
+    api_parameter_labels, logical_argument_register, BRANCHES,
+)
+from audit_native_register_bridge import move_object_registers
 
 audit = trusted.audit
 MODELS = {
@@ -92,6 +96,96 @@ def direct_getter_field(dex, code_off, owner, return_type):
     if field_owner != owner or field_type != return_type:
         return None
     return FIELD_LABELS.get(re.sub(r"[_-]", "", field_name.lower())), field_type
+
+
+def exact_album_if_to_album_id_api_arg(dex, method, flags, off, instructions, call_index, arg_reg):
+    """No branch or intermediate producer: exact Album.if result feeds @albumId."""
+    if arg_reg is None:
+        return False
+    current = arg_reg
+    for j in range(call_index - 1, -1, -1):
+        _pc, op, words = instructions[j]
+        if op in BRANCHES:
+            return False
+        moved = move_object_registers(op, words)
+        if moved is not None and moved[0] == current:
+            current = moved[1]
+            continue
+        if audit.written_register(op, words) != current:
+            continue
+        if op != 0x0c or j == 0:
+            return False
+        prev_pc, prev_op, prev_words = instructions[j-1]
+        return prev_op in audit.INVOKES and dex.method(prev_words[1]) == ALBUM_STRING_GETTER
+    return False
+
+
+def inspect_exact_annotated_album_id_api_provenance(splits):
+    """Target only signed Yandex *Api classes annotated albumId, not all ID-like fields."""
+    targets = {}
+    api_class_count = 0
+    for apk in splits:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                    continue
+                dex = audit.Dex(archive.read(entry.filename))
+                for class_index in range(dex.class_count):
+                    base = dex.class_offset + class_index * 32
+                    owner = dex.descriptor(dex.u32(base))
+                    if not (owner.startswith("Lcom/yandex/")
+                            and owner.endswith("Api;")):
+                        continue
+                    api_class_count += 1
+                    if api_class_count > 256:
+                        raise ValueError("SIGNED_ALBUMID_API_CLASS_LIMIT")
+                    annotated = api_parameter_labels(dex, class_index)
+                    for method, labels in annotated.items():
+                        positions = [pos for pos, value in labels if value == "albumId"]
+                        if not positions:
+                            continue
+                        if method in targets:
+                            raise ValueError("SIGNED_ALBUMID_API_METHOD_DUPLICATE")
+                        targets[method] = tuple(sorted(set(positions)))
+                        if len(targets) > 128:
+                            raise ValueError("SIGNED_ALBUMID_API_METHOD_LIMIT")
+    candidates = 0
+    direct_album_getter_feeds = 0
+    if targets:
+        for apk in splits:
+            with zipfile.ZipFile(apk) as archive:
+                for entry in archive.infolist():
+                    if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                        continue
+                    dex = audit.Dex(archive.read(entry.filename))
+                    for method, flags, off in audit.method_definitions_with_flags(dex):
+                        ins = list(audit.instructions(dex, off))
+                        for index, (_pc, op, words) in enumerate(ins):
+                            if op not in audit.INVOKES:
+                                continue
+                            callee = dex.method(words[1])
+                            positions = targets.get(callee)
+                            if positions is None:
+                                continue
+                            candidates += 1
+                            if candidates > 512:
+                                raise ValueError("SIGNED_ALBUMID_API_CALLSITE_LIMIT")
+                            for position in positions:
+                                reg = logical_argument_register(
+                                    op, words, callee,
+                                    position + (0 if op in (0x71, 0x77) else 1))
+                                if exact_album_if_to_album_id_api_arg(
+                                        dex, method, flags, off, ins, index, reg):
+                                    direct_album_getter_feeds += 1
+    return {
+        "signed_yandex_api_class_count": api_class_count,
+        "signed_api_album_id_parameter_method_count": len(targets),
+        "album_id_annotated_api_callsite_count": candidates,
+        "exact_album_if_result_supplies_annotated_album_id_count":
+            direct_album_getter_feeds,
+        "same_original_selected_track_album_edition_proven": False,
+        "active_preopen_decoder_proven": False,
+    }
 
 
 def scan(splits):
@@ -169,7 +263,9 @@ def scan(splits):
         result["whitelisted_getter_shapes"].sort(key=lambda row: row["label"])
     album = rows["album"]
     track = rows["track"]
+    annotated_album_id = inspect_exact_annotated_album_id_api_provenance(splits)
     return {
+        "exact_signed_annotated_album_id_argument_provenance": annotated_album_id,
         "verdict": "WHITELISTED_SIGNED_ACCESSOR_CANDIDATES_ONLY",
         "album_if_string_direct_original_field_getter": album_string_getter_exact_direct_field,
         "album_if_string_source_role_callsite_census": album_getter_role_calls,
