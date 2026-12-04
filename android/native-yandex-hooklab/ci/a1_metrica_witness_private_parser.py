@@ -144,6 +144,27 @@ HOST0_REQUIRED_NATIVE_HOOKS=(
     "CURRENT_MEDIAITEM_SOURCE",
 )
 
+def host0_complete_original_harness_registration(witness:dict)->bool:
+    """Exact CURRENT Android MAIN runtime only, not a standalone JVM test.
+
+    Do not report a live integrated host if the CELIKOM #120 native renderer,
+    original audio source chain or original Track creator hooks failed to
+    register inside that SAME assembled APK/PID. Runtime playback remains a
+    separate unverified criterion; no grant/source mutation occurs here.
+    """
+    return bool(
+        witness.get("host0_current_apk_all_mode0_hooks_registered")
+        and witness.get("read_only_witness_arm_marker_seen")
+        and all(value=="REGISTERED" for value in
+            witness.get("stage_b_pinned_source_registration",{}).values())
+        and len(witness.get("stage_b_pinned_source_registration",{}))==8
+        and all(value=="REGISTERED" for value in
+            witness.get("stage_b_native_track_source_hooks",{}).values())
+        and len(witness.get("stage_b_native_track_source_hooks",{}))==12
+        and not witness.get("lab_only_metrica_fatal_suppression_observed",True)
+    )
+
+
 MARKER=re.compile(r"^event=([A-Z_]+);origin=([A-Z_0-9]+);"
                   r"error=([A-Z_0-9]+);thread=(MAIN|OTHER)$")
 

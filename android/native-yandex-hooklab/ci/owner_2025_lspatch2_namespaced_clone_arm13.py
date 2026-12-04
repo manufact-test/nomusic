@@ -24,7 +24,9 @@ sys.path.insert(0,str(ROOT))
 import clone_native_splits_ephemeral as source
 from clone_native_splits_arsclib_ephemeral import download_editor
 from clone_main_crash_buffer import classify_main_exit_status, classify_main_crash_buffer
-from ci.a1_metrica_witness_private_parser import scoped_metrica_witness
+from ci.a1_metrica_witness_private_parser import (
+    scoped_metrica_witness,host0_complete_original_harness_registration
+)
 from ci.a1_metrica_service_snapshot import classify_metrica_service_snapshot
 from merge_lab_splits_ephemeral import verify_merged_payloads
 from clone_lspatch_loader_zero import verify_native_loader_elf_offsets
@@ -928,9 +930,11 @@ def run(xapk):
             "host0_current_apk_all_mode0_hooks_registered"]
         report["host0_native_mode0_hook_results"]=observed_host[
             "host0_current_apk_mode0_native_registration"]
+        report["host0_original_yandex_and_celikom_same_main_registration"]=(
+            host0_complete_original_harness_registration(observed_host))
         report["host0_registration_gate"]="PASS" if (
             report["native_clone_main_75s"]
-            and report["host0_native_mode0_hooks_registered"]
+            and report["host0_original_yandex_and_celikom_same_main_registration"]
             and report["single_clone_installed_after_original"]
         ) else "NO_GO"
         report["host0_task_1_completed"]=False # live integrated controls not proven

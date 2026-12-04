@@ -12,6 +12,35 @@ def log(pid,s):
 
 
 class ReadOnlyMetricaWitnessTest(unittest.TestCase):
+    def test_host0_complete_harness_requires_all_existing_components(self):
+        from a1_metrica_witness_private_parser import (
+            HOST0_REQUIRED_NATIVE_HOOKS,host0_complete_original_harness_registration
+        )
+        expected={
+            "host0_current_apk_all_mode0_hooks_registered":True,
+            "read_only_witness_arm_marker_seen":True,
+            "stage_b_pinned_source_registration":{str(i):"REGISTERED" for i in range(8)},
+            "stage_b_native_track_source_hooks":{str(i):"REGISTERED" for i in range(12)},
+            "lab_only_metrica_fatal_suppression_observed":False,
+        }
+        self.assertTrue(host0_complete_original_harness_registration(expected))
+        for key in ("host0_current_apk_all_mode0_hooks_registered",
+                    "read_only_witness_arm_marker_seen"):
+            changed={**expected,key:False}
+            self.assertFalse(host0_complete_original_harness_registration(changed))
+        for key in ("stage_b_pinned_source_registration",
+                    "stage_b_native_track_source_hooks"):
+            changed={**expected,key:{**expected[key],"0":"NO_HOOK"}}
+            self.assertFalse(host0_complete_original_harness_registration(changed))
+            missing={**expected,key:{k:v for k,v in expected[key].items() if k!="0"}}
+            self.assertFalse(host0_complete_original_harness_registration(missing))
+        self.assertFalse(host0_complete_original_harness_registration({
+            **expected,"lab_only_metrica_fatal_suppression_observed":True
+        }))
+        self.assertFalse(host0_complete_original_harness_registration({
+            **expected,"stage_b_pinned_source_registration":{}
+        }))
+
     def test_host0_selected_native_mode0_hooks_all_require_same_main(self):
         from a1_metrica_witness_private_parser import HOST0_REQUIRED_NATIVE_HOOKS
         events=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")
