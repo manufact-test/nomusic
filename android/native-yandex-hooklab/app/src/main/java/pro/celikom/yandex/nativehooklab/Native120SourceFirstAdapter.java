@@ -135,9 +135,20 @@ public final class Native120SourceFirstAdapter {
             Class<?> reader=exact(loader,"vC2");
             Class<?> spec=exact(loader,"UC2");
             Class<?> listener=exact(loader,"VJa");
+            Class<?> listenerSource=exact(loader,"fB0");
             if (!factory.isInterface() || !source.isInterface()
                     || !reader.isInterface() || !reader.isAssignableFrom(source)
-                    || !factory.isInstance(originalFactory))
+                    || !factory.isInstance(originalFactory) || !listener.isInterface())
+                throw new IllegalArgumentException("NATIVE120_ABI_CLASS_MISMATCH");
+            // Signed #120 fB0 is a CLASS, not an interface. The old CC2
+            // Proxy cannot be passed into three original VJa callbacks
+            // requiring an fB0 object. It would crash during byte transfer
+            // or suppress real publisher events. Fail BEFORE constructing
+            // a proxy until a signed-ABI-compatible fB0 subclass is supplied.
+            // Synthetic JVM fixtures may exercise this scaffold with an
+            // interface-only fB0; this is NEVER a production host proof.
+            if (!listenerSource.isInterface()
+                    || !listenerSource.isAssignableFrom(source))
                 throw new IllegalArgumentException("NATIVE120_ABI_CLASS_MISMATCH");
             Method make=method(factory,"for");
             Method open=method(source,"if",spec);
@@ -146,6 +157,19 @@ public final class Native120SourceFirstAdapter {
             Method getUri=method(source,"new");
             Class<?> uriType=exact(loader,"android.net.Uri");
             Method addListener=method(source,"else",listener);
+            Method eventInitializing=method(listener,"class",
+                    source,spec,boolean.class);
+            Method eventA=method(listener,"const",
+                    listenerSource,spec,boolean.class);
+            Method eventB=method(listener,"strictfp",
+                    listenerSource,spec,boolean.class);
+            Method eventBytes=method(listener,"throw",
+                    listenerSource,spec,boolean.class,int.class);
+            if (eventInitializing.getReturnType()!=void.class
+                    || eventA.getReturnType()!=void.class
+                    || eventB.getReturnType()!=void.class
+                    || eventBytes.getReturnType()!=void.class)
+                throw new IllegalArgumentException("NATIVE120_LISTENER_ABI_MISMATCH");
             if (make.getReturnType()!=source || open.getReturnType()!=long.class
                     || read.getReturnType()!=int.class || close.getReturnType()!=void.class
                     || addListener.getReturnType()!=void.class
