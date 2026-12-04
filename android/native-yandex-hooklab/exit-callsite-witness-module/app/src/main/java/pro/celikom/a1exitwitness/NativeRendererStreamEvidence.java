@@ -126,12 +126,14 @@ final class NativeRendererStreamEvidence {
         }
     }
     private static final class NativePeriodAdapterLink {
-        final WeakReference<Object> returnedPeriod, exactLo96,periodId;
+        final WeakReference<Object> returnedPeriod, exactLo96,periodId,sourceAtCreation;
         boolean periodIdConflicted;
-        NativePeriodAdapterLink(Object returned,Object inner,Object originalPeriodId) {
+        NativePeriodAdapterLink(Object returned,Object inner,Object originalPeriodId,
+                Object originalSourceAtCreation) {
             this.returnedPeriod=new WeakReference<>(returned);
             this.exactLo96=new WeakReference<>(inner);
             this.periodId=new WeakReference<>(originalPeriodId);
+            this.sourceAtCreation=new WeakReference<>(originalSourceAtCreation);
         }
     }
     private final ThreadLocal<NativePeriodAdapterScope> inPeriodAdapter=new ThreadLocal<>();
@@ -1385,11 +1387,19 @@ final class NativeRendererStreamEvidence {
                 return;
             }
         }
+        // A MediaPeriod object can be reused. Capture the signed original
+        // source reference at factory birth, not merely the one later shown
+        // to the before-prepare callback.
+        Object sourceAtCreation=null;
+        if(periodSourceField!=null) {
+            try {sourceAtCreation=periodSourceField.get(frame.factoryPeriod);}
+            catch(Throwable ignored) { }
+        }
         if(periodAdapters.size()>=MAX_HANDLES)periodAdapters.remove(0);
         periodAdapters.add(new NativePeriodAdapterLink(
             originalReturn,frame.factoryPeriod,
             frame.factoryPeriodId==frame.requestedPeriodId
-                ?frame.requestedPeriodId:null));
+                ?frame.requestedPeriodId:null,sourceAtCreation));
         periodAdapterLinkCreated=inc(periodAdapterLinkCreated);
     }
 
@@ -1422,6 +1432,8 @@ final class NativeRendererStreamEvidence {
         if(unique==null)return "MODE0_FACTORY_PERIOD_ID_NO_ORIGINAL_FACTORY_LINK";
         if(unique.periodIdConflicted)
             return "MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT";
+        if(unique.sourceAtCreation.get()!=originalSource)
+            return "MODE0_FACTORY_PERIOD_ID_SOURCE_CHANGED_OR_WEAK_LOST";
         if(unique.returnedPeriod.get()==null)
             return "MODE0_FACTORY_PERIOD_ID_ADAPTER_WEAK_LOST";
         if(unique.periodId.get()==null)

@@ -865,6 +865,23 @@ public final class NativeRendererStreamEvidenceTest {
         check("MODE0_FACTORY_PERIOD_ID_SOURCE_MISMATCH".equals(
             e.classifyMode0OriginalFactoryPeriodIdBeforePrepare(inner,new FakeSource())),
             "MODE0_PERIOD_ID_NEVER_BORROWS_OTHER_SOURCE");
+        FakePeriod mutated=new FakePeriod(source);
+        FakeNested swapped=new FakeNested(mutated);
+        NativeRendererStreamEvidence changed=new NativeRendererStreamEvidence();
+        setUpNav29(changed);
+        changed.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        changed.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        NativeRendererStreamEvidence.NativePeriodAdapterScope beforeMutation=
+            changed.enterNativePeriodAdapter(owner,periodId);
+        try {
+            changed.onNativePeriodFactoryResult(owner,periodId,mutated);
+            changed.onNativePeriodAdapterReturn(beforeMutation,swapped);
+        } finally {changed.exitNativePeriodAdapter(beforeMutation);}
+        mutated.source=new FakeSource();
+        check("MODE0_FACTORY_PERIOD_ID_SOURCE_CHANGED_OR_WEAK_LOST".equals(
+            changed.classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                mutated,mutated.source)),
+            "MODE0_PERIOD_ID_REUSED_SAME_OBJECT_DIFFERENT_SOURCE_FAIL_CLOSED");
         NativeRendererStreamEvidence.NativePeriodAdapterScope replay=
             e.enterNativePeriodAdapter(owner,new Object());
         try {
