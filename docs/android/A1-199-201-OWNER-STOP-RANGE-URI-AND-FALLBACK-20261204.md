@@ -15,7 +15,7 @@
 - [Final source-first JVM #47335175555](https://github.com/manufact-test/nomusic/actions/runs/47335175555) **SUCCESS**.
 - [Final two-level JVM #47335175546](https://github.com/manufact-test/nomusic/actions/runs/47335175546) **SUCCESS**.
 - [Earlier #379b9d source-first JVM #47334961325](https://github.com/manufact-test/nomusic/actions/runs/47334961325) **SUCCESS**, [two-level #47334961380](https://github.com/manufact-test/nomusic/actions/runs/47334961380) **SUCCESS**.
-- Android module compile runs for final source revision: [#47335175729](https://github.com/manufact-test/nomusic/actions/runs/47335175729) and [#47335175602](https://github.com/manufact-test/nomusic/actions/runs/47335175602); confirm conclusions before marking Android compilation passed. Neither job starts publisher host or decodes live music.
+- Android standalone #170 compile [#47335175729](https://github.com/manufact-test/nomusic/actions/runs/47335175729) **SUCCESS** and original current-source observer module compile [#47335175602](https://github.com/manufact-test/nomusic/actions/runs/47335175602) **SUCCESS**. These jobs compile isolated CELIKOM modules only; neither starts the publisher host nor confirms a live decoder or audio.
 
 ## Unresolved hard release boundary
 
