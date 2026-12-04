@@ -15,10 +15,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "tools" / "android-native-gate1"))
+sys.path.insert(0, str(HERE / "ci"))
 import clone_native_splits_ephemeral as exact
 from audit_native_exit_calls_static import safe_method_meta
 from inspect_android_host import Dex, DexError
 from trace_native_callers import method_definitions, invoked_method_indexes, OP_WIDTH, payload_width
+from a1_exit_arg_dataflow import exact_constructor_mode
 
 SCHEDULER_BODIES = frozenset((
     ("Lby0;", "a", "()V"),
@@ -176,11 +178,21 @@ def inspect_dex(data: bytes) -> dict:
                 if len(constructor_mode_sites) < 12:
                     caller = safe_method_meta(method)
                     if caller:
+                        precise_signature = (
+                            callee == ("Lxx0;", "<init>",
+                                       "(Landroid/content/Context;I)V"))
                         constructor_mode_sites.append({
                             "caller": caller,
                             "case": constructor_mode_nearby_constant(
                                 dex, off, pc, opcode),
+                            "exact_case": exact_constructor_mode(
+                                dex, off, pc, opcode) if precise_signature else {
+                                    "mode": "NOT_PROVEN",
+                                    "reason": "OTHER_CONSTRUCTOR_PROTOTYPE",
+                                    "exact_argument_dataflow": False,
+                                    "runtime_execution_proven": False},
                             "only_local_const_not_global_dataflow": True,
+                            "exact_constructor_prototype_checked": precise_signature,
                         })
         if owned or xx0_init:
             bodies.append({

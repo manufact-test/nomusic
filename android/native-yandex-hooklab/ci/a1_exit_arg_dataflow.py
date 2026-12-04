@@ -1,0 +1,207 @@
+"""Read-only, fail-closed DEX constructor argument dataflow (no vendor patching).
+
+Proves an exact int argument only when ALL ordinary reachable CFG paths into
+the invoke agree on that constant. Unknown instructions/exception edges,
+unknown writers, conflicting merges and truncated code yield NOT_PROVEN.
+Nothing here infers runtime execution, trust, licensing or exit causation.
+"""
+from __future__ import annotations
+
+from collections import deque
+from typing import Optional
+
+from trace_native_callers import OP_WIDTH, payload_width
+
+MAX_UNITS = 100_000
+MAX_REGISTERS = 256
+MAX_STEPS = 300_000
+
+
+def _s(value: int, bits: int) -> int:
+    return value - (1 << bits) if value & (1 << (bits - 1)) else value
+
+
+def _not(reason: str) -> dict:
+    return {"mode": "NOT_PROVEN", "reason": reason,
+            "exact_argument_dataflow": False, "runtime_execution_proven": False}
+
+
+def _decode(dex, code_off: int):
+    length = dex.u32(code_off + 12)
+    regs = dex.u16(code_off)
+    tries = dex.u16(code_off + 6)
+    if not 1 <= length <= MAX_UNITS or not 1 <= regs <= MAX_REGISTERS:
+        raise ValueError("CODE_BOUNDS")
+    # Exception handler entry paths cannot be represented by ordinary edges.
+    if tries:
+        raise ValueError("EXCEPTION_EDGES_UNRESOLVED")
+    start = code_off + 16
+    ins = {}
+    pc = 0
+    while pc < length:
+        word = dex.u16(start + pc * 2)
+        op = word & 255
+        width = (payload_width(dex, start, length, pc, word >> 8)
+                 if op == 0 else OP_WIDTH.get(op))
+        if width is None or width <= 0 or pc + width > length:
+            raise ValueError("UNKNOWN_OR_TRUNCATED_OPCODE")
+        words = tuple(dex.u16(start + (pc + k) * 2) for k in range(width))
+        ins[pc] = (op, words, pc + width)
+        pc += width
+
+    edges = {}
+    for pc, (op, w, after) in ins.items():
+        edges[pc] = [after] if after < length else []
+        if op == 0x00 and w[0] != 0:
+            # Switch/array payload: never executable as ordinary instruction.
+            edges[pc] = []
+        elif op in range(0x0e, 0x12) or op == 0x27:
+            edges[pc] = []
+        elif op == 0x28:
+            edges[pc] = [pc + _s(w[0] >> 8, 8)]
+        elif op == 0x29:
+            edges[pc] = [pc + _s(w[1], 16)]
+        elif op == 0x2a:
+            edges[pc] = [pc + _s(w[1] | w[2] << 16, 32)]
+        elif 0x32 <= op <= 0x3d:
+            edges[pc].append(pc + _s(w[1], 16))
+        elif op in (0x2b, 0x2c):
+            offset = _s(w[1] | (w[2] << 16), 32)
+            pos = pc + offset
+            if pos not in ins or ins[pos][0] != 0:
+                raise ValueError("INVALID_SWITCH_PAYLOAD")
+            payload = ins[pos][1]
+            expected = 0x0100 if op == 0x2b else 0x0200
+            if len(payload) < 2 or payload[0] != expected or payload[1] > 256:
+                raise ValueError("INVALID_SWITCH_HEADER")
+            num = payload[1]
+            base = 4 if op == 0x2b else 2 + num * 2
+            if len(payload) < base + num * 2:
+                raise ValueError("TRUNCATED_SWITCH")
+            for n in range(num):
+                j = base + 2 * n
+                edges[pc].append(pc + _s(payload[j] | (payload[j + 1] << 16), 32))
+        for target in edges[pc]:
+            if target not in ins or (ins[target][0] == 0 and
+                                     ins[target][1][0] != 0):
+                raise ValueError("BAD_BRANCH_TARGET")
+    return regs, ins, edges
+
+
+def _transfer(state: tuple, op: int, w: tuple, regs: int) -> tuple:
+    out = list(state)
+    first = w[0]
+    aa = (first >> 8) & 255
+    a = aa & 15
+    b = aa >> 4
+
+    def assign(dest: int, value: Optional[int] = None, wide: bool = False):
+        if dest >= regs or dest < 0 or (wide and dest + 1 >= regs):
+            raise ValueError("REGISTER_OUT_OF_BOUNDS")
+        out[dest] = value
+        if wide:
+            out[dest + 1] = None
+
+    if op in (0x01, 0x02, 0x03):
+        if op == 0x01:
+            dst, src = a, b
+        elif op == 0x02:
+            dst, src = aa, w[1]
+        else:
+            dst, src = w[1], w[2]
+        if src >= regs:
+            raise ValueError("SOURCE_REGISTER_OUT_OF_BOUNDS")
+        assign(dst, state[src])
+    elif op in (0x04, 0x05, 0x06, 0x07, 0x08, 0x09):
+        # Wide/object moves cannot establish the exact scalar int argument.
+        dst = a if op in (0x04, 0x07) else (aa if op in (0x05, 0x08) else w[1])
+        assign(dst, wide=op in (0x04, 0x05, 0x06))
+    elif op == 0x12:
+        assign(a, _s(b, 4))
+    elif op == 0x13:
+        assign(aa, _s(w[1], 16))
+    elif op == 0x14:
+        assign(aa, _s(w[1] | (w[2] << 16), 32))
+    elif op == 0x15:
+        assign(aa, _s(w[1], 16) << 16)
+    elif 0x16 <= op <= 0x19:
+        assign(aa, wide=True)
+    elif op in (0x0a, 0x0b, 0x0c, 0x0d, 0x1a, 0x1b, 0x1c, 0x1f,
+                 0x22, 0xfe, 0xff) or 0x2d <= op <= 0x31 or (
+                 0x44 <= op <= 0x4a) or (0x60 <= op <= 0x66) or (
+                 0x90 <= op <= 0xaf) or (0xd8 <= op <= 0xe2):
+        assign(aa, wide=op in (0x0b, 0x45, 0x61) or
+               0x9b <= op <= 0xa5 or 0xab <= op <= 0xaf)
+    elif op in (0x20, 0x21, 0x23) or 0x52 <= op <= 0x58 or (
+                 0x7b <= op <= 0x8f) or (0xb0 <= op <= 0xcf) or (
+                 0xd0 <= op <= 0xd7):
+        assign(a, wide=op in (0x53, 0x7d, 0x7e, 0x80, 0x81,
+                              0x83, 0x86, 0x88, 0x89, 0x8b) or
+               0xbb <= op <= 0xc5 or 0xcb <= op <= 0xcf)
+    elif op in (0x00, 0x0e, 0x0f, 0x10, 0x11, 0x1d, 0x1e, 0x24,
+                 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c,
+                 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
+                 0x3a, 0x3b, 0x3c, 0x3d) or 0x4b <= op <= 0x51 or (
+                 0x59 <= op <= 0x5f) or 0x67 <= op <= 0x6d or (
+                 0x6e <= op <= 0x72) or 0x74 <= op <= 0x78 or (
+                 0xfa <= op <= 0xfd):
+        pass
+    else:
+        # Never silently retain stale constants through unknown semantics.
+        raise ValueError("UNSUPPORTED_TRANSFER")
+    return tuple(out)
+
+
+def exact_constructor_mode(dex, code_off: int, call_pc: int, op: int) -> dict:
+    """Prove the exact last argument of invoke-direct {this,Context,int}.
+
+    The caller MUST independently check that the callee prototype is exactly
+    Lxx0;.<init>(Landroid/content/Context;I)V. No register names or DEX
+    bytes appear in the report.
+    """
+    if op not in (0x70, 0x76):
+        return _not("NOT_DIRECT_CONSTRUCTOR")
+    try:
+        registers, ins, edges = _decode(dex, code_off)
+        if call_pc not in ins or ins[call_pc][0] != op:
+            return _not("CALLSITE_MISMATCH")
+        w = ins[call_pc][1]
+        if op == 0x70:
+            argc = (w[0] >> 12) & 15
+            target_register = (w[2] >> 8) & 15
+        else:
+            argc = (w[0] >> 8) & 255
+            target_register = w[2] + 2
+        if argc != 3 or target_register >= registers:
+            return _not("CONSTRUCTOR_ARGUMENT_MISMATCH")
+        unknown = (None,) * registers
+        incoming = {0: unknown}
+        waiting = deque([0])
+        iterations = 0
+        while waiting:
+            iterations += 1
+            if iterations > MAX_STEPS:
+                return _not("ANALYSIS_BUDGET")
+            pc = waiting.popleft()
+            state = _transfer(incoming[pc], ins[pc][0], ins[pc][1], registers)
+            for dst in edges[pc]:
+                if dst not in incoming:
+                    incoming[dst] = state
+                    waiting.append(dst)
+                else:
+                    old = incoming[dst]
+                    merged = tuple(v if v == old[i] else None
+                                   for i, v in enumerate(state))
+                    if merged != old:
+                        incoming[dst] = merged
+                        waiting.append(dst)
+        if call_pc not in incoming:
+            return _not("UNREACHABLE_CALLSITE")
+        value = incoming[call_pc][target_register]
+        if value is None:
+            return _not("CONFLICTING_OR_UNKNOWN_ARGUMENT")
+        return {"mode": value if value in range(8) else "OTHER",
+                "reason": "EXACT_CFG_ARGUMENT", "exact_argument_dataflow": True,
+                "runtime_execution_proven": False}
+    except (ValueError, IndexError, TypeError, KeyError, OverflowError):
+        return _not("UNSUPPORTED_OR_UNSAFE_CFG")
