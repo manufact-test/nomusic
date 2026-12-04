@@ -13,6 +13,8 @@ on:
       - 'android/native-yandex-hooklab/tests/test_native_exit_targets.py'
       - 'android/native-yandex-hooklab/tests/test_audit_native_exit_owner_xx0.py'
       - 'android/native-yandex-hooklab/tests/test_audit_native_exit_schedule_by0.py'
+      - 'android/native-yandex-hooklab/audit_native_exit_mode2_coroutine_path.py'
+      - 'android/native-yandex-hooklab/tests/test_audit_native_exit_mode2_coroutine_path.py'
       - 'android/native-yandex-hooklab/ci/a1_signed_main_exit_frida_observer.py'
       - 'android/native-yandex-hooklab/ci/a1_signed_main_exit_frida_observer.js'
       - 'android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh'
@@ -36,11 +38,13 @@ jobs:
           python3 -m py_compile \
             android/native-yandex-hooklab/audit_native_exit_calls_static.py \
             android/native-yandex-hooklab/audit_native_exit_owner_xx0.py \
-            android/native-yandex-hooklab/audit_native_exit_schedule_by0.py
+            android/native-yandex-hooklab/audit_native_exit_schedule_by0.py \
+            android/native-yandex-hooklab/audit_native_exit_mode2_coroutine_path.py
           PYTHONPATH=tools/android-native-gate1 python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_native_exit_targets.py' -v
           PYTHONPATH=tools/android-native-gate1 python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_audit_native_exit_owner_xx0.py' -v
           PYTHONPATH=tools/android-native-hooklab python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_audit_native_exit_schedule_by0.py' -v
           PYTHONPATH=tools/android-native-gate1 python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_a1_exit_arg_dataflow.py' -v
+          PYTHONPATH=tools/android-native-gate1 python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_audit_native_exit_mode2_coroutine_path.py' -v
       - name: Read-only explicit process termination callsite inventory on untouched publisher-signed source
         timeout-minutes: 15
         run: |
@@ -56,6 +60,11 @@ jobs:
         run: |
           set -euo pipefail
           PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_schedule_by0.py | tee "$RUNNER_TEMP/xx0-scheduler-static.json"
+      - name: Read-only exact Lhi2 mode2 coroutine CFG on publisher-signed original
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_mode2_coroutine_path.py | tee "$RUNNER_TEMP/hi2-mode2-static.json"
       - name: Retain bounded sanitized signed exit provenance for engineering review
         if: success()
         uses: actions/upload-artifact@v4
@@ -65,6 +74,7 @@ jobs:
             ${{ runner.temp }}/explicit-exit-static.json
             ${{ runner.temp }}/xx0-owner-static.json
             ${{ runner.temp }}/xx0-scheduler-static.json
+            ${{ runner.temp }}/hi2-mode2-static.json
           retention-days: 1
           if-no-files-found: error
       - name: Assert no vendor artifacts or binaries were retained

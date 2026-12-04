@@ -52,6 +52,13 @@ class StaticGraph(unittest.TestCase):
         self.assertNotIn("Secret", str(result))
         self.assertTrue(result["this_does_not_prove_exception_message"])
 
+    def test_nop_is_executable_fallthrough_not_payload(self):
+        dex = FakeDex([0x0000, 0x000e])
+        ops, graph, _ = valid_cfg(dex, 0)
+        self.assertEqual(ops[0], 0)
+        self.assertEqual(graph[0], [1])
+        self.assertFalse(reachable(graph, 0, 1, excluded=0))
+
     def test_exit_nodes_have_no_successors(self):
         dex = FakeDex([0x000e, 0x000e])
         _, graph, _ = valid_cfg(dex, 0)

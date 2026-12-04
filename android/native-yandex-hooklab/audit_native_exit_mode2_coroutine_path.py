@@ -21,6 +21,7 @@ from inspect_android_host import Dex, DexError
 from trace_native_callers import (
     OP_WIDTH, payload_width, method_definitions, invoked_method_indexes,
 )
+from ci.a1_exit_arg_dataflow import exact_constructor_mode, _exception_edges
 
 TARGET = ("Lhi2;", "j", "(Ljava/lang/Object;)Ljava/lang/Object;")
 XX0_CTOR = ("Lxx0;", "<init>", "(Landroid/content/Context;I)V")
@@ -40,7 +41,7 @@ def valid_cfg(dex, off: int):
         raise DexError("Oversize coroutine")
     start = off + 16
     dex.bounds(start, count * 2)
-    opcodes, nexts, switches = {}, {}, []
+    opcodes, nexts, switches, instructions = {}, {}, [], {}
     pc = 0
     while pc < count:
         word = dex.u16(start + pc * 2)
@@ -50,7 +51,9 @@ def valid_cfg(dex, off: int):
         if width is None or width < 1 or pc + width > count:
             raise DexError("Invalid coroutine instruction")
         opcodes[pc] = op
+        words = tuple(dex.u16(start + (pc + k) * 2) for k in range(width))
         after = pc + width
+        instructions[pc] = (op, words, after)
         next_pc = [after] if after < count else []
         if 0x32 <= op <= 0x3D:
             n = dex.u16(start + (pc + 1) * 2)
@@ -90,10 +93,17 @@ def valid_cfg(dex, off: int):
                 next_pc.append(target)
                 arms.append((key, target))
             switches.append({"at": pc, "default": next_pc[0], "arms": arms})
-        elif 0x0E <= op <= 0x11 or op == 0x27 or op == 0:
+        elif 0x0E <= op <= 0x11 or op == 0x27 or (
+                op == 0 and (word >> 8) != 0):
             next_pc = []
         nexts[pc] = next_pc
         pc = after
+    exceptional = _exception_edges(
+        dex, off, count, dex.u16(off + 6), instructions)
+    for source_pc, handlers in exceptional.items():
+        for handler in handlers:
+            if handler not in nexts[source_pc]:
+                nexts[source_pc].append(handler)
     for links in nexts.values():
         for target in links:
             if target not in opcodes:
@@ -166,14 +176,17 @@ def nearby_error_literal_categories(dex, off: int, exception_pc: int) -> dict:
 
 def inspect_one(dex, code_off: int) -> dict:
     opcodes, edges, switches = valid_cfg(dex, code_off)
-    direct = [(pc, dex.method(index))
-              for index, pc, _ in invoked_method_indexes(dex, code_off)]
-    ctor_sites = [pc for pc, method in direct if method == XX0_CTOR]
-    post_sites = [pc for pc, method in direct if method == HANDLER_POST]
-    illegal_sites = [pc for pc, method in direct if method == ILLEGAL_STATE]
+    direct = [(pc, dex.method(index), opcode)
+              for index, pc, opcode in invoked_method_indexes(dex, code_off)]
+    ctor_sites = [(pc, opcode) for pc, method, opcode in direct
+                  if method == XX0_CTOR]
+    post_sites = [pc for pc, method, _ in direct if method == HANDLER_POST]
+    illegal_sites = [pc for pc, method, _ in direct if method == ILLEGAL_STATE]
     if len(ctor_sites) != 1 or len(post_sites) < 1:
         raise DexError("Unexpected signed coroutine signature")
-    target = ctor_sites[0]
+    target, constructor_opcode = ctor_sites[0]
+    exact_mode = exact_constructor_mode(
+        dex, code_off, target, constructor_opcode)
     required = lambda pos: not reachable(edges, 0, target, excluded=pos)
     branches = [
         {"at": pc, "one_arm_reaches_ctor": True}
@@ -207,7 +220,7 @@ def inspect_one(dex, code_off: int) -> dict:
     )
     call_kinds = {}
     for name, match in categories:
-        sites = [pc for pc, method in direct if match(method)]
+        sites = [pc for pc, method, _ in direct if match(method)]
         call_kinds[name] = {
             "total_calls_bounded": min(len(sites), 200),
             "on_some_entry_to_mode2_path": any(
@@ -222,6 +235,8 @@ def inspect_one(dex, code_off: int) -> dict:
     return {
         "method_code_units_bounded": min(dex.u32(code_off + 12), 100000),
         "has_exact_mode2_ctor": True,
+        "exact_constructor_mode_argument": exact_mode,
+        "catch_handler_edges_included": True,
         "handler_post_sites_bounded": min(len(post_sites), 10),
         "illegal_state_ctor_sites_bounded": min(len(illegal_sites), 10),
         "nearby_exception_literal_hints":
@@ -232,7 +247,8 @@ def inspect_one(dex, code_off: int) -> dict:
         "guards_separating_mode2_creation_count_bounded": min(len(branches), 100),
         "switch_case_reachability": switch_report,
         "bounded_call_families": call_kinds,
-        "CFG_ignores_catch_edges_and_register_values": True,
+        "CFG_includes_conservative_catch_edges": True,
+        "runtime_execution_not_proven": True,
         "runtime_cause_not_inferred": True,
     }
 
@@ -268,7 +284,8 @@ def run() -> dict:
             "signed_original_dex_count": dex_count,
             "exact_method_count": found,
             "mode2_creator_cfg": records[0],
-            "native_runtime_mode2_already_confirmed_by_CI": 43040652116,
+            "runtime_mode2_execution_proven_by_this_static_audit": False,
+            "runtime_execution_not_proven_by_this_static_audit": True,
             "no_binary_or_private_strings_uploaded": True,
             "publisher_signed_app_untouched": True,
             "security_policies_unchanged": True,
