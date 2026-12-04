@@ -179,7 +179,7 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
     }
   }});
   let expiredSourceTrack = null, expiredSourceFailedTrack = null;
-  let identityJob = null;
+  let identityJob = null, identityCandidate = null;
   let deferredSourceTrack = null, deferredSourceFailedTrack = null;
   let lastExpiredAttemptTrack = null, lastExpiredAttemptAt = 0;
   let lastUnfetchedAttemptTrack = null, lastUnfetchedAttemptAt = 0;
@@ -320,16 +320,24 @@ import { createRouteSourceReloadCoordinator } from "./route-source-reload-coordi
         return typeof value === "number" && Number.isSafeInteger(value) ? String(value) :
           typeof value === "string" && /^[1-9][0-9]{0,23}$/.test(value) ? value : "";
       });
+      if (identityCandidate && current && current !== identityCandidate.id) identityCandidate = null;
       if (identityJob && (current && current !== identityJob.id ||
           original && original.id === original.sourceId)) identityJob = null;
       return;
     }
     if (witness.id === witness.sourceId) {
       if (identityJob?.id === witness.id) report("CURRENT_SOURCE_IDENTITY_REPAIRED", witness.id);
-      identityJob = null; return;
+      identityJob = null; identityCandidate = null; return;
     }
     const {id, sourceId} = witness;
     if (adapter.hasPendingSelection(id)) return;
+    if (witness.kind === "audio") {
+      if (!identityCandidate || identityCandidate.id !== id || identityCandidate.sourceId !== sourceId)
+        identityCandidate = {id,sourceId,since:Date.now()};
+      // Allow the native queue/crossfade handoff to settle. Only a stable,
+      // matching assigned+current audio URL may trigger this correction.
+      if (Date.now() - identityCandidate.since < 600) return;
+    }
     const generation = stateTransitionGeneration;
     if (identityJob?.id === id && identityJob.sourceId === sourceId &&
         identityJob.generation === generation) return;

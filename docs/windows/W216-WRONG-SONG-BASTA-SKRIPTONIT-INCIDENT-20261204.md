@@ -148,3 +148,14 @@ snapshots. An actual export regression places the two IDs and retry marker two
 hours before export to prove they survive the15min ordinary window. No extra
 user collection is required. Initial private owner candidate47304367499 is
 SUPERSEDED; only a fresh final revision2 candidate may be promoted.
+
+Final revision3 additionally inspects the actual selected native CURRENT audio
+element (currentAudioElement.value) from the signed vendor player, read-only.
+Known active mapped A overrides a correct cached B witness. Assigned/current URL
+must agree and be ready; skip native crossfade, new-source loading and unknown
+original URLs. Require a stable600ms observation before existing bounded repair.
+No write to audio elements or controls. Vendor telemetry suffix comparison is
+identity-only. Playing/paused real-source regressions preserve position and
+prove correct cached metadata cannot hide wrong active sound.
+259/259 JS contracts PASS. Previous private revision1/2 builds are superseded;
+only fresh revision3 code may be promoted as0.24.90/37.

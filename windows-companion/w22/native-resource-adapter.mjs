@@ -130,7 +130,19 @@ export function createNativeResourceAdapter({ resolve, allowedOrigin, now = Date
     sourceOwners.set(url, id);
   }
   function identifyMappedSource(info) {
-    try { return sourceOwners.get(info?.urls?.[0]) || ''; } catch { return ''; }
+    try {
+      const url = typeof info === 'string' ? info : info?.urls?.[0];
+      if (typeof url !== 'string') return '';
+      if (sourceOwners.has(url)) return sourceOwners.get(url);
+      // Read-only identity comparison: Yandex appends telemetry to its source.
+      // This never changes the playback URL or authorizes a different source.
+      const marker = '&' + NATIVE_SIGNED_QUERY_GUARD;
+      const index = url.indexOf(marker);
+      if (index < 0) return '';
+      const end = index + marker.length, suffix = url.slice(end);
+      return (!suffix || suffix.startsWith('?') || suffix.startsWith('#'))
+        ? sourceOwners.get(url.slice(0,end)) || '' : '';
+    } catch { return ''; }
   }
   function markMapped(id) {
     if (!id) return;

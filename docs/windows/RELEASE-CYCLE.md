@@ -481,3 +481,9 @@ Public customer stable was subsequently promoted to **0.24.78 / sequence 25** in
 - Canonical stable record: **0.24.78 / sequence 25**, SHA-256 `baabda5ae8c4f9973fd3c0e4a0b51da1eceaaa7e4fef1758c1683e7499d9af28`.
 - The top-level `publish` job was skipped as expected for `publish_target=floki`; it is the separate Hostinger publisher path.
 - Remaining: owner-PC OTA from **0.24.77 to 0.24.78** and runtime health/playback confirmation. Public promotion itself is complete.
+
+W216 final candidate:0.24.90/37 owner build_revision3. Includes actual selected
+audio-source ownership observation in addition to async provider handoff guard;
+259 JS regressions pass. Supersedes private revisions1/2; require final-source
+CI, signature/hash/PE/source verification and existing protected OTA gate.
+Owner audible acceptance pending.

@@ -182,6 +182,19 @@ export function createCurrentSourceRefresh({onEvent = () => {}} = {}) {
     try {
       const item = currentEntity(player.state);
       if (!item || !ALLOWED_STATUS.has(item.status)) return null;
+      const selected = player.mediaController?.currentMediaPlayer?.value;
+      // The signed vendor crossfade player exposes this exact CURRENT audio
+      // element. Never inspect first/second/preloaded elements or change it.
+      if (selected?.isCrossing?.value === true) return null;
+      const audio = selected?.currentAudioElement?.value;
+      if (audio && typeof audio.src === "string" && typeof audio.currentSrc === "string") {
+        if (!(audio.readyState >= 2)) return null;
+        const assigned = identify(audio.src), playing = identify(audio.currentSrc);
+        // A newly assigned B with currentSrc still A is a native load in progress.
+        // Unknown original URLs and crossfade transitions are not mismatch proof.
+        return assigned && assigned === playing
+          ? {id:item.id,sourceId:playing,kind:"audio"} : null;
+      }
       const sourceId = identify(item.entry.mediaSourceData?.data);
       return sourceId ? {id:item.id,sourceId} : null;
     } catch { return null; }

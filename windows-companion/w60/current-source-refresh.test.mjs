@@ -228,3 +228,18 @@ test('W216 source ownership inspects only the selected entry and exports IDs onl
  p.snapshot.playerState.status.value='loading';assert.equal(r.sourceOwnership(data=>data?.trackId),null);
  r.dispose();assert.equal(r.sourceOwnership(data=>data?.trackId),null);
 });
+
+test('W216 actual CURRENT audio source overrides a matching cached entity, without touching preloaded players',()=>{
+ const h=harness(),r=createCurrentSourceRefresh();r.attach(h.webpackRequire);const p=new h.NativeYandexPlayback();void p.state;
+ const entry=p.snapshot.queueState.currentEntity.value.entity;entry.mediaSourceData={data:{owner:'123'}};
+ const audio={src:'old',currentSrc:'old',readyState:4};
+ const cross={currentAudioElement:{value:audio},isCrossing:{value:false},secondMediaPlayer:{currentAudioElement:{value:{src:'other'}}}};
+ p.mediaController={currentMediaPlayer:{value:cross}};
+ const identify=data=>typeof data==='string'?({old:'456',new:'123'}[data]||''):data?.owner;
+ assert.deepEqual(r.sourceOwnership(identify),{id:'123',sourceId:'456',kind:'audio'});
+ audio.src='new';assert.equal(r.sourceOwnership(identify),null,'assigned and current URLs differ during native loading');
+ audio.currentSrc='new';assert.deepEqual(r.sourceOwnership(identify),{id:'123',sourceId:'123',kind:'audio'});
+ cross.isCrossing.value=true;assert.equal(r.sourceOwnership(identify),null,'native crossfade is not corrected');
+ cross.isCrossing.value=false;audio.src=audio.currentSrc='original';assert.equal(r.sourceOwnership(identify),null,'original playback is not replaced based on stale cached data');
+ r.dispose();
+});

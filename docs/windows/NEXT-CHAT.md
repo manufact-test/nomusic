@@ -681,3 +681,9 @@ The two W202 source defects are fixed and covered by regressions. Do not repeat 
 - Candidate surfaces are already updated to **0.24.78.0 / P-256 sequence 25**. Signed owner build [46866808820](https://github.com/manufact-test/nomusic/actions/runs/46866808820) succeeded; artifacts `15596311239` (stable) and `15596476077` (Floki transfer) were independently inspected and P-256 signatures verified.
 - Remaining action is protected production promotion, not another build or manual candidate installation. Run the signed stable release workflow with `version=0.24.78`, `sequence=25`, `reuse_owner_run_id=46866808820`, `publish_target=floki`, `publish_to_production=true`; then approve `windows-stable-production`.
 - Public promotion and HTTPS manifest/signature/EXE verification are complete (workflow #56). Obtain owner-PC OTA confirmation **0.24.77 → 0.24.78**: session retained, NativeIntegration ACTIVE, Supervisor Healthy, no rollback, music uninterrupted without forced close. Do not claim the full release acceptance complete until the actual installed version and playback are confirmed.
+
+W216 final candidate:0.24.90/37 owner build_revision3. Includes actual selected
+audio-source ownership observation in addition to async provider handoff guard;
+259 JS regressions pass. Supersedes private revisions1/2; require final-source
+CI, signature/hash/PE/source verification and existing protected OTA gate.
+Owner audible acceptance pending.

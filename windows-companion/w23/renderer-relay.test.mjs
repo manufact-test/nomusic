@@ -12,7 +12,7 @@ const makeGrant = (id="123") => ({
   expiresAt:expiry*1000
 });
 function createRenderer({
-  hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false
+  hostname="desktop",protocol="musicapplication:",originValue="null",withPlayer=false,clock=Date
 }={}) {
   const logs=[],handlers={},intervals=[];
   const downloadInfo = (id,batch=false) => {
@@ -84,6 +84,11 @@ function createRenderer({
       const cross=this.mediaController.currentMediaPlayer.value;
       const source=await cross.currentMediaPlayer.reload(entity);
       this.mediaSources.push(source.src);
+      if(cross.currentAudioElement?.value){
+        cross.currentAudioElement.value.src=source.src;
+        cross.currentAudioElement.value.currentSrc=source.src;
+        cross.currentAudioElement.value.readyState=4;
+      }
       return source;
     }
   }
@@ -101,7 +106,7 @@ function createRenderer({
   };
   const context={
     window,console:{info:(...args)=>logs.push(args.join(" "))},
-    URL,AbortController,WeakRef,fetch:undefined,
+    URL,AbortController,WeakRef,fetch:undefined,Date:clock,
     setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval:()=>{},
     setTimeout,clearTimeout
   };
@@ -1417,3 +1422,25 @@ test('W216 unresolved native identity repair is bounded and cannot start a reloa
  assert.equal(r.window.__celikomBridgeNativeDrain().length,0);
  assert.equal(p.reloadReasons.length,2);r.handlers.beforeunload();
 });
+
+for(const status of ['playing','paused']){
+ test(`W216 stable audible-source A under queue B is repaired despite B historical mapping and correct cache, ${status}`,async()=>{
+  let now=Date.now();class Clock extends Date{static now(){return now;}}
+  const r=createRenderer({withPlayer:true,clock:Clock}),p=new r.NativeYandexPlayer({trackId:'48591588',status,position:91});void p.state;
+  r.window.__celikomBridgeNativeSetState({enabled:true,signedIn:true,apiOrigin:origin});r.runIntervals();
+  const map=async id=>{const wait=new r.Resource().getFileInfo({trackId:id});await tick();for(const q of r.window.__celikomBridgeNativeDrain())r.window.__celikomBridgeNativeReceive(q.requestId,makeGrant(q.trackId));return (await wait).downloadInfo;};
+  const correctB=await map('48591588');
+  p.snapshot.queueState.currentEntity.value.entity.data.meta.id='48592437';void p.state;const oldA=await map('48592437');
+  const entry=p.snapshot.queueState.currentEntity.value.entity;entry.data.meta.id='48591588';entry.mediaSourceData={data:correctB};void p.state;
+  const cross=p.mediaController.currentMediaPlayer.value;
+  cross.currentAudioElement={value:{src:oldA.url+'?vsid=test&source_index=0',currentSrc:oldA.url+'?vsid=test&source_index=0',readyState:4}};
+  cross.isCrossing={value:false};
+  r.window.__celikomBridgeNativeCheckDeferred();await tick();assert.deepEqual(p.reloadReasons,[],'no correction during a short native transition');
+  now+=750;r.window.__celikomBridgeNativeCheckDeferred();await tick();await tick();await tick();
+  assert.deepEqual(p.reloadReasons,['QUALITY_CHANGE']);
+  assert.equal(cross.currentAudioElement.value.src,correctB.url);assert.equal(entry.data.meta.id,'48591588');
+  assert.equal(p.snapshot.playerState.status.value,status);assert.equal(p.snapshot.playerState.progress.value.position,91);
+  for(let i=0;i<5;i++)r.window.__celikomBridgeNativeCheckDeferred();await tick();assert.equal(p.reloadReasons.length,1);
+  r.handlers.beforeunload();
+ });
+}
