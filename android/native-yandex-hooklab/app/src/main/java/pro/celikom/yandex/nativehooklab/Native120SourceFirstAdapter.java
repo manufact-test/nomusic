@@ -189,7 +189,7 @@ public final class Native120SourceFirstAdapter {
                             Selected now=scope.current();
                             if (expected.same(now)) {
                                 approved=scope.verifiedSignedAsset(expected);
-                                if (approved!=null && validAsset(approved,expected)
+                                if (approved!=null && approvedSignedAsset(approved,expected)
                                         && expected.same(scope.current())) {
                                     NativeProxyDataSourceFactory.Range range=
                                             ranges.map(originalSpec,expected,approved);
@@ -259,7 +259,9 @@ public final class Native120SourceFirstAdapter {
                         && System.currentTimeMillis()<asset.expiresAtMs);
     }
 
-    private static boolean validAsset(SignedAsset asset, Selected expected) {
+    /** Signed file + semantic identity check shared with staged fB0 class-backed source. */
+    public static boolean approvedSignedAsset(SignedAsset asset, Selected expected) {
+        if(asset==null || expected==null)return false;
         NativeProxyDataSourceFactory.Binding b=asset.binding;
         if (b.generation!=expected.generation
                 || !expected.trackId.equals(b.trackId)
