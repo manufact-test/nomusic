@@ -22,6 +22,8 @@ from a1_private_track_id_api_provenance import (
     api_parameter_labels, logical_argument_register, BRANCHES,
 )
 from audit_native_register_bridge import move_object_registers
+from trace_native_callers import uleb
+from trace_playaudio_boundary import _encoded_value
 
 audit = trusted.audit
 MODELS = {
@@ -238,9 +240,71 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
     }
 
 
+MODEL_FIELD_ANNOTATIONS = {
+    "Lcom/google/gson/annotations/SerializedName;": ("gson", "value"),
+    "Lcom/squareup/moshi/Json;": ("moshi", "name"),
+    "Lkotlinx/serialization/SerialName;": ("kotlinx", "value"),
+    "Lcom/fasterxml/jackson/annotation/JsonProperty;": ("jackson", "value"),
+}
+SEMANTIC_LABELS = {
+    "id": "id", "albumId": "albumid", "editionId": "editionid",
+    "versionId": "versionid", "realId": "realid", "trackId": "trackid",
+}
+
+
+def signed_model_field_semantic_annotations(dex, target_owner):
+    """Check only explicit signed JSON/serialization field annotations of EXACT models."""
+    found = []
+    for class_index in range(dex.class_count):
+        base = dex.class_offset + class_index * 32
+        if dex.descriptor(dex.u32(base)) != target_owner:
+            continue
+        directory = dex.u32(base + 20)
+        if not directory:
+            return []
+        nfields = dex.u32(directory + 4)
+        if nfields > 256:
+            raise ValueError("SIGNED_MODEL_FIELD_ANNOTATION_LIMIT")
+        for i in range(nfields):
+            entry = directory + 16 + 8*i
+            field_index = dex.u32(entry)
+            set_off = dex.u32(entry + 4)
+            owner, _obfuscated, field_type = audit.field_id(dex, field_index)
+            if owner != target_owner or not set_off:
+                continue
+            annotations = dex.u32(set_off)
+            if annotations > 32:
+                raise ValueError("SIGNED_MODEL_FIELD_ANNOTATION_SET_LIMIT")
+            for j in range(annotations):
+                annotation_off = dex.u32(set_off + 4 + 4*j)
+                dex.bounds(annotation_off, 2)
+                type_index, cursor = uleb(dex, annotation_off + 1)
+                annotation_type = dex.descriptor(type_index)
+                fields, cursor = uleb(dex, cursor)
+                if fields > 64:
+                    raise ValueError("SIGNED_MODEL_FIELD_ANNOTATION_PAIRS_LIMIT")
+                expected = MODEL_FIELD_ANNOTATIONS.get(annotation_type)
+                for _ in range(fields):
+                    key_index, cursor = uleb(dex, cursor)
+                    key = dex.string(key_index)
+                    value, cursor = _encoded_value(dex, cursor)
+                    if expected is None or key != expected[1]:
+                        continue
+                    label = SEMANTIC_LABELS.get(value) if isinstance(value, str) else None
+                    if label and field_type in ID_TYPES:
+                        item = {"label": label, "type": field_type,
+                                "annotation_kind": expected[0],
+                                "original_model_semantic_field_only": True}
+                        if item not in found:
+                            found.append(item)
+        return sorted(found, key=lambda x: (x["label"], x["annotation_kind"]))
+    return []
+
+
 def scan(splits):
     rows = {
         label: {"model_definition_count": 0, "whitelisted_field_labels": [],
+                "signed_semantic_field_annotations": [],
                 "whitelisted_getter_shapes": [],
                 "candidate_numeric_field_type_count": 0,
                 "candidate_numeric_zero_arg_method_count": 0}
@@ -262,6 +326,8 @@ def scan(splits):
                     found = audit.declared_fields_for_owner(dex, owner)
                     if found:
                         rows[label]["model_definition_count"] += 1
+                        rows[label]["signed_semantic_field_annotations"].extend(
+                            signed_model_field_semantic_annotations(dex, owner))
                         if len(found) > MAX_MEMBER_CANDIDATES:
                             raise ValueError("SIGNED_MODEL_ACCESSOR_FIELD_BOUND")
                         for _owner, name, typ in found:
@@ -316,6 +382,13 @@ def scan(splits):
     annotated_album_id = inspect_exact_annotated_album_id_api_provenance(splits)
     return {
         "exact_signed_annotated_album_id_argument_provenance": annotated_album_id,
+        "signed_album_semantic_annotation_candidate": any(
+            x["label"] in ("id", "albumid")
+            for x in album["signed_semantic_field_annotations"]),
+        "signed_edition_semantic_annotation_candidate": any(
+            x["label"] in ("editionid", "versionid")
+            for data in (album, track)
+            for x in data["signed_semantic_field_annotations"]),
         "verdict": "WHITELISTED_SIGNED_ACCESSOR_CANDIDATES_ONLY",
         "album_if_string_direct_original_field_getter": album_string_getter_exact_direct_field,
         "album_if_string_source_role_callsite_census": album_getter_role_calls,
