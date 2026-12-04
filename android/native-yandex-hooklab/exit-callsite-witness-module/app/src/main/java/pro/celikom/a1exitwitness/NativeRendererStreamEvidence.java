@@ -347,6 +347,14 @@ final class NativeRendererStreamEvidence {
     }
     private ExactOriginalTrackAlbumEvidence exactOriginalTrackAlbumEvidence;
     private ActiveOriginalTrackObserver activeOriginalTrackObserver;
+    // Same exact callback, but REQUIRE the actual selected wh6, current
+    // PeriodID, attached child SampleStream and explicit non-EOS. This is
+    // a strictly stronger read-only provenance, NOT another admission gate.
+    private ActiveOriginalTrackObserver mode0StrictCurrentReadObserver;
+    synchronized void setMode0StrictCurrentReadObserver(
+            ActiveOriginalTrackObserver observer) {
+        mode0StrictCurrentReadObserver=observer;
+    }
     // BETA58: read-only independent current original-setter witness; never S08.
     interface CurrentCreatorReadProbe {
         void observe(Object track,Object album,Object source,int scopedAlbumReason);
@@ -2540,6 +2548,28 @@ final class NativeRendererStreamEvidence {
                     if(activeOriginalTrackObserver!=null) {
                         try {
                             activeOriginalTrackObserver.observe(
+                                exactLateSource.track,exactLateSource.album,
+                                exactLateSource.source);
+                        } catch(Throwable ignored) { }
+                    }
+                    // Do not call a merely late source / unknown-EOS sample
+                    // the selected #120 mode0 child. This callback is a
+                    // subset of the existing original S08/current observer,
+                    // not a new source selector. Re-read all active period /
+                    // queue references after other observers may have run.
+                    if(mode0StrictCurrentReadObserver!=null
+                            && periodAdapterStreamMatch
+                            && selectedWh6SameAtRead
+                            && Boolean.FALSE.equals(endOfStream)
+                            && originalResult==-4
+                            && originalPeriodIdStillCurrent(
+                                live.engine.get(),live.holder.get())
+                            && liveQueueSlotMatches(
+                                live.engine.get(),live.holder.get())==1
+                            && holderStillHasOriginalSource(
+                                live.holder.get(),exactLateSource.source)) {
+                        try {
+                            mode0StrictCurrentReadObserver.observe(
                                 exactLateSource.track,exactLateSource.album,
                                 exactLateSource.source);
                         } catch(Throwable ignored) { }

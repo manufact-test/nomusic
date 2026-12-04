@@ -2963,12 +2963,13 @@ public final class ExitCallsiteWitness extends XposedModule {
             // Verified current-source callback is downstream from the early
             // Player setter. Only confirm the exact same source reference;
             // do NOT treat its late read as pre-prepare authorization.
+            // Restore the original #120 S08 observer untouched. Mode0's
+            // retrospective selected-source proof requires additional SAME
+            // callback strict tests: wh6 + attached adapter + EOS==false.
             NATIVE_RENDERER_EVIDENCE.setActiveOriginalTrackObserver(
+                NATIVE_EARLY_ADMISSION);
+            NATIVE_RENDERER_EVIDENCE.setMode0StrictCurrentReadObserver(
                 (originalTrack,originalAlbum,activeSource) -> {
-                    // Preserve the existing admission observer exactly; the
-                    // new late mode-0 relation is read-only and cannot arm.
-                    NATIVE_EARLY_ADMISSION.observe(
-                        originalTrack,originalAlbum,activeSource);
                     long epoch=NATIVE_EARLY_ADMISSION.generation();
                     String late=STAGE_B_AUDIO.classifyMode0BirthAtCurrentRendererRead(
                         originalTrack,originalAlbum,activeSource,epoch);
@@ -2976,7 +2977,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         late="MODE0_LATE_GENERATION_CHANGED_DURING_READ";
                     if(late!=null)
                         emitMode0Once("AUDIO_CHROMA120_MODE0_LATE_CURRENT_SOURCE",
-                            "LIVE_RENDERER",late);
+                            "STRICT_SELECTED_RENDERER",late);
                 });
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
                 NATIVE_EARLY_ADMISSION::observeRendererCurrentCreatorProbe);
