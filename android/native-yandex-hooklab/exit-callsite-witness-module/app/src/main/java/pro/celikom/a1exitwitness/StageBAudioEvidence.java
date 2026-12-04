@@ -2077,9 +2077,17 @@ final class StageBAudioEvidence {
             return "CHILD_DESCRIPTOR_SOURCE_NOT_EXACT";
         if(exactAlbumForLink(link)!=realAlbum)
             return "CHILD_DESCRIPTOR_REAL_ALBUM_MISSING";
-        if(sourceBatchTrace==null
-                || !sourceBatchTrace.hasUniqueSuccessfulTuple(track,album,source))
-            return "SUCCESSFUL_TRACK_ALBUM_SOURCE_TUPLE_MISSING";
+        // Distinguish the historical #120 successful setter's wrapper
+        // token from a successful tuple containing the REAL original Album.
+        // Never reinterpret one as the other or admit prefetch on that basis.
+        if(sourceBatchTrace==null)
+            return "SOURCE_SETTER_LEDGER_NOT_BOUND";
+        if(!sourceBatchTrace.hasUniqueSuccessfulTuple(track,realAlbum,source)) {
+            return album==wrapper
+                    && sourceBatchTrace.hasUniqueSuccessfulTuple(track,wrapper,source)
+                ?"SETTER_WRAPPER_TUPLE_ONLY_REAL_ALBUM_NOT_JOINED"
+                :"SUCCESSFUL_REAL_ALBUM_SOURCE_TUPLE_MISSING";
+        }
         // When Album at the setter was the wrapper token, preserve the
         // distinct weaker verdict even with a REAL constructor Album.
         // Neither result is S02/S08, edition, queue or playback authorization.

@@ -4955,6 +4955,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 }
                                 emit("AUDIO_CHROMA120_MODE0_STAGED_COUPLING",
                                      "CHILD_SOURCE",staged);
+                                String sourceAbi=Native120Mode0Ir8ChildBridge
+                                    .inspectPackagedSourceAbi(
+                                        loader,ExitCallsiteWitness.class.getClassLoader());
+                                emit("AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI",
+                                     "CHILD_SOURCE",sourceAbi);
                                 // Bounded diagnostics: never emit private track
                                 // IDs, titles, source URLs, pointers or audio.
                                 emit("AUDIO_CHROMA120_MODE0_SETTER_CHILD_JOIN",

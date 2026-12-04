@@ -126,6 +126,56 @@ public final class Native120Mode0Ir8ChildBridge {
     }
 
     /**
+     * Exercise OWN packaged subclass linkage against the LIVE original #120
+     * classes. This goes beyond coordinator reflection with a null Selected:
+     * it resolves the real issuer fB0/CC2 types, our subclass, and the OWN
+     * keyword-named CC2.if(UC2) compiled method. Read-only and bounded enums.
+     * Successful class linkage is NOT source admission or alternate audio.
+     */
+    public static String inspectPackagedSourceAbi(
+            ClassLoader originalHostLoader,ClassLoader ownModuleLoader) {
+        if(originalHostLoader==null || ownModuleLoader==null)
+            return "MODE0_ABI_LOADER_MISSING";
+        try {
+            Class<?> cc2=Class.forName("CC2",false,originalHostLoader);
+            Class<?> spec=Class.forName("UC2",false,originalHostLoader);
+            Class<?> base=Class.forName("fB0",false,originalHostLoader);
+            Class<?> signedFactory=Class.forName("CC2$a",false,originalHostLoader);
+            Class<?> own=Class.forName(
+                "CelikomLocalFB0DataSource120",false,ownModuleLoader);
+            Class<?> ownFactory=Class.forName(
+                "CelikomOriginalFB0Factory120",false,ownModuleLoader);
+            Class<?> ownCoordinator=Class.forName(
+                "CelikomMode0SourceFirstChild120",false,ownModuleLoader);
+            if(base.isInterface() || !cc2.isInterface() || !signedFactory.isInterface()
+                    || !base.isAssignableFrom(own)
+                    || !cc2.isAssignableFrom(own)
+                    || ownFactory.isInterface() || ownCoordinator.isInterface())
+                return "MODE0_OWN_CLASS_PUBLISHER_HIERARCHY_MISMATCH";
+            if(own.getMethod("if",spec).getReturnType()!=long.class
+                    || own.getMethod("read",byte[].class,int.class,int.class)
+                        .getReturnType()!=int.class
+                    || own.getMethod("close").getReturnType()!=void.class
+                    || own.getMethod("new").getReturnType()
+                        !=Class.forName("android.net.Uri",false,originalHostLoader)
+                    || !java.util.Map.class.isAssignableFrom(
+                        own.getMethod("for").getReturnType()))
+                return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISMATCH";
+            // Both classes resolved under their actual loaders; this does NOT
+            // initialize a Factory, read a file, or touch the publisher player.
+            return "MODE0_OWN_CLASS_BACKED_SOURCE_LINKED";
+        } catch(NoSuchMethodException unavailable) {
+            return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISSING";
+        } catch(ClassNotFoundException unavailable) {
+            return "MODE0_OWN_CLASS_PUBLISHER_CLASS_MISSING";
+        } catch(LinkageError incompatible) {
+            return "MODE0_OWN_CLASS_PUBLISHER_LINKAGE_ERROR";
+        } catch(Throwable denied) {
+            return "MODE0_OWN_CLASS_PUBLISHER_CHECK_UNAVAILABLE";
+        }
+    }
+
+    /**
      * Reconstruct an Ir8 only if the caller has ALREADY verified its selected
      * source and supplied its real issuer-compatible replacement Factory.
      * The donor must be the exact original child returned by lLb.if and the
