@@ -58,6 +58,7 @@ def run() -> dict:
             cert=None
             signed=[]
             mode_error="NONE"
+            altered_counts={"added":0,"removed":0,"changed":0}
             for index,apk in enumerate(original):
                 trial=work/("direct-"+mode+"-"+str(index)+".apk")
                 shutil.copyfile(apk,trial)
@@ -114,7 +115,17 @@ def run() -> dict:
                             if not n.startswith("META-INF/")
                         }
                         if before!=after:
-                            fail("DIRECT_SIGN_STRUCTURAL_NON_SIGNATURE_FILES_DRIFT")
+                            oldnames=set(before)
+                            newnames=set(after)
+                            altered_counts={
+                                "added":min(99,len(newnames-oldnames)),
+                                "removed":min(99,len(oldnames-newnames)),
+                                "changed":min(99,sum(
+                                    before[name]!=after[name]
+                                    for name in oldnames&newnames)),
+                            }
+                            mode_error="NON_SIGNATURE_ZIP_MEMBER_DIFFERENCE"
+                            break
                 except (OSError,zipfile.BadZipFile):
                     mode_error="ZIP_VERIFY_UNAVAILABLE"
                     break
@@ -122,6 +133,7 @@ def run() -> dict:
             modes[mode]={
                 "all_five_structurally_signed":len(signed)==5 and mode_error=="NONE",
                 "failure_category":mode_error,
+                "non_signature_diff_counts_bounded":altered_counts,
                 "original_namespace_preserved":True,
                 "issuer_certificate_not_used":True,
             }
