@@ -97,6 +97,14 @@ class BranchShape(unittest.TestCase):
         result = trace_branch_condition_source(5, 0, instructions, invocations)
         self.assertEqual(result["source_category"], "RUNNING_PROCESS_LIST")
 
+    def test_gated_branch_source_classifies_constant_zero(self):
+        instructions = {
+            0: (0x12, (0x0012,), 1),
+            1: (0x3d, (0x003d, 1), 3),
+        }
+        result = trace_branch_condition_source(1, 0, instructions, [])
+        self.assertEqual(result["source_category"], "CONST_ZERO")
+
     def test_guard_path_no_invocations_returns_false_flags(self):
         dex = FakeDex([0x0038, 0x0003, 0x000e, 0x000e])
         x = guard_path_evidence(dex, 0)

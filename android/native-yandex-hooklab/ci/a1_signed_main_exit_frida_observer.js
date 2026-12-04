@@ -19,8 +19,9 @@ send({ type: 'observer_script_loaded',
 if (!javaBridgeDefined) {
   send({ type: 'observer_java_unavailable' });
 } else {
-  const performJava = javaPerformNowAvailable ? Java.performNow : Java.perform;
-  performJava.call(Java, function () {
+  send({ type: 'java_perform_invocation',
+         mode: javaPerformNowAvailable ? 'NOW' : 'ASYNC' });
+  const installHooks = function () {
   send({ type: 'java_perform_enter' });
   const events = [];
   const activeModeByTid = Object.create(null);
@@ -148,5 +149,7 @@ if (!javaBridgeDefined) {
   });
 
   send({ type: 'observer_ready', hooks: events });
-  });
+  };
+  if (javaPerformNowAvailable) Java.performNow(installHooks);
+  else Java.perform(installHooks);
 }

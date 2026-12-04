@@ -86,6 +86,12 @@ class SafeEventTests(unittest.TestCase):
         self.assertEqual(module.safe_event({
             "type": "observer_error", "category": "JS_TYPE_ERROR"
         }), {"type": "observer_error", "category": "JS_TYPE_ERROR"})
+        self.assertEqual(module.safe_event({
+            "type": "java_perform_invocation", "mode": "NOW"
+        }), {"type": "java_perform_invocation", "mode": "NOW"})
+        self.assertEqual(module.safe_event({
+            "type": "observer_error", "category": "JS_NOT_CALLABLE", "line": 42
+        }), {"type": "observer_error", "category": "JS_NOT_CALLABLE", "line": 42})
         self.assertIsNone(module.safe_event({
             "type": "observer_error", "category": "private exception text"
         }))

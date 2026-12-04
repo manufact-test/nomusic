@@ -33,7 +33,8 @@ MAIN = "ru.yandex.music.main.MainScreenActivity"
 FRIDA_VERSION = "16.7.19"
 ALLOWED_EVENTS = {
     "observer_script_loaded", "observer_java_unavailable",
-    "java_perform_enter", "observer_error", "observer_ready",
+    "java_perform_invocation", "java_perform_enter",
+    "observer_error", "observer_ready",
     "xx0_ctor", "xx0_run_enter", "xx0_run_exit",
     "prefix_guard", "running_processes", "system_exit", "runtime_exit",
     "kill_process",
@@ -85,15 +86,23 @@ def safe_event(payload: object) -> dict | None:
         result["java_perform_now_available"] = payload["java_perform_now_available"]
         result["pointer_size"] = pointer_size
         result["libart_loaded"] = payload["libart_loaded"]
+    elif kind == "java_perform_invocation":
+        mode = payload.get("mode")
+        if mode not in ("NOW", "ASYNC"):
+            return None
+        result["mode"] = mode
     elif kind == "observer_error":
         category = payload.get("category")
         if category not in {
             "JAVA_BRIDGE_MISSING", "JAVA_CLASS_NOT_FOUND",
-            "JAVA_PERFORM_ERROR", "JS_TYPE_ERROR", "JS_REFERENCE_ERROR",
-            "JS_SYNTAX_ERROR", "FRIDA_SCRIPT_ERROR",
+            "JAVA_PERFORM_ERROR", "JS_TYPE_ERROR", "JS_NOT_CALLABLE",
+            "JS_REFERENCE_ERROR", "JS_SYNTAX_ERROR", "FRIDA_SCRIPT_ERROR",
         }:
             return None
         result["category"] = category
+        line = payload.get("line")
+        if isinstance(line, int) and 1 <= line <= 2000:
+            result["line"] = line
     elif kind == "observer_ready":
         hooks = payload.get("hooks")
         if not isinstance(hooks, list):
@@ -199,6 +208,8 @@ def main() -> dict:
                     category = "JAVA_BRIDGE_MISSING"
                 elif "classnotfound" in description or "class not found" in description:
                     category = "JAVA_CLASS_NOT_FOUND"
+                elif "not a function" in description:
+                    category = "JS_NOT_CALLABLE"
                 elif "typeerror" in description:
                     category = "JS_TYPE_ERROR"
                 elif "referenceerror" in description:
@@ -209,7 +220,9 @@ def main() -> dict:
                     category = "JAVA_PERFORM_ERROR"
                 else:
                     category = "FRIDA_SCRIPT_ERROR"
-                item = safe_event({"type": "observer_error", "category": category})
+                line_number = message.get("lineNumber")
+                item = safe_event({"type": "observer_error", "category": category,
+                                   "line": line_number})
             else:
                 item = None
             if item is not None:

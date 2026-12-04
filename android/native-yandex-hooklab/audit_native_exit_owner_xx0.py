@@ -300,7 +300,8 @@ def trace_branch_condition_source(branch_pc: int, register: int,
         elif op == 0x12:
             dest = (words[0] >> 8) & 15
             if dest == current:
-                literal = _s((words[0] >> 12) & 15, 4)
+                literal = (words[0] >> 12) & 15
+                literal = literal - 16 if literal & 8 else literal
                 return {"source_category": "CONST_ZERO" if literal == 0 else
                         "CONST_NONZERO",
                         "definition_code_unit_offset_bounded": min(pc, MAX_CODE_UNITS),
@@ -309,11 +310,14 @@ def trace_branch_condition_source(branch_pc: int, register: int,
             dest = (words[0] >> 8) & 255
             if dest == current:
                 if op == 0x13:
-                    literal = _s(words[1], 16)
+                    literal = words[1] - 65536 if words[1] & 0x8000 else words[1]
                 elif op == 0x14:
-                    literal = _s(words[1] | (words[2] << 16), 32)
+                    raw = words[1] | (words[2] << 16)
+                    literal = raw - 0x100000000 if raw & 0x80000000 else raw
                 else:
-                    literal = _s(words[1], 16) << 16
+                    high = words[1]
+                    high = high - 65536 if high & 0x8000 else high
+                    literal = high << 16
                 return {"source_category": "CONST_ZERO" if literal == 0 else
                         "CONST_NONZERO",
                         "definition_code_unit_offset_bounded": min(pc, MAX_CODE_UNITS),
