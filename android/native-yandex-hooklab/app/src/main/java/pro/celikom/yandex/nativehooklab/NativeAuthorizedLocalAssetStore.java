@@ -158,6 +158,27 @@ public final class NativeAuthorizedLocalAssetStore implements AutoCloseable {
             Object trackRef,Object albumRef,Object sourceRef,String track,
             String album,String edition,long durationMs) {
         if(closed)throw new IllegalStateException("ASSET_STORE_CLOSED");
+        // A re-observed *identical* selected original (e.g. pause/resume,
+        // queue getter or restored foreground) must not delete the already
+        // verified local file and interrupt an existing decoder read.
+        // Match ALL publisher references, semantic IDs, session and epoch.
+        // A new native setter/Next has a different proof generation/revision.
+        if(current!=null && original!=null && proof!=null
+                && current.original==original
+                && current.proof.sameOriginalSelection(proof)
+                && original.stillVerified(proof)
+                && current.currentSelectedSource()
+                && current.session==session
+                && current.sessionId.equals(sessionId)
+                && current.queueItem==queueItem
+                && current.trackRef==trackRef
+                && current.albumRef==albumRef
+                && current.sourceRef==sourceRef
+                && current.track.equals(track)
+                && current.album.equals(album)
+                && current.edition.equals(edition)
+                && current.durationMs==durationMs)
+            return current;
         invalidateLocked();
         if(original==null || proof==null
                 || !proof.sameOriginalQueueAndSource(queueItem,sourceRef)
