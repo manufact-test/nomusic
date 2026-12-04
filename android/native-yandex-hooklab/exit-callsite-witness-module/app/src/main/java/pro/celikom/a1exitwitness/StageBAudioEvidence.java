@@ -2115,9 +2115,19 @@ final class StageBAudioEvidence {
             return "ORIGINAL_FACTORY_OWNER_WEAK_LOST";
         Object observed=link.factoryResult==null?null:link.factoryResult.get();
         if(observed==null)return "ORIGINAL_EXO_FACTORY_NOT_YET_OBSERVED";
-        return observed==originalIr8Factory
-            ?"IR8_CC2_FACTORY_EQUALS_ORIGINAL_EXO_FACTORY"
-            :"IR8_CC2_FACTORY_DIFFERS_FROM_EXO_FACTORY";
+        if(observed==originalIr8Factory)
+            return "IR8_FACTORY_DIRECT_SAME_REFERENCE";
+        try {
+            if(NativeExoFactoryProductWitness.uniquelyReferencesNestedFactory(
+                    observed,originalIr8Factory))
+                return "IR8_FACTORY_UNIQUE_NESTED_IN_OUTER_EXO_FACTORY";
+            return NativeExoFactoryProductWitness.referencesNestedFactory(
+                    observed,originalIr8Factory)
+                ?"IR8_FACTORY_NESTED_PATH_AMBIGUOUS"
+                :"IR8_FACTORY_NOT_REACHABLE_FROM_OUTER";
+        } catch(Throwable unavailable) {
+            return "IR8_FACTORY_NESTED_REFLECTION_UNAVAILABLE";
+        }
     }
 
     /**
@@ -2251,10 +2261,26 @@ final class StageBAudioEvidence {
             return "MODE0_LATE_SETTER_ALBUM_TOKEN_CONFLICT";
         Object produced=link.factoryResult==null?null:link.factoryResult.get();
         if(produced==null)return "MODE0_LATE_EXO_FACTORY_NOT_OBSERVED";
-        if(produced!=factory)return "MODE0_LATE_IR8_FACTORY_NOT_EXO_FACTORY";
+        // The signed 2025 c.for returns OUTER Or2$a, whereas Ir8 owns the
+        // INNER CC2$a. Comparing them directly would ALWAYS reject a
+        // legitimate two-layer factory. Follow only the same bounded exact
+        // nested-object identity helper already used by the source witness.
+        boolean same=produced==factory;
+        if(!same) {
+            try {
+                same=NativeExoFactoryProductWitness
+                    .uniquelyReferencesNestedFactory(produced,factory);
+                if(!same && NativeExoFactoryProductWitness
+                        .referencesNestedFactory(produced,factory))
+                    return "MODE0_LATE_NESTED_FACTORY_AMBIGUOUS";
+            } catch(Throwable unavailable) {
+                return "MODE0_LATE_NESTED_FACTORY_REFLECTION_UNAVAILABLE";
+            }
+        }
+        if(!same)return "MODE0_LATE_INNER_FACTORY_NOT_IN_OUTER";
         return token==wrapper
-            ?"MODE0_LATE_CURRENT_FACTORY_REAL_ALBUM_SETTER_TOKEN_NO_EDITION"
-            :"MODE0_LATE_CURRENT_FACTORY_REAL_ALBUM_NO_EDITION";
+            ?"MODE0_LATE_CURRENT_NESTED_FACTORY_REAL_ALBUM_TOKEN_NO_EDITION"
+            :"MODE0_LATE_CURRENT_NESTED_FACTORY_REAL_ALBUM_NO_EDITION";
     }
 
     synchronized void onOriginalChildHookRegistered() {
