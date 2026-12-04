@@ -536,8 +536,15 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                     try { closeCurrent(); } catch (IOException ignored) {}
                 } else {
                     try { openedFile.close(); } catch (Throwable ignored) {}
-                    activeDataSpec = null;
-                    remaining = 0;
+                    // A listener can synchronously close AND reopen the same
+                    // DataSource while the old open is notifying start.
+                    // The older failing open must not wipe the NEW accepted
+                    // handle's DataSpec/range; that would silently turn the
+                    // restarted song into premature EOS after pause/seek.
+                    if (file == null && !opened) {
+                        activeDataSpec = null;
+                        remaining = 0;
+                    }
                 }
                 if (failure instanceof IOException) throw (IOException) failure;
                 throw new IOException("DATASOURCE_OPEN_FAILED", failure);
