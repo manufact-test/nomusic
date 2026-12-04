@@ -410,6 +410,29 @@ public final class NativeCurrentSourceIdentityWitnessTest {
         clean.builderReturned(factory,provider);
         clean.childCreated(provider,item,child);
         clean.compositeReturned(composite,child);
+
+        // A long-playing session may observe more than 24 conflicting
+        // publisher provider identities. Evicting a live poison entry would
+        // silently allow an old/reused provider to relink to wrong audio.
+        NativeFactorySourceLineageWitness exhausted=
+                new NativeFactorySourceLineageWitness();
+        Object[] heldConflicts=new Object[25*3];
+        for(int i=0;i<25;i++){
+            q9j p=new al8();
+            e48 oldFactory=new kc6(),differentFactory=new kc6();
+            heldConflicts[i*3]=p;
+            heldConflicts[i*3+1]=oldFactory;
+            heldConflicts[i*3+2]=differentFactory;
+            exhausted.builderReturned(oldFactory,p);
+            exhausted.builderReturned(differentFactory,p);
+        }
+        exhausted.builderReturned(factory,provider);
+        exhausted.childCreated(provider,item,child);
+        exhausted.compositeReturned(composite,child);
+        yes(exhausted.originalFactoryForSelected(original,proof,
+                item,item,composite,child)==null,
+                "after 25 live conflicting Factories, never evict poison and rearm");
+
         original.begin(player,other,engine);
         yes(clean.originalFactoryForSelected(original,proof,
                 item,item,composite,child)==null,
