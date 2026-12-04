@@ -2994,6 +2994,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                         // recorded the exact same original period. If a
                         // second/prefetch period poisoned this generation,
                         // suppress any seemingly positive stage relation.
+
+                        // Existing original-period admission has already run.
+                        // Probe SAME Lo96 against a currently attached live
+                        // SLOT_B + PeriodID, with no grant or factory mutation.
+                        String prepareQueue=NATIVE_RENDERER_EVIDENCE
+                            .classifyMode0CurrentOriginalPeriodBeforePrepare(
+                                period,source);
+                        if(generation!=NATIVE_EARLY_ADMISSION.generation())
+                            prepareQueue="MODE0_PREPARE_QUEUE_READONLY_GENERATION_CHANGED";
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_PREPARE_QUEUE",
+                            "ORIGINAL_PERIOD",prepareQueue);
                         String status=NATIVE_EARLY_ADMISSION
                             .sawOriginalPeriodPrePrepare(generation,period)
                             ?STAGE_B_AUDIO.classifyMode0BirthAtOriginalPeriodPrepare(

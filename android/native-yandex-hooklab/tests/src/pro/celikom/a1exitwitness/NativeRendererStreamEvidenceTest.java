@@ -1973,6 +1973,51 @@ public final class NativeRendererStreamEvidenceTest {
               "NAV47_SAME_CALLBACK_STARTED_NON_EOS_LIVE_SLOT_SOURCE_MATCH");
     }
 
+
+    private static void testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object(),renderer=new Object();
+        FakeSource originalSource=new FakeSource();
+        FakePeriod preparing=new FakePeriod(originalSource);
+        FakeStreamAdapter stream=new FakeStreamAdapter(new FakeChildStream());
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=preparing;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+
+        check("MODE0_PREPARE_QUEUE_READONLY_NO_LIVE_SLOT".equals(
+            e.classifyMode0CurrentOriginalPeriodBeforePrepare(
+                preparing,originalSource)),
+            "MODE0_PREPARE_NO_EARLY_QUEUE_FROM_SETTER_ALONE");
+        nav41Attach(e,engine,holder,renderer,stream);
+        check("MODE0_PREPARE_QUEUE_READONLY_ALREADY_ATTACHED_CURRENT_PERIOD_ONLY".equals(
+            e.classifyMode0CurrentOriginalPeriodBeforePrepare(
+                preparing,originalSource)),
+            "MODE0_PREPARE_REQUIRES_SAME_LIVE_SLOT_PERIOD_AND_SOURCE");
+        check("MODE0_PREPARE_QUEUE_READONLY_OTHER_PERIOD_OR_SOURCE".equals(
+            e.classifyMode0CurrentOriginalPeriodBeforePrepare(
+                new FakePeriod(originalSource),originalSource)),
+            "MODE0_PREPARE_PREFETCH_SIBLING_REJECTED_EVEN_WITH_SAME_SOURCE");
+        engine.playback.currentId=new Nav41Id(uid,-1,6);
+        check("MODE0_PREPARE_QUEUE_READONLY_PERIOD_ID_NOT_CURRENT".equals(
+            e.classifyMode0CurrentOriginalPeriodBeforePrepare(
+                preparing,originalSource)),
+            "MODE0_PREPARE_NEXT_PERIOD_ID_REJECTED");
+        engine.playback.currentId=id;
+        engine.queue.slotB=null;
+        check("MODE0_PREPARE_QUEUE_READONLY_NO_LIVE_SLOT".equals(
+            e.classifyMode0CurrentOriginalPeriodBeforePrepare(
+                preparing,originalSource)),
+            "MODE0_PREPARE_DETACHED_SLOT_REJECTED");
+        engine.queue.slotB=holder;
+        preparing.source=new FakeSource();
+        check("MODE0_PREPARE_QUEUE_READONLY_OTHER_PERIOD_OR_SOURCE".equals(
+            e.classifyMode0CurrentOriginalPeriodBeforePrepare(
+                preparing,originalSource)),
+            "MODE0_PREPARE_REBOUND_SOURCE_REJECTED");
+    }
+
     private static void testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod() {
         // Tests the REAL renderer callback wiring. The existing original S08
         // witness may see UNKNOWN_EOS, but the newer mode0 current-child
@@ -4094,6 +4139,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav71ExactCreatorBirthDisambiguatesReusedTrackAlbumBySourceEpoch();
         testNav36ConstructorWitnessCannotCrossWrongSource();
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
+        testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
         testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();
         testNav47AdapterWithoutChildCannotPromote();

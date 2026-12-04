@@ -1904,6 +1904,48 @@ final class NativeRendererStreamEvidence {
         } catch(Throwable ignored) { return 0; }
     }
 
+
+    /**
+     * #120 mode0: read-only relation of the original PREPARING period to an
+     * already attached exact SLOT_B holder and current PlaybackInfo PeriodID.
+     * No inference from the last setter, URI or a prefetched sibling child.
+     * Even a match is NOT an issuer Album/edition/queue authorization and
+     * must never arm the alternative audio source.
+     */
+    synchronized String classifyMode0CurrentOriginalPeriodBeforePrepare(
+            Object originalPeriod,Object originalSource) {
+        if(poisoned || originalPeriod==null || originalSource==null)
+            return "MODE0_PREPARE_QUEUE_READONLY_UNAVAILABLE";
+        if(liveQueueSlotHook<=0 || engineQueueField==null
+                || queueSlotBField==null || currentEnginePlaybackInfoField==null
+                || holderWrapperField==null || periodSourceField==null
+                || exactPeriodClass==null || !exactPeriodClass.isInstance(originalPeriod))
+            return "MODE0_PREPARE_QUEUE_READONLY_NOT_CONFIGURED";
+        Object currentEngine=null,currentHolder=null;
+        for(LiveQueueLink link:liveQueueLinks) {
+            Object engine=link.engine.get(),holder=link.holder.get();
+            if(engine==null || holder==null || liveQueueSlotMatches(engine,holder)!=1)
+                continue;
+            if(currentEngine!=null
+                    && (currentEngine!=engine || currentHolder!=holder))
+                return "MODE0_PREPARE_QUEUE_READONLY_AMBIGUOUS_CURRENT_SLOT";
+            currentEngine=engine;
+            currentHolder=holder;
+        }
+        if(currentEngine==null)
+            return "MODE0_PREPARE_QUEUE_READONLY_NO_LIVE_SLOT";
+        if(!originalPeriodIdStillCurrent(currentEngine,currentHolder))
+            return "MODE0_PREPARE_QUEUE_READONLY_PERIOD_ID_NOT_CURRENT";
+        if(!holderStillHasExactPeriod(currentHolder,originalPeriod,originalSource))
+            return "MODE0_PREPARE_QUEUE_READONLY_OTHER_PERIOD_OR_SOURCE";
+        if(liveQueueSlotMatches(currentEngine,currentHolder)!=1
+                || !originalPeriodIdStillCurrent(currentEngine,currentHolder)
+                || !holderStillHasExactPeriod(
+                        currentHolder,originalPeriod,originalSource))
+            return "MODE0_PREPARE_QUEUE_READONLY_CHANGED_DURING_OBSERVE";
+        return "MODE0_PREPARE_QUEUE_READONLY_ALREADY_ATTACHED_CURRENT_PERIOD_ONLY";
+    }
+
     synchronized void setEngineHolderStreamArrayField(Field field) {
         if(field==null || !field.getType().isArray())
             throw new IllegalArgumentException("Exact holder stream array required");
