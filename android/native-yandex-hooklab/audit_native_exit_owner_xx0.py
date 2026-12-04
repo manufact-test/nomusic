@@ -479,7 +479,9 @@ def guard_path_evidence(dex, code_off: int) -> dict:
                         source["definition_code_unit_offset_bounded"],
                     "condition_trace_linear_only": True,
                     "exact_guard_branch_dataflow": exact_kill_guard_state(
-                        dex, code_off, branch, kill_pc),
+                        dex, code_off, branch, kill_pc,
+                        validated_instructions=instructions,
+                        validated_edges=succ),
                     "fallthrough_can_reach_kill": options[0],
                     "taken_can_reach_kill": options[1],
                 })

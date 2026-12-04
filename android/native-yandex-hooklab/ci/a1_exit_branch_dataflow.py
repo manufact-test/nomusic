@@ -52,7 +52,8 @@ def _branch_taken(op: int, words: tuple, state: tuple) -> bool | None:
 
 
 def exact_kill_guard_state(dex, code_off: int, guard_pc: int,
-                           kill_pc: int) -> dict:
+                           kill_pc: int, *, validated_instructions=None,
+                           validated_edges=None) -> dict:
     def unproven(reason: str):
         return {
             "exact_guard_signedness": "NOT_PROVEN",
@@ -63,7 +64,26 @@ def exact_kill_guard_state(dex, code_off: int, guard_pc: int,
         }
     stage = "DECODE"
     try:
-        regs, instructions, edges, exception_edges = _decode(dex, code_off)
+        if validated_instructions is None or validated_edges is None:
+            regs, instructions, edges, exception_edges = _decode(dex, code_off)
+        else:
+            # The method-local signed audit has already walked and aligned
+            # every instruction and CFG edge. Reuse its exact validated graph
+            # when the generic parser cannot model an original switch layout.
+            # Exception handlers are NOT silently ignored.
+            if dex.u16(code_off + 6) != 0:
+                return unproven("SIGNED_CFG_EXCEPTION_EDGES_UNRESOLVED")
+            regs = dex.u16(code_off)
+            if regs <= 0 or regs > 256:
+                return unproven("SIGNED_CFG_REGISTER_BOUNDS")
+            instructions = validated_instructions
+            edges = validated_edges
+            if (not instructions or
+                    any(pc not in instructions for pc in edges) or
+                    any(dst not in instructions
+                        for targets in edges.values() for dst in targets)):
+                return unproven("SIGNED_CFG_EDGE_VALIDATION_FAILED")
+            exception_edges = {}
         stage = "PROPAGATE"
         if guard_pc not in instructions or kill_pc not in instructions:
             return unproven("MISSING_GUARD_OR_KILL")

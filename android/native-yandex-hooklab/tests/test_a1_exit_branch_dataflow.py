@@ -49,6 +49,29 @@ class ExitGuardTests(unittest.TestCase):
         self.assertEqual(got["guard_branch_direction"], "TAKEN")
         self.assertFalse(got["guard_branch_can_reach_kill"])
 
+    def test_validated_signed_cfg_reuses_exact_instruction_edges(self):
+        d = FakeDex([0x1112, 0x013d, 3, 0xe, 0xe])
+        instructions = {
+            0: (0x12, (0x1112,), 1),
+            1: (0x3d, (0x013d, 3), 3),
+            3: (0x0e, (0xe,), 4),
+            4: (0x0e, (0xe,), 5),
+        }
+        edges = {0: [1], 1: [3, 4], 3: [], 4: []}
+        got = exact_kill_guard_state(
+            d, 0, 1, 3,
+            validated_instructions=instructions, validated_edges=edges)
+        self.assertEqual(got["exact_guard_signedness"], "POSITIVE")
+        self.assertTrue(got["guard_branch_can_reach_kill"])
+
+    def test_incomplete_validated_cfg_fails_closed(self):
+        d = FakeDex([0x1112, 0x013d, 3, 0xe, 0xe])
+        got = exact_kill_guard_state(
+            d, 0, 1, 3,
+            validated_instructions={0: (0x12, (0x1112,), 1)},
+            validated_edges={0: [1000]})
+        self.assertEqual(got["reason"], "SIGNED_CFG_EDGE_VALIDATION_FAILED")
+
     def test_conflicting_predecessors_fail_closed(self):
         # if-eqz v0, pc4; const v1,1; goto pc5; const v1,-1;
         # if-lez v1,+3; kill; return.
