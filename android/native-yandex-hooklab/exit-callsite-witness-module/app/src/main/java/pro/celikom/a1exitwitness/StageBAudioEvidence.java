@@ -2357,7 +2357,24 @@ final class StageBAudioEvidence {
                 || link.track.get()!=track || link.playerSource==null
                 || link.playerSource.get()!=source)
             return "MODE0_CURRENT_ITEM_DESCRIPTOR_SOURCE_REBOUND";
-        return "MODE0_CURRENT_ITEM_EXACT_CHILD_SELECTED_OF6_NO_ISSUER_EDITION";
+        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
+            return "MODE0_CURRENT_ITEM_CHILD_MEDIAITEM_BINDING_REVOKED";
+        // Require the SAME #120 original factory product relationship; a
+        // selected MediaItem ref alone can still be an unrelated child.
+        Object outer=link.factoryResult==null?null:link.factoryResult.get();
+        Object factory=chosen.originalFactory.get();
+        if(outer==null || factory==null)
+            return "MODE0_CURRENT_ITEM_EXO_FACTORY_NOT_YET_PROVEN";
+        if(outer!=factory) {
+            try {
+                if(!NativeExoFactoryProductWitness.uniquelyReferencesNestedFactory(
+                        outer,factory))
+                    return "MODE0_CURRENT_ITEM_FACTORY_NOT_UNIQUE_OR_REBOUND";
+            } catch(Throwable ignored) {
+                return "MODE0_CURRENT_ITEM_FACTORY_REFLECTION_UNAVAILABLE";
+            }
+        }
+        return "MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION";
     }
 
     /**
