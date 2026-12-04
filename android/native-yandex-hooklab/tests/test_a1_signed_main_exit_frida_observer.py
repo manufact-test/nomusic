@@ -21,8 +21,10 @@ class SafeEventTests(unittest.TestCase):
                          {"type": "xx0_ctor", "mode": 2})
         self.assertEqual(module.safe_event({"type": "xx0_ctor", "mode": 99}),
                          {"type": "xx0_ctor", "mode": "UNKNOWN"})
-        self.assertIsNone(module.safe_event({
-            "type": "xx0_ctor", "mode": "private package or text"}))
+        invalid = module.safe_event({
+            "type": "xx0_ctor", "mode": "private package or text"})
+        self.assertEqual(invalid, {"type": "xx0_ctor", "mode": "UNKNOWN"})
+        self.assertNotIn("private package", repr(invalid))
 
     def test_prefix_boolean_does_not_export_operands(self):
         item = module.safe_event({
