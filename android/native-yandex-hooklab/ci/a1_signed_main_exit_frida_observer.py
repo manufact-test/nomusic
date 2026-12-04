@@ -135,11 +135,11 @@ def safe_event(payload: object) -> dict | None:
     return result
 
 
-def wait_for_frida(timeout: float = 12.0) -> None:
+def wait_for_frida(port: int = 27042, timeout: float = 12.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            with socket.create_connection(("127.0.0.1", 27042), timeout=0.5):
+            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
                 return
         except OSError:
             time.sleep(0.2)
@@ -177,7 +177,7 @@ def main() -> dict:
         import frida
         manager = frida.get_device_manager()
         device = manager.add_remote_device("127.0.0.1:27042")
-        # Validate the Frida RPC handshake before asking Android to spawn.
+        # Validate the Frida RPC handshake before attaching to MAIN.
         device.enumerate_processes()
         events: list[dict] = []
         lock = threading.Lock()
@@ -218,19 +218,53 @@ def main() -> dict:
         if not pid_text:
             raise ValueError("PUBLISHER_MAIN_PID_NOT_FOUND")
         pid = int(pid_text.split()[0])
-        session = device.attach(pid)
         js_path = HERE / "a1_signed_main_exit_frida_observer.js"
+        frida_server_arch_used = "arm64"
+        session = device.attach(pid)
         script = session.create_script(js_path.read_text(encoding="utf-8"))
         script.on("message", on_message)
         script.load()
 
-        deadline = time.monotonic() + 18
-        while time.monotonic() < deadline:
+        def wait_observer_ready(seconds: float = 18) -> bool:
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                with lock:
+                    if any(x["type"] == "observer_ready" for x in events):
+                        return True
+                time.sleep(0.1)
+            return False
+
+        first_ready = wait_observer_ready()
+        with lock:
+            initial_probe = next(
+                (x for x in events if x["type"] == "observer_script_loaded"), None)
+            initial_java_available = bool(
+                initial_probe and initial_probe.get("java_available"))
+        # A 64-bit Frida server can inspect a 32-bit process natively but may
+        # not provide its ART bridge. Retry the same process with ARM32 server.
+        if (not first_ready and initial_probe
+                and initial_probe.get("pointer_size") == 4
+                and not initial_java_available):
+            try:
+                script.unload()
+            except Exception:
+                pass
+            try:
+                session.detach()
+            except Exception:
+                pass
+            wait_for_frida(27043)
+            device = manager.add_remote_device("127.0.0.1:27043")
+            device.enumerate_processes()
             with lock:
-                ready = any(x["type"] == "observer_ready" for x in events)
-            if ready:
-                break
-            time.sleep(0.1)
+                events.clear()
+            session = device.attach(pid)
+            script = session.create_script(js_path.read_text(encoding="utf-8"))
+            script.on("message", on_message)
+            script.load()
+            frida_server_arch_used = "arm32"
+            wait_observer_ready()
+
         time.sleep(24)
 
         pid_text = control.adb(["shell", "pidof", PACKAGE], allow=True).strip()
@@ -273,6 +307,8 @@ def main() -> dict:
             "xx0_run_modes": runs[:40],
             "bounded_runtime_events": captured,
             "frida_version": FRIDA_VERSION,
+            "frida_server_arch_used": frida_server_arch_used,
+            "initial_runtime_probe": initial_probe,
             "publisher_app_binary_modified": False,
             "signature_drm_auth_bypassed": False,
             "return_values_changed": False,

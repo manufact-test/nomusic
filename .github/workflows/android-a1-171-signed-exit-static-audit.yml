@@ -119,37 +119,47 @@ jobs:
         timeout-minutes: 4
         run: |
           set -euo pipefail
-          url='https://github.com/frida/frida/releases/download/17.30.2/frida-server-17.30.2-android-arm64.xz'
-          curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 "$url" -o "$RUNNER_TEMP/frida-server.xz"
-          echo 'd6ae0824314c145a4652437568dbc47ed8ec853d6cfa111e3c12fc2ceedac778  '"$RUNNER_TEMP/frida-server.xz" | sha256sum --check -
-          xz -dc "$RUNNER_TEMP/frida-server.xz" > "$RUNNER_TEMP/frida-server"
-          chmod 0755 "$RUNNER_TEMP/frida-server"
-          docker cp "$RUNNER_TEMP/frida-server" celikom-native-arm-android13:/data/local/tmp/frida-server
-          docker exec -u 0:0 celikom-native-arm-android13 chmod 0755 /data/local/tmp/frida-server
+          url64='https://github.com/frida/frida/releases/download/17.30.2/frida-server-17.30.2-android-arm64.xz'
+          url32='https://github.com/frida/frida/releases/download/17.30.2/frida-server-17.30.2-android-arm.xz'
+          curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 "$url64" -o "$RUNNER_TEMP/frida-server-arm64.xz"
+          curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 "$url32" -o "$RUNNER_TEMP/frida-server-arm32.xz"
+          echo 'd6ae0824314c145a4652437568dbc47ed8ec853d6cfa111e3c12fc2ceedac778  '"$RUNNER_TEMP/frida-server-arm64.xz" | sha256sum --check -
+          echo 'e9dea4e527099dc631fe213199a1f8189b2b1a955749cf8f2b028669e84d2e90  '"$RUNNER_TEMP/frida-server-arm32.xz" | sha256sum --check -
+          xz -dc "$RUNNER_TEMP/frida-server-arm64.xz" > "$RUNNER_TEMP/frida-server-arm64"
+          xz -dc "$RUNNER_TEMP/frida-server-arm32.xz" > "$RUNNER_TEMP/frida-server-arm32"
+          chmod 0755 "$RUNNER_TEMP/frida-server-arm64" "$RUNNER_TEMP/frida-server-arm32"
+          docker cp "$RUNNER_TEMP/frida-server-arm64" celikom-native-arm-android13:/data/local/tmp/frida-server-arm64
+          docker cp "$RUNNER_TEMP/frida-server-arm32" celikom-native-arm-android13:/data/local/tmp/frida-server-arm32
+          docker exec -u 0:0 celikom-native-arm-android13 chmod 0755 /data/local/tmp/frida-server-arm64 /data/local/tmp/frida-server-arm32
           adb connect 127.0.0.1:5555
           adb_device='127.0.0.1:5555'
           adb -s "$adb_device" root
           adb -s "$adb_device" wait-for-device
           test "$(adb -s "$adb_device" shell id -u | tr -d '\r')" = "0"
           adb -s "$adb_device" forward tcp:27042 tcp:27042
-          # Start from an Android shell so ART/Android runtime environment
-          # variables are inherited by Frida's helper VM.
-          adb -s "$adb_device" shell "nohup /data/local/tmp/frida-server -l 127.0.0.1:27042 >/data/local/tmp/frida-server.log 2>&1 </dev/null &"
-          ready=false
+          adb -s "$adb_device" forward tcp:27043 tcp:27043
+          # Start both bitness-matched servers from Android shell so ART
+          # environment variables are inherited by each helper VM.
+          adb -s "$adb_device" shell "nohup /data/local/tmp/frida-server-arm64 -l 127.0.0.1:27042 >/data/local/tmp/frida-server-arm64.log 2>&1 </dev/null &"
+          adb -s "$adb_device" shell "nohup /data/local/tmp/frida-server-arm32 -l 127.0.0.1:27043 >/data/local/tmp/frida-server-arm32.log 2>&1 </dev/null &"
+          ready64=false
+          ready32=false
           for _ in $(seq 1 50); do
-            server_pid="$(adb -s "$adb_device" shell pidof frida-server 2>/dev/null | tr -d '\r' || true)"
-            if [ -n "$server_pid" ] && python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",27042),timeout=.3); s.close()' 2>/dev/null; then
-              ready=true
-              break
-            fi
+            if python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",27042),timeout=.3); s.close()' 2>/dev/null; then ready64=true; fi
+            if python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",27043),timeout=.3); s.close()' 2>/dev/null; then ready32=true; fi
+            if [ "$ready64" = true ] && [ "$ready32" = true ]; then break; fi
             sleep .2
           done
-          if [ "$ready" != true ]; then
-            adb -s "$adb_device" shell cat /data/local/tmp/frida-server.log 2>/dev/null || true
-            echo 'FRIDA_SERVER_ANDROID_SHELL_START_FAILED'
+          if [ "$ready64" != true ]; then
+            adb -s "$adb_device" shell cat /data/local/tmp/frida-server-arm64.log 2>/dev/null || true
+            echo 'FRIDA_ARM64_SERVER_START_FAILED'
             exit 1
           fi
-          echo '{"frida_server":"17.30.2","server_sha256_verified":true,"guest":"disposable_android13_arm64","server_process_alive":true,"adb_forward_loopback_only":true,"original_app_installed":false}'
+          if [ "$ready32" != true ]; then
+            echo '{"frida_arm32_server_available":false,"reason":"OPTIONAL_32BIT_SERVER_NOT_LISTENING"}'
+            adb -s "$adb_device" shell cat /data/local/tmp/frida-server-arm32.log 2>/dev/null || true
+          fi
+          echo '{"frida_server":"17.30.2","arm64_sha256_verified":true,"arm32_sha256_verified":true,"guest":"disposable_android13_arm64","arm64_server_process_alive":true,"arm32_server_available":'"$ready32"',"adb_forward_loopback_only":true,"original_app_installed":false}'
       - name: Pass-through runtime observation of untouched publisher-signed original
         shell: bash
         timeout-minutes: 9
@@ -164,5 +174,5 @@ jobs:
           docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
           sudo umount /dev/binderfs >/dev/null 2>&1 || true
           sudo modprobe -r binder_linux >/dev/null 2>&1 || true
-          sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data" "$RUNNER_TEMP/celikom-frida-android-sdk" "$RUNNER_TEMP/celikom-frida-venv" "$RUNNER_TEMP/frida-server" "$RUNNER_TEMP/frida-server.xz"
+          sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data" "$RUNNER_TEMP/celikom-frida-android-sdk" "$RUNNER_TEMP/celikom-frida-venv" "$RUNNER_TEMP/frida-server-arm64" "$RUNNER_TEMP/frida-server-arm32" "$RUNNER_TEMP/frida-server-arm64.xz" "$RUNNER_TEMP/frida-server-arm32.xz"
           echo '{"publisher_apk_retained":false,"frida_server_retained":false,"artifacts_uploaded":false,"owner_phone_touched":false,"signature_drm_auth_bypassed":false}'

@@ -75,9 +75,11 @@ class SafeEventTests(unittest.TestCase):
     def test_script_startup_state_is_explicit_and_bounded(self):
         self.assertEqual(module.safe_event({
             "type": "observer_script_loaded", "java_bridge_defined": True,
-            "java_available": False
+            "java_available": False, "pointer_size": 4,
+            "libart_loaded": True
         }), {"type": "observer_script_loaded", "java_bridge_defined": True,
-             "java_available": False})
+             "java_available": False, "pointer_size": 4,
+             "libart_loaded": True})
         self.assertEqual(module.safe_event({
             "type": "observer_error", "category": "JAVA_CLASS_NOT_FOUND"
         }), {"type": "observer_error", "category": "JAVA_CLASS_NOT_FOUND"})

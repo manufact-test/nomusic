@@ -10,7 +10,9 @@ const javaBridgeDefined = (typeof Java !== 'undefined');
 const javaAvailableAtAttach = javaBridgeDefined && !!Java.available;
 send({ type: 'observer_script_loaded',
        java_bridge_defined: javaBridgeDefined,
-       java_available: javaAvailableAtAttach });
+       java_available: javaAvailableAtAttach,
+       pointer_size: Process.pointerSize,
+       libart_loaded: Process.findModuleByName('libart.so') !== null });
 if (!javaBridgeDefined) {
   send({ type: 'observer_java_unavailable' });
 } else Java.perform(function () {
