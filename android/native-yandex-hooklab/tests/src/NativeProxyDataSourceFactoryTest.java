@@ -960,6 +960,49 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(originalCalls[0]==publisherBeforeTruncation,
                 "no publisher fallback after alternate bytes had been admitted");
 
+        // Pause/seek can arrive from a transfer listener during onStart.
+        // Its second open supersedes the first. The first open must fail,
+        // but must NOT clear the new open's DataSpec and remaining bytes.
+        final SyntheticDataSource[] reopenedFromStart={null};
+        final boolean[] triggerReopen={true};
+        final long[] reopenedRange={-1};
+        int publisherBeforeReopen=originalCalls[0];
+        RacyEvents reentrantSeekEvents=new RacyEvents(() -> {
+            if(!triggerReopen[0])return;
+            triggerReopen[0]=false;
+            try {
+                reopenedRange[0]=reopenedFromStart[0].b(
+                        new SyntheticDataSpec(4,2));
+            } catch(IOException failure) {
+                throw new IllegalStateException(failure);
+            }
+        },null);
+        SyntheticFactory reentrantSeekFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,31,"track-reentrant-seek","album-reentrant-seek",
+                                "edition-reentrant-seek",()->true),
+                        rangeReader,File::toURI,reentrantSeekEvents);
+        reopenedFromStart[0]=reentrantSeekFactory.a();
+        reopenedFromStart[0].p(new SyntheticListener(){});
+        boolean oldOpenAborted=false;
+        try {reopenedFromStart[0].b(new SyntheticDataSpec(0,4));}
+        catch(IOException expected) {oldOpenAborted=true;}
+        yes(oldOpenAborted && reopenedRange[0]==2,
+                "old open aborts when listener reopens same source at seek offset");
+        byte[] resumedBytes=new byte[3];
+        yes(reopenedFromStart[0].read(resumedBytes,0,2)==2
+                && new String(resumedBytes,0,2).equals("ef"),
+                "newer reentrant seek retains its own live file/range");
+        reopenedFromStart[0].close();
+        yes(reentrantSeekEvents.starts==2 && reentrantSeekEvents.ends==2,
+                "both old and newer local opens balance transfer lifecycle");
+        yes(originalCalls[0]==publisherBeforeReopen,
+                "reentrant seek never falls back to original publisher bytes");
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }
