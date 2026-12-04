@@ -71,6 +71,29 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                 loader,factoryInterface,sourceInterface,dataSpecClass,
                 originalFactory,exactSelectionResolver,rangeReader,
                 uriFactory,transferEvents);
+        return createWithVerifiedSourceFactory(loader,factoryInterface,
+                sourceInterface,dataSpecClass,inner);
+    }
+
+    /**
+     * Staged class-backed issuer integration route. The authorized caller
+     * supplies one exact verified source factory; it may return the publisher's
+     * ORIGINAL DataSource or a genuine signed-ABI-compatible g73 subclass.
+     * This adapter defers its FIRST and ONLY Factory.a() choice to open().
+     *
+     * Never install without original selected Factory/Track/Album/edition +
+     * signed grant attestation, lawful native issuer host and decoder proof.
+     * This method is not itself a license, hook or audio authorization.
+     */
+    public static Object createWithVerifiedSourceFactory(ClassLoader loader,
+            Class<?> factoryInterface,Class<?> sourceInterface,
+            Class<?> dataSpecClass,Object verifiedSourceFactory) {
+        if(loader==null || factoryInterface==null
+                || !factoryInterface.isInterface()
+                || sourceInterface==null || !sourceInterface.isInterface()
+                || dataSpecClass==null || verifiedSourceFactory==null
+                || !factoryInterface.isInstance(verifiedSourceFactory))
+            throw new IllegalArgumentException("DEFERRED_VERIFIED_FACTORY_REQUIRED");
         Method make=unique(factoryInterface.getMethods(),m->
                 m.getParameterCount()==0 && m.getReturnType()==sourceInterface);
         Method open=unique(sourceInterface.getMethods(),m->
@@ -96,7 +119,7 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                         && m.getParameterTypes()[0].isInterface()
                         && m.getReturnType()==void.class);
         NativeDeferredDataSourceFactory h=new NativeDeferredDataSourceFactory(
-                sourceInterface,inner,make,open,read,close,getUri,
+                sourceInterface,verifiedSourceFactory,make,open,read,close,getUri,
                 getHeaders,addListener);
         return Proxy.newProxyInstance(loader,new Class<?>[]{factoryInterface},h);
     }

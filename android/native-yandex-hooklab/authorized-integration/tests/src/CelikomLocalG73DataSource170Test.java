@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+import pro.celikom.yandex.nativehooklab.NativeDeferredDataSourceFactory;
 
 /** Synthetic JVM only. Tests actual Java subclass type, not a signed APK. */
 public final class CelikomLocalG73DataSource170Test {
@@ -132,7 +133,118 @@ public final class CelikomLocalG73DataSource170Test {
         }
     }
 
+
+    private static void deferredClassBackedFirstOpen() throws Exception {
+        File file=File.createTempFile("celikom-original-g73-deferred-",".bin");
+        try {
+            Files.write(file.toPath(),"abcdefghij".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            final boolean[] ready={false},current={true};
+            final int[] publisherCreates={0};
+            m48 publisher=new m48() {
+                @Override public long b(a58 spec) {return 77L;}
+                @Override public int read(byte[] out,int offset,int size) {
+                    if(size==0)return 0;
+                    out[offset]=42;
+                    return 1;
+                }
+                @Override public void close(){}
+                @Override public android.net.Uri getUri(){return null;}
+                @Override public java.util.Map c(){return java.util.Collections.emptyMap();}
+                @Override public void p(cuv listener){}
+            };
+            e48 signedOriginal=()->{
+                publisherCreates[0]++;
+                return publisher;
+            };
+            NativeProxyDataSourceFactory.BindingResolver verified=()->{
+                return ready[0]?new NativeProxyDataSourceFactory.Binding(
+                        file,3,"track","album","edition",()->current[0]):null;
+            };
+            CelikomOriginalG73Factory170 sourceFirstFactory=
+                    new CelikomOriginalG73Factory170(
+                        signedOriginal,verified,
+                        value->{
+                            a58 spec=(a58)value;
+                            return new NativeProxyDataSourceFactory.Range(
+                                    spec.position,spec.length);
+                        },f->android.net.Uri.parse(f.toURI().toString()));
+            e48 deferred=(e48)NativeDeferredDataSourceFactory
+                    .createWithVerifiedSourceFactory(
+                        e48.class.getClassLoader(),e48.class,m48.class,
+                        a58.class,sourceFirstFactory);
+            m48 beforeGrant=deferred.a();
+            yes(publisherCreates[0]==0,
+                    "deferred g73 factory opens neither publisher nor local on Factory.a");
+            final List<String> events=new ArrayList<>();
+            final boolean[] realG73ByteSource={false};
+            cuv observer=new cuv() {
+                @Override public void c(m48 src,a58 spec,boolean network){
+                    yes(!network, "deferred local init remains non-network");
+                    events.add("init");
+                }
+                @Override public void y(m48 src,a58 spec,boolean network){
+                    events.add("start");
+                }
+                @Override public void a(g73 src,a58 spec,boolean network,int n){
+                    realG73ByteSource[0]=!network && n==3
+                            && src instanceof CelikomLocalG73DataSource170;
+                    events.add("bytes:"+n);
+                }
+                @Override public void i(m48 src,a58 spec,boolean network){
+                    events.add("end");
+                }
+            };
+            beforeGrant.p(observer);
+            ready[0]=true;
+            yes(beforeGrant.b(new a58(2,3))==3
+                    && publisherCreates[0]==0,
+                    "grant ready after Factory.a but before first open selects g73 local");
+            byte[] out=new byte[3];
+            yes(beforeGrant.read(out,0,3)==3 && new String(out).equals("cde"),
+                    "deferred interface wrapper delivers exact concrete g73 local audio");
+            beforeGrant.close();
+            yes(realG73ByteSource[0]
+                    && events.equals(List.of("init","start","bytes:3","end")),
+                    "g73 deferred selected source emits concrete original bytes ABI");
+            ready[0]=false;
+            m48 originalSelected=deferred.a();
+            yes(publisherCreates[0]==0,
+                    "unavailable file still does not select publisher until open");
+            yes(originalSelected.b(new a58(0,3))==77
+                    && publisherCreates[0]==1
+                    && originalSelected.read(new byte[2],0,2)==1,
+                    "missing local file selects whole original publisher once");
+            ready[0]=true;
+            yes(originalSelected.b(new a58(0,3))==77
+                    && publisherCreates[0]==1,
+                    "late authorized asset cannot upgrade already original source");
+            originalSelected.close();
+            m48 nextSelected=deferred.a();
+            current[0]=false;
+            yes(nextSelected.b(new a58(0,2))==77
+                    && publisherCreates[0]==2,
+                    "native Next after Factory.a rejects stale grant and preserves original");
+            nextSelected.close();
+            current[0]=true;
+            m48 invalidInput=deferred.a();
+            boolean malformedFactoryRejected=false;
+            try {
+                NativeDeferredDataSourceFactory.createWithVerifiedSourceFactory(
+                        e48.class.getClassLoader(),e48.class,m48.class,a58.class,
+                        new Object());
+            } catch(IllegalArgumentException expected) {
+                malformedFactoryRejected=true;
+            }
+            yes(malformedFactoryRejected,
+                    "deferred class-backed selection rejects unrelated non-e48 factory");
+            invalidInput.close();
+        } finally {
+            Files.deleteIfExists(file.toPath());
+        }
+    }
+
     public static void main(String[] args)throws Exception {
+        deferredClassBackedFirstOpen();
         sourceFactoryAdmission();
         File file=File.createTempFile("celikom-original-g73-source-",".bin");
         try{

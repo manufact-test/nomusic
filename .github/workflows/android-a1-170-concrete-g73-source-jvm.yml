@@ -6,6 +6,7 @@ on:
     paths:
       - android/native-yandex-hooklab/authorized-integration/src/CelikomLocalG73DataSource170.java
       - android/native-yandex-hooklab/authorized-integration/src/CelikomOriginalG73Factory170.java
+      - android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java
       - android/native-yandex-hooklab/authorized-integration/tests/src/Issuer170G73SyntheticStubs.java
       - android/native-yandex-hooklab/authorized-integration/tests/src/CelikomLocalG73DataSource170Test.java
       - .github/workflows/android-a1-170-concrete-g73-source-jvm.yml
@@ -33,6 +34,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/celikom-g73"
           javac --release 17 -Xlint:all -d "$RUNNER_TEMP/celikom-g73" \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java \
             android/native-yandex-hooklab/authorized-integration/tests/src/Issuer170G73SyntheticStubs.java \
             android/native-yandex-hooklab/authorized-integration/src/CelikomLocalG73DataSource170.java \
             android/native-yandex-hooklab/authorized-integration/src/CelikomOriginalG73Factory170.java \
