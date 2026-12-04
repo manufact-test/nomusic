@@ -2182,6 +2182,100 @@ public final class NativeRendererStreamEvidenceTest {
             "MODE0_NEXT_WITH_IDENTICAL_SOURCE_AND_ID_REVOKES_PREVIOUS_FACTORY");
     }
 
+
+    private static final class Nav41SourceSettingPlayer {
+        Nav41Engine internal;
+        Nav41SourceSettingPlayer(Nav41Engine engine){internal=engine;}
+    }
+    private static void testMode0SourceSetterEngineCurrentBeforeHolderAttach() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        e.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        e.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        try {
+            e.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+        } catch(ReflectiveOperationException err){throw new AssertionError(err);}
+        Object track=new Object(),album=new Object(),wrapper=new Object(),uid=new Object();
+        Object owner=new Object();
+        FakeSource source=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        FakeNested adapted=new FakeNested(period);
+        Nav41Id factoryId=new Nav41Id(uid,3,7);
+        Nav41Holder holder=new Nav41Holder(new Nav41Id(uid,3,7),new Object());
+        Nav41Engine engine=new Nav41Engine(holder,new Nav41Id(uid,3,7));
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        e.setEarlyOriginalSourceEvidence(w ->
+            w==wrapper?new Object[]{track,album}:null);
+        NativeRendererStreamEvidence.TrackPlayerScope setter=
+            e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame current=
+                e.beginEarlyOriginalSourceSet(source);
+            check(current!=null,"MODE0_ENGINE_ORIGINAL_SETTER_READY");
+            e.finishEarlyOriginalSourceSet(current,true);
+        } finally {e.exitTrackPlayerSource(setter);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,source),
+            "MODE0_ISSUER_PLAYER_ENGINE_BOUND_TO_EXACT_SETTER_EPOCH");
+        NativeRendererStreamEvidence.NativePeriodAdapterScope frame=
+            e.enterNativePeriodAdapter(owner,factoryId);
+        try {
+            e.onNativePeriodFactoryResult(owner,factoryId,period);
+            e.onNativePeriodAdapterReturn(frame,adapted);
+        } finally {e.exitNativePeriodAdapter(frame);}
+        check("MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_KEY_STRUCTURAL_ONLY".equals(
+            e.classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(period,source)),
+            "MODE0_PUBLISHER_PLAYBACK_INFO_CURRENT_BEFORE_ANY_SLOT_B_ATTACH");
+        engine.playback.currentId=new Nav41Id(uid,3,8);
+        check("MODE0_FACTORY_PLAYER_CURRENT_INDEX_DIFFERENT".equals(
+            e.classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(period,source)),
+            "MODE0_WRONG_PLAYBACK_PERIOD_INDEX_NOT_SELECTED");
+        engine.playback.currentId=new Nav41Id(new Object(),3,7);
+        check("MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT".equals(
+            e.classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(period,source)),
+            "MODE0_WRONG_PLAYBACK_PERIOD_UID_NOT_SELECTED");
+        engine.playback.currentId=new Nav41Id(uid,3,7);
+        player.internal=new Nav41Engine(holder,factoryId);
+        check("MODE0_FACTORY_PLAYER_ENGINE_REBOUND".equals(
+            e.classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(period,source)),
+            "MODE0_PLAYER_ENGINE_REBOUND_NEVER_RETURNS_OLD_CURRENT_KEY");
+        player.internal=engine;
+        NativeRendererStreamEvidence.TrackPlayerScope next=e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame pending=
+                e.beginEarlyOriginalSourceSet(source);
+            check(pending!=null,"MODE0_REPLAY_ORIGINAL_SETTER_RECEIVED");
+            e.finishEarlyOriginalSourceSet(pending,true);
+        } finally {e.exitTrackPlayerSource(next);}
+        check("MODE0_FACTORY_PLAYER_SETTER_SUPERSEDED".equals(
+            e.classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(period,source)),
+            "MODE0_REPLAY_SAME_OBJECTS_INVALIDATES_EARLY_PLAYBACK_INFO_PROOF");
+
+        NativeRendererStreamEvidence noEngine=new NativeRendererStreamEvidence();
+        nav47Setup(noEngine);
+        noEngine.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        noEngine.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        noEngine.setEarlyOriginalSourceEvidence(w ->
+            w==wrapper?new Object[]{track,album}:null);
+        NativeRendererStreamEvidence.TrackPlayerScope s=
+            noEngine.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame early=
+                noEngine.beginEarlyOriginalSourceSet(source);
+            noEngine.finishEarlyOriginalSourceSet(early,true);
+        } finally {noEngine.exitTrackPlayerSource(s);}
+        NativeRendererStreamEvidence.NativePeriodAdapterScope f=
+            noEngine.enterNativePeriodAdapter(owner,factoryId);
+        try {
+            noEngine.onNativePeriodFactoryResult(owner,factoryId,period);
+            noEngine.onNativePeriodAdapterReturn(f,adapted);
+        } finally {noEngine.exitNativePeriodAdapter(f);}
+        check("MODE0_FACTORY_PLAYER_ENGINE_NOT_LINKED".equals(
+            noEngine.classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+                period,source)),
+            "MODE0_NO_SIGNED_ENGINE_FIELD_REMAINS_FAIL_CLOSED");
+    }
+
     private static void testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod() {
         // Tests the REAL renderer callback wiring. The existing original S08
         // witness may see UNKNOWN_EOS, but the newer mode0 current-child
@@ -4306,6 +4400,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
         testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
+        testMode0SourceSetterEngineCurrentBeforeHolderAttach();
         testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();
         testNav47AdapterWithoutChildCannotPromote();

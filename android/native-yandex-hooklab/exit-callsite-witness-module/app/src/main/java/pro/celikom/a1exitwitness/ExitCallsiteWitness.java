@@ -3012,6 +3012,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                             factoryCurrent="MODE0_FACTORY_CURRENT_GENERATION_CHANGED";
                         emitMode0Once("AUDIO_CHROMA120_MODE0_FACTORY_CURRENT",
                             "ORIGINAL_PERIOD",factoryCurrent);
+                        String beforeSlot=NATIVE_RENDERER_EVIDENCE
+                            .classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+                                period,source);
+                        if(generation!=NATIVE_EARLY_ADMISSION.generation())
+                            beforeSlot="MODE0_FACTORY_PLAYER_SETTER_EPOCH_CHANGED";
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_FACTORY_PLAYER_CURRENT",
+                            "ORIGINAL_PERIOD",beforeSlot);
                         String prepareQueue=NATIVE_RENDERER_EVIDENCE
                             .classifyMode0CurrentOriginalPeriodBeforePrepare(
                                 period,source);
@@ -3209,6 +3216,29 @@ public final class ExitCallsiteWitness extends XposedModule {
                 Class<?> nativePlayer=Class.forName(
                     "androidx.media3.exoplayer.d",false,loader);
                 Class<?> nativeSource=Class.forName("Sl6",false,loader);
+                // New optional source-setter bridge, not a new hook: only one
+                // directly declared field with exact original engine class.
+                // Absent/ambiguous signed shape silently disables this probe.
+                try {
+                    Class<?> nativeEngine=Class.forName(
+                        "androidx.media3.exoplayer.e",false,loader);
+                    Field engineField=null;
+                    for(Field candidate:nativePlayer.getDeclaredFields()) {
+                        if(candidate.getType()!=nativeEngine
+                                || java.lang.reflect.Modifier.isStatic(
+                                    candidate.getModifiers()))continue;
+                        if(engineField!=null)throw new NoSuchFieldException(
+                            "AMBIGUOUS_ORIGINAL_EXOPLAYER_ENGINE_FIELDS");
+                        engineField=candidate;
+                    }
+                    if(engineField==null)throw new NoSuchFieldException(
+                        "NO_DIRECT_ORIGINAL_EXOPLAYER_ENGINE_FIELD");
+                    NATIVE_RENDERER_EVIDENCE.setOriginalPlayerEngineField(
+                        engineField);
+                    emit("AUDIO_NATIVE_ENGINE_FROM_PLAYER","TYPED_ORIGINAL","READY");
+                } catch(Throwable unavailable) {
+                    emit("AUDIO_NATIVE_ENGINE_FROM_PLAYER","TYPED_ORIGINAL","UNAVAILABLE");
+                }
                 Method sourceSetter=nativePlayer.getDeclaredMethod(
                     "e",nativeSource,long.class);
                 if(sourceSetter.getReturnType()!=void.class)throw new NoSuchMethodException();
@@ -3234,6 +3264,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                             try {NATIVE_RENDERER_EVIDENCE.finishEarlyOriginalSourceSet(
                                 frame,success);}
                             catch(Throwable ignored) { }
+                            // The concrete original d owns the engine used
+                            // by e.catch(holder...). Only retain a weak
+                            // reference after the issuer setter succeeded.
+                            if(success && frame!=null) {
+                                try {
+                                    NATIVE_RENDERER_EVIDENCE
+                                        .observeOriginalPlayerEngineAfterSetter(
+                                            chain.getThisObject(),originalSource);
+                                } catch(Throwable ignored) { }
+                            }
                         }
                     });
                 nav29NativeSourceSetterHooked=true;

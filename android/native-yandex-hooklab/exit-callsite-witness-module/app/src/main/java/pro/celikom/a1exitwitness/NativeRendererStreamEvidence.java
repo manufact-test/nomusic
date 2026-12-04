@@ -469,6 +469,58 @@ final class NativeRendererStreamEvidence {
         }
     }
     private OriginalSetterLineage exactOriginalSetterLineage;
+    // The exact publisher ExoPlayerImpl d has an OPTIONAL uniquely typed
+    // internal engine e. If signed runtime shape matches, capture only its
+    // Java reference at the SAME successful original source setter. This
+    // allows a safe current PlaybackInfo PeriodID check before any holder is
+    // attached. No guessed fields or source/queue/metadata publication.
+    private Field originalPlayerEngineField;
+    private static final class OriginalPlayerEngineLink {
+        final WeakReference<Object> player,engine,source;
+        final long setterGeneration;
+        OriginalPlayerEngineLink(Object player,Object engine,Object source,long generation) {
+            this.player=new WeakReference<>(player);
+            this.engine=new WeakReference<>(engine);
+            this.source=new WeakReference<>(source);
+            this.setterGeneration=generation;
+        }
+    }
+    private OriginalPlayerEngineLink originalPlayerEngineLink;
+
+    synchronized void setOriginalPlayerEngineField(Field exact) {
+        if(exact==null || java.lang.reflect.Modifier.isStatic(exact.getModifiers())
+                || exact.getDeclaringClass()==exact.getType())
+            throw new IllegalArgumentException("ORIGINAL_PLAYER_ENGINE_SHAPE_REQUIRED");
+        exact.setAccessible(true);
+        originalPlayerEngineField=exact;
+    }
+
+    /**
+     * Called AFTER, never before, publisher d.e(Sl6,J) returns successfully.
+     * A pending/failed/reentered setter, a different source or a stale Track
+     * cannot attach an engine to the new generation.
+     */
+    synchronized boolean observeOriginalPlayerEngineAfterSetter(
+            Object originalPlayer,Object originalSource) {
+        OriginalSetterLineage saved=exactOriginalSetterLineage;
+        Field exact=originalPlayerEngineField;
+        if(poisoned || earlySourceInFlight!=null || saved==null
+                || exact==null || originalPlayer==null || originalSource==null
+                || !exact.getDeclaringClass().isInstance(originalPlayer)
+                || saved.generation!=earlySourceGeneration
+                || saved.source.get()!=originalSource
+                || exactEarlySetterSourceAtGeneration(
+                    originalSource,saved.generation)==null)
+            return false;
+        try {
+            Object engine=exact.get(originalPlayer);
+            if(engine==null || !exact.getType().isInstance(engine))return false;
+            originalPlayerEngineLink=new OriginalPlayerEngineLink(
+                originalPlayer,engine,originalSource,saved.generation);
+            return true;
+        } catch(Throwable ignored) {return false;}
+    }
+
     // BETA25: reason-coded, read-only gate trace for the exact first-open setter.
     private int freshSetterChecks,freshSetterPoisoned,freshSetterInFlight;
     private int freshSetterNoLineage,freshSetterGenerationMismatch;
@@ -502,6 +554,7 @@ final class NativeRendererStreamEvidence {
         // pending generations. No repeat/Next may inherit the old candidate.
         long generation=++earlySourceGeneration;
         exactOriginalSetterLineage=null; // Next/replay/unscoped setter invalidates it.
+        originalPlayerEngineLink=null; // Old Exo engine cannot bless new source epoch.
         if(earlyOriginalSourceObserver!=null) {
             try {earlyOriginalSourceObserver.invalidated(generation);}
             catch(Throwable ignored) { }
@@ -1569,6 +1622,97 @@ final class NativeRendererStreamEvidence {
                 : "MODE0_FACTORY_CURRENT_PERIOD_KEY_STRUCTURAL_ONLY";
         } catch(Throwable ignored) {
             return "MODE0_FACTORY_CURRENT_REFLECTION_UNAVAILABLE";
+        }
+    }
+
+
+    /**
+     * Source-owned original ExoPlayerImpl d -> exact engine e -> current CD7
+     * PeriodID, against the SAME original p96 factory PeriodID BEFORE prepare.
+     * It works without a live renderer/SLOT_B yet but is deliberately only
+     * structural playback-info evidence: pending Next, a duplicated PeriodID,
+     * missing publisher Album/edition or prefetch can still exist. NEVER
+     * authorize alternate bytes, S02/S08, owner grant or a decoder from this.
+     */
+    synchronized String classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+            Object originalPeriod,Object originalSource) {
+        String factory=classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+            originalPeriod,originalSource);
+        if(!"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED".equals(factory))
+            return factory;
+        NativePeriodAdapterLink link=null;
+        for(NativePeriodAdapterLink current:periodAdapters) {
+            if(current.exactLo96.get()!=originalPeriod)continue;
+            if(link!=null)return "MODE0_FACTORY_PLAYER_PERIOD_AMBIGUOUS_LINK";
+            link=current;
+        }
+        if(link==null || link.periodId.get()==null)
+            return "MODE0_FACTORY_PLAYER_PERIOD_ID_WEAK_LOST";
+        if(link.originalSetterGenerationAtFactory<0)
+            return "MODE0_FACTORY_PLAYER_SETTER_AT_FACTORY_UNVERIFIED";
+        OriginalSetterLineage currentSetter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(poisoned || earlySourceInFlight!=null || currentSetter==null
+                || currentSetter.generation!=earlySourceGeneration
+                || currentSetter.generation!=link.originalSetterGenerationAtFactory
+                || currentSetter.source.get()!=originalSource
+                || exactEarlySetterSourceAtGeneration(
+                    originalSource,currentSetter.generation)==null)
+            return "MODE0_FACTORY_PLAYER_SETTER_SUPERSEDED";
+        if(owner==null || owner.setterGeneration!=currentSetter.generation
+                || owner.source.get()!=originalSource
+                || originalPlayerEngineField==null)
+            return "MODE0_FACTORY_PLAYER_ENGINE_NOT_LINKED";
+        Object player=owner.player.get(),engine=owner.engine.get();
+        if(player==null || engine==null)
+            return "MODE0_FACTORY_PLAYER_ENGINE_WEAK_LOST";
+        if(currentEnginePlaybackInfoField==null || currentPlaybackIdField==null
+                || currentPeriodUidField==null || currentPeriodFirstIntField==null
+                || currentPeriodSecondIntField==null)
+            return "MODE0_FACTORY_PLAYER_PLAYBACK_FIELDS_UNAVAILABLE";
+        Object factoryId=link.periodId.get();
+        if(!currentPlaybackIdField.getType().isInstance(factoryId))
+            return "MODE0_FACTORY_PLAYER_PERIOD_ID_TYPE_MISMATCH";
+        try {
+            if(originalPlayerEngineField.get(player)!=engine)
+                return "MODE0_FACTORY_PLAYER_ENGINE_REBOUND";
+            Object info=currentEnginePlaybackInfoField.get(engine);
+            if(info==null)return "MODE0_FACTORY_PLAYER_PLAYBACK_INFO_MISSING";
+            Object playerId=currentPlaybackIdField.get(info);
+            if(playerId==null)return "MODE0_FACTORY_PLAYER_CURRENT_ID_MISSING";
+            Object factoryUid=currentPeriodUidField.get(factoryId);
+            if(factoryUid==null || factoryUid!=currentPeriodUidField.get(playerId))
+                return "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT";
+            int first=currentPeriodFirstIntField.getInt(factoryId);
+            int second=currentPeriodSecondIntField.getInt(factoryId);
+            if(first!=currentPeriodFirstIntField.getInt(playerId)
+                    || second!=currentPeriodSecondIntField.getInt(playerId))
+                return "MODE0_FACTORY_PLAYER_CURRENT_INDEX_DIFFERENT";
+            if(originalPlayerEngineField.get(player)!=engine
+                    || currentEnginePlaybackInfoField.get(engine)!=info
+                    || currentPlaybackIdField.get(info)!=playerId
+                    || currentPeriodUidField.get(factoryId)!=factoryUid
+                    || currentPeriodUidField.get(playerId)!=factoryUid
+                    || currentPeriodFirstIntField.getInt(factoryId)!=first
+                    || currentPeriodSecondIntField.getInt(factoryId)!=second
+                    || currentPeriodFirstIntField.getInt(playerId)!=first
+                    || currentPeriodSecondIntField.getInt(playerId)!=second
+                    || originalPlayerEngineLink!=owner
+                    || exactOriginalSetterLineage!=currentSetter
+                    || currentSetter.generation!=earlySourceGeneration
+                    || currentSetter.source.get()!=originalSource
+                    || owner.setterGeneration!=link.originalSetterGenerationAtFactory
+                    || exactEarlySetterSourceAtGeneration(
+                        originalSource,currentSetter.generation)==null
+                    || !"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED"
+                         .equals(classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                             originalPeriod,originalSource)))
+                return "MODE0_FACTORY_PLAYER_CURRENT_CHANGED_DURING_OBSERVE";
+            return playerId==factoryId
+                ? "MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_REF_STRUCTURAL_ONLY"
+                : "MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_KEY_STRUCTURAL_ONLY";
+        } catch(Throwable ignored) {
+            return "MODE0_FACTORY_PLAYER_REFLECTION_UNAVAILABLE";
         }
     }
 
