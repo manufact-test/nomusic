@@ -152,14 +152,18 @@ public final class Native120Mode0Ir8ChildBridge {
                     || !cc2.isAssignableFrom(own)
                     || ownFactory.isInterface() || ownCoordinator.isInterface())
                 return "MODE0_OWN_CLASS_PUBLISHER_HIERARCHY_MISMATCH";
-            if(own.getMethod("if",spec).getReturnType()!=long.class
-                    || own.getMethod("read",byte[].class,int.class,int.class)
+            // getMethod() could silently resolve an abstract CC2 method
+            // inherited by the OWN class even when our own bytecode still
+            // contains javac-safe aliases (iF/nEw/fOr). Declared methods are
+            // required to prove the actual own-APK ABI rewrite succeeded.
+            if(own.getDeclaredMethod("if",spec).getReturnType()!=long.class
+                    || own.getDeclaredMethod("read",byte[].class,int.class,int.class)
                         .getReturnType()!=int.class
-                    || own.getMethod("close").getReturnType()!=void.class
-                    || own.getMethod("new").getReturnType()
+                    || own.getDeclaredMethod("close").getReturnType()!=void.class
+                    || own.getDeclaredMethod("new").getReturnType()
                         !=Class.forName("android.net.Uri",false,originalHostLoader)
                     || !java.util.Map.class.isAssignableFrom(
-                        own.getMethod("for").getReturnType()))
+                        own.getDeclaredMethod("for").getReturnType()))
                 return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISMATCH";
             // Both classes resolved under their actual loaders; this does NOT
             // initialize a Factory, read a file, or touch the publisher player.
