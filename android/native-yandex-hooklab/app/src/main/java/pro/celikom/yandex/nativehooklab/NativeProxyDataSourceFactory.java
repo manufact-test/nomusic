@@ -460,11 +460,13 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             try {
                 return openLocal(args);
             } catch(FileNotFoundException | EOFException
-                    | UnavailableLocalSource | StaleSourceBinding failure) {
+                    | UnavailableLocalSource | StaleSourceBinding
+                    | NativeDataSpecRangeReader.IncompatibleLocalDataSpec failure) {
                 // A race may remove/truncate the approved local asset AFTER
-                // the Factory precheck but before the first alternate open.
-                // Before any alternate has opened, delegation to one complete
-                // original DataSource is safe. Never retry malformed DataSpec.
+                // Factory precheck, or a valid publisher DataSpec may carry
+                // URI-relative coordinates unsafe for a different local file.
+                // Before an alternate open, delegate the WHOLE original source.
+                // Never retry malformed DataSpec or mix after local commit.
                 if(!alternateEverOpened && originalFactory!=null)
                     return openOriginal(args);
                 throw failure;
