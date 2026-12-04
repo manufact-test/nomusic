@@ -243,13 +243,11 @@ def main() -> dict:
         with lock:
             initial_probe = next(
                 (x for x in events if x["type"] == "observer_script_loaded"), None)
-            initial_java_available = bool(
-                initial_probe and initial_probe.get("java_available"))
-        # A 64-bit Frida server can inspect a 32-bit process natively but may
-        # not provide its ART bridge. Retry the same process with ARM32 server.
+        # A 64-bit Frida server can report Java.available for a 32-bit target
+        # yet fail to execute Java.perform. Retry every non-ready 32-bit target
+        # with the matching ARM32 server.
         if (not first_ready and initial_probe
-                and initial_probe.get("pointer_size") == 4
-                and not initial_java_available):
+                and initial_probe.get("pointer_size") == 4):
             try:
                 script.unload()
             except Exception:
