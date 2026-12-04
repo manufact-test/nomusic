@@ -51,9 +51,14 @@ public final class CelikomLocalG73DataSource170Test {
     }
     private static CelikomLocalG73DataSource170 source(
             File file,boolean[] current) {
+        return source(file,()->current[0]);
+    }
+
+    private static CelikomLocalG73DataSource170 source(
+            File file,java.util.function.BooleanSupplier current) {
         return new CelikomLocalG73DataSource170(
                 new NativeProxyDataSourceFactory.Binding(
-                    file,1,"track","album","edition",()->current[0]),
+                    file,1,"track","album","edition",current),
                 input->{
                     a58 spec=(a58)input;
                     return new NativeProxyDataSourceFactory.Range(
@@ -444,6 +449,34 @@ public final class CelikomLocalG73DataSource170Test {
                     && new String(replay).equals("abc"),
                     "retry starts at exact first byte, never after skipped byte");
             fault.close();
+
+            // A live binding/current-source verifier can synchronously
+            // receive owner Stop and close the very source it is verifying,
+            // then report a stale success. Epoch must be checked AGAIN after
+            // the callback, before native g73 initializes anything.
+            final CelikomLocalG73DataSource170[] reentrant={null};
+            final boolean[] stopInsideVerification={false};
+            reentrant[0]=source(file,()->{
+                if(stopInsideVerification[0]) {
+                    stopInsideVerification[0]=false;
+                    try {reentrant[0].close();}
+                    catch(IOException unexpected) {
+                        throw new IllegalStateException(unexpected);
+                    }
+                }
+                return true;
+            });
+            PublisherEvents verifyEvents=new PublisherEvents();
+            verifyEvents.source=reentrant[0];
+            reentrant[0].p(verifyEvents);
+            stopInsideVerification[0]=true;
+            yes(rejected(()->reentrant[0].b(new a58(0,3))),
+                    "native Stop within isCurrent invalidates pending g73 open");
+            yes(verifyEvents.events.isEmpty(),
+                    "no initializing/start callback after verifier already closed source");
+            yes(reentrant[0].b(new a58(0,3))==3,
+                    "explicit fresh g73 open allowed after verification cancellation");
+            reentrant[0].close();
 
             current[0]=false;
             yes(rejected(()->selected.b(new a58(0,2))),

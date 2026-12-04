@@ -59,7 +59,13 @@ public final class CelikomLocalG73DataSource170 extends g73 {
     private void check(long attempt) throws IOException {
         if(epoch!=attempt)
             throw new IOException("ORIGINAL_G73_OPEN_SUPERSEDED");
-        if(!binding.isCurrent()) {
+        // The current-source callback is external code. It may synchronously
+        // close/advance the selected stream while still returning true. Do
+        // not dispatch initializing, start or bytes for that old epoch.
+        boolean stillCurrent=binding.isCurrent();
+        if(epoch!=attempt)
+            throw new IOException("ORIGINAL_G73_OPEN_SUPERSEDED");
+        if(!stillCurrent) {
             close();
             throw new IOException("ORIGINAL_G73_BINDING_NOT_CURRENT");
         }
