@@ -520,7 +520,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
+          docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
           sudo umount /dev/binderfs >/dev/null 2>&1 || true
           sudo modprobe -r binder_linux >/dev/null 2>&1 || true
           sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data"
