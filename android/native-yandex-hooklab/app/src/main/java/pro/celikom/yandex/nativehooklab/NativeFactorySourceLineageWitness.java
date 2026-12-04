@@ -38,10 +38,18 @@ public final class NativeFactorySourceLineageWitness {
     // Permanent deny for any provider observed with two different factories.
     // Bound weak references avoid retaining the original player indefinitely.
     private final List<WeakReference<Object>> conflictedProviders=new ArrayList<>();
+    // Never age out a LIVE conflict and later reapprove its ambiguous Factory.
+    // Once the bounded conflict identity registry fills, deny this witness
+    // permanently instead of silently evicting an unsafe historical identity.
+    private boolean conflictCapacityExhausted;
 
     private boolean poisoned(Object provider) {
-        for(WeakReference<Object> w:conflictedProviders)
-            if(w.get()==provider)return true;
+        if(conflictCapacityExhausted)return true;
+        for(int i=conflictedProviders.size()-1;i>=0;i--) {
+            Object value=conflictedProviders.get(i).get();
+            if(value==null)conflictedProviders.remove(i);
+            else if(value==provider)return true;
+        }
         return false;
     }
 
@@ -60,7 +68,9 @@ public final class NativeFactorySourceLineageWitness {
                 // Ambiguous provider identity is irrevocably ineligible:
                 // clear related candidates and do not silently relink.
                 for(Child c:children)if(c.provider.get()==provider)c.conflicted=true;
-                appendBounded(conflictedProviders,new WeakReference<>(provider));
+                if(conflictedProviders.size()>=CAPACITY)
+                    conflictCapacityExhausted=true;
+                else conflictedProviders.add(new WeakReference<>(provider));
                 return;
             }
         }
