@@ -5,6 +5,8 @@ on:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
       - 'android/native-yandex-hooklab/ci/a1_120_transfer_abi_audit.py'
+      - 'android/native-yandex-hooklab/ci/a1_120_chromasync_mode0_constructor_abi.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_120_chromasync_mode0_constructor_abi.py'
       - 'android/native-yandex-hooklab/ci/test_a1_120_transfer_abi_audit.py'
       - '.github/workflows/android-a1-native120-signed-transfer-abi.yml'
   workflow_dispatch:
@@ -26,7 +28,8 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = "manufact-test/nomusic"
           test "$GITHUB_REF_NAME" = "experiment/android-a1-metrica-init-state-observer-arm13-20261112"
-          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_120_transfer_abi_audit.py
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_120_transfer_abi_audit.py android/native-yandex-hooklab/ci/a1_120_chromasync_mode0_constructor_abi.py
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_120_chromasync_mode0_constructor_abi.py' -v
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_a1_120_transfer_abi_audit.py' -v
       - name: Install only Android package integrity tools
         shell: bash
@@ -54,7 +57,9 @@ jobs:
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/a1_120_transfer_abi_audit.py \
             --xapk "$RUNNER_TEMP/celikom-120-exact-transfer-abi/yandex-music-2025-10-4-120-1gpr.xapk"
-          echo "STATIC_PUBLISHER_120_TRANSFER_ABI_ONLY_NO_HOST_NO_AUDIO"
+          python3 -B android/native-yandex-hooklab/ci/a1_120_chromasync_mode0_constructor_abi.py \
+            --xapk "$RUNNER_TEMP/celikom-120-exact-transfer-abi/yandex-music-2025-10-4-120-1gpr.xapk"
+          echo "STATIC_PUBLISHER_120_TRANSFER_AND_CHROMASYNC_MODE0_ABI_ONLY_NO_HOST_NO_AUDIO"
       - name: Purge private signed bytes and prohibit release output
         if: always()
         shell: bash
