@@ -217,3 +217,29 @@ not full VPN resolution. Before promotion, add explicit reason/generation tests
 for concurrent real403/source-left repair; old mapping must not cancel newer
 independent recovery. Network-wait/native error semantics remain unresolved.
 Do not report all symptoms fixed or ask owner to retest the same known-bad path.
+
+## FINAL signed candidate and required CI — VERIFIED
+
+- Source e49e5e596ccb738654a78d4e2581964439768f38; owner47284742886 SUCCESS.
+- Final-source general47284742906, integration47284742836, x6447284742871,
+  exact5.129.0 47284742852 and exact5.130.1 47284742782 all SUCCESS.
+- 227/227 local native JS;599 Companion;39 independent Supervisor contracts.
+- Final transfer15816467895 (84,715,462 bytes), outerSHA256
+  7c5128fa9f9a6939e5e61c26fe88fdeb6e88887071d8ddb457138ae56a8ea481.
+- Inner transferSHA256
+  563f5df9090115583c8cf479458e98329f995033b85cbd4ded99cec21804910e.
+- Installer85,194,825 bytes; SHA256
+  e6af71ecf88e6817b63a2239003d062eaec4646d7175fb85fefe4e2014743735.
+- ManifestSHA256
+  e5051998555c3bd8668493c843f92ac39af71285425365941c6a57856fa386ec.
+- Both P256 signatures/latest/immutable verified against the existing production
+  keySHA25646b36bb222154316f2229c35cf65e6c953e0b6524dfb0aad8de05949dc143a95.
+- PE referenced version resource: Company/ProductCELIKOM,FileVersion0.24.89.0,
+  ProductVersion0.24.89. Manifest expires2026-12-11T06:52:57.772Z.
+- Rebuilt final-source hostSHA256
+  e894a42e5e234091fd0ee979b6d0952ed9aa4218d76c2deb9a24a00bc825a9d0;
+  rendererSHA256f88ffc585d8ca2eaaeb5ae8257f75bf2aaee8f87640a4f22c6182b6bf1909dc9.
+  Both equal the signed manifest. No runtime edits after final source.
+
+Proceed with existing protected production flow reusing ONLY47284742886; no
+compile or re-sign. Owner-PC sound/VPN/ordinary .88→.89 acceptance remains pending.

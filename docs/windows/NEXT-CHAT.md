@@ -1,32 +1,36 @@
-# CURRENT W215 — repair implemented; 0.24.89/36 undergoing release checks
+# CURRENT W215 — final 0.24.89/36 verified; protected OTA dispatch
 
-Owner authorized completing the whole repair and ordinary OTA release directly
-from main. Public .88/35 is installed/Healthy; its prior freeze is gone, but
-VPN+Next playback remains unaccepted. Do not request .88 approval again.
+Final source **e49e5e596ccb738654a78d4e2581964439768f38**, direct main.
+All final-source CI SUCCESS: general47284742906, Windows integration47284742836,
+x64 47284742871, exact Yandex5.129.0 47284742852, exact owner5.130.1 47284742782.
+227 native JS regressions;599 Companion contracts;39 Supervisor contracts.
+Fresh signed owner **47284742886** SUCCESS. Transferartifact15816467895.
+Installer85,194,825 bytes; SHA256
+**e6af71ecf88e6817b63a2239003d062eaec4646d7175fb85fefe4e2014743735**.
+Independent final download verified artifact digest, six-file contents, both
+P256 signatures/latest=immutable, production key pin, real PE VERSIONINFO
+0.24.89.0/CELIKOM, and exact host/renderer hashes against final-source build.
+Superseded private owner47215569715 MUST NOT be promoted.
 
-Implemented exact-ID pending source ownership (prefetch cannot cancel current
-lookup), bounded same-request network recovery, reason-aware cleanup of obsolete
-lookup recovery, and readiness waiting without spending reload attempts. Keep
-W211 rollback: bridge stays disabled during entitlement suspension; no local
-permission bypass. Preserve native vendor metadata/errors and real Stop/logout.
-No alternate player, broad Loading instance selection, forced Play/Pause/Seek,
-decoder, queue or server authorization change. Native metadata retries the real
-vendor method once only after a transient route failure, never invented data.
+One-shot windows-ota-89-protected-dispatch.yml reuses EXACT owner47284742886,
+version0.24.89/sequence36, publish_target=floki, publish_to_production=true.
+The existing windows-stable-production gate stays intact. Record the concrete
+promotion run and whether it is waiting/approved/live; do not rebuild or dispatch
+duplicates. No manual EXE-first. Public .88/35 stays live until the protected
+promotion and public HTTPS signature/full-EXE verification complete.
 
-Local full native suite: **227/227 PASS** (w22, all w23, w60), including historical
-VPN/403/source-left/manual-pause/Stop regressions and W215 conflict cases. Fresh
-signed owner .89/36 and exact official Yandex5.129.0 AND owner5.130.1 gates must
-pass with general CI, Windows integration and x64. Independently verify signed
-artifact SHA/P256/latest/manifest/PE/source; only then dispatch exact owner bytes
-through the existing protected production gate. Actual sound still needs owner
-confirmation after normal OTA. No manual EXE-first or intermediate promotion.
+Owner already authorized the repair, direct main and ordinary OTA publication.
+Actual .89 audio remains unconfirmed. After OTA, check VPN+Next simultaneous and
+VPN then Next; no original-first/late replacement or stale second reload. Also
+retain manual pause/Next/Seek and send diagnostics after the test. Do not force
+close/restart Yandex. All queued update UI/reporting work shipped in .88 already.
 
-Full evidence and implementation: [W215](W215-VPN-NEXT-ANALYSIS-AND-REPAIR-PLAN-20261204.md).
+Full evidence: [W215](W215-VPN-NEXT-ANALYSIS-AND-REPAIR-PLAN-20261204.md).
 Historical checkpoints below are superseded by this current entry.
 
 ---
 
- W214 — ONLY protected .88 production approval remains
+W214 — ONLY protected .88 production approval remains
 
 Exact publication run: https://github.com/manufact-test/nomusic/actions/runs/47198392947
 One-shot dispatcher47198358000 SUCCESS from d979714c9e7c1cc7bf6dac679ad556530c8c438e.
