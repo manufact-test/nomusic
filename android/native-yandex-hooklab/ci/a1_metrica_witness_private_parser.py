@@ -174,7 +174,7 @@ def host0_complete_original_harness_registration(witness:dict)->bool:
     )
 
 
-MARKER=re.compile(r"^event=([A-Z_]+);origin=([A-Z_0-9]+);"
+MARKER=re.compile(r"^event=([A-Z_0-9]+);origin=([A-Z_0-9]+);"
                   r"error=([A-Z_0-9]+);thread=(MAIN|OTHER)$")
 
 
