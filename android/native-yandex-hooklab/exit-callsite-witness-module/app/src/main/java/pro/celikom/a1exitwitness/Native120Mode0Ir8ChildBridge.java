@@ -33,6 +33,7 @@ public final class Native120Mode0Ir8ChildBridge {
     };
     public enum Verdict {
         REBUILT_EXACT_CHILD,
+        OBSERVED_EXACT_DONOR,
         DENIED_NO_APPROVAL,
         DENIED_ABI_MISMATCH,
         DENIED_DONOR_UNAVAILABLE,
@@ -98,7 +99,7 @@ public final class Native120Mode0Ir8ChildBridge {
                 if(type==types[0] && value!=exactOf6)
                     return Verdict.DENIED_DONOR_UNAVAILABLE;
             }
-            return Verdict.REBUILT_EXACT_CHILD; // enum means shape, NOT action here
+            return Verdict.OBSERVED_EXACT_DONOR; // strictly structural observation
         } catch(ReflectiveOperationException | LinkageError incompatible) {
             return Verdict.DENIED_ABI_MISMATCH;
         } catch(Exception unavailable) {
