@@ -1003,6 +1003,49 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(originalCalls[0]==publisherBeforeReopen,
                 "reentrant seek never falls back to original publisher bytes");
 
+        // Reentrant seek during the bytes callback must invalidate the old
+        // read result without destroying the *new* admitted local source.
+        final SyntheticDataSource[] reopenedFromBytes={null};
+        final boolean[] triggerBytesSeek={true};
+        final long[] bytesReopenedRange={-1};
+        int publisherBeforeBytesSeek=originalCalls[0];
+        RacyEvents reentrantBytesEvents=new RacyEvents(null,() -> {
+            if(!triggerBytesSeek[0])return;
+            triggerBytesSeek[0]=false;
+            try {
+                bytesReopenedRange[0]=reopenedFromBytes[0].b(
+                        new SyntheticDataSpec(6,2));
+            } catch(IOException failure) {
+                throw new IllegalStateException(failure);
+            }
+        });
+        SyntheticFactory reentrantBytesFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,32,"track-byte-seek","album-byte-seek",
+                                "edition-byte-seek",()->true),
+                        rangeReader,File::toURI,reentrantBytesEvents);
+        reopenedFromBytes[0]=reentrantBytesFactory.a();
+        reopenedFromBytes[0].p(new SyntheticListener(){});
+        yes(reopenedFromBytes[0].b(new SyntheticDataSpec(0,4))==4,
+                "original local source is open before bytes-triggered seek");
+        boolean earlierReadCancelled=false;
+        try {reopenedFromBytes[0].read(new byte[4],0,2);}
+        catch(IOException expected) {earlierReadCancelled=true;}
+        yes(earlierReadCancelled && bytesReopenedRange[0]==2,
+                "old in-flight bytes are rejected when onBytes causes seek");
+        byte[] redirected=new byte[3];
+        yes(reopenedFromBytes[0].read(redirected,0,2)==2
+                && new String(redirected,0,2).equals("gh"),
+                "new seek continues on its own valid range after old read abort");
+        reopenedFromBytes[0].close();
+        yes(reentrantBytesEvents.starts==2 && reentrantBytesEvents.ends==2
+                && originalCalls[0]==publisherBeforeBytesSeek,
+                "bytes-triggered seek has balanced events and no publisher mixing");
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }
