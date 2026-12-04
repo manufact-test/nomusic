@@ -11,6 +11,26 @@ def log(pid,s):
     return f"11-12 12:00:01.123 {pid} {pid} I CELIKOM_A1_EXIT_WITNESS: {s}\n"
 
 
+class Mode0SourceAbiPreflightTest(unittest.TestCase):
+    def test_exact_finite_owned_runtime_event_only(self):
+        from a1_metrica_witness_private_parser import mode0_packaged_source_startup_status
+        target="AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP"
+        safe=log(431,f"event={target};origin=HOST0;error=MODE0_OWN_CLASS_PUBLISHER_CLASS_MISSING_AT_MODULE_FB0;thread=MAIN")
+        self.assertEqual(mode0_packaged_source_startup_status(safe),
+            "MODE0_OWN_CLASS_PUBLISHER_CLASS_MISSING_AT_MODULE_FB0")
+        self.assertEqual(mode0_packaged_source_startup_status(""),"NOT_OBSERVED")
+        self.assertEqual(mode0_packaged_source_startup_status(None),"UNAVAILABLE")
+        self.assertEqual(mode0_packaged_source_startup_status(
+            log(431,f"event={target};origin=HOST0;error=unsafe/path/with/token;thread=MAIN")),
+            "NOT_OBSERVED")
+        self.assertEqual(mode0_packaged_source_startup_status(
+            safe+log(431,f"event={target};origin=HOST0;error=MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED;thread=MAIN")),
+            "MULTIPLE_DISTINCT_RESULTS")
+        self.assertEqual(mode0_packaged_source_startup_status(
+            log(431,f"event={target};origin=FOREIGN;error=MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED;thread=MAIN")),
+            "NOT_OBSERVED")
+
+
 class ReadOnlyMetricaWitnessTest(unittest.TestCase):
     def test_host0_chromasync_mode0_mode1_mode2_are_one_real_main(self):
         from a1_metrica_witness_private_parser import HOST0_EXACT_CHAIN_MODES
