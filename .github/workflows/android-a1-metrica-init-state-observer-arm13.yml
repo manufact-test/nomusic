@@ -69,6 +69,7 @@ on:
 # NAV62 initial push passed JVM and ARM13; explicit owner export requested separately.
 # 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-beta-audio].
 # 2026-12-01: BETA74 NAV94 private owner-only APK draft export requested after successful JVM + native ARM13 gates; derived Child MediaItem identity is pinned separately from the Source parent item.
+# 2026-12-05: BETA77 owner-only source-first test keeps prior #120 HOST0, persistent signer and read-only safety guard. Real ALT audio is NOT accepted by native startup tests. Package only after full native acceptance.
 # 2026-12-04: HOST0 BETA76 private owner build uses previously running #120 single APK and existing LSPatch2 research host. It is gated on SAME MAIN PID mode0/1/2, publisher Track/renderer/DataSource registration, 75s native startup, original coexistence and persistent owner signer. DO NOT publish or call audio proven.
 permissions:
   contents: read
