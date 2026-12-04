@@ -38,10 +38,14 @@ for boot_attempt in 1 2; do
     sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data"
   fi
   mkdir -p "$RUNNER_TEMP/celikom-redroid-data"
+  ports=(-p 127.0.0.1:5555:5555)
+  if [ "${CELIKOM_FRIDA_PORT_FORWARD:-0}" = "1" ]; then
+    ports+=(-p 127.0.0.1:27042:27042)
+  fi
   if docker run -d --rm --privileged \
       --name celikom-native-arm-android13 \
       --network bridge \
-      -p 127.0.0.1:5555:5555 \
+      "${ports[@]}" \
       --mount type=bind,source=/dev/binderfs,target=/dev/binderfs \
       --mount type=bind,source="$RUNNER_TEMP/celikom-redroid-data",target=/data \
       "$image" androidboot.use_memfd=1 >/dev/null 2>&1; then
