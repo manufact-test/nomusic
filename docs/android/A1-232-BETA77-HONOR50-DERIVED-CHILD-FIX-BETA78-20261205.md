@@ -24,3 +24,12 @@
 BETA78 использует те же исходные файлы, constant `SOURCE_FIRST_BATCH_READ_ONLY=true`, прежний host и секретный постоянный signing key. Workflow подписывает только по строгой native acceptance и доставляет как **приватный draft**, не stable. BETA78 — диагностическая проверка сохранения derived Child; фактическое воспроизведение альтернативы пока не подтверждено.
 
 Далее строго №204: подтвердить independent real Album+Track, exact current Child+Factory+PeriodID и source-bound preprepare→first-open; затем решить ClassLoader compatibility с оригинальным `CC2` в той же #120 без host-переделки. До точной разрешённой signed asset / selected queue / edition не допускать alternate open/read. Проверить новую BETA78 диагностику на Honor50 отдельно; никогда не смешивать накопленные V76/V77 строки с новой активной сборкой.
+
+## Итог нативного CI и приватный выпуск BETA78 — 05.12.2026
+
+- APK: `CELIKOM-A1-BETA78-HOST0-Y2025-HONOR50-20261205.apk` (71 765 996 байт), SHA256 `c76ed8c3fabd365bc6c28f458bcfed482e9769d61175677c042cd2e9fe0a4005`.
+- Источник APK: `d2dbd766b29041317afaf3fb3147f62bce0ffda4`, ветка `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+- Полный native CI: https://github.com/manufact-test/nomusic/actions/runs/47442604865 — **SUCCESS**. Отдельная проверка синтаксиса загрузчика, старт реального гостя Android13 ARM64 + ARMv7, publisher-first main 75s, проверка собственного постоянного signing key, упакованный APK — SUCCESS.
+- Приватный draft (не stable): https://github.com/manufact-test/nomusic/releases/tag/untagged-c0d954884e8ec4b3d3e9 — подтверждены 4 файла `APK`, `README-RU.txt`, `BUILD-PROVENANCE.json`, `SHA256SUMS.txt`. Github release ID `469820021`, draft=true. Внешне `target_commitish=main` — это только конверт GitHub Releases; **ветка main и её исходники не менялись**.
+- В CI диагностический Android13 ранее падал, сборки #47436146841 и #47441704130, #47441808578. В скрипте `native_arm_redroid_boot_only.sh` теперь сохраняется упавший временный Docker-контейнер до ENUM-классификации, затем он удаляется. Установлена проверка `bash -n` до привилегированного шага; на успешном запуске сбоя загрузки не было.
+- APK уже готова к проверке владельцем на HONOR 50 поверх BETA77, без очистки данных. **НЕ утверждать**, что `AUDIO_OPEN` и `AUDIO_READ` альтернативы работают: `SOURCE_FIRST_BATCH_READ_ONLY=true`. Следующая задача — анализ именно новых V78 событий владельца и исправление настоящей цепочки source-first по плану №204, не новые подписи и не новая архитектура.
