@@ -2198,6 +2198,11 @@ final class StageBAudioEvidence {
             return "MODE0_BIRTH_INCOMPLETE";
         long epoch=((Long)setter[4]).longValue();
         if(epoch<0)return "MODE0_BIRTH_INVALID_GENERATION";
+        // Child callbacks may finish out of order across a Next/prefetch
+        // race. Never let a superseded generation erase the NEWER live
+        // generation's distinct Ir8 births.
+        if(mode0BirthGeneration>=0 && epoch<mode0BirthGeneration)
+            return "MODE0_BIRTH_SUPERSEDED_GENERATION";
         Object wrapper=setter[0],track=setter[1],albumOrToken=setter[2],
                source=setter[3];
         if(wrapper==null || track==null || albumOrToken==null || source==null)

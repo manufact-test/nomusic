@@ -59,6 +59,16 @@ public final class StageBAudioEvidenceTest {
             check("MODE0_LATE_MULTIPLE_CHILDREN_FOR_SELECTED_SOURCE".equals(
                 e.classifyMode0BirthAtCurrentRendererRead(
                     selectedTrack,new Object(),selectedSource,11L)));
+            // A delayed old child from a superseded original setter may
+            // NEVER reset the newer selected Track/Source birth registry.
+            Object[] staleSetter={new Object(),new Object(),new Object(),
+                new Object(),Long.valueOf(10L)};
+            check("MODE0_BIRTH_SUPERSEDED_GENERATION".equals(
+                e.rememberOriginalMode0ChildForLaterCurrentRead(
+                    new Object(),new Object(),new Object(),new Object(),
+                    staleSetter)));
+            check(epoch.getLong(e)==11L && births.size()==2,
+                "MODE0_STALE_PREFETCH_CALLBACK_CANNOT_ERASE_NEWER_BIRTHS");
             check("MODE0_LATE_SETTER_GENERATION_CHANGED".equals(
                 e.classifyMode0BirthAtCurrentRendererRead(
                     selectedTrack,new Object(),selectedSource,12L)));
