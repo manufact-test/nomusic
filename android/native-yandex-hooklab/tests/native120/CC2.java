@@ -1,12 +1,12 @@
 import java.io.IOException;
-import java.net.URI;
+import android.net.Uri;
 import java.util.List;
 import java.util.Map;
 public interface CC2 extends vC2 {
     interface a { CC2 fOr(); }
     long iF(UC2 spec) throws IOException;
     void eLse(VJa listener);
-    URI nEw();
+    Uri nEw();
     Map<String,List<String>> fOr();
     void close() throws IOException;
 }
