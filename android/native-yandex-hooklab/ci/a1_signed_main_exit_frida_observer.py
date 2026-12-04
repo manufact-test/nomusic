@@ -32,7 +32,9 @@ PACKAGE = "ru.yandex.music"
 MAIN = "ru.yandex.music.main.MainScreenActivity"
 FRIDA_VERSION = "17.30.2"
 ALLOWED_EVENTS = {
-    "observer_ready", "xx0_ctor", "xx0_run_enter", "xx0_run_exit",
+    "observer_script_loaded", "observer_java_unavailable",
+    "java_perform_enter", "observer_error", "observer_ready",
+    "xx0_ctor", "xx0_run_enter", "xx0_run_exit",
     "prefix_guard", "running_processes", "system_exit", "runtime_exit",
     "kill_process",
 }
@@ -70,7 +72,19 @@ def safe_event(payload: object) -> dict | None:
     if kind not in ALLOWED_EVENTS:
         return None
     result = {"type": kind}
-    if kind == "observer_ready":
+    if kind == "observer_script_loaded":
+        if type(payload.get("java_available")) is not bool:
+            return None
+        result["java_available"] = payload["java_available"]
+    elif kind == "observer_error":
+        category = payload.get("category")
+        if category not in {
+            "JAVA_BRIDGE_MISSING", "JAVA_CLASS_NOT_FOUND",
+            "JAVA_PERFORM_ERROR", "FRIDA_SCRIPT_ERROR",
+        }:
+            return None
+        result["category"] = category
+    elif kind == "observer_ready":
         hooks = payload.get("hooks")
         if not isinstance(hooks, list):
             return None
@@ -169,11 +183,24 @@ def main() -> dict:
         def on_message(message, _data):
             if message.get("type") == "send":
                 item = safe_event(message.get("payload"))
-                if item is not None:
-                    with lock:
-                        if len(events) < 160:
-                            events.append(item)
-            # Never persist Frida errors, stack traces or arbitrary script text.
+            elif message.get("type") == "error":
+                description = str(message.get("description", "")).lower()
+                if "java is not defined" in description:
+                    category = "JAVA_BRIDGE_MISSING"
+                elif "classnotfound" in description or "class not found" in description:
+                    category = "JAVA_CLASS_NOT_FOUND"
+                elif "perform" in description:
+                    category = "JAVA_PERFORM_ERROR"
+                else:
+                    category = "FRIDA_SCRIPT_ERROR"
+                item = safe_event({"type": "observer_error", "category": category})
+            else:
+                item = None
+            if item is not None:
+                with lock:
+                    if len(events) < 160:
+                        events.append(item)
+            # Never persist Frida error text, stack traces or arbitrary script text.
 
         # Python Frida Device.spawn takes the package identifier as a
         # string (the JS API's argv-array form is not valid here).

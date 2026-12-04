@@ -6,7 +6,12 @@
  */
 'use strict';
 
-Java.perform(function () {
+send({ type: 'observer_script_loaded',
+       java_available: (typeof Java !== 'undefined') && !!Java.available });
+if (typeof Java === 'undefined' || !Java.available) {
+  send({ type: 'observer_java_unavailable' });
+} else Java.perform(function () {
+  send({ type: 'java_perform_enter' });
   const events = [];
   const activeModeByTid = Object.create(null);
   const modeByObject = Object.create(null);

@@ -7,6 +7,8 @@ credentials, signature controls or rewritten APKs leave the runner.
 """
 from __future__ import annotations
 
+from collections import deque
+
 import json
 import os
 import sys
@@ -21,7 +23,9 @@ from inspect_android_host import Dex, DexError
 from trace_native_callers import (
     OP_WIDTH, payload_width, method_definitions, invoked_method_indexes,
 )
-from ci.a1_exit_arg_dataflow import exact_constructor_mode, _exception_edges
+from ci.a1_exit_arg_dataflow import (
+    exact_constructor_mode, _exception_edges, _decode, _transfer,
+)
 
 TARGET = ("Lhi2;", "j", "(Ljava/lang/Object;)Ljava/lang/Object;")
 XX0_CTOR = ("Lxx0;", "<init>", "(Landroid/content/Context;I)V")
@@ -127,6 +131,131 @@ def reachable(edges: dict[int, list[int]], start: int, goal: int,
         stack.extend(edges[pc])
     return False
 
+
+
+def exception_object_throw_flow(dex, code_off: int, mode2_pc: int) -> dict:
+    """Track only the IllegalStateException receiver object to a DEX throw.
+
+    This proves object identity through moves and fail-closed register writes;
+    it does not infer that the branch executes on a real device.
+    """
+    try:
+        registers, instructions, normal_edges, exceptional = _decode(dex, code_off)
+        successors = {pc: list(edges) for pc, edges in normal_edges.items()}
+        for pc, handlers in exceptional.items():
+            successors[pc].extend(x for x in handlers if x not in successors[pc])
+        ctor_sites = [
+            (pc, opcode) for index, pc, opcode in
+            invoked_method_indexes(dex, code_off)
+            if dex.method(index) == ILLEGAL_STATE
+        ]
+        if len(ctor_sites) != 1:
+            return {"same_exception_object_flow_proven": False,
+                    "reason": "ILLEGAL_STATE_CTOR_NOT_UNIQUE",
+                    "runtime_throw_proven": False}
+        ctor_pc, ctor_opcode = ctor_sites[0]
+        if ctor_opcode not in (0x70, 0x76):
+            return {"same_exception_object_flow_proven": False,
+                    "reason": "UNSUPPORTED_CONSTRUCTOR_INVOKE",
+                    "runtime_throw_proven": False}
+        first = instructions[ctor_pc][1][0]
+        if ctor_opcode == 0x70:
+            argc = (first >> 12) & 15
+            packed = instructions[ctor_pc][1][2]
+            registers_used = [
+                (packed >> (4 * n)) & 15 for n in range(4)
+            ] + [(first >> 8) & 15]
+            call_regs = registers_used[:argc]
+        else:
+            argc = (first >> 8) & 255
+            first_reg = instructions[ctor_pc][1][2]
+            call_regs = list(range(first_reg, first_reg + argc))
+        if len(call_regs) != 2 or call_regs[0] >= registers:
+            return {"same_exception_object_flow_proven": False,
+                    "reason": "ILLEGAL_STATE_RECEIVER_UNRESOLVED",
+                    "runtime_throw_proven": False}
+        receiver = call_regs[0]
+        unknown = (None,) * registers
+        incoming = {0: unknown}
+        waiting = deque([0])
+        iterations = 0
+        while waiting:
+            iterations += 1
+            if iterations > 300000:
+                return {"same_exception_object_flow_proven": False,
+                        "reason": "OBJECT_FLOW_BUDGET",
+                        "runtime_throw_proven": False}
+            pc = waiting.popleft()
+            op, words, _after = instructions[pc]
+            state = incoming[pc]
+            out = list(_transfer(state, op, words, registers))
+            if op == 0x22:
+                type_index = words[1]
+                if dex.descriptor(type_index) == ILLEGAL_STATE[0]:
+                    dest = (words[0] >> 8) & 255
+                    if dest >= registers:
+                        raise ValueError("REGISTER_OUT_OF_BOUNDS")
+                    out[dest] = pc
+            normal = successors.get(pc, ())
+            for dst in normal:
+                value = tuple(out)
+                if dst not in incoming:
+                    incoming[dst] = value
+                    waiting.append(dst)
+                else:
+                    old = incoming[dst]
+                    merged = tuple(v if v == old[i] else None
+                                   for i, v in enumerate(value))
+                    if merged != old:
+                        incoming[dst] = merged
+                        waiting.append(dst)
+            # Every exception edge loses prior object identity.
+            for dst in exceptional.get(pc, ()):
+                if dst not in incoming:
+                    incoming[dst] = unknown
+                    waiting.append(dst)
+                else:
+                    old = incoming[dst]
+                    merged = tuple(None for _ in old)
+                    if merged != old:
+                        incoming[dst] = merged
+                        waiting.append(dst)
+        if ctor_pc not in incoming:
+            return {"same_exception_object_flow_proven": False,
+                    "reason": "ILLEGAL_STATE_CTOR_UNREACHABLE",
+                    "runtime_throw_proven": False}
+        token = incoming[ctor_pc][receiver]
+        if token is None:
+            return {"same_exception_object_flow_proven": False,
+                    "reason": "ILLEGAL_STATE_RECEIVER_IDENTITY_UNKNOWN",
+                    "runtime_throw_proven": False}
+        throw_sites = []
+        for pc, (op, words, _after) in instructions.items():
+            if op != 0x27 or pc not in incoming:
+                continue
+            throw_reg = (words[0] >> 8) & 255
+            if throw_reg < registers and incoming[pc][throw_reg] == token:
+                throw_sites.append(pc)
+        prior_throw_sites = [
+            pc for pc in throw_sites
+            if pc < mode2_pc and reachable(successors, ctor_pc, pc)
+        ]
+        return {
+            "same_exception_object_flow_proven": True,
+            "exception_object_thrown_anywhere": bool(throw_sites),
+            "same_exception_object_throw_sites_bounded": min(len(throw_sites), 20),
+            "same_exception_object_throw_before_mode2_bounded":
+                min(len(prior_throw_sites), 20),
+            "mode2_path_reachable_after_exception_ctor":
+                reachable(successors, ctor_pc, mode2_pc),
+            "exception_throw_and_mode2_both_reachable":
+                bool(prior_throw_sites) and reachable(successors, ctor_pc, mode2_pc),
+            "runtime_throw_proven": False,
+        }
+    except (ValueError, IndexError, TypeError, KeyError, OverflowError):
+        return {"same_exception_object_flow_proven": False,
+                "reason": "OBJECT_FLOW_UNSUPPORTED_OR_UNSAFE",
+                "runtime_throw_proven": False}
 
 
 def nearby_error_literal_categories(dex, off: int, exception_pc: int) -> dict:
@@ -236,6 +365,8 @@ def inspect_one(dex, code_off: int) -> dict:
         "method_code_units_bounded": min(dex.u32(code_off + 12), 100000),
         "has_exact_mode2_ctor": True,
         "exact_constructor_mode_argument": exact_mode,
+        "illegal_state_object_throw_flow":
+            exception_object_throw_flow(dex, code_off, target),
         "catch_handler_edges_included": True,
         "handler_post_sites_bounded": min(len(post_sites), 10),
         "illegal_state_ctor_sites_bounded": min(len(illegal_sites), 10),

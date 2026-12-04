@@ -72,6 +72,17 @@ class SafeEventTests(unittest.TestCase):
             "type": "kill_process", "mode": 2, "self_pid": True
         }), {"type": "kill_process", "mode": 2, "self_pid": True})
 
+    def test_script_startup_state_is_explicit_and_bounded(self):
+        self.assertEqual(module.safe_event({
+            "type": "observer_script_loaded", "java_available": True
+        }), {"type": "observer_script_loaded", "java_available": True})
+        self.assertEqual(module.safe_event({
+            "type": "observer_error", "category": "JAVA_CLASS_NOT_FOUND"
+        }), {"type": "observer_error", "category": "JAVA_CLASS_NOT_FOUND"})
+        self.assertIsNone(module.safe_event({
+            "type": "observer_error", "category": "private exception text"
+        }))
+
     def test_unknown_events_are_dropped(self):
         self.assertIsNone(module.safe_event({
             "type": "arbitrary_log", "message": "secret"
