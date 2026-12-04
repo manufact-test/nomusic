@@ -222,6 +222,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         Collections.synchronizedSet(new java.util.HashSet<Method>());
     private boolean originalMediaItemSourceAnchorHookReady;
     private boolean originalMediaItemChildDescriptorHookReady;
+    // ChromaSync mode 0 is an Ir8 child/Factory construction boundary.
+    // Inspect only the ORIGINAL child shape; NEVER authorize an alternate
+    // from a read-only observation or construct a replacement without
+    // selected Track+Album+edition+queue and approved signed local file.
+    private final java.util.concurrent.atomic.AtomicInteger mode0OriginalChildShapeEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
     private boolean originalChildCoroutineConstructorHookReady;
     private volatile boolean originalChildCoroutineSourceHookReady;
     private boolean exactExoDataOpenWitnessReady;
@@ -4851,7 +4857,23 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 }
                             }
                         } catch(Throwable ignored) { }
-                        return chain.proceed(); // original child source once
+                        Object originalChild=chain.proceed(); // original child exactly once
+                        // New #120 ChromaSync mode-0 structural bridge in the
+                        // EXISTING running BETA75 host, not another player.
+                        // Read-only: original return remains unmodified.
+                        try {
+                            if(mode0OriginalChildShapeEvents.incrementAndGet()<=8) {
+                                Native120Mode0Ir8ChildBridge.Verdict originalShape=
+                                    Native120Mode0Ir8ChildBridge.inspectOriginalChild(
+                                        loader,originalChild,chain.getArg(2));
+                                emit("AUDIO_CHROMA120_MODE0_ORIGINAL_CHILD",
+                                     "CHILD_SOURCE",
+                                     originalShape==
+                                         Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
+                                         ?"EXACT_SIGNED_SHAPE":"NOT_EXACT");
+                            }
+                        } catch(Throwable ignored) { }
+                        return originalChild;
                     });
                 originalMediaItemChildDescriptorHookReady=true;
                 STAGE_B_AUDIO.onOriginalChildHookRegistered();
