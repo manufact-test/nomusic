@@ -5446,6 +5446,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 .exactOriginalPeriodForFirstOpen(
                                                     epoch,creator[1],creator[2],
                                                     setter[1],chain.getThisObject());
+                                            if(originalPeriod==null) {
+                                                String missing=NATIVE_EARLY_ADMISSION
+                                                    .classifyMissingOriginalPeriodAtFirstOpen(
+                                                        epoch,creator[1],creator[2],
+                                                        setter[1],chain.getThisObject());
+                                                emitMode0Once(
+                                                    "AUDIO_CHROMA120_MODE0_FIRST_OPEN_MISSING_REASON",
+                                                    "EXO_DATASOURCE",missing);
+                                            }
                                             String firstOpen=originalPeriod==null
                                                 ?"MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE"
                                                 :NATIVE_RENDERER_EVIDENCE
