@@ -476,6 +476,25 @@ def merge_publisher_input_lspatch_clone_splits(renamed, editor, work, key):
     return aligned
 
 
+# This diagnostic concerns the exact same #120 classes that the existing
+# native host already loads. Export only a category from CELIKOM-owned
+# logcat; never forward raw log lines, paths or names from the publisher.
+def _mode0_packaged_source_startup_status(raw_logcat: str) -> str:
+    if not isinstance(raw_logcat, str):
+        return "UNAVAILABLE"
+    values = re.findall(
+        r'CELIKOM_A1_EXIT_WITNESS[^\\n]{0,700}'
+        r'event=AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP;'
+        r'origin=HOST0;error=([A-Z0-9_]{3,110})(?:;|\\s)',
+        raw_logcat)
+    if not values:
+        return "NOT_OBSERVED"
+    # Several starts may race; never claim an initialized publisher ABI
+    # because an older process succeeded before a newer process failed.
+    unique = set(values)
+    return next(iter(unique)) if len(unique) == 1 else "MULTIPLE_DISTINCT_RESULTS"
+
+
 # Exact original vendor master-key initialization gate on a clean Android13.
 # Parse only the one finite CELIKOM enum, never expose raw logcat/token data.
 def _fresh_master_key_init_status(raw_logcat: str) -> str:
@@ -825,7 +844,8 @@ def run(xapk):
             report["postlogin_entry_hook_smoke_pass"]=report[
                 "postlogin_entry_hook_smoke"]["registration_pass"]
             raw_logcat=guest("logcat","-v","threadtime","-d",timeout=55).stdout
-            report["master_key_init_runtime_status"]=_fresh_master_key_init_status(raw_logcat)
+            report["mode0_packaged_source_startup"]=_mode0_packaged_source_startup_status(raw_logcat)
+        report["master_key_init_runtime_status"]=_fresh_master_key_init_status(raw_logcat)
             report["onboarding_writer_hook_status"]=_onboarding_writer_hook_status(raw_logcat)
             report["activity_result_delivery_hook_status"]=_activity_result_delivery_hook_status(raw_logcat)
             report["master_token_read_hook_status"]=_master_token_read_hook_status(raw_logcat)
@@ -908,6 +928,7 @@ def run(xapk):
         report["postlogin_entry_hook_smoke_pass"]=report[
             "postlogin_entry_hook_smoke"]["registration_pass"]
         raw_logcat=guest("logcat","-v","threadtime","-d",timeout=55).stdout
+        report["mode0_packaged_source_startup"]=_mode0_packaged_source_startup_status(raw_logcat)
         report["master_key_init_runtime_status"]=_fresh_master_key_init_status(raw_logcat)
         report["onboarding_writer_hook_status"]=_onboarding_writer_hook_status(raw_logcat)
         report["activity_result_delivery_hook_status"]=_activity_result_delivery_hook_status(raw_logcat)
