@@ -23,6 +23,10 @@ android {
         include("CelikomMode0SourceFirstChild120.java")
         include("CelikomOriginalFB0Factory120.java")
         include("CelikomLocalFB0DataSource120.java")
+        // Source roots contain frozen #170 experiments; sourceSet include()
+        // is not always honored by AGP's javac sourcepath auto-discovery.
+        exclude("CelikomLocalG73DataSource170.java")
+        exclude("CelikomOriginalG73Factory170.java")
         include("pro/celikom/a1exitwitness/**")
         include("pro/celikom/yandex/nativehooklab/**")
         include("pro/celikom/yandex/nativehooklab/NativeTrackIdentityGate.java")
@@ -49,6 +53,10 @@ dependencies {
 // their verified names only inside the freshly compiled OWN class file;
 // never patch any Yandex binary or the compileOnly publisher shapes.
 tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+    // The existing authorized-integration source directory is shared;
+    // NEVER bring either #170-only G73 subclass into our #120 APK.
+    exclude("**/CelikomLocalG73DataSource170.java",
+            "**/CelikomOriginalG73Factory170.java")
     doLast {
         val root = destinationDirectory.get().asFile
         val owned = root.resolve("CelikomLocalFB0DataSource120.class")
