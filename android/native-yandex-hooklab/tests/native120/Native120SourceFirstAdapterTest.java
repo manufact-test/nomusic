@@ -287,8 +287,9 @@ public final class Native120SourceFirstAdapterTest {
         catch(IllegalArgumentException expected){refused=true;}
         yes(refused,"Factory must be same original selected instance");
 
-        // Correct grant at preflight is not a license to strand publisher
-        // playback if the local mapping becomes unsafe before FIRST open.
+        // The mapper is foreign owner code. Re-reading even a completely
+        // valid but DIFFERENT mapping before the first byte selects the wrong
+        // section of the song. Freeze the first admitted range for first open.
         Fixture rangeRace=new Fixture();
         final int[] mapCalls={0};
         Object raceFactory=Native120SourceFirstAdapter.create(
@@ -300,12 +301,39 @@ public final class Native120SourceFirstAdapterTest {
                     return new NativeProxyDataSourceFactory.Range(data.position,data.length);
                 },URI_FACTORY,rangeRace.events);
         Object raceSource=invoke(MAKE,raceFactory);
-        yes("original-music".equals(rangeRace.playback(
+        yes("ABCDEFGHIJ".equals(rangeRace.playback(
                 raceSource,new UC2(0,-1,true))),
-                "precommit map change falls back to one complete original stream");
-        yes(rangeRace.publisher.creates==1 && rangeRace.events.start==0,
-                "fallback does not start alternate transfer or duplicate original");
+                "initial verified range is pinned and delivered, no second mapper call");
+        yes(mapCalls[0]==1 && rangeRace.publisher.creates==0
+                && rangeRace.events.start==1,
+                "approved first open neither remaps nor invokes original Factory");
         invoke(CLOSE,raceSource);
+        boolean subsequentSeekDenied=false;
+        try {rangeRace.playback(raceSource,new UC2(4,2,true));}
+        catch(IOException expected) {subsequentSeekDenied=true;}
+        yes(subsequentSeekDenied && mapCalls[0]==2
+                && rangeRace.publisher.creates==0,
+                "an incompatible later seek fails local without mixing original");
+
+        Fixture mappedSeek=new Fixture();
+        final int[] seekMaps={0};
+        Object seekFactory=Native120SourceFirstAdapter.create(
+                CC2.class.getClassLoader(),mappedSeek.original,mappedSeek.expected,
+                mappedSeek.scope,(spec,selected,asset)->{
+                    seekMaps[0]++;
+                    UC2 data=(UC2)spec;
+                    return new NativeProxyDataSourceFactory.Range(data.position,data.length);
+                },URI_FACTORY,mappedSeek.events);
+        Object seekSource=invoke(MAKE,seekFactory);
+        yes("ABC".equals(mappedSeek.playback(seekSource,new UC2(0,3,true)))
+                && seekMaps[0]==1,
+                "first open calls approved mapper once");
+        yes("EFG".equals(mappedSeek.playback(seekSource,new UC2(4,3,true)))
+                && seekMaps[0]==2,
+                "subsequent seek maps NEW DataSpec within immutable approved asset");
+        yes(mappedSeek.publisher.creates==0,
+                "source retains one alternate across seek");
+        invoke(CLOSE,seekSource);
 
         Fixture fileRace=new Fixture();
         Object fileRaceFactory=Native120SourceFirstAdapter.create(
