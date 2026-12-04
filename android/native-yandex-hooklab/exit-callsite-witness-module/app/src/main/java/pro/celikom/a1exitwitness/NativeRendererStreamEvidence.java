@@ -1757,6 +1757,12 @@ final class NativeRendererStreamEvidence {
             Object timeline=selectedPlaybackTimelineField.get(info);
             if(uid==null || timeline==null)
                 return "MODE0_EARLY_ITEM_PLAYER_TIMELINE_UNAVAILABLE";
+            // Capture source MediaItem BEFORE calling original Timeline
+            // methods. Their callbacks may mutate the owner/source; reading
+            // it only afterwards could disguise a mid-query replacement.
+            Object sourceItemBefore=selectedSourceMediaItemField.get(originalSource);
+            if(sourceItemBefore==null)
+                return "MODE0_EARLY_ITEM_CURRENT_OR_SOURCE_ITEM_MISSING";
             Object periodScratch=selectedPeriodConstructor.newInstance();
             Object timelinePeriod=selectedPeriodByUid.invoke(
                 timeline,uid,periodScratch);
@@ -1783,7 +1789,8 @@ final class NativeRendererStreamEvidence {
                     || currentPlaybackIdField.get(info)!=playerId
                     || currentPeriodUidField.get(playerId)!=uid
                     || selectedPlaybackTimelineField.get(info)!=timeline
-                    || selectedSourceMediaItemField.get(originalSource)!=sourceItem
+                    || sourceItem!=sourceItemBefore
+                    || selectedSourceMediaItemField.get(originalSource)!=sourceItemBefore
                     || !holderFreeOriginalPeriodSourceStillExact(
                         originalPeriod,originalSource)
                     || !period.equals(
