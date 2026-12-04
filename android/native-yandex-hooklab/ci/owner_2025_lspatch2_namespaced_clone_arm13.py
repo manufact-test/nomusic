@@ -792,6 +792,7 @@ def run(xapk):
             "owner_phone_touched":False,
             "binary_published":False,
             "stage_a":"NO_GO",
+            "host0_priority":"ONLY_CURRENT_TASK",
         }
         # ONE strictly isolated differential: without the publisher installed,
         # does the exact same independently signed clone still crash?
@@ -920,6 +921,19 @@ def run(xapk):
             guest("dumpsys","activity","exit-info",DEST,timeout=45).stdout,
             raw_logcat,
             stable_live_main_pid=stable_pid)
+        # HOST-0 must be measured in the ACTUAL assembled and running APK.
+        # Neither JVM tests nor merely bundling the module count as a hook.
+        observed_host=report["scoped_own_readonly_witness"]
+        report["host0_native_mode0_hooks_registered"]=observed_host[
+            "host0_current_apk_all_mode0_hooks_registered"]
+        report["host0_native_mode0_hook_results"]=observed_host[
+            "host0_current_apk_mode0_native_registration"]
+        report["host0_registration_gate"]="PASS" if (
+            report["native_clone_main_75s"]
+            and report["host0_native_mode0_hooks_registered"]
+            and report["single_clone_installed_after_original"]
+        ) else "NO_GO"
+        report["host0_task_1_completed"]=False # live integrated controls not proven
         report["publisher_still_installed_after_clone_start"] = sum(
             row.startswith("package:") for row in
             guest("pm","path",ORIGINAL).stdout.splitlines()) == 16
@@ -934,6 +948,7 @@ def run(xapk):
                report["master_token_decrypt_hook_status"] == "REGISTERED" and
                report["postlogin_registration_accepted"] and
                report["postlogin_entry_hook_smoke_pass"] and
+               report["host0_registration_gate"]=="PASS" and
                report["publisher_still_installed_after_clone_start"] and
                report["scoped_own_readonly_witness"]["read_only_witness_arm_marker_seen"] and
                not report["scoped_own_readonly_witness"]["lab_only_metrica_fatal_suppression_observed"]

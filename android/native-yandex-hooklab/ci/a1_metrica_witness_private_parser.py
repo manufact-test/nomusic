@@ -21,7 +21,7 @@ EVENTS={"ARMED","HI2_EXCEPTION","METRICA_EXCEPTION","APP_CONTEXT","LOADEDAPK_RES
         "AUDIO_NATIVE_TRACK_RESUME_HOOK","AUDIO_NATIVE_MAIN_RESUME_HOOK",
         "AUDIO_ISSUER_PROXY_HOOK",
         "AUDIO_NATIVE_TRACK_WRAPPER_HOOK","AUDIO_NATIVE_TCA_CREATOR_HOOK","AUDIO_NATIVE_MAIN_CONTINUATION_HOOK",
-        "AUDIO_NATIVE_MAIN_SOURCE_HOOK","UNCAUGHT",
+        "AUDIO_NATIVE_MAIN_SOURCE_HOOK","AUDIO_NATIVE_RENDERER_HOOK","UNCAUGHT",
         "FATAL_HOOK","FATAL_DISPATCH","METRICA_DETAIL","FATAL_DETAIL",
         "LAB_METRICA_FAILOPEN","PREFIX_HOOK","APP_LIFECYCLE",
          "METRICA_ACTIVATE","METRICA_CONTEXT","METRICA_LOADER","METRICA_PHASE",
@@ -69,6 +69,10 @@ ORIGINS={"METRICA_SDK","MUSIC_APP","NO_METRICA_FRAME",
            "TRACK_ALBUM","TRACK_ALBUM_COPY","TRACK_FLOW","TRACK_REQUEST","TRACK_CONTINUATION","TRACK_WRAPPER","TRACK_CREATOR",
            "TRACK_CONTINUATION_RESUME","MAIN_CONTINUATION_RESUME","ISSUER_TRACKID_PROXY",
            "MAIN_CONTINUATION","MAIN_SOURCE",
+          "TRACK_PLAYER_SOURCE_SCOPE","NATIVE_PLAYER_SOURCE_SETTER",
+          "NATIVE_PERIOD_ADAPTER","NATIVE_PERIOD_FACTORY",
+          "ORIGINAL_PERIOD_PREPARE","CURRENT_MEDIAITEM_SOURCE",
+          "LIVE_PERIOD_ORIGINAL_SOURCE","QUEUE_SCOPE",
           "PUSH_ARG","ARG_ENTER","ARG_THROW","RECEIVER_ENTER","RECEIVER_THROW",
           "CASE_0","CASE_1","CASE_2","CASE_3",
           "CASE_4","CASE_5","CASE_6","CASE_7",
@@ -129,6 +133,17 @@ ERRORS={"EXC_UNKNOWN","EXC_SIGN_AND_AUTH","EXC_SIGNATURE","EXC_AUTH",
          "PUSH_METHOD_ACTIVATE","PUSH_METHOD_OBFUSCATED_A",
          "PUSH_METHOD_OBFUSCATED_L","PUSH_METHOD_OTHER",
          "BEFORE_ONCREATE","DURING_ONCREATE","AFTER_ONCREATE"}
+# The owner already embeds all of these inside ONE Android13 runtime.
+# These are registration claims only; playback still requires later evidence.
+HOST0_REQUIRED_NATIVE_HOOKS=(
+    "TRACK_PLAYER_SOURCE_SCOPE",
+    "NATIVE_PLAYER_SOURCE_SETTER",
+    "NATIVE_PERIOD_ADAPTER",
+    "NATIVE_PERIOD_FACTORY",
+    "ORIGINAL_PERIOD_PREPARE",
+    "CURRENT_MEDIAITEM_SOURCE",
+)
+
 MARKER=re.compile(r"^event=([A-Z_]+);origin=([A-Z_0-9]+);"
                   r"error=([A-Z_0-9]+);thread=(MAIN|OTHER)$")
 
@@ -154,6 +169,7 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
     media_extractor_identity_links=[] # first 8 exact Java object identity matches
     extractor_events=[] # one bounded source-to-Android-extractor observation
     audio_source_hooks=[] # independently capped finite registrations
+    mode0_hooks={} # last bounded true original hook registrations, not 250-event prefix
     for line in logcat.splitlines()[-25000:]:
         parsed=LOG.match(line)
         if parsed is None or int(parsed.group(1)) not in owned:
@@ -167,6 +183,12 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
         event,origin,error,thread=match.groups()
         if event not in EVENTS or origin not in ORIGINS or error not in ERRORS:
             continue
+        if (event=="AUDIO_NATIVE_RENDERER_HOOK"
+                and origin in HOST0_REQUIRED_NATIVE_HOOKS
+                and error in ("REGISTERED","NO_HOOK")):
+            # Latest exact hook status wins. A late NO_HOOK revokes an
+            # earlier registration; a sibling/foreign PID cannot count.
+            mode0_hooks[origin]=error
         if event in ("PUSH_SERVICE_HOOK","PUSH_SERVICE_CALL","PUSH_SERVICE_PHASE","PUSH_SERVICE_ERROR",
                      "PUSH_PROVIDER_HOOK","PUSH_PROVIDER_CALL","PUSH_PROVIDER_PHASE","PUSH_PROVIDER_ERROR",
                      "PUSH_PROVIDER_REASON","PUSH_FATAL_PROVIDER_LINK",
@@ -310,6 +332,16 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                       for event,val in extractor_events)
             for state in ("ENTER","RETURN","THROW")},
         "read_only_extractor_no_source_values_disclosed":True,
+        "host0_current_apk_mode0_native_registration":{
+            name:mode0_hooks.get(name,"NOT_SEEN")
+            for name in HOST0_REQUIRED_NATIVE_HOOKS
+        },
+        "host0_current_apk_all_mode0_hooks_registered":all(
+            mode0_hooks.get(name)=="REGISTERED"
+            for name in HOST0_REQUIRED_NATIVE_HOOKS
+        ),
+        "host0_verified_same_runtime_playback":False,
+        "host0_product_done":False,
         "stage_b_pinned_source_registration":{
             name:("REGISTERED" if (name,origin,"REGISTERED") in audio_source_hooks
                   else "NO_HOOK" if (name,origin,"NO_HOOK") in audio_source_hooks

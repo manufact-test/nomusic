@@ -12,6 +12,33 @@ def log(pid,s):
 
 
 class ReadOnlyMetricaWitnessTest(unittest.TestCase):
+    def test_host0_selected_native_mode0_hooks_all_require_same_main(self):
+        from a1_metrica_witness_private_parser import HOST0_REQUIRED_NATIVE_HOOKS
+        events=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")
+        for hook in HOST0_REQUIRED_NATIVE_HOOKS:
+            events+=log(431,f"event=AUDIO_NATIVE_RENDERER_HOOK;origin={hook};error=REGISTERED;thread=OTHER")
+        good=scoped_metrica_witness(EXIT,events)
+        self.assertTrue(good["host0_current_apk_all_mode0_hooks_registered"])
+        self.assertFalse(good["host0_product_done"])
+        self.assertFalse(good["host0_verified_same_runtime_playback"])
+        self.assertEqual(len(good["host0_current_apk_mode0_native_registration"]),
+                         len(HOST0_REQUIRED_NATIVE_HOOKS))
+        foreign=events.replace(
+            log(431,"event=AUDIO_NATIVE_RENDERER_HOOK;origin=CURRENT_MEDIAITEM_SOURCE;error=REGISTERED;thread=OTHER"),
+            log(432,"event=AUDIO_NATIVE_RENDERER_HOOK;origin=CURRENT_MEDIAITEM_SOURCE;error=REGISTERED;thread=OTHER"))
+        self.assertFalse(scoped_metrica_witness(EXIT,foreign)[
+            "host0_current_apk_all_mode0_hooks_registered"])
+        revoked=events+log(431,"event=AUDIO_NATIVE_RENDERER_HOOK;origin=NATIVE_PERIOD_FACTORY;error=NO_HOOK;thread=MAIN")
+        result=scoped_metrica_witness(EXIT,revoked)
+        self.assertFalse(result["host0_current_apk_all_mode0_hooks_registered"])
+        self.assertEqual(result["host0_current_apk_mode0_native_registration"][
+            "NATIVE_PERIOD_FACTORY"],"NO_HOOK")
+        # A long prior SDK startup trace may exhaust the old generic
+        # 250-event list, but must NOT hide actual late native registration.
+        noise=log(431,"event=PUSH_INIT;origin=PUSH_LEGACY;error=ENTER;thread=MAIN")*300
+        self.assertTrue(scoped_metrica_witness(EXIT,noise+events)[
+            "host0_current_apk_all_mode0_hooks_registered"])
+
     def test_own_main_exact_events_return_enums_and_redact(self):
         value=(
             log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")
