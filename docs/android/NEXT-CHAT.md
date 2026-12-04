@@ -1,4 +1,6 @@
-# CELIKOM Android A1 — numbered gate through selected period/Kg8 identity diagnostics, live APK NO-GO
+# CELIKOM Android A1 — актуально: #120 single-APK integration; #170 archived source-first evidence
+
+> **ПРОВЕРЕНО 04.12.2026 — ПЕРВОЕ СООБЩЕНИЕ СЛЕДУЮЩЕМУ ЧАТУ:** [№205](A1-205-NEXT-CHAT-START-120-20261204.md). Главный план №204 уточнён по происхождению **стороннего переподписанного embedded #120** в ChromaSync и отдельного publisher-signed #120.1gpr; не путать эти пакеты. BETA75 signed audio ready, но selected Album/source/grant и alternate read не доказаны. Не выдавать #170 unit-тесты за реальную #120 аудиоподмену.
 
 > **ПРИОРИТЕТНОЕ РЕШЕНИЕ ВЛАДЕЛЬЦА / 04.12.2026: #170 больше НЕ целевая APK; новая линия — совместимая Yandex #120 + reuse результатов #170.** **СНАЧАЛА** читать [A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md](A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md). Переход на #170 ранее был инициативой ассистента, а не запросом владельца. Сохраняем всю архитектуру/код/регрессии #170, но переносим по контрактам на известные интерфейсы #120 и ChromaSync, где три роли уже исследованы. BETA75 #120 запускается, **но** read-only/no audio; её исторический LSPatch signature-compat level2 — **не разрешённый production путь**, HOST-0 пока OPEN. Не возобновлять полировку #170 вместо интеграции #120; не выпускать липовую APK. Все записи ниже — исторические checkpoints, новый план имеет приоритет.
 

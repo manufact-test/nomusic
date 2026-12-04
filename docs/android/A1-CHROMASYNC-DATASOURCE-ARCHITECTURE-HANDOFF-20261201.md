@@ -1,4 +1,6 @@
 # CELIKOM Android A1 — ChromaSync DataSource architecture handoff
+
+> **АКТУАЛЬНЫЙ ПРИОРИТЕТ 04.12.2026 — #120 INTEGRATION, #170 ТОЛЬКО REFERENCE.** [План №204](A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md), [первое сообщение №205](A1-205-NEXT-CHAT-START-120-20261204.md) **заменяют все ниже расположенные “next steps #170” в этом историческом документе**. Использовать восстановленные ChromaSync Chain mode 0/1/2, собственные #170 identity/read/fallback regressions и точный verified #120.1gpr ABI. **Встроенный competitor origin.apk — отдельно подписанный сторонний clone**, а не издательский оригинал. BETA75 legacy host SIG level2 означает только ранее наблюдавшийся запуск, не готовую production архитектуру/аудио. Не переносить классы #170 напрямую в #120; не публиковать APK без HOST-0/19 proof gates.
 Дата обновления: 02.12.2026  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`

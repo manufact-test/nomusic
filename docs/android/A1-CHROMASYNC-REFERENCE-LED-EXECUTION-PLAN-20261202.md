@@ -1,5 +1,7 @@
 # CELIKOM Android A1 — ChromaSync reference-led execution plan
 
+> **АКТУАЛЬНЫЙ ПРИОРИТЕТ 04.12.2026 — #120 INTEGRATION, #170 ТОЛЬКО REFERENCE.** [План №204](A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md), [первое сообщение №205](A1-205-NEXT-CHAT-START-120-20261204.md) **заменяют все ниже расположенные “next steps #170” в этом историческом документе**. Использовать восстановленные ChromaSync Chain mode 0/1/2, собственные #170 identity/read/fallback regressions и точный verified #120.1gpr ABI. **Встроенный competitor origin.apk — отдельно подписанный сторонний clone**, а не издательский оригинал. BETA75 legacy host SIG level2 означает только ранее наблюдавшийся запуск, не готовую production архитектуру/аудио. Не переносить классы #170 напрямую в #120; не публиковать APK без HOST-0/19 proof gates.
+
 > **PRIORITY UPDATE 2026-12-03 — authoritative 19-task PRE-APK gate:** [A1-CHROMASYNC-19-TASK-PRE-APK-RELEASE-GATE-20261203.md](A1-CHROMASYNC-19-TASK-PRE-APK-RELEASE-GATE-20261203.md). This older 2026-12-02 analysis plan remains **historical research evidence**. The latest owner BETA75 NAV95 is confirmed READ-ONLY, not an audio test. Complete all 19 gates and tests before supplying any new owner APK; do not solicit another BETA75 diagnostic. Keep three ChromaSync Chain roles correct and preserve proven static #170 source edges. This gate overrides any older “test next” instruction. See [A1-BETA75-OWNER-DEVICE-DIAGNOSTIC-20261203.md](A1-BETA75-OWNER-DEVICE-DIAGNOSTIC-20261203.md).
 
 

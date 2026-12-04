@@ -1,5 +1,7 @@
 # CELIKOM Android A1 — обязательные 19 задач и критерии GO/NO-GO ПЕРЕД следующей APK
 
+> **ПРОВЕРЕНО 04.12.2026 — handoff №205:** [следующему чату](A1-205-NEXT-CHAT-START-120-20261204.md). Все №1–19 — критерии, а не отметки о завершении #120. Не путать третьесторонний переподписанный embedded ChromaSync #120 и отдельный издательски подписанный #120.1gpr; BETA75 signed audio ready, но selected Album/source/grant и actual alternate read отсутствуют.
+
 > **НОВЫЙ ОБЯЗАТЕЛЬНЫЙ ПРИОРИТЕТ / 04.12.2026:** [план №204: ОДНА APK на совместимой #120, reuse #170](A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md). **Эта таблица сохраняет доказательства старых #170 задач и их номера, НЕ является планом дальнейшей сборки #170.** Все 19 пунктов переоцениваются по **реальной выбранной #120** и только после нулевого HOST-0 — разрешённый native launcher/UI/decoder без signature/auth/DRM обходов. #120 BETA75 historical PID PASS / audio NOT CONNECTED, old LSPatch level2 нельзя считать разрешённым хостом. Не засчитывать #170 synthetic PASS для #120 live gate. Не менять main/BETA архивы.
 
 
