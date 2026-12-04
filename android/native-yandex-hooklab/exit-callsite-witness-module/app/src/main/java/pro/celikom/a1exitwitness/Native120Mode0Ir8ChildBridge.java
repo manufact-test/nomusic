@@ -72,6 +72,41 @@ public final class Native120Mode0Ir8ChildBridge {
     }
 
     /**
+     * Live BETA75 hook observation: confirm the original returned child has
+     * the exact signed constructor donor layout. This is strictly structural
+     * and cannot authorize a song/source, grant, or mode-0 substitution.
+     */
+    public static Verdict inspectOriginalChild(
+            ClassLoader originalHostLoader,Object originalChild,Object exactOf6) {
+        if(originalHostLoader==null || originalChild==null || exactOf6==null)
+            return Verdict.DENIED_DONOR_UNAVAILABLE;
+        try {
+            Class<?> exact=Class.forName("Ir8",false,originalHostLoader);
+            Class<?>[] types=new Class<?>[CTOR_TYPES.length];
+            for(int i=0;i<types.length;i++) {
+                types[i]="int".equals(CTOR_TYPES[i])?int.class
+                    :Class.forName(CTOR_TYPES[i],false,originalHostLoader);
+            }
+            if(originalChild.getClass()!=exact || !types[0].isInstance(exactOf6))
+                return Verdict.DENIED_ABI_MISMATCH;
+            if(!Modifier.isPublic(exact.getConstructor(types).getModifiers()))
+                return Verdict.DENIED_ABI_MISMATCH;
+            for(Class<?> type:types) {
+                Object value=uniqueField(originalChild,type);
+                if(value==null && type!=int.class)
+                    return Verdict.DENIED_DONOR_UNAVAILABLE;
+                if(type==types[0] && value!=exactOf6)
+                    return Verdict.DENIED_DONOR_UNAVAILABLE;
+            }
+            return Verdict.REBUILT_EXACT_CHILD; // enum means shape, NOT action here
+        } catch(ReflectiveOperationException | LinkageError incompatible) {
+            return Verdict.DENIED_ABI_MISMATCH;
+        } catch(Exception unavailable) {
+            return Verdict.DENIED_DONOR_UNAVAILABLE;
+        }
+    }
+
+    /**
      * Reconstruct an Ir8 only if the caller has ALREADY verified its selected
      * source and supplied its real issuer-compatible replacement Factory.
      * The donor must be the exact original child returned by lLb.if and the
