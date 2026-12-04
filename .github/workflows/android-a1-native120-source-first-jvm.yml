@@ -34,6 +34,7 @@ jobs:
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java \
             android/native-yandex-hooklab/tests/src/android/net/Uri.java \
             android/native-yandex-hooklab/tests/native120/vC2.java \
+            android/native-yandex-hooklab/tests/native120/fB0.java \
             android/native-yandex-hooklab/tests/native120/VJa.java \
             android/native-yandex-hooklab/tests/native120/UC2.java \
             android/native-yandex-hooklab/tests/native120/CC2.java \
@@ -49,6 +50,8 @@ jobs:
           for name, replacements in {
               "CC2$a.class": {b"fOr": b"for"},
               "CC2.class": {b"iF": b"if", b"nEw": b"new", b"eLse": b"else", b"fOr": b"for"},
+              "VJa.class": {b"cLass": b"class", b"cOnst": b"const",
+                            b"sTrictfp": b"strictfp", b"tHrow": b"throw"},
           }.items():
               path = root / name
               data = path.read_bytes()
