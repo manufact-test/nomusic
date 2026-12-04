@@ -452,13 +452,22 @@ final class NativeSourceBatchTrace {
                 || source==null || independentAlbum==wrapper
                 || frames.isEmpty())return false;
         Frame current=frames.get(frames.size()-1);
-        if(current.invalid || !current.successful || current.setterWrapper==null
-                || current.setterWrapper.get()!=wrapper || current.track==null
+        if(current.invalid || !current.successful || current.track==null
                 || current.track.get()!=track || current.source==null
                 || current.source.get()!=source || current.album==null)
             return false;
         Object actual=current.album.get();
-        if(actual!=wrapper && actual!=independentAlbum)return false;
+        if(current.setterWrapper==null) {
+            // Historical four-argument ORIGINAL setter observations never
+            // captured a wrapper. Preserve their existing independent-Album
+            // read-only Flow classification ONLY if the original setter
+            // stored the ACTUAL real Album; a wrapper-token is impossible
+            // to validate without its captured owner reference.
+            if(actual!=independentAlbum)return false;
+        } else if(current.setterWrapper.get()!=wrapper
+                || actual!=wrapper && actual!=independentAlbum) {
+            return false;
+        }
         for(Frame other:frames) {
             if(other==current || other.invalid || !other.successful
                     || other.track==null || other.track.get()!=track)continue;

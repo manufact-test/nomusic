@@ -1642,6 +1642,23 @@ public final class NativeSourceBatchTraceTest {
         verify(!duplicate.hasCurrentOriginalSetterForIndependentAlbum(
             wrapper,track,realAlbum,source),
             "mode0_mixed_historical_real_album_and_token_same_source_ambiguous");
+        // Legacy source setter observation (four args) can support the
+        // old READ-ONLY real Album attribution, but never a wrapper-token
+        // claim because no scoped original wrapper was ever captured.
+        NativeSourceBatchTrace legacyReal=new NativeSourceBatchTrace();
+        legacyReal.begin(2L);
+        legacyReal.pending(2L,track,realAlbum,source);
+        legacyReal.completed(2L,true);
+        verify(legacyReal.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,source),
+            "legacy_real_album_current_source_remains_readonly_observable");
+        NativeSourceBatchTrace legacyToken=new NativeSourceBatchTrace();
+        legacyToken.begin(2L);
+        legacyToken.pending(2L,track,wrapper,source);
+        legacyToken.completed(2L,true);
+        verify(!legacyToken.hasCurrentOriginalSetterForIndependentAlbum(
+            wrapper,track,realAlbum,source),
+            "legacy_setter_without_wrapper_cannot_upgrade_token_album");
         NativeSourceBatchTrace rejected=new NativeSourceBatchTrace();
         rejected.begin(5L);
         rejected.pending(5L,wrapper,track,wrapper,source);
