@@ -103,14 +103,22 @@ public final class StageBAudioEvidenceTest {
             check(!trace.hasExactSuccessfulTupleInSetterGeneration(
                     101L,new Object(),track,wrapper,source),
                 "MODE0_CORRECT_EPOCH_WITH_WRONG_WRAPPER_REJECTED");
-            // If two different successful original setters reuse the same
-            // source, do not silently claim the wrapper token became Album.
+            // Next begins before a new setter returns. The OLD successful
+            // setter remains historical, but may not select this Ir8 again.
             trace.begin(102L);
+            check("MODE0_PREPARE_ORIGINAL_SETTER_EPOCH_REVOKED".equals(
+                e.classifyMode0BirthAtOriginalPeriodPrepare(
+                    101L,track,wrapper,source,new Object(),null)),
+                "MODE0_PENDING_NEXT_REVOKES_PRIOR_PREPREPARE");
+            check("MODE0_LATE_ORIGINAL_SETTER_EPOCH_REVOKED".equals(
+                e.classifyMode0BirthAtCurrentRendererRead(
+                    track,realAlbum,source,101L)),
+                "MODE0_PENDING_NEXT_REVOKES_PRIOR_LATE_RENDERER");
             trace.pending(102L,wrapper,track,realAlbum,source);
             trace.completed(102L,true);
-            check("SETTER_TOKEN_AND_REAL_ALBUM_EPOCH_AMBIGUOUS".equals(
+            check("SETTER_WRAPPER_TUPLE_GENERATION_MISMATCH".equals(
                 e.classifyMode0OriginalSetterAtChild(item,descriptor,tokenSetter)),
-                "MODE0_TOKEN_REAL_ALBUM_MIXED_EPOCH_FAIL_CLOSED");
+                "MODE0_TOKEN_PREVIOUS_SUCCESSFUL_EPOCH_NOT_CURRENT");
             Object[] wrong={wrapper,track,wrapper,new Object(),Long.valueOf(101L)};
             check(!"REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE".equals(
                 e.classifyMode0OriginalSetterAtChild(item,descriptor,wrong)),

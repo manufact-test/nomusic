@@ -420,6 +420,20 @@ final class NativeSourceBatchTrace {
             && f.source!=null && f.source.get()==source;
     }
 
+    /**
+     * A successful historical setter can stay alive after Next begins, but
+     * it is no longer an active selected candidate even before the next
+     * source setter returns. This exact current-epoch check cannot admit
+     * playback; it only blocks stale Ir8 at birth/prepare/renderer.
+     */
+    synchronized boolean hasCurrentSuccessfulTupleInSetterGeneration(long generation,
+            Object wrapper,Object track,Object album,Object source) {
+        if(frames.isEmpty() || frames.get(frames.size()-1).epoch!=generation)
+            return false;
+        return hasExactSuccessfulTupleInSetterGeneration(
+            generation,wrapper,track,album,source);
+    }
+
     private Frame sourceEpoch(Object track,Object album,Object source) {
         return album==null?uniqueSourceEpoch(track,source):uniqueTupleEpoch(track,album,source);
     }

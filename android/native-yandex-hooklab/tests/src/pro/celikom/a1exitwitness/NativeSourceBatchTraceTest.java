@@ -1556,6 +1556,42 @@ public final class NativeSourceBatchTraceTest {
             "b73_production_observer_passes_exact_setter_wrapper_to_trace");
     }
 
+
+    private static void testCurrentMode0SetterEpochCannotBeReusedAfterNextBegins() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object wrapper=new Object(),track=new Object(),token=wrapper,source=new Object();
+        t.begin(42L);
+        t.pending(42L,wrapper,track,token,source);
+        t.completed(42L,true);
+        verify(t.hasExactSuccessfulTupleInSetterGeneration(
+            42L,wrapper,track,token,source),
+            "mode0_historical_successful_original_setter_exists");
+        verify(t.hasCurrentSuccessfulTupleInSetterGeneration(
+            42L,wrapper,track,token,source),
+            "mode0_current_original_setter_pre_next");
+        // Even an unresolved Next supersedes the older selected original
+        // before any new source succeeds. Historical success is not current.
+        t.begin(43L);
+        verify(t.hasExactSuccessfulTupleInSetterGeneration(
+            42L,wrapper,track,token,source),
+            "mode0_historical_setter_preserved_for_readonly_diagnostics");
+        verify(!t.hasCurrentSuccessfulTupleInSetterGeneration(
+            42L,wrapper,track,token,source),
+            "mode0_pending_next_revokes_prior_selected_birth");
+        t.pending(43L,wrapper,track,token,source);
+        verify(!t.hasCurrentSuccessfulTupleInSetterGeneration(
+            43L,wrapper,track,token,source),
+            "mode0_pending_new_setter_not_successful");
+        t.completed(43L,true);
+        verify(t.hasCurrentSuccessfulTupleInSetterGeneration(
+            43L,wrapper,track,token,source),
+            "mode0_new_successful_setter_has_own_epoch");
+        t.rejected(43L);
+        verify(!t.hasCurrentSuccessfulTupleInSetterGeneration(
+            43L,wrapper,track,token,source),
+            "mode0_rejected_new_setter_never_selected");
+    }
+
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -1603,6 +1639,7 @@ public final class NativeSourceBatchTraceTest {
         testB71SourceTupleHelperRejectsAmbiguousAndWrongEpochs();
         testB73ExactSetterAlbumBridgeRequiresSelectedChildAndSetterTuple();
         testB73ObserverCarriesExactSetterWrapper();
+        testCurrentMode0SetterEpochCannotBeReusedAfterNextBegins();
         testB70WrongConstructorAlbumAndDescriptorFailClosed();
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();

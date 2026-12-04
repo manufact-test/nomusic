@@ -2095,7 +2095,7 @@ final class StageBAudioEvidence {
             // Replaying the same objects in a different Next/replay epoch
             // MUST NOT inherit a historically successful wrapper-token
             // setter. Demand the same epoch and original scoped wrapper.
-            if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+            if(!sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
                     originalGeneration,wrapper,track,wrapper,source))
                 return "SETTER_WRAPPER_TUPLE_GENERATION_MISMATCH";
             // A second real-Album setter for the SAME track/source is an
@@ -2106,7 +2106,7 @@ final class StageBAudioEvidence {
         }
         if(!originalRealTuple)
             return "SUCCESSFUL_REAL_ALBUM_SOURCE_TUPLE_MISSING";
-        if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+        if(!sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
                 originalGeneration,wrapper,track,realAlbum,source))
             return "SETTER_REAL_ALBUM_TUPLE_GENERATION_MISMATCH";
         return "TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE";
@@ -2262,7 +2262,7 @@ final class StageBAudioEvidence {
         // is not this child's original setter. Only the exact generation,
         // wrapper and actual token/Album stored by THAT setter may qualify.
         if(sourceBatchTrace==null
-                || !sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                || !sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
                     epoch,wrapper,track,albumOrToken,source))
             return "MODE0_BIRTH_SUCCESSFUL_SETTER_GENERATION_MISMATCH";
         // Do not call another child "conflicting" merely because prefetch
@@ -2336,7 +2336,7 @@ final class StageBAudioEvidence {
         // Confirm the SAME immutable generation is still successful now;
         // a rejected/rebound setter must revoke the historical child.
         if(sourceBatchTrace==null ||
-                !sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                !sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
                     epoch,wrapper,originalTrack,token,originalSource))
             return "MODE0_PREPARE_ORIGINAL_SETTER_EPOCH_REVOKED";
         Object realAlbum=findTrackAlbum(originalTrack);
@@ -2413,7 +2413,7 @@ final class StageBAudioEvidence {
                 || b.child.get()==null || b.item.get()==null)
             return "MODE0_LATE_CHILD_IDENTITY_WEAK_LOST";
         if(sourceBatchTrace==null ||
-                !sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                !sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
                     liveSetterGeneration,wrapper,originalTrack,token,originalSource))
             return "MODE0_LATE_ORIGINAL_SETTER_EPOCH_REVOKED";
         Object[] real=exactOriginalTrackAlbumForWrapper(wrapper);
