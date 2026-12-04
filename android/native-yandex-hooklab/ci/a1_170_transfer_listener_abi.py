@@ -111,6 +111,58 @@ def _defined_interface_methods(dex):
     return definitions,interface_count
 
 
+def _original_g73_class_abi(dex):
+    """Only original class public/protected constructor + abstract method
+    descriptors; no publisher instructions/bytecode or private fields."""
+    rows=[]
+    for class_index in range(dex.class_count):
+        off=dex.class_offset+class_index*32
+        if dex.descriptor(dex.u32(off))!=BYTES_SOURCE:continue
+        class_flags=dex.u32(off+4)
+        data_off=dex.u32(off+24)
+        if not data_off:raise ValueError("ORIGINAL_G73_CLASS_DATA_MISSING")
+        n_static,pos=signed._uleb(dex,data_off)
+        n_instance,pos=signed._uleb(dex,pos)
+        n_direct,pos=signed._uleb(dex,pos)
+        n_virtual,pos=signed._uleb(dex,pos)
+        if max(n_static,n_instance,n_direct,n_virtual)>128:
+            raise ValueError("ORIGINAL_G73_METHOD_COUNT_LIMIT")
+        for _ in range(n_static+n_instance):
+            _,pos=signed._uleb(dex,pos)
+            _,pos=signed._uleb(dex,pos)
+        ctors=[]
+        abstract=[]
+        methods=0
+        for count in (n_direct,n_virtual):
+            index=0
+            for _ in range(count):
+                delta,pos=signed._uleb(dex,pos)
+                index+=delta
+                flags,pos=signed._uleb(dex,pos)
+                code,pos=signed._uleb(dex,pos)
+                if index>=dex.method_count:
+                    raise ValueError("ORIGINAL_G73_METHOD_OOB")
+                own,name,proto=dex.method(index)
+                if own!=BYTES_SOURCE:
+                    raise ValueError("ORIGINAL_G73_METHOD_OWNER_MISMATCH")
+                methods+=1
+                item={"descriptor":proto,"public":bool(flags & 0x1),
+                      "protected":bool(flags & 0x4),
+                      "private":bool(flags & 0x2),
+                      "has_code":bool(code)}
+                if name=="<init>":ctors.append(item)
+                if flags & 0x400:
+                    item["name"]=name
+                    abstract.append(item)
+        rows.append({"public_class":bool(class_flags & 0x1),
+                     "final_class":bool(class_flags & 0x10),
+                     "abstract_class":bool(class_flags & 0x400),
+                     "constructor_contracts":ctors[:8],
+                     "abstract_methods":abstract[:32],
+                     "method_count":methods})
+    return rows
+
+
 def _is_assignable(relationships,child,parent):
     """Refuse to assume that the unusual original bytes callback accepts m48."""
     seen=set()
@@ -175,6 +227,7 @@ def inspect_verified_splits(split_paths):
     definitions=[]
     relationships={}
     calls=[]
+    g73_class_contracts=[]
     interface_count=0
     dex_count=0
     for apk in split_paths:
@@ -190,6 +243,7 @@ def inspect_verified_splits(split_paths):
                 if set(relationships).intersection(types):
                     raise ValueError("PUBLISHER_CLASS_DEFINITION_DUPLICATE")
                 relationships.update(types)
+                g73_class_contracts.extend(_original_g73_class_abi(dex))
                 calls.extend(_signed_g73_event_callers(dex))
                 declared,matched=_defined_interface_methods(dex)
                 definitions.extend(declared)
@@ -198,7 +252,10 @@ def inspect_verified_splits(split_paths):
         raise ValueError("PINNED_DEX_COUNT_MISMATCH")
     if interface_count!=1:
         raise ValueError("PUBLISHER_CUV_INTERFACE_DEFINITION_NOT_UNIQUE")
+    if len(g73_class_contracts)!=1:
+        raise ValueError("PUBLISHER_G73_CLASS_DEFINITION_NOT_UNIQUE")
     result=classify(definitions)
+    result["g73_original_class_abi"]=g73_class_contracts[0]
     assignable=_is_assignable(relationships,DATA_SOURCE,BYTES_SOURCE)
     result["data_source_assignable_to_bytes_parameter"]=assignable
     def safe_type(ty):
