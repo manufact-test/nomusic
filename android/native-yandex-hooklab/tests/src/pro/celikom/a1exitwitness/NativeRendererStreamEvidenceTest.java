@@ -2097,6 +2097,69 @@ public final class NativeRendererStreamEvidenceTest {
             "MODE0_PREPARE_REBOUND_SOURCE_REJECTED");
     }
 
+
+    private static void testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        e.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        e.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        FakeSource source=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        Object uid=new Object(),owner=new Object(),renderer=new Object();
+        Nav41Id factoryId=new Nav41Id(uid,-1,5);
+        Nav41Id holderId=new Nav41Id(uid,-1,5);
+        Nav41Id playerId=new Nav41Id(uid,-1,5);
+        FakeStreamAdapter stream=new FakeStreamAdapter(new FakeChildStream());
+        Nav41Holder holder=new Nav41Holder(holderId,stream);
+        FakeNested adapted=new FakeNested(period);
+        holder.nested=adapted;
+        Nav41Engine engine=new Nav41Engine(holder,playerId);
+        NativeRendererStreamEvidence.NativePeriodAdapterScope frame=
+            e.enterNativePeriodAdapter(owner,factoryId);
+        try {
+            e.onNativePeriodFactoryResult(owner,factoryId,period);
+            e.onNativePeriodAdapterReturn(frame,adapted);
+        } finally {e.exitNativePeriodAdapter(frame);}
+
+        check("MODE0_FACTORY_CURRENT_NO_ATTACHED_SLOT".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
+            "MODE0_EARLY_PERIOD_NOT_CURRENT_WITHOUT_ORIGINAL_ATTACHED_SLOT");
+        nav41Attach(e,engine,holder,renderer,stream);
+        check("MODE0_FACTORY_CURRENT_PERIOD_KEY_STRUCTURAL_ONLY".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
+            "MODE0_FACTORY_ID_TO_REAL_CURRENT_PLAYBACK_AND_HOLDER_KEY_ONLY");
+        check("MODE0_FACTORY_CURRENT_DIFFERENT_PERIOD".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(
+                new FakePeriod(source),source))
+            || "MODE0_FACTORY_PERIOD_ID_NO_ORIGINAL_FACTORY_LINK".equals(
+                e.classifyMode0FactoryPeriodIdAtCurrentPrepare(
+                    new FakePeriod(source),source)),
+            "MODE0_PREFETCH_PERIOD_CANNOT_BORROW_CURRENT_ID");
+        engine.playback.currentId=new Nav41Id(uid,-1,6);
+        check("MODE0_FACTORY_CURRENT_PERIOD_INDEX_DIFFERENT".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
+            "MODE0_NEXT_INDEX_REVOKES_FACTORY_CURRENT_RELATION");
+        engine.playback.currentId=new Nav41Id(new Object(),-1,5);
+        check("MODE0_FACTORY_CURRENT_PERIOD_UID_DIFFERENT".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
+            "MODE0_NEW_UID_REVOKES_FACTORY_CURRENT_RELATION");
+        engine.playback.currentId=playerId;
+        engine.queue.slotB=null;
+        check("MODE0_FACTORY_CURRENT_NO_ATTACHED_SLOT".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
+            "MODE0_SLOT_REMOVAL_REVOKES_EARLY_FACTORY_CURRENT_RELATION");
+        engine.queue.slotB=holder;
+        holder.nested=new FakeNested(new FakePeriod(source));
+        check("MODE0_FACTORY_CURRENT_DIFFERENT_PERIOD".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
+            "MODE0_PREFETCH_SIBLING_REPLACES_HOLDER_PERIOD");
+        holder.nested=adapted;
+        period.source=new FakeSource();
+        check("MODE0_FACTORY_PERIOD_ID_SOURCE_MISMATCH".equals(
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
+            "MODE0_REBOUND_PERIOD_SOURCE_REVOKES_ORIGINAL_FACTORY_ID");
+    }
+
     private static void testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod() {
         // Tests the REAL renderer callback wiring. The existing original S08
         // witness may see UNKNOWN_EOS, but the newer mode0 current-child
@@ -4220,6 +4283,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav36ConstructorWitnessCannotCrossWrongSource();
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
         testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
+        testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();
         testNav47AdapterWithoutChildCannotPromote();

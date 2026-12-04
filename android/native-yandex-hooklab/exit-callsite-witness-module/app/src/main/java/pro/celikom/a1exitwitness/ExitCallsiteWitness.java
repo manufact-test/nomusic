@@ -3005,6 +3005,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                             factoryPeriodId="MODE0_FACTORY_PERIOD_ID_GENERATION_CHANGED";
                         emitMode0Once("AUDIO_CHROMA120_MODE0_FACTORY_PERIOD_ID",
                             "ORIGINAL_PERIOD",factoryPeriodId);
+                        String factoryCurrent=NATIVE_RENDERER_EVIDENCE
+                            .classifyMode0FactoryPeriodIdAtCurrentPrepare(
+                                period,source);
+                        if(generation!=NATIVE_EARLY_ADMISSION.generation())
+                            factoryCurrent="MODE0_FACTORY_CURRENT_GENERATION_CHANGED";
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_FACTORY_CURRENT",
+                            "ORIGINAL_PERIOD",factoryCurrent);
                         String prepareQueue=NATIVE_RENDERER_EVIDENCE
                             .classifyMode0CurrentOriginalPeriodBeforePrepare(
                                 period,source);

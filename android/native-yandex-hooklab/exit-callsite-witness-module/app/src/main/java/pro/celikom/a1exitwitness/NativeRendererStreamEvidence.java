@@ -1441,6 +1441,109 @@ final class NativeRendererStreamEvidence {
         return "MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED";
     }
 
+
+    /**
+     * Optional strengthening of mode0's early PeriodID: at the exact
+     * publisher o96.beforePrepare callback, require the SAME original p96
+     * factory period/source, an already attached live SLOT_B holder and a
+     * stable publisher PlaybackInfo current PeriodID key.
+     *
+     * A same UID/index key is STRUCTURAL evidence only. It cannot prove the
+     * selected Track, Album/edition, queue epoch, authorization, first open
+     * or decoder. On first prepare there may be NO attached holder at all;
+     * this observer must never invent one from the last Player setter.
+     */
+    synchronized String classifyMode0FactoryPeriodIdAtCurrentPrepare(
+            Object originalPeriod,Object originalSource) {
+        String factory=classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+            originalPeriod,originalSource);
+        if(!"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED".equals(factory))
+            return factory;
+        Object factoryId=null;
+        int matches=0;
+        for(NativePeriodAdapterLink candidate:periodAdapters) {
+            if(candidate.exactLo96.get()!=originalPeriod)continue;
+            if(++matches>1)return "MODE0_FACTORY_CURRENT_PERIOD_LINK_AMBIGUOUS";
+            factoryId=candidate.periodId.get();
+        }
+        if(matches!=1 || factoryId==null)
+            return "MODE0_FACTORY_CURRENT_PERIOD_ID_LOST";
+        if(currentEnginePlaybackInfoField==null || currentPlaybackIdField==null
+                || currentHolderInfoField==null || currentHolderIdField==null
+                || currentPeriodUidField==null || currentPeriodFirstIntField==null
+                || currentPeriodSecondIntField==null)
+            return "MODE0_FACTORY_CURRENT_PLAYBACK_FIELDS_UNAVAILABLE";
+        if(!currentPlaybackIdField.getType().isInstance(factoryId))
+            return "MODE0_FACTORY_CURRENT_PERIOD_ID_TYPE_MISMATCH";
+        Object currentEngine=null,currentHolder=null;
+        for(LiveQueueLink link:liveQueueLinks) {
+            Object engine=link.engine.get(),holder=link.holder.get();
+            if(engine==null || holder==null || liveQueueSlotMatches(engine,holder)!=1)
+                continue;
+            if(currentEngine!=null
+                    && (currentEngine!=engine || currentHolder!=holder))
+                return "MODE0_FACTORY_CURRENT_LIVE_SLOT_AMBIGUOUS";
+            currentEngine=engine;
+            currentHolder=holder;
+        }
+        if(currentEngine==null)return "MODE0_FACTORY_CURRENT_NO_ATTACHED_SLOT";
+        if(!holderStillHasExactPeriod(currentHolder,originalPeriod,originalSource))
+            return "MODE0_FACTORY_CURRENT_DIFFERENT_PERIOD";
+        try {
+            Object info=currentEnginePlaybackInfoField.get(currentEngine);
+            Object holderInfo=currentHolderInfoField.get(currentHolder);
+            if(info==null || holderInfo==null)
+                return "MODE0_FACTORY_CURRENT_INFO_UNAVAILABLE";
+            Object playbackId=currentPlaybackIdField.get(info);
+            Object holderId=currentHolderIdField.get(holderInfo);
+            if(playbackId==null || holderId==null)
+                return "MODE0_FACTORY_CURRENT_PLAYER_OR_HOLDER_ID_MISSING";
+            Object factoryUid=currentPeriodUidField.get(factoryId);
+            Object playerUid=currentPeriodUidField.get(playbackId);
+            Object holderUid=currentPeriodUidField.get(holderId);
+            if(factoryUid==null || factoryUid!=playerUid
+                    || factoryUid!=holderUid)
+                return "MODE0_FACTORY_CURRENT_PERIOD_UID_DIFFERENT";
+            int first=currentPeriodFirstIntField.getInt(factoryId);
+            int second=currentPeriodSecondIntField.getInt(factoryId);
+            if(first!=currentPeriodFirstIntField.getInt(playbackId)
+                    || first!=currentPeriodFirstIntField.getInt(holderId)
+                    || second!=currentPeriodSecondIntField.getInt(playbackId)
+                    || second!=currentPeriodSecondIntField.getInt(holderId))
+                return "MODE0_FACTORY_CURRENT_PERIOD_INDEX_DIFFERENT";
+            // Protect against queued Next/replay or reused Java period/ID
+            // while examining signed-original reflection fields.
+            if(currentEnginePlaybackInfoField.get(currentEngine)!=info
+                    || currentHolderInfoField.get(currentHolder)!=holderInfo
+                    || currentPlaybackIdField.get(info)!=playbackId
+                    || currentHolderIdField.get(holderInfo)!=holderId
+                    || currentPeriodUidField.get(factoryId)!=factoryUid
+                    || currentPeriodUidField.get(playbackId)!=factoryUid
+                    || currentPeriodUidField.get(holderId)!=factoryUid
+                    || currentPeriodFirstIntField.getInt(factoryId)!=first
+                    || currentPeriodSecondIntField.getInt(factoryId)!=second
+                    || currentPeriodFirstIntField.getInt(playbackId)!=first
+                    || currentPeriodSecondIntField.getInt(playbackId)!=second
+                    || currentPeriodFirstIntField.getInt(holderId)!=first
+                    || currentPeriodSecondIntField.getInt(holderId)!=second
+                    || liveQueueSlotMatches(currentEngine,currentHolder)!=1
+                    || !holderStillHasExactPeriod(
+                        currentHolder,originalPeriod,originalSource)
+                    || !originalPeriodIdStillCurrent(currentEngine,currentHolder)
+                    || !"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED"
+                         .equals(classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                             originalPeriod,originalSource)))
+                return "MODE0_FACTORY_CURRENT_CHANGED_DURING_OBSERVE";
+            // Same object reference can be stronger than structural key, but
+            // neither can upgrade the read-only admission or issuer edition.
+            return factoryId==playbackId && factoryId==holderId
+                ? "MODE0_FACTORY_CURRENT_PERIOD_REFERENCE_STRUCTURAL_ONLY"
+                : "MODE0_FACTORY_CURRENT_PERIOD_KEY_STRUCTURAL_ONLY";
+        } catch(Throwable ignored) {
+            return "MODE0_FACTORY_CURRENT_REFLECTION_UNAVAILABLE";
+        }
+    }
+
     synchronized void setExactActivePeriodFields(Field holderWrapper,Field wrapperPeriod,
             Field periodSource,Class<?> wrapperClass,Class<?> periodClass,
             Class<?> sourceClass) {
