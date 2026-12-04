@@ -13,6 +13,10 @@ on:
       - 'android/native-yandex-hooklab/tests/test_native_exit_targets.py'
       - 'android/native-yandex-hooklab/tests/test_audit_native_exit_owner_xx0.py'
       - 'android/native-yandex-hooklab/tests/test_audit_native_exit_schedule_by0.py'
+      - 'android/native-yandex-hooklab/ci/a1_signed_main_exit_frida_observer.py'
+      - 'android/native-yandex-hooklab/ci/a1_signed_main_exit_frida_observer.js'
+      - 'android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh'
+      - 'android/native-yandex-hooklab/tests/test_a1_signed_main_exit_frida_observer.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,3 +74,73 @@ jobs:
           test ! -d android/native-yandex-hooklab/release
           test ! -d android/native-yandex-hooklab/patched
           echo '{"publisher_signed_source_modified":false,"vendor_apk_uploaded":false,"signature_or_drm_bypass":false,"owner_device_touched":false}'
+
+  signed-original-passive-exit-observer:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install native Android tools and isolated pinned Frida client
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign xz-utils
+          sdk="$RUNNER_TEMP/celikom-frida-android-sdk"
+          mkdir -p "$sdk/build-tools/35.0.0"
+          for tool in aapt apksigner zipalign; do
+            ln -s "$(command -v "$tool")" "$sdk/build-tools/35.0.0/$tool"
+            test -x "$sdk/build-tools/35.0.0/$tool"
+          done
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/celikom-frida-venv"
+          "$RUNNER_TEMP/celikom-frida-venv/bin/pip" install --no-cache-dir frida==17.30.2
+          python3 -m py_compile android/native-yandex-hooklab/ci/a1_signed_main_exit_frida_observer.py
+          python3 -m unittest discover -s android/native-yandex-hooklab/tests -p test_a1_signed_main_exit_frida_observer.py -v
+      - name: Boot disposable native ARM64 Android 13 guest with loopback-only observer port
+        shell: bash
+        timeout-minutes: 16
+        env:
+          CELIKOM_FRIDA_PORT_FORWARD: '1'
+        run: bash android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh
+      - name: Install pinned Frida server into disposable guest only
+        shell: bash
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          url='https://github.com/frida/frida/releases/download/17.30.2/frida-server-17.30.2-android-arm64.xz'
+          curl -fsSL --retry 2 --connect-timeout 10 --max-time 120 "$url" -o "$RUNNER_TEMP/frida-server.xz"
+          echo 'd6ae0824314c145a4652437568dbc47ed8ec853d6cfa111e3c12fc2ceedac778  '"$RUNNER_TEMP/frida-server.xz" | sha256sum --check -
+          xz -dc "$RUNNER_TEMP/frida-server.xz" > "$RUNNER_TEMP/frida-server"
+          chmod 0755 "$RUNNER_TEMP/frida-server"
+          docker cp "$RUNNER_TEMP/frida-server" celikom-native-arm-android13:/data/local/tmp/frida-server
+          docker exec -u 0:0 celikom-native-arm-android13 chmod 0755 /data/local/tmp/frida-server
+          docker exec -d -u 0:0 celikom-native-arm-android13 /data/local/tmp/frida-server -l 0.0.0.0:27042
+          ready=false
+          for _ in $(seq 1 50); do
+            if python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",27042),timeout=.3); s.close()' 2>/dev/null; then
+              ready=true
+              break
+            fi
+            sleep .2
+          done
+          test "$ready" = true
+          echo '{"frida_server":"17.30.2","server_sha256_verified":true,"guest":"disposable_android13_arm64","host_port":"loopback_only","original_app_installed":false}'
+      - name: Pass-through runtime observation of untouched publisher-signed original
+        shell: bash
+        timeout-minutes: 9
+        env:
+          CELIKOM_FRIDA_PASSIVE_OBSERVER: '1'
+        run: "$RUNNER_TEMP/celikom-frida-venv/bin/python android/native-yandex-hooklab/ci/a1_signed_main_exit_frida_observer.py"
+      - name: Erase guest, signed splits, Frida server and local client
+        if: always()
+        shell: bash
+        run: |
+          docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
+          sudo umount /dev/binderfs >/dev/null 2>&1 || true
+          sudo modprobe -r binder_linux >/dev/null 2>&1 || true
+          sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data" "$RUNNER_TEMP/celikom-frida-android-sdk" "$RUNNER_TEMP/celikom-frida-venv" "$RUNNER_TEMP/frida-server" "$RUNNER_TEMP/frida-server.xz"
+          echo '{"publisher_apk_retained":false,"frida_server_retained":false,"artifacts_uploaded":false,"owner_phone_touched":false,"signature_drm_auth_bypassed":false}'
