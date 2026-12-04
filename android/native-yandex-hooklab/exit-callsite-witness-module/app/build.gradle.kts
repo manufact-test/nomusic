@@ -51,7 +51,7 @@ dependencies {
 tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
     doLast {
         val root = destinationDirectory.get().asFile
-        val owned = java.io.File(root, "CelikomLocalFB0DataSource120.class")
+        val owned = root.resolve("CelikomLocalFB0DataSource120.class")
         if (owned.exists()) {
             val script = rootProject.file("../ci/a1_own_mode0_classfile_abi.py")
             val process = ProcessBuilder(
