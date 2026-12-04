@@ -1130,6 +1130,63 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(issuerMissingDenied,
                 "unverified publisher transfer method descriptor fails closed");
 
+
+        // #189: A late listener may register during onInitializing, and
+        // another during onStart. The first is not in the original init
+        // snapshot; the second is not in the start snapshot. Both must
+        // receive one complete lifecycle BEFORE any local decoder bytes.
+        final SyntheticDataSource[] nestedAddedSource={null};
+        final SyntheticListener listenerA=new SyntheticListener(){};
+        final SyntheticListener listenerB=new SyntheticListener(){};
+        final SyntheticListener listenerC=new SyntheticListener(){};
+        final List<String> nestedAddedOrder=new ArrayList<>();
+        NativeProxyDataSourceFactory.TransferListenerBridge nestedAddEvents=
+                new NativeProxyDataSourceFactory.TransferListenerBridge() {
+            private String tag(Object listener) {
+                return listener==listenerA?"A":listener==listenerB?"B":"C";
+            }
+            @Override public void onInitializing(Object l,Object source,Object spec) {
+                nestedAddedOrder.add(tag(l)+":init");
+                if(l==listenerA)
+                    nestedAddedSource[0].p(listenerB);
+            }
+            @Override public void onStart(Object l,Object source,Object spec) {
+                nestedAddedOrder.add(tag(l)+":start");
+                if(l==listenerB)
+                    nestedAddedSource[0].p(listenerC);
+            }
+            @Override public void onBytesTransferred(
+                    Object l,Object source,Object spec,int n) {
+                nestedAddedOrder.add(tag(l)+":bytes:"+n);
+            }
+            @Override public void onEnd(Object l,Object source,Object spec) {
+                nestedAddedOrder.add(tag(l)+":end");
+            }
+        };
+        SyntheticFactory nestedAddedFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,310,"track-nested-listeners","album-nested-listeners",
+                                "edition-nested-listeners",()->true),
+                        rangeReader,File::toURI,nestedAddEvents);
+        nestedAddedSource[0]=nestedAddedFactory.a();
+        nestedAddedSource[0].p(listenerA);
+        yes(nestedAddedSource[0].b(new SyntheticDataSpec(1,2))==2,
+                "reentrantly registered listeners can join selected local open");
+        byte[] nestedAddedBytes=new byte[2];
+        yes(nestedAddedSource[0].read(nestedAddedBytes,0,2)==2
+                && new String(nestedAddedBytes).equals("bc"),
+                "added listeners never consume decoder bytes during incomplete open");
+        nestedAddedSource[0].close();
+        yes(nestedAddedOrder.equals(List.of(
+                        "A:init","A:start","B:init","B:start","C:init","C:start",
+                        "A:bytes:2","B:bytes:2","C:bytes:2",
+                        "A:end","B:end","C:end")),
+                "late onInitializing/onStart registrations have exact balanced lifecycle");
+
         // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
         // source change, not a harmless notification. A successful local open
         // must never silently become an original-source open after the event.

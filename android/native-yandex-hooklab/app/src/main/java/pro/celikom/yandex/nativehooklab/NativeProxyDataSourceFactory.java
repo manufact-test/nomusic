@@ -360,6 +360,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         // inside the first onStart must not notify a second listener that
         // never received start. Keep per-stream identity, not global listeners.
         private final List<Object> startedLocalListeners = new ArrayList<>();
+        private final List<Object> initializedLocalListeners = new ArrayList<>();
         // Registration is an acknowledgement from the pinned publisher source.
         // A failed callback must not poison deduplication or skip a pre-open
         // listener on the next open. Identity, not equals(), is the contract.
@@ -645,6 +646,12 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 ensureCurrent();
                 transferStarted = true;
                 notifyStart();
+                // A listener registered synchronously by another listener's
+                // onStart was not in notifyStart()'s original snapshot.
+                // Complete its init/start without exposing decoder bytes
+                // before the enclosing open returns; bound callbacks to
+                // prevent an untrusted listener recursively adding forever.
+                finishPendingLocalStarts(openedFile,args[0]);
                 // Re-entrant listener callbacks may close or reopen this
                 // DataSource without changing the owner generation.
                 if (thisOpenEpoch!=localOpenEpoch || !opened
@@ -749,6 +756,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             opened = false;
             transferStarted = false;
             startedLocalListeners.clear();
+            initializedLocalListeners.clear();
             remaining = 0;
             activeDataSpec = null;
             if (closing != null) {
@@ -791,49 +799,78 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                     && binding.isCurrent();
         }
 
+        private void initializeLocalListenerOnce(
+                Object listener,RandomAccessFile source,Object spec) {
+            if(containsIdentity(initializedLocalListeners,listener)
+                    || !sameLocalStream(source,spec))return;
+            initializedLocalListeners.add(listener);
+            try {transferEvents.onInitializing(listener,proxy,spec);}
+            catch(Throwable ignored) {}
+        }
+
+        private void startLocalListenerOnce(
+                Object listener,RandomAccessFile source,Object spec) {
+            if(containsIdentity(startedLocalListeners,listener))return;
+            // A listener registered while another listener's init was
+            // running has not yet been initialized. Preserve init -> start
+            // order before it receives any bytes or an end event.
+            initializeLocalListenerOnce(listener,source,spec);
+            if(!sameLocalStream(source,spec))return;
+            // Record BEFORE callback: a synchronous close must emit end to
+            // this listener but never to the next unstarted listener.
+            startedLocalListeners.add(listener);
+            try {transferEvents.onStart(listener,proxy,spec);}
+            catch(Throwable ignored) {}
+        }
+
         /**
-         * A TransferListener may be registered after the local source has
-         * already opened. Without an explicit join it never receives byte
-         * updates or a balanced end for the current song. Only an actually
-         * completed and still-current open can start that new listener.
-         * onInitializing may synchronously Next/close/reopen, in which case
-         * the old stream must not emit a delayed onStart.
+         * A listener added AFTER a successful open joins once. A listener
+         * added DURING initializing/start is joined before open completes
+         * by finishPendingLocalStarts(), without leaking decoder bytes.
          */
         private void registerStartedLocalListenerOnce(Object listener) {
-            if(containsIdentity(startedLocalListeners,listener))return;
             RandomAccessFile source=file;
             Object spec=activeDataSpec;
             if(source==null || completedFile!=source
                     || !sameLocalStream(source,spec))return;
-            try { transferEvents.onInitializing(listener,proxy,spec); }
-            catch(Throwable ignored) {}
-            if(source!=completedFile || !sameLocalStream(source,spec))return;
-            startedLocalListeners.add(listener);
-            try { transferEvents.onStart(listener,proxy,spec); }
-            catch(Throwable ignored) {}
+            startLocalListenerOnce(listener,source,spec);
         }
 
         private void notifyInitializing() {
             RandomAccessFile source=file;
             Object spec=activeDataSpec;
-            for (Object listener : snapshotListeners()) {
+            for(Object listener:snapshotListeners()) {
                 if(!sameLocalStream(source,spec))break;
-                try { transferEvents.onInitializing(listener, proxy, spec); }
-                catch (Throwable ignored) {}
+                initializeLocalListenerOnce(listener,source,spec);
             }
         }
 
         private void notifyStart() {
             RandomAccessFile source=file;
             Object spec=activeDataSpec;
-            for (Object listener : snapshotListeners()) {
+            for(Object listener:snapshotListeners()) {
                 if(!sameLocalStream(source,spec))break;
-                // Record before callback: a synchronous close must emit end
-                // for this listener, but not for later unstarted listeners.
-                startedLocalListeners.add(listener);
-                try { transferEvents.onStart(listener, proxy, spec); }
-                catch (Throwable ignored) {}
+                startLocalListenerOnce(listener,source,spec);
             }
+        }
+
+        private void finishPendingLocalStarts(
+                RandomAccessFile source,Object spec) throws IOException {
+            // Callback additions cannot be allowed to create an unbounded
+            // initialization loop on the player/decoder thread.
+            for(int step=0;step<64;step++) {
+                if(!sameLocalStream(source,spec))return;
+                Object missing=null;
+                for(Object listener:snapshotListeners()) {
+                    if(!containsIdentity(startedLocalListeners,listener)) {
+                        missing=listener;
+                        break;
+                    }
+                }
+                if(missing==null)return;
+                startLocalListenerOnce(missing,source,spec);
+            }
+            throw new IOException("LOCAL_TRANSFER_LISTENER_REENTRANCY_LIMIT");
         }
 
         private void notifyBytes(int count) {
