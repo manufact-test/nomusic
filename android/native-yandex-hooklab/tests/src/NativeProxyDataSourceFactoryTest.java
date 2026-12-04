@@ -1340,6 +1340,105 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(refusedLateLocalUpgrade && failingPinnedCreates[0]==1,
                 "failed original first-open cannot upgrade to late local bytes");
 
+
+        // #177: Pause/Stop can be reentrant even while publisher Factory.a()
+        // is creating its DataSource. Such a close must not be discarded
+        // merely because the source object has not been assigned yet.
+        final int[] cancelledCreates={0},cancelledOpens={0},cancelledCloses={0};
+        final SyntheticDataSource[] closingInFactory={null};
+        SyntheticDataSource cancelOriginal=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                cancelledOpens[0]++;return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {cancelledCloses[0]++;}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {}
+        };
+        SyntheticFactory cancelFactory=() -> {
+            cancelledCreates[0]++;
+            try {closingInFactory[0].close();}
+            catch(IOException impossible) {throw new IllegalStateException(impossible);}
+            return cancelOriginal;
+        };
+        final boolean[] cancelCurrent={true};
+        SyntheticFactory cancellationWrapper=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,cancelFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,295,"track-cancel","album-cancel",
+                                "edition-cancel",()->cancelCurrent[0]),
+                        rangeReader,File::toURI,events);
+        closingInFactory[0]=cancellationWrapper.a();
+        cancelCurrent[0]=false;
+        boolean cancelledFactoryOpen=false;
+        try {closingInFactory[0].b(new SyntheticDataSpec(0,-1));}
+        catch(IOException expected) {
+            cancelledFactoryOpen="ORIGINAL_OPEN_CANCELLED_BY_CLOSE"
+                    .equals(expected.getMessage());
+        }
+        yes(cancelledFactoryOpen && cancelledCreates[0]==1
+                && cancelledOpens[0]==0 && cancelledCloses[0]==1,
+                "close during original factory creation aborts open and closes source");
+        yes(closingInFactory[0].b(new SyntheticDataSpec(0,-1))==0
+                && cancelledCreates[0]==1 && cancelledOpens[0]==1,
+                "post-cancellation fresh open uses same pinned publisher source");
+        closingInFactory[0].close();
+
+        // #177: Listener registration may synchronously request close.
+        // No publisher open may occur afterwards in that same attempt.
+        final int[] listenerCancelCreates={0},listenerCancelOpens={0};
+        final int[] listenerCancelCloses={0},listenerCancelRegs={0};
+        final SyntheticDataSource[] closingInListener={null};
+        SyntheticDataSource listenerCancelPublisher=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                listenerCancelOpens[0]++;return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {listenerCancelCloses[0]++;}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {
+                listenerCancelRegs[0]++;
+                try {closingInListener[0].close();}
+                catch(IOException impossible) {throw new IllegalStateException(impossible);}
+            }
+        };
+        SyntheticFactory listenerCancelOriginalFactory=()->{
+            listenerCancelCreates[0]++;return listenerCancelPublisher;
+        };
+        final boolean[] listenerCancelCurrent={true};
+        SyntheticFactory listenerCancelWrapper=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,listenerCancelOriginalFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,296,"track-cancel-p","album-cancel-p",
+                                "edition-cancel-p",()->listenerCancelCurrent[0]),
+                        rangeReader,File::toURI,events);
+        closingInListener[0]=listenerCancelWrapper.a();
+        closingInListener[0].p(new SyntheticListener(){});
+        listenerCancelCurrent[0]=false;
+        boolean cancelledReplayOpen=false;
+        try {closingInListener[0].b(new SyntheticDataSpec(0,-1));}
+        catch(IOException expected) {
+            cancelledReplayOpen="ORIGINAL_OPEN_CANCELLED_BY_CLOSE"
+                    .equals(expected.getMessage());
+        }
+        yes(cancelledReplayOpen && listenerCancelCreates[0]==1
+                && listenerCancelOpens[0]==0 && listenerCancelRegs[0]==1
+                && listenerCancelCloses[0]==1,
+                "close during publisher listener replay aborts original open");
+        yes(closingInListener[0].b(new SyntheticDataSpec(0,-1))==0
+                && listenerCancelCreates[0]==1 && listenerCancelRegs[0]==1
+                && listenerCancelOpens[0]==1,
+                "cancelled listener replay resumes only on new open");
+        closingInListener[0].close();
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }

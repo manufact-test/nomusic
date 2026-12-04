@@ -365,6 +365,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         // A callback invoked by Factory.a(), listener p() or original open
         // must not open another stream before the outer transition commits.
         private boolean inOriginalOpen;
+        private boolean originalOpenCancelled;
         private boolean originalCreationAttempted;
         // Once any alternate open succeeded, this instance must never
         // switch back to publisher bytes, including after seek/close.
@@ -406,6 +407,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                         : invokeOriginal(method, args);
             }
             if (method.equals(layout.close)) {
+                // A reentrant close from Factory.a()/listener registration
+                // cancels the enclosing publisher open. Without this marker,
+                // the outer call could OPEN after Pause/Stop had closed it.
+                if (inOriginalOpen) originalOpenCancelled=true;
                 if (originalDataSource != null) return invokeOriginal(method,args);
                 closeCurrent();
                 return null;
@@ -462,6 +467,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             if(inOriginalOpen || !registeringOriginalListeners.isEmpty())
                 throw new IOException("REENTRANT_ORIGINAL_OPEN");
             inOriginalOpen=true;
+            originalOpenCancelled=false;
             try {
                 if(originalDataSource==null) {
                     if(originalCreationAttempted)
@@ -479,11 +485,26 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                         throw new IOException("ORIGINAL_DATASOURCE_TYPE_MISMATCH");
                     originalDataSource=created;
                 }
+                if(originalOpenCancelled) {
+                    // A close inside the original Factory callback preceded
+                    // object creation. Now close the one just-created source.
+                    invokeOriginal(layout.close,null);
+                    throw new IOException("ORIGINAL_OPEN_CANCELLED_BY_CLOSE");
+                }
                 // Retry unacknowledged listeners on the same pinned source,
                 // never opening publisher bytes from inside registration.
                 for(Object listener:snapshotListeners())
                     registerOriginalListenerOnce(listener);
-                return ((Long)invokeOriginal(layout.open,args)).longValue();
+                if(originalOpenCancelled)
+                    throw new IOException("ORIGINAL_OPEN_CANCELLED_BY_CLOSE");
+                long openedBytes=((Long)invokeOriginal(layout.open,args)).longValue();
+                if(originalOpenCancelled) {
+                    // close() may happen inside publisher open callback and
+                    // the original may reopen after the callback returns.
+                    invokeOriginal(layout.close,null);
+                    throw new IOException("ORIGINAL_OPEN_CANCELLED_BY_CLOSE");
+                }
+                return openedBytes;
             } finally {
                 inOriginalOpen=false;
             }
