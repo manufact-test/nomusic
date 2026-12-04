@@ -30,6 +30,62 @@ public final class StageBAudioEvidenceTest {
         final Mode0Inner first,second;
         Mode0AmbiguousOuter(Mode0Inner value) { first=value;second=value; }
     }
+
+    static void testMode0TokenSetterRequiresIndependentRealAlbum() {
+        StageBAudioEvidence e=new StageBAudioEvidence();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        e.setSourceBatchTrace(trace);
+        Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
+        Object source=new Object(),item=new Object(),descriptor=new Object();
+        Object coroutine=new Object();
+        e.onNativeTrackAlbumConstructed(track,realAlbum);
+        e.onNativeTrackFlowEmission(track);
+        e.enterNativeTcaCreatorOwner(new Object());
+        try {
+            e.enterNativeTcaCreatorTrackScope(track,1);
+            try {
+                e.onNativeTrackWrapperCreated(wrapper,NativeTrackIdBetaPolicy.RAMIL_AU);
+            } finally { e.exitNativeTcaCreatorTrackScope(); }
+        } finally { e.exitNativeTcaCreatorOwner(); }
+        e.enterNativePlayerSourceSelection(wrapper,source);
+        try {
+            e.onOriginalMediaSourceConstructed(source,item);
+            e.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        } finally { e.exitNativePlayerSourceSelection(); }
+        e.onOriginalChildCoroutineConstructed(coroutine,source,source);
+        e.enterOriginalChildCoroutineResume(coroutine,source);
+        try {
+            check(e.onOriginalChildCoroutineDescriptor(item,wrapper,descriptor,source),
+                "MODE0_TOKEN_FIXTURE_REQUIRES_EXACT_ORIGINAL_CHILD");
+            Object[] tokenSetter={wrapper,track,wrapper,source,Long.valueOf(101L)};
+            check("SUCCESSFUL_REAL_ALBUM_SOURCE_TUPLE_MISSING".equals(
+                e.classifyMode0OriginalSetterAtChild(item,descriptor,tokenSetter))
+                    || "SETTER_WRAPPER_TUPLE_NOT_SUCCESSFUL".equals(
+                e.classifyMode0OriginalSetterAtChild(item,descriptor,tokenSetter)),
+                "MODE0_TOKEN_NO_SUCCESSFUL_SETTER_CANNOT_PROMOTE");
+            trace.begin(101L);
+            trace.pending(101L,wrapper,track,wrapper,source);
+            trace.completed(101L,true);
+            check("REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE".equals(
+                e.classifyMode0OriginalSetterAtChild(item,descriptor,tokenSetter)),
+                "MODE0_TOKEN_LEDGER_PLUS_INDEPENDENT_CONSTRUCTOR_REAL_ALBUM_ONLY");
+            // If two different successful original setters reuse the same
+            // source, do not silently claim the wrapper token became Album.
+            trace.begin(102L);
+            trace.pending(102L,wrapper,track,realAlbum,source);
+            trace.completed(102L,true);
+            check("SETTER_TOKEN_AND_REAL_ALBUM_EPOCH_AMBIGUOUS".equals(
+                e.classifyMode0OriginalSetterAtChild(item,descriptor,tokenSetter)),
+                "MODE0_TOKEN_REAL_ALBUM_MIXED_EPOCH_FAIL_CLOSED");
+            Object[] wrong={wrapper,track,wrapper,new Object(),Long.valueOf(101L)};
+            check(!"REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE".equals(
+                e.classifyMode0OriginalSetterAtChild(item,descriptor,wrong)),
+                "MODE0_DIFFERENT_SOURCE_NEVER_INHERITS_ALBUM");
+        } finally {
+            e.exitOriginalChildCoroutineResume();
+        }
+    }
+
     static void testMode0MultipleChildBirthsNeverPromotePrefetch() {
         try {
             StageBAudioEvidence e=new StageBAudioEvidence();
@@ -788,6 +844,7 @@ public final class StageBAudioEvidenceTest {
     public static void main(String[] argv) {
         checkMode0NestedFactoryReferenceOnly();
         checkOriginalMode1ToMode0ReferenceOnly();
+        testMode0TokenSetterRequiresIndependentRealAlbum();
         testMode0MultipleChildBirthsNeverPromotePrefetch();
         testNav62RepeatedCallbacksPreserveExactFactoryGeneration();
         originalChildCoroutineCaptureFixture();

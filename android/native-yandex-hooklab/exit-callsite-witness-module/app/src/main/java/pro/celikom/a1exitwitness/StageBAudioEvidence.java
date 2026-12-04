@@ -2077,23 +2077,29 @@ final class StageBAudioEvidence {
             return "CHILD_DESCRIPTOR_SOURCE_NOT_EXACT";
         if(exactAlbumForLink(link)!=realAlbum)
             return "CHILD_DESCRIPTOR_REAL_ALBUM_MISSING";
-        // Distinguish the historical #120 successful setter's wrapper
-        // token from a successful tuple containing the REAL original Album.
-        // Never reinterpret one as the other or admit prefetch on that basis.
+        // Distinguish the successful original setter's explicit WRAPPER
+        // TOKEN from the independently witnessed REAL Track constructor
+        // Album. The historical #120 setter can never produce a real-Album
+        // tuple when its actual recorded Album is the wrapper itself.
+        // Requiring that impossible second tuple would discard the genuine
+        // constructor reference established above. A real Album is STILL
+        // NOT an issuer albumId, editionId, selected queue or S02/S08.
         if(sourceBatchTrace==null)
             return "SOURCE_SETTER_LEDGER_NOT_BOUND";
-        if(!sourceBatchTrace.hasUniqueSuccessfulTuple(track,realAlbum,source)) {
-            return album==wrapper
-                    && sourceBatchTrace.hasUniqueSuccessfulTuple(track,wrapper,source)
-                ?"SETTER_WRAPPER_TUPLE_ONLY_REAL_ALBUM_NOT_JOINED"
-                :"SUCCESSFUL_REAL_ALBUM_SOURCE_TUPLE_MISSING";
+        boolean originalRealTuple=
+            sourceBatchTrace.hasUniqueSuccessfulTuple(track,realAlbum,source);
+        if(album==wrapper) {
+            if(!sourceBatchTrace.hasUniqueSuccessfulTuple(track,wrapper,source))
+                return "SETTER_WRAPPER_TUPLE_NOT_SUCCESSFUL";
+            // A second real-Album setter for the SAME track/source is an
+            // ambiguous epoch, not a way to silently upgrade token evidence.
+            if(originalRealTuple)
+                return "SETTER_TOKEN_AND_REAL_ALBUM_EPOCH_AMBIGUOUS";
+            return "REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE";
         }
-        // When Album at the setter was the wrapper token, preserve the
-        // distinct weaker verdict even with a REAL constructor Album.
-        // Neither result is S02/S08, edition, queue or playback authorization.
-        return album==wrapper
-            ?"REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE"
-            :"TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE";
+        if(!originalRealTuple)
+            return "SUCCESSFUL_REAL_ALBUM_SOURCE_TUPLE_MISSING";
+        return "TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE";
     }
 
     /**
