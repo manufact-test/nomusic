@@ -180,6 +180,64 @@ public final class StageBAudioEvidenceTest {
         }
     }
 
+    static void testMode0RetainsOnlyExactPendingAlbumBirth() {
+        // Original #120 selected Child may be created BEFORE the independent
+        // Track->Album constructor and Flow association becomes visible.
+        // Never invent an album, selected queue or alternate source at birth.
+        StageBAudioEvidence e=new StageBAudioEvidence();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        e.setSourceBatchTrace(trace);
+        Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
+        Object source=new Object(),item=new Object(),descriptor=new Object();
+        Object coroutine=new Object(),factory=new Mode0Inner(),child=new Object();
+        e.enterNativeTcaCreatorOwner(new Object());
+        try {
+            e.enterNativeTcaCreatorTrackScope(track,1);
+            try {
+                e.onNativeTrackWrapperCreated(wrapper,NativeTrackIdBetaPolicy.RAMIL_AU);
+            } finally { e.exitNativeTcaCreatorTrackScope(); }
+        } finally { e.exitNativeTcaCreatorOwner(); }
+        e.enterNativePlayerSourceSelection(wrapper,source);
+        try {
+            e.onOriginalMediaSourceConstructed(source,item);
+            e.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        } finally { e.exitNativePlayerSourceSelection(); }
+        trace.begin(301L);
+        trace.pending(301L,wrapper,track,wrapper,source);
+        trace.completed(301L,true);
+        e.onOriginalChildCoroutineConstructed(coroutine,source,source);
+        e.enterOriginalChildCoroutineResume(coroutine,source);
+        try {
+            check(e.onOriginalChildCoroutineDescriptor(item,wrapper,descriptor,source),
+                "MODE0_PENDING_BIRTH_REQUIRES_REAL_CHILD_CREATOR_SOURCE");
+            check("MODE0_BIRTH_PENDING_REAL_ALBUM_FLOW_READ_ONLY".equals(
+                e.rememberOriginalMode0ChildForLaterCurrentRead(
+                    child,item,descriptor,factory,
+                    new Object[]{wrapper,track,wrapper,source,Long.valueOf(301L)})),
+                "MODE0_PENDING_BIRTH_RETAINS_ONLY_ALREADY_AUTHENTICATED_CHILD");
+        } finally {e.exitOriginalChildCoroutineResume();}
+        check("MODE0_CURRENT_ITEM_REAL_ALBUM_FLOW_NOT_ATTESTED".equals(
+            e.classifyMode0OriginalChildAtCurrentTimelineItem(
+                301L,track,wrapper,source,item)),
+            "MODE0_PENDING_BIRTH_NEVER_PROMOTES_MISSING_ALBUM");
+        e.onNativeTrackAlbumConstructed(track,realAlbum);
+        e.onNativeTrackFlowEmission(track);
+        // A now-independent real Album is necessary but not sufficient:
+        // other Factory/Period/selected-queue evidence must also survive.
+        String still=e.classifyMode0OriginalChildAtCurrentTimelineItem(
+            301L,track,wrapper,source,item);
+        check(!"MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION"
+            .equals(still),
+            "MODE0_LATE_ALBUM_ALONE_NEVER_ASSUMES_SELECTED_FACTORY");
+        check("MODE0_PREPARE_ORIGINAL_SETTER_EPOCH_REVOKED".equals(
+            e.classifyMode0BirthAtOriginalPeriodPrepare(
+                302L,track,wrapper,source,new Object(),null))
+            || "MODE0_PREPARE_SETTER_GENERATION_CHANGED".equals(
+            e.classifyMode0BirthAtOriginalPeriodPrepare(
+                302L,track,wrapper,source,new Object(),null)),
+            "MODE0_PENDING_BIRTH_CANNOT_CROSS_NEXT_EPOCH");
+    }
+
     static void testMode0MultipleChildBirthsNeverPromotePrefetch() {
         try {
             StageBAudioEvidence e=new StageBAudioEvidence();
@@ -939,6 +997,7 @@ public final class StageBAudioEvidenceTest {
         checkMode0NestedFactoryReferenceOnly();
         checkOriginalMode1ToMode0ReferenceOnly();
         testMode0TokenSetterRequiresIndependentRealAlbum();
+        testMode0RetainsOnlyExactPendingAlbumBirth();
         testMode0MultipleChildBirthsNeverPromotePrefetch();
         testNav62RepeatedCallbacksPreserveExactFactoryGeneration();
         originalChildCoroutineCaptureFixture();
