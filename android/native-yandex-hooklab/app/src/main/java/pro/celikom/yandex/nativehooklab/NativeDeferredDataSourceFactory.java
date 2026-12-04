@@ -145,7 +145,8 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                 m.getName().equals("close") && m.getParameterCount()==0
                         && m.getReturnType()==void.class);
         Method getUri=unique(sourceInterface.getMethods(),m->
-                m.getName().equals("getUri") && m.getParameterCount()==0
+                (m.getName().equals("getUri") || m.getName().equals("new"))
+                        && m.getParameterCount()==0
                         && !m.getReturnType().isPrimitive()
                         && m.getReturnType()!=void.class);
         Method getHeaders=unique(sourceInterface.getMethods(),m->
