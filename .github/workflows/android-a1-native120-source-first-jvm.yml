@@ -59,3 +59,36 @@ jobs:
           PY
           java -cp "$out" Native120SourceFirstAdapterTest
           echo "NATIVE120_JVM_PASS_NOT_NATIVE_HOST_OR_AUDIO"
+
+  native120-android-source-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v4
+      - name: Compile #120 bridge within CELIKOM Android source WITHOUT host or APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/native-yandex-hooklab/settings.gradle.kts")
+          raw=p.read_text()
+          if raw.count("mavenCentral()") != 2:
+              raise SystemExit("UNEXPECTED_MAVEN_REPOSITORY_CONFIGURATION")
+          raw=raw.replace("mavenCentral()",
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()')
+          p.write_text(raw)
+          PY
+          gradle -p android/native-yandex-hooklab :app:compileDebugJavaWithJavac --no-daemon
+          test -d android/native-yandex-hooklab/app/build/intermediates/javac/debug
+          echo "NATIVE120_ANDROID_COMPILE_PASS_NOT_HOST_OR_PLAYBACK"
