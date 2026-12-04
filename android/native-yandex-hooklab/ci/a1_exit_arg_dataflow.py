@@ -203,5 +203,14 @@ def exact_constructor_mode(dex, code_off: int, call_pc: int, op: int) -> dict:
         return {"mode": value if value in range(8) else "OTHER",
                 "reason": "EXACT_CFG_ARGUMENT", "exact_argument_dataflow": True,
                 "runtime_execution_proven": False}
-    except (ValueError, IndexError, TypeError, KeyError, OverflowError):
-        return _not("UNSUPPORTED_OR_UNSAFE_CFG")
+    except (ValueError, IndexError, TypeError, KeyError, OverflowError) as error:
+        # Only labels defined in this parser, never DEX text/operands.
+        allowed = {
+            "CODE_BOUNDS", "EXCEPTION_EDGES_UNRESOLVED",
+            "UNKNOWN_OR_TRUNCATED_OPCODE", "INVALID_SWITCH_PAYLOAD",
+            "INVALID_SWITCH_HEADER", "TRUNCATED_SWITCH", "BAD_BRANCH_TARGET",
+            "REGISTER_OUT_OF_BOUNDS", "SOURCE_REGISTER_OUT_OF_BOUNDS",
+            "UNSUPPORTED_TRANSFER",
+        }
+        reason = str(error)
+        return _not(reason if reason in allowed else "UNSUPPORTED_OR_UNSAFE_CFG")
