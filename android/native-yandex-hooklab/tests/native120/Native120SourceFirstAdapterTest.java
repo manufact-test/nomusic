@@ -364,7 +364,7 @@ public final class Native120SourceFirstAdapterTest {
                     requireTransfer.album,requireTransfer.edition,
                     requireTransfer.queue,requireTransfer.child,
                     requireTransfer.original,42L,"track-real",
-                    "album-real","edition\\rwrong");
+                    "album-real","edition\rwrong");
         } catch(IllegalArgumentException denied) {controlIdRejected=true;}
         yes(controlIdRejected,"control characters cannot become edition identity");
 
