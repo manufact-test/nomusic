@@ -75,6 +75,75 @@ def combine_signature_maps(items):
     return merged
 
 
+# This is a narrow transfer callback assignability check, not a scan of
+# arbitrary issuer methods. A Java Proxy implementing CC2 must be assignable
+# to every listener callback's declared Source type before sending events.
+PROFILE_TARGETS=frozenset({"LCC2;","LfB0;","LvC2;","LVJa;"})
+
+def exact_interface_profiles(dex: Dex):
+    found={}
+    for i in range(dex.class_count):
+        base=dex.class_off+32*i
+        class_idx,flags,super_idx,interfaces_off=struct.unpack_from(
+            "<IIII",dex.data,base)
+        owner=dex.type(class_idx)
+        if owner not in PROFILE_TARGETS:
+            continue
+        if owner in found:
+            raise DexError("120_DUPLICATE_INTERFACE_PROFILE")
+        interfaces=[]
+        if interfaces_off:
+            if interfaces_off+4>len(dex.data):
+                raise DexError("120_INTERFACE_LIST_OOB")
+            count=struct.unpack_from("<I",dex.data,interfaces_off)[0]
+            if count>24 or interfaces_off+4+2*count>len(dex.data):
+                raise DexError("120_INTERFACE_LIST_INVALID")
+            interfaces=[dex.type(struct.unpack_from(
+                "<H",dex.data,interfaces_off+4+2*j)[0]) for j in range(count)]
+        found[owner]={
+            "is_interface":bool(flags & 0x0200),
+            "superclass":None if super_idx==0xffffffff else dex.type(super_idx),
+            "interfaces":tuple(interfaces),
+        }
+    return found
+
+
+def classify_source_assignability(profiles):
+    cc=profiles.get("LCC2;")
+    fb=profiles.get("LfB0;")
+    if cc is None or fb is None:
+        return {
+            "declared_cc2_interface_found": cc is not None,
+            "listener_fB0_declared_type_found": fb is not None,
+            "fB0_is_interface": None if fb is None else fb["is_interface"],
+            "cc2_proxy_is_fB0_assignable": None,
+            "source_proxy_transfer_compatible": "UNKNOWN_MISSING_TYPE",
+        }
+    def reaches(src,dest):
+        queue=[src]
+        seen=set()
+        while queue and len(seen)<32:
+            item=queue.pop()
+            if item==dest:return True
+            if item in seen:continue
+            seen.add(item)
+            p=profiles.get(item)
+            if p is None:continue
+            queue.extend(p["interfaces"])
+            if p["superclass"]:queue.append(p["superclass"])
+        return False
+    compatible=fb["is_interface"] and reaches("LCC2;","LfB0;")
+    return {
+        "declared_cc2_interface_found":cc["is_interface"],
+        "listener_fB0_declared_type_found":True,
+        "fB0_is_interface":fb["is_interface"],
+        "cc2_proxy_is_fB0_assignable":bool(compatible),
+        "source_proxy_transfer_compatible":(
+            "STRUCTURALLY_COMPATIBLE" if compatible
+            else "PROXY_CC2_CANNOT_DISPATCH_F_B0_EVENTS"),
+    }
+
+
 def classify_exact_contract(rows):
     factory=rows["LCC2$a;"]
     source=rows["LCC2;"]
@@ -131,6 +200,7 @@ def audit_xapk(path: Path):
         if signed["verified_issuer_signed_splits"]!=16:
             raise DexError("120_ISSUER_SPLIT_COUNT_INVALID")
         maps=[]
+        profiles={}
         dex_count=0
         for split in signed_splits:
             with zipfile.ZipFile(split) as apk:
@@ -144,14 +214,20 @@ def audit_xapk(path: Path):
                     dex_count+=1
                     if dex_count>16:
                         raise DexError("120_DEX_COUNT_INVALID")
-                    maps.append(target_method_signatures(Dex(data)))
+                    dex=Dex(data)
+                    maps.append(target_method_signatures(dex))
+                    for owner,profile in exact_interface_profiles(dex).items():
+                        if owner in profiles and profiles[owner]!=profile:
+                            raise DexError("120_CONFLICTING_CLASS_PROFILES")
+                        profiles[owner]=profile
         if dex_count!=6:
             raise DexError("120_ISSUER_DEX_COUNT_INVALID")
         return {
             "verified_publisher_2025_splits": signed["verified_issuer_signed_splits"],
             "issuer_dex_count":dex_count,
             "original_modified":False,
-            **classify_exact_contract(combine_signature_maps(maps))
+            **classify_exact_contract(combine_signature_maps(maps)),
+            **classify_source_assignability(profiles)
         }
 
 
