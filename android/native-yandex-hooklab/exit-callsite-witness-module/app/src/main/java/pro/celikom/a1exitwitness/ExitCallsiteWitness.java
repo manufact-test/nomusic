@@ -5050,15 +5050,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                 source.setAccessible(true);
                 hook(source).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
-                        Object original=chain.proceed(); // always original; no argument edits
-                        if(mode0Of6.isInstance(original))
-                            STAGE_B_AUDIO.onOriginalMode1Of6Return(original);
-                        if(mode1OriginalSourceEvents.incrementAndGet()<=8)
-                            emit("AUDIO_CHROMA120_MODE1_ORIGINAL_ROUTE",
-                                "ORIGINAL_SOURCE",
-                                original==null?"ORIGINAL_RETURN_NULL":
-                                    mode0Of6.isInstance(original)
-                                    ?"ORIGINAL_OF6_RETURNED":"ORIGINAL_NON_OF6_RETURN");
+                        Object original=chain.proceed(); // vendor exceptions propagate unchanged
+                        try {
+                            if(mode0Of6.isInstance(original))
+                                STAGE_B_AUDIO.onOriginalMode1Of6Return(original);
+                            if(mode1OriginalSourceEvents.incrementAndGet()<=8)
+                                emit("AUDIO_CHROMA120_MODE1_ORIGINAL_ROUTE",
+                                    "ORIGINAL_SOURCE",
+                                    original==null?"ORIGINAL_RETURN_NULL":
+                                        mode0Of6.isInstance(original)
+                                        ?"ORIGINAL_OF6_RETURNED":"ORIGINAL_NON_OF6_RETURN");
+                        } catch(Throwable ignored) { } // observer never changes original return
                         return original;
                     });
                 originalMode1SourceHookReady=true;
@@ -5081,15 +5083,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                 playerType.setAccessible(true);
                 hook(playerType).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
-                        Object original=chain.proceed(); // publisher result unchanged
-                        if(mode2OriginalPlayerEvents.incrementAndGet()<=8)
-                            emit("AUDIO_CHROMA120_MODE2_ORIGINAL_PLAYER",
-                                "ORIGINAL_GATE",
-                                original==null?"ORIGINAL_RESULT_NULL":
-                                    !value.isInstance(original)
-                                    ?"ORIGINAL_PLAYER_TYPE_UNEXPECTED":
-                                    "EXO_PLAYER".equals(((Enum<?>)original).name())
-                                    ?"ORIGINAL_EXO_PLAYER":"ORIGINAL_OTHER_PLAYER");
+                        Object original=chain.proceed(); // vendor exceptions propagate unchanged
+                        try {
+                            if(mode2OriginalPlayerEvents.incrementAndGet()<=8)
+                                emit("AUDIO_CHROMA120_MODE2_ORIGINAL_PLAYER",
+                                    "ORIGINAL_GATE",
+                                    original==null?"ORIGINAL_RESULT_NULL":
+                                        !value.isInstance(original)
+                                        ?"ORIGINAL_PLAYER_TYPE_UNEXPECTED":
+                                        "EXO_PLAYER".equals(((Enum<?>)original).name())
+                                        ?"ORIGINAL_EXO_PLAYER":"ORIGINAL_OTHER_PLAYER");
+                        } catch(Throwable ignored) { } // original player type always preserved
                         return original;
                     });
                 originalMode2PlayerTypeHookReady=true;

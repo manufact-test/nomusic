@@ -30,6 +30,18 @@ public final class StageBAudioEvidenceTest {
         final Mode0Inner first,second;
         Mode0AmbiguousOuter(Mode0Inner value) { first=value;second=value; }
     }
+    static void checkOriginalMode1ToMode0ReferenceOnly() {
+        StageBAudioEvidence e=new StageBAudioEvidence();
+        Object mode0Of6=new Object(),notMode0Of6=new Object();
+        check("MODE1_TO_MODE0_NO_ORIGINAL_OF6_RETURN".equals(
+            e.classifyOriginalMode1ReturnAtMode0(mode0Of6)));
+        e.onOriginalMode1Of6Return(mode0Of6);
+        e.onOriginalMode1Of6Return(mode0Of6); // repeat must not invent selection
+        check("MODE1_TO_MODE0_SAME_OBJECT_REF_ONLY_NO_SELECTION".equals(
+            e.classifyOriginalMode1ReturnAtMode0(mode0Of6)));
+        check("MODE1_TO_MODE0_OF6_REFERENCE_DIFFERENT".equals(
+            e.classifyOriginalMode1ReturnAtMode0(notMode0Of6)));
+    }
     static void checkMode0NestedFactoryReferenceOnly() {
         Mode0Inner inner=new Mode0Inner();
         Mode0Outer outer=new Mode0Outer(inner);
@@ -725,6 +737,7 @@ public final class StageBAudioEvidenceTest {
 
     public static void main(String[] argv) {
         checkMode0NestedFactoryReferenceOnly();
+        checkOriginalMode1ToMode0ReferenceOnly();
         testNav62RepeatedCallbacksPreserveExactFactoryGeneration();
         originalChildCoroutineCaptureFixture();
         firstOpenDescriptorPinFixture();
