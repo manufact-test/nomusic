@@ -31,6 +31,10 @@ from native_arm13_signed_original_control import (
     adb, check_guest_container, pm_session_install, private_process,
 )
 from clone_native_arm13_redroid_gate import snapshot
+from native_arm13_platform_contract import (
+    classify_installed_permission_state,
+    classify_public_system_denials,
+)
 
 ORIGINAL = source.SOURCE
 CLONE = source.DEST
@@ -175,11 +179,20 @@ def run() -> dict:
         lab_result=pm_session_install(
             [str(x) for x in lab_apks], expected_package=ORIGINAL)
         lab_launch=None
+        lab_permissions={"snapshot":"NOT_INSTALLED"}
+        lab_os_denials={"system_buffer_available":False}
         if lab_result=="Success":
             if sum(x.startswith("package:") for x in
                     adb(["shell", "pm", "path", ORIGINAL]).splitlines()) != 5:
                 fail("INDEPENDENT_SIGNER_AB_LAB_SPLITS_NOT_INSTALLED")
+            lab_permissions=classify_installed_permission_state(
+                adb(["shell","dumpsys","package",ORIGINAL],
+                    timeout=45,allow=True),ORIGINAL)
             lab_launch=try_launch()
+            lab_os_denials=classify_public_system_denials(
+                adb(["shell","logcat","-d","-b","system",
+                     "-v","threadtime","-t","12000"],timeout=45,allow=True),
+                ORIGINAL)
             removal=private_process(
                 ["docker", "exec", "celikom-native-arm-android13",
                  "pm", "uninstall", ORIGINAL], timeout=90)
@@ -194,6 +207,9 @@ def run() -> dict:
         if sum(x.startswith("package:") for x in
                 adb(["shell", "pm", "path", ORIGINAL]).splitlines()) != 5:
             fail("INDEPENDENT_SIGNER_AB_SIGNED_CONTROL_SPLITS_MISSING")
+        control_permissions=classify_installed_permission_state(
+            adb(["shell","dumpsys","package",ORIGINAL],
+                timeout=45,allow=True),ORIGINAL)
         control=try_launch()
         if not (control["main_alive_after_75s"]
                 and control["activity_resumed_after_75s"]):
@@ -213,7 +229,11 @@ def run() -> dict:
             "vendor_manifest_resources_dex_native_unchanged": True,
             "independent_lab_cert_distinct_from_publisher": True,
             "lab_launch": lab_launch,
+            "lab_permission_snapshot": lab_permissions,
+            "lab_public_os_denials": lab_os_denials,
             "publisher_signed_control": control,
+            "publisher_permission_snapshot": control_permissions,
+            "permission_snapshots_are_not_exit_causation": True,
             "no_signature_bypass": True,
             "publisher_signed_original_bytes_untouched": True,
             "no_owner_device": True,
