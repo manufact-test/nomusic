@@ -108,6 +108,24 @@ public final class Native120Mode0Ir8ChildBridge {
     }
 
     /**
+     * Return ONLY the exact original Ir8-owned CC2$a Factory. This binds
+     * ChromaSync mode0 to the Factory the original signed host would use;
+     * never select a global/latest Factory or a player prefetch sibling.
+     */
+    public static Object originalFactoryOfExactChild(
+            ClassLoader originalHostLoader,Object originalChild,Object exactOf6) {
+        if(inspectOriginalChild(originalHostLoader,originalChild,exactOf6)
+                !=Verdict.OBSERVED_EXACT_DONOR)return null;
+        try {
+            Class<?> type=Class.forName("CC2$a",false,originalHostLoader);
+            Object candidate=uniqueField(originalChild,type);
+            return type.isInstance(candidate)?candidate:null;
+        } catch(Exception | LinkageError unavailable) {
+            return null;
+        }
+    }
+
+    /**
      * Reconstruct an Ir8 only if the caller has ALREADY verified its selected
      * source and supplied its real issuer-compatible replacement Factory.
      * The donor must be the exact original child returned by lLb.if and the
