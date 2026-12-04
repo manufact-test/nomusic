@@ -1,5 +1,7 @@
 # CELIKOM Android A1 — ПЛАН №204: единая APK на совместимой #120 с переносом результатов #170
 
+> **Проверено повторно 04.12.2026.** Это действующий план, не рабочая APK. Для нового чата: [A1-205-NEXT-CHAT-START-120-20261204.md](A1-205-NEXT-CHAT-START-120-20261204.md).
+
 **Дата решения:** 04.12.2026  
 **Репозиторий:** `manufact-test/nomusic`  
 **Единственная рабочая ветка:** `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
@@ -19,10 +21,10 @@
 | Компонент | Проверено | Не доказано |
 |---|---|---|
 | BETA74/BETA75, legacy Yandex 2025.10.4 **#120** | Собранная CELIKOM MAIN/UI на ARM13; BETA75 native MAIN держался 75 секунд и APK сохранена в закрытом draft; у владельца ранее был запуск BETA75 | BETA75 `SOURCE_FIRST=NOT_CONNECTED`, `DATASOURCE_ARMED=NONE`, **нет подтверждённой альтернативной музыки**. Исторический хост использовал **LSPatch signature-compat level 2**; запуск ≠ допустимая производственная конфигурация |
-| ChromaSync Clone 3.0.1, embedded Yandex **#120.1rur** | Внешняя APK держала foreground MAIN 75 секунд; по анализу DEX установлены 3 роли Chain interception, две Proxy-ступени Factory→DataSource и `RandomAccessFile`, bridge queue/Track/file. Отдельно сопоставлена с publisher #120.1gpr: 35/35 candidate classes present, два из трёх target byte-identical, третий semantically compatible, 286/304 bodies identical, 18 changed bodies traced | Нет полного исходного кода конкурента, независимой гарантии его аудиозвучания на нашем треке, прав копировать его модуль/обход, либо доказательства переносимости готового binary в CELIKOM |
+| ChromaSync Clone 3.0.1, embedded **сторонний переподписанный/переименованный** Yandex **#120.1rur** | Внешняя APK держала foreground MAIN 75 секунд; из DEX восстановлены 3 роли Chain, две Proxy-ступени Factory→DataSource, `RandomAccessFile`, bridge queue/Track/file. Отдельный **publisher-signed #120.1gpr** сопоставлен: 35/35 candidate classes present, 286/304 common bodies byte-identical, 18 changed bodies traced | Вложенный `origin.apk` **НЕ подтверждён как издательски подписанный original**; 75-секундный запуск конкурента **не доказывает слышимую подмену** и не разрешает переносить его binary/host в CELIKOM |
 | Экспериментальный issuer Yandex 2026.10.3 **#170gpr** | Разобраны selected source/queue/Factory/period/SampleStream и написаны source-first guards и JVM/Android module regressions. Independently signed original-package client на ARM13 в no-bypass A/B сам завершается `EXIT_SELF`, издательски подписанный original запускается | Нет разрешённого работающего модифицированного native MAIN, реального selected replacement→decoder/PCM, собранной функциональной #170 APK. Это **не** доказательство, что ошибка запуска точно вызвана одним конкретным signature check |
 
-**Причина разных классов:** ChromaSync использует 2025 #120, а разработка #170 целилась в 2026 #170. В #170 только 3 из 35 старых candidate classes, старые три HookSpec target signatures отсутствуют. При этом роли Factory/DataSource сохраняются: `#120 LCC2$a → LCC2` ↔ `#170 Le48 → Lm48`. **Контракты и алгоритмы переносятся, старые/новые class descriptors механически не смешиваются.**
+**Причина разных классов:** ChromaSync использует 2025 #120-based отдельно подписанный host, а разработка #170 целилась в signed Yandex 2026 #170. Нельзя считать вложенный `origin.apk` конкурента официально подписанным Яндексом: сравниваемый доверенный publisher-signed source — отдельный #120.1gpr.  В #170 только 3 из 35 старых candidate classes, старые три HookSpec target signatures отсутствуют. При этом роли Factory/DataSource сохраняются: `#120 LCC2$a → LCC2` ↔ `#170 Le48 → Lm48`. **Контракты и алгоритмы переносятся, старые/новые class descriptors механически не смешиваются.**
 
 Факты: [#120→#170 exact role crosswalk](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md), [ChromaSync DataSource архитектура](A1-CHROMASYNC-DATASOURCE-ARCHITECTURE-HANDOFF-20261201.md), [BETA75 receipt](A1-BETA75-NAV95-Y2025-OWNER-RELEASE-20261203.md), [#202–203](A1-202-203-READ-VERIFIER-RACE-AND-ISSUER-SDK-20261204.md).
 
@@ -43,7 +45,7 @@
 
 | Этап | Что делаем | Проверяемый результат |
 |---|---|---|
-| **1. Зафиксировать базу** | Заморозить #170, не удалять; взять исходники/архивы BETA75 #120 как UI/bootstrap reference и exact ChromaSync #120 роли; в отдельном экспериментальном наборе закрепить publisher signed #120 package/version/certificate и установленный BETA75 signer. Не заменять историю новым APK | Список exact input versions/DEX/signers, baseline source SHA, source map #120; архивные BETA неизменны |
+| **1. Зафиксировать базу** | Заморозить #170 без удаления; **не сбрасывать текущую ветку** на BETA75 (потеряются результаты). Читать исторический BETA75 исходник `2317ddbe90917c05e18697d36817a758f55a6fd6` как baseline, не как нынешний HEAD. Зафиксировать *точный* issuer-signed #120 variant, сверить package/version/certificate, BETA75 signer и ChromaSync #120 contracts. Выделить независимый #120 adapter/test-scope в рабочей ветке, архивы не менять | Матрица provenance из трёх источников (publisher #120; BETA75 clone; third-party ChromaSync #120) с SHA/signers/ABI и отдельные тестовые исходники #120 |
 | **2. Сначала разрешённый host** | Отдельно подтвердить, что native #120 Yandex UI запускается **с допустимым механизмом интеграции**, не требующим чужого сертификата, signature spoof/LSPatch level2, auth/DRM/Play Protect обхода. Уровень level2 старой BETA75 — **только исторический факт, НЕ одобренный релизный путь**. Официальный партнёрский SDK — только гипотеза, пока не даёт разрешённого native source override и оригинального UI. Не связываться с Яндексом от имени владельца без разрешения | Реально запускаемый host с доказанной легитимной интеграционной границей; иначе **BLOCKED / APK NO-GO**, нельзя объявлять сборку готовой |
 | **3. Воссоздать точный reference crosswalk #120** | Не исследовать конкурента заново: использовать уже найденные LibXposed Chain роли mode 2 player gate `LVN7.if`, mode 1 source/media item `LOxa.goto`, mode 0 child/Factory `LlLb.if` и их exact class-loader contracts. Сопоставить со **строго той #120 сборкой**, выбранной в этапе 1; семантическая совместимость RUR/GPR сама по себе не доказывает runtime | Доказан current selected item/child и exact точки создания Factory без догадок |
 | **4. Адаптировать Track→file→Factory→DataSource** | Сделать **#120-совместимый** источник на интерфейсах `LCC2$a/LCC2/LUC2`, используя поведение и защищённые инварианты #170, но не #170 names `Le48/Lm48/a58/g73`. Подключать только к точному current Track/Album/edition и действительному файлу. Не копировать бинарник модуля ChromaSync | JVM/source/ABI tests на точной #120 форме, original fallback без смешивания, корректный selected source |
@@ -52,6 +54,14 @@
 | **7. Выдать единственную owner APK** | Только после GO: одна приватная подписанная APK для Honor 50, не module-only; exact SHA256/Signer/package, способ установки без потери данных, user-visible diagnostic; проверка «Как в 2010-м» пользователем | Установка/обновление, стабильный native MAIN, слышимая правильная альтернативная песня, корректная пауза/Next/seek/фон |
 
 **Порядок не менять:** пока не закрыт допустимый host, не считать тесты аудиокода доказательством запуска и не выпускать фиктивную APK. Но можно параллельно готовить строго #120 source ABI/tests — это не позволяет пропустить host gate. При необходимости отдельный согласованный продукт без оригинального UI — **новый scope**, не выдавать его самовольно за A1.
+
+## 3a. Обязательная защита от ложных выводов
+
+- **75 секунд MAIN ≠ слышимая подмена:** BETA75 и ChromaSync отдельно запускались, но наши CI не подтвердили альтернативное аудио в выбранном декодере, полноценную авторизацию и все экраны UI.
+- **Три разных бинарных исходника:** `ChromaSync assets/lspatch/origin.apk` — third-party re-signed/renamed #120; verified issuer-signed #120.1gpr — отдельный baseline; BETA75 — отдельный, подписанный владельцем CELIKOM clone. Нельзя считать их одним publisher APK.
+- **Синтетический source-first ≠ production:** Java/JVM #170 тесты не подключены к настоящему #120 decoder. Классы #170 `Lg73/Le48/Lm48` не вставлять в #120.
+- **Backend-файл готов ≠ Album/source подтверждены:** в BETA75 `SIGNED_AUDIO_READY=ONE`, `OWNER_AUDIO_RANGE_VALID=ONE`, но `S02/S08=MISSING`, `ALBUM=WRAPPER_TOKEN_ONLY`, `GRANT_ADMITTED=NONE`, `DATASOURCE_ARMED=NONE`, `AUDIO_OPEN/READ=NONE`, `SOURCE_FIRST=NOT_CONNECTED`. [Реальная диагностика](A1-BETA75-OWNER-DEVICE-DIAGNOSTIC-20261203.md).
+- **Исторический LSPatch level2 ≠ разрешённый релизный host.** Без подтверждённого допустимого native UI/decoder интеграционного способа APK всё ещё NO-GO.
 
 ## 4. Соответствие исходным 19 release gates
 
