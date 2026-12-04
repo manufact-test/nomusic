@@ -186,9 +186,9 @@ public final class Native120Mode0Ir8ChildBridge {
                 if(i==0)childItem=value;
             }
             return childItem;
-        } catch(ReflectiveOperationException | LinkageError incompatible) {
-            return null;
-        } catch(RuntimeException denied) {
+        } catch(Exception | LinkageError unavailable) {
+            // The signed donor reflection helper declares Exception; reject
+            // any missing/ambiguous/inaccessible field, never borrow a parent.
             return null;
         }
     }

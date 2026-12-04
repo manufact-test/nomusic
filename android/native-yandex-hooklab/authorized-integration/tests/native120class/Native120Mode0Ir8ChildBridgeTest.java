@@ -35,15 +35,29 @@ public final class Native120Mode0Ir8ChildBridgeTest {
             Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
                 loader,new Object(),item)),
             "foreign mode0 child must never be treated as signed Ir8");
+        final Of6 parentOf6=new Of6();
         yes("ORIGINAL_IR8_OF6_REFERENCE_DIFFERENT".equals(
             Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
-                loader,original,new Of6())),
-            "an exact type is not proof of the same selected Of6");
+                loader,original,parentOf6)),
+            "parent and signed derived Child Of6 must remain distinct");
+        yes(Native120Mode0Ir8ChildBridge.originalDerivedOf6OfSignedChild(
+                loader,original)==item,
+            "read-only signed Ir8 donor retains actual derived Of6, not parent");
+        yes(Native120Mode0Ir8ChildBridge.originalDerivedOf6OfSignedChild(
+                loader,new Object())==null,
+            "foreign child cannot supply a derived Of6");
+        yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
+                loader,original,parentOf6)!=
+                Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
+            "derived Of6 reading must not weaken strict replacement guard");
         Ir8 incomplete=new Ir8(item,null,chain,platform,report,27,audio);
         yes("ORIGINAL_IR8_DONOR_FIELD_NULL_1".equals(
             Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
                 loader,incomplete,item)),
             "null original factory cannot be replaced by an inferred factory");
+        yes(Native120Mode0Ir8ChildBridge.originalDerivedOf6OfSignedChild(
+                loader,incomplete)==null,
+            "incomplete signed child never supplies a trusted derived Of6");
         yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
             loader,original,new Of6())!=
             Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
