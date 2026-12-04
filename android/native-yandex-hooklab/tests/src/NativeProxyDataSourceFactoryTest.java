@@ -1138,6 +1138,109 @@ public final class NativeProxyDataSourceFactoryTest {
                 "successful pre-open listener replay is identity-deduplicated");
         pendingListenerSource.close();
 
+
+        // #176: Two listeners queued on an admitted local source; after a
+        // pre-open Next, publisher fallback must retry only the listener that
+        // failed registration. Do not duplicate the one already accepted.
+        final SyntheticListener acceptedBeforeFallback=new SyntheticListener(){};
+        final SyntheticListener flakyBeforeFallback=new SyntheticListener(){};
+        final int[] acceptedReplay={0},flakyReplay={0};
+        final int[] originalReplayCreates={0},originalReplayOpens={0};
+        SyntheticDataSource fallbackReplayOriginal=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                originalReplayOpens[0]++;return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {
+                if(item==acceptedBeforeFallback)acceptedReplay[0]++;
+                if(item==flakyBeforeFallback && ++flakyReplay[0]==1)
+                    throw new IllegalStateException("TRANSIENT_FALLBACK_REPLAY");
+            }
+        };
+        final boolean[] fallbackReplayCurrent={true};
+        SyntheticFactory replayFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,() -> {
+                            originalReplayCreates[0]++;return fallbackReplayOriginal;
+                        },() -> new NativeProxyDataSourceFactory.Binding(
+                                file,291,"track-replay","album-replay",
+                                "edition-replay",()->fallbackReplayCurrent[0]),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource replayCandidate=replayFactory.a();
+        replayCandidate.p(acceptedBeforeFallback);
+        replayCandidate.p(flakyBeforeFallback);
+        fallbackReplayCurrent[0]=false;
+        boolean fallbackReplayRejected=false;
+        try {replayCandidate.b(new SyntheticDataSpec(0,-1));}
+        catch(IllegalStateException expected) {fallbackReplayRejected=true;}
+        yes(fallbackReplayRejected && originalReplayCreates[0]==1
+                && originalReplayOpens[0]==0 && acceptedReplay[0]==1
+                && flakyReplay[0]==1,
+                "fallback replay failure cannot open publisher with missing listener");
+        yes(replayCandidate.b(new SyntheticDataSpec(0,-1))==0
+                && originalReplayCreates[0]==1 && originalReplayOpens[0]==1
+                && acceptedReplay[0]==1 && flakyReplay[0]==2,
+                "next original open retries only unacknowledged listener");
+        replayCandidate.p(acceptedBeforeFallback);
+        replayCandidate.p(flakyBeforeFallback);
+        yes(replayCandidate.b(new SyntheticDataSpec(2,2))==0
+                && acceptedReplay[0]==1 && flakyReplay[0]==2
+                && originalReplayCreates[0]==1 && originalReplayOpens[0]==2,
+                "accepted listeners remain identity-deduped on publisher seek");
+        replayCandidate.close();
+
+        // #176: A publisher source already opened after local admission can
+        // reject a newly added listener once. Immediate retry must reach the
+        // same original DataSource, not silently lose all transfer events.
+        final int[] laterAttempts={0},laterCreates={0},laterOpens={0};
+        SyntheticDataSource laterOriginal=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                laterOpens[0]++;return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {
+                if(++laterAttempts[0]==1)
+                    throw new IllegalStateException("TRANSIENT_POSTOPEN_LISTENER");
+            }
+        };
+        final boolean[] laterCurrent={true};
+        SyntheticFactory laterFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,()->{
+                            laterCreates[0]++;return laterOriginal;
+                        },() -> new NativeProxyDataSourceFactory.Binding(
+                                file,292,"track-late","album-late",
+                                "edition-late",()->laterCurrent[0]),
+                        rangeReader,File::toURI,events);
+        SyntheticDataSource laterCandidate=laterFactory.a();
+        laterCurrent[0]=false;
+        yes(laterCandidate.b(new SyntheticDataSpec(0,-1))==0
+                && laterCreates[0]==1 && laterOpens[0]==1,
+                "publisher fallback is pinned before post-open listener");
+        SyntheticListener laterListener=new SyntheticListener(){};
+        boolean laterRejected=false;
+        try {laterCandidate.p(laterListener);}
+        catch(IllegalStateException expected) {laterRejected=true;}
+        yes(laterRejected && laterAttempts[0]==1,
+                "post-open listener failure propagates without false ack");
+        laterCandidate.p(laterListener);
+        laterCandidate.p(laterListener);
+        yes(laterCandidate.b(new SyntheticDataSpec(1,-1))==0
+                && laterAttempts[0]==2 && laterCreates[0]==1
+                && laterOpens[0]==2,
+                "post-open retry succeeds, duplicate registration suppressed");
+        laterCandidate.close();
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }

@@ -355,6 +355,11 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
         private final TransferListenerBridge transferEvents;
         private final Object originalFactory;
         private final List<Object> listeners = new ArrayList<>();
+        // Registration is an acknowledgement from the pinned publisher source.
+        // A failed callback must not poison deduplication or skip a pre-open
+        // listener on the next open. Identity, not equals(), is the contract.
+        private final List<Object> registeredOriginalListeners = new ArrayList<>();
+        private final List<Object> registeringOriginalListeners = new ArrayList<>();
         private Object originalDataSource;
         // Once any alternate open succeeded, this instance must never
         // switch back to publisher bytes, including after seek/close.
@@ -416,9 +421,18 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             }
             if (method.equals(layout.addTransferListener)) {
                 Object listener = args == null ? null : args[0];
-                if (listener != null && !containsIdentity(listener)) {
-                    listeners.add(listener);
-                    if (originalDataSource != null) invokeOriginal(method,args);
+                if (listener != null) {
+                    boolean alreadyKnown = containsIdentity(listener);
+                    if (!alreadyKnown) listeners.add(listener);
+                    try {
+                        if (originalDataSource != null)
+                            registerOriginalListenerOnce(listener);
+                    } catch (Throwable failure) {
+                        // Only a new post-selection registration rolls back.
+                        // Pre-open listeners remain pending for openOriginal().
+                        if (!alreadyKnown) removeIdentity(listeners,listener);
+                        throw failure;
+                    }
                 }
                 return null;
             }
@@ -427,6 +441,9 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
 
         private Object invokeOriginal(Method method,Object[] args) throws Throwable {
             try {
+                // Original interfaces may be package-private even when this
+                // proxy has the exact publisher Method descriptor.
+                method.setAccessible(true);
                 return method.invoke(originalDataSource,args);
             } catch(java.lang.reflect.InvocationTargetException failure) {
                 throw failure.getCause();
@@ -449,9 +466,11 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                 if(!layout.factoryCreate.getReturnType().isInstance(created))
                     throw new IOException("ORIGINAL_DATASOURCE_TYPE_MISMATCH");
                 originalDataSource=created;
-                for(Object listener:snapshotListeners())
-                    invokeOriginal(layout.addTransferListener,new Object[]{listener});
             }
+            // Also replay after a previous listener failure. A pinned
+            // original source must NOT open with silently missing listeners.
+            for(Object listener:snapshotListeners())
+                registerOriginalListenerOnce(listener);
             return ((Long)invokeOriginal(layout.open,args)).longValue();
         }
 
@@ -464,7 +483,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
 
         private long open(Object[] args) throws Throwable {
             if(originalDataSource!=null)
-                return ((Long)invokeOriginal(layout.open,args)).longValue();
+                return openOriginal(args);
             if(!alternateEverOpened && originalFactory!=null
                     && (!binding.isCurrent() || !binding.file.isFile()
                         || !binding.file.canRead() || binding.file.length()==0))
@@ -621,9 +640,31 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             if (failure != null) throw failure;
         }
 
-        private boolean containsIdentity(Object listener) {
-            for (Object current : listeners) if (current == listener) return true;
+        private static boolean containsIdentity(List<Object> values,Object listener) {
+            for (Object current : values) if (current == listener) return true;
             return false;
+        }
+
+        private boolean containsIdentity(Object listener) {
+            return containsIdentity(listeners,listener);
+        }
+
+        private static void removeIdentity(List<Object> values,Object listener) {
+            for (int i=values.size()-1;i>=0;i--)
+                if (values.get(i)==listener) { values.remove(i); break; }
+        }
+
+        private void registerOriginalListenerOnce(Object listener) throws Throwable {
+            if (containsIdentity(registeredOriginalListeners,listener)
+                    || containsIdentity(registeringOriginalListeners,listener))
+                return;
+            registeringOriginalListeners.add(listener);
+            try {
+                invokeOriginal(layout.addTransferListener,new Object[]{listener});
+                registeredOriginalListeners.add(listener);
+            } finally {
+                removeIdentity(registeringOriginalListeners,listener);
+            }
         }
 
         private void notifyInitializing() {
