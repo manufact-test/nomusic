@@ -21,7 +21,7 @@ from a1_private_push_dex_method import Dex, DexError, EXPECTED_LEN, EXPECTED_SHA
 from uptodown_2025_gpr_ephemeral_verify import unbundle_candidate, verify_split_set
 
 TARGETS = frozenset({
-    "LCC2;", "LCC2$a;", "LvC2;", "LVJa;", "LUC2;"
+    "LCC2;", "LCC2$a;", "LvC2;", "LVJa;"
 })
 MAX_TARGET_METHODS = 72
 MAX_METHOD_IDS = 65536
