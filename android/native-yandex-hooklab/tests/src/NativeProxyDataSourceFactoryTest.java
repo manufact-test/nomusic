@@ -1161,13 +1161,15 @@ public final class NativeProxyDataSourceFactoryTest {
             }
         };
         final boolean[] fallbackReplayCurrent={true};
+        SyntheticFactory replayOriginalFactory=() -> {
+            originalReplayCreates[0]++;return fallbackReplayOriginal;
+        };
         SyntheticFactory replayFactory=(SyntheticFactory)
                 NativeProxyDataSourceFactory.createWithOriginalFallback(
                         SyntheticFactory.class.getClassLoader(),
                         SyntheticFactory.class,SyntheticDataSource.class,
-                        SyntheticDataSpec.class,() -> {
-                            originalReplayCreates[0]++;return fallbackReplayOriginal;
-                        },() -> new NativeProxyDataSourceFactory.Binding(
+                        SyntheticDataSpec.class,replayOriginalFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
                                 file,291,"track-replay","album-replay",
                                 "edition-replay",()->fallbackReplayCurrent[0]),
                         rangeReader,File::toURI,events);
@@ -1212,13 +1214,15 @@ public final class NativeProxyDataSourceFactoryTest {
             }
         };
         final boolean[] laterCurrent={true};
+        SyntheticFactory laterOriginalFactory=() -> {
+            laterCreates[0]++;return laterOriginal;
+        };
         SyntheticFactory laterFactory=(SyntheticFactory)
                 NativeProxyDataSourceFactory.createWithOriginalFallback(
                         SyntheticFactory.class.getClassLoader(),
                         SyntheticFactory.class,SyntheticDataSource.class,
-                        SyntheticDataSpec.class,()->{
-                            laterCreates[0]++;return laterOriginal;
-                        },() -> new NativeProxyDataSourceFactory.Binding(
+                        SyntheticDataSpec.class,laterOriginalFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
                                 file,292,"track-late","album-late",
                                 "edition-late",()->laterCurrent[0]),
                         rangeReader,File::toURI,events);
