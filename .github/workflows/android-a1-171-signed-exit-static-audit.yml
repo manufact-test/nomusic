@@ -90,6 +90,10 @@ jobs:
           echo '{"publisher_signed_source_modified":false,"vendor_apk_uploaded":false,"signature_or_drm_bypass":false,"owner_device_touched":false}'
 
   signed-original-passive-exit-observer:
+    # A branch-wide static audit must not spend an ARM13 runner on a fragile
+    # dynamic Frida session. Run this job only when its observer/source actually
+    # changes, or when invoked manually on an authorized signed original.
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits), 'a1_signed_main_exit_frida_observer') || contains(toJSON(github.event.commits), 'native_arm_redroid_boot_only.sh') }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 32
     steps:
