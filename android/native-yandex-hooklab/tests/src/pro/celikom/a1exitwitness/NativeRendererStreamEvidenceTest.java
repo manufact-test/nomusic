@@ -3813,6 +3813,18 @@ public final class NativeRendererStreamEvidenceTest {
                 frame.generation,track,album,originalSource,dataSource)
                     ==originalPeriod,
             "MODE0_FIRST_OPEN_SAME_ORIGINAL_PREPREPARE_PERIOD_AND_DATASOURCE");
+        check("MODE0_FIRST_OPEN_EXACT_ORIGINAL_EVIDENCE_PRESENT".equals(
+                bridge.classifyMissingOriginalPeriodAtFirstOpen(
+                    frame.generation,track,album,originalSource,dataSource)),
+            "MODE0_FIRST_OPEN_REASON_EXACT_DATA_SOURCE_PRESENT");
+        check("MODE0_FIRST_OPEN_DATASOURCE_DIFFERENT_FROM_PREPREPARE".equals(
+                bridge.classifyMissingOriginalPeriodAtFirstOpen(
+                    frame.generation,track,album,originalSource,new Object())),
+            "MODE0_FIRST_OPEN_REASON_REJECTS_SIBLING_DATASOURCE");
+        check("MODE0_FIRST_OPEN_SETTER_TUPLE_OR_EPOCH_CHANGED".equals(
+                bridge.classifyMissingOriginalPeriodAtFirstOpen(
+                    frame.generation+1,track,album,originalSource,dataSource)),
+            "MODE0_FIRST_OPEN_REASON_REJECTS_NEXT_EPOCH");
         check(bridge.exactOriginalPeriodForFirstOpen(
                 frame.generation,track,album,originalSource,new Object())==null
                 && bridge.exactOriginalPeriodForFirstOpen(
@@ -3834,6 +3846,10 @@ public final class NativeRendererStreamEvidenceTest {
         check(!bridge.wasPrePrepareOriginalSourceInstance(
                 frame.generation,originalPeriod,dataSource),
             "DUPLICATE_PREPARE_CANNOT_REUSE_FIRST_UNOPENED_SOURCE");
+        check("MODE0_FIRST_OPEN_DATASOURCE_NOT_PRESENT_AT_PREPREPARE".equals(
+                bridge.classifyMissingOriginalPeriodAtFirstOpen(
+                    frame.generation,track,album,originalSource,dataSource)),
+            "MODE0_FIRST_OPEN_REASON_DUPLICATE_PREPARE_REVOKES_CANDIDATE");
         check(bridge.exactOriginalPeriodForFirstOpen(
                 frame.generation,track,album,originalSource,dataSource)==null,
             "MODE0_REPEAT_PREPARE_NEVER_RECOVERS_REVOKED_FIRST_OPEN_PERIOD");
