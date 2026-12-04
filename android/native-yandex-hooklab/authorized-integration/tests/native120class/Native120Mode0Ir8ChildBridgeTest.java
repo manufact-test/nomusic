@@ -102,6 +102,9 @@ public final class Native120Mode0Ir8ChildBridgeTest {
         // Read-only packaged-ABI probe: the real publisher and module must
         // resolve exactly the SAME class objects. The JVM fixture has its
         // keyword aliases rewritten just as the Android module does.
+        yes("MODE0_STARTUP_OWN_SOURCE_LOADABLE_NOT_INITIALIZED".equals(
+            Native120Mode0Ir8ChildBridge.inspectPackagedSourceLoaderOnly(loader,loader)),
+            "native host startup checks exact class loader without initializing source");
         yes("MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED".equals(
             Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi(loader,loader)),
             "full own #120 class-backed ABI initializes in same loader");
