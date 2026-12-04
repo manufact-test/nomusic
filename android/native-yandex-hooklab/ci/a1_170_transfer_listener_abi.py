@@ -154,6 +154,17 @@ def inspect_verified_splits(split_paths):
     result=classify(definitions)
     assignable=_is_assignable(relationships,DATA_SOURCE,BYTES_SOURCE)
     result["data_source_assignable_to_bytes_parameter"]=assignable
+    def safe_type(ty):
+        row=relationships.get(ty)
+        if row is None:return {"defined":False}
+        flags,parents=row
+        return {"defined":True,"is_interface":bool(flags & 0x200),
+                "is_abstract":bool(flags & 0x400),
+                "parents":list(parents)[:8]}
+    result["source_type_relationships"]={
+        ty:safe_type(ty) for ty in
+        (DATA_SOURCE,BYTES_SOURCE,"Lkg8;","Lkc6;")
+    }
     if not assignable:result["verdict"]="UNPROVEN"
     result["interface_definition_count"]=interface_count
     result["verified_signed_dex_count"]=dex_count
