@@ -1669,6 +1669,44 @@ public final class NativeSourceBatchTraceTest {
             "mode0_rejected_original_token_cannot_promote_real_album");
     }
 
+    private static void testOriginalMode0TokenAlbumProbeRejectsPrefetchSibling() {
+        NativeSourceBatchTrace t=new NativeSourceBatchTrace();
+        Object wrapper=new Object(),track=new Object(),realAlbum=new Object(),
+            source=new Object(),firstDescriptor=new Object(),prefetch=new Object();
+        t.begin(1L);
+        t.pending(1L,wrapper,track,wrapper,source);
+        t.completed(1L,true);
+        verify("ORIGINAL_CHILD_OR_ALBUM_NOT_ATTESTED".equals(
+            t.observeCurrentOriginalTokenIndependentAlbumAtChild(
+                wrapper,track,realAlbum,source,firstDescriptor,false)),
+            "mode0_original_child_requires_explicit_child_scope");
+        String exact="CURRENT_SETTER_TOKEN_INDEPENDENT_FLOW_ALBUM_NO_ISSUER_IDS";
+        verify(exact.equals(t.observeCurrentOriginalTokenIndependentAlbumAtChild(
+            wrapper,track,realAlbum,source,firstDescriptor,true)),
+            "mode0_exact_first_token_child_born");
+        verify(exact.equals(t.observeCurrentOriginalTokenIndependentAlbumAtChild(
+            wrapper,track,realAlbum,source,firstDescriptor,true)),
+            "mode0_same_exact_descriptor_idempotent");
+        verify("MULTIPLE_ORIGINAL_CHILD_DESCRIPTORS".equals(
+            t.observeCurrentOriginalTokenIndependentAlbumAtChild(
+                wrapper,track,realAlbum,source,prefetch,true)),
+            "mode0_prefetch_sibling_must_conflict");
+        verify("MULTIPLE_ORIGINAL_CHILD_DESCRIPTORS".equals(
+            t.observeCurrentOriginalTokenIndependentAlbumAtChild(
+                wrapper,track,realAlbum,source,firstDescriptor,true)),
+            "mode0_prefetch_conflict_sticky_cannot_restore_first");
+        String log=String.join("\\n",t.exportLines());
+        verify(log.contains(
+            "UNVERIFIED_SESSION_1_ORIGINAL_TOKEN_INDEPENDENT_FLOW_ALBUM_AT_CHILD;"+
+            "error=MULTIPLE_ORIGINAL_CHILD_DESCRIPTORS"),
+            "mode0_anonymous_export_marks_multiple_prefetch_children");
+        t.begin(2L);
+        verify("CURRENT_ORIGINAL_SETTER_NOT_ATTESTED".equals(
+            t.observeCurrentOriginalTokenIndependentAlbumAtChild(
+                wrapper,track,realAlbum,source,firstDescriptor,true)),
+            "mode0_next_pending_never_revives_old_first_child");
+    }
+
     public static void main(String[] args) {
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
@@ -1718,6 +1756,7 @@ public final class NativeSourceBatchTraceTest {
         testB73ObserverCarriesExactSetterWrapper();
         testCurrentMode0SetterEpochCannotBeReusedAfterNextBegins();
         testCurrentIndependentAlbumFromOriginalWrapperToken();
+        testOriginalMode0TokenAlbumProbeRejectsPrefetchSibling();
         testB70WrongConstructorAlbumAndDescriptorFailClosed();
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();

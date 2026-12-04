@@ -283,6 +283,8 @@ final class NativeSourceBatchTrace {
         String sourceS02ConstructorLineage="MISSING",sourceS08CurrentChain="MISSING";
         String sourceChildTrackAlbumBirth="MISSING",sourceS02TrackAlbumProof="MISSING";
         String originalTokenIndependentAlbumAtChild="MISSING";
+        WeakReference<Object> originalTokenIndependentChildDescriptor;
+        boolean originalTokenIndependentChildConflict;
         String sourceCreatorTupleJoin="MISSING";
         int rendererCurrentCallbacks,sourceJoinExpiredAlbumProbes;
         // NAV87: GC-cleared previous weak refs are NOT live Source duplicates.
@@ -580,6 +582,23 @@ final class NativeSourceBatchTrace {
             return "ORIGINAL_WRAPPER_TOKEN_OWNER_NOT_ATTESTED";
         DescriptorObservation d=descriptorObservation(descriptor,false);
         if(d!=null && d.conflict)return "ORIGINAL_DESCRIPTOR_CONFLICT";
+        // Multiple child descriptors may be prefetch siblings for one setter.
+        // Never keep a positive selected-child-looking trace when a second
+        // exact but DIFFERENT child is born for that same source generation.
+        if(f.originalTokenIndependentChildConflict)
+            return "MULTIPLE_ORIGINAL_CHILD_DESCRIPTORS";
+        if(f.originalTokenIndependentChildDescriptor!=null) {
+            Object prior=f.originalTokenIndependentChildDescriptor.get();
+            if(prior!=descriptor) {
+                f.originalTokenIndependentChildConflict=true;
+                f.originalTokenIndependentAlbumAtChild=
+                    "MULTIPLE_ORIGINAL_CHILD_DESCRIPTORS";
+                return f.originalTokenIndependentAlbumAtChild;
+            }
+        } else {
+            f.originalTokenIndependentChildDescriptor=
+                new WeakReference<>(descriptor);
+        }
         if(f.originalTokenIndependentAlbumAtChild.equals("MISSING")) {
             f.originalTokenIndependentAlbumAtChild=
                 "CURRENT_SETTER_TOKEN_INDEPENDENT_FLOW_ALBUM_NO_ISSUER_IDS";
