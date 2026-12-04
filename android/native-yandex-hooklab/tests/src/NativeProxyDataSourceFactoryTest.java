@@ -1108,14 +1108,16 @@ public final class NativeProxyDataSourceFactoryTest {
                     throw new IllegalStateException("TRANSIENT_PREOPEN_LISTENER");
             }
         };
+        SyntheticFactory pendingOriginalFactory=() -> {
+            pendingSourceCreates[0]++;
+            return pendingListenerOriginal;
+        };
         SyntheticFactory pendingListenerFactory=(SyntheticFactory)
                 NativeDeferredDataSourceFactory.createWithOriginalFallback(
                         SyntheticFactory.class.getClassLoader(),
                         SyntheticFactory.class,SyntheticDataSource.class,
-                        SyntheticDataSpec.class,() -> {
-                            pendingSourceCreates[0]++;
-                            return pendingListenerOriginal;
-                        },() -> null,rangeReader,File::toURI,events);
+                        SyntheticDataSpec.class,pendingOriginalFactory,
+                        () -> null,rangeReader,File::toURI,events);
         SyntheticDataSource pendingListenerSource=pendingListenerFactory.a();
         SyntheticListener pendingListener=new SyntheticListener(){};
         pendingListenerSource.p(pendingListener);
