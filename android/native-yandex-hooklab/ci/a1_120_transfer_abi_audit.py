@@ -180,6 +180,8 @@ def exact_fB0_base_methods(dex: Dex):
                 if m_owner!="LfB0;":
                     raise DexError("120_F_B0_METHOD_OWNER")
                 listener_calls=[]
+                dataspec_field_writes=0
+                boolean_field_writes=0
                 if off:
                     if off+16>len(dex.data):
                         raise DexError("120_F_B0_CODE_HEADER")
@@ -191,7 +193,20 @@ def exact_fB0_base_methods(dex: Dex):
                         decoded=decode_instructions(instructions)
                     except FlowDecodeError:
                         raise DexError("120_F_B0_CODE_UNDECODABLE") from None
+                    field_count,field_offset=struct.unpack_from(
+                        "<II",dex.data,80)
+                    if field_count>100000 or field_offset+8*field_count>len(dex.data):
+                        raise DexError("120_F_B0_FIELD_TABLE_INVALID")
                     for pc,op,_ in decoded:
+                        if 0x59<=op<=0x5f:
+                            field_idx=struct.unpack_from("<H",instructions,pc+2)[0]
+                            if field_idx>=field_count:
+                                raise DexError("120_F_B0_FIELD_INDEX")
+                            field_typ=struct.unpack_from("<H",dex.data,
+                                field_offset+field_idx*8+2)[0]
+                            typ=dex.type(field_typ)
+                            dataspec_field_writes+=int(typ=="LUC2;")
+                            boolean_field_writes+=int(typ=="Z")
                         if op not in INVOKE_METHOD:continue
                         ref=struct.unpack_from("<H",instructions,pc+2)[0]
                         if ref>=dex.method_count:
@@ -208,6 +223,8 @@ def exact_fB0_base_methods(dex: Dex):
                     "final":bool(flags & 0x10),
                     "abstract":bool(flags & 0x400),
                     "listener_methods_invoked":sorted(set(listener_calls)),
+                    "dataspec_field_writes":dataspec_field_writes,
+                    "boolean_field_writes":boolean_field_writes,
                 })
                 if len(out)>48:
                     raise DexError("120_F_B0_BASE_TOO_MANY_METHODS")
