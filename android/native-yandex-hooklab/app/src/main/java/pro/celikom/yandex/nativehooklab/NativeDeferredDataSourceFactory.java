@@ -139,7 +139,7 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
         private boolean sourceCreationAttempted;
         private boolean inOpen;
 
-        @Override public Object invoke(Object proxy,Method method,Object[] args)
+        @Override public synchronized Object invoke(Object proxy,Method method,Object[] args)
                 throws Throwable {
             if(method.getDeclaringClass()==Object.class) {
                 switch(method.getName()) {
