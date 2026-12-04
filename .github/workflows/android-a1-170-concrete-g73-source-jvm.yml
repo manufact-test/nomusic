@@ -5,6 +5,7 @@ on:
       - experiment/android-a1-metrica-init-state-observer-arm13-20261112
     paths:
       - android/native-yandex-hooklab/authorized-integration/src/CelikomLocalG73DataSource170.java
+      - android/native-yandex-hooklab/authorized-integration/src/CelikomOriginalG73Factory170.java
       - android/native-yandex-hooklab/authorized-integration/tests/src/Issuer170G73SyntheticStubs.java
       - android/native-yandex-hooklab/authorized-integration/tests/src/CelikomLocalG73DataSource170Test.java
       - .github/workflows/android-a1-170-concrete-g73-source-jvm.yml
@@ -34,6 +35,7 @@ jobs:
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
             android/native-yandex-hooklab/authorized-integration/tests/src/Issuer170G73SyntheticStubs.java \
             android/native-yandex-hooklab/authorized-integration/src/CelikomLocalG73DataSource170.java \
+            android/native-yandex-hooklab/authorized-integration/src/CelikomOriginalG73Factory170.java \
             android/native-yandex-hooklab/authorized-integration/tests/src/CelikomLocalG73DataSource170Test.java \
             android/native-yandex-hooklab/tests/src/android/net/Uri.java
           java -cp "$RUNNER_TEMP/celikom-g73" CelikomLocalG73DataSource170Test

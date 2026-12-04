@@ -62,7 +62,78 @@ public final class CelikomLocalG73DataSource170Test {
         catch(IOException expected){return true;}
     }
     private interface Throwing {void run()throws IOException;}
+
+    private static void sourceFactoryAdmission() throws Exception {
+        File file=File.createTempFile("celikom-original-g73-factory-",".bin");
+        try {
+            Files.write(file.toPath(),"abcdefghij".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            final boolean[] current={true},ready={false};
+            final int[] publisherCreates={0};
+            m48 publisher=new m48() {
+                @Override public long b(a58 spec) {return 77L;}
+                @Override public int read(byte[] out,int offset,int size) {
+                    if(size==0)return 0;
+                    out[offset]=42;
+                    return 1;
+                }
+                @Override public void close() {}
+                @Override public android.net.Uri getUri() {return null;}
+                @Override public java.util.Map c(){return java.util.Collections.emptyMap();}
+                @Override public void p(cuv listener) {}
+            };
+            e48 original=()->{
+                publisherCreates[0]++;
+                return publisher;
+            };
+            CelikomOriginalG73Factory170 factory=new CelikomOriginalG73Factory170(
+                    original,()->ready[0]?
+                        new NativeProxyDataSourceFactory.Binding(
+                            file,2,"track","album","edition",()->current[0]):null,
+                    spec->{
+                        a58 item=(a58)spec;
+                        return new NativeProxyDataSourceFactory.Range(
+                                item.position,item.length);
+                    },f->android.net.Uri.parse(f.toURI().toString()));
+            m48 beforeGrant=factory.a();
+            yes(beforeGrant==publisher && publisherCreates[0]==1
+                    && beforeGrant.b(new a58(0,2))==77L,
+                    "no signed grant delegates EXACT original Factory product once");
+            ready[0]=true;
+            yes(beforeGrant.b(new a58(0,2))==77L
+                    && publisherCreates[0]==1,
+                    "late grant cannot switch original source already chosen");
+            m48 authorized=factory.a();
+            yes(authorized instanceof CelikomLocalG73DataSource170
+                    && authorized instanceof g73 && publisherCreates[0]==1,
+                    "ready grant selects true original g73 subclass and no publisher source");
+            PublisherEvents events=new PublisherEvents();
+            events.source=(CelikomLocalG73DataSource170)authorized;
+            authorized.p(events);
+            byte[] out=new byte[3];
+            yes(authorized.b(new a58(3,3))==3
+                    && authorized.read(out,0,3)==3
+                    && new String(out).equals("def"),
+                    "Factory -> signed-class-compatible source -> decoder bytes");
+            authorized.close();
+            yes(events.events.equals(List.of("init","start","bytes:3","end")),
+                    "g73 concrete factory produces one genuine native listener stream");
+            current[0]=false;
+            m48 afterNext=factory.a();
+            yes(afterNext==publisher && publisherCreates[0]==2,
+                    "native Next rejects current local binding, uses original once");
+            boolean oldFailed=false;
+            try {authorized.b(new a58(0,1));}
+            catch(IOException expected) {oldFailed=true;}
+            yes(oldFailed,"old g73 DataSource cannot resurrect bytes after Next");
+            beforeGrant.close();
+            afterNext.close();
+        } finally {
+            Files.deleteIfExists(file.toPath());
+        }
+    }
+
     public static void main(String[] args)throws Exception {
+        sourceFactoryAdmission();
         File file=File.createTempFile("celikom-original-g73-source-",".bin");
         try{
             Files.write(file.toPath(),"abcdefghij".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
