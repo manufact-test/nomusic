@@ -440,7 +440,18 @@ public final class NativeAuthorizedLocalAssetStoreTest {
                     && Arrays.equals(Arrays.copyOfRange(MEDIA,3,8),
                     Arrays.copyOf(out,5)),
                     "selected Factory Proxy reads exactly approved audio file bytes");
+            Object pendingOnNext=contract.createDataSource.invoke(deferred);
             f.publisher.begin(f.player,new Object(),f.engine);
+            // Deferred DataSource existed before Next but was never opened.
+            // Its first open after Next must choose the ORIGINAL current
+            // publisher Factory, not borrow this old signed CELIKOM file.
+            check(((Long)contract.open.invoke(pendingOnNext,spec))==9L,
+                    "deferred old-queue source chooses original after native Next");
+            byte[] publisherBytes=new byte[4];
+            check(((Integer)contract.read.invoke(pendingOnNext,
+                    publisherBytes,0,4))==1 && publisherBytes[0]==42,
+                    "post-Next source returns publisher marker, never stale local bytes");
+            contract.close.invoke(pendingOnNext);
             Object stale=NativeProductionFactoryProxyGate.prepare(
                     loader,contract,lineage,f.publisher,f.proof,f.store,selection,
                     originalFactory,f.queue,f.queue,f.source,child,f.session,
