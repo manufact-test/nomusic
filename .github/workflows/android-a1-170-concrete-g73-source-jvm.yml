@@ -1,0 +1,46 @@
+name: "CELIKOM A1 - original g73 concrete DataSource synthetic JVM (NO publisher APK)"
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/authorized-integration/src/CelikomLocalG73DataSource170.java
+      - android/native-yandex-hooklab/authorized-integration/tests/src/Issuer170G73SyntheticStubs.java
+      - android/native-yandex-hooklab/authorized-integration/tests/src/CelikomLocalG73DataSource170Test.java
+      - .github/workflows/android-a1-170-concrete-g73-source-jvm.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-vendor-concrete-source-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Compile real CELIKOM class-backed source against synthetic signed-shape ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/celikom-g73"
+          javac --release 17 -Xlint:all -d "$RUNNER_TEMP/celikom-g73" \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
+            android/native-yandex-hooklab/authorized-integration/tests/src/Issuer170G73SyntheticStubs.java \
+            android/native-yandex-hooklab/authorized-integration/src/CelikomLocalG73DataSource170.java \
+            android/native-yandex-hooklab/authorized-integration/tests/src/CelikomLocalG73DataSource170Test.java \
+            android/native-yandex-hooklab/tests/src/android/net/Uri.java
+          java -cp "$RUNNER_TEMP/celikom-g73" CelikomLocalG73DataSource170Test
+      - name: Assert original publisher classes and original app never packaged
+        run: |
+          set -euo pipefail
+          ! grep -Fq 'CelikomLocalG73DataSource170' \
+              android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java
+          ! grep -Fq 'authorized-integration' android/native-yandex-hooklab/app/build.gradle.kts
+          echo "SYNTHETIC_ONLY_NO_VENDOR_CLASS_EXPORT_NO_LIVE_HOOK_NO_APK"

@@ -1,0 +1,140 @@
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+
+/** Synthetic JVM only. Tests actual Java subclass type, not a signed APK. */
+public final class CelikomLocalG73DataSource170Test {
+    private static int assertions;
+    private static void yes(boolean value,String what){
+        assertions++;
+        if(!value)throw new AssertionError(what+" (#"+assertions+")");
+    }
+    private static final class PublisherEvents implements cuv {
+        final List<String> events=new ArrayList<>();
+        CelikomLocalG73DataSource170 source;
+        boolean stopAtInit,stopAtStart,stopAtBytes,readDuringStart;
+        boolean deniedEarlyRead;
+        private void exact(m48 sender,boolean network){
+            yes(sender==source && sender instanceof g73 && !network,
+                    "publisher observer sees SAME genuine subclass of g73 and isNetwork=false");
+        }
+        @Override public void c(m48 s,a58 spec,boolean n){
+            exact(s,n);events.add("init");
+            if(stopAtInit)try{source.close();}
+            catch(IOException x){throw new IllegalStateException(x);}
+        }
+        @Override public void y(m48 s,a58 spec,boolean n){
+            exact(s,n);events.add("start");
+            if(readDuringStart){
+                try{source.read(new byte[1],0,1);}
+                catch(IOException expected){deniedEarlyRead=true;}
+            }
+            if(stopAtStart)try{source.close();}
+            catch(IOException x){throw new IllegalStateException(x);}
+        }
+        @Override public void a(g73 s,a58 spec,boolean n,int count){
+            yes(s==source && !n && count>0,
+                    "actual bytes listener accepts concrete g73, never m48-only Proxy");
+            events.add("bytes:"+count);
+            if(stopAtBytes)try{source.close();}
+            catch(IOException x){throw new IllegalStateException(x);}
+        }
+        @Override public void i(m48 s,a58 spec,boolean n){
+            exact(s,n);events.add("end");
+        }
+    }
+    private static CelikomLocalG73DataSource170 source(
+            File file,boolean[] current) {
+        return new CelikomLocalG73DataSource170(
+                new NativeProxyDataSourceFactory.Binding(
+                    file,1,"track","album","edition",()->current[0]),
+                input->{
+                    a58 spec=(a58)input;
+                    return new NativeProxyDataSourceFactory.Range(
+                            spec.position,spec.length);
+                },f->android.net.Uri.parse(f.toURI().toString()));
+    }
+    private static boolean rejected(Throwing action){
+        try{action.run();return false;}
+        catch(IOException expected){return true;}
+    }
+    private interface Throwing {void run()throws IOException;}
+    public static void main(String[] args)throws Exception {
+        File file=File.createTempFile("celikom-original-g73-source-",".bin");
+        try{
+            Files.write(file.toPath(),"abcdefghij".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            boolean[] current={true};
+            CelikomLocalG73DataSource170 selected=source(file,current);
+            PublisherEvents transfer=new PublisherEvents();transfer.source=selected;
+            ((m48)selected).p(transfer);
+            yes(selected instanceof g73 && selected instanceof m48,
+                    "concrete selected source satisfies original abstract g73 + m48");
+            yes(selected.b(new a58(2,4))==4,
+                    "same original selected local concrete class opens exact source");
+            byte[] out=new byte[4];
+            yes(selected.read(out,0,4)==4 && new String(out).equals("cdef"),
+                    "same decoder-facing DataSource emits exact approved bytes");
+            yes(selected.read(new byte[1],0,1)==-1,
+                    "end of bounded DataSpec remains exact");
+            selected.close();
+            yes(transfer.events.equals(List.of("init","start","bytes:4","end")),
+                    "g73 base dispatches balanced original ABI on selected source");
+            yes(selected.getUri()==null && selected.c().isEmpty(),
+                    "source closed and does not expose previous URI or headers");
+
+            // New seek uses SAME original g73 object with no second player
+            // and cannot mix bytes from the publisher's original source.
+            yes(selected.b(new a58(7,-1))==3,"g73 source seeks in same file");
+            byte[] resumed=new byte[3];
+            yes(selected.read(resumed,0,3)==3 && new String(resumed).equals("hij"),
+                    "seek returns same approved file tail");
+            selected.close();
+
+            boolean[] pauseCurrent={true};
+            CelikomLocalG73DataSource170 pause=source(file,pauseCurrent);
+            PublisherEvents pauseEvents=new PublisherEvents();
+            pauseEvents.source=pause;pauseEvents.stopAtInit=true;
+            pause.p(pauseEvents);
+            yes(rejected(()->pause.b(new a58(0,2))),
+                    "Stop during original g73 initializing cancels pending open");
+            yes(pauseEvents.events.equals(List.of("init")),
+                    "onInitializing Stop cannot emit spurious start/end");
+            pauseEvents.stopAtInit=false;
+            yes(pause.b(new a58(0,2))==2,
+                    "explicit fresh open after initialization Stop succeeds");
+            pause.close();
+
+            boolean[] nextCurrent={true};
+            CelikomLocalG73DataSource170 next=source(file,nextCurrent);
+            PublisherEvents nextEvents=new PublisherEvents();
+            nextEvents.source=next;nextEvents.stopAtStart=true;
+            next.p(nextEvents);
+            yes(rejected(()->next.b(new a58(1,2))),
+                    "owner close inside original g73 start rejects outer open");
+            yes(nextEvents.events.equals(List.of("init","start","end")),
+                    "onStart callback cancellation balances original g73 event sequence");
+            nextEvents.stopAtStart=false;
+            nextEvents.readDuringStart=true;
+            yes(next.b(new a58(1,2))==2 && nextEvents.deniedEarlyRead,
+                    "g73 callback cannot read selected bytes before outer open returns");
+            nextEvents.stopAtBytes=true;
+            yes(rejected(()->next.read(new byte[1],0,1)),
+                    "g73 bytes callback Stop cancels read rather than returning stale bytes");
+            next.close();
+
+            current[0]=false;
+            yes(rejected(()->selected.b(new a58(0,2))),
+                    "Next invalidates earlier selected concrete g73 source");
+            yes(rejected(()->source(file,current)==null),
+                    "stale binding cannot construct another authorized g73 source");
+            System.out.println("PASS: "+assertions
+                    +" original g73-compatible class-backed selected local-source JVM assertions"
+                    +" (NO publisher APK, NO live decoder)");
+        } finally {
+            Files.deleteIfExists(file.toPath());
+        }
+    }
+}
