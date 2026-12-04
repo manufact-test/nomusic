@@ -1,3 +1,9 @@
+Основная эталонная Windows-версия: **0.24.90 / sequence 37**, принята владельцем
+4 декабря 2026 года. [Актуальная база и скачивание](../docs/windows/CURRENT-STABLE.md).
+Прежние номера и этапы ниже описывают историю проекта.
+
+---
+
 # CELIKOM Companion Windows — first implementation checkpoint
 
 **Status: early read-only detector. NOT a functional music replacement or public release.**

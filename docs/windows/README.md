@@ -1,3 +1,13 @@
+# Текущая основная версия Windows: 0.24.90 / sequence 37
+
+Владелец 4 декабря 2026 года выбрал установленную **0.24.90** эталонной
+базой для дальнейшей работы. Публикация выполнена; это не ожидающий релиза
+кандидат. [Актуальная версия, скачивание и открытые наблюдения](CURRENT-STABLE.md).
+Все более ранние контрольные точки ниже — исторические и не определяют
+текущую версию. Новые правки воспроизведения сейчас не запрошены.
+
+---
+
 # CELIKOM Windows Companion — isolated planning home
 
 **Status:** PLAN / DESIGN ONLY; 2026-11-08. No Windows client, integration, installer or working prototype has been created. Do not market this as an available product.

@@ -148,6 +148,25 @@ final class CmsV10OwnerMotion
         $html=str_replace($oldDemoScript,
             '<script defer src="/assets/js/v10/owner-sound-player.js?v=511"></script>',$html);
 
+        // W217: owner accepted Windows baseline; one current download choice.
+        $windowsInstall='<div class="install-text"><div class="section-topline">CELIKOM для Windows</div>'
+            .'<h2 class="section-heading" id="install-title">Слушай в привычной Яндекс Музыке.</h2>'
+            .'<p class="section-body">Основная версия CELIKOM Windows — 0.24.90. '
+            .'Установи приложение, войди в аккаунт и нажми «Старт».</p>'
+            .'<div class="install-status"><span class="status-dot"></span>0.24.90 · Основная версия</div></div>'
+            .'<div class="install-card"><div class="install-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24">'
+            .'<path d="M12 3v12m-5-5 5 5 5-5"></path><path d="M4 17v3h16v-3"></path></svg></div>'
+            .'<h3>CELIKOM Windows 0.24.90</h3>'
+            .'<p>Для настольного приложения Яндекс Музыки. Следующие обновления доступны внутри CELIKOM.</p>'
+            .'<a class="install-future" href="/downloads/windows/CELIKOM-Windows-stable.exe">Скачать для Windows</a></div>';
+        $count=0;
+        $next=preg_replace_callback('~(<section\b[^>]*\bid="install"[^>]*>).*?(</section>)~su',
+            static fn(array $m): string => $m[1].$windowsInstall.$m[2],$html,1,$count);
+        if (!is_string($next)||$count!==1) {
+            throw new \RuntimeException('Windows installation section not found');
+        }
+        $html=$next;
+
         // Never expose the screenshot as an unprotected static file.
         // The exact uploaded original SHA is served by the protected home route.
         $html=str_replace('src="/media/celikom-popup-approved.png"',
