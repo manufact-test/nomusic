@@ -258,11 +258,14 @@ public final class Native120SourceFirstAdapterTest {
         catch(IOException expected){staleRejected=true;}
         yes(staleRejected,"Next invalidates local bytes before returning a read");
         invoke(CLOSE,active);
-        next.current[0]=next.expected;
         boolean noMix=false;
         try {next.playback(active,new UC2(0,2,true));}
         catch(IOException expected){noMix=true;}
-        yes(noMix,"stale local stream never turns into publisher after Next");
+        yes(noMix,"stale stream cannot reopen or fall back while another child is selected");
+        next.current[0]=next.expected;
+        yes("AB".equals(next.playback(active,new UC2(0,2,true))),
+                "same selected source on resume remains pinned to alternate");
+        yes(next.publisher.creates==0,"alternate never falls back to original after commit");
 
         Fixture wrongHost=new Fixture();
         boolean refused=false;
