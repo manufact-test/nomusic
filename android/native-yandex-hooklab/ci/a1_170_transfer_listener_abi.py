@@ -165,7 +165,19 @@ def inspect_verified_splits(split_paths):
         ty:safe_type(ty) for ty in
         (DATA_SOURCE,BYTES_SOURCE,"Lkg8;","Lkc6;")
     }
-    if not assignable:result["verdict"]="UNPROVEN"
+    if not assignable:
+        concrete=relationships.get(BYTES_SOURCE)
+        if (result["verdict"]=="EXACT_SHAPE_ONLY" and concrete is not None
+                and not concrete[0] & 0x200
+                and concrete[0] & 0x400
+                and DATA_SOURCE in concrete[1]):
+            # The signed original bytes callback requires abstract concrete
+            # BaseDataSource g73, whereas our source Proxy only implements
+            # the *interface* m48. This is a confirmed contract blocker
+            # for the current Proxy, not an instruction to spoof a class.
+            result["verdict"]="SIGNED_CONCRETE_TRANSFER_SOURCE_REQUIRED"
+        else:
+            result["verdict"]="UNPROVEN"
     result["interface_definition_count"]=interface_count
     result["verified_signed_dex_count"]=dex_count
     return result
@@ -206,7 +218,9 @@ def main():
     args=parser.parse_args()
     result=run(args.report)
     print(json.dumps(result,sort_keys=True))
-    if result["verdict"]!="EXACT_SHAPE_ONLY":
+    if result["verdict"] not in (
+            "EXACT_SHAPE_ONLY",
+            "SIGNED_CONCRETE_TRANSFER_SOURCE_REQUIRED"):
         raise SystemExit("ORIGINAL_CUV_TRANSFER_ABI_UNPROVEN")
 
 if __name__=="__main__":

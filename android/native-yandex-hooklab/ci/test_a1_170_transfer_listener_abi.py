@@ -49,5 +49,17 @@ class ExactListenerAbiTest(unittest.TestCase):
     def test_no_methods_denied(self):
         self.assertEqual(classify([])["verdict"],"UNPROVEN")
 
+    def test_signed_concrete_source_is_not_interface_subtype(self):
+        from a1_170_transfer_listener_abi import _is_assignable
+        relations={
+            "Lm48;":(0x601,("Ljava/lang/Object;","Lv38;")),
+            "Lg73;":(0x401,("Ljava/lang/Object;","Lm48;")),
+            "Lkg8;":(0x1,("Ljava/lang/Object;","Lm48;")),
+        }
+        self.assertFalse(_is_assignable(relations,"Lm48;","Lg73;"))
+        self.assertTrue(_is_assignable(relations,"Lg73;","Lm48;"))
+        self.assertTrue(_is_assignable(relations,"Lkg8;","Lm48;"))
+        self.assertFalse(_is_assignable(relations,"Lkg8;","Lg73;"))
+
 if __name__=="__main__":
     unittest.main()

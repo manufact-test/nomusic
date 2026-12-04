@@ -50,8 +50,17 @@ jobs:
           assert p["source_mutation_enabled"] is False
           assert p["authorization_or_decoder_proven"] is False
           assert p["semantic_event_order_proven"] is False
-          assert p["verdict"]=="EXACT_SHAPE_ONLY"
-          print("SIGNED_CUV_SHAPE_VERIFIED_NO_EVENT_SEMANTIC_MAPPING")
+          # A successful audit can CONFIRM the current interface-only
+          # Proxy cannot satisfy the signed concrete g73 callback. That is
+          # a blocked product gate, NOT a valid reason to activate audio.
+          assert p["verdict"]=="SIGNED_CONCRETE_TRANSFER_SOURCE_REQUIRED"
+          assert p["data_source_assignable_to_bytes_parameter"] is False
+          assert p["bytes_callback"]=="a"
+          assert p["three_same_shape_callbacks"]==["c","i","y"]
+          assert p["source_type_relationships"]["Lg73;"]["is_interface"] is False
+          assert p["source_type_relationships"]["Lg73;"]["is_abstract"] is True
+          assert "Lm48;" in p["source_type_relationships"]["Lg73;"]["parents"]
+          print("SIGNED_CUV_ABI_VERIFIED_INTERFACE_PROXY_NOT_ADMISSIBLE")
           PY
       - name: Assert no modified publisher binaries or CELIKOM playback activation
         if: always()
