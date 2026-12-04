@@ -55,7 +55,7 @@ def _uleb(data: bytes, off: int) -> int:
 
 
 def inspect_dex(data: bytes):
-    if (len(data) < 112 or data[:4] != b"dex\\n"
+    if (len(data) < 112 or data[:4] != b"dex\n"
             or data[7] != 0 or _u32(data, 0x24) != 112
             or _u32(data, 0x20) != len(data)):
         raise ValueError("NATIVE120_DEX_HEADER_INVALID")
@@ -75,7 +75,7 @@ def inspect_dex(data: bytes):
     strings = []
     for off in string_ids:
         pos = _uleb(data,off)
-        end = data.find(b"\\0",pos,pos+4096)
+        end = data.find(b"\0",pos,pos+4096)
         if end < 0:
             raise ValueError("NATIVE120_DEX_STRING_INVALID")
         # Expected method and type symbols use ASCII; accept other MUTF8
