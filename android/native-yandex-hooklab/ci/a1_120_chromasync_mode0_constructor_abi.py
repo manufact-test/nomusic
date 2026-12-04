@@ -18,6 +18,7 @@ import zipfile
 
 from a1_private_push_dex_method import Dex, DexError, EXPECTED_LEN, EXPECTED_SHA, uleb
 from a1_120_transfer_abi_audit import exact_method_prototype
+from a1_private_dex_flow import decode_instructions, FlowDecodeError, INVOKE_METHOD
 from uptodown_2025_gpr_ephemeral_verify import unbundle_candidate, verify_split_set
 
 TARGET_CLASSES = frozenset({"LIr8;", "LlLb;", "LOxa;", "LVN7;", "LCC2$a;"})
@@ -107,6 +108,86 @@ def declared_ir8_field_types(dex: Dex) -> dict[str, int]:
                     result[typ] = result.get(typ, 0) + 1
     return result
 
+
+def exact_llb_ir8_constructor_callsite(dex: Dex) -> list[dict]:
+    """Only direct lLb.if -> Ir8.<init> calls, bounded to this one publisher method."""
+    findings = []
+    for i in range(dex.class_count):
+        base = dex.class_off + 32 * i
+        class_idx, = struct.unpack_from("<I", dex.data, base)
+        if dex.type(class_idx) != "LlLb;":
+            continue
+        off, = struct.unpack_from("<I", dex.data, base + 24)
+        if not off:
+            raise DexError("MODE0_CHILD_CALLER_DATA_UNAVAILABLE")
+        static_count, off = uleb(dex.data, off)
+        instance_count, off = uleb(dex.data, off)
+        direct_count, off = uleb(dex.data, off)
+        virtual_count, off = uleb(dex.data, off)
+        if max(static_count, instance_count, direct_count, virtual_count) > 1024:
+            raise DexError("MODE0_CHILD_CALLER_MEMBERS_INVALID")
+        for _ in range(static_count + instance_count):
+            _, off = uleb(dex.data, off)
+            _, off = uleb(dex.data, off)
+        for count in (direct_count, virtual_count):
+            index = 0
+            for _ in range(count):
+                step, off = uleb(dex.data, off)
+                index += step
+                flags, off = uleb(dex.data, off)
+                code_off, off = uleb(dex.data, off)
+                if index >= dex.method_count:
+                    raise DexError("MODE0_CHILD_CALLER_INDEX")
+                if exact_method_prototype(dex, index) != EXPECTED_CHILD:
+                    continue
+                if not code_off or code_off + 16 > len(dex.data):
+                    raise DexError("MODE0_CHILD_CALLER_CODE_UNAVAILABLE")
+                registers, inputs = struct.unpack_from("<HH", dex.data, code_off)
+                size, = struct.unpack_from("<I", dex.data, code_off + 12)
+                if size > 200000 or code_off + 16 + size * 2 > len(dex.data):
+                    raise DexError("MODE0_CHILD_CALLER_CODE_BOUND")
+                instructions = dex.data[code_off+16:code_off+16+size*2]
+                try:
+                    decoded = decode_instructions(instructions)
+                except FlowDecodeError:
+                    raise DexError("MODE0_CHILD_CALLER_CODE_UNDECODABLE") from None
+                if len(decoded) > 6000:
+                    raise DexError("MODE0_CHILD_CALLER_INS_BOUND")
+                for pc, op, _ in decoded:
+                    if op not in INVOKE_METHOD:
+                        continue
+                    target = struct.unpack_from("<H", instructions, pc+2)[0]
+                    if target >= dex.method_count:
+                        raise DexError("MODE0_CHILD_CALLER_INVOKE_INDEX")
+                    owner, name, args, returns = exact_method_prototype(dex, target)
+                    if owner != "LIr8;" or name != "<init>":
+                        continue
+                    if op in (0x70, 0x71, 0x72, 0x6e, 0x6f):
+                        n = instructions[pc+1] >> 4
+                        raw = instructions[pc+4:pc+6]
+                        regs = [raw[0]&15, raw[0]>>4, raw[1]&15,
+                                raw[1]>>4, instructions[pc+1]&15][:n]
+                    elif 0x74 <= op <= 0x78:
+                        n = instructions[pc+1]
+                        start, = struct.unpack_from("<H", instructions, pc+4)
+                        regs = list(range(start, start + n))
+                    else:
+                        raise DexError("MODE0_CHILD_UNSUPPORTED_CTOR_INVOKE")
+                    if n != len(args) + 1 or len(args) > 12:
+                        raise DexError("MODE0_CHILD_CTOR_INVOKE_ARITY")
+                    param_start = registers - inputs
+                    labels = ["ARG_" + str(r-param_start) if
+                              param_start <= r < registers else "LOCAL" for r in regs[1:]]
+                    findings.append({
+                        "caller_static": bool(flags & 0x8),
+                        "constructor_parameter_count": len(args),
+                        "constructor_argument_register_origins": labels,
+                        "ctor_call_uses_range": op == 0x76,
+                    })
+    if len(findings) > 6:
+        raise DexError("MODE0_CHILD_CTOR_CALL_OVERFLOW")
+    return findings
+
 def classify_mode0(methods: set, ctors: list) -> dict:
     """Fail closed on ambiguous or incompatible host child-source shapes."""
     if EXPECTED_CHILD not in methods:
@@ -153,6 +234,7 @@ def audit_xapk(path: Path) -> dict:
         methods = set()
         constructors = []
         field_counts = {}
+        ctor_calls = []
         dex_count = 0
         for split in splits:
             with zipfile.ZipFile(split) as apk:
@@ -172,6 +254,7 @@ def audit_xapk(path: Path) -> dict:
                         owner, name = dex.method(i)
                         if owner in TARGET_CLASSES:
                             methods.add(exact_method_prototype(dex, i))
+                    ctor_calls.extend(exact_llb_ir8_constructor_callsite(dex))
                     constructors.extend(declared_ir8_constructors(dex))
                     for typ, n in declared_ir8_field_types(dex).items():
                         field_counts[typ] = field_counts.get(typ, 0) + n
@@ -181,6 +264,7 @@ def audit_xapk(path: Path) -> dict:
             "verified_original_splits": signed["verified_issuer_signed_splits"],
             "issuer_dex_count": dex_count,
             **classify_mode0(methods, constructors),
+            "signed_llb_if_to_ir8_ctor_calls": ctor_calls,
             "ir8_instance_ctor_type_field_counts": {
                 typ: field_counts.get(typ, 0) for typ in
                 classify_mode0(methods, constructors)["ir8_constructor_arg_types"]
