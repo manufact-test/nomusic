@@ -16,7 +16,7 @@ public final class CelikomLocalG73DataSource170Test {
     private static final class PublisherEvents implements cuv {
         final List<String> events=new ArrayList<>();
         CelikomLocalG73DataSource170 source;
-        boolean stopAtInit,stopAtStart,stopAtBytes,readDuringStart;
+        boolean stopAtInit,stopAtStart,stopAtBytes,readDuringStart,throwAtBytes;
         boolean deniedEarlyRead;
         private void exact(m48 sender,boolean network){
             yes(sender==source && sender instanceof g73 && !network,
@@ -40,6 +40,8 @@ public final class CelikomLocalG73DataSource170Test {
             yes(s==source && !n && count>0,
                     "actual bytes listener accepts concrete g73, never m48-only Proxy");
             events.add("bytes:"+count);
+            if(throwAtBytes)throw new IllegalStateException(
+                    "SYNTHETIC_G73_BYTES_CALLBACK_FAILED");
             if(stopAtBytes)try{source.close();}
             catch(IOException x){throw new IllegalStateException(x);}
         }
@@ -415,6 +417,33 @@ public final class CelikomLocalG73DataSource170Test {
             yes(rejected(()->next.read(new byte[1],0,1)),
                     "g73 bytes callback Stop cancels read rather than returning stale bytes");
             next.close();
+
+            // A native transfer callback may fault after the underlying
+            // file cursor advanced. The decoder received no count, so
+            // allowing another read would silently skip original bytes.
+            boolean[] faultCurrent={true};
+            CelikomLocalG73DataSource170 fault=source(file,faultCurrent);
+            PublisherEvents faultEvents=new PublisherEvents();
+            faultEvents.source=fault;
+            faultEvents.throwAtBytes=true;
+            fault.p(faultEvents);
+            yes(fault.b(new a58(0,3))==3,
+                    "g73 callback failure fixture opens a real local source");
+            yes(rejected(()->fault.read(new byte[1],0,1)),
+                    "g73 bytes callback exception fails the decoder-facing read");
+            yes(faultEvents.events.equals(
+                    List.of("init","start","bytes:1","end")),
+                    "g73 bytes callback exception closes once and balances end");
+            yes(rejected(()->fault.read(new byte[1],0,1)),
+                    "g73 callback failure cannot resume after lost decoder bytes");
+            faultEvents.throwAtBytes=false;
+            yes(fault.b(new a58(0,3))==3,
+                    "explicit fresh seek after observer failure can reopen");
+            byte[] replay=new byte[3];
+            yes(fault.read(replay,0,3)==3
+                    && new String(replay).equals("abc"),
+                    "retry starts at exact first byte, never after skipped byte");
+            fault.close();
 
             current[0]=false;
             yes(rejected(()->selected.b(new a58(0,2))),

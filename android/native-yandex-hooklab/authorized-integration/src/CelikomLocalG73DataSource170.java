@@ -124,6 +124,21 @@ public final class CelikomLocalG73DataSource170 extends g73 {
             if(!opened)
                 throw new IOException("ORIGINAL_G73_READ_CANCELLED");
             return count;
+        } catch(Throwable failure) {
+            // A publisher byte callback may throw AFTER the local delegate
+            // advanced its file cursor but BEFORE the decoder got a return.
+            // Keeping this source open would silently skip those bytes on the
+            // next read. Fail closed and balance the original g73 end event.
+            // A reentrant Stop/seek owns a different epoch: never close it.
+            if(epoch==reading) {
+                try {close();}
+                catch(Throwable closing) {
+                    if(closing!=failure)failure.addSuppressed(closing);
+                }
+            }
+            if(failure instanceof IOException)throw (IOException)failure;
+            if(failure instanceof Error)throw (Error)failure;
+            throw new IOException("ORIGINAL_G73_SELECTED_READ_FAILED",failure);
         } finally {
             inRead=false;
         }
