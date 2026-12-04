@@ -352,6 +352,11 @@ public final class NativeAuthorizedLocalAssetStoreTest {
             lineage.childCreated(provider,f.queue,child);
             lineage.compositeReturned(f.source,child);
             NativeProxyDataSourceFactory.TransferListenerBridge events=
+                    NativeExactTransferListenerBridge.resolve(
+                            contract.addTransferListener.getParameterTypes()[0],
+                            contract.dataSourceInterface,contract.dataSpecClass,
+                            "i","s","b","e");
+            NativeProxyDataSourceFactory.TransferListenerBridge fakeEvents=
                     new NativeProxyDataSourceFactory.TransferListenerBridge() {
                 @Override public void onInitializing(Object l,Object s,Object d){}
                 @Override public void onStart(Object l,Object s,Object d){}
@@ -366,6 +371,11 @@ public final class NativeAuthorizedLocalAssetStoreTest {
                     f.track,f.album,uri,events);
             check(before==originalFactory,
                     "no admitted authorized file means exact original Factory unchanged");
+            check(NativeProductionFactoryProxyGate.prepareDeferred(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri,fakeEvents)==originalFactory,
+                    "arbitrary no-op transfer callbacks cannot arm production source");
             // Factory.a() can precede completion of an authorized download.
             // A deferred typed source must not call the publisher Factory or
             // choose an alternate until its first open, after the grant is ready.
@@ -423,6 +433,11 @@ public final class NativeAuthorizedLocalAssetStoreTest {
                     f.track,f.album,uri,NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS)
                     ==originalFactory,
                     "unverified transfer-listener bridge cannot arm production Factory");
+            check(NativeProductionFactoryProxyGate.prepare(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri,fakeEvents)==originalFactory,
+                    "even non-singleton fake listener callbacks must preserve original Factory");
             Object prepared=NativeProductionFactoryProxyGate.prepare(
                     loader,contract,lineage,f.publisher,f.proof,f.store,selection,
                     originalFactory,f.queue,f.queue,f.source,child,f.session,

@@ -98,6 +98,17 @@ public final class NativeExactTransferListenerBridge
                 originalDataSpecClass,init,started,transferred,ended);
     }
 
+    /**
+     * Production admission must use the SAME signed original listener,
+     * DataSource and DataSpec classes, not an arbitrary no-op callback
+     * passed in place of publisher transfer events.
+     */
+    public boolean matchesOriginal(
+            Class<?> exactListener,Class<?> exactSource,Class<?> exactDataSpec) {
+        return listenerType==exactListener && sourceType==exactSource
+                && dataSpecType==exactDataSpec;
+    }
+
     private void invoke(Method method,Object listener,Object source,Object spec,
             int count) {
         if(!listenerType.isInstance(listener) || !sourceType.isInstance(source)

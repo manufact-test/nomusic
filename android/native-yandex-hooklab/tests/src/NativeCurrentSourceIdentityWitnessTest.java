@@ -90,7 +90,16 @@ final class z4j {
     final java.util.List<wzi> items;
     z4j(wzi... items) {this.items=java.util.Arrays.asList(items);}
 }
-interface cuv {}
+// Synthetic bridge fixture deliberately uses a COMPATIBLE transfer source
+// type (m48) to prove the app-private local Proxy mechanics in JVM only.
+ // Real signed #170 cuv.a() takes abstract concrete Lg73 instead and
+ // CANNOT be admitted by a Proxy implementing only Lm48.
+interface cuv {
+    void i(m48 source,a58 spec,boolean network);
+    void s(m48 source,a58 spec,boolean network);
+    void b(m48 source,a58 spec,boolean network,int bytes);
+    void e(m48 source,a58 spec,boolean network);
+}
 interface e48 { m48 a(); }
 interface m48 {
     long b(a58 spec) throws java.io.IOException;

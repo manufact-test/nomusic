@@ -31,7 +31,11 @@ public final class NativeProductionFactoryProxyGate {
                     || original==null || proof==null || store==null
                     || selection==null || uriFactory==null
                     || transferEvents==null
-                    || transferEvents==NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS
+                    || !(transferEvents instanceof NativeExactTransferListenerBridge)
+                    || !((NativeExactTransferListenerBridge)transferEvents)
+                        .matchesOriginal(
+                            contract.addTransferListener.getParameterTypes()[0],
+                            contract.dataSourceInterface,contract.dataSpecClass)
                     || !contract.dataSourceFactoryInterface.isInstance(originalFactory)
                     || !contract.createMediaSource.getParameterTypes()[0]
                         .isInstance(timelineItem)
@@ -91,7 +95,11 @@ public final class NativeProductionFactoryProxyGate {
                     || original==null || proof==null || store==null
                     || selection==null || uriFactory==null
                     || transferEvents==null
-                    || transferEvents==NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS
+                    || !(transferEvents instanceof NativeExactTransferListenerBridge)
+                    || !((NativeExactTransferListenerBridge)transferEvents)
+                        .matchesOriginal(
+                            contract.addTransferListener.getParameterTypes()[0],
+                            contract.dataSourceInterface,contract.dataSpecClass)
                     || !contract.dataSourceFactoryInterface.isInstance(originalFactory)
                     || !contract.createMediaSource.getParameterTypes()[0]
                         .isInstance(timelineItem)
