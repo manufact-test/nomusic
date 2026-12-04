@@ -167,6 +167,8 @@ public final class Native120SourceFirstAdapterTest {
         yes(vC2.class.isAssignableFrom(CC2.class),"inherited #120 read method");
         yes(URI.getReturnType()==java.net.URI.class,"obfuscated URI getter");
         yes(LISTEN.getParameterTypes()[0]==VJa.class,"obfuscated transfer listener");
+        yes(Map.class.isAssignableFrom(HEADERS.getReturnType()),
+                "exact #120 response headers method name");
 
         Fixture f=new Fixture();
         Object first=f.source();
