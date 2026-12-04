@@ -18,10 +18,12 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 import time
 import zipfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import clone_native_splits_ephemeral as source
 import clone_native_splits_arsclib_ephemeral as arsc
 from native_arm13_signed_original_control import (
@@ -104,7 +106,7 @@ def resign_without_publisher_payload_changes(
     hashes = [
         re.sub(r"[^a-f0-9]", "", x.lower())
         for x in re.findall(
-            r"certificate SHA-256 digest:\\s*([0-9a-fA-F:]+)", verified)
+            r"certificate SHA-256 digest:\s*([0-9a-fA-F:]+)", verified)
     ]
     if len(hashes) != 1 or len(hashes[0]) != 64:
         fail("INDEPENDENT_SIGNER_AB_SIGNER_UNVERIFIED")
