@@ -118,7 +118,14 @@ jobs:
           chmod 0755 "$RUNNER_TEMP/frida-server"
           docker cp "$RUNNER_TEMP/frida-server" celikom-native-arm-android13:/data/local/tmp/frida-server
           docker exec -u 0:0 celikom-native-arm-android13 chmod 0755 /data/local/tmp/frida-server
-          docker exec -d -u 0:0 celikom-native-arm-android13 /data/local/tmp/frida-server -l 0.0.0.0:27042
+          docker exec -d -u 0:0 celikom-native-arm-android13 sh -c '/data/local/tmp/frida-server -l 0.0.0.0:27042 >/data/local/tmp/frida-server.log 2>&1'
+          sleep 1
+          server_pid="$(docker exec -u 0:0 celikom-native-arm-android13 pidof frida-server 2>/dev/null || true)"
+          if [ -z "$server_pid" ]; then
+            docker exec -u 0:0 celikom-native-arm-android13 sh -c 'cat /data/local/tmp/frida-server.log 2>/dev/null || true'
+            echo 'FRIDA_SERVER_PROCESS_NOT_RUNNING'
+            exit 1
+          fi
           ready=false
           for _ in $(seq 1 50); do
             if python3 -c 'import socket; s=socket.create_connection(("127.0.0.1",27042),timeout=.3); s.close()' 2>/dev/null; then
@@ -127,8 +134,12 @@ jobs:
             fi
             sleep .2
           done
-          test "$ready" = true
-          echo '{"frida_server":"17.30.2","server_sha256_verified":true,"guest":"disposable_android13_arm64","host_port":"loopback_only","original_app_installed":false}'
+          if [ "$ready" != true ]; then
+            docker exec -u 0:0 celikom-native-arm-android13 sh -c 'cat /data/local/tmp/frida-server.log 2>/dev/null || true'
+            echo 'FRIDA_SERVER_LOOPBACK_FORWARD_NOT_READY'
+            exit 1
+          fi
+          echo '{"frida_server":"17.30.2","server_sha256_verified":true,"guest":"disposable_android13_arm64","server_process_alive":true,"host_port":"loopback_only","original_app_installed":false}'
       - name: Pass-through runtime observation of untouched publisher-signed original
         shell: bash
         timeout-minutes: 9
