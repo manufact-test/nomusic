@@ -115,6 +115,17 @@ public final class StageBAudioEvidenceTest {
             check(!"REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE".equals(
                 e.classifyMode0OriginalSetterAtChild(item,descriptor,wrong)),
                 "MODE0_DIFFERENT_SOURCE_NEVER_INHERITS_ALBUM");
+            // If issuer later rejects the *same* original setter, neither
+            // preprepare nor a late STARTED renderer may revive its Ir8 birth.
+            trace.rejected(101L);
+            check("MODE0_PREPARE_ORIGINAL_SETTER_EPOCH_REVOKED".equals(
+                e.classifyMode0BirthAtOriginalPeriodPrepare(
+                    101L,track,wrapper,source,new Object(),null)),
+                "MODE0_REVOKED_SETTER_CANNOT_PROMOTE_PREPREPARE");
+            check("MODE0_LATE_ORIGINAL_SETTER_EPOCH_REVOKED".equals(
+                e.classifyMode0BirthAtCurrentRendererRead(
+                    track,realAlbum,source,101L)),
+                "MODE0_REVOKED_SETTER_CANNOT_PROMOTE_LATE_RENDERER");
         } finally {
             e.exitOriginalChildCoroutineResume();
         }

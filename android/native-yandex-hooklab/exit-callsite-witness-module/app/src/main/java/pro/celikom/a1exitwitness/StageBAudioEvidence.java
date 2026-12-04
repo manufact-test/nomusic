@@ -2332,6 +2332,13 @@ final class StageBAudioEvidence {
             return "MODE0_PREPARE_CHILD_IDENTITY_WEAK_LOST";
         if(token!=originalAlbumOrToken)
             return "MODE0_PREPARE_SETTER_ALBUM_TOKEN_CHANGED";
+        // Birth was originally admitted only at a successful source setter.
+        // Confirm the SAME immutable generation is still successful now;
+        // a rejected/rebound setter must revoke the historical child.
+        if(sourceBatchTrace==null ||
+                !sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                    epoch,wrapper,originalTrack,token,originalSource))
+            return "MODE0_PREPARE_ORIGINAL_SETTER_EPOCH_REVOKED";
         Object realAlbum=findTrackAlbum(originalTrack);
         if(realAlbum==null || realAlbum==wrapper)
             return "MODE0_PREPARE_INDEPENDENT_REAL_ALBUM_MISSING";
@@ -2405,6 +2412,10 @@ final class StageBAudioEvidence {
         if(wrapper==null || descriptor==null || factory==null || token==null
                 || b.child.get()==null || b.item.get()==null)
             return "MODE0_LATE_CHILD_IDENTITY_WEAK_LOST";
+        if(sourceBatchTrace==null ||
+                !sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                    liveSetterGeneration,wrapper,originalTrack,token,originalSource))
+            return "MODE0_LATE_ORIGINAL_SETTER_EPOCH_REVOKED";
         Object[] real=exactOriginalTrackAlbumForWrapper(wrapper);
         if(real==null || real.length!=2 || real[0]!=originalTrack
                 || real[1]!=originalAlbum)
