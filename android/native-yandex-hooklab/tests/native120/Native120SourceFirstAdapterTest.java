@@ -1,4 +1,5 @@
 import java.io.File;
+import android.net.Uri;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -12,6 +13,8 @@ import java.util.Map;
 import pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 
+    
+
 public final class Native120SourceFirstAdapterTest {
     private static int checks;
     private static void yes(boolean condition,String reason) {
@@ -22,6 +25,8 @@ public final class Native120SourceFirstAdapterTest {
         try { return m.invoke(receiver,args); }
         catch(InvocationTargetException e) {throw e.getCause();}
     }
+    private static final NativeProxyDataSourceFactory.UriFactory URI_FACTORY =
+            f -> Uri.parse(f.toURI().toString());
     private static final Method MAKE,OPEN,READ,CLOSE,URI,LISTEN,HEADERS;
     static {
         try {
@@ -69,7 +74,7 @@ public final class Native120SourceFirstAdapterTest {
                                             (int)args[1],count);
                                     position+=count;
                                     return count;
-                                case "new":return new File("original").toURI();
+                                case "new":return Uri.parse(new File("original").toURI().toString());
                                 case "for":return Map.of("publisher",List.of("yes"));
                                 case "else":return null;
                                 case "close":closed=true;return null;
@@ -145,7 +150,7 @@ public final class Native120SourceFirstAdapterTest {
                             throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
                         return new NativeProxyDataSourceFactory.Range(request.position,request.length);
                     },
-                    File::toURI,events);
+                    URI_FACTORY,events);
         }
         Object source() throws Throwable{return invoke(MAKE,wrap());}
         String playback(Object source,UC2 spec) throws Throwable {
@@ -165,7 +170,7 @@ public final class Native120SourceFirstAdapterTest {
         yes(MAKE.getReturnType()==CC2.class,"exact #120 factory method");
         yes(OPEN.getReturnType()==long.class,"exact #120 open method");
         yes(vC2.class.isAssignableFrom(CC2.class),"inherited #120 read method");
-        yes(URI.getReturnType()==java.net.URI.class,"obfuscated URI getter");
+        yes(URI.getReturnType()==Uri.class,"exact Android #120 URI getter");
         yes(LISTEN.getParameterTypes()[0]==VJa.class,"obfuscated transfer listener");
         yes(Map.class.isAssignableFrom(HEADERS.getReturnType()),
                 "exact #120 response headers method name");
@@ -180,7 +185,8 @@ public final class Native120SourceFirstAdapterTest {
         yes(f.publisher.creates==0,"local selected source never constructs original");
         yes(f.events.init==1&&f.events.start==1&&f.events.bytes==3,
                 "local transfer starts and reads are observed");
-        yes(f.file.toURI().equals(invoke(URI,first)),"local URI");
+        yes(Uri.parse(f.file.toURI().toString()).toString()
+                .equals(invoke(URI,first).toString()),"local Android URI");
         yes(((Map<?,?>)invoke(HEADERS,first)).isEmpty(),
                 "alternate headers retained under exact #120 method");
         invoke(CLOSE,first);
@@ -277,7 +283,7 @@ public final class Native120SourceFirstAdapterTest {
         try {Native120SourceFirstAdapter.create(CC2.class.getClassLoader(),
                 wrongHost.publisher.factory(),wrongHost.expected,wrongHost.scope,
                 (a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
-                File::toURI,wrongHost.events);}
+                URI_FACTORY,wrongHost.events);}
         catch(IllegalArgumentException expected){refused=true;}
         yes(refused,"Factory must be same original selected instance");
 
@@ -292,7 +298,7 @@ public final class Native120SourceFirstAdapterTest {
                         throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
                     UC2 data=(UC2)spec;
                     return new NativeProxyDataSourceFactory.Range(data.position,data.length);
-                },File::toURI,rangeRace.events);
+                },URI_FACTORY,rangeRace.events);
         Object raceSource=invoke(MAKE,raceFactory);
         yes("original-music".equals(rangeRace.playback(
                 raceSource,new UC2(0,-1,true))),
@@ -309,7 +315,7 @@ public final class Native120SourceFirstAdapterTest {
                     yes(fileRace.file.delete(),"file removed during preopen mapping");
                     return new NativeProxyDataSourceFactory.Range(
                             request.position,request.length);
-                },File::toURI,fileRace.events);
+                },URI_FACTORY,fileRace.events);
         Object fileRaceSource=invoke(MAKE,fileRaceFactory);
         yes("original-music".equals(fileRace.playback(
                 fileRaceSource,new UC2(0,-1,true))),
@@ -353,7 +359,7 @@ public final class Native120SourceFirstAdapterTest {
                     requireTransfer.original,requireTransfer.expected,
                     requireTransfer.scope,
                     (a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
-                    File::toURI,NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS);
+                    URI_FACTORY,NativeProxyDataSourceFactory.NO_TRANSFER_EVENTS);
         } catch(IllegalArgumentException denied) {dummyBridgeRejected=true;}
         yes(dummyBridgeRejected,
                 "production #120 admission cannot accept dummy transfer listeners");
