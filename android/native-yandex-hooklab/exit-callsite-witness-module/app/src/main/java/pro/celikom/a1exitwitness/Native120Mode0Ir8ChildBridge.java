@@ -213,6 +213,54 @@ public final class Native120Mode0Ir8ChildBridge {
         return "_CAUSE_OTHER";
     }
 
+    /**
+     * Startup-only Class identity probe. It MUST NOT initialize any own
+     * classes: doing so before the host attaches its final class loader may
+     * poison static initialization for the subsequent selected song.
+     * Full initializer/method ABI is checked at the actual mode-0 callback.
+     */
+    public static String inspectPackagedSourceLoaderOnly(
+            ClassLoader originalHostLoader,ClassLoader ownModuleLoader) {
+        if(originalHostLoader==null || ownModuleLoader==null)
+            return "MODE0_STARTUP_LOADER_MISSING";
+        String step="HOST_CC2";
+        try {
+            Class<?> cc2=Class.forName("CC2",false,originalHostLoader);
+            step="HOST_UC2";
+            Class<?> spec=Class.forName("UC2",false,originalHostLoader);
+            step="HOST_FB0";
+            Class<?> base=Class.forName("fB0",false,originalHostLoader);
+            step="HOST_FACTORY";
+            Class<?> factory=Class.forName("CC2$a",false,originalHostLoader);
+            step="MODULE_CC2";
+            if(Class.forName("CC2",false,ownModuleLoader)!=cc2)
+                return "MODE0_STARTUP_SPLIT_CC2";
+            step="MODULE_UC2";
+            if(Class.forName("UC2",false,ownModuleLoader)!=spec)
+                return "MODE0_STARTUP_SPLIT_UC2";
+            step="MODULE_FB0";
+            if(Class.forName("fB0",false,ownModuleLoader)!=base)
+                return "MODE0_STARTUP_SPLIT_FB0";
+            step="MODULE_FACTORY";
+            if(Class.forName("CC2$a",false,ownModuleLoader)!=factory)
+                return "MODE0_STARTUP_SPLIT_FACTORY";
+            step="OWN_LOCAL_LOAD_ONLY";
+            Class.forName("CelikomLocalFB0DataSource120",false,ownModuleLoader);
+            step="OWN_FACTORY_LOAD_ONLY";
+            Class.forName("CelikomOriginalFB0Factory120",false,ownModuleLoader);
+            step="OWN_COORDINATOR_LOAD_ONLY";
+            Class.forName("CelikomMode0SourceFirstChild120",false,ownModuleLoader);
+            return "MODE0_STARTUP_OWN_SOURCE_LOADABLE_NOT_INITIALIZED";
+        } catch(ClassNotFoundException missing) {
+            return "MODE0_STARTUP_CLASS_MISSING_AT_"+step;
+        } catch(LinkageError incompatible) {
+            return "MODE0_STARTUP_LINKAGE_ERROR_AT_"+step+"_"
+                +ownAbiFailureType(incompatible)+ownAbiFailureCause(incompatible);
+        } catch(Throwable denied) {
+            return "MODE0_STARTUP_CHECK_UNAVAILABLE_AT_"+step;
+        }
+    }
+
     public static String inspectPackagedSourceAbi(
             ClassLoader originalHostLoader,ClassLoader ownModuleLoader) {
         if(originalHostLoader==null || ownModuleLoader==null)
