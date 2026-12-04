@@ -1,0 +1,278 @@
+import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter;
+import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+
+public final class Native120SourceFirstAdapterTest {
+    private static int checks;
+    private static void yes(boolean condition,String reason) {
+        checks++;
+        if(!condition)throw new AssertionError(reason+" at #"+checks);
+    }
+    private static Object invoke(Method m,Object receiver,Object... args) throws Throwable {
+        try { return m.invoke(receiver,args); }
+        catch(InvocationTargetException e) {throw e.getCause();}
+    }
+    private static final Method MAKE,OPEN,READ,CLOSE,URI,LISTEN;
+    static {
+        try {
+            MAKE=CC2.a.class.getMethod("for");
+            OPEN=CC2.class.getMethod("if",UC2.class);
+            READ=CC2.class.getMethod("read",byte[].class,int.class,int.class);
+            CLOSE=CC2.class.getMethod("close");
+            URI=CC2.class.getMethod("new");
+            LISTEN=CC2.class.getMethod("else",VJa.class);
+        } catch(NoSuchMethodException e) {throw new ExceptionInInitializerError(e);}
+    }
+
+    private static final class Publisher {
+        final byte[] original="original-music".getBytes(StandardCharsets.UTF_8);
+        int creates,opens,reads;
+        CC2.a factory() {
+            return (CC2.a)Proxy.newProxyInstance(CC2.a.class.getClassLoader(),
+                    new Class<?>[]{CC2.a.class},(p,m,a)-> {
+                        if (m.getDeclaringClass()==Object.class)
+                            return objectMethod(p,m,a);
+                        creates++;
+                        return source();
+                    });
+        }
+        private CC2 source() {
+            return (CC2)Proxy.newProxyInstance(CC2.class.getClassLoader(),
+                    new Class<?>[]{CC2.class},new java.lang.reflect.InvocationHandler() {
+                        int position;
+                        boolean closed;
+                        public Object invoke(Object proxy,Method method,Object[] args) {
+                            if (method.getDeclaringClass()==Object.class)
+                                return objectMethod(proxy,method,args);
+                            switch(method.getName()) {
+                                case "if":
+                                    opens++;closed=false;
+                                    position=(int)((UC2)args[0]).position;
+                                    return (long)(original.length-position);
+                                case "read":
+                                    reads++;
+                                    if(closed)return -1;
+                                    int count=Math.min((int)args[2],original.length-position);
+                                    if(count<=0)return -1;
+                                    System.arraycopy(original,position,(byte[])args[0],
+                                            (int)args[1],count);
+                                    position+=count;
+                                    return count;
+                                case "new":return new File("original").toURI();
+                                case "headers":return Map.of("publisher",List.of("yes"));
+                                case "else":return null;
+                                case "close":closed=true;return null;
+                                default:throw new AssertionError("Unexpected "+method);
+                            }
+                        }
+                    });
+        }
+    }
+
+    private static Object objectMethod(Object object,Method method,Object[] args) {
+        switch(method.getName()) {
+            case "hashCode":return System.identityHashCode(object);
+            case "toString":return "publisher-test-double";
+            case "equals":return object==(args==null?null:args[0]);
+            default:throw new AssertionError();
+        }
+    }
+
+    private static String hash(File file) throws Exception {
+        byte[] bytes=Files.readAllBytes(file.toPath());
+        byte[] digest=MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder out=new StringBuilder();
+        for(byte b:digest)out.append(String.format("%02x",b&0xff));
+        return out.toString();
+    }
+
+    private static final class Events
+            implements NativeProxyDataSourceFactory.TransferListenerBridge {
+        int init,start,bytes,end;
+        @Override public void onInitializing(Object l,Object s,Object spec){init++;}
+        @Override public void onStart(Object l,Object s,Object spec){start++;}
+        @Override public void onBytesTransferred(Object l,Object s,Object spec,int n){bytes+=n;}
+        @Override public void onEnd(Object l,Object s,Object spec){end++;}
+    }
+
+    private static final class Fixture {
+        final Publisher publisher=new Publisher();
+        final CC2.a original=publisher.factory();
+        final Object track=new Object(),album=new Object(),edition=new Object(),
+                     queue=new Object(),child=new Object();
+        final Native120SourceFirstAdapter.Selected expected=new Native120SourceFirstAdapter.Selected(
+                track,album,edition,queue,child,original,42L,"track-real",
+                "album-real","edition-real");
+        final Native120SourceFirstAdapter.Selected[] current={expected};
+        final Native120SourceFirstAdapter.SignedAsset[] grant={null};
+        final File file;
+        final Events events=new Events();
+        final Native120SourceFirstAdapter.LiveSelection scope=new Native120SourceFirstAdapter.LiveSelection(){
+            @Override public Native120SourceFirstAdapter.Selected current(){return current[0];}
+            @Override public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                    Native120SourceFirstAdapter.Selected target) {return grant[0];}
+        };
+        Fixture() throws Exception {
+            file=File.createTempFile("celikom120-",".bin");
+            Files.write(file.toPath(),"ABCDEFGHIJ".getBytes(StandardCharsets.UTF_8));
+            file.deleteOnExit();
+            allow(hash(file),42L,"album-real",System.currentTimeMillis()+100000L);
+        }
+        void allow(String sha,long generation,String albumId,long expiry) {
+            NativeProxyDataSourceFactory.Binding b=new NativeProxyDataSourceFactory.Binding(
+                    file,generation,"track-real",albumId,"edition-real",
+                    ()->current[0]!=null && expected.same(current[0]));
+            grant[0]=new Native120SourceFirstAdapter.SignedAsset(
+                    b,10,sha,"audio/mpeg",expiry);
+        }
+        Object wrap() {
+            return Native120SourceFirstAdapter.create(CC2.class.getClassLoader(),
+                    original,expected,scope,
+                    (spec,s,a)->{
+                        UC2 request=(UC2)spec;
+                        if(!request.localCoordinatesConfirmed)
+                            throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+                        return new NativeProxyDataSourceFactory.Range(request.position,request.length);
+                    },
+                    File::toURI,events);
+        }
+        Object source() throws Throwable{return invoke(MAKE,wrap());}
+        String playback(Object source,UC2 spec) throws Throwable {
+            invoke(OPEN,source,spec);
+            byte[] buf=new byte[32];
+            int got=(int)invoke(READ,source,buf,0,buf.length);
+            return got<0?"":new String(buf,0,got,StandardCharsets.UTF_8);
+        }
+        Native120SourceFirstAdapter.Selected altered(Object albumRef) {
+            return new Native120SourceFirstAdapter.Selected(
+                track,albumRef,edition,queue,child,original,42L,
+                "track-real","album-real","edition-real");
+        }
+    }
+
+    public static void main(String[] args) throws Throwable {
+        yes(MAKE.getReturnType()==CC2.class,"exact #120 factory method");
+        yes(OPEN.getReturnType()==long.class,"exact #120 open method");
+        yes(vC2.class.isAssignableFrom(CC2.class),"inherited #120 read method");
+        yes(URI.getReturnType()==java.net.URI.class,"obfuscated URI getter");
+        yes(LISTEN.getParameterTypes()[0]==VJa.class,"obfuscated transfer listener");
+
+        Fixture f=new Fixture();
+        Object first=f.source();
+        yes(f.publisher.creates==0,"Factory not selected until FIRST open");
+        VJa listener=new VJa(){};
+        invoke(LISTEN,first,listener);
+        yes("CDE".equals(f.playback(first,new UC2(2,3,true)))
+                ,"verified alternate reads from mapped local byte offset");
+        yes(f.publisher.creates==0,"local selected source never constructs original");
+        yes(f.events.init==1&&f.events.start==1&&f.events.bytes==3,
+                "local transfer starts and reads are observed");
+        yes(f.file.toURI().equals(invoke(URI,first)),"local URI");
+        invoke(CLOSE,first);
+        yes(f.events.end==1,"balanced transfer end");
+
+        Fixture late=new Fixture();
+        late.grant[0]=null;
+        Object pending=late.source();
+        yes(late.publisher.creates==0,"late grant does not force premature publisher");
+        late.allow(hash(late.file),42L,"album-real",System.currentTimeMillis()+100000L);
+        yes("ABC".equals(late.playback(pending,new UC2(0,3,true)))
+                ,"asset arriving after Factory creates DataSource is admitted at open");
+        invoke(CLOSE,pending);
+
+        Fixture wrongAlbum=new Fixture();
+        wrongAlbum.current[0]=wrongAlbum.altered(new Object());
+        Object original=wrongAlbum.source();
+        yes(wrongAlbum.playback(original,new UC2(0,-1,true)).startsWith("original"),
+                "wrong Album reference retains whole publisher source");
+        yes(wrongAlbum.publisher.creates==1,"publisher factory called once");
+        wrongAlbum.current[0]=wrongAlbum.expected;
+        yes(wrongAlbum.playback(original,new UC2(0,-1,true)).startsWith("original"),
+                "late matching track cannot switch pinned original to local");
+        invoke(CLOSE,original);
+
+        Fixture noGrant=new Fixture();
+        noGrant.grant[0]=null;
+        Object noGrantSource=noGrant.source();
+        yes(noGrant.playback(noGrantSource,new UC2(0,-1,true)).startsWith("original"),
+                "no verified signed grant chooses original");
+        invoke(CLOSE,noGrantSource);
+
+        Fixture wrongDigest=new Fixture();
+        wrongDigest.allow("0".repeat(64),42L,"album-real",System.currentTimeMillis()+100000L);
+        Object wrongHashSource=wrongDigest.source();
+        yes(wrongDigest.playback(wrongHashSource,new UC2(0,-1,true)).startsWith("original"),
+                "file digest mismatch never selects local");
+        invoke(CLOSE,wrongHashSource);
+
+        Fixture wrongEdition=new Fixture();
+        wrongEdition.current[0]=new Native120SourceFirstAdapter.Selected(
+                wrongEdition.track,wrongEdition.album,new Object(),wrongEdition.queue,
+                wrongEdition.child,wrongEdition.original,42L,
+                "track-real","album-real","edition-real");
+        Object wrongEditionSource=wrongEdition.source();
+        yes(wrongEdition.playback(wrongEditionSource,new UC2(0,-1,true)).startsWith("original"),
+                "different edition object cannot borrow file");
+        invoke(CLOSE,wrongEditionSource);
+
+        Fixture prefetch=new Fixture();
+        prefetch.current[0]=new Native120SourceFirstAdapter.Selected(
+                prefetch.track,prefetch.album,prefetch.edition,prefetch.queue,
+                new Object(),prefetch.original,42L,
+                "track-real","album-real","edition-real");
+        Object prefetchSource=prefetch.source();
+        yes(prefetch.playback(prefetchSource,new UC2(0,-1,true)).startsWith("original"),
+                "different selected child/pre-fetch cannot borrow current source");
+        invoke(CLOSE,prefetchSource);
+
+        Fixture wrongGeneration=new Fixture();
+        wrongGeneration.allow(hash(wrongGeneration.file),43L,"album-real",
+                System.currentTimeMillis()+100000L);
+        Object wrongGenSource=wrongGeneration.source();
+        yes(wrongGeneration.playback(wrongGenSource,new UC2(0,-1,true)).startsWith("original"),
+                "queue generation mismatch rejected");
+        invoke(CLOSE,wrongGenSource);
+
+        Fixture incompatible=new Fixture();
+        Object incompatibleSource=incompatible.source();
+        yes(incompatible.playback(incompatibleSource,new UC2(0,-1,false)).startsWith("original"),
+                "original DataSpec coordinates unproven: original whole stream");
+        invoke(CLOSE,incompatibleSource);
+
+        Fixture next=new Fixture();
+        Object active=next.source();
+        yes("AB".equals(next.playback(active,new UC2(0,2,true))),"alternate committed");
+        next.current[0]=next.altered(new Object());
+        boolean staleRejected=false;
+        try {invoke(READ,active,new byte[4],0,4);}
+        catch(IOException expected){staleRejected=true;}
+        yes(staleRejected,"Next invalidates local bytes before returning a read");
+        invoke(CLOSE,active);
+        next.current[0]=next.expected;
+        boolean noMix=false;
+        try {next.playback(active,new UC2(0,2,true));}
+        catch(IOException expected){noMix=true;}
+        yes(noMix,"stale local stream never turns into publisher after Next");
+
+        Fixture wrongHost=new Fixture();
+        boolean refused=false;
+        try {Native120SourceFirstAdapter.create(CC2.class.getClassLoader(),
+                wrongHost.publisher.factory(),wrongHost.expected,wrongHost.scope,
+                (a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
+                File::toURI,wrongHost.events);}
+        catch(IllegalArgumentException expected){refused=true;}
+        yes(refused,"Factory must be same original selected instance");
+
+        System.out.println("NATIVE120_EXACT_ABI_SOURCE_FIRST_PASS checks="+checks);
+    }
+}
