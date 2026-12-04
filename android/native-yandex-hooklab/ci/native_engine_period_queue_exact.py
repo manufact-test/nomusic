@@ -24,6 +24,14 @@ MAX_CALLS=240
 MAX_EXACT_HOLDER_REFS=90
 MAX_FIELD_OPS=110
 MAX_NEW=72
+EXACT_PLAYER="Landroidx/media3/exoplayer/d;"
+EXACT_INTERNAL_ENGINE="Landroidx/media3/exoplayer/e;"
+
+
+def exact_direct_exo_player_engine_fields(field_rows):
+    """Count only declared d->e typed fields. Names never leave this function."""
+    return sum(1 for owner,_name,typ in field_rows
+               if owner==EXACT_PLAYER and typ==EXACT_INTERNAL_ENGINE)
 
 
 def only_grounded_engine(method):
@@ -33,6 +41,8 @@ def only_grounded_engine(method):
 def scan_signed(apks):
     exact=None
     dex_count=0
+    original_player_definition_count=0
+    original_player_exact_engine_fields=0
     for apk in apks:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
@@ -41,11 +51,23 @@ def scan_signed(apks):
                     raise ValueError("ENGINE_EXACT_SIGNED_DEX_LIMIT")
                 dex=audit.Dex(archive.read(entry.filename))
                 dex_count+=1
+                # New concrete hypothesis ONLY: signed original ExoPlayerImpl
+                # d may directly own the exact internal engine e. Count its
+                # DECLARED fields (not arbitrary field references) on the
+                # untouched issuer-signed input; do not emit field names.
+                for class_index in range(dex.class_count):
+                    base=dex.class_offset+class_index*32
+                    if dex.descriptor(dex.u32(base))!=EXACT_PLAYER:continue
+                    original_player_definition_count+=1
+                    original_player_exact_engine_fields+=exact_direct_exo_player_engine_fields(
+                        audit.declared_fields_for_owner(dex,EXACT_PLAYER))
                 for method,flags,code_off in audit.method_definitions_with_flags(dex):
                     if only_grounded_engine(method):
                         if exact:raise ValueError("ENGINE_EXACT_METHOD_DUPLICATE")
                         exact=(dex,flags,code_off)
     if dex_count!=6:raise ValueError("ENGINE_EXPECTED_SIGNED_SIX_DEX")
+    if original_player_definition_count!=1:
+        raise ValueError("ENGINE_ORIGINAL_PLAYER_CLASS_DEFINITION_NOT_UNIQUE")
     if not exact or not exact[2]:
         raise ValueError("ENGINE_EXACT_CALLER_NOT_DEFINED")
     dex,flags,off=exact
@@ -125,6 +147,15 @@ def scan_signed(apks):
     return {
         "verdict":"EXACT_NATIVE_ENGINE_NEW_PERIOD_HOLDER_CALLER_STATIC_ONLY",
         "six_signed_dex":dex_count,
+        "signed_original_player_class_exactly_once":True,
+        "direct_original_d_to_e_typed_fields":original_player_exact_engine_fields,
+        "direct_original_d_to_e_field_verdict":(
+            "UNIQUE_TYPE_DECLARATION_ONLY"
+            if original_player_exact_engine_fields==1 else
+            "NO_DIRECT_TYPED_FIELD"
+            if original_player_exact_engine_fields==0 else
+            "AMBIGUOUS_DIRECT_TYPED_FIELDS"),
+        "direct_field_is_current_playback_or_runtime_selected_proven":False,
         "method":ENGINE,
         "engine_instruction_count":len(instructions),
         "engine_invoke_count":all_calls,
