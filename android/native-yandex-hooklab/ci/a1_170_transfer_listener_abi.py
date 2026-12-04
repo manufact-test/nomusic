@@ -126,9 +126,35 @@ def _is_assignable(relationships,child,parent):
     return False
 
 
+def _signed_g73_event_callers(dex):
+    """Bound original BaseDataSource's exact cuv invoke-interface callsites.
+
+    This is callsite location only, not a proof of which callback means
+    onInitializing/onStart/onEnd, and not a runtime playback observation.
+    """
+    rows=[]
+    for index,flags,code in signed._method_definitions_with_flags(dex):
+        owner,name,proto=dex.method(index)
+        if owner!=BYTES_SOURCE:continue
+        for ordinal,(_pc,op,words) in enumerate(signed.instructions(dex,code)):
+            if not (0x6E<=op<=0x78) or len(words)<2:continue
+            if words[1]>=dex.method_count:
+                raise ValueError("PUBLISHER_CUV_INVOKE_METHOD_INDEX_OOB")
+            callee=dex.method(words[1])
+            if callee[0]!=LISTENER:continue
+            rows.append({"caller":name,"caller_descriptor":proto,
+                         "callback":callee[1],
+                         "callback_descriptor":callee[2],
+                         "instruction_ordinal":ordinal})
+            if len(rows)>64:
+                raise ValueError("PUBLISHER_CUV_EVENT_CALLER_LIMIT")
+    return rows
+
+
 def inspect_verified_splits(split_paths):
     definitions=[]
     relationships={}
+    calls=[]
     interface_count=0
     dex_count=0
     for apk in split_paths:
@@ -144,6 +170,7 @@ def inspect_verified_splits(split_paths):
                 if set(relationships).intersection(types):
                     raise ValueError("PUBLISHER_CLASS_DEFINITION_DUPLICATE")
                 relationships.update(types)
+                calls.extend(_signed_g73_event_callers(dex))
                 declared,matched=_defined_interface_methods(dex)
                 definitions.extend(declared)
                 interface_count+=matched
@@ -179,6 +206,10 @@ def inspect_verified_splits(split_paths):
         else:
             result["verdict"]="UNPROVEN"
     result["interface_definition_count"]=interface_count
+    result["g73_original_event_calls"]=sorted(
+        calls,key=lambda row:(row["caller"],row["instruction_ordinal"]))
+    result["g73_event_callsite_count"]=len(calls)
+    result["event_semantics_from_static_shape"]="NOT_PROVEN"
     result["verified_signed_dex_count"]=dex_count
     return result
 
