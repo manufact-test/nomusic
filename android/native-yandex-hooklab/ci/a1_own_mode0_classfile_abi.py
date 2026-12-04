@@ -56,6 +56,15 @@ def patch_own_classfile(root: Path) -> None:
         if offset > len(data):
             raise ValueError("NATIVE120_OWN_CLASSFILE_CP_TRUNCATED")
         index += 1
+    # The native #120 CI builds the same module several times after generating
+    # private witness targets. Incremental javac may leave a previously patched
+    # own class untouched while recompiling a different source. In that case,
+    # accept ONLY a fully rewritten own class and never patch it twice.
+    if all(n == 0 for n in found.values()):
+        if not all(n >= 1 for n in verified.values()):
+            raise ValueError("NATIVE120_OWN_ABI_METHODS_UNAVAILABLE")
+        print("NATIVE120_OWN_F_B0_ABI_ALREADY_RESTORED_NO_PUBLISHER_PATCH")
+        return
     if any(n != 1 for n in found.values()):
         raise ValueError("NATIVE120_OWN_ABI_ALIAS_DECLARATION_MISSING_OR_DUPLICATED")
     target.write_bytes(data)
