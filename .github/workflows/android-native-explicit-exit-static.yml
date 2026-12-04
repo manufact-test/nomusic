@@ -22,7 +22,17 @@ jobs:
           python3 -m py_compile android/native-yandex-hooklab/audit_native_exit_calls_static.py
           PYTHONPATH=tools/android-native-gate1 python3 -m unittest discover -s android/native-yandex-hooklab/tests -p 'test_native_exit_targets.py' -v
       - name: Publisher-signed untouched Yandex five splits static check
-        run: PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_calls_static.py
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools/android-native-gate1 python3 android/native-yandex-hooklab/audit_native_exit_calls_static.py | tee "$RUNNER_TEMP/explicit-exit-static.json"
+      - name: Retain bounded sanitized exit evidence for engineering review
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CELIKOM-A1-171-SANITIZED-EXIT-STATIC
+          path: ${{ runner.temp }}/explicit-exit-static.json
+          retention-days: 1
+          if-no-files-found: error
       - name: No vendor APK or other private artifact retained
         if: always()
         run: |
