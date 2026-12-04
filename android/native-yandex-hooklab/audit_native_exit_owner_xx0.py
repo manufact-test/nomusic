@@ -21,6 +21,8 @@ import clone_native_splits_ephemeral as exact
 from audit_native_exit_calls_static import safe_method_meta
 from inspect_android_host import Dex, DexError
 from trace_native_callers import OP_WIDTH, invoked_method_indexes, method_definitions, payload_width
+sys.path.insert(0, str(HERE / "ci"))
+from a1_exit_branch_dataflow import exact_kill_guard_state
 
 TARGET = ("Lxx0;", "run", "()V")
 MAX_CODE_UNITS = 500_000
@@ -476,6 +478,8 @@ def guard_path_evidence(dex, code_off: int) -> dict:
                     "condition_definition_offset_bounded":
                         source["definition_code_unit_offset_bounded"],
                     "condition_trace_linear_only": True,
+                    "exact_guard_branch_dataflow": exact_kill_guard_state(
+                        dex, code_off, branch, kill_pc),
                     "fallthrough_can_reach_kill": options[0],
                     "taken_can_reach_kill": options[1],
                 })
