@@ -139,7 +139,7 @@ def verify_packaged_apk(path: Path) -> None:
     aliases=set()
     with zipfile.ZipFile(path) as apk:
         dexes=[i for i in apk.infolist()
-               if re.fullmatch(r"classes(?:[1-9][0-9]*)?\\.dex",i.filename)]
+               if re.fullmatch(r"classes(?:[1-9][0-9]*)?\.dex",i.filename)]
         if not dexes or len(dexes)>32:
             raise ValueError("NATIVE120_OWN_MODULE_DEX_COUNT")
         for member in dexes:
