@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Read-only issuer-signed #120 MODE-0 child/Factory ABI gate.
+
+Narrowly checks the original ChromaSync role map against genuine
+Yandex 2025 #120: lLb.if -> Ir8 and Ir8.<init> factory injection shape.
+Does not read or print method bodies, tokens, media, identifiers or APK bytes.
+A constructor signature alone is not permission or runtime approval to replace it.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import struct
+import tempfile
+import zipfile
+
+from a1_private_push_dex_method import Dex, DexError, EXPECTED_LEN, EXPECTED_SHA, uleb
+from a1_120_transfer_abi_audit import exact_method_prototype
+from uptodown_2025_gpr_ephemeral_verify import unbundle_candidate, verify_split_set
+
+TARGET_CLASSES = frozenset({"LIr8;", "LlLb;", "LOxa;", "LVN7;", "LCC2$a;"})
+EXPECTED_CHILD = ("LlLb;", "if", ("LdA9;", "LQAa;", "LOf6;", "LgA9;"), "LIr8;")
+EXPECTED_SOURCE_ARG = ("LOxa;", "goto", ("LyEa;",), "Ljava/lang/Object;")
+EXPECTED_PLAYER = ("LVN7;", "if", ("LaC7;",), "LAA4$d;")
+EXPECTED_FACTORY = ("LCC2$a;", "for", (), "LCC2;")
+MAX_DEX_BYTES = 48_000_000
+
+
+def declared_ir8_constructors(dex: Dex) -> list[tuple[tuple[str, ...], bool]]:
+    """Parse only Ir8's own direct method declarations, no bytecode."""
+    results = []
+    for i in range(dex.class_count):
+        base = dex.class_off + 32 * i
+        class_idx, = struct.unpack_from("<I", dex.data, base)
+        if dex.type(class_idx) != "LIr8;":
+            continue
+        off, = struct.unpack_from("<I", dex.data, base + 24)
+        if off == 0:
+            raise DexError("MODE0_CHILD_CLASS_DATA_MISSING")
+        static_count, off = uleb(dex.data, off)
+        instance_count, off = uleb(dex.data, off)
+        direct_count, off = uleb(dex.data, off)
+        virtual_count, off = uleb(dex.data, off)
+        if max(static_count, instance_count, direct_count, virtual_count) > 1024:
+            raise DexError("MODE0_CHILD_MEMBERS_BOUND")
+        for _ in range(static_count + instance_count):
+            _, off = uleb(dex.data, off)
+            _, off = uleb(dex.data, off)
+        for group, count in (("direct", direct_count), ("virtual", virtual_count)):
+            index = 0
+            for _ in range(count):
+                step, off = uleb(dex.data, off)
+                index += step
+                flags, off = uleb(dex.data, off)
+                _, off = uleb(dex.data, off)  # code offset not inspected
+                if index >= dex.method_count:
+                    raise DexError("MODE0_CHILD_METHOD_INDEX_INVALID")
+                owner, name, args, result = exact_method_prototype(dex, index)
+                if owner != "LIr8;":
+                    raise DexError("MODE0_CHILD_METHOD_OWNER_DRIFT")
+                if name == "<init>":
+                    if group != "direct" or result != "V" or len(args) > 16:
+                        raise DexError("MODE0_CHILD_CTOR_INVALID")
+                    results.append((args, bool(flags & 0x1)))
+        if len(results) > 24:
+            raise DexError("MODE0_CHILD_CTOR_OVERFLOW")
+    return results
+
+
+def classify_mode0(methods: set, ctors: list) -> dict:
+    """Fail closed on ambiguous or incompatible host child-source shapes."""
+    if EXPECTED_CHILD not in methods:
+        raise DexError("MODE0_EXACT_CHILD_METHOD_MISSING")
+    if EXPECTED_SOURCE_ARG not in methods:
+        raise DexError("MODE1_EXACT_SOURCE_ARG_METHOD_MISSING")
+    if EXPECTED_PLAYER not in methods:
+        raise DexError("MODE2_EXACT_PLAYER_GATE_MISSING")
+    if EXPECTED_FACTORY not in methods:
+        raise DexError("MODE0_EXACT_FACTORY_ABI_MISSING")
+    candidates = [(args, public) for args, public in ctors
+                  if args.count("LOf6;") == 1 and args.count("LCC2$a;") == 1]
+    if not candidates:
+        raise DexError("MODE0_CHILD_FACTORY_CTOR_NOT_FOUND")
+    if len(candidates) != 1:
+        raise DexError("MODE0_CHILD_FACTORY_CTOR_AMBIGUOUS")
+    args, public = candidates[0]
+    return {
+        "signed_120_chromasync_mode2_player_gate": "EXACT_METHOD_FOUND",
+        "signed_120_chromasync_mode1_source_arg": "EXACT_METHOD_FOUND",
+        "signed_120_chromasync_mode0_child": "EXACT_METHOD_FOUND",
+        "signed_120_mode0_child_factory_ctor": "EXACTLY_ONE",
+        "ir8_constructor_access": "PUBLIC" if public else "NONPUBLIC_REFLECTION_REQUIRED",
+        "ir8_constructor_arg_types": list(args),
+        "ir8_of6_arg_index": args.index("LOf6;"),
+        "ir8_factory_arg_index": args.index("LCC2$a;"),
+        "runtime_child_replacement_executed": False,
+        "real_selected_song_or_decoder_tested": False,
+        "publisher_apk_modified": False,
+    }
+
+
+def audit_xapk(path: Path) -> dict:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size != EXPECTED_LEN:
+        raise DexError("MODE0_XAPK_LENGTH_INVALID")
+    with path.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != EXPECTED_SHA:
+            raise DexError("MODE0_XAPK_SHA256_INVALID")
+    with tempfile.TemporaryDirectory(prefix="celikom-a1-mode0-") as directory:
+        splits = unbundle_candidate(path, Path(directory))
+        signed = verify_split_set(splits)
+        if signed["verified_issuer_signed_splits"] != 16:
+            raise DexError("MODE0_SIGNED_SPLITS_INVALID")
+        methods = set()
+        constructors = []
+        dex_count = 0
+        for split in splits:
+            with zipfile.ZipFile(split) as apk:
+                for name in apk.namelist():
+                    if not (name == "classes.dex" or
+                            name.startswith("classes") and name.endswith(".dex") and
+                            name[7:-4].isdigit()):
+                        continue
+                    entry = apk.getinfo(name)
+                    if entry.file_size <= 0 or entry.file_size > MAX_DEX_BYTES:
+                        raise DexError("MODE0_DEX_SIZE_INVALID")
+                    dex = Dex(apk.read(entry))
+                    dex_count += 1
+                    if dex_count > 16:
+                        raise DexError("MODE0_DEX_COUNT_INVALID")
+                    for i in range(dex.method_count):
+                        owner, name = dex.method(i)
+                        if owner in TARGET_CLASSES:
+                            methods.add(exact_method_prototype(dex, i))
+                    constructors.extend(declared_ir8_constructors(dex))
+        if dex_count != 6:
+            raise DexError("MODE0_ISSUER_DEX_COUNT_INVALID")
+        return {
+            "verified_original_splits": signed["verified_issuer_signed_splits"],
+            "issuer_dex_count": dex_count,
+            **classify_mode0(methods, constructors),
+        }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--xapk", required=True, type=Path)
+    print(json.dumps(audit_xapk(parser.parse_args().xapk),
+                     sort_keys=True, ensure_ascii=True))
