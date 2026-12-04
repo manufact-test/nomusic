@@ -3,6 +3,7 @@ on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
     paths:
+      - 'android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_namespaced_clone_arm13.py'
       - 'android/native-yandex-hooklab/clone_main_crash_buffer.py'
       - 'android/native-yandex-hooklab/ci/test_metrica_manifest_preserved_detail_control.py'
