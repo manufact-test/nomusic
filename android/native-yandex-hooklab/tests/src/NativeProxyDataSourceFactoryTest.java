@@ -586,7 +586,7 @@ public final class NativeProxyDataSourceFactoryTest {
                         SyntheticDataSpec.class,publisherFactory,
                         () -> new NativeProxyDataSourceFactory.Binding(
                                 file,17,"track-1","album-1","edition-1",
-                                () -> ++readEpochChecks[0] <= 5),
+                                () -> ++readEpochChecks[0] <= 7),
                         rangeReader,File::toURI,events);
         SyntheticDataSource nextAtRead=nextDuringRead.a();
         yes(nextAtRead.b(new SyntheticDataSpec(0,4))==4,
