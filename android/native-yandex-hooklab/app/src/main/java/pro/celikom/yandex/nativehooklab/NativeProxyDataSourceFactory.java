@@ -175,7 +175,7 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
                     "DATASOURCE_CLOSE_METHOD_AMBIGUOUS_OR_MISSING");
 
             Method getUri = unique(sourceInterface.getMethods(), method ->
-                    method.getName().equals("getUri")
+                    (method.getName().equals("getUri") || method.getName().equals("new"))
                             && method.getParameterCount() == 0
                             && !method.getReturnType().isPrimitive()
                             && method.getReturnType() != void.class,
