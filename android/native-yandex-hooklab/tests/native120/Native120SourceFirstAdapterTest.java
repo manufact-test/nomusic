@@ -281,6 +281,71 @@ public final class Native120SourceFirstAdapterTest {
         catch(IllegalArgumentException expected){refused=true;}
         yes(refused,"Factory must be same original selected instance");
 
+        // Correct grant at preflight is not a license to strand publisher
+        // playback if the local mapping becomes unsafe before FIRST open.
+        Fixture rangeRace=new Fixture();
+        final int[] mapCalls={0};
+        Object raceFactory=Native120SourceFirstAdapter.create(
+                CC2.class.getClassLoader(),rangeRace.original,rangeRace.expected,
+                rangeRace.scope,(spec,selected,asset)->{
+                    if(++mapCalls[0]>=2)
+                        throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+                    UC2 data=(UC2)spec;
+                    return new NativeProxyDataSourceFactory.Range(data.position,data.length);
+                },File::toURI,rangeRace.events);
+        Object raceSource=invoke(MAKE,raceFactory);
+        yes("original-music".equals(rangeRace.playback(
+                raceSource,new UC2(0,-1,true))),
+                "precommit map change falls back to one complete original stream");
+        yes(rangeRace.publisher.creates==1 && rangeRace.events.start==0,
+                "fallback does not start alternate transfer or duplicate original");
+        invoke(CLOSE,raceSource);
+
+        Fixture fileRace=new Fixture();
+        Object fileRaceFactory=Native120SourceFirstAdapter.create(
+                CC2.class.getClassLoader(),fileRace.original,fileRace.expected,
+                fileRace.scope,(spec,selected,asset)->{
+                    UC2 request=(UC2)spec;
+                    yes(fileRace.file.delete(),"file removed during preopen mapping");
+                    return new NativeProxyDataSourceFactory.Range(
+                            request.position,request.length);
+                },File::toURI,fileRace.events);
+        Object fileRaceSource=invoke(MAKE,fileRaceFactory);
+        yes("original-music".equals(fileRace.playback(
+                fileRaceSource,new UC2(0,-1,true))),
+                "verified file removed before alternate commit uses original source");
+        yes(fileRace.publisher.creates==1,"lost file creates original only once");
+        invoke(CLOSE,fileRaceSource);
+
+        Fixture expiry=new Fixture();
+        expiry.allow(hash(expiry.file),42L,"album-real",
+                System.currentTimeMillis()-1000L);
+        Object expired=expiry.source();
+        yes(expiry.playback(expired,new UC2(0,-1,true)).startsWith("original"),
+                "expired signed asset cannot admit a local source");
+        invoke(CLOSE,expired);
+
+        Fixture wrongQueue=new Fixture();
+        wrongQueue.current[0]=new Native120SourceFirstAdapter.Selected(
+                wrongQueue.track,wrongQueue.album,wrongQueue.edition,
+                new Object(),wrongQueue.child,wrongQueue.original,42L,
+                "track-real","album-real","edition-real");
+        Object neighbor=wrongQueue.source();
+        yes(wrongQueue.playback(neighbor,new UC2(0,-1,true)).startsWith("original"),
+                "different original queue-item reference cannot borrow approved file");
+        invoke(CLOSE,neighbor);
+
+        Fixture wrongTrack=new Fixture();
+        wrongTrack.current[0]=new Native120SourceFirstAdapter.Selected(
+                new Object(),wrongTrack.album,wrongTrack.edition,
+                wrongTrack.queue,wrongTrack.child,wrongTrack.original,42L,
+                "track-real","album-real","edition-real");
+        Object wrongTrackSource=wrongTrack.source();
+        yes(wrongTrack.playback(wrongTrackSource,new UC2(0,-1,true))
+                .startsWith("original"),
+                "same semantic track ID with different Track object is not proof");
+        invoke(CLOSE,wrongTrackSource);
+
         System.out.println("NATIVE120_EXACT_ABI_SOURCE_FIRST_PASS checks="+checks);
     }
 }
