@@ -169,11 +169,43 @@ public final class Native120SourceFirstAdapter {
                                                 || range.length<=approved.bytes-range.position)
                                             && expected.same(scope.current())) {
                                         SignedAsset pinned=approved;
+                                        // The first DataSpec range was already verified.
+                                        // Never call a mutable/foreign mapper a second
+                                        // time before delivering first decoder bytes:
+                                        // two different valid ranges could silently
+                                        // read the WRONG part of the local recording.
+                                        // A later seek is a NEW request and gets its
+                                        // own bounded validation, without switching
+                                        // to original after alternate commit.
+                                        final Object firstSpec=originalSpec;
+                                        final NativeProxyDataSourceFactory.Range firstRange=range;
+                                        final boolean[] firstOpen={true};
+                                        NativeProxyDataSourceFactory.DataSpecRangeReader
+                                                pinnedRanges=request -> {
+                                            if (firstOpen[0]) {
+                                                firstOpen[0]=false;
+                                                if (request!=firstSpec)
+                                                    throw new NativeProxyDataSourceFactory
+                                                            .IncompatibleLocalDataSpec();
+                                                return firstRange;
+                                            }
+                                            if (!expected.same(scope.current()))
+                                                throw new IOException(
+                                                        "NATIVE120_SELECTED_SOURCE_SUPERSEDED");
+                                            NativeProxyDataSourceFactory.Range updated=
+                                                    ranges.map(request,expected,pinned);
+                                            if (updated==null || updated.position>pinned.bytes
+                                                    || (updated.length!=-1L
+                                                        && updated.length>
+                                                           pinned.bytes-updated.position))
+                                                throw new NativeProxyDataSourceFactory
+                                                        .IncompatibleLocalDataSpec();
+                                            return updated;
+                                        };
                                         Object altFactory=NativeProxyDataSourceFactory.createWithOriginalFallback(
                                                 loader,factory,source,spec,originalFactory,
                                                 () -> pinnedBinding(scope,expected,pinned),
-                                                request -> ranges.map(request,expected,pinned),
-                                                uri,events);
+                                                pinnedRanges,uri,events);
                                         return invoke(make,altFactory);
                                     }
                                 }
