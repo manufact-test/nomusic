@@ -159,6 +159,41 @@ public final class Native120Mode0Ir8ChildBridge {
     }
 
     /**
+     * Observe the REAL Of6 stored by the original Ir8, independently of
+     * the parent Of6 supplied to the original child constructor call.
+     *
+     * Signed #120 can return a derived Child Of6 distinct from the parent.
+     * This method checks the entire genuine Ir8 field/constructor shape and
+     * returns only the original object reference. It never picks a selected
+     * track, authorizes a source, or builds a replacement child.
+     */
+    public static Object originalDerivedOf6OfSignedChild(
+            ClassLoader originalHostLoader,Object originalChild) {
+        if(originalHostLoader==null || originalChild==null)return null;
+        try {
+            Class<?> exact=Class.forName("Ir8",false,originalHostLoader);
+            if(originalChild.getClass()!=exact)return null;
+            Class<?>[] types=new Class<?>[CTOR_TYPES.length];
+            for(int i=0;i<types.length;i++)
+                types[i]="int".equals(CTOR_TYPES[i])?int.class
+                    :Class.forName(CTOR_TYPES[i],false,originalHostLoader);
+            if(!Modifier.isPublic(exact.getConstructor(types).getModifiers()))
+                return null;
+            Object childItem=null;
+            for(int i=0;i<types.length;i++) {
+                Object value=uniqueField(originalChild,types[i]);
+                if(value==null && i!=5)return null;
+                if(i==0)childItem=value;
+            }
+            return childItem;
+        } catch(ReflectiveOperationException | LinkageError incompatible) {
+            return null;
+        } catch(RuntimeException denied) {
+            return null;
+        }
+    }
+
+    /**
      * Return ONLY the exact original Ir8-owned CC2$a Factory. This binds
      * ChromaSync mode0 to the Factory the original signed host would use;
      * never select a global/latest Factory or a player prefetch sibling.

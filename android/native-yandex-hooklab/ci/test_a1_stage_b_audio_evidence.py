@@ -190,6 +190,7 @@ public final class StageBAudioEvidenceTest {
         Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
         Object source=new Object(),item=new Object(),descriptor=new Object();
         Object coroutine=new Object(),factory=new Mode0Inner(),child=new Object();
+        Object derivedChildItem=new Object(),unrelatedSibling=new Object();
         // The real Album exists on this very Track, but the original Flow
         // emission may happen only AFTER its Child coroutine exits.
         e.onNativeTrackAlbumConstructed(track,realAlbum);
@@ -215,19 +216,27 @@ public final class StageBAudioEvidenceTest {
                 "MODE0_PENDING_BIRTH_REQUIRES_REAL_CHILD_CREATOR_SOURCE");
             check("MODE0_BIRTH_PENDING_REAL_ALBUM_FLOW_READ_ONLY".equals(
                 e.rememberOriginalMode0ChildForLaterCurrentRead(
-                    child,item,descriptor,factory,
+                    child,item,derivedChildItem,descriptor,factory,
                     new Object[]{wrapper,track,wrapper,source,Long.valueOf(301L)})),
                 "MODE0_PENDING_BIRTH_RETAINS_ONLY_ALREADY_AUTHENTICATED_CHILD");
         } finally {e.exitOriginalChildCoroutineResume();}
-        check("MODE0_CURRENT_ITEM_REAL_ALBUM_FLOW_NOT_ATTESTED".equals(
+        check("MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD".equals(
             e.classifyMode0OriginalChildAtCurrentTimelineItem(
                 301L,track,wrapper,source,item)),
-            "MODE0_PENDING_BIRTH_NEVER_PROMOTES_MISSING_ALBUM");
+            "MODE0_DERIVED_CHILD_REJECTS_PARENT_AS_SELECTED");
+        check("MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD".equals(
+            e.classifyMode0OriginalChildAtCurrentTimelineItem(
+                301L,track,wrapper,source,unrelatedSibling)),
+            "MODE0_DERIVED_CHILD_REJECTS_PREFETCH_SIBLING");
+        check("MODE0_CURRENT_ITEM_REAL_ALBUM_FLOW_NOT_ATTESTED".equals(
+            e.classifyMode0OriginalChildAtCurrentTimelineItem(
+                301L,track,wrapper,source,derivedChildItem)),
+            "MODE0_PENDING_DERIVED_BIRTH_NEVER_PROMOTES_MISSING_ALBUM");
         e.onNativeTrackFlowEmission(track);
         // A now-independent real Album is necessary but not sufficient:
         // other Factory/Period/selected-queue evidence must also survive.
         String still=e.classifyMode0OriginalChildAtCurrentTimelineItem(
-            301L,track,wrapper,source,item);
+            301L,track,wrapper,source,derivedChildItem);
         check(!"MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION"
             .equals(still),
             "MODE0_LATE_ALBUM_ALONE_NEVER_ASSUMES_SELECTED_FACTORY");

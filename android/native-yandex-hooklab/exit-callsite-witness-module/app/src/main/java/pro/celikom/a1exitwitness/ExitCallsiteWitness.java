@@ -5039,6 +5039,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 Native120Mode0Ir8ChildBridge.Verdict shape=
                                     Native120Mode0Ir8ChildBridge.inspectOriginalChild(
                                         loader,originalChild,chain.getArg(2));
+                                // A genuine Ir8 may retain a derived Of6,
+                                // NOT the parent Of6 passed to this callback.
+                                // Inspect its signed constructor fields before
+                                // storing either original reference.
+                                Object derivedChildOf6=Native120Mode0Ir8ChildBridge
+                                    .originalDerivedOf6OfSignedChild(loader,originalChild);
+                                if(derivedChildOf6!=null)
+                                    emitMode0Once(
+                                        "AUDIO_CHROMA120_MODE0_ORIGINAL_DERIVED_OF6",
+                                        "CHILD_SOURCE",
+                                        derivedChildOf6==chain.getArg(2)
+                                            ?"SIGNED_CHILD_SAME_AS_PARENT_READ_ONLY"
+                                            :"SIGNED_CHILD_DISTINCT_FROM_PARENT_READ_ONLY");
                                 emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_CHILD",
                                      "CHILD_SOURCE",
                                      shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
@@ -5074,15 +5087,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     sameEpoch=false;
                                     join="SETTER_GENERATION_NOT_EARLY_LIFECYCLE";
                                 }
-                                if(sameEpoch
-                                        && shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
+                                if(sameEpoch && derivedChildOf6!=null
                                         && ("TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE"
                                             .equals(join)
                                             || "REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE"
                                                 .equals(join))) {
                                     Object originalFactory=Native120Mode0Ir8ChildBridge
                                         .originalFactoryOfExactChild(
-                                            loader,originalChild,chain.getArg(2));
+                                            loader,originalChild,derivedChildOf6);
                                     String factoryRelation=STAGE_B_AUDIO
                                         .classifyMode0OriginalFactoryCandidate(
                                             chain.getArg(1),originalFactory);
@@ -5136,14 +5148,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 // for a later same-PeriodID/SLOT_B audio read.
                                 // Still no selected queue/edition in this
                                 // construction callback; never substitute.
-                                if(shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
-                                        && sameEpoch) {
+                                if(derivedChildOf6!=null && sameEpoch) {
                                     Object originalFactory=Native120Mode0Ir8ChildBridge
                                         .originalFactoryOfExactChild(
-                                            loader,originalChild,chain.getArg(2));
+                                            loader,originalChild,derivedChildOf6);
                                     String born=STAGE_B_AUDIO
                                         .rememberOriginalMode0ChildForLaterCurrentRead(
-                                            originalChild,chain.getArg(2),
+                                            originalChild,chain.getArg(2),derivedChildOf6,
                                             chain.getArg(1),originalFactory,setter);
                                     emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH",
                                          "CHILD_SOURCE",born);

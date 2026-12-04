@@ -2190,14 +2190,23 @@ final class StageBAudioEvidence {
      */
     static final class Mode0OriginalChildBirth {
         final long generation;
-        final WeakReference<Object> child,item,descriptor,wrapper,track;
+        final WeakReference<Object> child,item,derivedItem,descriptor,wrapper,track;
         final WeakReference<Object> source,originalFactory,albumOrToken;
+        // Preserve the established fixture constructor for ordinary
+        // parent-equals-derived cases. Real #120 may have two Of6 objects.
         Mode0OriginalChildBirth(long generation,Object child,Object item,
                 Object descriptor,Object wrapper,Object track,Object source,
                 Object originalFactory,Object albumOrToken) {
+            this(generation,child,item,item,descriptor,wrapper,track,
+                source,originalFactory,albumOrToken);
+        }
+        Mode0OriginalChildBirth(long generation,Object child,Object item,
+                Object derivedItem,Object descriptor,Object wrapper,Object track,
+                Object source,Object originalFactory,Object albumOrToken) {
             this.generation=generation;
             this.child=new WeakReference<>(child);
             this.item=new WeakReference<>(item);
+            this.derivedItem=new WeakReference<>(derivedItem);
             this.descriptor=new WeakReference<>(descriptor);
             this.wrapper=new WeakReference<>(wrapper);
             this.track=new WeakReference<>(track);
@@ -2219,10 +2228,20 @@ final class StageBAudioEvidence {
             Mode0OriginalChildBirth birth,long epoch,Object child,
             Object item,Object descriptor,Object wrapper,Object track,
             Object source,Object originalFactory,Object token) {
+        return sameRetainedOriginalMode0ChildBirth(birth,epoch,child,item,item,
+            descriptor,wrapper,track,source,originalFactory,token);
+    }
+
+    static boolean sameRetainedOriginalMode0ChildBirth(
+            Mode0OriginalChildBirth birth,long epoch,Object child,
+            Object item,Object derivedItem,Object descriptor,Object wrapper,
+            Object track,Object source,Object originalFactory,Object token) {
         return birth!=null && birth.generation==epoch && child!=null
-            && item!=null && descriptor!=null && wrapper!=null && track!=null
-            && source!=null && originalFactory!=null && token!=null
+            && item!=null && derivedItem!=null && descriptor!=null
+            && wrapper!=null && track!=null && source!=null
+            && originalFactory!=null && token!=null
             && birth.child.get()==child && birth.item.get()==item
+            && birth.derivedItem.get()==derivedItem
             && birth.descriptor.get()==descriptor
             && birth.wrapper.get()==wrapper && birth.track.get()==track
             && birth.source.get()==source
@@ -2239,7 +2258,19 @@ final class StageBAudioEvidence {
     synchronized String rememberOriginalMode0ChildForLaterCurrentRead(
             Object child,Object item,Object descriptor,Object exactOriginalFactory,
             Object[] setter) {
-        if(child==null || item==null || descriptor==null || exactOriginalFactory==null
+        return rememberOriginalMode0ChildForLaterCurrentRead(
+            child,item,item,descriptor,exactOriginalFactory,setter);
+    }
+
+    // Only the signed original Ir8 field reader supplies derivedChildItem to
+    // this overload. All existing parent coroutine, Track, setter, source,
+    // descriptor and Factory checks still authenticate that same original
+    // birth; the derived ref is never accepted on its own as selection.
+    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(
+            Object child,Object item,Object derivedChildItem,Object descriptor,
+            Object exactOriginalFactory,Object[] setter) {
+        if(child==null || item==null || derivedChildItem==null
+                || descriptor==null || exactOriginalFactory==null
                 || setter==null || setter.length!=5
                 || !(setter[4] instanceof Long))
             return "MODE0_BIRTH_INCOMPLETE";
@@ -2323,7 +2354,8 @@ final class StageBAudioEvidence {
             }
             if(oldChild!=child && oldDescriptor!=descriptor)continue;
             if(oldChild!=child || oldDescriptor!=descriptor
-                    || old.item.get()!=item || old.wrapper.get()!=wrapper
+                    || old.item.get()!=item || old.derivedItem.get()!=derivedChildItem
+                    || old.wrapper.get()!=wrapper
                     || old.track.get()!=track || old.source.get()!=source
                     || old.originalFactory.get()!=exactOriginalFactory
                     || old.albumOrToken.get()!=albumOrToken) {
@@ -2337,7 +2369,7 @@ final class StageBAudioEvidence {
             return "MODE0_BIRTH_CAPACITY_SATURATED";
         }
         mode0OriginalChildBirths.add(new Mode0OriginalChildBirth(
-            epoch,child,item,descriptor,wrapper,track,source,
+            epoch,child,item,derivedChildItem,descriptor,wrapper,track,source,
             exactOriginalFactory,albumOrToken));
         return albumFlowExact
             ?"MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY"
@@ -2377,7 +2409,10 @@ final class StageBAudioEvidence {
         if(item==null || wrapper==null || token==null || descriptor==null
                 || chosen.child.get()==null || chosen.originalFactory.get()==null)
             return "MODE0_CURRENT_ITEM_CHILD_WEAK_LOST";
-        if(item!=selectedOriginalOf6)
+        // The signed Ir8 can carry a DERIVED Of6 distinct from its parent.
+        // Match only the authenticated returned Child's own Of6 with the
+        // CURRENT Timeline object, never the parent or a prefetch sibling.
+        if(chosen.derivedItem.get()!=selectedOriginalOf6)
             return "MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD";
         if(token!=originalAlbumOrToken)
             return "MODE0_CURRENT_ITEM_ORIGINAL_SETTER_TOKEN_CHANGED";
@@ -2403,8 +2438,8 @@ final class StageBAudioEvidence {
         // That ThreadLocal cannot be required again at original prepare.
         // Recheck the COMPLETE immutable weak birth tuple here instead.
         if(!sameRetainedOriginalMode0ChildBirth(chosen,epoch,
-                chosen.child.get(),item,descriptor,wrapper,track,source,
-                chosen.originalFactory.get(),token))
+                chosen.child.get(),item,selectedOriginalOf6,descriptor,
+                wrapper,track,source,chosen.originalFactory.get(),token))
             return "MODE0_CURRENT_ITEM_CHILD_BIRTH_SNAPSHOT_REVOKED";
         // Require the SAME #120 original factory product relationship; a
         // selected MediaItem ref alone can still be an unrelated child.
@@ -2456,7 +2491,8 @@ final class StageBAudioEvidence {
         Object wrapper=chosen.wrapper.get(),desc=chosen.descriptor.get(),
                factory=chosen.originalFactory.get(),token=chosen.albumOrToken.get();
         if(wrapper==null || desc==null || factory==null || token==null
-                || chosen.child.get()==null || chosen.item.get()==null)
+                || chosen.child.get()==null || chosen.item.get()==null
+                || chosen.derivedItem.get()==null)
             return "MODE0_PREPARE_CHILD_IDENTITY_WEAK_LOST";
         if(token!=originalAlbumOrToken)
             return "MODE0_PREPARE_SETTER_ALBUM_TOKEN_CHANGED";
