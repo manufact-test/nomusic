@@ -7,6 +7,6 @@ public interface CC2 extends vC2 {
     long iF(UC2 spec) throws IOException;
     void eLse(VJa listener);
     URI nEw();
-    Map<String,List<String>> headers();
+    Map<String,List<String>> fOr();
     void close() throws IOException;
 }
