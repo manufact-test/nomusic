@@ -2088,9 +2088,16 @@ final class StageBAudioEvidence {
             return "SOURCE_SETTER_LEDGER_NOT_BOUND";
         boolean originalRealTuple=
             sourceBatchTrace.hasUniqueSuccessfulTuple(track,realAlbum,source);
+        long originalGeneration=((Long)originalSetter[4]).longValue();
         if(album==wrapper) {
             if(!sourceBatchTrace.hasUniqueSuccessfulTuple(track,wrapper,source))
                 return "SETTER_WRAPPER_TUPLE_NOT_SUCCESSFUL";
+            // Replaying the same objects in a different Next/replay epoch
+            // MUST NOT inherit a historically successful wrapper-token
+            // setter. Demand the same epoch and original scoped wrapper.
+            if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                    originalGeneration,wrapper,track,wrapper,source))
+                return "SETTER_WRAPPER_TUPLE_GENERATION_MISMATCH";
             // A second real-Album setter for the SAME track/source is an
             // ambiguous epoch, not a way to silently upgrade token evidence.
             if(originalRealTuple)
@@ -2099,6 +2106,9 @@ final class StageBAudioEvidence {
         }
         if(!originalRealTuple)
             return "SUCCESSFUL_REAL_ALBUM_SOURCE_TUPLE_MISSING";
+        if(!sourceBatchTrace.hasExactSuccessfulTupleInSetterGeneration(
+                originalGeneration,wrapper,track,realAlbum,source))
+            return "SETTER_REAL_ALBUM_TUPLE_GENERATION_MISMATCH";
         return "TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE";
     }
 

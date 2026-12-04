@@ -69,6 +69,16 @@ public final class StageBAudioEvidenceTest {
             check("REAL_ALBUM_CONSTRUCTOR_WITH_SETTER_TOKEN_NO_EDITION_QUEUE".equals(
                 e.classifyMode0OriginalSetterAtChild(item,descriptor,tokenSetter)),
                 "MODE0_TOKEN_LEDGER_PLUS_INDEPENDENT_CONSTRUCTOR_REAL_ALBUM_ONLY");
+            check(trace.hasExactSuccessfulTupleInSetterGeneration(
+                    101L,wrapper,track,wrapper,source),
+                "MODE0_TOKEN_SETTER_EXACT_GENERATION_PROVEN");
+            Object[] staleEpoch={wrapper,track,wrapper,source,Long.valueOf(202L)};
+            check("SETTER_WRAPPER_TUPLE_GENERATION_MISMATCH".equals(
+                e.classifyMode0OriginalSetterAtChild(item,descriptor,staleEpoch)),
+                "MODE0_REPLAY_CANNOT_REUSE_OTHER_SETTER_GENERATION");
+            check(!trace.hasExactSuccessfulTupleInSetterGeneration(
+                    101L,new Object(),track,wrapper,source),
+                "MODE0_CORRECT_EPOCH_WITH_WRONG_WRAPPER_REJECTED");
             // If two different successful original setters reuse the same
             // source, do not silently claim the wrapper token became Album.
             trace.begin(102L);

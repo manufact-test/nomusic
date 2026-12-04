@@ -401,6 +401,25 @@ final class NativeSourceBatchTrace {
         }
         return !liveSourceAlbumLost && tupleMatches==1;
     }
+
+    /**
+     * Source/Track/Album matches across sessions are NOT evidence of the
+     * exact original #120 setter generation. Only a completed, successful
+     * ORIGINAL setter for this very epoch and wrapper may attest its tuple.
+     * This is a read-only provenance check, not an admission or queue proof.
+     */
+    synchronized boolean hasExactSuccessfulTupleInSetterGeneration(long generation,
+            Object wrapper,Object track,Object album,Object source) {
+        if(generation<0 || wrapper==null || track==null || album==null
+                || source==null)return false;
+        Frame f=frame(generation);
+        return f!=null && !f.invalid && f.successful
+            && f.setterWrapper!=null && f.setterWrapper.get()==wrapper
+            && f.track!=null && f.track.get()==track
+            && f.album!=null && f.album.get()==album
+            && f.source!=null && f.source.get()==source;
+    }
+
     private Frame sourceEpoch(Object track,Object album,Object source) {
         return album==null?uniqueSourceEpoch(track,source):uniqueTupleEpoch(track,album,source);
     }
