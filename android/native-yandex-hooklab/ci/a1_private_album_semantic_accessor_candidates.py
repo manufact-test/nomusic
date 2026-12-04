@@ -38,6 +38,21 @@ GETTER_LABELS = {
 ID_TYPES = {"J", "I", "Ljava/lang/String;", "Ljava/lang/Long;",
             "Ljava/lang/Integer;"}
 MAX_MEMBER_CANDIDATES = 256
+# Exact already-known #120 source chain owners only. This is a bounded
+# callsite proximity audit, NOT ID semantics or active source proof.
+SOURCE_ROLES = {
+    "LGp0;": "TRACK_CREATOR",
+    "LFp0;": "TRACK_CONTINUATION",
+    "LDp0;": "TRACK_FLOW",
+    "LcA9;": "PLAYER_SOURCE_SETTER",
+    "LRAa;": "DESCRIPTOR_CONTINUATION",
+    "Lcom/yandex/music/shared/player/download2/o;": "DESCRIPTOR_BUILDER",
+    MODELS["track"]: "TRACK_MODEL",
+    "LiLb;": "MEDIA_SOURCE",
+    "LlLb;": "CHILD_FACTORY",
+    "LOf6;": "CHILD_ITEM",
+}
+ALBUM_STRING_GETTER = (MODELS["album"], "if", "()Ljava/lang/String;")
 
 
 def direct_getter_field(dex, code_off, owner, return_type):
@@ -87,6 +102,8 @@ def scan(splits):
                 "candidate_numeric_zero_arg_method_count": 0}
         for label in MODELS
     }
+    album_string_getter_exact_direct_field = False
+    album_getter_role_calls = {role: 0 for role in SOURCE_ROLES.values()}
     dex_count = 0
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
@@ -114,6 +131,16 @@ def scan(splits):
                                     rows[label]["whitelisted_field_labels"].append(item)
                 for method, flags, code_off in audit.method_definitions_with_flags(dex):
                     owner, name, signature = method
+                    if method == ALBUM_STRING_GETTER:
+                        album_string_getter_exact_direct_field = bool(
+                            direct_getter_field(dex, code_off, owner, "Ljava/lang/String;"))
+                    if owner in SOURCE_ROLES:
+                        for _pc, opcode, words in audit.instructions(dex, code_off):
+                            if opcode in audit.INVOKES and dex.method(words[1]) == ALBUM_STRING_GETTER:
+                                role = SOURCE_ROLES[owner]
+                                album_getter_role_calls[role] += 1
+                                if album_getter_role_calls[role] > 64:
+                                    raise ValueError("SIGNED_ALBUM_GETTER_CALLER_LIMIT")
                     label = next((name_key for name_key, owner_ref in MODELS.items()
                                   if owner == owner_ref), None)
                     if label is None or not signature.startswith("()"):
@@ -144,6 +171,9 @@ def scan(splits):
     track = rows["track"]
     return {
         "verdict": "WHITELISTED_SIGNED_ACCESSOR_CANDIDATES_ONLY",
+        "album_if_string_direct_original_field_getter": album_string_getter_exact_direct_field,
+        "album_if_string_source_role_callsite_census": album_getter_role_calls,
+        "album_if_string_semantics_proven": False,
         "album_semantic_id_candidate": any(x["label"] in ("id", "albumid")
                                            for x in album["whitelisted_field_labels"] +
                                            album["whitelisted_getter_shapes"]),
