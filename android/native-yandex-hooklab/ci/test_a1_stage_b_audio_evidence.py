@@ -38,6 +38,7 @@ public final class StageBAudioEvidenceTest {
         Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
         Object source=new Object(),item=new Object(),descriptor=new Object();
         Object coroutine=new Object();
+        e.onNativeTrackAlbumConstructed(track,realAlbum);
         e.onNativeTrackFlowEmission(track);
         e.enterNativeTcaCreatorOwner(new Object());
         try {
@@ -222,7 +223,6 @@ public final class StageBAudioEvidenceTest {
             e.classifyMode0OriginalChildAtCurrentTimelineItem(
                 301L,track,wrapper,source,item)),
             "MODE0_PENDING_BIRTH_NEVER_PROMOTES_MISSING_ALBUM");
-        e.onNativeTrackAlbumConstructed(track,realAlbum);
         e.onNativeTrackFlowEmission(track);
         // A now-independent real Album is necessary but not sufficient:
         // other Factory/Period/selected-queue evidence must also survive.
