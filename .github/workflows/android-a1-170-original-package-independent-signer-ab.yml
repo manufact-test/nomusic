@@ -1,0 +1,71 @@
+name: "CELIKOM A1 #170 ARM13 package namespace vs lab certificate A-B"
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/ci/original_package_independent_signer_ab.py
+      - .github/workflows/android-a1-170-original-package-independent-signer-ab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-170-original-package-private-ab
+  cancel-in-progress: true
+
+jobs:
+  independent-signer-original-package-ab:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 65
+    env:
+      CELIKOM_170_INDEPENDENT_PACKAGE_AB: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned Android toolchain and native Linux utilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35"
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
+          mkdir -p "$ANDROID_HOME/build-tools/35.0.0"
+          for tool in aapt apksigner zipalign; do
+            ln -sf "$(command -v "$tool")" "$ANDROID_HOME/build-tools/35.0.0/$tool"
+            test -x "$ANDROID_HOME/build-tools/35.0.0/$tool"
+          done
+          python3 -m py_compile \
+            android/native-yandex-hooklab/ci/original_package_independent_signer_ab.py \
+            android/native-yandex-hooklab/native_arm13_signed_original_control.py \
+            android/native-yandex-hooklab/clone_native_arm13_redroid_gate.py
+      - name: Boot genuine disposable Android 13 native ARM64 and ARMv7 guest
+        timeout-minutes: 16
+        shell: bash
+        run: bash android/native-yandex-hooklab/ci/native_arm_redroid_boot_only.sh
+      - name: Compare original package with own signer against publisher-signed control
+        timeout-minutes: 38
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 android/native-yandex-hooklab/ci/original_package_independent_signer_ab.py
+      - name: Destroy ephemeral Android guest and any original/lab APK bytes
+        if: always()
+        shell: bash
+        run: |
+          docker stop celikom-native-arm-android13 >/dev/null 2>&1 || true
+          sudo umount /dev/binderfs >/dev/null 2>&1 || true
+          sudo modprobe -r binder_linux >/dev/null 2>&1 || true
+          sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data"
+          echo '{"ephemeral_test_only":true,"publisher_original_untouched":true,"owner_phone_untouched":true,"no_apk_export":true}'
