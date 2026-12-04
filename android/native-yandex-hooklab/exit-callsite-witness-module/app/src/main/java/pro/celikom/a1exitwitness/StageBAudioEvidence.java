@@ -2130,6 +2130,33 @@ final class StageBAudioEvidence {
         }
     }
 
+    // Original ChromaSync mode 1 returns a generic Object. Retain ONLY
+    // returns already typed by the issuer loader as Of6, and compare by ==
+    // against mode0's exact Of6. This is a bounded cross-mode reference
+    // witness, NEVER evidence of selected queue, edition or audio.
+    private final ArrayList<WeakReference<Object>> originalMode1Of6Returns=
+        new ArrayList<>();
+    synchronized void onOriginalMode1Of6Return(Object originalOf6) {
+        if(originalOf6==null)return;
+        for(int i=originalMode1Of6Returns.size()-1;i>=0;i--) {
+            Object old=originalMode1Of6Returns.get(i).get();
+            if(old==originalOf6)return;
+            if(old==null)originalMode1Of6Returns.remove(i);
+        }
+        if(originalMode1Of6Returns.size()>=64)
+            originalMode1Of6Returns.remove(0);
+        originalMode1Of6Returns.add(new WeakReference<>(originalOf6));
+    }
+    synchronized String classifyOriginalMode1ReturnAtMode0(Object originalOf6) {
+        if(originalOf6==null)return "MODE1_TO_MODE0_OF6_MISSING";
+        if(originalMode1Of6Returns.isEmpty())
+            return "MODE1_TO_MODE0_NO_ORIGINAL_OF6_RETURN";
+        for(WeakReference<Object> ref:originalMode1Of6Returns)
+            if(ref.get()==originalOf6)
+                return "MODE1_TO_MODE0_SAME_OBJECT_REF_ONLY_NO_SELECTION";
+        return "MODE1_TO_MODE0_OF6_REFERENCE_DIFFERENT";
+    }
+
     /**
      * One weak, immutable, original Ir8/Of6/CC2$a candidate born at the
      * EXISTING #120 mode-0 callback. A source setter may be a prefetch:

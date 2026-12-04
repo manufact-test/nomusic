@@ -5011,6 +5011,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH",
                                          "CHILD_SOURCE",born);
                                 }
+                                String mode1Link=STAGE_B_AUDIO
+                                    .classifyOriginalMode1ReturnAtMode0(chain.getArg(2));
+                                emitMode0Once("AUDIO_CHROMA120_MODE1_TO_MODE0",
+                                    "ORIGINAL_REF",mode1Link);
                                 String sourceAbi=Native120Mode0Ir8ChildBridge
                                     .inspectPackagedSourceAbi(
                                         loader,ExitCallsiteWitness.class.getClassLoader());
@@ -5038,6 +5042,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         if(!originalMode1SourceHookReady) {
             try {
                 Class<?> route=Class.forName("Oxa",false,loader);
+                Class<?> mode0Of6=Class.forName("Of6",false,loader);
                 Method source=route.getDeclaredMethod(
                     "goto",Class.forName("yEa",false,loader));
                 if(source.getReturnType()!=Object.class)
@@ -5046,11 +5051,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                 hook(source).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object original=chain.proceed(); // always original; no argument edits
+                        if(mode0Of6.isInstance(original))
+                            STAGE_B_AUDIO.onOriginalMode1Of6Return(original);
                         if(mode1OriginalSourceEvents.incrementAndGet()<=8)
                             emit("AUDIO_CHROMA120_MODE1_ORIGINAL_ROUTE",
                                 "ORIGINAL_SOURCE",
-                                chain.getArg(0)==null
-                                    ?"ORIGINAL_ARG_NULL":"ORIGINAL_ARG_PRESENT");
+                                original==null?"ORIGINAL_RETURN_NULL":
+                                    mode0Of6.isInstance(original)
+                                    ?"ORIGINAL_OF6_RETURNED":"ORIGINAL_NON_OF6_RETURN");
                         return original;
                     });
                 originalMode1SourceHookReady=true;
@@ -5068,8 +5076,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 Class<?> value=Class.forName("AA4$d",false,loader);
                 Method playerType=decision.getDeclaredMethod(
                     "if",Class.forName("aC7",false,loader));
-                if(playerType.getReturnType()!=value)
-                    throw new NoSuchMethodException("MODE2_EXACT_RETURN_REQUIRED");
+                if(playerType.getReturnType()!=value || !value.isEnum())
+                    throw new NoSuchMethodException("MODE2_EXACT_ENUM_REQUIRED");
                 playerType.setAccessible(true);
                 hook(playerType).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
@@ -5078,9 +5086,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                             emit("AUDIO_CHROMA120_MODE2_ORIGINAL_PLAYER",
                                 "ORIGINAL_GATE",
                                 original==null?"ORIGINAL_RESULT_NULL":
-                                    value.isInstance(original)
-                                    ?"ORIGINAL_PLAYER_TYPE_RETURNED"
-                                    :"ORIGINAL_PLAYER_TYPE_UNEXPECTED");
+                                    !value.isInstance(original)
+                                    ?"ORIGINAL_PLAYER_TYPE_UNEXPECTED":
+                                    "EXO_PLAYER".equals(((Enum<?>)original).name())
+                                    ?"ORIGINAL_EXO_PLAYER":"ORIGINAL_OTHER_PLAYER");
                         return original;
                     });
                 originalMode2PlayerTypeHookReady=true;
