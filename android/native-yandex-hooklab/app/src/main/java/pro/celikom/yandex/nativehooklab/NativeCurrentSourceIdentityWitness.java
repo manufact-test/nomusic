@@ -570,6 +570,23 @@ public final class NativeCurrentSourceIdentityWitness {
             this.composite=new WeakReference<>(composite);
         }
 
+        /**
+         * Exact selected publisher identity, including the SAME committed
+         * setter epoch and queue revision. A fresh proof object from a
+         * repeated getter is not a new song/period. Weak references must
+         * all still be alive; this does not independently grant audio rights.
+         */
+        public boolean sameOriginalSelection(SelectedSourceProof other) {
+            if(other==null || generation!=other.generation
+                    || queueSequence!=other.queueSequence)return false;
+            Object p=player.get(),e=engine.get(),q=queueItem.get();
+            Object t=timelineItem.get(),c=composite.get();
+            return p!=null && e!=null && q!=null && t!=null && c!=null
+                    && p==other.player.get() && e==other.engine.get()
+                    && q==other.queueItem.get() && t==other.timelineItem.get()
+                    && c==other.composite.get();
+        }
+
         /** Identity only; validity still requires witness.stillVerified(this). */
         public boolean sameOriginalTimelineItem(Object item) {
             return item!=null && timelineItem.get()==item;
