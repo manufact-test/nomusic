@@ -258,7 +258,8 @@ def main() -> dict:
                 pass
             wait_for_frida(27043)
             device = manager.add_remote_device("127.0.0.1:27043")
-            device.enumerate_processes()
+            # ARM32 server cannot enumerate the guest's 64-bit system
+            # processes; attach directly to the already identified 32-bit app.
             with lock:
                 events.clear()
             session = device.attach(pid)
