@@ -52,11 +52,29 @@ public final class NativeExactTransferListenerBridge
             Class<?> originalListenerInterface,Class<?> originalSourceInterface,
             Class<?> originalDataSpecClass,String initializeName,
             String startName,String bytesName,String endName) {
+        return resolve(originalListenerInterface,originalSourceInterface,
+                originalDataSpecClass,originalSourceInterface,
+                initializeName,startName,bytesName,endName);
+    }
+
+    /**
+     * Signed #170 cuv bytes callback takes a *different source ancestor*
+     * from the three other callbacks: (Lg73;,La58;,Z,I). Never replace it
+     * with Lm48 just because the local DataSource implements Lm48.
+     * The exact bytes parameter must be an assignable supertype of the
+     * original DataSource interface, verified by the classloader.
+     */
+    public static NativeExactTransferListenerBridge resolve(
+            Class<?> originalListenerInterface,Class<?> originalSourceInterface,
+            Class<?> originalDataSpecClass,Class<?> originalBytesSourceType,
+            String initializeName,String startName,String bytesName,String endName) {
         if(originalListenerInterface==null
                 || !originalListenerInterface.isInterface()
                 || originalSourceInterface==null
                 || !originalSourceInterface.isInterface()
                 || originalDataSpecClass==null
+                || originalBytesSourceType==null
+                || !originalBytesSourceType.isAssignableFrom(originalSourceInterface)
                 || initializeName==null || startName==null
                 || bytesName==null || endName==null)
             throw new IllegalArgumentException("TRANSFER_LISTENER_ABI_REQUIRED");
@@ -73,7 +91,7 @@ public final class NativeExactTransferListenerBridge
         Method started=exact(originalListenerInterface,startName,first);
         Method ended=exact(originalListenerInterface,endName,first);
         Method transferred=exact(originalListenerInterface,bytesName,
-                originalSourceInterface,originalDataSpecClass,
+                originalBytesSourceType,originalDataSpecClass,
                 boolean.class,int.class);
         return new NativeExactTransferListenerBridge(
                 originalListenerInterface,originalSourceInterface,

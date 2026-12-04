@@ -27,6 +27,13 @@ public final class NativeProxyDataSourceFactoryTest {
     public interface SyntheticListener {}
     // Exo-like four transfer callbacks; names are deliberately opaque and
     // not distinguishable for init/start/end by method signatures.
+    public interface SyntheticAncestorIssuerListener extends SyntheticListener {
+        void q(SyntheticDataSource source,SyntheticDataSpec spec,boolean network);
+        void r(SyntheticDataSource source,SyntheticDataSpec spec,boolean network);
+        void s(SyntheticReader source,SyntheticDataSpec spec,
+                boolean network,int count);
+        void t(SyntheticDataSource source,SyntheticDataSpec spec,boolean network);
+    }
     public interface SyntheticIssuerListener extends SyntheticListener {
         void q(SyntheticDataSource source,SyntheticDataSpec spec,boolean network);
         void r(SyntheticDataSource source,SyntheticDataSpec spec,boolean network);
@@ -1186,6 +1193,69 @@ public final class NativeProxyDataSourceFactoryTest {
                         "A:bytes:2","B:bytes:2","C:bytes:2",
                         "A:end","B:end","C:end")),
                 "late onInitializing/onStart registrations have exact balanced lifecycle");
+
+
+        // #190: The exact signed cuv interface has an unexpected *different*
+        // original callback source type for bytes (g73), not m48 like
+        // init/start/end. Pin its assignable ancestor without a guessed cast.
+        NativeExactTransferListenerBridge ancestorBridge=
+                NativeExactTransferListenerBridge.resolve(
+                        SyntheticAncestorIssuerListener.class,
+                        SyntheticDataSource.class,SyntheticDataSpec.class,
+                        SyntheticReader.class,"q","r","s","t");
+        final List<String> ancestorEventOrder=new ArrayList<>();
+        SyntheticAncestorIssuerListener ancestorListener=
+                new SyntheticAncestorIssuerListener() {
+            @Override public void q(SyntheticDataSource source,
+                    SyntheticDataSpec spec,boolean network) {
+                if(network)throw new AssertionError("incorrect network");
+                ancestorEventOrder.add("init");
+            }
+            @Override public void r(SyntheticDataSource source,
+                    SyntheticDataSpec spec,boolean network) {
+                if(network)throw new AssertionError("incorrect network");
+                ancestorEventOrder.add("start");
+            }
+            @Override public void s(SyntheticReader source,
+                    SyntheticDataSpec spec,boolean network,int n) {
+                if(network)throw new AssertionError("incorrect network");
+                ancestorEventOrder.add("bytes:"+n);
+            }
+            @Override public void t(SyntheticDataSource source,
+                    SyntheticDataSpec spec,boolean network) {
+                if(network)throw new AssertionError("incorrect network");
+                ancestorEventOrder.add("end");
+            }
+        };
+        SyntheticFactory ancestorIssuerFactory=(SyntheticFactory)
+                NativeProxyDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,publisherFactory,
+                        () -> new NativeProxyDataSourceFactory.Binding(
+                                file,311,"track-ancestor","album-ancestor",
+                                "edition-ancestor",()->true),
+                        rangeReader,File::toURI,ancestorBridge);
+        SyntheticDataSource ancestorSource=ancestorIssuerFactory.a();
+        ancestorSource.p(ancestorListener);
+        yes(ancestorSource.b(new SyntheticDataSpec(1,2))==2
+                && ancestorSource.read(new byte[2],0,2)==2,
+                "issuer bytes callback accepts proven DataSource ancestor");
+        ancestorSource.close();
+        yes(ancestorEventOrder.equals(List.of(
+                        "init","start","bytes:2","end")),
+                "exact ancestor descriptor preserves local transfer callbacks");
+        boolean unrelatedAncestorDenied=false;
+        try {
+            NativeExactTransferListenerBridge.resolve(
+                    SyntheticAncestorIssuerListener.class,
+                    SyntheticDataSource.class,SyntheticDataSpec.class,
+                    String.class,"q","r","s","t");
+        } catch(IllegalArgumentException expected) {
+            unrelatedAncestorDenied=true;
+        }
+        yes(unrelatedAncestorDenied,
+                "unassignable issuer bytes source type fails closed");
 
         // #10/#13/#14: Next INSIDE a transfer listener is a synchronous
         // source change, not a harmless notification. A successful local open

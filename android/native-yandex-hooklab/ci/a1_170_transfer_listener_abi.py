@@ -26,9 +26,10 @@ import audit_native_lo4y_caller_provenance_arm64 as signed
 
 LISTENER="Lcuv;"
 DATA_SOURCE="Lm48;"
+BYTES_SOURCE="Lg73;"
 DATA_SPEC="La58;"
 SIG_COMMON=f"({DATA_SOURCE}{DATA_SPEC}Z)V"
-SIG_BYTES=f"({DATA_SOURCE}{DATA_SPEC}ZI)V"
+SIG_BYTES=f"({BYTES_SOURCE}{DATA_SPEC}ZI)V"
 MAX_DEX=6
 
 def classify(method_definitions):
@@ -110,8 +111,24 @@ def _defined_interface_methods(dex):
     return definitions,interface_count
 
 
+def _is_assignable(relationships,child,parent):
+    """Refuse to assume that the unusual original bytes callback accepts m48."""
+    seen=set()
+    frontier=[child]
+    while frontier and len(seen)<96:
+        current=frontier.pop()
+        if current==parent:return True
+        if current in seen:continue
+        seen.add(current)
+        row=relationships.get(current)
+        if row is not None:
+            frontier.extend(row[1])
+    return False
+
+
 def inspect_verified_splits(split_paths):
     definitions=[]
+    relationships={}
     interface_count=0
     dex_count=0
     for apk in split_paths:
@@ -123,6 +140,10 @@ def inspect_verified_splits(split_paths):
                     raise ValueError("PUBLISHER_DEX_TOO_LARGE")
                 dex=signed.Dex(archive.read(entry.filename))
                 dex_count+=1
+                types=signed.relations(dex)
+                if set(relationships).intersection(types):
+                    raise ValueError("PUBLISHER_CLASS_DEFINITION_DUPLICATE")
+                relationships.update(types)
                 declared,matched=_defined_interface_methods(dex)
                 definitions.extend(declared)
                 interface_count+=matched
@@ -131,6 +152,9 @@ def inspect_verified_splits(split_paths):
     if interface_count!=1:
         raise ValueError("PUBLISHER_CUV_INTERFACE_DEFINITION_NOT_UNIQUE")
     result=classify(definitions)
+    assignable=_is_assignable(relationships,DATA_SOURCE,BYTES_SOURCE)
+    result["data_source_assignable_to_bytes_parameter"]=assignable
+    if not assignable:result["verdict"]="UNPROVEN"
     result["interface_definition_count"]=interface_count
     result["verified_signed_dex_count"]=dex_count
     return result
