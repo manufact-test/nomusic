@@ -2032,6 +2032,52 @@ final class StageBAudioEvidence {
             exactAlbumForLink(link),childAlbumOrBeta,setterWrapper,setterAlbum);
     }
 
+
+    /**
+     * At original mode-0 child creation, reject wrapper tokens masquerading
+     * as the real Album, stale setter generations and speculative siblings.
+     * This is identity evidence only, not queue/edition/decoder admission.
+     */
+    synchronized String classifyMode0OriginalSetterAtChild(
+            Object item,Object descriptor,Object[] originalSetter) {
+        if(item==null || descriptor==null)return "CHILD_ITEM_DESCRIPTOR_MISSING";
+        if(originalSetter==null || originalSetter.length!=5)
+            return "ORIGINAL_SETTER_GENERATION_MISSING";
+        Object wrapper=originalSetter[0],track=originalSetter[1],
+            album=originalSetter[2],source=originalSetter[3];
+        if(!(originalSetter[4] instanceof Long)
+                || ((Long)originalSetter[4]).longValue()<0)
+            return "ORIGINAL_GENERATION_INVALID";
+        if(wrapper==null || track==null || album==null || source==null)
+            return "ORIGINAL_SETTER_TUPLE_INCOMPLETE";
+        if(album==wrapper)return "SETTER_ALBUM_WRAPPER_TOKEN_ONLY";
+        if(source!=exactOriginalChildCoroutineSource())
+            return "COROUTINE_SOURCE_NOT_SELECTED_SETTER";
+        Object[] creator=exactOriginalChildCoroutineCreator(item);
+        if(creator==null || creator.length<4 || creator[0]!=wrapper
+                || creator[1]!=track || creator[3]!=source)
+            return "CHILD_CREATOR_NOT_SELECTED_SETTER";
+        // Creator token is allowed only as a token, not as the real Album.
+        if(creator[2]!=wrapper && creator[2]!=album)
+            return "CHILD_CREATOR_ALBUM_TOKEN_CONFLICT";
+        if(findTrackAlbum(track)!=album)
+            return "REAL_TRACK_ALBUM_IDENTITY_MISSING";
+        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
+            return "CHILD_MEDIAITEM_IDENTITY_MISSING";
+        NativeTrackSourceLink link=findByDescriptor(descriptor);
+        if(link==null || link.playerSourceConflicted || link.wrapper==null
+                || link.wrapper.get()!=wrapper || link.track==null
+                || link.track.get()!=track || link.playerSource==null
+                || link.playerSource.get()!=source)
+            return "CHILD_DESCRIPTOR_SOURCE_NOT_EXACT";
+        if(exactAlbumForLink(link)!=album)
+            return "CHILD_DESCRIPTOR_REAL_ALBUM_MISSING";
+        if(sourceBatchTrace==null
+                || !sourceBatchTrace.hasUniqueSuccessfulTuple(track,album,source))
+            return "SUCCESSFUL_TRACK_ALBUM_SOURCE_TUPLE_MISSING";
+        return "TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE";
+    }
+
     synchronized void onOriginalChildHookRegistered() {
         mark(originalChildHookRegistered);
     }

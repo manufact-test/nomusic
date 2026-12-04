@@ -4858,19 +4858,39 @@ public final class ExitCallsiteWitness extends XposedModule {
                             }
                         } catch(Throwable ignored) { }
                         Object originalChild=chain.proceed(); // original child exactly once
-                        // New #120 ChromaSync mode-0 structural bridge in the
-                        // EXISTING running BETA75 host, not another player.
-                        // Read-only: original return remains unmodified.
+                        // Existing running #120 host: selected setter/Album
+                        // provenance is checked at THIS original Ir8 boundary.
+                        // No source switch while S02/S08, edition and queue
+                        // are unproven; do not promote prefetch or wrapper ID.
                         try {
                             if(mode0OriginalChildShapeEvents.incrementAndGet()<=8) {
-                                Native120Mode0Ir8ChildBridge.Verdict originalShape=
+                                Native120Mode0Ir8ChildBridge.Verdict shape=
                                     Native120Mode0Ir8ChildBridge.inspectOriginalChild(
                                         loader,originalChild,chain.getArg(2));
                                 emit("AUDIO_CHROMA120_MODE0_ORIGINAL_CHILD",
                                      "CHILD_SOURCE",
-                                     originalShape==
-                                         Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
+                                     shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
                                          ?"EXACT_SIGNED_SHAPE":"NOT_EXACT");
+                                Object source=STAGE_B_AUDIO.exactOriginalChildCoroutineSource();
+                                Object[] setter=source==null?null:
+                                    NATIVE_RENDERER_EVIDENCE
+                                        .exactOriginalSetterGenerationAtMode0(source);
+                                String join=STAGE_B_AUDIO.classifyMode0OriginalSetterAtChild(
+                                    chain.getArg(2),chain.getArg(1),setter);
+                                if(shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
+                                        && "TRACK_ALBUM_SOURCE_CHILD_ONLY_NO_EDITION_QUEUE"
+                                            .equals(join)) {
+                                    Object originalFactory=Native120Mode0Ir8ChildBridge
+                                        .originalFactoryOfExactChild(
+                                            loader,originalChild,chain.getArg(2));
+                                    join=originalFactory==null
+                                        ?"ORIGINAL_CHILD_FACTORY_MISSING"
+                                        :"TRACK_ALBUM_SOURCE_FACTORY_NO_EDITION_QUEUE";
+                                }
+                                // Bounded diagnostics: never emit private track
+                                // IDs, titles, source URLs, pointers or audio.
+                                emit("AUDIO_CHROMA120_MODE0_SETTER_CHILD_JOIN",
+                                     "CHILD_SOURCE",join);
                             }
                         } catch(Throwable ignored) { }
                         return originalChild;

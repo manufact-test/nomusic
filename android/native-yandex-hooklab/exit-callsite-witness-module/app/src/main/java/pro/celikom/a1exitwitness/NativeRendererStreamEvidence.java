@@ -670,6 +670,20 @@ final class NativeRendererStreamEvidence {
         return new Object[]{wrapper,track,album,source};
     }
 
+
+    /**
+     * Exact successful original source-setter epoch only; NOT a current
+     * renderer/queue assertion. Every Next/replay invalidates this generation.
+     */
+    synchronized Object[] exactOriginalSetterGenerationAtMode0(Object source) {
+        Object[] exact=exactSelectedOriginalSetterForSource(source);
+        OriginalSetterLineage saved=exactOriginalSetterLineage;
+        if(exact==null || saved==null || saved.generation!=earlySourceGeneration
+                || saved.generation<0 || saved.source.get()!=source)return null;
+        return new Object[]{exact[0],exact[1],exact[2],exact[3],
+                Long.valueOf(saved.generation)};
+    }
+
     synchronized void setExactOriginalTrackAlbumEvidence(ExactOriginalTrackAlbumEvidence evidence) {
         exactOriginalTrackAlbumEvidence=evidence;
     }
