@@ -3326,6 +3326,27 @@ public final class NativeRendererStreamEvidenceTest {
             stage::exactFreshSourceInstanceForCreator);
         e.setEarlyOriginalSourceObserver(bridge);
         e.setOriginalPeriodBeforePrepareObserver(bridge);
+        final int[] readOnlyPrepareCalls={0};
+        e.setMode0OriginalPrepareObserver(
+            new NativeRendererStreamEvidence.OriginalPeriodBeforePrepareObserver() {
+                @Override public void beforeOriginalPeriodPrepare(long epoch,
+                        Object t,Object a,Object s,Object period,Object candidate) {
+                    check(t==track && a==album && s==originalSource,
+                        "MODE0_PREPARE_OBSERVES_EXACT_EXISTING_ORIGINAL_SETTER");
+                    check("MODE0_PREPARE_NO_CHILD_BIRTH".equals(
+                        stage.classifyMode0BirthAtOriginalPeriodPrepare(
+                            epoch,t,a,s,period,candidate)),
+                        "MODE0_PREPARE_NEVER_FABRICATES_MISSING_IR8_BIRTH");
+                    readOnlyPrepareCalls[0]++;
+                    // Even an exception from optional diagnostic code must
+                    // never interrupt the real publisher prepare or admission.
+                    if(readOnlyPrepareCalls[0]==2)
+                        throw new IllegalStateException("MODE0_DEBUG_FAILURE");
+                }
+                @Override public void beforeUnverifiedOriginalPeriodPrepare() {
+                    throw new AssertionError("MODE0_DEBUG_NEVER_SEALS_PRODUCTION");
+                }
+            });
         nav43SetupLiveSource(e);
         e.onHookRegistration("ORIGINAL_PERIOD_PREPARE",true);
         NativeRendererStreamEvidence.TrackPlayerScope scope=e.enterTrackPlayerSource(wrapper);
@@ -3349,6 +3370,8 @@ public final class NativeRendererStreamEvidenceTest {
             "NO_CROSS_PERIOD_OR_DATA_SOURCE_REUSE");
         check(e.onOriginalPeriodBeforePrepare(originalPeriod),
             "REPEATED_SAME_ORIGINAL_PERIOD_PREPARE_OBSERVED");
+        check(readOnlyPrepareCalls[0]==2,
+            "MODE0_DEBUG_OBSERVER_EXECUTED_AND_THROW_IGNORED");
         check(!bridge.wasPrePrepareOriginalSourceInstance(
                 frame.generation,originalPeriod,dataSource),
             "DUPLICATE_PREPARE_CANNOT_REUSE_FIRST_UNOPENED_SOURCE");
