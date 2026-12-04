@@ -128,7 +128,10 @@ public final class CelikomLocalG73DataSource170Test {
             current[0]=false;
             yes(rejected(()->selected.b(new a58(0,2))),
                     "Next invalidates earlier selected concrete g73 source");
-            yes(rejected(()->source(file,current)==null),
+            boolean staleConstructorRejected=false;
+            try {source(file,current);}
+            catch(IllegalArgumentException expected) {staleConstructorRejected=true;}
+            yes(staleConstructorRejected,
                     "stale binding cannot construct another authorized g73 source");
             System.out.println("PASS: "+assertions
                     +" original g73-compatible class-backed selected local-source JVM assertions"
