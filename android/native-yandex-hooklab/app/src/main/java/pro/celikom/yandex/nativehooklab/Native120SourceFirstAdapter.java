@@ -6,6 +6,10 @@ import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.MessageDigest;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Objects;
 import java.util.Map;
 
 /**
@@ -238,9 +242,17 @@ public final class Native120SourceFirstAdapter {
                 || !expected.editionId.equals(b.edition) || !b.isCurrent()
                 || System.currentTimeMillis()>=asset.expiresAtMs)return false;
         File file=b.file;
-        if (!file.isFile() || !file.canRead() || file.length()!=asset.bytes)return false;
-        try (FileInputStream input=new FileInputStream(file)) {
+        try {
+            // Approved CELIKOM assets live in an app-private, atomically
+            // published regular file. Reject symbolic links and metadata
+            // changes during digest verification: a path alias must not
+            // switch the decoder to unapproved bytes.
+            BasicFileAttributes before=Files.readAttributes(file.toPath(),
+                    BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+            if (!before.isRegularFile() || before.size()!=asset.bytes
+                    || !file.canRead())return false;
             MessageDigest digest=MessageDigest.getInstance("SHA-256");
+            try (FileInputStream input=new FileInputStream(file)) {
             byte[] buf=new byte[32768];
             int n;
             long total=0;
@@ -249,7 +261,14 @@ public final class Native120SourceFirstAdapter {
                 if (total>asset.bytes)return false;
                 digest.update(buf,0,n);
             }
-            if (total!=asset.bytes || file.length()!=asset.bytes)return false;
+            if (total!=asset.bytes)return false;
+            }
+            BasicFileAttributes after=Files.readAttributes(file.toPath(),
+                    BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+            if (!after.isRegularFile() || after.size()!=before.size()
+                    || !before.lastModifiedTime().equals(after.lastModifiedTime())
+                    || !Objects.equals(before.fileKey(),after.fileKey()))
+                return false;
             byte[] hash=digest.digest();
             StringBuilder result=new StringBuilder(64);
             for (byte value:hash)result.append(String.format("%02x", value & 0xff));
