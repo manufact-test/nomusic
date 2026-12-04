@@ -851,6 +851,79 @@ public final class NativeProxyDataSourceFactoryTest {
         yes(failedCreation && refusedRetry && failedDeferredOriginalCalls[0]==1,
                 "deferred source never retries a failed publisher factory creation");
 
+        // First-open admission is one logical source decision even if two
+        // Android load threads enter the same DataSource concurrently.
+        // The resolver is held until the second thread has started to
+        // reproduce the once-rare first-track and pause/reopen race.
+        final java.util.concurrent.CountDownLatch resolverEntered=
+                new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.CountDownLatch releaseResolver=
+                new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.CountDownLatch secondStarted=
+                new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.atomic.AtomicInteger concurrentResolves=
+                new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger concurrentOriginals=
+                new java.util.concurrent.atomic.AtomicInteger();
+        SyntheticFactory concurrentPublisher=() -> {
+            concurrentOriginals.incrementAndGet();
+            throw new IllegalStateException("ORIGINAL_MUST_NOT_BE_CREATED");
+        };
+        SyntheticFactory concurrentFactory=(SyntheticFactory)
+                NativeDeferredDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,concurrentPublisher,
+                        () -> {
+                            concurrentResolves.incrementAndGet();
+                            resolverEntered.countDown();
+                            try {
+                                if(!releaseResolver.await(5,
+                                        java.util.concurrent.TimeUnit.SECONDS))
+                                    throw new IllegalStateException("OPEN_RESOLVER_TIMEOUT");
+                            } catch(InterruptedException interrupted) {
+                                Thread.currentThread().interrupt();
+                                throw new IllegalStateException(interrupted);
+                            }
+                            return new NativeProxyDataSourceFactory.Binding(
+                                    file,29,"track-concurrent","album-concurrent",
+                                    "edition-concurrent",()->true);
+                        },rangeReader,File::toURI,events);
+        SyntheticDataSource concurrent=concurrentFactory.a();
+        final long[] concurrentOpenLengths={-1,-1};
+        final Throwable[] concurrentFailures=new Throwable[2];
+        Thread openOne=new Thread(() -> {
+            try {concurrentOpenLengths[0]=concurrent.b(
+                    new SyntheticDataSpec(1,4));}
+            catch(Throwable failure) {concurrentFailures[0]=failure;}
+        },"celikom-test-open-one");
+        Thread openTwo=new Thread(() -> {
+            secondStarted.countDown();
+            try {concurrentOpenLengths[1]=concurrent.b(
+                    new SyntheticDataSpec(2,3));}
+            catch(Throwable failure) {concurrentFailures[1]=failure;}
+        },"celikom-test-open-two");
+        openOne.start();
+        yes(resolverEntered.await(5,java.util.concurrent.TimeUnit.SECONDS),
+                "first deferred open reaches gated source admission");
+        openTwo.start();
+        yes(secondStarted.await(5,java.util.concurrent.TimeUnit.SECONDS),
+                "second decoder thread attempts simultaneous first open");
+        releaseResolver.countDown();
+        openOne.join(5000);
+        openTwo.join(5000);
+        yes(!openOne.isAlive() && !openTwo.isAlive()
+                && concurrentFailures[0]==null && concurrentFailures[1]==null,
+                "concurrent opens finish without duplicate-source failure");
+        yes(concurrentOpenLengths[0]==4 && concurrentOpenLengths[1]==3
+                && concurrentResolves.get()==1 && concurrentOriginals.get()==0,
+                "both opens share one admitted source and one authorized resolution");
+        byte[] concurrentBytes=new byte[3];
+        yes(concurrent.read(concurrentBytes,0,3)==3
+                && new String(concurrentBytes).equals("cde"),
+                "after concurrent seek/open only the last authorized local range is read");
+        concurrent.close();
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }
