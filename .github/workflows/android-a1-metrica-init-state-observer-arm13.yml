@@ -13,6 +13,7 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_private_postlogin_contract.py'
       - 'android/native-yandex-hooklab/ci/a1_private_onboarding_contract.py'
       - 'android/native-yandex-hooklab/ci/test_a1_private_onboarding_contract.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_postlogin_receipt_witness.py'
       - 'android/native-yandex-hooklab/ci/owner_phone_diagnostic_artifact.py'
       - 'android/native-yandex-hooklab/device-host0-trial/README-RU.txt'
       - 'android/native-yandex-hooklab/ci/test_owner_phone_diagnostic_artifact.py'
