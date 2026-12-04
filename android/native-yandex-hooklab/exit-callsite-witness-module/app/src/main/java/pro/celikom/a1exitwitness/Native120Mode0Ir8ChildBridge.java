@@ -141,12 +141,16 @@ public final class Native120Mode0Ir8ChildBridge {
             Class<?> spec=Class.forName("UC2",false,originalHostLoader);
             Class<?> base=Class.forName("fB0",false,originalHostLoader);
             Class<?> signedFactory=Class.forName("CC2$a",false,originalHostLoader);
+            // Force ONLY CELIKOM-owned static method-ABI lookups to run.
+            // These initializers resolve CC2/fB0 methods but never construct
+            // a publisher source, select audio or invoke a DataSpec open.
+            // false would incorrectly call an uninitializable class "ready".
             Class<?> own=Class.forName(
-                "CelikomLocalFB0DataSource120",false,ownModuleLoader);
+                "CelikomLocalFB0DataSource120",true,ownModuleLoader);
             Class<?> ownFactory=Class.forName(
-                "CelikomOriginalFB0Factory120",false,ownModuleLoader);
+                "CelikomOriginalFB0Factory120",true,ownModuleLoader);
             Class<?> ownCoordinator=Class.forName(
-                "CelikomMode0SourceFirstChild120",false,ownModuleLoader);
+                "CelikomMode0SourceFirstChild120",true,ownModuleLoader);
             if(base.isInterface() || !cc2.isInterface() || !signedFactory.isInterface()
                     || !base.isAssignableFrom(own)
                     || !cc2.isAssignableFrom(own)
@@ -165,9 +169,9 @@ public final class Native120Mode0Ir8ChildBridge {
                     || !java.util.Map.class.isAssignableFrom(
                         own.getDeclaredMethod("for").getReturnType()))
                 return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISMATCH";
-            // Both classes resolved under their actual loaders; this does NOT
-            // initialize a Factory, read a file, or touch the publisher player.
-            return "MODE0_OWN_CLASS_BACKED_SOURCE_LINKED";
+            // Initializers completed under the actual original/module
+            // loaders. No Factory instance, file handle, decoder or audio.
+            return "MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED";
         } catch(NoSuchMethodException unavailable) {
             return "MODE0_OWN_CLASS_PUBLISHER_METHOD_MISSING";
         } catch(ClassNotFoundException unavailable) {
