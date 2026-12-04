@@ -59,6 +59,7 @@ def run() -> dict:
             signed=[]
             mode_error="NONE"
             altered_counts={"added":0,"removed":0,"changed":0}
+            source_stamp_removed=False
             for index,apk in enumerate(original):
                 trial=work/("direct-"+mode+"-"+str(index)+".apk")
                 shutil.copyfile(apk,trial)
@@ -117,15 +118,26 @@ def run() -> dict:
                         if before!=after:
                             oldnames=set(before)
                             newnames=set(after)
+                            added=newnames-oldnames
+                            removed=oldnames-newnames
+                            changed={name for name in oldnames&newnames
+                                     if before[name]!=after[name]}
                             altered_counts={
-                                "added":min(99,len(newnames-oldnames)),
-                                "removed":min(99,len(oldnames-newnames)),
-                                "changed":min(99,sum(
-                                    before[name]!=after[name]
-                                    for name in oldnames&newnames)),
+                                "added":min(99,len(added)),
+                                "removed":min(99,len(removed)),
+                                "changed":min(99,len(changed)),
                             }
-                            mode_error="NON_SIGNATURE_ZIP_MEMBER_DIFFERENCE"
-                            break
+                            # Source Stamp records its own publisher signing
+                            # identity. A new independent signer must remove
+                            # that STAMP; keeping it would misrepresent issuer
+                            # trust. All other non-signature payload bytes
+                            # remain exact. Never forge or reissue the stamp.
+                            if not added and not changed and removed=={
+                                    "stamp-cert-sha256"}:
+                                source_stamp_removed=True
+                            else:
+                                mode_error="NON_SIGNATURE_ZIP_MEMBER_DIFFERENCE"
+                                break
                 except (OSError,zipfile.BadZipFile):
                     mode_error="ZIP_VERIFY_UNAVAILABLE"
                     break
@@ -134,6 +146,7 @@ def run() -> dict:
                 "all_five_structurally_signed":len(signed)==5 and mode_error=="NONE",
                 "failure_category":mode_error,
                 "non_signature_diff_counts_bounded":altered_counts,
+                "publisher_source_stamp_removed_not_spoofed":source_stamp_removed,
                 "original_namespace_preserved":True,
                 "issuer_certificate_not_used":True,
             }
