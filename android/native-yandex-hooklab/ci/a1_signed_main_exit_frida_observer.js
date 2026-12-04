@@ -150,6 +150,8 @@ if (!javaBridgeDefined) {
 
   send({ type: 'observer_ready', hooks: events });
   };
-  if (javaPerformNowAvailable) Java.performNow(installHooks);
-  else Java.perform(installHooks);
+  // Hook application classes only after Android has installed the app
+  // class loader. performNow binds the boot runtime immediately and may
+  // fail to resolve xx0 even when Java.available is true.
+  Java.perform(installHooks);
 }
