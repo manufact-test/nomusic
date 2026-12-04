@@ -566,8 +566,14 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
             final Object readingSpec = activeDataSpec;
             int count = readingFile.read(buffer, offset, requested);
             if (count < 0) {
-                remaining = 0;
-                return -1;
+                // We opened a bounded, previously verified local asset.
+                // ExoSource EOF is only valid when remaining==0 (handled
+                // above). An early -1 means the underlying file was
+                // shortened/removed while decoding and is NOT clean EOS.
+                // Fail the alternate source rather than silently produce a
+                // clipped song or fall back to unrelated publisher bytes.
+                try { closeCurrent(); } catch(IOException ignored) {}
+                throw new EOFException("AUTHORIZED_LOCAL_SOURCE_TRUNCATED");
             }
             // The exact selection may be superseded concurrently with the
             // local file read. Refuse to return these bytes to the old decoder
