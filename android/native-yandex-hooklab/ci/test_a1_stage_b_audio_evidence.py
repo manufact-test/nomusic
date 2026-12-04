@@ -78,6 +78,13 @@ public final class StageBAudioEvidenceTest {
                 trace.observeCurrentOriginalTokenIndependentAlbumAtChild(
                     wrapper,track,realAlbum,source,descriptor,true)),
                 "MODE0_ORIGINAL_TOKEN_INDEPENDENT_ALBUM_BIRTH_RECORDED");
+            String originalTrace=String.join("\\n",trace.exportLines());
+            check(originalTrace.contains(
+                "UNVERIFIED_SESSION_1_ORIGINAL_TOKEN_INDEPENDENT_FLOW_ALBUM_AT_CHILD;"+
+                "error=CURRENT_SETTER_TOKEN_INDEPENDENT_FLOW_ALBUM_NO_ISSUER_IDS"),
+                "MODE0_UNIDENTIFIED_ORIGINAL_TOKEN_PROOF_EXPORTED_ANONYMOUSLY");
+            check(!originalTrace.contains("UNVERIFIED_SESSION_1_S02_DESCRIPTOR;error=SAME_SELECTION"),
+                "MODE0_TOKEN_REFERENCE_PROOF_NOT_PROMOTED_TO_S02");
             check("ORIGINAL_CHILD_OR_ALBUM_NOT_ATTESTED".equals(
                 trace.observeCurrentOriginalTokenIndependentAlbumAtChild(
                     wrapper,track,realAlbum,source,descriptor,false)),

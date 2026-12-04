@@ -1687,6 +1687,14 @@ final class NativeSourceBatchTrace {
                 out.add("event=A1_SOURCE_PROBE;origin=UNVERIFIED_SESSION_"+unknown+
                     "_CURRENT_CREATOR;error="+(f.invalid?"ERROR":f.currentCreator)
                     +";thread=OTHER");
+                // Owner's FileInfo/Track ID may be the MISSING upstream link.
+                // Keep the new original Token→Flow Album reference witness
+                // visible on up to two anonymous sessions, WITHOUT ever
+                // attributing them to the target song or promoting S02/S08.
+                out.add("event=A1_SOURCE_PROBE;origin=UNVERIFIED_SESSION_"+unknown+
+                    "_ORIGINAL_TOKEN_INDEPENDENT_FLOW_ALBUM_AT_CHILD;error="+
+                    (f.invalid?"ERROR":f.originalTokenIndependentAlbumAtChild)
+                    +";thread=OTHER");
                 exportDetail(out,"UNVERIFIED_SESSION_"+unknown,f);
             }
         }
