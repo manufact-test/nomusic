@@ -71,6 +71,17 @@ public final class StageBAudioEvidenceTest {
             trace.begin(101L);
             trace.pending(101L,wrapper,track,wrapper,source);
             trace.completed(101L,true);
+            check(e.onOriginalChildCoroutineDescriptor(
+                    item,wrapper,descriptor,source),
+                "MODE0_TOKEN_EXACT_ORIGINAL_CHILD_REOBSERVED");
+            check("CURRENT_SETTER_TOKEN_INDEPENDENT_FLOW_ALBUM_NO_ISSUER_IDS".equals(
+                trace.observeCurrentOriginalTokenIndependentAlbumAtChild(
+                    wrapper,track,realAlbum,source,descriptor,true)),
+                "MODE0_ORIGINAL_TOKEN_INDEPENDENT_ALBUM_BIRTH_RECORDED");
+            check("ORIGINAL_CHILD_OR_ALBUM_NOT_ATTESTED".equals(
+                trace.observeCurrentOriginalTokenIndependentAlbumAtChild(
+                    wrapper,track,realAlbum,source,descriptor,false)),
+                "MODE0_TOKEN_CHILD_NOT_ATTESTED_NO_BIRTH");
             // Exercise the ORIGINAL Stage B source-qualified Flow creator
             // bridge, not merely the trace helper: its setter stores wrapper
             // while its original Track constructor stores realAlbum.
@@ -119,6 +130,10 @@ public final class StageBAudioEvidenceTest {
             // Next begins before a new setter returns. The OLD successful
             // setter remains historical, but may not select this Ir8 again.
             trace.begin(102L);
+            check("CURRENT_ORIGINAL_SETTER_NOT_ATTESTED".equals(
+                trace.observeCurrentOriginalTokenIndependentAlbumAtChild(
+                    wrapper,track,realAlbum,source,descriptor,true)),
+                "MODE0_TOKEN_NEXT_CANNOT_REATTEST_PREVIOUS_FLOW_ALBUM");
             try {
                 check(flowCreator.invoke(e,wrapper)==null,
                     "MODE0_PENDING_NEXT_REVOKES_FLOW_CREATOR_TOKEN_SOURCE");

@@ -282,6 +282,7 @@ final class NativeSourceBatchTrace {
         String sourceNestedBirthRelation="MISSING",sourceNestedOpenRelation="MISSING";
         String sourceS02ConstructorLineage="MISSING",sourceS08CurrentChain="MISSING";
         String sourceChildTrackAlbumBirth="MISSING",sourceS02TrackAlbumProof="MISSING";
+        String originalTokenIndependentAlbumAtChild="MISSING";
         String sourceCreatorTupleJoin="MISSING";
         int rendererCurrentCallbacks,sourceJoinExpiredAlbumProbes;
         // NAV87: GC-cleared previous weak refs are NOT live Source duplicates.
@@ -554,6 +555,39 @@ final class NativeSourceBatchTrace {
             !d.constructed?"CONSTRUCTOR_NOT_OBSERVED":
             ctorWrapper==null?"WEAK_LOST":ctorWrapper==childWrapper
             ?"SAME_REF":"DIFFERENT_REF");
+    }
+
+    /**
+     * Precisely the original #120 token/constructor-Album gap: the saved
+     * source setter's Album is a WRAPPER TOKEN, while the independent original
+     * creator/Flow has an actual Album object. Record this separate evidence
+     * on that SAME successful current setter, not in S02/S08 or grant state.
+     * Never assume token == Album; never claim publisher albumId/edition.
+     */
+    synchronized String observeCurrentOriginalTokenIndependentAlbumAtChild(
+            Object wrapper,Object track,Object independentAlbum,Object source,
+            Object descriptor,boolean exactOriginalChild) {
+        if(wrapper==null || track==null || independentAlbum==null
+                || source==null || descriptor==null || !exactOriginalChild)
+            return "ORIGINAL_CHILD_OR_ALBUM_NOT_ATTESTED";
+        if(!hasCurrentOriginalSetterForIndependentAlbum(
+                wrapper,track,independentAlbum,source))
+            return "CURRENT_ORIGINAL_SETTER_NOT_ATTESTED";
+        Frame f=frames.get(frames.size()-1);
+        Object actual=f.album==null?null:f.album.get();
+        if(actual!=wrapper)return "ORIGINAL_SETTER_ALREADY_REAL_ALBUM";
+        if(f.setterWrapper==null || f.setterWrapper.get()!=wrapper)
+            return "ORIGINAL_WRAPPER_TOKEN_OWNER_NOT_ATTESTED";
+        DescriptorObservation d=descriptorObservation(descriptor,false);
+        if(d!=null && d.conflict)return "ORIGINAL_DESCRIPTOR_CONFLICT";
+        if(f.originalTokenIndependentAlbumAtChild.equals("MISSING")) {
+            f.originalTokenIndependentAlbumAtChild=
+                "CURRENT_SETTER_TOKEN_INDEPENDENT_FLOW_ALBUM_NO_ISSUER_IDS";
+            return f.originalTokenIndependentAlbumAtChild;
+        }
+        // A second observation is not a second track; this remains a
+        // read-only no-albumId/no-S02 witness, not a source admission.
+        return f.originalTokenIndependentAlbumAtChild;
     }
 
     /**
@@ -1586,6 +1620,8 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_CHILD_SETTER_ALBUM_BRIDGE",
                 f.sourceChildSetterAlbumBridge);
             epochLine(out,session,"SOURCE_CHILD_TRACK_ALBUM_BIRTH",f.sourceChildTrackAlbumBirth);
+            epochLine(out,session,"ORIGINAL_TOKEN_INDEPENDENT_FLOW_ALBUM_AT_CHILD",
+                f.originalTokenIndependentAlbumAtChild);
             epochLine(out,session,"SOURCE_CHILD_INPUT_ALBUM",f.sourceChildInputAlbum);
             epochLine(out,session,"SOURCE_CHILD_BUILDER_LEDGER",f.sourceChildBuilderLedger);
             epochLine(out,session,"SOURCE_CHILD_DESCRIPTOR_CTOR_AT_CHILD",f.childDescriptorCtor);

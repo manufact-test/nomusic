@@ -2539,6 +2539,15 @@ final class StageBAudioEvidence {
         boolean exactChildTrackAlbumBirth=sourceBoundChildBirth!=null
             && sourceBoundChildBirth.creatorTrack.get()==track
             && sourceBoundChildBirth.albumAtBirth.get()==selectedAlbum;
+        // The signed #120 setter may store WRAPPER as the Album token,
+        // so the normal Track+realAlbum+Source ledger does not exist.
+        // Observe the actual independent Flow Album only in this strict
+        // original child/source scope. Never promote it to S02/S08, semantic
+        // albumId/editionId, selected queue or alternate bytes.
+        sourceBatchTrace.observeCurrentOriginalTokenIndependentAlbumAtChild(
+            wrapper,track,selectedAlbum,source,descriptor,
+            exactChildTrackAlbumBirth && hasExactOriginalChildMediaItem(
+                item,wrapper,descriptor,source));
         sourceBatchTrace.sourceScopedChild(track,source,selectedAlbum,
             albumOrToken,wrapper,actualBuilderRef,descriptor,exactChildTrackAlbumBirth);
         sourceBatchTrace.exactChild(track,selectedAlbum,source,descriptor,
