@@ -140,6 +140,8 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
         private Object selected;
         private boolean sourceCreationAttempted;
         private boolean inOpen;
+        private boolean openCancelled;
+        private boolean cancelCloseDelivered;
 
         private boolean containsIdentity(List<Object> values,Object item) {
             for(Object value:values)if(value==item)return true;
@@ -166,6 +168,19 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
             }
         }
 
+        private void abortIfCancelled() throws Throwable {
+            if(!openCancelled)return;
+            // Pause/Stop may have closed this wrapper while the inner Factory
+            // was still constructing the selected DataSource. Close the newly
+            // returned object before its first open rather than resurrecting
+            // a source that the owner already stopped.
+            if(selected!=null && !cancelCloseDelivered) {
+                cancelCloseDelivered=true;
+                call(close,selected,null);
+            }
+            throw new IOException("DEFERRED_OPEN_CANCELLED_BY_CLOSE");
+        }
+
         @Override public synchronized Object invoke(Object proxy,Method method,Object[] args)
                 throws Throwable {
             if(method.getDeclaringClass()==Object.class) {
@@ -179,6 +194,8 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
             if(method.equals(open)) {
                 if(inOpen)throw new IOException("REENTRANT_SOURCE_OPEN");
                 inOpen=true;
+                openCancelled=false;
+                cancelCloseDelivered=false;
                 try {
                     if(selected==null) {
                         if(sourceCreationAttempted)
@@ -191,12 +208,19 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                             throw new IOException("DEFERRED_DATASOURCE_TYPE_MISMATCH");
                         selected=chosen;
                     }
+                    abortIfCancelled();
                     // Replay missing listeners on every open attempt, but
                     // never double-register ones the source accepted earlier.
                     // Retry neither Factory creation nor source selection.
-                    for(Object listener:new ArrayList<>(listeners))
+                    for(Object listener:new ArrayList<>(listeners)) {
                         registerOnce(listener);
-                    return call(open,selected,args);
+                        abortIfCancelled();
+                    }
+                    Object result=call(open,selected,args);
+                    // The pinned DataSource may call owner callbacks during
+                    // open. Never report success after a reentrant close.
+                    abortIfCancelled();
+                    return result;
                 } finally {
                     inOpen=false;
                 }
@@ -218,8 +242,15 @@ public final class NativeDeferredDataSourceFactory implements InvocationHandler 
                 }
                 return null;
             }
+            if(method.equals(close)) {
+                if(inOpen) {
+                    openCancelled=true;
+                    if(selected==null || cancelCloseDelivered)return null;
+                    cancelCloseDelivered=true;
+                }
+                return selected==null?null:call(close,selected,args);
+            }
             if(selected!=null)return call(method,selected,args);
-            if(method.equals(close))return null;
             if(method.equals(getUri))return null;
             if(method.equals(getHeaders))return Collections.emptyMap();
             if(method.equals(read))throw new IOException("DEFERRED_DATASOURCE_NOT_OPEN");

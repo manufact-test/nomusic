@@ -1495,6 +1495,148 @@ public final class NativeProxyDataSourceFactoryTest {
                 "cancelled listener replay resumes only on new open");
         closingInListener[0].close();
 
+
+        // #180: Stop/close during deferred Factory.a must cancel the pending
+        // open even though the original publisher DataSource has not yet been
+        // assigned to the wrapper. A new legitimate open may reuse it later.
+        final SyntheticDataSource[] deferredStopAtFactory={null};
+        final int[] deferredStopCreates={0},deferredStopOpens={0};
+        final int[] deferredStopCloses={0};
+        final boolean[] stopOnceAtFactory={true};
+        SyntheticDataSource deferredStopOriginal=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                deferredStopOpens[0]++;return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {deferredStopCloses[0]++;}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {}
+        };
+        SyntheticFactory deferredStopPublisher=() -> {
+            deferredStopCreates[0]++;
+            if(stopOnceAtFactory[0]) {
+                stopOnceAtFactory[0]=false;
+                try {deferredStopAtFactory[0].close();}
+                catch(IOException impossible) {throw new IllegalStateException(impossible);}
+            }
+            return deferredStopOriginal;
+        };
+        SyntheticFactory deferredStopFactory=(SyntheticFactory)
+                NativeDeferredDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,deferredStopPublisher,
+                        () -> null,rangeReader,File::toURI,events);
+        deferredStopAtFactory[0]=deferredStopFactory.a();
+        boolean deferredFactoryCancelled=false;
+        try {deferredStopAtFactory[0].b(new SyntheticDataSpec(0,-1));}
+        catch(IOException expected) {
+            deferredFactoryCancelled="DEFERRED_OPEN_CANCELLED_BY_CLOSE"
+                    .equals(expected.getMessage());
+        }
+        yes(deferredFactoryCancelled && deferredStopCreates[0]==1
+                && deferredStopOpens[0]==0 && deferredStopCloses[0]==1,
+                "deferred Factory callback close cancels selected first-open");
+        yes(deferredStopAtFactory[0].b(new SyntheticDataSpec(0,-1))==0
+                && deferredStopCreates[0]==1 && deferredStopOpens[0]==1,
+                "deferred reopen reuses one original Factory source");
+        deferredStopAtFactory[0].close();
+
+        // #180: Listener registration may synchronously request stop after
+        // the inner source was assigned. Do not call publisher open anyway.
+        final SyntheticDataSource[] deferredStopAtListener={null};
+        final int[] delayedStopCreates={0},delayedStopOpens={0};
+        final int[] delayedStopCloses={0},delayedStopRegistrations={0};
+        final boolean[] stopOnceAtListener={true};
+        SyntheticDataSource delayedStopOriginal=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                delayedStopOpens[0]++;return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {delayedStopCloses[0]++;}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {
+                delayedStopRegistrations[0]++;
+                if(stopOnceAtListener[0]) {
+                    stopOnceAtListener[0]=false;
+                    try {deferredStopAtListener[0].close();}
+                    catch(IOException impossible) {throw new IllegalStateException(impossible);}
+                }
+            }
+        };
+        SyntheticFactory delayedStopPublisher=() -> {
+            delayedStopCreates[0]++;return delayedStopOriginal;
+        };
+        SyntheticFactory delayedStopFactory=(SyntheticFactory)
+                NativeDeferredDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,delayedStopPublisher,
+                        () -> null,rangeReader,File::toURI,events);
+        deferredStopAtListener[0]=delayedStopFactory.a();
+        deferredStopAtListener[0].p(new SyntheticListener(){});
+        boolean deferredListenerCancelled=false;
+        try {deferredStopAtListener[0].b(new SyntheticDataSpec(0,-1));}
+        catch(IOException expected) {
+            deferredListenerCancelled="DEFERRED_OPEN_CANCELLED_BY_CLOSE"
+                    .equals(expected.getMessage());
+        }
+        yes(deferredListenerCancelled && delayedStopCreates[0]==1
+                && delayedStopOpens[0]==0 && delayedStopCloses[0]==1
+                && delayedStopRegistrations[0]==1,
+                "deferred listener-triggered close prevents stale open");
+        yes(deferredStopAtListener[0].b(new SyntheticDataSpec(0,-1))==0
+                && delayedStopCreates[0]==1 && delayedStopOpens[0]==1
+                && delayedStopRegistrations[0]==1,
+                "fresh deferred open preserves accepted listener registration");
+        deferredStopAtListener[0].close();
+
+        // #180: A close inside the original DataSource.open callback must
+        // prevent the outer deferred wrapper from returning a successful open.
+        final SyntheticDataSource[] deferredStopInOpen={null};
+        final int[] stopInOpenCreates={0},stopInOpenOpens={0};
+        final int[] stopInOpenCloses={0};
+        final boolean[] stopOnceInOpen={true};
+        SyntheticDataSource stopInOpenPublisher=new SyntheticDataSource() {
+            @Override public long b(SyntheticDataSpec spec) {
+                stopInOpenOpens[0]++;
+                if(stopOnceInOpen[0]) {
+                    stopOnceInOpen[0]=false;
+                    try {deferredStopInOpen[0].close();}
+                    catch(IOException impossible) {throw new IllegalStateException(impossible);}
+                }
+                return 0;
+            }
+            @Override public int read(byte[] b,int at,int len) {return -1;}
+            @Override public Map<String,List<String>> c() {return Map.of();}
+            @Override public void close() {stopInOpenCloses[0]++;}
+            @Override public URI getUri() {return null;}
+            @Override public void p(SyntheticListener item) {}
+        };
+        SyntheticFactory stopInOpenFactory=(SyntheticFactory)
+                NativeDeferredDataSourceFactory.createWithOriginalFallback(
+                        SyntheticFactory.class.getClassLoader(),
+                        SyntheticFactory.class,SyntheticDataSource.class,
+                        SyntheticDataSpec.class,(SyntheticFactory)() -> {
+                            stopInOpenCreates[0]++;return stopInOpenPublisher;
+                        },() -> null,rangeReader,File::toURI,events);
+        deferredStopInOpen[0]=stopInOpenFactory.a();
+        boolean deferredOpenCancelled=false;
+        try {deferredStopInOpen[0].b(new SyntheticDataSpec(0,-1));}
+        catch(IOException expected) {
+            deferredOpenCancelled="DEFERRED_OPEN_CANCELLED_BY_CLOSE"
+                    .equals(expected.getMessage());
+        }
+        yes(deferredOpenCancelled && stopInOpenCreates[0]==1
+                && stopInOpenOpens[0]==1 && stopInOpenCloses[0]==1,
+                "deferred close inside original open cannot return stale success");
+        yes(deferredStopInOpen[0].b(new SyntheticDataSpec(0,-1))==0
+                && stopInOpenCreates[0]==1 && stopInOpenOpens[0]==2,
+                "fresh open may reuse original after deferred cancellation");
+        deferredStopInOpen[0].close();
+
         System.out.println("PASS: "+tests+" NativeProxyDataSourceFactory assertions");
     }
 }
