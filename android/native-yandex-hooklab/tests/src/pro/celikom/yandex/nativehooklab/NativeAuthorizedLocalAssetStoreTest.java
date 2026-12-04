@@ -362,9 +362,42 @@ public final class NativeAuthorizedLocalAssetStoreTest {
                     f.track,f.album,uri,events);
             check(before==originalFactory,
                     "no admitted authorized file means exact original Factory unchanged");
+            // Factory.a() can precede completion of an authorized download.
+            // A deferred typed source must not call the publisher Factory or
+            // choose an alternate until its first open, after the grant is ready.
+            Object deferred=NativeProductionFactoryProxyGate.prepareDeferred(
+                    loader,contract,lineage,f.publisher,f.proof,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri,events);
+            check(deferred!=originalFactory && java.lang.reflect.Proxy.isProxyClass(
+                    deferred.getClass()),
+                    "exact current original Factory supports deferred authorized admission");
+            Object earlySource=contract.createDataSource.invoke(deferred);
+            check(f.store.binding(selection,f.session,f.queue,f.track,
+                    f.album,f.source)==null,
+                    "deferred Factory.a does not invent a local file or grant");
+            check(NativeProductionFactoryProxyGate.prepareDeferred(
+                    loader,contract,lineage,f.publisher,null,f.store,selection,
+                    originalFactory,f.queue,f.queue,f.source,child,f.session,
+                    f.track,f.album,uri,events)==originalFactory,
+                    "deferred factory still refuses missing selected publisher proof");
             f.pending=reply(MEDIA,MEDIA.length,"audio/mpeg",etag(MEDIA,3));
             check(f.store.materialize(selection,correctGrant()),
                     "exact signed local materialized asset ready");
+            java.lang.reflect.Constructor<?> deferredSpecCtor=
+                    contract.dataSpecClass.getDeclaredConstructors()[0];
+            deferredSpecCtor.setAccessible(true);
+            Object deferredSpec=deferredSpecCtor.newInstance(
+                    android.net.Uri.parse("https://celikom.invalid/deferred"),
+                    0L,1,null,Map.of(),2L,4L,"local-after-factory",0);
+            check(((Long)contract.open.invoke(earlySource,deferredSpec))==4L,
+                    "signed asset completes AFTER Factory.a but BEFORE selected open");
+            byte[] earlyBytes=new byte[16];
+            check(((Integer)contract.read.invoke(earlySource,earlyBytes,0,16))==4
+                    && Arrays.equals(Arrays.copyOfRange(MEDIA,2,6),
+                            Arrays.copyOf(earlyBytes,4)),
+                    "deferred exact selected Factory delivers real verified local bytes");
+            contract.close.invoke(earlySource);
             check(NativeProductionFactoryProxyGate.prepare(
                     loader,contract,lineage,f.publisher,f.proof,f.store,selection,
                     originalFactory,f.queue,new Object(),f.source,child,f.session,
