@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA74 NAV94 derived Child MediaItem Album bridge read-only
+name: CELIKOM A1 BETA76 HOST0 single native #120 APK runtime integration
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -66,6 +66,7 @@ on:
 # NAV62 initial push passed JVM and ARM13; explicit owner export requested separately.
 # 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-beta-audio].
 # 2026-12-01: BETA74 NAV94 private owner-only APK draft export requested after successful JVM + native ARM13 gates; derived Child MediaItem identity is pinned separately from the Source parent item.
+# 2026-12-04: HOST0 BETA76 private owner build uses previously running #120 single APK and existing LSPatch2 research host. It is gated on SAME MAIN PID mode0/1/2, publisher Track/renderer/DataSource registration, 75s native startup, original coexistence and persistent owner signer. DO NOT publish or call audio proven.
 permissions:
   contents: read
 jobs:
