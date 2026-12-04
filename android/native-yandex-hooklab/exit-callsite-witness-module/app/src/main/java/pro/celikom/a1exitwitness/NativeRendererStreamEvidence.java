@@ -1716,6 +1716,97 @@ final class NativeRendererStreamEvidence {
         }
     }
 
+
+    /**
+     * Read-only exact original source MediaItem ↔ current publisher Timeline
+     * BEFORE MediaPeriod.prepare. Only a source-bound, setter-epoch-bound
+     * p96 factory PeriodID and the actual d-owned Exo engine may enter this.
+     * A same logical ID without SAME Java MediaItem reference is NOT accepted.
+     * A same item is NOT publisher AlbumId/edition, authorization or decoder
+     * evidence; never authorize audio from this marker.
+     */
+    synchronized String classifyMode0PublisherCurrentItemAtOriginalPrepare(
+            Object originalPeriod,Object originalSource) {
+        String period=classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+            originalPeriod,originalSource);
+        if(!"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_REF_STRUCTURAL_ONLY".equals(period)
+                && !"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_KEY_STRUCTURAL_ONLY"
+                    .equals(period))
+            return "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD";
+        if(selectedPlaybackTimelineField==null || selectedPeriodByUid==null
+                || selectedWindowByIndex==null || selectedPeriodWindowIndexField==null
+                || selectedWindowMediaItemField==null
+                || selectedSourceMediaItemField==null
+                || selectedPeriodConstructor==null || selectedWindowConstructor==null)
+            return "MODE0_EARLY_ITEM_SIGNED_TIMELINE_FIELDS_UNAVAILABLE";
+        if(!selectedSourceMediaItemField.getDeclaringClass()
+                .isInstance(originalSource))
+            return "MODE0_EARLY_ITEM_SOURCE_NOT_SIGNED_MEDIAITEM_OWNER";
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(owner==null || owner.engine.get()==null)
+            return "MODE0_EARLY_ITEM_OWNER_ENGINE_MISSING";
+        Object engine=owner.engine.get(),player=owner.player.get();
+        if(player==null || originalPlayerEngineField==null)
+            return "MODE0_EARLY_ITEM_PLAYER_WEAK_LOST";
+        try {
+            Object info=currentEnginePlaybackInfoField.get(engine);
+            Object playerId=info==null?null:currentPlaybackIdField.get(info);
+            if(info==null || playerId==null)
+                return "MODE0_EARLY_ITEM_PLAYER_PERIOD_UNAVAILABLE";
+            Object uid=currentPeriodUidField.get(playerId);
+            Object timeline=selectedPlaybackTimelineField.get(info);
+            if(uid==null || timeline==null)
+                return "MODE0_EARLY_ITEM_PLAYER_TIMELINE_UNAVAILABLE";
+            Object periodScratch=selectedPeriodConstructor.newInstance();
+            Object timelinePeriod=selectedPeriodByUid.invoke(
+                timeline,uid,periodScratch);
+            if(timelinePeriod!=periodScratch)
+                return "MODE0_EARLY_ITEM_PERIOD_LOOKUP_NOT_EXACT";
+            int windowIndex=selectedPeriodWindowIndexField.getInt(timelinePeriod);
+            if(windowIndex<0)
+                return "MODE0_EARLY_ITEM_WINDOW_INDEX_INVALID";
+            Object windowScratch=selectedWindowConstructor.newInstance();
+            Object window=selectedWindowByIndex.invoke(
+                timeline,windowIndex,windowScratch,0L);
+            if(window!=windowScratch)
+                return "MODE0_EARLY_ITEM_WINDOW_LOOKUP_NOT_EXACT";
+            Object currentItem=selectedWindowMediaItemField.get(window);
+            Object sourceItem=selectedSourceMediaItemField.get(originalSource);
+            if(currentItem==null || sourceItem==null)
+                return "MODE0_EARLY_ITEM_CURRENT_OR_SOURCE_ITEM_MISSING";
+            // The original Timeline lookups can run code. A transition,
+            // source mutation, engine rebind or reused PeriodID in those
+            // callbacks must discard the observation before any equality.
+            if(originalPlayerEngineField.get(player)!=engine
+                    || originalPlayerEngineLink!=owner
+                    || currentEnginePlaybackInfoField.get(engine)!=info
+                    || currentPlaybackIdField.get(info)!=playerId
+                    || currentPeriodUidField.get(playerId)!=uid
+                    || selectedPlaybackTimelineField.get(info)!=timeline
+                    || selectedSourceMediaItemField.get(originalSource)!=sourceItem
+                    || !holderFreeOriginalPeriodSourceStillExact(
+                        originalPeriod,originalSource)
+                    || !period.equals(
+                        classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+                            originalPeriod,originalSource)))
+                return "MODE0_EARLY_ITEM_CHANGED_DURING_LOOKUP";
+            return currentItem==sourceItem
+                ? "MODE0_EARLY_ITEM_SAME_ORIGINAL_REFERENCE_STRUCTURAL_ONLY"
+                : "MODE0_EARLY_ITEM_DIFFERENT_ORIGINAL_REFERENCE";
+        } catch(Throwable ignored) {
+            return "MODE0_EARLY_ITEM_SIGNED_TIMELINE_LOOKUP_UNAVAILABLE";
+        }
+    }
+
+    private boolean holderFreeOriginalPeriodSourceStillExact(
+            Object originalPeriod,Object source) {
+        if(originalPeriod==null || source==null || exactPeriodClass==null
+                || !exactPeriodClass.isInstance(originalPeriod)
+                || periodSourceField==null)return false;
+        try {return periodSourceField.get(originalPeriod)==source;}
+        catch(Throwable ignored) {return false;}
+    }
+
     synchronized void setExactActivePeriodFields(Field holderWrapper,Field wrapperPeriod,
             Field periodSource,Class<?> wrapperClass,Class<?> periodClass,
             Class<?> sourceClass) {

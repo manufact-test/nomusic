@@ -2276,6 +2276,74 @@ public final class NativeRendererStreamEvidenceTest {
             "MODE0_NO_SIGNED_ENGINE_FIELD_REMAINS_FAIL_CLOSED");
     }
 
+
+    private static void testMode0EarlyCurrentTimelineItemFromActualSourceBeforePrepare() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        nav44SetupItem(e);
+        e.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        e.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        try {
+            e.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+        } catch(ReflectiveOperationException err){throw new AssertionError(err);}
+        Object track=new Object(),album=new Object(),wrapper=new Object(),uid=new Object();
+        Object owner=new Object();
+        FakeSource source=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        FakeNested adapted=new FakeNested(period);
+        FakeMediaItem exactItem=new FakeMediaItem("ID_NOT_EVIDENCE");
+        source.item=exactItem;
+        Nav41Id factoryId=new Nav41Id(uid,6,9);
+        Nav41Holder holder=new Nav41Holder(new Nav41Id(uid,6,9),new Object());
+        Nav41Engine engine=new Nav41Engine(holder,new Nav41Id(uid,6,9));
+        engine.playback.timeline=new ItemTimeline(uid,exactItem);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        e.setEarlyOriginalSourceEvidence(w ->
+            w==wrapper?new Object[]{track,album}:null);
+        NativeRendererStreamEvidence.TrackPlayerScope setter=e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame current=
+                e.beginEarlyOriginalSourceSet(source);
+            check(current!=null,"MODE0_EARLY_ITEM_SETTER_READY");
+            e.finishEarlyOriginalSourceSet(current,true);
+        } finally {e.exitTrackPlayerSource(setter);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,source),
+            "MODE0_EARLY_ITEM_ORIGINAL_ENGINE_LINKED");
+        NativeRendererStreamEvidence.NativePeriodAdapterScope frame=
+            e.enterNativePeriodAdapter(owner,factoryId);
+        try {
+            e.onNativePeriodFactoryResult(owner,factoryId,period);
+            e.onNativePeriodAdapterReturn(frame,adapted);
+        } finally {e.exitNativePeriodAdapter(frame);}
+
+        check("MODE0_EARLY_ITEM_SAME_ORIGINAL_REFERENCE_STRUCTURAL_ONLY".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
+            "MODE0_PREPREPARE_SELECTED_TIMELINE_ITEM_EQUALS_SAME_SOURCE_ITEM");
+        source.item=new FakeMediaItem("ID_NOT_EVIDENCE");
+        check("MODE0_EARLY_ITEM_DIFFERENT_ORIGINAL_REFERENCE".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
+            "MODE0_EQUAL_TEXT_DIFFERENT_ITEM_CANNOT_SELECT_PREFETCH");
+        source.item=exactItem;
+        engine.playback.timeline=new ItemTimeline(uid,exactItem);
+        ((ItemTimeline)engine.playback.timeline).afterWindow=() ->
+            source.item=new FakeMediaItem("MUTATED_DURING_LOOKUP");
+        check("MODE0_EARLY_ITEM_CHANGED_DURING_LOOKUP".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
+            "MODE0_TIMELINE_METHOD_REENTRANT_SOURCE_MUTATION_FAILS_CLOSED");
+        source.item=exactItem;
+        engine.playback.timeline=new ItemTimeline(uid,exactItem);
+        engine.playback.currentId=new Nav41Id(uid,6,10);
+        check("MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
+            "MODE0_NEXT_PERIOD_CANNOT_REUSE_HISTORICAL_CURRENT_ITEM");
+        engine.playback.currentId=new Nav41Id(uid,6,9);
+        period.source=new FakeSource();
+        check("MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(period,source)),
+            "MODE0_SOURCE_SWAP_CANNOT_REUSE_PREPREPARE_ITEM");
+    }
+
     private static void testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod() {
         // Tests the REAL renderer callback wiring. The existing original S08
         // witness may see UNKNOWN_EOS, but the newer mode0 current-child
@@ -4401,6 +4469,7 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
+        testMode0EarlyCurrentTimelineItemFromActualSourceBeforePrepare();
         testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();
         testNav47AdapterWithoutChildCannotPromote();

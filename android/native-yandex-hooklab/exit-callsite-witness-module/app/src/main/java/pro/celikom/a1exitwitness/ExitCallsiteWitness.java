@@ -3019,6 +3019,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                             beforeSlot="MODE0_FACTORY_PLAYER_SETTER_EPOCH_CHANGED";
                         emitMode0Once("AUDIO_CHROMA120_MODE0_FACTORY_PLAYER_CURRENT",
                             "ORIGINAL_PERIOD",beforeSlot);
+                        String currentItem=NATIVE_RENDERER_EVIDENCE
+                            .classifyMode0PublisherCurrentItemAtOriginalPrepare(
+                                period,source);
+                        if(generation!=NATIVE_EARLY_ADMISSION.generation())
+                            currentItem="MODE0_EARLY_ITEM_SETTER_GENERATION_CHANGED";
+                        emitMode0Once("AUDIO_CHROMA120_MODE0_EARLY_SOURCE_MEDIAITEM",
+                            "ORIGINAL_PERIOD",currentItem);
                         String prepareQueue=NATIVE_RENDERER_EVIDENCE
                             .classifyMode0CurrentOriginalPeriodBeforePrepare(
                                 period,source);
