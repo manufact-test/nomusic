@@ -23,6 +23,18 @@ public final class Native120Mode0Ir8ChildBridgeTest {
         final Ir8 original=new Ir8(item,originalFactory,chain,platform,
             report,27,audio);
         final ClassLoader loader=Ir8.class.getClassLoader();
+        yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
+            loader,original,item)==
+            Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
+            "original Ir8 donor is EXACT signed shape");
+        yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
+            loader,original,new Of6())!=
+            Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
+            "sibling item is not the selected original donor");
+        yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
+            loader,new Object(),item)!=
+            Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
+            "alien child fails structural check");
         Native120Mode0Ir8ChildBridge.Result valid=
             Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
                 loader,original,item,alternateFactory,()->true);
