@@ -154,6 +154,7 @@ jobs:
           assert 'ORIGINAL_PERIOD_CONSTRUCTOR_BIRTH' in src
           assert 'onNativePeriodConstructorReturn(' in model
           assert 'MODE0_PERIOD_ID_EXACT_CONSTRUCTOR_BIRTH_SOURCE_BOUND_NOT_SELECTED' in model
+          stage=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
           assert 'readExactNativeTrackAlbumField(' in stage
           assert 'sourceBatchTrace().exportLines()' in src
           assert 'PrivateNativePlayerPeriodTarget' in src
