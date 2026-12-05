@@ -11,6 +11,8 @@ permissions:
   contents: read
 jobs:
   signed-album-edition-accessor-audit:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
