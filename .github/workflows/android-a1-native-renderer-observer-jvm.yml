@@ -140,8 +140,8 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V79_Y2025_HOST_LINKED_TRACK_ALBUM_PERIODID_SOURCE_FIRST' in src
-          assert 'A1_BETA79_HOST_LINKED_TRACK_ALBUM_PERIODID_SOURCE_FIRST_20261205' in src
+          assert 'NAV_V80_Y2025_HOST_LINKED_TRACK_ALBUM_PERIODID_FACTORY_SOURCE_LINK' in src
+          assert 'A1_BETA80_HOST_LINKED_TRACK_ALBUM_PERIODID_FACTORY_SOURCE_LINK_20261205' in src
           assert 'NativeHookEntry.diagnosticSummary()' in src
           assert 'isPinned2025Host(caller)' in src
           assert 'STAGE_B_AUDIO.onExoFactoryEntering(chain.getArg(1))' in src
