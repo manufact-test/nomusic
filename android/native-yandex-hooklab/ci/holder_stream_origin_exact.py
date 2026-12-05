@@ -498,6 +498,62 @@ def verify_adapter_child_parameter_identity(methods):
             "scoped_reaching_state_count":total,
             "constructor_stores_exact_incoming_LR29_argument":True,
             "field_name_or_runtime_child_value_exported":False}
+def verify_exact_direct_lo96_stream_delegate(methods):
+    """Signed Lo96.case must pass the unchanged incoming holder LR29[] to
+    its concrete native child wh6.case on EVERY reaching control-flow state.
+    This is STATIC ABI evidence only, never actual renderer consumption.
+    """
+    dex,flags,off=methods[ORIGINAL_PERIOD_SELECT]
+    if not off or flags & 0x08:
+        raise ValueError("DIRECT_LO96_SELECT_ABSENT_OR_STATIC")
+    registers=dex.u16(off)
+    incoming=dex.u16(off+2)
+    if incoming!=7 or registers<incoming:
+        raise ValueError("DIRECT_LO96_SELECT_INCOMING_ABI_CHANGED")
+    # p0=this, p1=formats, p2=mayRetain[], p3=streams[],
+    # p4=streamReset[], p5/p6=position(long).
+    original_stream_param=registers-incoming+3
+    graph=audit.build_dex_control_flow(dex,off)
+    by_pc=graph["by_pc"]
+    successors=graph["successors"]
+    call_pc=32  # pinned signed original Lo96 -> wh6 dispatch
+    if call_pc not in by_pc or not by_pc:
+        raise ValueError("DIRECT_LO96_NATIVE_CHILD_CALL_MISSING")
+    work=[(min(by_pc),frozenset((original_stream_param,)))]
+    seen=set()
+    reached=matching=0
+    while work:
+        pc,aliases=work.pop()
+        if (pc,aliases) in seen:continue
+        seen.add((pc,aliases))
+        if len(seen)>300:
+            raise ValueError("DIRECT_LO96_STREAM_ALIAS_STATE_LIMIT")
+        if pc==call_pc:
+            op,words=by_pc[pc]
+            if op not in audit.INVOKES or dex.method(words[1])!=PERIOD_INTERFACE_SELECT:
+                raise ValueError("DIRECT_LO96_NATIVE_CHILD_CALLEE_CHANGED")
+            args=audit.invoke_registers(op,words)
+            reached+=1
+            if len(args)==7 and args[3] in aliases:
+                matching+=1
+            continue
+        if pc>call_pc:continue
+        op,words=by_pc[pc]
+        next_alias=strict_scoped_alias_transition(dex,op,words,aliases)
+        for nxt in successors.get(pc,()):
+            if nxt<=call_pc:
+                work.append((nxt,next_alias))
+    if reached==0 or reached!=matching:
+        raise ValueError("DIRECT_LO96_HOLDER_STREAM_ARRAY_NOT_PRESERVED")
+    return {
+        "signed_direct_Lo96_child_selection_passes_incoming_holder_stream_array":True,
+        "reaching_states":reached,
+        "native_child_stream_instance_equals_renderer_stream_proven":False,
+        "live_selected_SampleStream_or_decoder_proven":False,
+        "private_values_or_names_exported":False,
+    }
+
+
 def scan(apks):
     dexes=0
     methods={}
@@ -562,6 +618,7 @@ def scan(apks):
     wrapper_loop=scoped_wrapper_loop_register_lifecycle(methods)
     shared_field=verify_exact_shared_stream_field(methods)
     period_wrapper_selection=verify_exact_holder_wrapper_period_selection(methods)
+    direct_period_delegation=verify_exact_direct_lo96_stream_delegate(methods)
     selected=[]
     for method in (HOLDER_CONSTRUCTOR,HOLDER_SELECT,PERIOD_WRAPPER_SELECT,ORIGINAL_PERIOD_SELECT):
         selected.append(limited_stream_selection_bytecode(method,methods[method]))
@@ -570,7 +627,8 @@ def scan(apks):
             "scoped_wrapper_loop_register_lifecycle":wrapper_loop,
             "scoped_child_to_wrapper_stream_adapter":stream_adapter,
             "exact_holder_period_selection_identity":period_wrapper_selection,
-            "exact_holder_period_receiver_shapes":holder_period_receiver_shapes,
+"exact_direct_lo96_holder_stream_delegation":direct_period_delegation,
+                        "exact_holder_period_receiver_shapes":holder_period_receiver_shapes,
             "exact_shared_holder_stream_field":shared_field,
             "exact_stream_selection_register_topology":selected,
             "verdict":"SIGNED_EXACT_HOLDER_STREAM_OWNER_STRUCTURAL_MAP",
