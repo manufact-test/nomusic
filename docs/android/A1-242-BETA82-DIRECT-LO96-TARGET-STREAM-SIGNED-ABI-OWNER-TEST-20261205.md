@@ -32,3 +32,15 @@
 Только после всех CI-gates и приватного **draft** release: установить поверх BETA81 на HONOR 50 *без удаления приложения и данных*. Проверить обычный звук и целевой трек «Как в 2010-м» 20–30 секунд, экспортировать новый полный TXT **во время воспроизведения**. Сравнить (1) target S01–S08, (2) direct Lo96 buckets, (3) original Source/PeriodID/SLOT_B + EOS, (4) no-go альтернативного источника.
 
 **Текущая цель:** измерить exact direct source→selected stream, не пытаться включать ALT вслепую. Переход к настоящему source-first/decoder — только после доказанного соответствия и последующих контролируемых проверок.
+
+## Подтверждённый финальный BETA82 — 05.12.2026
+
+**Исходный release-candidate commit:** `1ba368b523b9b45bb586ff88d90ab41b7840dedb`; предыдущие идентификаторы в документе — история разработки, а не версия новой APK.
+
+- **[Full native Android13/ARM64+ARMv7 CI #47527240678, attempt 2 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/47527240678)**. JVM + точный подписанный `Lo96` ABI proof + full publisher-first 75s coexistence/native owner signing gates завершились успешно. Подтверждение — completed/success для обеих jobs.
+- Первый полный прогон BETA82 выявил устаревшие BETA81 build-marker fixture assertions; их обновили без изменения алгоритмов. Другая попытка упёрлась в недостающие Android signing-tools на раннем этапе нового ABI proof; порядок исправлен. Run #47527240678 attempt 1 прошёл до гостя, но тот дважды завершился до загрузки Android (`guest_exit_code=129`, до установки APK). Селективный повтор того же job, **attempt 2**, прошёл полностью; не менять Android оригинал или guard для обхода случайного сбоя гостя.
+- Приватный **draft** release подтверждён: [CELIKOM A1 BETA82 owner-only](https://github.com/manufact-test/nomusic/releases/tag/untagged-eccba5ab88cccddaac12). Это distribution-only release target metadata `main` при исходном коде на текущей экспериментальной ветке, НЕ изменение исходников `main`.
+- **[Прямая BETA82 APK](https://github.com/manufact-test/nomusic/releases/download/untagged-eccba5ab88cccddaac12/CELIKOM-A1-BETA82-HOST0-Y2025-HONOR50-20261205.apk)** — 71,774,188 bytes, GitHub asset digest SHA256 `0f4128e142d1174f2bf51ee50ae2c2f0a377d492ada7d072b6ecd30d04e423cb`. В этом же draft доступны `BUILD-PROVENANCE.json`, `SHA256SUMS.txt`, `README-RU.txt` и APK. Permanent owner signer сохранён.
+- CI зелёный = только сборка, запуск и структурные проверки; **не доказательство слышимой альтернативной музыки**. `SOURCE_FIRST_BATCH_READ_ONLY=true`; оригинальный звук ожидаем.
+
+**Следующее действие владельца:** обновить BETA81 → BETA82 поверх без очистки данных. В приложении включить «Как в 2010-м» на 20–30 секунд, выгрузить полный `CELIKOM-A1-Diagnostics-*.txt` во время воспроизведения. Потом сравнить именно BETA82 main-process `TARGET_2010`, `SESSION_1_S08_RENDERER`, `DIRECT_LO96_TARGET_STREAM_EOS_UNKNOWN/NON_EOS/DIFFERENT/UNAVAILABLE/NOT_SELECTED/NOT_ATTESTED`. Без owner TXT не объявлять связь direct `Lo96` live на телефоне. Следующий инженерный шаг только по результату этой проверки — exact stream/decoder и readiness at prepare; ни звук, ни source gate пока не разблокированы.
