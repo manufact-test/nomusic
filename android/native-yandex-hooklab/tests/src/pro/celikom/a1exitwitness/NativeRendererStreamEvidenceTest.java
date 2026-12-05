@@ -799,6 +799,7 @@ public final class NativeRendererStreamEvidenceTest {
                 FakeNested.class.getDeclaredField("period"),
                 FakePeriod.class.getDeclaredField("source"),
                 FakeNested.class,FakePeriod.class,FakeSource.class);
+            e.setExactPeriodIdClass(Object.class); // synthetic signed PeriodID fixture
             e.onHookRegistration("LIVE_PERIOD_ORIGINAL_SOURCE",true);
             e.onHookRegistration("TRACK_PLAYER_SOURCE_SCOPE",true);
             e.onHookRegistration("NATIVE_PLAYER_SOURCE_SETTER",true);
@@ -2055,6 +2056,67 @@ public final class NativeRendererStreamEvidenceTest {
               "NAV47_SAME_CALLBACK_STARTED_NON_EOS_LIVE_SLOT_SOURCE_MATCH");
     }
 
+
+    private static void testMode0PeriodIdConstructorBirthFallback() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        setUpNav29(e);
+        FakeSource source=new FakeSource();
+        Object wrapper=new Object();
+        NativeRendererStreamEvidence.TrackPlayerScope setter=
+            e.enterTrackPlayerSource(wrapper);
+        try {e.onNativePlayerSourceSetter(source);}
+        finally {e.exitTrackPlayerSource(setter);}
+
+        try {
+            java.lang.reflect.Field sourceField=FakePeriod.class.getDeclaredField("source");
+            sourceField.setAccessible(true);
+            FakePeriod period=new FakePeriod(source);
+            sourceField.set(period,null); // o96 ctor runs before p96 copies its source field
+            Object periodId=new Object();
+            check("MODE0_PERIOD_CONSTRUCTOR_BIRTH_EXACT".equals(
+                e.onNativePeriodConstructorReturn(period,periodId)),
+                "MODE0_O96_CONSTRUCTOR_PERIOD_ID_CAPTURED");
+            sourceField.set(period,source); // exact source is assigned before prepare
+            check("MODE0_PERIOD_ID_EXACT_CONSTRUCTOR_BIRTH_SOURCE_BOUND_NOT_SELECTED"
+                    .equals(e.classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                        period,source)),
+                "MODE0_CONSTRUCTOR_BIRTH_PERIOD_ID_SOURCE_BOUND_NOT_SELECTED");
+            check("MODE0_FACTORY_PERIOD_ID_SOURCE_MISMATCH".equals(
+                e.classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                    period,new FakeSource())),
+                "MODE0_CONSTRUCTOR_BIRTH_CANNOT_BORROW_OTHER_SOURCE");
+
+            FakeSource nextSource=new FakeSource();
+            NativeRendererStreamEvidence.TrackPlayerScope nextSetter=
+                e.enterTrackPlayerSource(new Object());
+            try {e.onNativePlayerSourceSetter(nextSource);}
+            finally {e.exitTrackPlayerSource(nextSetter);}
+            check("MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_SOURCE_NOT_CURRENT".equals(
+                e.classifyMode0OriginalFactoryPeriodIdBeforePrepare(period,source)),
+                "MODE0_CONSTRUCTOR_BIRTH_REJECTS_CHANGED_SETTER_EPOCH");
+        } catch(ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
+
+        NativeRendererStreamEvidence noSetter=new NativeRendererStreamEvidence();
+        setUpNav29(noSetter);
+        try {
+            java.lang.reflect.Field sourceField=FakePeriod.class.getDeclaredField("source");
+            sourceField.setAccessible(true);
+            FakePeriod period=new FakePeriod(source);
+            sourceField.set(period,null);
+            check("MODE0_PERIOD_CONSTRUCTOR_BIRTH_NO_CURRENT_SETTER".equals(
+                noSetter.onNativePeriodConstructorReturn(period,new Object())),
+                "MODE0_CONSTRUCTOR_BIRTH_WITHOUT_SETTER_IS_NOT_LINKED");
+            sourceField.set(period,source);
+            check("MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_SETTER_GENERATION_UNPROVEN".equals(
+                noSetter.classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                    period,source)),
+                "MODE0_CONSTRUCTOR_BIRTH_WITHOUT_SETTER_FAILS_CLOSED");
+        } catch(ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
+    }
 
     private static void testMode0RetainedOriginalChildBirthAcrossClosedCoroutineScope() {
         Object child=new Object(),item=new Object(),descriptor=new Object(),
@@ -4578,6 +4640,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav29RejectsUnscopedAndConflictingWrapper();
         testNav30AdapterMapsExactFactoryToLiveWrapper();
         testMode0OriginalFactoryPeriodIdBeforePrepare();
+        testMode0PeriodIdConstructorBirthFallback();
         testMode0RetainedOriginalChildBirthAcrossClosedCoroutineScope();
         testNav30SameFrameUnrelatedAdapterNeverLinks();
         testNav30AdapterNoScopeOrWrongFactoryFailsClosed();
