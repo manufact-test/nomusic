@@ -125,6 +125,66 @@ final class NativeExoFactoryProductWitness {
         return matches;
     }
 
+
+    /**
+     * Exact typed-field identity proof for a wrapper around the original
+     * publisher Factory. The field type must be the same loaded interface,
+     * and exactly one non-static, non-synthetic instance field may match.
+     */
+    static boolean uniquelyReferencesTypedInstanceField(
+            Object owner,Object expected,Class<?> fieldType) {
+        if(owner==null || expected==null || fieldType==null || owner==expected)
+            return false;
+        ClassLoader loader=owner.getClass().getClassLoader();
+        if(loader==null || expected.getClass().getClassLoader()!=loader
+                || fieldType.getClassLoader()!=loader)
+            return false;
+        Field match=null;
+        int matches=0;
+        for(Class<?> type=owner.getClass();type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            if(type.getClassLoader()!=loader)break;
+            for(Field field:type.getDeclaredFields()) {
+                if(Modifier.isStatic(field.getModifiers()) || field.isSynthetic()
+                        || field.getType()!=fieldType)continue;
+                if(++matches>1)return false;
+                match=field;
+            }
+        }
+        if(matches!=1 || match==null)return false;
+        try {
+            match.setAccessible(true);
+            return match.get(owner)==expected;
+        } catch(Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Signed #120 RetryingBalancingDataSource$b is a Factory decorator:
+     * it implements CC2$a and owns one declared instance field of that exact
+     * interface type. Compare the selected Ir8 Factory with that field by ==.
+     * This is not permission to replace or arm the DataSource.
+     */
+    static boolean uniquelyReferencesOriginalChildFactory(
+            Object nestedFactory,Object originalChildFactory) {
+        if(nestedFactory==null || originalChildFactory==null)return false;
+        ClassLoader loader=nestedFactory.getClass().getClassLoader();
+        if(loader==null)return false;
+        try {
+            Class<?> expectedOwner=Class.forName(
+                "com.yandex.music.shared.player.download2.exo.RetryingBalancingDataSource$b",
+                false,loader);
+            Class<?> factoryContract=Class.forName("CC2$a",false,loader);
+            return nestedFactory.getClass()==expectedOwner
+                && factoryContract.isInstance(originalChildFactory)
+                && uniquelyReferencesTypedInstanceField(
+                    nestedFactory,originalChildFactory,factoryContract);
+        } catch(Throwable ignored) {
+            return false;
+        }
+    }
+
     private static boolean collectReferences(Object obj,ClassLoader loader,
             ArrayList<Object> values) {
         int examined=0;

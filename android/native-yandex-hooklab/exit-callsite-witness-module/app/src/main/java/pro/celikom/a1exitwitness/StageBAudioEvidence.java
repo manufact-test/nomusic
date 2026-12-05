@@ -2271,9 +2271,12 @@ final class StageBAudioEvidence {
                 return "MODE0_FACTORY_SOURCE_NESTED_FACTORY_REGISTRY_SATURATED";
             return "MODE0_FACTORY_SOURCE_NESTED_FACTORY_NOT_EXACT";
         }
-        return childFactory==nested[0]
-            ? "MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY"
-            : "MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY";
+        if(childFactory==nested[0])
+            return "MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY";
+        if(NativeExoFactoryProductWitness
+                .uniquelyReferencesOriginalChildFactory(nested[0],childFactory))
+            return "MODE0_CHILD_FACTORY_IS_UNIQUE_ACTIVE_NESTED_FACTORY_FIELD";
+        return "MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY";
     }
 
     // Original ChromaSync mode 1 returns a generic Object. Retain ONLY
