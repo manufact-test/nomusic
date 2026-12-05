@@ -1531,7 +1531,14 @@ final class NativeRendererStreamEvidence {
             }
         }
         NativeOriginalPeriodBirth birth=uniqueOriginalPeriodBirth(originalPeriod);
-        if(birth==null)return "MODE0_FACTORY_PERIOD_ID_NO_ORIGINAL_FACTORY_LINK";
+        if(birth==null) {
+            if(unique==null)return "MODE0_FACTORY_PERIOD_ID_NO_ORIGINAL_FACTORY_LINK";
+            if(unique.periodId.get()==null)
+                return "MODE0_FACTORY_PERIOD_ID_UNCAPTURED_OR_WEAK_LOST";
+            if(unique.returnedPeriod.get()==null)
+                return "MODE0_FACTORY_PERIOD_ID_ADAPTER_WEAK_LOST";
+            return "MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT";
+        }
         if(birth.conflicted)
             return "MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_CONFLICT";
         if(birth.periodId.get()==null)
