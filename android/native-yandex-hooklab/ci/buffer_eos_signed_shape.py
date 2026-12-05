@@ -69,7 +69,9 @@ def scan(apks):
                         parent_by_class[owner]=(None if superclass==0xffffffff
                             else dex.descriptor(superclass))
                 for method,flags,off in audit.method_definitions_with_flags(dex):
-                    if method[2]=="()Z" and off:
+                    # Only signed RF2 and its exact observed hX0 parent.
+                    # No broad Android internals or media data scan.
+                    if method[0] in ("LRF2;","LhX0;") and off:
                         declared.setdefault(method,[]).append((dex,flags,off))
     if count!=6 or TARGET not in parent_by_class:
         raise ValueError("EOS_SIGNED_RF2_OR_BASE_DEX_UNAVAILABLE")
@@ -83,18 +85,24 @@ def scan(apks):
     if cur is not None and cur not in ("Ljava/lang/Object;",):
         raise ValueError("EOS_ANCESTRY_UNRESOLVED")
     candidates=[]
+    all_methods=[]
     for (owner,name,descriptor),definitions in sorted(declared.items()):
         if owner not in chain:continue
         if len(definitions)!=1:
             raise ValueError("EOS_DUPLICATE_DECLARED_METHOD")
         dex,flags,off=definitions[0]
-        if flags & 0x08:continue
-        candidates.append({"owner":owner,"method":name,
-                           **method_shape(dex,off)})
-    if len(candidates)>MAX_CANDIDATES:
-        raise ValueError("EOS_CANDIDATE_COUNT_LIMIT")
+        shape=method_shape(dex,off)
+        # Exact signed ancestor method structure, not an EOS assertion.
+        all_methods.append({"owner":owner,"method":name,"descriptor":descriptor,
+                            "public":bool(flags & 0x01),"static":bool(flags & 0x08),
+                            **shape})
+        if descriptor=="()Z" and not flags & 0x08:
+            candidates.append({"owner":owner,"method":name,**shape})
+    if len(all_methods)>90 or len(candidates)>MAX_CANDIDATES:
+        raise ValueError("EOS_ANCESTOR_METHOD_COUNT_LIMIT")
     return {"verdict":"SIGNED_RF2_EOS_SHAPE_OBSERVATION_ONLY",
             "signed_dex_count":count,"rf2_ancestry":chain,
+            "signed_rf2_ancestor_methods":all_methods,
             "zero_arg_boolean_candidates":candidates,
             "private_field_names_values_exported":False,
             "non_eos_decoder_audio_proven":False,
