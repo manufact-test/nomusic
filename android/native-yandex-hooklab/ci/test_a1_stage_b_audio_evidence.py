@@ -373,14 +373,14 @@ public final class StageBAudioEvidenceTest {
     }
 
     static void testMode0ChildFactoryMatchesExactOpenedSourceNestedFactory() {
-        Object sameFactory=new Mode0Inner();
+        Mode0Inner sameFactory=new Mode0Inner();
         Object[] same=mode0FactorySourceOpenFixture(sameFactory,sameFactory);
         check("MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY".equals(
             ((StageBAudioEvidence)same[0])
                 .classifyMode0OriginalFactoryAtExactSourceOpen(same[1])),
             "MODE0_CHILD_FACTORY_EXACT_ACTIVE_SOURCE_NESTED_FACTORY");
 
-        Object childFactory=new Mode0Inner(),activeNestedFactory=new Mode0Inner();
+        Mode0Inner childFactory=new Mode0Inner(),activeNestedFactory=new Mode0Inner();
         Object[] different=mode0FactorySourceOpenFixture(
             childFactory,activeNestedFactory);
         check("MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY".equals(
