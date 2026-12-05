@@ -106,7 +106,10 @@ public final class Native120Mode0Ir8ChildBridge {
                 } catch(IllegalStateException ambiguous) {
                     return "ORIGINAL_IR8_DONOR_FIELD_AMBIGUOUS_"+i;
                 }
-                if(value==null && types[i]!=int.class)
+                // Only the selected Of6 and original Factory are required
+                // for a trusted replacement. Other constructor context
+                // references may legitimately be null; preserve them exactly.
+                if(value==null && i<=1)
                     return "ORIGINAL_IR8_DONOR_FIELD_NULL_"+i;
                 if(i==0 && value!=exactOf6)
                     return "ORIGINAL_IR8_OF6_REFERENCE_DIFFERENT";
@@ -143,11 +146,11 @@ public final class Native120Mode0Ir8ChildBridge {
                 return Verdict.DENIED_ABI_MISMATCH;
             if(!Modifier.isPublic(exact.getConstructor(types).getModifiers()))
                 return Verdict.DENIED_ABI_MISMATCH;
-            for(Class<?> type:types) {
-                Object value=uniqueField(originalChild,type);
-                if(value==null && type!=int.class)
+            for(int i=0;i<types.length;i++) {
+                Object value=uniqueField(originalChild,types[i]);
+                if(value==null && i<=1)
                     return Verdict.DENIED_DONOR_UNAVAILABLE;
-                if(type==types[0] && value!=exactOf6)
+                if(i==0 && value!=exactOf6)
                     return Verdict.DENIED_DONOR_UNAVAILABLE;
             }
             return Verdict.OBSERVED_EXACT_DONOR; // strictly structural observation
@@ -182,7 +185,10 @@ public final class Native120Mode0Ir8ChildBridge {
             Object childItem=null;
             for(int i=0;i<types.length;i++) {
                 Object value=uniqueField(originalChild,types[i]);
-                if(value==null && i!=5)return null;
+                // This is a read-only Of6 observation. The original Factory
+                // and optional context may be null at this boundary; a null
+                // Of6 itself or an absent/ambiguous field still rejects.
+                if(value==null && i==0)return null;
                 if(i==0)childItem=value;
             }
             return childItem;
@@ -389,6 +395,26 @@ public final class Native120Mode0Ir8ChildBridge {
         }
     }
 
+    private static boolean sameDonorSnapshot(
+            Object donor,Class<?>[] types,Object[] expected,
+            Object originalFactorySnapshot) throws Exception {
+        for(int i=0;i<types.length;i++) {
+            Object current=uniqueField(donor,types[i]);
+            if(i==1) {
+                if(current!=originalFactorySnapshot)return false;
+                continue;
+            }
+            if(types[i]==int.class) {
+                if(!(current instanceof Integer) || !(expected[i] instanceof Integer)
+                        || ((Integer)current).intValue()!=((Integer)expected[i]).intValue())
+                    return false;
+            } else if(current!=expected[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
      * Reconstruct an Ir8 only if the caller has ALREADY verified its selected
      * source and supplied its real issuer-compatible replacement Factory.
@@ -437,17 +463,23 @@ public final class Native120Mode0Ir8ChildBridge {
 
         final Object[] args=new Object[types.length];
         args[1]=approvedReplacementFactory;
+        final Object originalFactorySnapshot;
         try {
-            // All fields are version-verified in real signed #120 DEX; never
-            // guess their obfuscated names, re-order, read a parent/sibling,
-            // or borrow another selected Track's source.
+            // The original Factory must exist even though only that one field
+            // will be replaced. All other fields are copied by exact type and
+            // identity; optional null context is preserved, never synthesized.
+            originalFactorySnapshot=uniqueField(originalChild,types[1]);
+            if(originalFactorySnapshot==null)
+                return unchanged(originalChild,Verdict.DENIED_DONOR_UNAVAILABLE);
             for(int i=0;i<types.length;i++) {
                 if(i==1)continue;
                 args[i]=uniqueField(originalChild,types[i]);
-                if(args[i]==null && i!=5)
+                if(args[i]==null && i==0)
                     return unchanged(originalChild,Verdict.DENIED_DONOR_UNAVAILABLE);
             }
-            if(args[0]!=expectedOf6)
+            if(args[0]!=expectedOf6
+                    || !sameDonorSnapshot(originalChild,types,args,
+                        originalFactorySnapshot))
                 return unchanged(originalChild,Verdict.DENIED_DONOR_UNAVAILABLE);
         } catch(Exception unavailable) {
             return unchanged(originalChild,Verdict.DENIED_DONOR_UNAVAILABLE);
@@ -468,6 +500,8 @@ public final class Native120Mode0Ir8ChildBridge {
             // this method does not start playback or open either DataSource.
             if(!stillCurrent.getAsBoolean())
                 return unchanged(originalChild,Verdict.DENIED_SELECTION_CHANGED);
+            if(!sameDonorSnapshot(originalChild,types,args,originalFactorySnapshot))
+                return unchanged(originalChild,Verdict.DENIED_DONOR_UNAVAILABLE);
             return new Result(replacement,Verdict.REBUILT_EXACT_CHILD);
         } catch(Throwable failure) {
             return unchanged(originalChild,Verdict.DENIED_CONSTRUCTOR_FAILURE);

@@ -12,6 +12,8 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.ComponentName;
 import android.content.pm.ProviderInfo;
+import android.content.pm.ApplicationInfo;
+import dalvik.system.DexClassLoader;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -210,6 +212,13 @@ public final class ExitCallsiteWitness extends XposedModule {
         Collections.synchronizedMap(new WeakHashMap<>());
     private volatile ClassLoader cloneAppClassLoader;
     private volatile Context exactCloneRuntimeContext;
+    // The Xposed module loader cannot see the host's obfuscated publisher ABI.
+    // Load only source-first support classes from this same module APK under a
+    // child loader whose parent is the exact original host loader. This keeps
+    // CC2/fB0 Class identity without changing host, LSPatch or player topology.
+    private volatile ClassLoader native120HostLinkedModuleLoader;
+    private volatile String native120HostLinkedModuleLoaderStatus =
+        "MODE0_HOST_LINKED_MODULE_LOADER_NOT_ATTEMPTED";
     private boolean mediaDataReadWitnessReady;
     private boolean exactFileInfoGetterWitnessReady;
     private boolean exactDirectDownloadGetterWitnessReady;
@@ -4908,14 +4917,97 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    private synchronized ClassLoader resolveNative120HostLinkedModuleLoader(
+            ClassLoader originalHostLoader) {
+        if(native120HostLinkedModuleLoader!=null)
+            return native120HostLinkedModuleLoader;
+        if(originalHostLoader==null) {
+            native120HostLinkedModuleLoaderStatus=
+                "MODE0_HOST_LINKED_HOST_CLASS_LOADER_MISSING";
+            return null;
+        }
+        Context hostContext=exactCloneRuntimeContext;
+        if(hostContext==null) {
+            native120HostLinkedModuleLoaderStatus=
+                "MODE0_HOST_LINKED_HOST_CONTEXT_MISSING";
+            return null;
+        }
+        String step="MODULE_APPLICATION_INFO";
+        try {
+            ApplicationInfo moduleInfo=getModuleApplicationInfo();
+            if(moduleInfo==null
+                    || !"pro.celikom.a1exitwitness".equals(moduleInfo.packageName)) {
+                native120HostLinkedModuleLoaderStatus=
+                    "MODE0_HOST_LINKED_MODULE_APPLICATION_INFO_MISMATCH";
+                return null;
+            }
+            step="MODULE_SOURCE_APK";
+            String sourceDir=moduleInfo.sourceDir;
+            if(sourceDir==null || sourceDir.length()==0) {
+                native120HostLinkedModuleLoaderStatus=
+                    "MODE0_HOST_LINKED_MODULE_SOURCE_PATH_MISSING";
+                return null;
+            }
+            File moduleApk=new File(sourceDir);
+            if(!moduleApk.isFile() || !moduleApk.canRead()) {
+                native120HostLinkedModuleLoaderStatus=
+                    "MODE0_HOST_LINKED_MODULE_SOURCE_NOT_READABLE";
+                return null;
+            }
+            StringBuilder dexPath=new StringBuilder(moduleApk.getAbsolutePath());
+            if(moduleInfo.splitSourceDirs!=null) {
+                for(String split:moduleInfo.splitSourceDirs) {
+                    if(split==null || split.length()==0)continue;
+                    dexPath.append(File.pathSeparator).append(split);
+                }
+            }
+            step="HOST_CODE_CACHE";
+            File codeCache=hostContext.getCodeCacheDir();
+            if(codeCache==null) {
+                native120HostLinkedModuleLoaderStatus=
+                    "MODE0_HOST_LINKED_OPTIMIZED_DIRECTORY_MISSING";
+                return null;
+            }
+            File optimized=new File(codeCache,"celikom-a1-mode0-host-linked");
+            if(!optimized.isDirectory() && !optimized.mkdirs()) {
+                native120HostLinkedModuleLoaderStatus=
+                    "MODE0_HOST_LINKED_OPTIMIZED_DIRECTORY_UNAVAILABLE";
+                return null;
+            }
+            step="DEX_CLASS_LOADER";
+            String nativeLibraryPath=moduleInfo.nativeLibraryDir;
+            if(nativeLibraryPath!=null && nativeLibraryPath.length()==0)
+                nativeLibraryPath=null;
+            DexClassLoader linked=new DexClassLoader(
+                dexPath.toString(),optimized.getAbsolutePath(),
+                nativeLibraryPath,originalHostLoader);
+            step="PUBLISHER_CLASS_IDENTITY";
+            String identity=Native120Mode0Ir8ChildBridge
+                .inspectPackagedSourceLoaderOnly(originalHostLoader,linked);
+            native120HostLinkedModuleLoaderStatus=identity;
+            if(!"MODE0_STARTUP_SIGNED_LOADER_SHARED_NO_OWN_CLASS_LOAD"
+                    .equals(identity))return null;
+            native120HostLinkedModuleLoader=linked;
+            return linked;
+        } catch(LinkageError incompatible) {
+            native120HostLinkedModuleLoaderStatus=
+                "MODE0_HOST_LINKED_LINKAGE_ERROR_AT_"+step;
+            return null;
+        } catch(Throwable unavailable) {
+            native120HostLinkedModuleLoaderStatus=
+                "MODE0_HOST_LINKED_UNAVAILABLE_AT_"+step;
+            return null;
+        }
+    }
+
     private synchronized void installExactNativeExoSourceWitness(ClassLoader loader) {
         if (loader == null || !PACKAGE.equals(Application.getProcessName())) return;
         // Preflight on the already running #120 host, before music is played:
-        // same exact loader and class ABI as the real mode-0 child callback.
-        // This is observation ONLY and never constructs a publisher source.
+        // a child module loader delegates publisher types to this exact host
+        // loader. No own class is initialized at startup.
+        resolveNative120HostLinkedModuleLoader(loader);
         emitMode0Once("AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP",
-            "HOST0",Native120Mode0Ir8ChildBridge.inspectPackagedSourceLoaderOnly(
-                loader,ExitCallsiteWitness.class.getClassLoader()));
+            "HOST0",native120HostLinkedModuleLoaderStatus);
         installNativeTrackSourceContinuityWitness(loader);
         // Witness the unique original coroutine and its actual captured source.
         installExactOriginalChildCoroutineSourceWitness(loader);
@@ -5036,15 +5128,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                             // are bounded by emitMode0Once below.
                             mode0OriginalChildShapeEvents.incrementAndGet();
                             {
-                                Native120Mode0Ir8ChildBridge.Verdict shape=
-                                    Native120Mode0Ir8ChildBridge.inspectOriginalChild(
-                                        loader,originalChild,chain.getArg(2));
-                                // A genuine Ir8 may retain a derived Of6,
-                                // NOT the parent Of6 passed to this callback.
-                                // Inspect its signed constructor fields before
-                                // storing either original reference.
+                                // The source method receives the parent Of6,
+                                // but the signed Ir8 stores its own derived Of6.
+                                // All child-identity checks must use that exact
+                                // child-owned object, never the parent argument.
                                 Object derivedChildOf6=Native120Mode0Ir8ChildBridge
                                     .originalDerivedOf6OfSignedChild(loader,originalChild);
+                                Native120Mode0Ir8ChildBridge.Verdict shape=
+                                    derivedChildOf6==null
+                                        ?Native120Mode0Ir8ChildBridge.Verdict.DENIED_DONOR_UNAVAILABLE
+                                        :Native120Mode0Ir8ChildBridge.inspectOriginalChild(
+                                            loader,originalChild,derivedChildOf6);
                                 if(derivedChildOf6!=null)
                                     emitMode0Once(
                                         "AUDIO_CHROMA120_MODE0_ORIGINAL_DERIVED_OF6",
@@ -5060,7 +5154,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_CHILD_ABI_REASON",
                                         "CHILD_SOURCE",
                                         Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
-                                            loader,originalChild,chain.getArg(2)));
+                                            loader,originalChild,derivedChildOf6));
                                 Object source=STAGE_B_AUDIO.exactOriginalChildCoroutineSource();
                                 Object[] setter=source==null?null:
                                     NATIVE_RENDERER_EVIDENCE
@@ -5115,31 +5209,48 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 // verified; its only valid return is ORIGINAL.
                                 // This is a safe runtime linkage proof, NOT
                                 // an alternate selected source or decoder.
+                                ClassLoader hostLinkedLoader=
+                                    resolveNative120HostLinkedModuleLoader(loader);
+                                String sourceAbi=hostLinkedLoader==null
+                                    ?native120HostLinkedModuleLoaderStatus
+                                    :Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi(
+                                        loader,hostLinkedLoader);
                                 String staged="STAGED_NOT_ATTEMPTED";
                                 if(shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR) {
                                     try {
-                                        Class<?> coordinator=Class.forName(
-                                            "CelikomMode0SourceFirstChild120",false,
-                                            ExitCallsiteWitness.class.getClassLoader());
-                                        Method choose=coordinator.getMethod(
-                                            "chooseAtOriginalChild",
-                                            ClassLoader.class,Object.class,Object.class,
-                                            pro.celikom.yandex.nativehooklab
-                                                .Native120SourceFirstAdapter.Selected.class,
-                                            pro.celikom.yandex.nativehooklab
-                                                .Native120SourceFirstAdapter.LiveSelection.class,
-                                            pro.celikom.yandex.nativehooklab
-                                                .Native120SourceFirstAdapter.LocalRangeMap.class,
-                                            pro.celikom.yandex.nativehooklab
-                                                .NativeProxyDataSourceFactory.UriFactory.class);
-                                        Object result=choose.invoke(null,loader,
-                                            originalChild,chain.getArg(2),
-                                            null,null,null,null);
-                                        staged=result==originalChild
-                                            ?"COORDINATOR_INVOKED_ORIGINAL_FALLBACK"
-                                            :"UNEXPECTED_STAGED_CHILD_REJECTED";
+                                        if(hostLinkedLoader==null
+                                                || !"MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED"
+                                                    .equals(sourceAbi)) {
+                                            staged="COORDINATOR_HOST_LINKED_SOURCE_ABI_NOT_READY";
+                                        } else {
+                                            Class<?> coordinator=Class.forName(
+                                                "CelikomMode0SourceFirstChild120",false,
+                                                hostLinkedLoader);
+                                            Class<?> selected=Class.forName(
+                                                "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$Selected",
+                                                false,hostLinkedLoader);
+                                            Class<?> live=Class.forName(
+                                                "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$LiveSelection",
+                                                false,hostLinkedLoader);
+                                            Class<?> ranges=Class.forName(
+                                                "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$LocalRangeMap",
+                                                false,hostLinkedLoader);
+                                            Class<?> uriFactory=Class.forName(
+                                                "pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory$UriFactory",
+                                                false,hostLinkedLoader);
+                                            Method choose=coordinator.getMethod(
+                                                "chooseAtOriginalChild",ClassLoader.class,
+                                                Object.class,Object.class,selected,live,
+                                                ranges,uriFactory);
+                                            Object result=choose.invoke(null,loader,
+                                                originalChild,derivedChildOf6,
+                                                null,null,null,null);
+                                            staged=result==originalChild
+                                                ?"COORDINATOR_INVOKED_ORIGINAL_FALLBACK"
+                                                :"UNEXPECTED_STAGED_CHILD_REJECTED";
+                                        }
                                     } catch(Throwable notLoadable) {
-                                        staged="COORDINATOR_CLASSLOADER_OR_ABI_NOT_READY";
+                                        staged="COORDINATOR_HOST_LINKED_LOADER_OR_ABI_NOT_READY";
                                     }
                                 }
                                 emitMode0Once("AUDIO_CHROMA120_MODE0_STAGED_COUPLING",
@@ -5163,9 +5274,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     .classifyOriginalMode1ReturnAtMode0(chain.getArg(2));
                                 emitMode0Once("AUDIO_CHROMA120_MODE1_TO_MODE0",
                                     "ORIGINAL_REF",mode1Link);
-                                String sourceAbi=Native120Mode0Ir8ChildBridge
-                                    .inspectPackagedSourceAbi(
-                                        loader,ExitCallsiteWitness.class.getClassLoader());
                                 emitMode0Once("AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI",
                                      "CHILD_SOURCE",sourceAbi);
                                 // Bounded diagnostics: never emit private track

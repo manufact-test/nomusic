@@ -56,8 +56,40 @@ public final class Native120Mode0Ir8ChildBridgeTest {
                 loader,incomplete,item)),
             "null original factory cannot be replaced by an inferred factory");
         yes(Native120Mode0Ir8ChildBridge.originalDerivedOf6OfSignedChild(
-                loader,incomplete)==null,
-            "incomplete signed child never supplies a trusted derived Of6");
+                loader,incomplete)==item,
+            "read-only derived Of6 remains observable even if original Factory is absent");
+        yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
+                loader,incomplete,item)!=
+                Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
+            "missing original Factory still blocks donor approval");
+        yes(Native120Mode0Ir8ChildBridge.originalFactoryOfExactChild(
+                loader,incomplete,item)==null,
+            "missing original Factory cannot be inferred");
+        yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+                loader,incomplete,item,alternateFactory,()->true).child==incomplete,
+            "missing original Factory keeps original child unchanged");
+        Ir8 nullableContext=new Ir8(item,originalFactory,null,null,null,27,null);
+        yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
+                loader,nullableContext,item)==
+                Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
+            "unique original donor fields remain exact when optional context references are null");
+        yes("ORIGINAL_IR8_ABI_EXACT_DONOR".equals(
+                Native120Mode0Ir8ChildBridge.inspectOriginalChildAbiReason(
+                    loader,nullableContext,item)),
+            "null optional context is not confused with missing/ambiguous donor structure");
+        Native120Mode0Ir8ChildBridge.Result nullableResult=
+            Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+                loader,nullableContext,item,alternateFactory,()->true);
+        yes(nullableResult.verdict==
+                Native120Mode0Ir8ChildBridge.Verdict.REBUILT_EXACT_CHILD,
+            "exact donor rebuild preserves legitimate null context values");
+        Ir8 nullableUpdated=(Ir8)nullableResult.child;
+        yes(nullableUpdated.originalItem==item
+                && nullableUpdated.chain==null && nullableUpdated.platform==null
+                && nullableUpdated.report==null && nullableUpdated.audio==null
+                && nullableUpdated.flags==27,
+            "all nullable context fields and original Of6/int are copied exactly");
+
         yes(Native120Mode0Ir8ChildBridge.inspectOriginalChild(
             loader,original,new Of6())!=
             Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR,
