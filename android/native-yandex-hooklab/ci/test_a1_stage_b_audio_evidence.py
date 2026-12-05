@@ -327,6 +327,68 @@ public final class StageBAudioEvidenceTest {
             ambiguous,inner));
     }
 
+
+    static Object[] mode0FactorySourceOpenFixture(
+            Object childFactory,Object activeNestedFactory) {
+        StageBAudioEvidence e=new StageBAudioEvidence();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        e.setSourceBatchTrace(trace);
+        Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
+        Object playerSource=new Object(),dataSource=new Object();
+        Object item=new Object(),descriptor=new Object(),coroutine=new Object();
+        Object child=new Object();
+        e.onNativeTrackAlbumConstructed(track,realAlbum);
+        e.onNativeTrackFlowEmission(track);
+        e.enterNativeTcaCreatorOwner(new Object());
+        try {
+            e.enterNativeTcaCreatorTrackScope(track,1);
+            try {
+                e.onNativeTrackWrapperCreated(wrapper,NativeTrackIdBetaPolicy.RAMIL_AU);
+            } finally { e.exitNativeTcaCreatorTrackScope(); }
+        } finally { e.exitNativeTcaCreatorOwner(); }
+        trace.begin(401L);
+        trace.pending(401L,wrapper,track,wrapper,playerSource);
+        trace.completed(401L,true);
+        e.enterNativePlayerSourceSelection(wrapper,playerSource);
+        try {
+            e.onOriginalMediaSourceConstructed(playerSource,item);
+            e.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        } finally { e.exitNativePlayerSourceSelection(); }
+        e.onOriginalChildCoroutineConstructed(coroutine,playerSource,playerSource);
+        e.enterOriginalChildCoroutineResume(coroutine,playerSource);
+        try {
+            check(e.onOriginalChildCoroutineDescriptor(
+                item,wrapper,descriptor,playerSource),
+                "MODE0_FACTORY_FIXTURE_EXACT_CHILD_DESCRIPTOR");
+            check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
+                e.rememberOriginalMode0ChildForLaterCurrentRead(
+                    child,item,descriptor,childFactory,
+                    new Object[]{wrapper,track,wrapper,playerSource,Long.valueOf(401L)})),
+                "MODE0_FACTORY_FIXTURE_EXACT_CHILD_BIRTH");
+        } finally { e.exitOriginalChildCoroutineResume(); }
+        Object outerFactory=new Mode0Outer(activeNestedFactory);
+        e.onExoFactoryCreated(descriptor,outerFactory);
+        e.onExoSourceInstanceCreated(dataSource,outerFactory,activeNestedFactory);
+        return new Object[]{e,dataSource};
+    }
+
+    static void testMode0ChildFactoryMatchesExactOpenedSourceNestedFactory() {
+        Object sameFactory=new Mode0Inner();
+        Object[] same=mode0FactorySourceOpenFixture(sameFactory,sameFactory);
+        check("MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY".equals(
+            ((StageBAudioEvidence)same[0])
+                .classifyMode0OriginalFactoryAtExactSourceOpen(same[1])),
+            "MODE0_CHILD_FACTORY_EXACT_ACTIVE_SOURCE_NESTED_FACTORY");
+
+        Object childFactory=new Mode0Inner(),activeNestedFactory=new Mode0Inner();
+        Object[] different=mode0FactorySourceOpenFixture(
+            childFactory,activeNestedFactory);
+        check("MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY".equals(
+            ((StageBAudioEvidence)different[0])
+                .classifyMode0OriginalFactoryAtExactSourceOpen(different[1])),
+            "MODE0_CHILD_FACTORY_NOT_CONFUSED_WITH_SIBLING_FACTORY");
+    }
+
     static void bucket(String[] rows,int index,String category,String value) {
         String expected="event=AUDIO_STAGE_B_SUMMARY;origin="+category+
             ";error="+value+";thread=OTHER";
@@ -1006,6 +1068,7 @@ public final class StageBAudioEvidenceTest {
 
     public static void main(String[] argv) {
         checkMode0NestedFactoryReferenceOnly();
+        testMode0ChildFactoryMatchesExactOpenedSourceNestedFactory();
         checkOriginalMode1ToMode0ReferenceOnly();
         testMode0TokenSetterRequiresIndependentRealAlbum();
         testMode0RetainsOnlyExactPendingAlbumBirth();
@@ -1693,6 +1756,9 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedNestedFactoryBirth(", evidence)
         self.assertIn("exactNestedFactoryForOpenedSource(", evidence)
+        self.assertIn("classifyMode0OriginalFactoryAtExactSourceOpen(Object source)", evidence)
+        self.assertIn("classifyMode0OriginalFactoryAtExactSourceOpen(chain.getThisObject())", normalized)
+        self.assertIn("AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK", normalized)
         self.assertIn("exactAlbumForLink(link)", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFirstOpenDescriptor(", evidence)
         early = (SRC / "NativeEarlySourceLifecycleBridge.java").read_text(encoding="utf-8")

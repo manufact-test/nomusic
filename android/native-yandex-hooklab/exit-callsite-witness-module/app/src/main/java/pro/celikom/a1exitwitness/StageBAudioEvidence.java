@@ -2201,6 +2201,81 @@ final class StageBAudioEvidence {
         }
     }
 
+
+    /**
+     * At the actual first DataSource open, compare the exact original Ir8
+     * factory retained at child birth with the nested factory that created
+     * THIS exact DataSource from THIS descriptor's outer Exo factory.
+     *
+     * This is a read-only identity witness. It does not infer edition,
+     * selected queue, grant, or permission to replace any source.
+     */
+    synchronized String classifyMode0OriginalFactoryAtExactSourceOpen(
+            Object source) {
+        if(source==null)return "MODE0_FACTORY_SOURCE_OPEN_INSTANCE_MISSING";
+        NativeTrackSourceLink link=findBySource(source);
+        if(link==null)return "MODE0_FACTORY_SOURCE_LINK_MISSING";
+        if(link.sourceInstance==null || link.sourceInstance.get()!=source
+                || !link.factorySourceIdentityBound)
+            return "MODE0_FACTORY_SOURCE_INSTANCE_NOT_EXACT";
+        if(link.playerSourceConflicted)
+            return "MODE0_FACTORY_SOURCE_PLAYER_SOURCE_CONFLICT";
+        if(link.descriptor==null || link.descriptor.get()==null)
+            return "MODE0_FACTORY_SOURCE_DESCRIPTOR_MISSING";
+        if(link.factoryResult==null || link.factoryResult.get()==null)
+            return "MODE0_FACTORY_SOURCE_OUTER_FACTORY_MISSING";
+        if(link.wrapper==null || link.wrapper.get()==null
+                || link.track==null || link.track.get()==null
+                || link.playerSource==null || link.playerSource.get()==null)
+            return "MODE0_FACTORY_SOURCE_OWNER_WEAK_LOST";
+
+        Object descriptor=link.descriptor.get();
+        Object wrapper=link.wrapper.get();
+        Object track=link.track.get();
+        Object playerSource=link.playerSource.get();
+        Mode0OriginalChildBirth chosen=null;
+        for(Mode0OriginalChildBirth birth:mode0OriginalChildBirths) {
+            if(birth.descriptor.get()!=descriptor
+                    || birth.wrapper.get()!=wrapper
+                    || birth.track.get()!=track
+                    || birth.source.get()!=playerSource)continue;
+            if(chosen!=null)
+                return "MODE0_FACTORY_SOURCE_CHILD_BIRTH_AMBIGUOUS";
+            chosen=birth;
+        }
+        if(chosen==null)
+            return "MODE0_FACTORY_SOURCE_CHILD_BIRTH_NOT_FOUND";
+        if(chosen.generation!=mode0BirthGeneration)
+            return "MODE0_FACTORY_SOURCE_CHILD_GENERATION_NOT_CURRENT";
+        Object childFactory=chosen.originalFactory.get();
+        Object token=chosen.albumOrToken.get();
+        if(childFactory==null || token==null)
+            return "MODE0_FACTORY_SOURCE_CHILD_FACTORY_WEAK_LOST";
+        if(sourceBatchTrace==null
+                || !sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
+                    chosen.generation,wrapper,track,token,playerSource))
+            return "MODE0_FACTORY_SOURCE_CHILD_SETTER_EPOCH_REVOKED";
+
+        Object outerFactory=link.factoryResult.get();
+        Object[] nested=exactNestedFactoryForOpenedSource(
+            source,outerFactory,link);
+        if(nested==null || nested.length<2 || nested[0]==null
+                || !"SAME_REF".equals(nested[1])) {
+            String status=nested==null || nested.length<2
+                ? "UNAVAILABLE" : (String)nested[1];
+            if("CONFLICT".equals(status))
+                return "MODE0_FACTORY_SOURCE_NESTED_FACTORY_CONFLICT";
+            if("WEAK_LOST".equals(status))
+                return "MODE0_FACTORY_SOURCE_NESTED_FACTORY_WEAK_LOST";
+            if("BIRTH_REGISTRY_SATURATED".equals(status))
+                return "MODE0_FACTORY_SOURCE_NESTED_FACTORY_REGISTRY_SATURATED";
+            return "MODE0_FACTORY_SOURCE_NESTED_FACTORY_NOT_EXACT";
+        }
+        return childFactory==nested[0]
+            ? "MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY"
+            : "MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY";
+    }
+
     // Original ChromaSync mode 1 returns a generic Object. Retain ONLY
     // returns already typed by the issuer loader as Of6, and compare by ==
     // against mode0's exact Of6. This is a bounded cross-mode reference

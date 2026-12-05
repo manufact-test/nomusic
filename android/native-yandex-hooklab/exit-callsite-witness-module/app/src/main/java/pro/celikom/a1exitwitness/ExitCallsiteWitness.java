@@ -5610,6 +5610,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         chain.getThisObject(),creator[0],
                                         setter==null?null:setter[1]);
                                     if(setter!=null && sourceBound) {
+                                        try {
+                                            String factorySourceLink=STAGE_B_AUDIO
+                                                .classifyMode0OriginalFactoryAtExactSourceOpen(
+                                                    chain.getThisObject());
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK",
+                                                "EXO_DATASOURCE",factorySourceLink);
+                                        } catch(Throwable ignoredFactoryIdentity) { }
                                         // Close the original #120 period->Child->
                                         // Factory->DataSource read-only proof at
                                         // the ACTUAL first open, not at the
