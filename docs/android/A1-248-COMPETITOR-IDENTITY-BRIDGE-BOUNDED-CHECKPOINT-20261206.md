@@ -75,7 +75,7 @@ No change to the main plan №204. This note narrows the competitor carry-over; 
 ## 6. Source checkpoints
 
 - Current branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- HEAD at this documentation checkpoint: `b8c1ab269f07bb83eab87370652e198e886d1d3d`.
+- Source HEAD before this documentation-only checkpoint: `b8c1ab269f07bb83eab87370652e198e886d1d3d`.
 - BETA84 runtime/source checkpoint: `9aa38c9d1e6ed7488c7081e4bed9b51955e006fa`.
 - Competitor role and queue/file semantics: [ChromaSync → Yandex #170 exact-chain crosswalk](A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md).
 - Prior competitor sweep closure: [Competitor and Track Flow review](ANDROID-A1-COMPETITOR-AND-TRACK-FLOW-REVIEW-20261116.md).
