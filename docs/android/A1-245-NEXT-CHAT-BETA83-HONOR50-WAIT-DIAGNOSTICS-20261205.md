@@ -34,3 +34,7 @@
 - **Прямая owner APK:** https://github.com/manufact-test/nomusic/releases/download/untagged-ebb7dbdd0454a4b9d7b2/CELIKOM-A1-BETA83-HOST0-Y2025-HONOR50-20261205.apk
 - Filename: `CELIKOM-A1-BETA83-HOST0-Y2025-HONOR50-20261205.apk`; `71,774,188` bytes; **SHA256 `d8ddceca935a31ac5002119213e9803d112b05246d636555a59c9fc651f7ea53`**. Сверено с GitHub draft asset digest и SHA256SUMS receipt.
 - Приватный `BUILD-PROVENANCE.json` и `SHA256SUMS.txt` доступны в том же draft. `SOURCE_FIRST_BATCH_READ_ONLY=true`; нет реальной альтернативной музыки. Следующее действие: владелец ставит BETA83 поверх BETA82 без удаления, слушает «Как в 2010-м» 20–30 секунд, отправляет свежий BETA83 TXT. **Не продолжать правки до TXT**.
+
+## Статус ожидания BETA83 закрыт — 05.12.2026
+
+BETA83 TXT получен: `CELIKOM-A1-Diagnostics-1796502698133.txt`. Анализ завершён; следующий шаг перенесён в **№246 — BETA84 nested DataSource observer**. Старое указание «ждать BETA83 TXT» больше не актуально. Следующий чат обязан ознакомиться с №246 и ждать BETA84 TXT владельца; не начинать работу с нуля и не менять #204, #120, HOST0 или подпись.

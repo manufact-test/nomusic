@@ -38,3 +38,29 @@
 - **Прямая owner APK:** https://github.com/manufact-test/nomusic/releases/download/untagged-ebb7dbdd0454a4b9d7b2/CELIKOM-A1-BETA83-HOST0-Y2025-HONOR50-20261205.apk
 - Filename: `CELIKOM-A1-BETA83-HOST0-Y2025-HONOR50-20261205.apk`; `71,774,188` bytes; **SHA256 `d8ddceca935a31ac5002119213e9803d112b05246d636555a59c9fc651f7ea53`**. Сверено с GitHub draft asset digest и SHA256SUMS receipt.
 - Приватный `BUILD-PROVENANCE.json` и `SHA256SUMS.txt` доступны в том же draft. `SOURCE_FIRST_BATCH_READ_ONLY=true`; нет реальной альтернативной музыки. Следующее действие: владелец ставит BETA83 поверх BETA82 без удаления, слушает «Как в 2010-м» 20–30 секунд, отправляет свежий BETA83 TXT. **Не продолжать правки до TXT**.
+
+## BETA83 HONOR 50 owner TXT received and analyzed — 05.12.2026
+
+Private owner file: `CELIKOM-A1-Diagnostics-1796502698133.txt` (do not commit TXT).
+
+Active BETA83 main-process markers confirmed:
+- `NAV_V83_Y2025_HOST_SIGNED_HX0_BUFFER_EOS_DIRECT_LO96_READONLY`
+- `A1_BETA83_HOST_SIGNED_HX0_BUFFER_EOS_DIRECT_LO96_READONLY_20261205`
+
+Target `Как в 2010-м`: `TARGET_2010=ONE_SESSION`; source batch S01–S06 = `SAME_SELECTION`; S02 descriptor, S07 DataSource open and S08 renderer = `MISSING`. `CURRENT_CREATOR_SOURCE_JOIN=NOT_ATTEMPTED`. `SOURCE_FIRST_BATCH_READ_ONLY=ONE`.
+
+Owner grant and signed file are prepared: `OWNER_RESOLVE_APPROVED=ONE`, `OWNER_SIGNED_GRANT_VALID=ONE`, `OWNER_AUDIO_RANGE_VALID=ONE`, `SIGNED_MPEG_READY=ONE`, `WARM_AT_PREPARE=MPEG_READY`. No `GRANT_ADMITTED`, `DATASOURCE_ARMED`, `AUDIO_OPEN` or `AUDIO_READ`. Therefore the publisher-authorized file was ready, but the original selected player route never admitted it. No alternate audio was heard/proven.
+
+BETA83 EOS getter was registered (`BUFFER_EOS_ACCESS=REGISTERED`), but all six `DIRECT_LO96_TARGET_STREAM_*` counters were NONE. Renderer summary: type=1/state=2 reads NONE; state-not-2 MANY. Thus BETA83 did not prove a started current-target Lo96 read.
+
+### Signed Exo factory graph finding
+
+Read-only signed DEX audit [#47567823789](https://github.com/manufact-test/nomusic/actions/runs/47567823789) SUCCESS:
+- Exact `RetryingBalancingDataSource$b` wrapper implements original `CC2$a` Factory interface.
+- It has exactly **one declared instance field** of that exact interface type (6 instance fields total).
+- The nested product implements Yandex `CC2` DataSource contract and its static return type is a supertype of the pinned retrying source.
+- This is static signed-shape evidence only; it does not prove a live object reference or playback.
+
+BETA84 now checks the unique typed field by object identity instead of comparing wrapper and delegate as if they were the same object. It also resolves the exact publisher DataSource open/read/close implementations on the actual nested-factory product and adds read-only observation. No audio bytes are read, no arguments are changed, no alternate route is called, and `SOURCE_FIRST_BATCH_READ_ONLY=true` remains mandatory.
+
+BETA84 JVM regression [#47569211848](https://github.com/manufact-test/nomusic/actions/runs/47569211848) SUCCESS. #170 read-only compile [#47569211863](https://github.com/manufact-test/nomusic/actions/runs/47569211863) SUCCESS. Full BETA84 Android13/ARM64+ARMv7 + permanent signer run [#47569211893](https://github.com/manufact-test/nomusic/actions/runs/47569211893) was running when this note was written; it is NOT owner delivery until SUCCESS and a private owner-only draft receipt exists.
