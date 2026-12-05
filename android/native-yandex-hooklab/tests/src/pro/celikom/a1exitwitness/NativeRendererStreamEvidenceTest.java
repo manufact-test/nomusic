@@ -2061,11 +2061,17 @@ public final class NativeRendererStreamEvidenceTest {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         setUpNav29(e);
         FakeSource source=new FakeSource();
-        Object wrapper=new Object();
+        Object wrapper=new Object(),track=new Object(),album=new Object();
+        e.setEarlyOriginalSourceEvidence(w -> new Object[]{track,album});
         NativeRendererStreamEvidence.TrackPlayerScope setter=
             e.enterTrackPlayerSource(wrapper);
-        try {e.onNativePlayerSourceSetter(source);}
-        finally {e.exitTrackPlayerSource(setter);}
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
+                e.beginEarlyOriginalSourceSet(source);
+            check(frame!=null,"MODE0_CONSTRUCTOR_BIRTH_HAS_EXACT_TRACK_ALBUM_SOURCE_FRAME");
+            e.onNativePlayerSourceSetter(source);
+            e.finishEarlyOriginalSourceSet(frame,true);
+        } finally {e.exitTrackPlayerSource(setter);}
 
         try {
             java.lang.reflect.Field sourceField=FakePeriod.class.getDeclaredField("source");
@@ -2089,8 +2095,13 @@ public final class NativeRendererStreamEvidenceTest {
             FakeSource nextSource=new FakeSource();
             NativeRendererStreamEvidence.TrackPlayerScope nextSetter=
                 e.enterTrackPlayerSource(new Object());
-            try {e.onNativePlayerSourceSetter(nextSource);}
-            finally {e.exitTrackPlayerSource(nextSetter);}
+            try {
+                NativeRendererStreamEvidence.EarlyOriginalSourceFrame nextFrame=
+                    e.beginEarlyOriginalSourceSet(nextSource);
+                check(nextFrame!=null,"MODE0_NEXT_SETTER_FRAME");
+                e.onNativePlayerSourceSetter(nextSource);
+                e.finishEarlyOriginalSourceSet(nextFrame,true);
+            } finally {e.exitTrackPlayerSource(nextSetter);}
             check("MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_SOURCE_NOT_CURRENT".equals(
                 e.classifyMode0OriginalFactoryPeriodIdBeforePrepare(period,source)),
                 "MODE0_CONSTRUCTOR_BIRTH_REJECTS_CHANGED_SETTER_EPOCH");
