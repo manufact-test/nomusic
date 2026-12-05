@@ -2668,7 +2668,8 @@ public final class NativeRendererStreamEvidenceTest {
             NativeRendererStreamEvidence.TrackPlayerScope p=e.enterTrackPlayerSource(wrapper);
             try {e.onNativePlayerSourceSetter(source);} finally {e.exitTrackPlayerSource(p);}
             e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
-            e.setExactCurrentTargetSourceBatchEvidence(s -> variantCaptureAllow(s,source,variant));
+            final boolean targetAllowed=variant!=0;
+            e.setExactCurrentTargetSourceBatchEvidence(s -> targetAllowed && s==source);
             e.onHookRegistration("HOLDER_SELECT_PHASE",true);
             if(variant!=2) {
                 e.onExactHolderSelectPhase(holder,false);
@@ -2690,10 +2691,6 @@ public final class NativeRendererStreamEvidenceTest {
             check(contains(lines,"origin=DIRECT_LO96_TARGET_STREAM_NON_EOS;error=NONE"),
                 "B82_WRONG_EPOCH_STREAM_OR_HISTORY_CANNOT_BE_PROVEN");
         }
-    }
-
-    private static boolean variantCaptureAllow(Object observed,Object expected,int variant) {
-        return variant!=0 && observed==expected;
     }
 
     private static void testNav50AlternateSourceReadIsJoinedToLiveCurrentPeriod() {
