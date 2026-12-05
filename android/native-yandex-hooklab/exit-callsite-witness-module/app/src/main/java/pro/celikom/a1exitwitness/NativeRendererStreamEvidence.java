@@ -2278,50 +2278,50 @@ final class NativeRendererStreamEvidence {
      * renderer stream in the SAME selected-target, PeriodID and SLOT_B read.
      * No inference about actual decoder input bytes or audible sound.
      */
-    private void observeDirectLo96CurrentStream(Object engine,Object holder,
+    private boolean observeDirectLo96CurrentStream(Object engine,Object holder,
             Object rendererStream,Object source,boolean selectedPeriodSame,
             Boolean endOfStream) {
         if(holder==null || rendererStream==null || source==null
                 || holderWrapperField==null || periodSourceField==null
                 || exactPeriodClass==null || publisherMediaPeriodInterface==null
                 || engineHolderStreamArrayField==null || sampleStreamClass==null)
-            return;
+            return false;
         try {
             Object period=holderWrapperField.get(holder);
-            if(period==null || period.getClass()!=exactPeriodClass)return;
+            if(period==null || period.getClass()!=exactPeriodClass)return false;
             if(!selectedPeriodSame || !publisherMediaPeriodInterface.isInstance(period)
                     || otherReferenceRelation(otherSelectedLinks,holder,period)!=1
                     || otherReferenceRelation(otherAttachedLinks,holder,period)!=1
                     || periodSourceField.get(period)!=source) {
                 directLo96CurrentStreamNotSelected=inc(directLo96CurrentStreamNotSelected);
-                return;
+                return false;
             }
             ExactCurrentTargetSourceBatchEvidence proof=exactCurrentTargetSourceBatchEvidence;
             if(proof==null || !proof.exact(source)) {
                 directLo96CurrentStreamNotTarget=inc(directLo96CurrentStreamNotTarget);
-                return;
+                return false;
             }
             if(!sampleStreamClass.isInstance(rendererStream)
                     || !engineHolderStreamArrayField.getDeclaringClass().isInstance(holder)) {
                 directLo96CurrentStreamUnavailable=inc(directLo96CurrentStreamUnavailable);
-                return;
+                return false;
             }
             Object array=engineHolderStreamArrayField.get(holder);
             if(array==null || !array.getClass().isArray()
                     || Array.getLength(array)>32 || Array.getLength(array)==0) {
                 directLo96CurrentStreamUnavailable=inc(directLo96CurrentStreamUnavailable);
-                return;
+                return false;
             }
             int matches=0;
             for(int i=0;i<Array.getLength(array);i++)
                 if(Array.get(array,i)==rendererStream)matches++;
             if(matches>1) {
                 directLo96CurrentStreamUnavailable=inc(directLo96CurrentStreamUnavailable);
-                return; // duplicated stream reference cannot identify one slot
+                return false; // duplicated stream reference cannot identify one slot
             }
             if(matches==0) {
                 directLo96CurrentStreamDifferent=inc(directLo96CurrentStreamDifferent);
-                return;
+                return false;
             }
             // Revalidate after the target-proof callback. A concurrent Next,
             // stream reattach or period switch must never count as current.
@@ -2333,27 +2333,30 @@ final class NativeRendererStreamEvidence {
                     || otherReferenceRelation(otherSelectedLinks,holder,period)!=1
                     || otherReferenceRelation(otherAttachedLinks,holder,period)!=1) {
                 directLo96CurrentStreamUnavailable=inc(directLo96CurrentStreamUnavailable);
-                return;
+                return false;
             }
             Object recheck=engineHolderStreamArrayField.get(holder);
             if(recheck!=array || Array.getLength(recheck)>32) {
                 directLo96CurrentStreamUnavailable=inc(directLo96CurrentStreamUnavailable);
-                return;
+                return false;
             }
             int after=0;
             for(int i=0;i<Array.getLength(recheck);i++)
                 if(Array.get(recheck,i)==rendererStream)after++;
             if(after!=1) {
                 directLo96CurrentStreamUnavailable=inc(directLo96CurrentStreamUnavailable);
-                return;
+                return false;
             }
-            if(Boolean.FALSE.equals(endOfStream))
+            if(Boolean.FALSE.equals(endOfStream)) {
                 directLo96CurrentStreamNonEos=inc(directLo96CurrentStreamNonEos);
-            else if(endOfStream==null)
+                return true; // Strict same-callback NON-EOS reference proof only.
+            }
+            if(endOfStream==null)
                 directLo96CurrentStreamEosUnknown=inc(directLo96CurrentStreamEosUnknown);
         } catch(Throwable ignored) {
             directLo96CurrentStreamUnavailable=inc(directLo96CurrentStreamUnavailable);
         }
+        return false; // EOS/unknown/changed period never promotes child evidence.
     }
 
     private void observeAlternateSourceReadEvidence(Object wrapper,Object source,
@@ -3393,7 +3396,7 @@ final class NativeRendererStreamEvidence {
                     // BETA82 read-only direct Lo96→signed holder LR29[] route.
                     // Requires the exact target epoch and all current guards
                     // already met on THIS renderer read. EOS UNKNOWN stays so.
-                    observeDirectLo96CurrentStream(
+                    boolean directLo96CurrentNonEos=observeDirectLo96CurrentStream(
                         live.engine.get(),live.holder.get(),stream,
                         activePeriodRead.readonlyCurrentSource,
                         selectedWh6SameAtRead,endOfStream);
@@ -3403,8 +3406,9 @@ final class NativeRendererStreamEvidence {
                     // not a new source selector. Re-read all active period /
                     // queue references after other observers may have run.
                     if(mode0StrictCurrentReadObserver!=null
-                            && periodAdapterStreamMatch
+                            && (periodAdapterStreamMatch || directLo96CurrentNonEos)
                             && selectedWh6SameAtRead
+                            && exactLateSource!=null
                             && Boolean.FALSE.equals(endOfStream)
                             && originalResult==-4
                             && originalPeriodIdStillCurrent(

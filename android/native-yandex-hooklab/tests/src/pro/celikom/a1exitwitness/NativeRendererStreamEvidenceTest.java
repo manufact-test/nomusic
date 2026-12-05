@@ -2654,6 +2654,60 @@ public final class NativeRendererStreamEvidenceTest {
             "B82_NOT_AUDIBLE_REPLACEMENT");
     }
 
+    private static void testB83DirectLo96StrictReadOnlyRequiresNonEos() {
+        // Original direct Lo96 stream: no Lup1 child adapter exists. A strict
+        // current-target, selected, non-EOS read can still be passed to the
+        // existing mode0 read-only observer. Unknown EOS is NEVER promoted.
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        StageBAudioEvidence stage=new StageBAudioEvidence();
+        nav47Setup(e);
+        e.setScopedAlbumEvidence(stage::classifyNativeTrackAlbumForWrapper);
+        e.setExactOriginalTrackAlbumEvidence(stage::exactOriginalTrackAlbumForWrapper);
+        Object track=new Object(),album=new Object(),wrapper=new Object();
+        stage.onNativeTrackAlbumConstructed(track,album);
+        stage.enterNativeTcaCreatorOwner(new Object());
+        try {
+            stage.enterNativeTcaCreatorTrackScope(track,1);
+            try {stage.onNativeTrackWrapperCreated(wrapper);}
+            finally {stage.exitNativeTcaCreatorTrackScope();}
+        } finally {stage.exitNativeTcaCreatorOwner();}
+        stage.onNativeTrackFlowEmission(track);
+        FakeSource source=new FakeSource();
+        Object uid=new Object(),renderer=new Object();
+        FakeChildStream stream=new FakeChildStream();
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        FakePeriod period=new FakePeriod(source);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        nav43LinkOriginalSource(e,wrapper,source);
+        e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
+        e.setExactCurrentTargetSourceBatchEvidence(s -> s==source);
+        e.onHookRegistration("HOLDER_SELECT_PHASE",true);
+        e.onExactHolderSelectPhase(holder,false);
+        e.onExactHolderSelectPhase(holder,true);
+        nav41Attach(e,engine,holder,renderer,stream);
+        final int[] strict={0};
+        e.setMode0StrictCurrentReadObserver((t,a,s)->{
+            check(t==track && a==album && s==source,
+                "B83_EXACT_CURRENT_TUPLE_ONLY");
+            strict[0]++;
+        });
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,null);
+        check(strict[0]==0,"B83_DIRECT_UNKNOWN_EOS_REJECTED");
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.TRUE);
+        check(strict[0]==0,"B83_DIRECT_EOS_TRUE_REJECTED");
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.FALSE);
+        check(strict[0]==1,"B83_DIRECT_EXACT_NON_EOS_STRICT_OBSERVED");
+        e.setExactCurrentTargetSourceBatchEvidence(s -> false);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.FALSE);
+        check(strict[0]==1,"B83_DIRECT_OTHER_TARGET_REJECTED");
+        engine.playback.currentId=new Nav41Id(uid,-1,6);
+        e.setExactCurrentTargetSourceBatchEvidence(s -> s==source);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.FALSE);
+        check(strict[0]==1,"B83_DIRECT_OTHER_PERIOD_REJECTED");
+    }
+
     private static void testB82DirectLo96RejectsOtherTargetAndMovedStream() {
         for(int variant=0;variant<3;variant++) {
             NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
@@ -4819,6 +4873,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav36ConstructorWitnessCannotCrossWrongSource();
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
         testB82DirectLo96TargetStreamEosSeparation();
+        testB83DirectLo96StrictReadOnlyRequiresNonEos();
         testB82DirectLo96RejectsOtherTargetAndMovedStream();
         testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
