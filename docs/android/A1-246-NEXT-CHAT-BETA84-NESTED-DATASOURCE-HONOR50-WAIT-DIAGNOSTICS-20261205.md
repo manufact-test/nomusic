@@ -35,7 +35,7 @@ TXT: `CELIKOM-A1-Diagnostics-1796502698133.txt` (private; не добавлят�
 - Signed factory graph [#47567823789](https://github.com/manufact-test/nomusic/actions/runs/47567823789) SUCCESS.
 - JVM regressions [#47569211848](https://github.com/manufact-test/nomusic/actions/runs/47569211848) SUCCESS.
 - #170 read-only compile [#47569211863](https://github.com/manufact-test/nomusic/actions/runs/47569211863) SUCCESS.
-- Full BETA84 Android13/ARM64+ARMv7 + publisher-first + permanent signer [#47569211893](https://github.com/manufact-test/nomusic/actions/runs/47569211893): check final conclusion and private draft receipt before giving APK to owner. If this run fails, diagnose its first failing gate; do not claim BETA84 is ready.
+- Full BETA84 Android13/ARM64+ARMv7 + publisher-first + permanent signer [#47569211893](https://github.com/manufact-test/nomusic/actions/runs/47569211893) SUCCESS. Owner APK packaging/delivery were SKIPPED because export was not explicitly requested. Export-enabled full run [#47570483373](https://github.com/manufact-test/nomusic/actions/runs/47570483373) is now in progress; wait for its private draft receipt before giving APK to owner.
 
 ## После успешного приватного выпуска
 
