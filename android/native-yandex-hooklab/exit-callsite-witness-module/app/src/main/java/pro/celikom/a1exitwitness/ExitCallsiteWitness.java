@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V82_Y2025_HOST_DIRECT_LO96_CURRENT_TARGET_STREAM_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V83_Y2025_HOST_SIGNED_HX0_BUFFER_EOS_DIRECT_LO96_READONLY";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA82_HOST_DIRECT_LO96_CURRENT_TARGET_STREAM_READONLY_20261205";
+    private static final String BETA_BUILD = "A1_BETA83_HOST_SIGNED_HX0_BUFFER_EOS_DIRECT_LO96_READONLY_20261205";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -3566,14 +3566,21 @@ public final class ExitCallsiteWitness extends XposedModule {
                 } catch (Throwable ignored) { }
                 final Method audioTypeGetter=resolvedType;
                 final Method rendererStateGetter=resolvedState;
-                // NAV25: read ONLY the original RF2 inherited public EOS
-                // boolean after unchanged b.g(); no ByteBuffer data is read.
-                // Missing/obfuscated accessor means UNKNOWN, never not-EOS.
+                // BETA83: signed issuer #120 RF2 extends exact hX0.
+                // Its public hX0.catch(I)Z is statically proven to implement
+                // (flags & requestedMask)==requestedMask. Media3 EOS is 0x4.
+                // This reads ONE flag after unchanged b.g(), never any bytes.
+                // Absent/changed ABI yields UNKNOWN, NEVER assumed non-EOS.
                 Method resolvedEos=null;
                 try {
-                    Method candidate=buffer.getMethod("isEndOfStream");
-                    if(candidate.getParameterCount()!=0 ||
-                            candidate.getReturnType()!=boolean.class ||
+                    Class<?> signedFlagsBase=buffer.getSuperclass();
+                    if(signedFlagsBase==null ||
+                            !"hX0".equals(signedFlagsBase.getName()))
+                        throw new NoSuchMethodException();
+                    Method candidate=signedFlagsBase.getDeclaredMethod(
+                        "catch",int.class);
+                    if(candidate.getReturnType()!=boolean.class ||
+                            !java.lang.reflect.Modifier.isPublic(candidate.getModifiers()) ||
                             java.lang.reflect.Modifier.isStatic(candidate.getModifiers()))
                         throw new NoSuchMethodException();
                     candidate.setAccessible(true);
@@ -3629,7 +3636,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         try {
                                             Object nativeBuffer=chain.getArg(1);
                                             if(nativeBuffer!=null && buffer.isInstance(nativeBuffer)) {
-                                                Object flag=bufferEosGetter.invoke(nativeBuffer);
+                                                Object flag=bufferEosGetter.invoke(nativeBuffer,Integer.valueOf(4));
                                                 if(flag instanceof Boolean)eos=(Boolean)flag;
                                             }
                                         } catch(Throwable ignoredBuffer) { }
