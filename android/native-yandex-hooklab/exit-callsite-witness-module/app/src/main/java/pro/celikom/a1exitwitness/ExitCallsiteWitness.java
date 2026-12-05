@@ -262,6 +262,11 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean originalChildCoroutineConstructorHookReady;
     private volatile boolean originalChildCoroutineSourceHookReady;
     private boolean exactExoDataOpenWitnessReady;
+    // Methods already observed by the pinned wrapper or a dynamically resolved
+    // exact nested publisher DataSource. The latter is READ-ONLY and never
+    // calls NativeExoAlternateByteRoute.
+    private final java.util.Set<Method> exactNestedSourceReadOnlyObserverMethods =
+        Collections.synchronizedSet(new java.util.HashSet<Method>());
     // Original signed UC2 DataSpec constructor stores position in the
     // SECOND post-header long, private field "else" (strict 2025 gate).
     // If the pinned structural contract drifts, use publisher original.
@@ -5549,8 +5554,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             ::uniquelyReferencesNestedFactory,
                                         NativeExoFactoryProductWitness
                                             ::referencesNestedFactory);
-                                if(bound)emit("AUDIO_EXO_FACTORY_NESTED_LINK",
-                                    "SOURCE_FACTORY","EXACT_BOUND");
+                                if(bound) {
+                                    emit("AUDIO_EXO_FACTORY_NESTED_LINK",
+                                        "SOURCE_FACTORY","EXACT_BOUND");
+                                    installExactNestedSourceReadOnlyObserver(result,loader);
+                                }
                                 // Never arm the first *constructed* DataSource:
                                 // it can be an unopened prefetch. Only the exact
                                 // first actual open, below, may consume the
@@ -5768,6 +5776,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 throw failure; // real original failure, no suppression
                             }
                         });
+                    synchronized(exactNestedSourceReadOnlyObserverMethods) {
+                        exactNestedSourceReadOnlyObserverMethods.add(open);
+                    }
                     exactExoDataOpenWitnessReady = true;
                     emit("AUDIO_EXO_OPEN_HOOK", "EXO_DATASOURCE", "REGISTERED");
                 }
@@ -5811,6 +5822,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 throw failure;
                             }
                         });
+                    synchronized(exactNestedSourceReadOnlyObserverMethods) {
+                        exactNestedSourceReadOnlyObserverMethods.add(read);
+                    }
                     exactExoDataReadWitnessReady = true;
                     emit("AUDIO_EXO_READ_HOOK", "EXO_DATASOURCE", "REGISTERED");
                 }
@@ -5831,12 +5845,172 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 NativeTrackIdBetaPolicy.Step.ALT_CLOSE);
                             return alternateClosed?null:chain.proceed(); // original close only if vendor opened
                         });
+                    synchronized(exactNestedSourceReadOnlyObserverMethods) {
+                        exactNestedSourceReadOnlyObserverMethods.add(close);
+                    }
                     exactExoDataCloseWitnessReady=true;
                     emit("AUDIO_EXO_CLOSE_HOOK", "EXO_DATASOURCE", "REGISTERED");
                 }
             } catch (Throwable ignored) {
                 emit("AUDIO_EXO_DATASOURCE_HOOK", "EXO_DATASOURCE", "NO_HOOK");
             }
+        }
+    }
+
+
+    private boolean claimNestedSourceReadOnlyMethod(Method method) {
+        synchronized(exactNestedSourceReadOnlyObserverMethods) {
+            if(exactNestedSourceReadOnlyObserverMethods.contains(method))return false;
+            exactNestedSourceReadOnlyObserverMethods.add(method);
+            return true;
+        }
+    }
+
+    private void releaseNestedSourceReadOnlyMethod(Method method) {
+        synchronized(exactNestedSourceReadOnlyObserverMethods) {
+            exactNestedSourceReadOnlyObserverMethods.remove(method);
+        }
+    }
+
+    /**
+     * The signed nested factory can return a DataSource implementation other
+     * than RetryingBalancingDataSource. Observe that exact returned object via
+     * its publisher CC2 contract. This observer is deliberately read-only:
+     * original open/read/close are each invoked once, and no ALT route is used.
+     */
+    private synchronized void installExactNestedSourceReadOnlyObserver(
+            Object sourceInstance,ClassLoader loader) {
+        if(!SOURCE_FIRST_BATCH_READ_ONLY || sourceInstance==null || loader==null)
+            return;
+        try {
+            Class<?> pinnedRetryingSource=Class.forName(
+                "com.yandex.music.shared.player.download2.exo.RetryingBalancingDataSource",
+                false,loader);
+            if(pinnedRetryingSource.isInstance(sourceInstance)) {
+                emit("AUDIO_EXO_NESTED_SOURCE_READONLY_HOOK","EXO_DATASOURCE",
+                    "ALREADY_COVERED_BY_PINNED_RETRYING_HOOK");
+                return;
+            }
+            Class<?> sourceContract=Class.forName("CC2",false,loader);
+            Class<?> dataSpec=Class.forName("UC2",false,loader);
+            NativeExoFactoryProductWitness.DataSourceMethods methods=
+                NativeExoFactoryProductWitness.resolveDataSourceMethods(
+                    sourceInstance,sourceContract,dataSpec);
+            if(methods==null) {
+                emit("AUDIO_EXO_NESTED_SOURCE_READONLY_HOOK","EXO_DATASOURCE",
+                    "EXACT_PUBLISHER_DATASOURCE_CONTRACT_UNAVAILABLE");
+                return;
+            }
+            int registered=0;
+            if(claimNestedSourceReadOnlyMethod(methods.open)) {
+                try {
+                    methods.open.setAccessible(true);
+                    hook(methods.open)
+                        .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            try {
+                                STAGE_B_AUDIO.onExoFirstOpenHookEnter();
+                                STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(
+                                    chain.getThisObject());
+                            } catch(Throwable ignored) { }
+                            Object result;
+                            try {
+                                result=chain.proceed();
+                            } catch(Throwable failure) {
+                                try {
+                                    STAGE_B_AUDIO.onExoSourceInstanceOpenFailure(
+                                        chain.getThisObject());
+                                    STAGE_B_AUDIO.onExoFailure();
+                                } catch(Throwable ignored) { }
+                                throw failure;
+                            }
+                            try {
+                                Long position=null,length=null,actual=null;
+                                if(result instanceof Long)actual=(Long)result;
+                                Field p=originalUc2PositionField;
+                                Field l=originalUc2LengthField;
+                                Object spec=chain.getArg(0);
+                                if(p!=null && l!=null && spec!=null
+                                        && p.getDeclaringClass().isInstance(spec)
+                                        && l.getDeclaringClass()==p.getDeclaringClass()) {
+                                    position=Long.valueOf(p.getLong(spec));
+                                    length=Long.valueOf(l.getLong(spec));
+                                }
+                                STAGE_B_AUDIO.onExoOpen();
+                                STAGE_B_AUDIO.onExoSourceInstanceOpen(
+                                    chain.getThisObject(),position,length,actual);
+                            } catch(Throwable ignored) { }
+                            return result;
+                        });
+                    registered++;
+                } catch(Throwable failure) {
+                    releaseNestedSourceReadOnlyMethod(methods.open);
+                    throw failure;
+                }
+            }
+            if(claimNestedSourceReadOnlyMethod(methods.read)) {
+                try {
+                    methods.read.setAccessible(true);
+                    hook(methods.read)
+                        .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            try {
+                                STAGE_B_AUDIO.onExoSourceInstanceReadAttempt(
+                                    chain.getThisObject());
+                            } catch(Throwable ignored) { }
+                            Object result;
+                            try {
+                                result=chain.proceed();
+                            } catch(Throwable failure) {
+                                try { STAGE_B_AUDIO.onExoFailure(); }
+                                catch(Throwable ignored) { }
+                                throw failure;
+                            }
+                            try {
+                                int bytes=result instanceof Integer
+                                    ?((Integer)result).intValue():Integer.MIN_VALUE;
+                                STAGE_B_AUDIO.onExoReadResult(bytes);
+                                STAGE_B_AUDIO.onExoSourceInstanceRead(
+                                    chain.getThisObject(),bytes);
+                            } catch(Throwable ignored) { }
+                            return result;
+                        });
+                    registered++;
+                } catch(Throwable failure) {
+                    releaseNestedSourceReadOnlyMethod(methods.read);
+                    throw failure;
+                }
+            }
+            if(claimNestedSourceReadOnlyMethod(methods.close)) {
+                try {
+                    methods.close.setAccessible(true);
+                    hook(methods.close)
+                        .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            try {
+                                STAGE_B_AUDIO.onExoSourceInstanceClose(
+                                    chain.getThisObject());
+                            } catch(Throwable ignored) { }
+                            try {
+                                return chain.proceed();
+                            } catch(Throwable failure) {
+                                try { STAGE_B_AUDIO.onExoFailure(); }
+                                catch(Throwable ignored) { }
+                                throw failure;
+                            }
+                        });
+                    registered++;
+                } catch(Throwable failure) {
+                    releaseNestedSourceReadOnlyMethod(methods.close);
+                    throw failure;
+                }
+            }
+            emit("AUDIO_EXO_NESTED_SOURCE_READONLY_HOOK","EXO_DATASOURCE",
+                registered==0?"ALREADY_COVERED_BY_EXISTING_METHOD_HOOKS":
+                    "EXACT_OPEN_READ_CLOSE_REGISTERED");
+        } catch(Throwable ignored) {
+            emit("AUDIO_EXO_NESTED_SOURCE_READONLY_HOOK","EXO_DATASOURCE",
+                "EXACT_NESTED_SOURCE_HOOK_UNAVAILABLE");
         }
     }
 
