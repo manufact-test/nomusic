@@ -1080,6 +1080,109 @@ public final class NativeSourceBatchTraceTest {
         verify(export(duplicate).contains("SOURCE_FACTORY_ENTRY_TO_RETURN_ORDER;error=AMBIGUOUS"),"b70_duplicate_factory_entry_fails_closed");
     }
 
+    private static NativeSourceBatchTrace completeCurrentTargetSourceTrace(
+            Object track,Object album,Object source,Object descriptor,Object childWrapper,
+            Object outerFactory,Object nestedFactory,Object dataSource) {
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        trace.begin(1L);
+        trace.pending(1L,childWrapper,track,album,source);
+        trace.identified(1L,"132465315");
+        trace.completed(1L,true);
+        trace.descriptorConstructed(descriptor,childWrapper,11,
+            "HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        trace.sourceScopedChild(track,source,album,album,childWrapper,false,descriptor);
+        trace.sourceScopedFactoryEntry(track,source,descriptor,album);
+        trace.sourceScopedFactory(track,source,descriptor,album,outerFactory);
+        trace.sourceScopedNestedFactoryBirth(track,album,source,
+            outerFactory,nestedFactory,dataSource,true);
+        trace.originalOpen(track,album,source,dataSource,0L,300L,300L);
+        trace.sourceScopedFirstOpenDescriptor(track,album,source,descriptor,
+            outerFactory,nestedFactory,"SAME_REF",dataSource,true);
+        trace.observePeriod(1L,track,album,source);
+        trace.originalPositiveRead(track,album,source,dataSource);
+        // Same DataSource instance and same positive length; positions move
+        // after the first positive read, as they do during seek/reopen.
+        trace.originalOpen(track,album,source,dataSource,100L,300L,300L);
+        trace.originalOpen(track,album,source,dataSource,0L,300L,300L);
+        return trace;
+    }
+
+    private static void testB81CurrentCreatorUsesExactCurrentTargetSourceBatch() {
+        Object track=new Object(),album=new Object(),source=new Object(),
+            descriptor=new Object(),wrapper=new Object(),outer=new Object(),
+            nested=new Object(),dataSource=new Object();
+        NativeSourceBatchTrace trace=completeCurrentTargetSourceTrace(
+            track,album,source,descriptor,wrapper,outer,nested,dataSource);
+        Object[] pair=trace.exactCurrentTargetTrackAlbumForSource(1L,source);
+        verify(pair!=null && pair.length==2 && pair[0]==track && pair[1]==album,
+            "b81_exact_current_target_source_resolves_track_album");
+        trace.currentCreator(pair[0],pair[1],source,22);
+        trace.observeRendererCurrent(pair[0],pair[1],source);
+        String out=export(trace);
+        verify(out.contains("SESSION_1_CURRENT_CREATOR_SOURCE_JOIN;error=EXACT_CURRENT_TARGET_SOURCE_GENERATION"),
+            "b81_current_source_join_is_generation_scoped");
+        verify(out.contains("SESSION_1_CURRENT_CREATOR;error=CURRENT_SETTER_SOURCE_BATCH_EXACT_CURRENT_GENERATION"),
+            "b81_current_creator_names_exact_source_batch_reason");
+        verify(out.contains("SESSION_1_FIRST_OPEN_REOPEN_CONTRACT;error=PASS"),
+            "b81_same_instance_reopens_preserve_first_open_contract");
+        verify(out.contains("SESSION_1_ORIGINAL_OPEN_COUNT;error=REPEATED"),
+            "b81_repeated_open_count_is_reported_not_hidden");
+        verify(out.contains("SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=PASS"),
+            "b81_exact_source_batch_completes_s08_chain");
+        verify(out.contains("SESSION_1_S08_RENDERER;error=SAME_SELECTION"),
+            "b81_s08_only_promotes_after_guarded_renderer_callback");
+
+        trace.begin(2L); // unresolved Next immediately revokes the old source epoch
+        verify(trace.exactCurrentTargetTrackAlbumForSource(1L,source)==null,
+            "b81_previous_generation_cannot_be_reused_after_next");
+        verify(export(trace).contains("CURRENT_CREATOR_SOURCE_JOIN;error=GENERATION_NOT_CURRENT"),
+            "b81_stale_generation_reason_is_exported");
+
+        NativeSourceBatchTrace duplicate=completeCurrentTargetSourceTrace(
+            track,album,source,new Object(),new Object(),new Object(),new Object(),new Object());
+        duplicate.begin(2L);
+        duplicate.pending(2L,new Object(),track,album,source);
+        duplicate.identified(2L,"132465315");
+        duplicate.completed(2L,true);
+        verify(duplicate.exactCurrentTargetTrackAlbumForSource(2L,source)==null,
+            "b81_same_source_across_successful_epochs_is_ambiguous");
+        verify(export(duplicate).contains("CURRENT_CREATOR_SOURCE_JOIN;error=SOURCE_EPOCH_AMBIGUOUS"),
+            "b81_ambiguous_source_epoch_reason_is_exported");
+
+        NativeSourceBatchTrace incomplete=new NativeSourceBatchTrace();
+        incomplete.begin(1L);incomplete.pending(1L,wrapper,track,album,source);
+        incomplete.identified(1L,"132465315");incomplete.completed(1L,true);
+        verify(incomplete.exactCurrentTargetTrackAlbumForSource(1L,source)==null,
+            "b81_source_only_join_requires_s02_s07_lineage");
+        verify(export(incomplete).contains("CURRENT_CREATOR_SOURCE_JOIN;error=S02_NOT_PASS"),
+            "b81_incomplete_lineage_reason_is_exported");
+
+        NativeSourceBatchTrace nonTarget=new NativeSourceBatchTrace();
+        nonTarget.begin(1L);nonTarget.pending(1L,wrapper,track,album,source);
+        nonTarget.identified(1L,"144530503");nonTarget.completed(1L,true);
+        verify(nonTarget.exactCurrentTargetTrackAlbumForSource(1L,source)==null,
+            "b81_non_target_track_cannot_use_target_source_join");
+        verify(export(nonTarget).contains("CURRENT_CREATOR_SOURCE_JOIN;error=SETTER_EPOCH_NOT_TARGET"),
+            "b81_non_target_reason_is_exported");
+
+        NativeSourceBatchTrace changedInstance=completeCurrentTargetSourceTrace(
+            track,album,source,new Object(),new Object(),new Object(),new Object(),new Object());
+        changedInstance.originalOpen(track,album,source,new Object(),100L,300L,300L);
+        verify(changedInstance.exactCurrentTargetTrackAlbumForSource(1L,source)==null,
+            "b81_reopen_with_new_datasource_instance_is_rejected");
+        verify(export(changedInstance).contains("CURRENT_CREATOR_SOURCE_JOIN;error=REOPEN_INSTANCE_MIXED"),
+            "b81_changed_instance_reason_is_exported");
+
+        Object stableDataSource=new Object();
+        NativeSourceBatchTrace changedLength=completeCurrentTargetSourceTrace(
+            track,album,source,new Object(),new Object(),new Object(),new Object(),stableDataSource);
+        changedLength.originalOpen(track,album,source,stableDataSource,100L,300L,200L);
+        verify(changedLength.exactCurrentTargetTrackAlbumForSource(1L,source)==null,
+            "b81_reopen_with_changed_length_is_rejected");
+        verify(export(changedLength).contains("CURRENT_CREATOR_SOURCE_JOIN;error=REOPEN_LENGTH_MIXED"),
+            "b81_changed_length_reason_is_exported");
+    }
+
     private static void testB70CompleteConstructorDescriptorOpenReadRendererChain() {
         NativeSourceBatchTrace t=new NativeSourceBatchTrace();
         Object track=new Object(),album=new Object(),source=new Object(),descriptor=new Object(),
@@ -1750,6 +1853,7 @@ public final class NativeSourceBatchTraceTest {
         testB70RepeatedExactTupleRemainsAmbiguous();
         testB70FactoryEntryChildReturnOrder();
         testB70CompleteConstructorDescriptorOpenReadRendererChain();
+        testB81CurrentCreatorUsesExactCurrentTargetSourceBatch();
         testB71ExactChildBirthBridgesMissingConstructorTrackAlbum();
         testB71SourceTupleHelperRejectsAmbiguousAndWrongEpochs();
         testB73ExactSetterAlbumBridgeRequiresSelectedChildAndSetterTuple();

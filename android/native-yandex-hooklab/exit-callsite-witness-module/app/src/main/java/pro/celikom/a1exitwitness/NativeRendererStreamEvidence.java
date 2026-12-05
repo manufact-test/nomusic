@@ -3252,31 +3252,44 @@ final class NativeRendererStreamEvidence {
                 // BETA70: both creator and S08 observers consume the exact
                 // current Track+Album+Source tuple from THIS guarded renderer
                 // read. No latest-setter fallback and no additional read/hook.
-                if(eligibleRendererRead && currentPeriodMatched
-                        && activePeriodRead!=null
-                        && activePeriodRead.readonlyCurrentSource!=null
-                        && exactLateSource!=null && exactLateSource.track!=null
-                        && exactLateSource.album!=null
-                        && exactLateSource.source==activePeriodRead.readonlyCurrentSource
-                        && livePeriodSourceMatched>beforeSourceSame
-                        && originalPeriodIdStillCurrent(
-                            live.engine.get(),live.holder.get())
-                        && liveQueueSlotMatches(
-                            live.engine.get(),live.holder.get())==1
-                        && holderStillHasOriginalSource(
-                            live.holder.get(),exactLateSource.source)) {
-                    if(currentCreatorReadProbe!=null) {
+                boolean exactCurrentSourceRead=eligibleRendererRead && currentPeriodMatched
+                    && activePeriodRead!=null
+                    && activePeriodRead.readonlyCurrentSource!=null
+                    && livePeriodSourceMatched>beforeSourceSame
+                    && originalPeriodIdStillCurrent(
+                        live.engine.get(),live.holder.get())
+                    && liveQueueSlotMatches(
+                        live.engine.get(),live.holder.get())==1
+                    && holderStillHasOriginalSource(
+                        live.holder.get(),activePeriodRead.readonlyCurrentSource);
+                if(exactCurrentSourceRead) {
+                    Object creatorTrack=null,creatorAlbum=null;
+                    boolean lateTuplePresent=exactLateSource!=null
+                        && exactLateSource.track!=null && exactLateSource.album!=null
+                        && exactLateSource.source==activePeriodRead.readonlyCurrentSource;
+                    boolean lateTupleConflict=exactLateSource!=null
+                        && exactLateSource.track!=null && exactLateSource.album!=null
+                        && exactLateSource.source!=activePeriodRead.readonlyCurrentSource;
+                    if(lateTuplePresent) {
+                        creatorTrack=exactLateSource.track;
+                        creatorAlbum=exactLateSource.album;
+                    }
+                    // If late Flow did not yield an Album on this same read,
+                    // the observers may resolve it only from the exact current
+                    // target source-batch generation. No latest/previous fallback.
+                    if(!lateTupleConflict && currentCreatorReadProbe!=null) {
                         try {
                             currentCreatorReadProbe.observe(
-                                exactLateSource.track,exactLateSource.album,
-                                exactLateSource.source,activePeriodRead.scopedAlbumReason);
+                                creatorTrack,creatorAlbum,
+                                activePeriodRead.readonlyCurrentSource,
+                                activePeriodRead.scopedAlbumReason);
                         } catch(Throwable ignored) { }
                     }
-                    if(activeOriginalTrackObserver!=null) {
+                    if(!lateTupleConflict && activeOriginalTrackObserver!=null) {
                         try {
                             activeOriginalTrackObserver.observe(
-                                exactLateSource.track,exactLateSource.album,
-                                exactLateSource.source);
+                                creatorTrack,creatorAlbum,
+                                activePeriodRead.readonlyCurrentSource);
                         } catch(Throwable ignored) { }
                     }
                     // Do not call a merely late source / unknown-EOS sample

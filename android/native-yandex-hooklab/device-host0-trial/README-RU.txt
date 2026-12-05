@@ -1,39 +1,50 @@
-# CELIKOM A1 BETA80 HOST-0 — точная связь Child Factory → DataSource, HONOR 50
+# CELIKOM A1 BETA81 HOST-0 — current target source-batch → renderer join, HONOR 50
 
-Это диагностическое обновление **BETA79** на той же базе #120: прежний HOST-0, прежняя постоянная подпись и та же одна APK. Удалять приложение или очищать данные не нужно.
+Это диагностическое обновление **BETA80** на той же базе #120: прежний HOST-0, прежняя постоянная подпись и та же одна APK. Удалять приложение или очищать данные не нужно.
 
-## Что уже доказано на BETA79
+## Что уже доказано на BETA80
 
-- Host-linked ClassLoader работает.
-- Track→Album доказан как `EXACT_CHILD_FLOW_BIRTH`.
-- Source batch S01–S07 дошёл до точного первого открытия DataSource.
+- Track → Album → Child lineage: `EXACT_CHILD_FLOW_BIRTH`.
+- Для одной target selection S01–S07 дошли до точного первого открытия DataSource.
+- Child/descriptor/Factory/DataSource и nested Factory birth/open связаны точными Java object references.
+- `S02_CONSTRUCTOR_TRACK_ALBUM_LINEAGE=PASS`.
+- `PERIOD_EXPLICIT_EPOCH_SOURCE_MATCH=ONE`.
+- Первый положительный read получен до повторных открытий.
+- Повторные `open()` были на том же DataSource instance, с одинаковыми положительными длинами; менялись только позиции.
 
-**Подмена альтернативной песни пока НЕ подтверждена.** В диагностике BETA79 отсутствуют `GRANT_ADMITTED`, `DECISION_ALTERNATE`, `DATASOURCE_ARMED`, `AUDIO_OPEN`, `AUDIO_READ` и готовый PCM/decoder buffer. Успешный запуск DataSource сам по себе не означает, что альтернативные байты дошли до оригинального декодера.
+Подмена альтернативной песни пока **НЕ подтверждена**. В BETA80 отсутствовали `CURRENT_CREATOR_EXACT_TUPLE` и S08; текущий Renderer callback не получал late Flow/Album pair в той же выборке, хотя source batch уже содержал точный Track+Album+Source.
 
-## Что добавляет BETA80
+## Что добавляет BETA81
 
-На точном первом открытии DataSource появляется read-only событие:
+На существующем guarded renderer read добавлен read-only join:
+1. Берётся только Source из текущего original PeriodID + SLOT_B.
+2. Source сверяется с единственной успешной target selection текущего setter generation.
+3. Track+Album возвращаются только если S02 lineage, Child/Factory/first-open identity, positive read, Period epoch и nested Factory birth/open уже подтверждены.
+4. Повторные открытия принимаются только после положительного первого read, на том же DataSource instance и с одинаковыми положительными длинами. Другой instance, другой размер, старый generation, слабые ссылки или неполная цепочка отклоняются.
 
-`AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK`
-
-Оно сравнивает по Java object identity:
-1. Factory, сохранённый у оригинального #120 Child;
-2. nested Factory, который создал именно открываемый экземпляр DataSource;
-3. тот же descriptor, Track/source tuple и актуальное поколение setter.
-
-Проверка ничего не подменяет, не меняет host и не ослабляет admission/identity guards. `SOURCE_FIRST_BATCH_READ_ONLY=true` остаётся включённым.
+Новых hooks, дополнительных renderer reads, выбора «последнего» Track/Album или изменения источника нет. `SOURCE_FIRST_BATCH_READ_ONLY=true` остаётся включённым. Это не admission и не разрешение альтернативных байтов.
 
 ## Проверка на HONOR 50
 
-1. Установить BETA80 **поверх BETA79**, не удаляя приложение и данные.
-2. Убедиться, что обычная музыка по-прежнему играет.
-3. Проверить тот же контрольный трек: **Рамиль — «Ау»**, Album ID `38902809`, Track ID `144530503`.
-4. Оставить трек играть 20–30 секунд; проверить фактический звук, а не только UI-статус.
-5. Пока трек играет, экспортировать свежую диагностику TXT и передать её целиком.
+1. Установить BETA81 **поверх BETA80**, не удаляя приложение и данные.
+2. Убедиться, что обычная музыка Яндекса работает.
+3. Проверить целевой трек **«Как в 2010-м»**, Track ID `132465315`; дать ему играть 20–30 секунд.
+4. Ориентироваться на фактическое воспроизведение, не на UI-индикатор.
+5. Пока трек играет, экспортировать свежую полную диагностику TXT и передать её целиком.
 
-В первую очередь нужен результат `AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK`, затем S08 и renderer state/read. Варианты:
-- `MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY` — Factory совпали; дальше проверять selected PeriodID/current queue/generation и renderer.
-- `MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY` — Factory различаются; нужно проследить фактическую factory path.
-- `MODE0_FACTORY_SOURCE_CHILD_SETTER_EPOCH_REVOKED` или `MODE0_FACTORY_SOURCE_CHILD_BIRTH_NOT_FOUND` — точная текущая связь Child/descriptor потеряна; старые birth-записи не переиспользовать.
+В первую очередь проверить:
+- `CURRENT_CREATOR_SOURCE_JOIN=EXACT_CURRENT_TARGET_SOURCE_GENERATION`
+- `CURRENT_CREATOR_EXACT_TUPLE=SAME_TRACK_ALBUM_SOURCE`
+- `FIRST_OPEN_REOPEN_CONTRACT=PASS`
+- `S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN=PASS`
+- `S08_RENDERER=SAME_SELECTION`
 
-Это приватная диагностическая сборка, не stable. Native ARM13 CI подтверждает безопасный запуск/совместное существование оригинала, **но не** акустическую подмену. Не считать BETA80 рабочей подменой до проверки на телефоне.
+Если S08 проходит, это закрывает только current Track/Album/Source correlation. Следующий обязательный рубеж — точный активный SampleStream/renderer и доставка альтернативных samples в оригинальный decoder. Сам по себе S08 не подтверждает подмену.
+
+## Guardrails
+
+- Сохранять #120, HOST0, одну APK, постоянную подпись и все admission/identity guards.
+- Не менять `main`, Windows, backend, OTA или stable.
+- Не отключать `SOURCE_FIRST_BATCH_READ_ONLY`.
+- Не считать зелёный CI, S08, DataSource open/read, AudioTrack call или UI-статус доказательством слышимой альтернативы.
+- Подмена считается подтверждённой только после получения approved alternate тем же оригинальным декодером и проверки владельцем на HONOR 50.

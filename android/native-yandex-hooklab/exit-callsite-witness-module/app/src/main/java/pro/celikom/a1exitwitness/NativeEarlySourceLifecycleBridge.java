@@ -843,14 +843,28 @@ final class NativeEarlySourceLifecycleBridge
      */
     @Override public synchronized void observe(
             Object originalTrack,Object originalAlbum,Object activeOriginalSource) {
-        if(originalTrack==null || originalAlbum==null || activeOriginalSource==null)return;
+        if(activeOriginalSource==null)return;
+        // When late Flow has no same-callback Album, reuse only the exact
+        // S01-S07 target tuple for this very Source and current setter epoch.
+        Object[] targetTuple=sourceBatchTrace.exactCurrentTargetTrackAlbumForSource(
+            latestSetterGeneration,activeOriginalSource);
+        if(targetTuple!=null) {
+            if((originalTrack!=null && originalTrack!=targetTuple[0])
+                    || (originalAlbum!=null && originalAlbum!=targetTuple[1])) {
+                sourceBatchTrace.noteCurrentCreatorSourceJoinMismatch();
+                return;
+            }
+            originalTrack=targetTuple[0];
+            originalAlbum=targetTuple[1];
+        }
+        if(originalTrack==null || originalAlbum==null
+                || !isSuccessfulOriginalSource(latestSetterGeneration,
+                    originalTrack,originalAlbum,activeOriginalSource))return;
         // The caller is the existing guarded live PeriodID + SLOT_B renderer
         // read. Resolve the exact Track+Album+Source setter tuple, not "latest".
         sourceBatchTrace.observeRendererCurrent(
             originalTrack,originalAlbum,activeOriginalSource);
-        if(isSuccessfulOriginalSource(latestSetterGeneration,
-                originalTrack,originalAlbum,activeOriginalSource))
-            confirmedCurrentOriginalGeneration=latestSetterGeneration;
+        confirmedCurrentOriginalGeneration=latestSetterGeneration;
     }
 
     /**
@@ -860,10 +874,25 @@ final class NativeEarlySourceLifecycleBridge
     synchronized void observeRendererCurrentCreatorProbe(
             Object originalTrack,Object originalAlbum,Object originalSource,
             int scopedAlbumReason) {
-        if(originalTrack==null || originalAlbum==null || originalSource==null) {
-            sourceBatchTrace.noCurrentSetter();
-            return;
+        if(originalSource==null)return;
+        // Prefer the exact current target Track+Album already tied to this
+        // Source by the completed read-only source batch. A Flow tuple may
+        // supplement it, but may never contradict it.
+        Object[] targetTuple=sourceBatchTrace.exactCurrentTargetTrackAlbumForSource(
+            latestSetterGeneration,originalSource);
+        if(targetTuple!=null) {
+            if((originalTrack!=null && originalTrack!=targetTuple[0])
+                    || (originalAlbum!=null && originalAlbum!=targetTuple[1])) {
+                sourceBatchTrace.noteCurrentCreatorSourceJoinMismatch();
+                return;
+            }
+            originalTrack=targetTuple[0];
+            originalAlbum=targetTuple[1];
+            scopedAlbumReason=22;
         }
+        if(originalTrack==null || originalAlbum==null
+                || !isSuccessfulOriginalSource(latestSetterGeneration,
+                    originalTrack,originalAlbum,originalSource))return;
         // The SourceBatchTrace tuple resolver rejects sibling Album epochs,
         // repeated exact tuples and a live same-Source candidate with lost Album.
         sourceBatchTrace.currentCreator(

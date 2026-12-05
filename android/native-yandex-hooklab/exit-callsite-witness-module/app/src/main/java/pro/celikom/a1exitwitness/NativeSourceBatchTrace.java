@@ -285,6 +285,7 @@ final class NativeSourceBatchTrace {
         String originalTokenIndependentAlbumAtChild="MISSING";
         WeakReference<Object> originalTokenIndependentChildDescriptor;
         boolean originalTokenIndependentChildConflict;
+        String currentCreatorSourceJoin="MISSING";
         String sourceCreatorTupleJoin="MISSING";
         int rendererCurrentCallbacks,sourceJoinExpiredAlbumProbes;
         // NAV87: GC-cleared previous weak refs are NOT live Source duplicates.
@@ -332,7 +333,8 @@ final class NativeSourceBatchTrace {
     }
     private final ArrayList<Frame> frames=new ArrayList<>();
     private long eventSequence;
-    private int creatorTupleUnresolved,rendererTupleUnresolved;
+    private int creatorTupleUnresolved,rendererTupleUnresolved,creatorSourceJoinRejected;
+    private String creatorSourceJoinLastStatus="NOT_ATTEMPTED";
     private long nextEventSequence() {
         if(eventSequence<Long.MAX_VALUE)return ++eventSequence;
         return Long.MAX_VALUE;
@@ -389,6 +391,89 @@ final class NativeSourceBatchTrace {
         }
         return candidate;
     }
+    /**
+     * Resolve the already-proven target Track+Album from its exact original
+     * source batch, but only for the latest successful setter generation.
+     * This is a read-only join: it does not infer a Track from a renderer,
+     * does not choose a prior epoch, and cannot authorize alternate audio.
+     */
+    synchronized Object[] exactCurrentTargetTrackAlbumForSource(
+            long generation,Object source) {
+        Frame current=frame(generation);
+        String status;
+        Object track=null,album=null;
+        if(source==null) status="SOURCE_NULL";
+        else if(frames.isEmpty() || frames.get(frames.size()-1).epoch!=generation)
+            status="GENERATION_NOT_CURRENT";
+        else if(current==null || current.invalid || !current.successful)
+            status="SETTER_EPOCH_NOT_SUCCESSFUL";
+        else if(!current.identified || !current.target)
+            status="SETTER_EPOCH_NOT_TARGET";
+        else {
+            track=current.track==null?null:current.track.get();
+            album=current.album==null?null:current.album.get();
+            Object savedSource=current.source==null?null:current.source.get();
+            if(track==null || album==null || savedSource==null)
+                status="SOURCE_TUPLE_WEAK_LOST";
+            else if(savedSource!=source)
+                status="SOURCE_REF_DIFFERENT";
+            else {
+                int sameSourceEpochs=0;
+                for(Frame candidate:frames) {
+                    if(candidate.invalid || !candidate.successful
+                            || candidate.source==null)continue;
+                    if(candidate.source.get()==source)sameSourceEpochs++;
+                }
+                if(sameSourceEpochs!=1)
+                    status="SOURCE_EPOCH_AMBIGUOUS";
+                else if(!"PASS".equals(current.sourceS02ConstructorLineage))
+                    status="S02_NOT_PASS";
+                else if(!"SAME_REF".equals(current.sourceChildLinkAlbum)
+                        || !"SAME_REF".equals(current.sourceFactoryAlbum)
+                        || !"SAME_REF".equals(current.sourceOpenAlbum))
+                    status="TRACK_ALBUM_LINK_INCOMPLETE";
+                else if(!"SAME_REF".equals(current.sourceOpenFactoryRelation)
+                        || !"SAME_REF".equals(current.sourceOpenInstanceRelation))
+                    status="FACTORY_SOURCE_LINK_INCOMPLETE";
+                else {
+                    String openStatus=firstOpenReopenStatus(current);
+                    if(!"PASS".equals(openStatus))status=openStatus;
+                    else if(current.sourceQualifiedOpen==0)
+                        status="ORIGINAL_OPEN_MISSING";
+                    else if(current.sourceQualifiedRead==0
+                            || "MISSING".equals(current.openToFirstRead))
+                        status="POSITIVE_READ_MISSING";
+                    else if(current.periodEpochMatch==0)
+                        status="PERIOD_EPOCH_MISSING";
+                    else if(current.sourceNestedBirthCount!=1
+                            || !"EXACT_BIRTH".equals(current.sourceNestedBirthRelation))
+                        status="NESTED_FACTORY_BIRTH_INCOMPLETE";
+                    else if(current.sourceNestedOpenCount!=1
+                            || !"SAME_REF".equals(current.sourceNestedOpenRelation))
+                        status="NESTED_FACTORY_OPEN_INCOMPLETE";
+                    else if(!"CHILD_ENTRY_RETURN".equals(sourceFactoryInvocationOrder(current)))
+                        status="FACTORY_ORDER_INCOMPLETE";
+                    else status="EXACT_CURRENT_TARGET_SOURCE_GENERATION";
+                }
+            }
+        }
+        creatorSourceJoinLastStatus=status;
+        if(current!=null && current.target)current.currentCreatorSourceJoin=status;
+        if(!"EXACT_CURRENT_TARGET_SOURCE_GENERATION".equals(status)) {
+            if(creatorSourceJoinRejected<64)creatorSourceJoinRejected++;
+            return null;
+        }
+        return new Object[]{track,album};
+    }
+    synchronized void noteCurrentCreatorSourceJoinMismatch() {
+        creatorSourceJoinLastStatus="FLOW_TUPLE_DIFFERS_FROM_EXACT_SOURCE";
+        if(creatorSourceJoinRejected<64)creatorSourceJoinRejected++;
+        if(!frames.isEmpty()) {
+            Frame current=frames.get(frames.size()-1);
+            if(current.target)current.currentCreatorSourceJoin=creatorSourceJoinLastStatus;
+        }
+    }
+
     /** Side-effect-free exact successful setter tuple check for read-only creator-birth attribution. */
     synchronized boolean hasUniqueSuccessfulTuple(Object track,Object album,Object source) {
         if(track==null || album==null || source==null)return false;
@@ -910,6 +995,24 @@ final class NativeSourceBatchTrace {
         if(!"SAME_REF".equals(f.sourceOpenInstanceRelation))return "OPEN_DATASOURCE_DIFFERENT_REF";
         return "PASS";
     }
+    private String firstOpenReopenStatus(Frame f) {
+        if(f==null || !f.sourceFirstOpenDescriptorObserved || f.originalOpenCount==0)
+            return "ORIGINAL_OPEN_MISSING";
+        if(f.originalOpenCount>=32)return "REOPEN_COUNT_CAPPED";
+        if(f.originalOpenCount>1) {
+            // Exo may reopen one DataSource instance for seeks. Accept only
+            // same-instance reopens with a stable positive range contract;
+            // the first positive read must already have happened before them.
+            if(!"SAME_INSTANCE".equals(f.reopenInstance))
+                return "REOPEN_INSTANCE_"+f.reopenInstance;
+            if(!"SAME".equals(f.lengthRelation))
+                return "REOPEN_LENGTH_"+f.lengthRelation;
+            if(!"POSITIVE".equals(f.requestLength)
+                    || !"POSITIVE".equals(f.openLength))
+                return "REOPEN_RANGE_UNPROVEN";
+        }
+        return "PASS";
+    }
     private String sourceS08ChainStatus(Frame f,Object track,Object album,Object source) {
         if(!"PASS".equals(f.sourceS02ConstructorLineage))return "S02_"+f.sourceS02ConstructorLineage;
         if(!"SAME_REF".equals(f.sourceChildLinkAlbum))return "CHILD_ALBUM_"+f.sourceChildLinkAlbum;
@@ -918,8 +1021,9 @@ final class NativeSourceBatchTrace {
         if(!"SAME_TRACK_ALBUM_SOURCE".equals(f.sourceCreatorTupleJoin))return "CREATOR_TUPLE_"+f.sourceCreatorTupleJoin;
         if(!"SAME_REF".equals(f.currentSourceAlbum))return "CREATOR_ALBUM_"+f.currentSourceAlbum;
         if(f.periodEpochMatch==0)return "PERIOD_EPOCH_MISSING";
-        if(f.sourceQualifiedOpen==0 || !f.sourceFirstOpenDescriptorObserved)return "ORIGINAL_OPEN_MISSING";
-        if(f.originalOpenCount!=1)return "FIRST_OPEN_NOT_UNIQUE";
+        if(f.sourceQualifiedOpen==0)return "ORIGINAL_OPEN_MISSING";
+        String openStatus=firstOpenReopenStatus(f);
+        if(!"PASS".equals(openStatus))return openStatus;
         if(f.sourceQualifiedRead==0 || "MISSING".equals(f.openToFirstRead))return "FIRST_OPEN_POSITIVE_READ_MISSING";
         if(f.sourceNestedBirthCount!=1 || !"EXACT_BIRTH".equals(f.sourceNestedBirthRelation))return "NESTED_FACTORY_BIRTH_"+f.sourceNestedBirthRelation;
         if(f.sourceNestedOpenCount!=1 || !"SAME_REF".equals(f.sourceNestedOpenRelation))return "NESTED_FACTORY_OPEN_"+f.sourceNestedOpenRelation;
@@ -1144,6 +1248,7 @@ final class NativeSourceBatchTrace {
             case 18: reason="ALBUM_DIFFERENT";break;
             case 19: reason="REFERENCE_LOST";break;
             case 0: reason="CLASSIFIER_UNAVAILABLE";break;
+            case 22: reason="SOURCE_BATCH_EXACT_CURRENT_GENERATION";break;
             default: reason="FLOW_UNRESOLVED";break;
         }
         String status="CURRENT_SETTER_"+reason;
@@ -1513,6 +1618,7 @@ final class NativeSourceBatchTrace {
         detailLine(out,prefix,"FIRST_OPEN_TO_FIRST_READ",f.openToFirstRead);
         detailLine(out,prefix,"ORIGINAL_OPEN_COUNT",f.originalOpenCount==0?"NONE":
             f.originalOpenCount==1?"ONE":f.originalOpenCount==32?"CAPPED":"REPEATED");
+        detailLine(out,prefix,"FIRST_OPEN_REOPEN_CONTRACT",firstOpenReopenStatus(f));
         detailLine(out,prefix,"ORIGINAL_FIRST_POSITION",f.firstPosition);
         detailLine(out,prefix,"ORIGINAL_REQUEST_LENGTH",f.requestLength);
         detailLine(out,prefix,"ORIGINAL_OPEN_LENGTH",f.openLength);
@@ -1594,6 +1700,10 @@ final class NativeSourceBatchTrace {
             +volume(creatorTupleUnresolved)+";thread=OTHER");
         out.add("event=A1_SOURCE_PROBE;origin=RENDERER_TUPLE_UNRESOLVED;error="
             +volume(rendererTupleUnresolved)+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=CURRENT_CREATOR_SOURCE_JOIN;error="
+            +creatorSourceJoinLastStatus+";thread=OTHER");
+        out.add("event=A1_SOURCE_PROBE;origin=CURRENT_CREATOR_SOURCE_JOIN_REJECTIONS;error="
+            +volume(creatorSourceJoinRejected)+";thread=OTHER");
         out.add("event=A1_SOURCE_BATCH;origin=CAPACITY;error="
             +(rejectedOverCapacity==0?"OK":"HISTORY_EVICTED")
             +";thread=OTHER");
@@ -1607,6 +1717,7 @@ final class NativeSourceBatchTrace {
             }
             out.add("event=A1_SOURCE_PROBE;origin=SESSION_"+session+"_CURRENT_CREATOR;error="
                 +(f.invalid?"ERROR":f.currentCreator)+";thread=OTHER");
+            epochLine(out,session,"CURRENT_CREATOR_SOURCE_JOIN",f.currentCreatorSourceJoin);
             epochLine(out,session,"TRACK_REF_AT_EXPORT",availability(f.track));
             epochLine(out,session,"SOURCE_REF_AT_EXPORT",availability(f.source));
             epochLine(out,session,"ALBUM_REF_AT_EXPORT",availability(f.album));

@@ -4390,6 +4390,60 @@ public final class NativeRendererStreamEvidenceTest {
             "NO_CREATOR_NO_NATIVE_AUDIO_ADMISSION");
     }
 
+    private static void testB81CurrentCreatorUsesSourceBatchWhenLateFlowIsMissing() {
+        Object track=new Object(),album=new Object(),source=new Object(),wrapper=new Object();
+        NativeEarlySourceLifecycleBridge bridge=new NativeEarlySourceLifecycleBridge(()->1000L);
+        bridge.startForAuthenticatedOwner();
+        bridge.invalidated(1L);
+        bridge.pending(1L,wrapper,track,album,source);
+        bridge.originalPublisherTrackIdCandidate(1L,"132465315");
+        bridge.completed(1L,true);
+        NativeSourceBatchTrace trace=bridge.sourceBatchTrace();
+        Object descriptor=new Object(),outer=new Object(),nested=new Object(),dataSource=new Object();
+        trace.descriptorConstructed(descriptor,wrapper,11,
+            "HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        trace.sourceScopedChild(track,source,album,album,wrapper,false,descriptor);
+        trace.sourceScopedFactoryEntry(track,source,descriptor,album);
+        trace.sourceScopedFactory(track,source,descriptor,album,outer);
+        trace.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,dataSource,true);
+        trace.originalOpen(track,album,source,dataSource,0L,300L,300L);
+        trace.sourceScopedFirstOpenDescriptor(track,album,source,descriptor,
+            outer,nested,"SAME_REF",dataSource,true);
+        trace.observePeriod(1L,track,album,source);
+        trace.originalPositiveRead(track,album,source,dataSource);
+        trace.originalOpen(track,album,source,dataSource,100L,300L,300L);
+        trace.originalOpen(track,album,source,dataSource,0L,300L,300L);
+
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav41Setup(e);
+        nav43SetupLiveSource(e);
+        e.setScopedAlbumEvidence(ignored->0); // same renderer read has no late Flow/Album pair
+        e.setCurrentCreatorReadProbe(bridge::observeRendererCurrentCreatorProbe);
+        e.setActiveOriginalTrackObserver(bridge);
+        nav43LinkOriginalSource(e,wrapper,source);
+        Object uid=new Object(),stream=new Object(),renderer=new Object();
+        Nav41Id originalId=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(originalId,stream);
+        holder.nested=new FakeNested(new FakePeriod(source));
+        Nav41Engine engine=new Nav41Engine(holder,new Nav41Id(uid,-1,5));
+        nav41Attach(e,engine,holder,renderer,stream);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,null);
+
+        String sourceBatch=String.join("\n",trace.exportLines());
+        check(sourceBatch.contains(
+            "SESSION_1_CURRENT_CREATOR_SOURCE_JOIN;error=EXACT_CURRENT_TARGET_SOURCE_GENERATION"),
+            "B81_CURRENT_CREATOR_SOURCE_BATCH_JOIN_WITHOUT_LATE_FLOW");
+        check(sourceBatch.contains(
+            "SESSION_1_FIRST_OPEN_REOPEN_CONTRACT;error=PASS"),
+            "B81_SAFE_SAME_INSTANCE_REOPENS_ARE_ACCEPTED");
+        check(sourceBatch.contains(
+            "SESSION_1_S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN;error=PASS"),
+            "B81_S08_CHAIN_REACHED_FROM_SAME_GUARDED_CURRENT_SOURCE");
+        check(sourceBatch.contains(
+            "SESSION_1_S08_RENDERER;error=SAME_SELECTION"),
+            "B81_S08_RENDERER_REQUIRES_GUARDED_CURRENT_PERIOD_READ");
+    }
+
     private static void testNav71ExactCreatorBirthDisambiguatesReusedTrackAlbumBySourceEpoch() {
         StageBAudioEvidence stage=new StageBAudioEvidence();
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
@@ -4679,6 +4733,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav40ExactLaterFlowUnderLiveOriginalSource();
         testNav48TcaCreatorFlowBirthSurvivesWrapperLinkEvictionOnLivePeriod();
         testNav71ExactCreatorBirthDisambiguatesReusedTrackAlbumBySourceEpoch();
+        testB81CurrentCreatorUsesSourceBatchWhenLateFlowIsMissing();
         testNav36ConstructorWitnessCannotCrossWrongSource();
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
         testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
