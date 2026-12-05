@@ -12,7 +12,7 @@ import re
 import struct
 import zipfile
 from pathlib import Path
-from a1_private_push_dex_method import Dex, EXPECTED_LEN, EXPECTED_SHA
+from a1_private_push_dex_method import Dex, EXPECTED_LEN, EXPECTED_SHA, uleb
 
 OWNER = "Lcom/yandex/music/shared/player/download2/exo/c;"
 SOURCE = "Lcom/yandex/music/shared/player/download2/exo/RetryingBalancingDataSource;"
@@ -46,6 +46,47 @@ def type_category(t):
     if t.startswith("Lkotlin/"):return "KOTLIN"
     return "OTHER"
 
+
+
+def declared_field_types(dex,target):
+    """Return only exact declared static/instance field types for one class."""
+    count,offset=struct.unpack_from("<II",dex.data,80)
+    if count>500000 or offset+count*8>len(dex.data):
+        raise ValueError("DECLARED_FIELD_TABLE_BOUND")
+    found=0
+    static_types=[]
+    instance_types=[]
+    for i in range(dex.class_count):
+        base=dex.class_off+i*32
+        if dex.type(struct.unpack_from("<I",dex.data,base)[0])!=target:
+            continue
+        found+=1
+        data_off=struct.unpack_from("<I",dex.data,base+24)[0]
+        if not data_off:continue
+        static_n,pos=uleb(dex.data,data_off)
+        instance_n,pos=uleb(dex.data,pos)
+        direct_n,pos=uleb(dex.data,pos)
+        virtual_n,pos=uleb(dex.data,pos)
+        if max(static_n,instance_n,direct_n,virtual_n)>100000:
+            raise ValueError("DECLARED_FIELD_COUNT_BOUND")
+        for n,destination in ((static_n,static_types),(instance_n,instance_types)):
+            field_index=0
+            for _ in range(n):
+                delta,pos=uleb(dex.data,pos)
+                field_index+=delta
+                _access,pos=uleb(dex.data,pos)
+                if field_index>=count:
+                    raise ValueError("DECLARED_FIELD_INDEX_BOUND")
+                owner_idx,type_idx,_name=struct.unpack_from(
+                    "<HHI",dex.data,offset+field_index*8)
+                if dex.type(owner_idx)!=target:
+                    raise ValueError("DECLARED_FIELD_OWNER_MISMATCH")
+                destination.append(dex.type(type_idx))
+    if found>1:raise ValueError("DUPLICATE_TARGET_CLASS_DEFINITION")
+    return found,static_types,instance_types
+
+def child_factory_field_count(field_types):
+    return sum(1 for item in field_types if item==CHILD_FACTORY_INTERFACE)
 
 def ancestor_depths(child, relations, limit=8):
     depths={child:0}
@@ -132,18 +173,6 @@ def inspect(path):
     if len(outer)!=1 or len(inner)!=1:raise ValueError("SIGNED_METHOD_RETURN_DRIFT")
     outer_type=next(iter(outer));inner_type=next(iter(inner))
     def is_parent(parent,child):
-        frontier=[child]
-        seen=set()
-        for _ in range(8):
-            newer=[]
-            for obj in frontier:
-                if obj==parent:return True
-                if obj in seen:continue
-                seen.add(obj)
-                newer.extend(relations.get(obj,()))
-            frontier=newer
-        return False
-    def is_parent(parent,child):
         return parent in ancestor_depths(child,relations)
     method_defs=set()
     for dex in records:
@@ -153,6 +182,16 @@ def inspect(path):
             method_defs.add((owner,name,"("+ "".join(args) +")"+ret))
     product_shape=product_contract_shape(inner_type,relations,method_defs)
     inner_fields=fields.get(INNER,set())
+    inner_class_defs=0
+    inner_static_fields=[]
+    inner_instance_fields=[]
+    for dex in records:
+        found,static_fields,instance_fields=declared_field_types(dex,INNER)
+        inner_class_defs+=found
+        inner_static_fields.extend(static_fields)
+        inner_instance_fields.extend(instance_fields)
+    if inner_class_defs!=1:
+        raise ValueError("INNER_FACTORY_CLASS_DEFINITION_COUNT")
     counts=[]
     frontier={outer_type}
     seen={outer_type}
@@ -185,6 +224,12 @@ def inspect(path):
            is_parent(CHILD_FACTORY_INTERFACE,INNER),
        "inner_factory_original_child_factory_field_type_ref":
            int(CHILD_FACTORY_INTERFACE in inner_fields),
+       "inner_factory_declared_static_child_factory_fields":
+           child_factory_field_count(inner_static_fields),
+       "inner_factory_declared_instance_child_factory_fields":
+           child_factory_field_count(inner_instance_fields),
+       "inner_factory_declared_instance_field_count":
+           min(len(inner_instance_fields),32),
        **product_shape,
        "signed_dex_static_only_not_runtime_identity_or_audio":True,
        "private_vendor_names_disclosed":False,
