@@ -90,21 +90,21 @@ def verify_exact_signed_has_mask_predicate(dex,off):
     arg=registers-1
     iget=insns[0][2]
     owner,_private,typ=audit.field_id(dex,iget[1])
-    if owner!="LhX0;" or typ!="I" or ((iget[0]>>8)&15)!=0 \\
+    if owner!="LhX0;" or typ!="I" or ((iget[0]>>8)&15)!=0 \
             or ((iget[0]>>12)&15)!=receiver:
         raise ValueError("EOS_SIGNED_HASMASK_FLAGS_FIELD_CHANGED")
     and_word=insns[1][2][0]
     if ((and_word>>8)&15)!=0 or ((and_word>>12)&15)!=arg:
         raise ValueError("EOS_SIGNED_HASMASK_AND_REGISTER_CHANGED")
     branch=insns[2][2]
-    if ((branch[0]>>8)&15)!=0 or ((branch[0]>>12)&15)!=arg \\
+    if ((branch[0]>>8)&15)!=0 or ((branch[0]>>12)&15)!=arg \
             or insns[2][0]+branch[1]!=insns[5][0]:
         raise ValueError("EOS_SIGNED_HASMASK_EQUALITY_BRANCH_CHANGED")
     first=insns[3][2][0];ret_true=insns[4][2][0]
     second=insns[5][2][0];ret_false=insns[6][2][0]
-    if ((first>>8)&15)!=arg or ((first>>12)&15)!=1 \\
-            or ((ret_true>>8)&255)!=arg \\
-            or ((second>>8)&15)!=arg or ((second>>12)&15)!=0 \\
+    if ((first>>8)&15)!=arg or ((first>>12)&15)!=1 \
+            or ((ret_true>>8)&255)!=arg \
+            or ((second>>8)&15)!=arg or ((second>>12)&15)!=0 \
             or ((ret_false>>8)&255)!=arg:
         raise ValueError("EOS_SIGNED_HASMASK_RETURN_CHANGED")
     return {"signed_hX0_has_mask_equality_semantics_proven":True,

@@ -24,7 +24,7 @@ class SignedEosShapeFixtures(unittest.TestCase):
             (3,0x33,[0x2033,4]),(5,0x12,[0x1212]),
             (6,0x0f,[0x020f]),(7,0x12,[0x0212]),
             (8,0x0f,[0x020f])]
-        with patch.object(signed.audit,"instructions",return_value=insns), \\
+        with patch.object(signed.audit,"instructions",return_value=insns), \
              patch.object(signed.audit,"field_id",return_value=("LhX0;","redacted","I")):
             self.assertTrue(verify_exact_signed_has_mask_predicate(
                 Fake(),100)["signed_hX0_has_mask_equality_semantics_proven"])
