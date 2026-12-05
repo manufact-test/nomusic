@@ -70,6 +70,47 @@ def pinned_flag_predicate_instructions(dex,off):
     return rows
 
 
+
+def verify_exact_signed_has_mask_predicate(dex,off):
+    """Pinned hX0.catch(I)Z: return (own int flags & incoming mask)==mask.
+
+    A Java receiver must be exact RF2 -> hX0. This verifies ONLY mask
+    semantics on the unchanged issuer DEX, never an EOS/audio sample claim.
+    """
+    insns=list(audit.instructions(dex,off))
+    pcs=[pc for pc,_op,_words in insns]
+    ops=[op for _pc,op,_words in insns]
+    if pcs!=[0,2,3,5,6,7,8] or ops!=[0x52,0xb5,0x33,0x12,0x0f,0x12,0x0f]:
+        raise ValueError("EOS_SIGNED_HASMASK_CODE_SHAPE_CHANGED")
+    registers=dex.u16(off)
+    incoming=dex.u16(off+2)
+    if incoming!=2 or registers<3:
+        raise ValueError("EOS_SIGNED_HASMASK_ABI_CHANGED")
+    receiver=registers-incoming
+    arg=registers-1
+    iget=insns[0][2]
+    owner,_private,typ=audit.field_id(dex,iget[1])
+    if owner!="LhX0;" or typ!="I" or ((iget[0]>>8)&15)!=0 \\
+            or ((iget[0]>>12)&15)!=receiver:
+        raise ValueError("EOS_SIGNED_HASMASK_FLAGS_FIELD_CHANGED")
+    and_word=insns[1][2][0]
+    if ((and_word>>8)&15)!=0 or ((and_word>>12)&15)!=arg:
+        raise ValueError("EOS_SIGNED_HASMASK_AND_REGISTER_CHANGED")
+    branch=insns[2][2]
+    if ((branch[0]>>8)&15)!=0 or ((branch[0]>>12)&15)!=arg \\
+            or insns[2][0]+branch[1]!=insns[5][0]:
+        raise ValueError("EOS_SIGNED_HASMASK_EQUALITY_BRANCH_CHANGED")
+    first=insns[3][2][0];ret_true=insns[4][2][0]
+    second=insns[5][2][0];ret_false=insns[6][2][0]
+    if ((first>>8)&15)!=arg or ((first>>12)&15)!=1 \\
+            or ((ret_true>>8)&255)!=arg \\
+            or ((second>>8)&15)!=arg or ((second>>12)&15)!=0 \\
+            or ((ret_false>>8)&255)!=arg:
+        raise ValueError("EOS_SIGNED_HASMASK_RETURN_CHANGED")
+    return {"signed_hX0_has_mask_equality_semantics_proven":True,
+            "buffer_flag_contents_or_field_names_exported":False,
+            "live_decoder_or_audio_proven":False}
+
 def scan(apks):
     parent_by_class={}
     declared={}
@@ -106,6 +147,7 @@ def scan(apks):
         raise ValueError("EOS_ANCESTRY_UNRESOLVED")
     candidates=[]
     all_methods=[]
+    verified_has_mask=None
     for (owner,name,descriptor),definitions in sorted(declared.items()):
         if owner not in chain:continue
         if len(definitions)!=1:
@@ -113,6 +155,9 @@ def scan(apks):
         dex,flags,off=definitions[0]
         shape=method_shape(dex,off)
         if (owner,name,descriptor)==("LhX0;","catch","(I)Z"):
+            if not (flags & 0x01) or flags & 0x08:
+                raise ValueError("EOS_SIGNED_HASMASK_METHOD_ACCESS_CHANGED")
+            verified_has_mask=verify_exact_signed_has_mask_predicate(dex,off)
             shape["pinned_flag_predicate_bytecode"] = pinned_flag_predicate_instructions(dex,off)
         # Exact signed ancestor method structure, not an EOS assertion.
         all_methods.append({"owner":owner,"method":name,"descriptor":descriptor,
@@ -122,9 +167,12 @@ def scan(apks):
             candidates.append({"owner":owner,"method":name,**shape})
     if len(all_methods)>90 or len(candidates)>MAX_CANDIDATES:
         raise ValueError("EOS_ANCESTOR_METHOD_COUNT_LIMIT")
+    if verified_has_mask is None:
+        raise ValueError("EOS_SIGNED_HASMASK_PREDICATE_MISSING")
     return {"verdict":"SIGNED_RF2_EOS_SHAPE_OBSERVATION_ONLY",
             "signed_dex_count":count,"rf2_ancestry":chain,
             "signed_rf2_ancestor_methods":all_methods,
+            "signed_has_mask_proof":verified_has_mask,
             "zero_arg_boolean_candidates":candidates,
             "private_field_names_values_exported":False,
             "non_eos_decoder_audio_proven":False,
