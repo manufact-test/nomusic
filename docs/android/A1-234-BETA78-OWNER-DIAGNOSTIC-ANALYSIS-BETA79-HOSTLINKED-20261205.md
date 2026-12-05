@@ -74,7 +74,7 @@
 
 ## 4. Приватная owner APK
 
-<badge>Unpublished owner-only draft</badge>
+**Unpublished owner-only draft**
 
 - APK: `CELIKOM-A1-BETA79-HOST0-Y2025-HONOR50-20261205.apk`
 - Размер: 71,770,092 bytes
