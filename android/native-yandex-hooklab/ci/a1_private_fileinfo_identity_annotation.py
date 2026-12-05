@@ -21,8 +21,10 @@ import a1_private_track_model_identity_annotation as identity
 
 audit = trusted.audit
 MODELS = {
+    "fileinfo_result_wrapper": "Lcom/yandex/music/shared/player/content/remote/fileinfo/GetFileInfoDto;",
     "fileinfo_dto": "Lcom/yandex/music/shared/player/content/remote/fileinfo/FileInfoDto;",
     "old_get_fileinfo_dto": "Lcom/yandex/music/shared/player/content/remote/fileinfo/OldGetFileInfoDto;",
+    "downloadinfo_dto": "Lcom/yandex/music/shared/player/content/remote/downloadinfo/DownloadInfoDto;",
     "fileinfo_aux_1": "Leed;",
     "fileinfo_aux_2": "Lhee;",
     "fileinfo_aux_3": "Ldjv;",
