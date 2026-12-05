@@ -272,6 +272,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean exactExoDataReadWitnessReady;
     private boolean exactExoDataCloseWitnessReady;
     private boolean nativeTrackAlbumHookAttempted;
+    private boolean nativeTrackAlbumFieldAttempted;
     private boolean nativeTrackAlbumHookReady;
     private boolean nativeTrackAlbumCopyHookAttempted;
     private boolean nativeTrackAlbumCopyHookReady;
@@ -4291,6 +4292,24 @@ public final class ExitCallsiteWitness extends XposedModule {
                 emit("AUDIO_NATIVE_TRACK_ALBUM_HOOK","TRACK_ALBUM","REGISTERED");
             } catch (Throwable ignored) {
                 emit("AUDIO_NATIVE_TRACK_ALBUM_HOOK","TRACK_ALBUM","NO_HOOK");
+            }
+        }
+        if (!nativeTrackAlbumFieldAttempted) {
+            nativeTrackAlbumFieldAttempted=true;
+            try {
+                Class<?> track=Class.forName("ru.yandex.music.data.audio.o",false,loader);
+                Class<?> album=Class.forName("ru.yandex.music.data.audio.Album",false,loader);
+                NativeTrackAlbumFieldWitness.Result witness=
+                    NativeTrackAlbumFieldWitness.findUniqueFinalField(track,album);
+                String status=witness.status;
+                if(witness.field!=null)
+                    status=STAGE_B_AUDIO.setExactNativeTrackAlbumField(
+                        witness.field,album);
+                emit("AUDIO_NATIVE_TRACK_ALBUM_FIELD_WITNESS",
+                    "TRACK_ALBUM",status);
+            } catch(Throwable unavailable) {
+                emit("AUDIO_NATIVE_TRACK_ALBUM_FIELD_WITNESS",
+                    "TRACK_ALBUM","NO_HOOK");
             }
         }
         if (!nativeTrackAlbumCopyHookAttempted) {

@@ -3,6 +3,7 @@ package pro.celikom.a1exitwitness;
 import java.util.concurrent.atomic.AtomicLong;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.lang.reflect.Field;
 
 /**
  * Session-local privacy-safe Stage B evidence from the *actual scoped native
@@ -21,10 +22,32 @@ final class StageBAudioEvidence {
     // exact original player source setter, never to a guessed current track.
     private static final long ASYNC_ISSUER_MAX_AGE_MS = 30_000L;
     private final java.util.function.LongSupplier issuerClock;
+    // Exact signed Track.album field witness. The field is used only when the
+    // constructor/copy identity map has no link; disagreement is fail-closed.
+    private volatile Field exactNativeTrackAlbumField;
+    private volatile Class<?> exactNativeTrackAlbumClass;
+
     // The existing source observers feed one bounded read-only 2010 diagnostic.
     private NativeSourceBatchTrace sourceBatchTrace;
     synchronized void setSourceBatchTrace(NativeSourceBatchTrace trace) {
         sourceBatchTrace=trace;
+    }
+
+    synchronized String setExactNativeTrackAlbumField(Field field,Class<?> albumClass) {
+        if(field==null || albumClass==null
+                || !"ru.yandex.music.data.audio.o".equals(
+                    field.getDeclaringClass().getName())
+                || !"ru.yandex.music.data.audio.Album".equals(albumClass.getName())
+                || field.getType()!=albumClass)
+            return "TRACK_ALBUM_FIELD_OWNER_OR_TYPE_MISMATCH";
+        try {
+            field.setAccessible(true);
+        } catch(Throwable inaccessible) {
+            return "TRACK_ALBUM_FIELD_NOT_ACCESSIBLE";
+        }
+        exactNativeTrackAlbumField=field;
+        exactNativeTrackAlbumClass=albumClass;
+        return "UNIQUE_FINAL_TYPED_FIELD";
     }
     private Object exactAlbumForLink(NativeTrackSourceLink link) {
         if(link==null || link.track==null || link.wrapper==null)return null;
@@ -1010,6 +1033,7 @@ final class StageBAudioEvidence {
     private Object findTrackAlbum(Object track) {
         if (track==null) return null;
         TrackAlbumLink match=null;
+        boolean ambiguous=false;
         for (int i=nativeTrackAlbumLinks.size()-1;i>=0;i--) {
             TrackAlbumLink link=nativeTrackAlbumLinks.get(i);
             Object linkedTrack=link.track==null ? null : link.track.get();
@@ -1018,12 +1042,21 @@ final class StageBAudioEvidence {
                 continue;
             }
             if (linkedTrack==track) {
-                if (match!=null) return null;
+                if (match!=null) {
+                    ambiguous=true;
+                    break;
+                }
                 match=link;
             }
         }
-        return match==null || match.conflicted || match.album==null
-            ? null : match.album.get();
+        if(ambiguous || (match!=null && match.conflicted))return null;
+        Object linkedAlbum=match==null || match.album==null
+            ?null:match.album.get();
+        Object fieldAlbum=NativeTrackAlbumFieldWitness.read(
+            exactNativeTrackAlbumField,exactNativeTrackAlbumClass,track);
+        if(linkedAlbum!=null && fieldAlbum!=null && linkedAlbum!=fieldAlbum)
+            return null;
+        return linkedAlbum!=null?linkedAlbum:fieldAlbum;
     }
 
     synchronized void onNativeTrackAlbumConstructed(Object track,Object album) {

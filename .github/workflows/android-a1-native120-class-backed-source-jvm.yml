@@ -117,4 +117,8 @@ jobs:
           java -cp "$out" CelikomOriginalFB0Factory120Test
           java -cp "$out" Native120Mode0Ir8ChildBridgeTest
           java -cp "$out" CelikomMode0SourceFirstChild120Test
+          javac -encoding UTF-8 --release 17 -cp "$out" -d "$out" \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumFieldWitness.java \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/NativeTrackAlbumFieldWitnessTest.java
+          java -cp "$out" pro.celikom.a1exitwitness.NativeTrackAlbumFieldWitnessTest
           echo "CLASS_BACKED_F_B0_AND_SOURCE_FIRST_FACTORY_JVM_ONLY_NOT_AUTHORITATIVE_ISSUER_HOST"
