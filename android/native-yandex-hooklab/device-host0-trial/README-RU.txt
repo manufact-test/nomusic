@@ -25,3 +25,7 @@
 4. Проверить `AUDIO_EXO_NESTED_SOURCE_READONLY_HOOK`, `MODE0_FACTORY_SOURCE_LINK`, S01–S08, `DIRECT_LO96_TARGET_STREAM_*`, PeriodID/SLOT_B и `WARM_AT_PREPARE`.
 
 **Реальная альтернативная песня пока не подтверждена.** Успешный CI и счётчики open/read не доказывают, что звучит CELIKOM-файл. Подтверждение — только реальное прослушивание на HONOR 50 через исходный декодер.
+
+## Выдача APK владельцу
+
+APK BETA84 формируется только после полного успешного native ARM13 gate и проверки прежней постоянной подписи. Владелец получает прямую ссылку из private owner-only GitHub draft вместе с `BUILD-PROVENANCE.json` и `SHA256SUMS.txt`; не распространять этот диагностический draft публично.
