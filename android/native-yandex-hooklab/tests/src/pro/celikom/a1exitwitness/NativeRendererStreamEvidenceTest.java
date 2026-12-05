@@ -2612,6 +2612,90 @@ public final class NativeRendererStreamEvidenceTest {
               "NAV47_MISSING_CHILD_CANNOT_PROMOTE");
     }
 
+    // BETA82: The original signed Lo96 has no Lup1 stream adapter. Its
+    // exact incoming holder LR29[] reaches native child selection by the
+    // separate publisher-signed static ABI gate; JVM here tests only strict
+    // same-callback target/source/slot/reference counts.
+    private static void testB82DirectLo96TargetStreamEosSeparation() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object(),renderer=new Object(),wrapper=new Object();
+        FakeSource source=new FakeSource();
+        FakeChildStream stream=new FakeChildStream();
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=new FakePeriod(source);
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        NativeRendererStreamEvidence.TrackPlayerScope p=e.enterTrackPlayerSource(wrapper);
+        try {e.onNativePlayerSourceSetter(source);} finally {e.exitTrackPlayerSource(p);}
+        e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
+        e.setExactCurrentTargetSourceBatchEvidence(s -> s==source);
+        e.onHookRegistration("HOLDER_SELECT_PHASE",true);
+        e.onExactHolderSelectPhase(holder,false);
+        e.onExactHolderSelectPhase(holder,true);
+        nav41Attach(e,engine,holder,renderer,stream);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,null);
+        check(contains(e.exportLines(),
+            "origin=DIRECT_LO96_TARGET_STREAM_EOS_UNKNOWN;error=ONE"),
+            "B82_SAME_CURRENT_TARGET_STREAM_EOS_UNKNOWN_ONLY");
+        check(contains(e.exportLines(),
+            "origin=DIRECT_LO96_TARGET_STREAM_NON_EOS;error=NONE"),
+            "B82_NEVER_PROMOTE_UNKNOWN_EOS");
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.FALSE);
+        check(contains(e.exportLines(),
+            "origin=DIRECT_LO96_TARGET_STREAM_NON_EOS;error=ONE"),
+            "B82_NON_EOS_REQUIRES_EXPLICIT_FALSE");
+        e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.TRUE);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-5,Boolean.FALSE);
+        check(contains(e.exportLines(),
+            "origin=DIRECT_LO96_TARGET_STREAM_NON_EOS;error=ONE"),
+            "B82_EOS_AND_FORMAT_NEVER_PROMOTED");
+        check(contains(e.exportLines(),"origin=IDENTITY_STATUS;error=STRUCTURAL_ONLY"),
+            "B82_NOT_AUDIBLE_REPLACEMENT");
+    }
+
+    private static void testB82DirectLo96RejectsOtherTargetAndMovedStream() {
+        for(int variant=0;variant<3;variant++) {
+            NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+            nav47Setup(e);
+            Object uid=new Object(),renderer=new Object(),wrapper=new Object();
+            FakeSource source=new FakeSource();
+            FakeChildStream stream=new FakeChildStream();
+            Nav41Id id=new Nav41Id(uid,-1,variant+15);
+            Nav41Holder holder=new Nav41Holder(id,stream);
+            holder.nested=new FakePeriod(source);
+            Nav41Engine engine=new Nav41Engine(holder,id);
+            NativeRendererStreamEvidence.TrackPlayerScope p=e.enterTrackPlayerSource(wrapper);
+            try {e.onNativePlayerSourceSetter(source);} finally {e.exitTrackPlayerSource(p);}
+            e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
+            e.setExactCurrentTargetSourceBatchEvidence(s -> variantCaptureAllow(s,source,variant));
+            e.onHookRegistration("HOLDER_SELECT_PHASE",true);
+            if(variant!=2) {
+                e.onExactHolderSelectPhase(holder,false);
+                e.onExactHolderSelectPhase(holder,true);
+            }
+            nav41Attach(e,engine,holder,renderer,stream);
+            if(variant==1) holder.streams[0]=new FakeChildStream(); // reattach/seek
+            e.onRendererTypeStateRead(renderer,stream,1,2,-4,Boolean.FALSE);
+            String[] lines=e.exportLines();
+            if(variant==0)check(contains(lines,
+                "origin=DIRECT_LO96_TARGET_STREAM_NOT_ATTESTED;error=ONE"),
+                "B82_NOT_TARGET_MUST_NOT_COUNT");
+            if(variant==1)check(contains(lines,
+                "origin=DIRECT_LO96_TARGET_STREAM_DIFFERENT;error=ONE"),
+                "B82_CHANGED_STREAM_MUST_NOT_COUNT");
+            if(variant==2)check(contains(lines,
+                "origin=DIRECT_LO96_TARGET_STREAM_NOT_SELECTED;error=ONE"),
+                "B82_NO_SELECT_HISTORY_MUST_NOT_COUNT");
+            check(contains(lines,"origin=DIRECT_LO96_TARGET_STREAM_NON_EOS;error=NONE"),
+                "B82_WRONG_EPOCH_STREAM_OR_HISTORY_CANNOT_BE_PROVEN");
+        }
+    }
+
+    private static boolean variantCaptureAllow(Object observed,Object expected,int variant) {
+        return variant!=0 && observed==expected;
+    }
+
     private static void testNav50AlternateSourceReadIsJoinedToLiveCurrentPeriod() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -4737,6 +4821,8 @@ public final class NativeRendererStreamEvidenceTest {
         testB81CurrentCreatorUsesSourceBatchWhenLateFlowIsMissing();
         testNav36ConstructorWitnessCannotCrossWrongSource();
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
+        testB82DirectLo96TargetStreamEosSeparation();
+        testB82DirectLo96RejectsOtherTargetAndMovedStream();
         testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
