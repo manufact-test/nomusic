@@ -4844,7 +4844,7 @@ public final class NativeRendererStreamEvidenceTest {
     }
     private interface FakeIncompleteNestedDataSource {
         long open(FakeNestedDataSpec spec);
-        @Override void close();
+        void close();
     }
     private static final class FakeIncompleteNestedDataSourceImpl
             implements FakeIncompleteNestedDataSource {
