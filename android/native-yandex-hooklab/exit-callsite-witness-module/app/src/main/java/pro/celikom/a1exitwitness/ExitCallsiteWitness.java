@@ -5910,6 +5910,75 @@ public final class ExitCallsiteWitness extends XposedModule {
                         .intercept(chain -> {
                             try {
                                 STAGE_B_AUDIO.onExoFirstOpenHookEnter();
+                                Object[] creator=STAGE_B_AUDIO
+                                    .exactFreshCreatorOrBetaAtFirstOpen(
+                                        chain.getThisObject());
+                                if(creator!=null) {
+                                    Object[] setter=NATIVE_RENDERER_EVIDENCE
+                                        .exactSetterForFreshSourceCreator(
+                                            creator[0],creator[1],creator[2]);
+                                    STAGE_B_AUDIO.onExoFirstOpenSetterResult(setter!=null);
+                                    boolean sourceBound=STAGE_B_AUDIO
+                                        .verifyFirstOpenPlayerSourceBinding(
+                                            chain.getThisObject(),creator[0],
+                                            setter==null?null:setter[1]);
+                                    if(setter!=null && sourceBound) {
+                                        String factorySourceLink=STAGE_B_AUDIO
+                                            .classifyMode0OriginalFactoryAtExactSourceOpen(
+                                                chain.getThisObject());
+                                        emitMode0Once(
+                                            "AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK",
+                                            "EXO_DATASOURCE",factorySourceLink);
+                                        try {
+                                            long epoch=((Long)setter[0]).longValue();
+                                            Object originalPeriod=NATIVE_EARLY_ADMISSION
+                                                .exactOriginalPeriodForFirstOpen(
+                                                    epoch,creator[1],creator[2],
+                                                    setter[1],chain.getThisObject());
+                                            if(originalPeriod==null) {
+                                                String missing=NATIVE_EARLY_ADMISSION
+                                                    .classifyMissingOriginalPeriodAtFirstOpen(
+                                                        epoch,creator[1],creator[2],
+                                                        setter[1],chain.getThisObject());
+                                                emitMode0Once(
+                                                    "AUDIO_CHROMA120_MODE0_FIRST_OPEN_MISSING_REASON",
+                                                    "EXO_DATASOURCE",missing);
+                                            }
+                                            String firstOpen=originalPeriod==null
+                                                ?"MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE"
+                                                :NATIVE_RENDERER_EVIDENCE
+                                                    .classifyMode0PublisherCurrentItemAtOriginalPrepare(
+                                                        originalPeriod,setter[1]);
+                                            if(originalPeriod!=null
+                                                    && "MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION"
+                                                        .equals(firstOpen)
+                                                    && epoch==NATIVE_EARLY_ADMISSION.generation()
+                                                    && NATIVE_EARLY_ADMISSION
+                                                        .wasPrePrepareOriginalSourceInstance(
+                                                            epoch,originalPeriod,
+                                                            chain.getThisObject()))
+                                                firstOpen=
+                                                    "MODE0_FIRST_OPEN_EXACT_SELECTED_CHILD_DATASOURCE_NO_ISSUER_EDITION";
+                                            else if(originalPeriod!=null)
+                                                firstOpen=
+                                                    "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED";
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_SELECTED_FIRST_OPEN",
+                                                "EXO_DATASOURCE",firstOpen);
+                                        } catch(Throwable ignoredIdentity) {
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_SELECTED_FIRST_OPEN",
+                                                "EXO_DATASOURCE",
+                                                "MODE0_FIRST_OPEN_IDENTITY_PROBE_UNAVAILABLE");
+                                        }
+                                    } else {
+                                        STAGE_B_AUDIO.onExoFirstOpenSourceBindingRejected(
+                                            chain.getThisObject());
+                                    }
+                                } else {
+                                    STAGE_B_AUDIO.onExoFirstOpenSourceBindingRejected(
+                                        chain.getThisObject());
+                                }
                                 STAGE_B_AUDIO.onExoSourceInstanceOpenAttempt(
                                     chain.getThisObject());
                             } catch(Throwable ignored) { }
