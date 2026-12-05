@@ -77,3 +77,19 @@ S08 is only current Track/Album/Source correlation. It is not proof of selected 
 ## CI / delivery
 
 The BETA81 workflow retains the existing JVM, Android 13 ARM64/ARMv7, 75-second publisher-first and persistent signer gates. Owner APK export is still opt-in through the existing `[export-beta-audio]` commit convention and is delivered only as a private draft after all gates pass. Do not treat CI startup as audio acceptance.
+
+
+## Confirmed BETA81 build and owner handoff — 05.12.2026
+
+**Final verified source commit / HEAD before documentation-only checkpoint:** `e2535119d6136d9058e1ea0b354ecc2d3eec6306`.
+
+- Workflow [#47519294247](https://github.com/manufact-test/nomusic/actions/runs/47519294247), attempt 1: **SUCCESS**, including JVM and Android 13 native ARM64/ARMv7 with the 75-second side-by-side publisher-first gate.
+- Owner-only draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-6ac050290de5558621aa
+- Exact BETA81 APK: https://github.com/manufact-test/nomusic/releases/download/untagged-6ac050290de5558621aa/CELIKOM-A1-BETA81-HOST0-Y2025-HONOR50-20261205.apk
+- Asset size: `71,774,188` bytes. Checksums and provenance are packaged as release assets `SHA256SUMS.txt` and `BUILD-PROVENANCE.json`.
+- Packaging, private draft delivery, 75-second test and cleanup completed **SUCCESS**. This is native startup/coexistence acceptance, **not** replacement proof.
+- Audio confirmation on HONOR 50: **PENDING OWNER BETA81 TXT**. No BETA81 owner diagnostic had arrived at this checkpoint.
+- All source, test, workflow and README changes are committed. The **next action is documentation reading only** until owner diagnostic arrives.
+- Control song established in earlier handoff: Рамиль — «Ау», album `38902809`, track `144530503`. Separate `132465315` is the candidate ID used for the “Как в 2010” target diagnostic path; do not infer confirmed publisher metadata from a synthetic/diagnostic ID.
+
+**New authoritative handoff:** [№239 — BETA81, wait for owner diagnostics](A1-239-NEXT-CHAT-BETA81-HONOR50-WAIT-OWNER-DIAGNOSTICS-20261205.md). Follow #239 over the old BETA80 wait instructions in #237. Do not start implementation or CI before fresh BETA81 TXT.
