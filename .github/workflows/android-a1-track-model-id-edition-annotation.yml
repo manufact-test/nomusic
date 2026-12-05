@@ -94,7 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_fileinfo_identity_annotation.py
-          python3 -B android/native-yandex-hooklab/ci/a1_private_fileinfo_identity_annotation.py \\
+          python3 -B android/native-yandex-hooklab/ci/a1_private_fileinfo_identity_annotation.py \
             --xapk "$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Securely remove research input; no APK or runtime changes
         if: always()
