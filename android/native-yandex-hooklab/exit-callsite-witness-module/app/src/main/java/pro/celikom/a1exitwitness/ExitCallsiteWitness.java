@@ -3021,6 +3021,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                 });
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
                 NATIVE_EARLY_ADMISSION::observeRendererCurrentCreatorProbe);
+            // Exact source-batch target ID for the direct Lo96 SAME-read
+            // stream identity observer. No grant, source change or audio.
+            NATIVE_RENDERER_EVIDENCE.setExactCurrentTargetSourceBatchEvidence(
+                NATIVE_EARLY_ADMISSION::hasExactReadOnlyCurrentTargetSource);
             NATIVE_RENDERER_EVIDENCE.setOriginalPeriodBeforePrepareObserver(
                 NATIVE_EARLY_ADMISSION);
             // Inspect the SAME publisher Lo96 pre-prepare before Exo opens
