@@ -57,17 +57,17 @@ Added JVM regression coverage for both:
 - [Native renderer observer JVM regressions #47506366504](https://github.com/manufact-test/nomusic/actions/runs/47506366504) — **SUCCESS**.
 - [A1 #170 read-only module compile #47506366467](https://github.com/manufact-test/nomusic/actions/runs/47506366467) — **SUCCESS**.
 - [Clone-alone differential ARM13 #47506366419](https://github.com/manufact-test/nomusic/actions/runs/47506366419) — **SUCCESS** (differential only, not product/audio acceptance).
-- [Main BETA79 publisher-first ARM13 #47506366566](https://github.com/manufact-test/nomusic/actions/runs/47506366566) — **IN PROGRESS** at the no-suppression Android 13 ARM64/ARMv7 75s test when this document was written.
+- [Main BETA79 publisher-first ARM13 #47506366566](https://github.com/manufact-test/nomusic/actions/runs/47506366566) — **SUCCESS**: JVM gate SUCCESS; no-suppression native Android 13 ARM64/ARMv7 publisher-first 75s test SUCCESS; cleanup SUCCESS.
 
-No APK was exported from commit 2eb43264. The workflow's explicit owner-export gate was not requested. No new BETA version has been published.
+BETA79 owner APK export steps were **SKIPPED** because the run was not explicitly opted in. No BETA79 APK was delivered by this run.
 
 ## 4. Next actions
 
-1. Let main ARM13 run #47506366566 finish; inspect the full result.
-2. If it passes, bump the diagnostic marker and owner artifact name to **BETA80** (never overwrite/reuse BETA79).
-3. Build BETA80 with the same persistent owner signer and unchanged #120 host.
-4. Only then ask the owner to install BETA80 over BETA79 and test the exact target track. Keep it playing until audible and stable for 20–30 seconds; export the diagnostic while it is still playing.
-5. Inspect `AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK`, renderer state/read (-4), and S08 before making any source-path change.
+1. Prepare BETA80 with the same persistent owner signer and unchanged #120 HOST0.
+2. Include the exact Child Factory ↔ opened DataSource nested Factory identity event; keep every admission guard and `SOURCE_FIRST_BATCH_READ_ONLY=true`.
+3. Run the full JVM + native ARM13 gate again. Only if it passes may the workflow export the owner-only APK as a private draft release on `main`.
+4. Install BETA80 over BETA79 on HONOR 50; verify ordinary playback and test the exact target track. Keep it playing 20–30 seconds and export diagnostics while it is playing.
+5. Inspect `AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK`, S08 and renderer state/read (-4). Do not call this audio acceptance.
 
 If the new event reports:
 - `MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY`: continue with selected PeriodID/current queue/generation and renderer activation.

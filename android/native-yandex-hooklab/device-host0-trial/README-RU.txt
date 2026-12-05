@@ -1,16 +1,39 @@
-# CELIKOM A1 BETA79 HOST-0 — проверка source-first #120, HONOR 50
+# CELIKOM A1 BETA80 HOST-0 — точная связь Child Factory → DataSource, HONOR 50
 
-Это обновление BETA78 на той же базе #120, с прежним host и постоянной подписью. Приложение, авторизация и обычная музыка должны остаться рабочими. Ничего удалять или очищать не требуется.
+Это диагностическое обновление **BETA79** на той же базе #120: прежний HOST-0, прежняя постоянная подпись и та же одна APK. Удалять приложение или очищать данные не нужно.
 
-**Подмена «Как в 2010-м» пока не доказана и принудительно не включена.** Диагностика BETA78 показала три конкретных разрыва: проверка оригинального Child сравнивала derived `Of6` с parent `Of6`; модульный ClassLoader не видел publisher `CC2`; связь Track→Album и PeriodID не подтверждалась в нужной точке цепочки.
+## Что уже доказано на BETA79
 
-BETA79 добавляет диагностические мосты: host-linked ClassLoader с original host в качестве parent; раздельную проверку derived Child `Of6`; read-only чтение единственного final Track→Album field; фиксацию PeriodID при рождении оригинального `o96`. Это проверки идентичности, а не заявление о готовой подмене.
+- Host-linked ClassLoader работает.
+- Track→Album доказан как `EXACT_CHILD_FLOW_BIRTH`.
+- Source batch S01–S07 дошёл до точного первого открытия DataSource.
 
-Критически важно отдельно подтвердить точную цепочку `Child → Factory → PeriodID → DataSource → first open`. Если pre-prepare DataSource не доказан, не обходить проверку и не включать альтернативу. `SOURCE_FIRST_BATCH_READ_ONLY` остаётся включённым.
+**Подмена альтернативной песни пока НЕ подтверждена.** В диагностике BETA79 отсутствуют `GRANT_ADMITTED`, `DECISION_ALTERNATE`, `DATASOURCE_ARMED`, `AUDIO_OPEN`, `AUDIO_READ` и готовый PCM/decoder buffer. Успешный запуск DataSource сам по себе не означает, что альтернативные байты дошли до оригинального декодера.
 
-1. Установить BETA79 поверх BETA78, не удаляя приложение и данные. BETA76/BETA77 также обновлять только поверх с тем же постоянным ключом.
-2. Запустить обычную музыку, затем проверить разрешённую версию «Как в 2010-м». Не считать подмену рабочей только по статусу.
-3. Экспортировать свежий TXT. Проверить маркеры `NAV_V79_Y2025_HOST_LINKED_TRACK_ALBUM_PERIODID_SOURCE_FIRST` и `A1_BETA79_HOST_LINKED_TRACK_ALBUM_PERIODID_SOURCE_FIRST_20261205`.
-4. Особенно важны `AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP`, `AUDIO_CHROMA120_MODE0_ORIGINAL_DERIVED_OF6`, `AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH`, `AUDIO_NATIVE_TRACK_ALBUM_FIELD_WITNESS`, `AUDIO_CHROMA120_MODE0_PERIOD_CONSTRUCTOR_BIRTH`, `AUDIO_CHROMA120_MODE0_FACTORY_PERIOD_ID`, `AUDIO_CHROMA120_MODE0_FIRST_OPEN_MISSING_REASON` и `AUDIO_TRACKID_BETA`.
+## Что добавляет BETA80
 
-Это приватная диагностическая APK, не stable. Native ARM13 CI подтверждает запуск и оригинальную цепочку, **не** акустическую подмену.
+На точном первом открытии DataSource появляется read-only событие:
+
+`AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK`
+
+Оно сравнивает по Java object identity:
+1. Factory, сохранённый у оригинального #120 Child;
+2. nested Factory, который создал именно открываемый экземпляр DataSource;
+3. тот же descriptor, Track/source tuple и актуальное поколение setter.
+
+Проверка ничего не подменяет, не меняет host и не ослабляет admission/identity guards. `SOURCE_FIRST_BATCH_READ_ONLY=true` остаётся включённым.
+
+## Проверка на HONOR 50
+
+1. Установить BETA80 **поверх BETA79**, не удаляя приложение и данные.
+2. Убедиться, что обычная музыка по-прежнему играет.
+3. Проверить тот же контрольный трек: **Рамиль — «Ау»**, Album ID `38902809`, Track ID `144530503`.
+4. Оставить трек играть 20–30 секунд; проверить фактический звук, а не только UI-статус.
+5. Пока трек играет, экспортировать свежую диагностику TXT и передать её целиком.
+
+В первую очередь нужен результат `AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK`, затем S08 и renderer state/read. Варианты:
+- `MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY` — Factory совпали; дальше проверять selected PeriodID/current queue/generation и renderer.
+- `MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY` — Factory различаются; нужно проследить фактическую factory path.
+- `MODE0_FACTORY_SOURCE_CHILD_SETTER_EPOCH_REVOKED` или `MODE0_FACTORY_SOURCE_CHILD_BIRTH_NOT_FOUND` — точная текущая связь Child/descriptor потеряна; старые birth-записи не переиспользовать.
+
+Это приватная диагностическая сборка, не stable. Native ARM13 CI подтверждает безопасный запуск/совместное существование оригинала, **но не** акустическую подмену. Не считать BETA80 рабочей подменой до проверки на телефоне.
