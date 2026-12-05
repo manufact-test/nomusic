@@ -52,6 +52,15 @@ final class NativeEarlySourceLifecycleBridge
         exactAlternateDataSourceInstalled=false;
     }
     NativeSourceBatchTrace sourceBatchTrace() {return sourceBatchTrace;}
+    // BETA82: exact target ID and same current successful source-batch epoch,
+    // queried ONLY by a guarded renderer read-only observer. Not an offer,
+    // grant, PCM permission, or source substitution.
+    synchronized boolean hasExactReadOnlyCurrentTargetSource(Object source) {
+        return source!=null && originalSetterSucceeded && sourceRef!=null
+            && sourceRef.get()==source
+            && sourceBatchTrace.exactCurrentTargetTrackAlbumForSource(
+                latestSetterGeneration,source)!=null;
+    }
     // Only a real original Retrofit trackId matched to same source creator
     // may enter this coordinator. Album+edition are still independently needed.
     private String originalPublisherTrackIdCandidate;
