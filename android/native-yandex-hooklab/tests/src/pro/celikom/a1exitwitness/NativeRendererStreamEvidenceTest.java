@@ -4826,6 +4826,52 @@ public final class NativeRendererStreamEvidenceTest {
             "B84_WRONG_FIELD_TYPE_REJECTED");
     }
 
+
+    private static final class FakeNestedDataSpec {}
+    private interface FakeNestedDataSource extends java.io.Closeable {
+        long open(FakeNestedDataSpec spec);
+        int read(byte[] data,int offset,int length);
+        @Override void close();
+    }
+    private static class FakeNestedDataSourceBase implements FakeNestedDataSource {
+        @Override public long open(FakeNestedDataSpec spec) {return 1L;}
+        @Override public int read(byte[] data,int offset,int length) {return -1;}
+        @Override public void close() {}
+    }
+    private static final class FakeNestedDataSourceOverride
+            extends FakeNestedDataSourceBase {
+        @Override public long open(FakeNestedDataSpec spec) {return 2L;}
+    }
+    private interface FakeIncompleteNestedDataSource {
+        long open(FakeNestedDataSpec spec);
+        @Override void close();
+    }
+    private static final class FakeIncompleteNestedDataSourceImpl
+            implements FakeIncompleteNestedDataSource {
+        @Override public long open(FakeNestedDataSpec spec) {return 1L;}
+        @Override public void close() {}
+    }
+    private static void testExactNestedDataSourceMethodResolution() {
+        FakeNestedDataSourceOverride source=new FakeNestedDataSourceOverride();
+        NativeExoFactoryProductWitness.DataSourceMethods methods=
+            NativeExoFactoryProductWitness.resolveDataSourceMethods(
+                source,FakeNestedDataSource.class,FakeNestedDataSpec.class);
+        check(methods!=null,"B84_NESTED_DATASOURCE_CONTRACT_RESOLVED");
+        check(methods.open.getDeclaringClass()==FakeNestedDataSourceOverride.class,
+            "B84_NESTED_DATASOURCE_MOST_DERIVED_OPEN");
+        check(methods.read.getDeclaringClass()==FakeNestedDataSourceBase.class,
+            "B84_NESTED_DATASOURCE_INHERITED_READ");
+        check(methods.close.getDeclaringClass()==FakeNestedDataSourceBase.class,
+            "B84_NESTED_DATASOURCE_INHERITED_CLOSE");
+        check(NativeExoFactoryProductWitness.resolveDataSourceMethods(
+            new Object(),FakeNestedDataSource.class,FakeNestedDataSpec.class)==null,
+            "B84_NESTED_NON_DATASOURCE_REJECTED");
+        check(NativeExoFactoryProductWitness.resolveDataSourceMethods(
+            new FakeIncompleteNestedDataSourceImpl(),
+            FakeIncompleteNestedDataSource.class,FakeNestedDataSpec.class)==null,
+            "B84_NESTED_INCOMPLETE_CONTRACT_REJECTED");
+    }
+
     public static void main(String[] args) throws java.io.IOException {
         testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
         testAttachmentAndRealReadAlias();
@@ -4910,6 +4956,7 @@ public final class NativeRendererStreamEvidenceTest {
 
         testB83DirectLo96StrictReadOnlyRequiresNonEos();
         testUniqueTypedOriginalFactoryFieldIdentity();
+        testExactNestedDataSourceMethodResolution();
         testB82DirectLo96RejectsOtherTargetAndMovedStream();
         testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();

@@ -28,6 +28,93 @@ final class NativeExoFactoryProductWitness {
 
     private NativeExoFactoryProductWitness() { }
 
+    static final class DataSourceMethods {
+        final Method open;
+        final Method read;
+        final Method close;
+        DataSourceMethods(Method open,Method read,Method close) {
+            this.open=open;this.read=read;this.close=close;
+        }
+    }
+
+    /**
+     * Resolve the exact open/read/close implementation of one object returned
+     * by the signed nested Factory. The object must implement the publisher
+     * DataSource interface, and every method must be uniquely derived from
+     * that interface's own method signatures.
+     */
+    static DataSourceMethods resolveDataSourceMethods(
+            Object source,Class<?> sourceInterface,Class<?> dataSpecType) {
+        if(source==null || sourceInterface==null || dataSpecType==null
+                || !sourceInterface.isInterface()
+                || !sourceInterface.isInstance(source))return null;
+        Method openContract=uniqueInterfaceMethod(sourceInterface,null,
+            new Class<?>[]{dataSpecType},long.class);
+        Method readContract=uniqueInterfaceMethod(sourceInterface,null,
+            new Class<?>[]{byte[].class,int.class,int.class},int.class);
+        Method closeContract=uniqueInterfaceMethod(sourceInterface,"close",
+            new Class<?>[0],void.class);
+        if(openContract==null || readContract==null || closeContract==null)
+            return null;
+        Method open=findImplementationMethod(source.getClass(),openContract);
+        Method read=findImplementationMethod(source.getClass(),readContract);
+        Method close=findImplementationMethod(source.getClass(),closeContract);
+        if(open==null || read==null || close==null)return null;
+        return new DataSourceMethods(open,read,close);
+    }
+
+    private static Method uniqueInterfaceMethod(Class<?> root,String requiredName,
+            Class<?>[] parameters,Class<?> returnType) {
+        Map<String,Method> matches=new LinkedHashMap<>();
+        collectInterfaceMethods(root,requiredName,parameters,returnType,
+            matches,new HashSet<Class<?>>());
+        return matches.size()==1?matches.values().iterator().next():null;
+    }
+
+    private static void collectInterfaceMethods(Class<?> type,String requiredName,
+            Class<?>[] parameters,Class<?> returnType,Map<String,Method> matches,
+            Set<Class<?>> visited) {
+        if(type==null || !visited.add(type))return;
+        for(Method method:type.getDeclaredMethods()) {
+            if(Modifier.isStatic(method.getModifiers()) || method.isBridge()
+                    || method.isSynthetic() || method.getReturnType()!=returnType
+                    || !java.util.Arrays.equals(method.getParameterTypes(),parameters)
+                    || (requiredName!=null && !requiredName.equals(method.getName())))
+                continue;
+            String key=method.getName()+"#"+method.getReturnType().getName()
+                +"#"+java.util.Arrays.toString(method.getParameterTypes());
+            Method prior=matches.get(key);
+            if(prior==null || prior.getDeclaringClass()
+                    .isAssignableFrom(method.getDeclaringClass()))
+                matches.put(key,method);
+        }
+        for(Class<?> parent:type.getInterfaces())
+            collectInterfaceMethods(parent,requiredName,parameters,returnType,
+                matches,visited);
+    }
+
+    private static Method findImplementationMethod(Class<?> actualClass,
+            Method contract) {
+        for(Class<?> type=actualClass;type!=null && type!=Object.class;
+                type=type.getSuperclass()) {
+            Method found=null;
+            for(Method method:type.getDeclaredMethods()) {
+                int modifiers=method.getModifiers();
+                if(!method.getName().equals(contract.getName())
+                        || method.getReturnType()!=contract.getReturnType()
+                        || !java.util.Arrays.equals(method.getParameterTypes(),
+                            contract.getParameterTypes())
+                        || Modifier.isStatic(modifiers) || Modifier.isAbstract(modifiers)
+                        || method.isBridge() || method.isSynthetic())continue;
+                if(found!=null)return null;
+                found=method;
+            }
+            if(found!=null)return found;
+        }
+        return null;
+    }
+
+
     static Resolution resolve(Object factory, Class<?> sourceType,
             Class<?>... sourceContracts) {
         if (factory == null || sourceType == null)
