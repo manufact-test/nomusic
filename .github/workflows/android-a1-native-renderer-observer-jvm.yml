@@ -23,6 +23,8 @@ on:
       - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeReplacementLifecycle.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumFieldWitness.java'
+      - 'android/native-yandex-hooklab/authorized-integration/tests/native120class/NativeTrackAlbumFieldWitnessTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoFactoryProductWitness.java'
       - 'android/native-yandex-hooklab/ci/test_a1_stage_b_audio_evidence.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
@@ -69,6 +71,7 @@ jobs:
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackIdBetaPolicy.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumFieldWitness.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoFactoryProductWitness.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIssuerCodecPreference.java \
@@ -96,6 +99,9 @@ jobs:
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeDeferredFactoryIdentityTest
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeTrackIdBetaTrialTest
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
+          javac -encoding UTF-8 --release 17 -cp "$RUNNER_TEMP/a1-native-renderer-observer" -d "$RUNNER_TEMP/a1-native-renderer-observer" \
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/NativeTrackAlbumFieldWitnessTest.java
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeTrackAlbumFieldWitnessTest
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_stage_b_audio_evidence.py -v
           python3 - <<'PY'
           from pathlib import Path
@@ -144,6 +150,11 @@ jobs:
           assert 'getModuleApplicationInfo()' in src
           assert 'resolveNative120HostLinkedModuleLoader' in src
           assert 'originalDerivedOf6OfSignedChild(loader,originalChild)' in src
+          assert 'NativeTrackAlbumFieldWitness.findUniqueFinalField(track,album)' in src
+          assert 'ORIGINAL_PERIOD_CONSTRUCTOR_BIRTH' in src
+          assert 'onNativePeriodConstructorReturn(' in model
+          assert 'MODE0_PERIOD_ID_EXACT_CONSTRUCTOR_BIRTH_SOURCE_BOUND_NOT_SELECTED' in model
+          assert 'NativeTrackAlbumFieldWitness.read(' in stage
           assert 'sourceBatchTrace().exportLines()' in src
           assert 'PrivateNativePlayerPeriodTarget' in src
           assert 'PrivateNativeCurrentMediaItemTarget' in src
