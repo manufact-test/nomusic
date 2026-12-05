@@ -6,6 +6,8 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_source_first_descriptor_proof.py'
       - 'android/native-yandex-hooklab/ci/test_a1_source_first_descriptor_proof.py'
       - 'android/native-yandex-hooklab/ci/a1_source_first_wide_lineage.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_exo_factory_graph.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_exo_factory_graph.py'
       - 'android/native-yandex-hooklab/ci/test_a1_source_first_wide_lineage.py'
       - '.github/workflows/android-a1-source-first-descriptor-proof.yml'
   workflow_dispatch:
@@ -26,13 +28,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_source_first_descriptor_proof.py android/native-yandex-hooklab/ci/a1_source_first_wide_lineage.py
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_source_first_descriptor_proof.py android/native-yandex-hooklab/ci/a1_source_first_wide_lineage.py android/native-yandex-hooklab/ci/a1_private_exo_factory_graph.py
           PYTHONPATH=android/native-yandex-hooklab/ci:android/native-yandex-hooklab \
             python3 -B -m unittest discover -s android/native-yandex-hooklab/ci \
               -p 'test_a1_source_first_descriptor_proof.py' -v
           PYTHONPATH=android/native-yandex-hooklab/ci:android/native-yandex-hooklab \
             python3 -B -m unittest discover -s android/native-yandex-hooklab/ci \
               -p 'test_a1_source_first_wide_lineage.py' -v
+          PYTHONPATH=android/native-yandex-hooklab/ci:android/native-yandex-hooklab \
+            python3 -B -m unittest discover -s android/native-yandex-hooklab/ci \
+              -p 'test_a1_private_exo_factory_graph.py' -v
       - name: Install original XAPK signature verification tools
         shell: bash
         run: |
@@ -61,6 +66,7 @@ jobs:
           python3 -B android/native-yandex-hooklab/ci/a1_source_first_descriptor_proof.py --xapk "$file"
           PYTHONPATH=android/native-yandex-hooklab/ci:android/native-yandex-hooklab \
             python3 -B android/native-yandex-hooklab/ci/a1_source_first_wide_lineage.py --xapk "$file"
+          python3 -B android/native-yandex-hooklab/ci/a1_private_exo_factory_graph.py --xapk "$file"
       - name: Guard no changed playback hooks, no APK and no vendor artifacts
         if: always()
         shell: bash

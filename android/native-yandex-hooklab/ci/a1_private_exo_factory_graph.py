@@ -17,6 +17,8 @@ from a1_private_push_dex_method import Dex, EXPECTED_LEN, EXPECTED_SHA
 OWNER = "Lcom/yandex/music/shared/player/download2/exo/c;"
 SOURCE = "Lcom/yandex/music/shared/player/download2/exo/RetryingBalancingDataSource;"
 INNER = "Lcom/yandex/music/shared/player/download2/exo/RetryingBalancingDataSource$b;"
+CHILD_FACTORY_INTERFACE = "LCC2$a;"
+DATASOURCE_INTERFACE = "LCC2;"
 FACTORY_PARAMS=("LdA9;", "LQAa;", "Lmu3;", "LgA9;")
 
 def proto(dex,index):
@@ -43,6 +45,46 @@ def type_category(t):
     if re.fullmatch(r"L[A-Za-z0-9_$]{1,30};",t):return "OBFUSCATED_ROOT"
     if t.startswith("Lkotlin/"):return "KOTLIN"
     return "OTHER"
+
+
+def ancestor_depths(child, relations, limit=8):
+    depths={child:0}
+    frontier=[child]
+    for depth in range(1,limit+1):
+        nxt=[]
+        for item in frontier:
+            for parent in relations.get(item,()):
+                if parent not in depths:
+                    depths[parent]=depth
+                    nxt.append(parent)
+        frontier=nxt
+        if not frontier:break
+    return depths
+
+def product_contract_shape(product_type, relations, method_defs):
+    """Prove the signed nested factory product's exact DataSource ABI shape."""
+    depths=ancestor_depths(product_type,relations)
+    def method_depth(name,descriptor):
+        matches=[depth for owner,depth in depths.items()
+                 if (owner,name,descriptor) in method_defs]
+        return min(matches) if matches else None
+    open_depth=method_depth("if","(LUC2;)J")
+    read_depth=method_depth("read","([BII)I")
+    close_depth=method_depth("close","()V")
+    implements=DATASOURCE_INTERFACE in depths
+    return {
+        "inner_product_class_defined":product_type in relations,
+        "inner_product_implements_yandex_datasource":implements,
+        "inner_product_exact_open_method":open_depth is not None,
+        "inner_product_exact_read_method":read_depth is not None,
+        "inner_product_exact_close_method":close_depth is not None,
+        "inner_product_full_yandex_datasource_contract":(
+            implements and open_depth is not None
+            and read_depth is not None and close_depth is not None),
+        "inner_product_open_inheritance_depth":open_depth,
+        "inner_product_read_inheritance_depth":read_depth,
+        "inner_product_close_inheritance_depth":close_depth,
+    }
 
 def inspect(path):
     if path.is_symlink() or not path.is_file() or path.stat().st_size!=EXPECTED_LEN:
@@ -101,6 +143,16 @@ def inspect(path):
                 newer.extend(relations.get(obj,()))
             frontier=newer
         return False
+    def is_parent(parent,child):
+        return parent in ancestor_depths(child,relations)
+    method_defs=set()
+    for dex in records:
+        for mid,_code in dex.code_methods():
+            owner,name,pi=dex.method_signature(mid)
+            ret,args=proto(dex,pi)
+            method_defs.add((owner,name,"("+ "".join(args) +")"+ret))
+    product_shape=product_contract_shape(inner_type,relations,method_defs)
+    inner_fields=fields.get(INNER,set())
     counts=[]
     frontier={outer_type}
     seen={outer_type}
@@ -129,6 +181,11 @@ def inspect(path):
        "outer_result_field_graph":counts,
        "outer_result_known_original_descriptor":outer_type in ("LQAa;","LQBa;"),
        "inner_product_is_object":inner_type=="Ljava/lang/Object;",
+       "inner_factory_implements_original_child_factory_interface":
+           is_parent(CHILD_FACTORY_INTERFACE,INNER),
+       "inner_factory_original_child_factory_field_type_ref":
+           int(CHILD_FACTORY_INTERFACE in inner_fields),
+       **product_shape,
        "signed_dex_static_only_not_runtime_identity_or_audio":True,
        "private_vendor_names_disclosed":False,
     }
