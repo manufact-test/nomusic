@@ -4792,6 +4792,40 @@ public final class NativeRendererStreamEvidenceTest {
         }
     }
 
+    private interface FakeFactoryFieldContract {}
+    private static final class FakeFactoryFieldImpl
+            implements FakeFactoryFieldContract {}
+    private static final class FakeNestedFactoryFieldOwner {
+        final FakeFactoryFieldContract delegate;
+        final Object unrelated=new Object();
+        FakeNestedFactoryFieldOwner(FakeFactoryFieldContract value) {
+            delegate=value;
+        }
+    }
+    private static final class FakeAmbiguousNestedFactoryFieldOwner {
+        final FakeFactoryFieldContract first,second;
+        FakeAmbiguousNestedFactoryFieldOwner(FakeFactoryFieldContract a,
+                FakeFactoryFieldContract b) {first=a;second=b;}
+    }
+    private static void testUniqueTypedOriginalFactoryFieldIdentity() {
+        FakeFactoryFieldImpl selected=new FakeFactoryFieldImpl();
+        FakeNestedFactoryFieldOwner exact=new FakeNestedFactoryFieldOwner(selected);
+        check(NativeExoFactoryProductWitness.uniquelyReferencesTypedInstanceField(
+            exact,selected,FakeFactoryFieldContract.class),
+            "B84_EXACT_SINGLE_TYPED_FACTORY_FIELD");
+        check(!NativeExoFactoryProductWitness.uniquelyReferencesTypedInstanceField(
+            exact,new FakeFactoryFieldImpl(),FakeFactoryFieldContract.class),
+            "B84_OTHER_FACTORY_REFERENCE_REJECTED");
+        FakeAmbiguousNestedFactoryFieldOwner ambiguous=
+            new FakeAmbiguousNestedFactoryFieldOwner(selected,new FakeFactoryFieldImpl());
+        check(!NativeExoFactoryProductWitness.uniquelyReferencesTypedInstanceField(
+            ambiguous,selected,FakeFactoryFieldContract.class),
+            "B84_AMBIGUOUS_TYPED_FACTORY_FIELDS_REJECTED");
+        check(!NativeExoFactoryProductWitness.uniquelyReferencesTypedInstanceField(
+            exact,selected,Object.class),
+            "B84_WRONG_FIELD_TYPE_REJECTED");
+    }
+
     public static void main(String[] args) throws java.io.IOException {
         testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
         testAttachmentAndRealReadAlias();
@@ -4873,40 +4907,6 @@ public final class NativeRendererStreamEvidenceTest {
         testNav36ConstructorWitnessCannotCrossWrongSource();
         testNav47ExactAdapterAndCurrentSourceSameStartedRead();
         testB82DirectLo96TargetStreamEosSeparation();
-
-    private interface FakeFactoryFieldContract {}
-    private static final class FakeFactoryFieldImpl
-            implements FakeFactoryFieldContract {}
-    private static final class FakeNestedFactoryFieldOwner {
-        final FakeFactoryFieldContract delegate;
-        final Object unrelated=new Object();
-        FakeNestedFactoryFieldOwner(FakeFactoryFieldContract value) {
-            delegate=value;
-        }
-    }
-    private static final class FakeAmbiguousNestedFactoryFieldOwner {
-        final FakeFactoryFieldContract first,second;
-        FakeAmbiguousNestedFactoryFieldOwner(FakeFactoryFieldContract a,
-                FakeFactoryFieldContract b) {first=a;second=b;}
-    }
-    private static void testUniqueTypedOriginalFactoryFieldIdentity() {
-        FakeFactoryFieldImpl selected=new FakeFactoryFieldImpl();
-        FakeNestedFactoryFieldOwner exact=new FakeNestedFactoryFieldOwner(selected);
-        check(NativeExoFactoryProductWitness.uniquelyReferencesTypedInstanceField(
-            exact,selected,FakeFactoryFieldContract.class),
-            "B84_EXACT_SINGLE_TYPED_FACTORY_FIELD");
-        check(!NativeExoFactoryProductWitness.uniquelyReferencesTypedInstanceField(
-            exact,new FakeFactoryFieldImpl(),FakeFactoryFieldContract.class),
-            "B84_OTHER_FACTORY_REFERENCE_REJECTED");
-        FakeAmbiguousNestedFactoryFieldOwner ambiguous=
-            new FakeAmbiguousNestedFactoryFieldOwner(selected,new FakeFactoryFieldImpl());
-        check(!NativeExoFactoryProductWitness.uniquelyReferencesTypedInstanceField(
-            ambiguous,selected,FakeFactoryFieldContract.class),
-            "B84_AMBIGUOUS_TYPED_FACTORY_FIELDS_REJECTED");
-        check(!NativeExoFactoryProductWitness.uniquelyReferencesTypedInstanceField(
-            exact,selected,Object.class),
-            "B84_WRONG_FIELD_TYPE_REJECTED");
-    }
 
         testB83DirectLo96StrictReadOnlyRequiresNonEos();
         testUniqueTypedOriginalFactoryFieldIdentity();
