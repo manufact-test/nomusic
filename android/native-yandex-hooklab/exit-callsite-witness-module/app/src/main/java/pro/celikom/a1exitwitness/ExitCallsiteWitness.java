@@ -349,6 +349,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean nav29NativeSourceSetterHooked;
     private boolean a1OriginalPeriodPrepareHookAttempted;
     private boolean nav29PeriodFieldsReady;
+    private boolean nav52PeriodConstructorHooked;
     private boolean nav47PeriodStreamAdapterFieldsReady;
     private boolean nav30PeriodAdapterHooked;
     private boolean nav30PeriodFactoryHooked;
@@ -2920,6 +2921,35 @@ public final class ExitCallsiteWitness extends XposedModule {
         // NAV47: the signed-original private target supplies the exact
         // Lup1 adapter-array and Lup1$a child-stream field names. At runtime
         // we compare Java references only; no bytes or metadata are read.
+        if(nav29PeriodFieldsReady && !nav52PeriodConstructorHooked) {
+            try {
+                Class<?> period=Class.forName("o96",false,loader);
+                Class<?> periodId=Class.forName("Sl6$b",false,loader);
+                Class<?> allocator=Class.forName("rH2",false,loader);
+                Constructor<?> constructor=period.getDeclaredConstructor(
+                    periodId,allocator,long.class);
+                constructor.setAccessible(true);
+                NATIVE_RENDERER_EVIDENCE.setExactPeriodIdClass(periodId);
+                hook(constructor).setExceptionMode(
+                    XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object result=chain.proceed(); // exact original ctor once
+                        String status=NATIVE_RENDERER_EVIDENCE
+                            .onNativePeriodConstructorReturn(
+                                chain.getThisObject(),chain.getArg(0));
+                        emitMode0Once(
+                            "AUDIO_CHROMA120_MODE0_PERIOD_CONSTRUCTOR_BIRTH",
+                            "ORIGINAL_O96",status);
+                        return result;
+                    });
+                nav52PeriodConstructorHooked=true;
+                emit("AUDIO_NATIVE_RENDERER_HOOK",
+                    "ORIGINAL_PERIOD_CONSTRUCTOR_BIRTH","REGISTERED");
+            } catch(Throwable unavailable) {
+                emit("AUDIO_NATIVE_RENDERER_HOOK",
+                    "ORIGINAL_PERIOD_CONSTRUCTOR_BIRTH","NO_HOOK");
+            }
+        }
         if (nav29PeriodFieldsReady && !nav47PeriodStreamAdapterFieldsReady) {
             try {
                 Class<?> inner=Class.forName(

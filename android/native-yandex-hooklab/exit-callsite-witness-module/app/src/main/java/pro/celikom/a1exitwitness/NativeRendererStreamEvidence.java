@@ -138,8 +138,33 @@ final class NativeRendererStreamEvidence {
             this.originalSetterGenerationAtFactory=originalSetterGenerationAtFactory;
         }
     }
+    // Some signed #120 periods reach o96 through a constructor path that does
+    // not execute the observed p96 adapter pair. Capture only the exact
+    // constructor PeriodID reference; source/selection are revalidated later
+    // from o96's signed source field and the current successful setter epoch.
+    private static final class NativeOriginalPeriodBirth {
+        final WeakReference<Object> period,periodId;
+        final long setterGenerationAtBirth;
+        boolean conflicted;
+        NativeOriginalPeriodBirth(Object period,Object periodId,long generation) {
+            this.period=new WeakReference<>(period);
+            this.periodId=new WeakReference<>(periodId);
+            this.setterGenerationAtBirth=generation;
+        }
+    }
+    private static final class PeriodIdEvidence {
+        final Object periodId;
+        final long setterGeneration;
+        final boolean fromFactory;
+        PeriodIdEvidence(Object periodId,long generation,boolean fromFactory) {
+            this.periodId=periodId;
+            this.setterGeneration=generation;
+            this.fromFactory=fromFactory;
+        }
+    }
     private final ThreadLocal<NativePeriodAdapterScope> inPeriodAdapter=new ThreadLocal<>();
     private final ArrayList<NativePeriodAdapterLink> periodAdapters=new ArrayList<>();
+    private final ArrayList<NativeOriginalPeriodBirth> originalPeriodBirths=new ArrayList<>();
     private int periodAdapterHook,periodFactoryHook;
     private int periodAdapterScopeEnter,periodFactoryInScope,periodFactoryConflict;
     private int periodAdapterLinkCreated,periodAdapterMapped,periodAdapterUnmapped;
@@ -183,7 +208,8 @@ final class NativeRendererStreamEvidence {
     private final ArrayList<PlayerSourceLink> playerSources=new ArrayList<>();
     private Field holderWrapperField,wrapperPeriodField,periodSourceField;
     private Field wrapperAdaptersField,adapterChildStreamField;
-    private Class<?> exactWrapperClass,exactPeriodClass,exactAdapterClass,sampleStreamClass;
+    private Class<?> exactWrapperClass,exactPeriodClass,exactPeriodIdClass,
+        exactAdapterClass,sampleStreamClass;
     private int periodStreamAdapterHook;
     private int periodAdapterRendererStreamMatch,periodAdapterRendererStreamDifferent;
     private int periodAdapterRendererStreamUnavailable,periodAdapterChildStreamPresent;
@@ -1493,16 +1519,33 @@ final class NativeRendererStreamEvidence {
             if(unique!=null)return "MODE0_FACTORY_PERIOD_ID_AMBIGUOUS_PERIOD";
             unique=candidate;
         }
-        if(unique==null)return "MODE0_FACTORY_PERIOD_ID_NO_ORIGINAL_FACTORY_LINK";
-        if(unique.periodIdConflicted)
-            return "MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT";
-        if(unique.sourceAtCreation.get()!=originalSource)
-            return "MODE0_FACTORY_PERIOD_ID_SOURCE_CHANGED_OR_WEAK_LOST";
-        if(unique.returnedPeriod.get()==null)
-            return "MODE0_FACTORY_PERIOD_ID_ADAPTER_WEAK_LOST";
-        if(unique.periodId.get()==null)
-            return "MODE0_FACTORY_PERIOD_ID_UNCAPTURED_OR_WEAK_LOST";
-        return "MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED";
+        if(unique!=null) {
+            if(unique.periodIdConflicted)
+                return "MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT";
+            if(unique.sourceAtCreation.get()!=originalSource)
+                return "MODE0_FACTORY_PERIOD_ID_SOURCE_CHANGED_OR_WEAK_LOST";
+            if(unique.periodId.get()!=null) {
+                return exactPeriodIdEvidence(originalPeriod,originalSource)!=null
+                    ?"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED"
+                    :"MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT";
+            }
+        }
+        NativeOriginalPeriodBirth birth=uniqueOriginalPeriodBirth(originalPeriod);
+        if(birth==null)return "MODE0_FACTORY_PERIOD_ID_NO_ORIGINAL_FACTORY_LINK";
+        if(birth.conflicted)
+            return "MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_CONFLICT";
+        if(birth.periodId.get()==null)
+            return "MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_WEAK_LOST";
+        if(birth.setterGenerationAtBirth<0)
+            return "MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_SETTER_GENERATION_UNPROVEN";
+        long currentGeneration=exactOriginalSetterGenerationForPeriod(originalPeriod);
+        if(currentGeneration<0)
+            return "MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_SOURCE_NOT_CURRENT";
+        if(birth.setterGenerationAtBirth!=currentGeneration)
+            return "MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_SETTER_GENERATION_CHANGED";
+        return exactPeriodIdEvidence(originalPeriod,originalSource)!=null
+            ?"MODE0_PERIOD_ID_EXACT_CONSTRUCTOR_BIRTH_SOURCE_BOUND_NOT_SELECTED"
+            :"MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_SOURCE_OR_ID_MISMATCH";
     }
 
 
@@ -1521,20 +1564,14 @@ final class NativeRendererStreamEvidence {
             Object originalPeriod,Object originalSource) {
         String factory=classifyMode0OriginalFactoryPeriodIdBeforePrepare(
             originalPeriod,originalSource);
-        if(!"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED".equals(factory))
-            return factory;
-        Object factoryId=null;
-        NativePeriodAdapterLink candidateLink=null;
-        int matches=0;
-        for(NativePeriodAdapterLink candidate:periodAdapters) {
-            if(candidate.exactLo96.get()!=originalPeriod)continue;
-            if(++matches>1)return "MODE0_FACTORY_CURRENT_PERIOD_LINK_AMBIGUOUS";
-            candidateLink=candidate;
-            factoryId=candidate.periodId.get();
-        }
-        if(matches!=1 || factoryId==null || candidateLink==null)
+        if(!isExactPeriodIdEvidenceStatus(factory))return factory;
+        PeriodIdEvidence periodEvidence=
+            exactPeriodIdEvidence(originalPeriod,originalSource);
+        if(periodEvidence==null || periodEvidence.periodId==null)
             return "MODE0_FACTORY_CURRENT_PERIOD_ID_LOST";
-        if(candidateLink.originalSetterGenerationAtFactory<0)
+        Object factoryId=periodEvidence.periodId;
+        long factoryGeneration=periodEvidence.setterGeneration;
+        if(factoryGeneration<0)
             return "MODE0_FACTORY_CURRENT_SETTER_GENERATION_UNPROVEN";
         OriginalSetterLineage currentSetter=exactOriginalSetterLineage;
         if(currentSetter==null || earlySourceInFlight!=null
@@ -1611,9 +1648,9 @@ final class NativeRendererStreamEvidence {
                     || currentSetter.generation!=candidateLink.originalSetterGenerationAtFactory
                     || exactEarlySetterSourceAtGeneration(
                         originalSource,currentSetter.generation)==null
-                    || !"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED"
-                         .equals(classifyMode0OriginalFactoryPeriodIdBeforePrepare(
-                             originalPeriod,originalSource)))
+                    || !isExactPeriodIdEvidenceStatus(
+                        classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                            originalPeriod,originalSource)))
                 return "MODE0_FACTORY_CURRENT_CHANGED_DURING_OBSERVE";
             // Same object reference can be stronger than structural key, but
             // neither can upgrade the read-only admission or issuer edition.
@@ -1638,23 +1675,20 @@ final class NativeRendererStreamEvidence {
             Object originalPeriod,Object originalSource) {
         String factory=classifyMode0OriginalFactoryPeriodIdBeforePrepare(
             originalPeriod,originalSource);
-        if(!"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED".equals(factory))
-            return factory;
-        NativePeriodAdapterLink link=null;
-        for(NativePeriodAdapterLink current:periodAdapters) {
-            if(current.exactLo96.get()!=originalPeriod)continue;
-            if(link!=null)return "MODE0_FACTORY_PLAYER_PERIOD_AMBIGUOUS_LINK";
-            link=current;
-        }
-        if(link==null || link.periodId.get()==null)
+        if(!isExactPeriodIdEvidenceStatus(factory))return factory;
+        PeriodIdEvidence periodEvidence=
+            exactPeriodIdEvidence(originalPeriod,originalSource);
+        if(periodEvidence==null || periodEvidence.periodId==null)
             return "MODE0_FACTORY_PLAYER_PERIOD_ID_WEAK_LOST";
-        if(link.originalSetterGenerationAtFactory<0)
+        Object factoryId=periodEvidence.periodId;
+        long factoryGeneration=periodEvidence.setterGeneration;
+        if(factoryGeneration<0)
             return "MODE0_FACTORY_PLAYER_SETTER_AT_FACTORY_UNVERIFIED";
         OriginalSetterLineage currentSetter=exactOriginalSetterLineage;
         OriginalPlayerEngineLink owner=originalPlayerEngineLink;
         if(poisoned || earlySourceInFlight!=null || currentSetter==null
                 || currentSetter.generation!=earlySourceGeneration
-                || currentSetter.generation!=link.originalSetterGenerationAtFactory
+                || currentSetter.generation!=factoryGeneration
                 || currentSetter.source.get()!=originalSource
                 || exactEarlySetterSourceAtGeneration(
                     originalSource,currentSetter.generation)==null)
@@ -1701,12 +1735,12 @@ final class NativeRendererStreamEvidence {
                     || exactOriginalSetterLineage!=currentSetter
                     || currentSetter.generation!=earlySourceGeneration
                     || currentSetter.source.get()!=originalSource
-                    || owner.setterGeneration!=link.originalSetterGenerationAtFactory
+                    || owner.setterGeneration!=factoryGeneration
                     || exactEarlySetterSourceAtGeneration(
                         originalSource,currentSetter.generation)==null
-                    || !"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED"
-                         .equals(classifyMode0OriginalFactoryPeriodIdBeforePrepare(
-                             originalPeriod,originalSource)))
+                    || !isExactPeriodIdEvidenceStatus(
+                        classifyMode0OriginalFactoryPeriodIdBeforePrepare(
+                            originalPeriod,originalSource)))
                 return "MODE0_FACTORY_PLAYER_CURRENT_CHANGED_DURING_OBSERVE";
             return playerId==factoryId
                 ? "MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_REF_STRUCTURAL_ONLY"
@@ -1886,6 +1920,129 @@ final class NativeRendererStreamEvidence {
         periodSourceField=periodSource;
         exactWrapperClass=wrapperClass;
         exactPeriodClass=periodClass;
+    }
+
+    synchronized void setExactPeriodIdClass(Class<?> periodIdClass) {
+        if(periodIdClass==null)
+            throw new IllegalArgumentException("Publisher-exact PeriodID class required");
+        exactPeriodIdClass=periodIdClass;
+    }
+
+    private long currentOriginalSetterGenerationAtBirth() {
+        OriginalSetterLineage current=exactOriginalSetterLineage;
+        if(current==null || current.source==null || current.source.get()==null
+                || earlySourceInFlight!=null
+                || current.generation!=earlySourceGeneration)return -1L;
+        return current.generation;
+    }
+
+    private long exactOriginalSetterGenerationForPeriod(Object period) {
+        if(period==null || exactPeriodClass==null || period.getClass()!=exactPeriodClass
+                || periodSourceField==null || earlySourceInFlight!=null)return -1L;
+        try {
+            Object source=periodSourceField.get(period);
+            if(source==null)return -1L;
+            OriginalSetterLineage current=exactOriginalSetterLineage;
+            if(current==null || current.source==null || current.source.get()!=source
+                    || current.generation!=earlySourceGeneration
+                    || exactEarlySetterSourceAtGeneration(source,current.generation)==null)
+                return -1L;
+            return current.generation;
+        } catch(Throwable ignored) {
+            return -1L;
+        }
+    }
+
+    synchronized String onNativePeriodConstructorReturn(Object period,Object periodId) {
+        if(period==null || periodId==null)
+            return "MODE0_PERIOD_CONSTRUCTOR_BIRTH_NULL_INPUT";
+        if(exactPeriodClass==null || period.getClass()!=exactPeriodClass)
+            return "MODE0_PERIOD_CONSTRUCTOR_BIRTH_PERIOD_CLASS_MISMATCH";
+        if(exactPeriodIdClass==null || periodId.getClass()!=exactPeriodIdClass)
+            return "MODE0_PERIOD_CONSTRUCTOR_BIRTH_PERIOD_ID_CLASS_MISMATCH";
+        long generation=currentOriginalSetterGenerationAtBirth();
+        for(int i=originalPeriodBirths.size()-1;i>=0;i--) {
+            NativeOriginalPeriodBirth prior=originalPeriodBirths.get(i);
+            Object priorPeriod=prior.period.get();
+            Object priorId=prior.periodId.get();
+            if(priorPeriod==null || priorId==null) {
+                originalPeriodBirths.remove(i);
+                continue;
+            }
+            if(priorPeriod==period) {
+                if(priorId!=periodId || prior.setterGenerationAtBirth!=generation) {
+                    prior.conflicted=true;
+                    return "MODE0_PERIOD_CONSTRUCTOR_BIRTH_CONFLICT";
+                }
+                return prior.conflicted
+                    ?"MODE0_PERIOD_CONSTRUCTOR_BIRTH_CONFLICT"
+                    :generation<0
+                        ?"MODE0_PERIOD_CONSTRUCTOR_BIRTH_NO_CURRENT_SETTER"
+                        :"MODE0_PERIOD_CONSTRUCTOR_BIRTH_EXACT";
+            }
+        }
+        if(originalPeriodBirths.size()>=MAX_HANDLES)originalPeriodBirths.remove(0);
+        originalPeriodBirths.add(new NativeOriginalPeriodBirth(period,periodId,generation));
+        return generation<0
+            ?"MODE0_PERIOD_CONSTRUCTOR_BIRTH_NO_CURRENT_SETTER"
+            :"MODE0_PERIOD_CONSTRUCTOR_BIRTH_EXACT";
+    }
+
+    private NativeOriginalPeriodBirth uniqueOriginalPeriodBirth(Object period) {
+        NativeOriginalPeriodBirth found=null;
+        for(int i=originalPeriodBirths.size()-1;i>=0;i--) {
+            NativeOriginalPeriodBirth candidate=originalPeriodBirths.get(i);
+            Object candidatePeriod=candidate.period.get();
+            Object candidateId=candidate.periodId.get();
+            if(candidatePeriod==null || candidateId==null) {
+                originalPeriodBirths.remove(i);
+                continue;
+            }
+            if(candidatePeriod==period) {
+                if(found!=null)return null;
+                found=candidate;
+            }
+        }
+        return found;
+    }
+
+    private PeriodIdEvidence exactPeriodIdEvidence(Object period,Object source) {
+        if(period==null || source==null || exactPeriodIdClass==null)return null;
+        NativePeriodAdapterLink adapter=null;
+        for(NativePeriodAdapterLink candidate:periodAdapters) {
+            if(candidate.exactLo96.get()!=period)continue;
+            if(adapter!=null)return null;
+            adapter=candidate;
+        }
+        NativeOriginalPeriodBirth birth=uniqueOriginalPeriodBirth(period);
+        if(adapter!=null) {
+            if(adapter.periodIdConflicted || adapter.sourceAtCreation.get()!=source)
+                return null;
+            Object id=adapter.periodId.get();
+            if(id!=null) {
+                if(id.getClass()!=exactPeriodIdClass)return null;
+                if(birth!=null && (birth.conflicted || birth.periodId.get()!=id
+                        || birth.setterGenerationAtBirth
+                            !=adapter.originalSetterGenerationAtFactory))return null;
+                return new PeriodIdEvidence(id,
+                    adapter.originalSetterGenerationAtFactory,true);
+            }
+            // A weakly lost adapter ID may still be observed from the exact
+            // o96 constructor birth; never use that fallback across a source
+            // or setter-generation mismatch.
+        }
+        if(birth==null || birth.conflicted)return null;
+        Object id=birth.periodId.get();
+        long currentGeneration=exactOriginalSetterGenerationForPeriod(period);
+        if(id==null || id.getClass()!=exactPeriodIdClass || currentGeneration<0
+                || birth.setterGenerationAtBirth!=currentGeneration)return null;
+        return new PeriodIdEvidence(id,birth.setterGenerationAtBirth,false);
+    }
+
+    private static boolean isExactPeriodIdEvidenceStatus(String status) {
+        return "MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED".equals(status)
+            || "MODE0_PERIOD_ID_EXACT_CONSTRUCTOR_BIRTH_SOURCE_BOUND_NOT_SELECTED"
+                .equals(status);
     }
 
     synchronized void setExactActivePeriodStreamFields(Field wrapperAdapters,
