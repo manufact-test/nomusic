@@ -154,7 +154,7 @@ jobs:
           assert 'ORIGINAL_PERIOD_CONSTRUCTOR_BIRTH' in src
           assert 'onNativePeriodConstructorReturn(' in model
           assert 'MODE0_PERIOD_ID_EXACT_CONSTRUCTOR_BIRTH_SOURCE_BOUND_NOT_SELECTED' in model
-          assert 'NativeTrackAlbumFieldWitness.read(' in stage
+          assert 'readExactNativeTrackAlbumField(' in stage
           assert 'sourceBatchTrace().exportLines()' in src
           assert 'PrivateNativePlayerPeriodTarget' in src
           assert 'PrivateNativeCurrentMediaItemTarget' in src
