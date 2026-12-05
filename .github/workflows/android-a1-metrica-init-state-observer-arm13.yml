@@ -51,6 +51,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
       - 'android/native-yandex-hooklab/ci/test_native_clone_java_rootcause_triage.py'
       - '.github/workflows/android-a1-metrica-init-state-observer-arm13.yml'
+      - '.github/workflows/android-a1-native-renderer-observer-jvm.yml'
   workflow_dispatch:
     inputs:
       export_diagnostic_apk:
