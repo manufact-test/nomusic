@@ -19,16 +19,19 @@ jobs:
         with:
           python-version: '3.11'
       - name: Reuse the exact pinned issuer-signed #120 XAPK privately
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu
+          set -euo pipefail
           d="$RUNNER_TEMP/celikom-signed-album-edition-audit"
           mkdir -p "$d"
           trap 'rm -rf -- "$d"' EXIT
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
           gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$d" --clobber >/dev/null
           f="$d/yandex-music-2025-10-4-120-1gpr.xapk"
-          test -s "$f"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py
           python3 -B android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py --xapk "$f"
       - name: Ensure no vendor binaries or generated private data are committed
