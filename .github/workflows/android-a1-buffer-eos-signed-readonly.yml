@@ -8,7 +8,9 @@ on:
       - '.github/workflows/android-a1-buffer-eos-signed-readonly.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  # Draft releases require write-level visibility (as on proven signed holder audit).
+  # Workflow does not publish or edit releases.
+  contents: write
 jobs:
   signed-rf2-eos-readonly:
     runs-on: ubuntu-24.04
