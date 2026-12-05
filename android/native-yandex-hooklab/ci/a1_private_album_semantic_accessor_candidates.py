@@ -430,7 +430,10 @@ if __name__ == "__main__":
     try:
         print(json.dumps(run(args.xapk), sort_keys=True))
     except Exception as exc:
+        message = str(exc)
+        error_code = message if re.fullmatch(r"[A-Z0-9_]{1,96}", message) else "UNCLASSIFIED"
         print(json.dumps({"verdict": "SIGNED_ACCESSOR_AUDIT_FAILED",
                           "error_type": type(exc).__name__,
+                          "error_code": error_code,
                           "audio_replacement_connected": False}, sort_keys=True))
         raise SystemExit(2)
