@@ -2246,9 +2246,11 @@ public final class NativeRendererStreamEvidenceTest {
             e.onNativePeriodAdapterReturn(frame,adapted);
         } finally {e.exitNativePeriodAdapter(frame);}
 
-        check("MODE0_FACTORY_CURRENT_NO_ATTACHED_SLOT".equals(
-            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
-            "MODE0_EARLY_PERIOD_NOT_CURRENT_WITHOUT_ORIGINAL_ATTACHED_SLOT");
+        String noAttachedSlotStatus=
+            e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source);
+        check("MODE0_FACTORY_CURRENT_NO_ATTACHED_SLOT".equals(noAttachedSlotStatus),
+            "MODE0_EARLY_PERIOD_NOT_CURRENT_WITHOUT_ORIGINAL_ATTACHED_SLOT:"
+                +noAttachedSlotStatus);
         nav41Attach(e,engine,holder,renderer,stream);
         check("MODE0_FACTORY_CURRENT_PERIOD_KEY_STRUCTURAL_ONLY".equals(
             e.classifyMode0FactoryPeriodIdAtCurrentPrepare(period,source)),
