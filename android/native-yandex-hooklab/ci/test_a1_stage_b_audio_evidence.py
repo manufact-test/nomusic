@@ -1750,7 +1750,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA80_HOST_LINKED_TRACK_ALBUM_PERIODID_FACTORY_SOURCE_LINK_20261205", hook)
+        self.assertIn("A1_BETA81_HOST_LINKED_TRACK_ALBUM_PERIODID_CURRENT_SOURCE_BATCH_CREATOR_JOIN_20261205", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)

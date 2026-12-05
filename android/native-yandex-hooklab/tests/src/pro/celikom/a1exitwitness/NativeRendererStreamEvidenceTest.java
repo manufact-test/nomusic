@@ -4391,7 +4391,8 @@ public final class NativeRendererStreamEvidenceTest {
     }
 
     private static void testB81CurrentCreatorUsesSourceBatchWhenLateFlowIsMissing() {
-        Object track=new Object(),album=new Object(),source=new Object(),wrapper=new Object();
+        Object track=new Object(),album=new Object(),wrapper=new Object();
+        FakeSource source=new FakeSource();
         NativeEarlySourceLifecycleBridge bridge=new NativeEarlySourceLifecycleBridge(()->1000L);
         bridge.startForAuthenticatedOwner();
         bridge.invalidated(1L);
