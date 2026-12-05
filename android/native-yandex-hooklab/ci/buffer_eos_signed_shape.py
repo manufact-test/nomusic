@@ -57,7 +57,7 @@ def scan(apks):
     for apk in apks:
         with zipfile.ZipFile(apk) as archive:
             for entry in archive.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex",entry.filename):
+                if not re.fullmatch(r"classes[0-9]*\.dex",entry.filename):
                     continue
                 dex=audit.Dex(archive.read(entry.filename))
                 count+=1
