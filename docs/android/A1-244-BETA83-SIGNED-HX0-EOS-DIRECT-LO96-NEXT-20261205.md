@@ -64,3 +64,13 @@ Read-only signed DEX audit [#47567823789](https://github.com/manufact-test/nomus
 BETA84 now checks the unique typed field by object identity instead of comparing wrapper and delegate as if they were the same object. It also resolves the exact publisher DataSource open/read/close implementations on the actual nested-factory product and adds read-only observation. No audio bytes are read, no arguments are changed, no alternate route is called, and `SOURCE_FIRST_BATCH_READ_ONLY=true` remains mandatory.
 
 BETA84 JVM regression [#47569211848](https://github.com/manufact-test/nomusic/actions/runs/47569211848) SUCCESS. #170 read-only compile [#47569211863](https://github.com/manufact-test/nomusic/actions/runs/47569211863) SUCCESS. Full BETA84 Android13/ARM64+ARMv7 + permanent signer run [#47569211893](https://github.com/manufact-test/nomusic/actions/runs/47569211893) completed SUCCESS, including the no-suppression publisher-first test. Its owner-export steps were SKIPPED because the push commit did not include the explicit export marker. A new full export-enabled run [#47570483373](https://github.com/manufact-test/nomusic/actions/runs/47570483373) is now in progress; it must complete SUCCESS and create a private owner-only draft before APK delivery.
+
+
+## BETA84 private owner-only draft — VERIFIED 05.12.2026
+
+- Export-enabled full workflow [#47570483373](https://github.com/manufact-test/nomusic/actions/runs/47570483373), attempt 1: **SUCCESS**. JVM/issuer gates, native Android13 ARM64+ARMv7, publisher-first no-suppression 75s test, permanent signer, owner artifact and draft receipt all passed.
+- Build source commit: `9aa38c9d1e6ed7488c7081e4bed9b51955e006fa` (README/export marker update only relative to the tested BETA84 source; app source unchanged).
+- Private owner-only draft release: https://github.com/manufact-test/nomusic/releases/tag/untagged-09d206821894c59f7183 (release tag `celikom-a1-owner-47570483373-1`, release ID `470672751`, `draft=true`, distribution target `main`).
+- APK: [CELIKOM-A1-BETA84-HOST0-Y2025-HONOR50-20261205.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-09d206821894c59f7183/CELIKOM-A1-BETA84-HOST0-Y2025-HONOR50-20261205.apk), 71,778,284 bytes, SHA256 `e3a8c189ddd92a842bcd8b529f477cdaca8fbfb48e10aaccf2d0aafbed296738`.
+- Draft also contains `README-RU.txt`, `BUILD-PROVENANCE.json`, `SHA256SUMS.txt`. Workflow verified the exact four assets, sizes and SHA256 digests against the local private bundle and provenance source commit.
+- `SOURCE_FIRST_BATCH_READ_ONLY=true`; no ALT route, no audio replacement proven. Next action is owner installation over BETA83 and fresh full TXT while «Как в 2010-м» is actively playing. **Do not edit source or run experiments before BETA84 TXT.**
