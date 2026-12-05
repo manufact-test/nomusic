@@ -1524,7 +1524,7 @@ final class NativeRendererStreamEvidence {
                 return "MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT";
             if(unique.sourceAtCreation.get()!=originalSource)
                 return "MODE0_FACTORY_PERIOD_ID_SOURCE_CHANGED_OR_WEAK_LOST";
-            if(unique.periodId.get()!=null) {
+            if(unique.periodId.get()!=null && unique.returnedPeriod.get()!=null) {
                 return exactPeriodIdEvidence(originalPeriod,originalSource)!=null
                     ?"MODE0_FACTORY_PERIOD_ID_EXACT_FACTORY_ONLY_NOT_SELECTED"
                     :"MODE0_FACTORY_PERIOD_ID_REUSED_OR_CONFLICT";
@@ -2020,7 +2020,7 @@ final class NativeRendererStreamEvidence {
             if(adapter.periodIdConflicted || adapter.sourceAtCreation.get()!=source)
                 return null;
             Object id=adapter.periodId.get();
-            if(id!=null) {
+            if(id!=null && adapter.returnedPeriod.get()!=null) {
                 if(id.getClass()!=exactPeriodIdClass)return null;
                 if(birth!=null && (birth.conflicted || birth.periodId.get()!=id
                         || birth.setterGenerationAtBirth
