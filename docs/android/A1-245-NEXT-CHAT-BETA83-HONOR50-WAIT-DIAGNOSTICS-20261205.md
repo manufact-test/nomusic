@@ -25,3 +25,12 @@
 5. Определить **первый оставшийся разрыв** по уже утверждённому №204. Только затем продолжать работу в текущей ветке со всеми fail-closed guards. Не трогать #170/host/signatures/main/backend/Windows/OTA/stable, не ставить второй player/PCM.
 
 **Эта передача предназначена следующему чату. Не выполнять дальнейших работ до BETA83 TXT.**
+
+## Финальная приватная BETA83 — ПОДТВЕРЖДЕНО 05.12.2026
+
+- **Release source commit (APK):** `ada854b515e4392cde4be83b138fc77063a99bfc`; это не последующий HEAD документации.
+- **Финальный [CI #47540823162, attempt 2](https://github.com/manufact-test/nomusic/actions/runs/47540823162): SUCCESS**. JVM + signed Lo96/hX0 ABI + native Android13/ARM64+ARMv7 + 75s publisher-first + permanent owner signer. Attempt 1 прервался до запуска Android (`guest_exit_code=129` дважды), не является дефектом EOS/плеера; повтор только упавшего job прошёл успешно.
+- **Приватный unpublished owner-only draft:** https://github.com/manufact-test/nomusic/releases/tag/untagged-ebb7dbdd0454a4b9d7b2 (id `470475184`; distribution-only `target_commitish=main` без изменения main).
+- **Прямая owner APK:** https://github.com/manufact-test/nomusic/releases/download/untagged-ebb7dbdd0454a4b9d7b2/CELIKOM-A1-BETA83-HOST0-Y2025-HONOR50-20261205.apk
+- Filename: `CELIKOM-A1-BETA83-HOST0-Y2025-HONOR50-20261205.apk`; `71,774,188` bytes; **SHA256 `d8ddceca935a31ac5002119213e9803d112b05246d636555a59c9fc651f7ea53`**. Сверено с GitHub draft asset digest и SHA256SUMS receipt.
+- Приватный `BUILD-PROVENANCE.json` и `SHA256SUMS.txt` доступны в том же draft. `SOURCE_FIRST_BATCH_READ_ONLY=true`; нет реальной альтернативной музыки. Следующее действие: владелец ставит BETA83 поверх BETA82 без удаления, слушает «Как в 2010-м» 20–30 секунд, отправляет свежий BETA83 TXT. **Не продолжать правки до TXT**.
