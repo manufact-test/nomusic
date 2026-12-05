@@ -799,7 +799,7 @@ public final class NativeRendererStreamEvidenceTest {
                 FakeNested.class.getDeclaredField("period"),
                 FakePeriod.class.getDeclaredField("source"),
                 FakeNested.class,FakePeriod.class,FakeSource.class);
-            e.setExactPeriodIdClass(Object.class); // synthetic signed PeriodID fixture
+            e.setExactPeriodIdClass(Nav41Id.class); // synthetic signed PeriodID fixture
             e.onHookRegistration("LIVE_PERIOD_ORIGINAL_SOURCE",true);
             e.onHookRegistration("TRACK_PLAYER_SOURCE_SCOPE",true);
             e.onHookRegistration("NATIVE_PLAYER_SOURCE_SETTER",true);
