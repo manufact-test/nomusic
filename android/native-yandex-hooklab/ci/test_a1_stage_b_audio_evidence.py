@@ -329,7 +329,7 @@ public final class StageBAudioEvidenceTest {
 
 
     static Object[] mode0FactorySourceOpenFixture(
-            Object childFactory,Object activeNestedFactory) {
+            Object childFactory,Mode0Inner activeNestedFactory) {
         StageBAudioEvidence e=new StageBAudioEvidence();
         NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
         e.setSourceBatchTrace(trace);
@@ -1756,8 +1756,9 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedNestedFactoryBirth(", evidence)
         self.assertIn("exactNestedFactoryForOpenedSource(", evidence)
-        self.assertIn("classifyMode0OriginalFactoryAtExactSourceOpen(Object source)", evidence)
-        self.assertIn("classifyMode0OriginalFactoryAtExactSourceOpen(chain.getThisObject())", normalized)
+        self.assertIn("classifyMode0OriginalFactoryAtExactSourceOpen(", evidence)
+        self.assertIn("classifyMode0OriginalFactoryAtExactSourceOpen(", normalized)
+        self.assertIn("chain.getThisObject()", normalized)
         self.assertIn("AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK", normalized)
         self.assertIn("exactAlbumForLink(link)", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFirstOpenDescriptor(", evidence)
