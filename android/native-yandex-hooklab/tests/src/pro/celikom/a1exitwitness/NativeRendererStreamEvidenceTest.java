@@ -853,7 +853,7 @@ public final class NativeRendererStreamEvidenceTest {
         setUpNav29(e);
         e.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
         e.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
-        Object owner=new Object(),periodId=new Object();
+        Object owner=new Object(),periodId=new Nav41Id(new Object(),-1,5);
         FakeSource source=new FakeSource();
         FakePeriod inner=new FakePeriod(source);
         FakeNested adapted=new FakeNested(inner);

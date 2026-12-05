@@ -15,6 +15,7 @@ HOOK = SRC / "ExitCallsiteWitness.java"
 EVIDENCE = SRC / "StageBAudioEvidence.java"
 SOURCE_BATCH = SRC / "NativeSourceBatchTrace.java"
 FACTORY_PRODUCT = SRC / "NativeExoFactoryProductWitness.java"
+TRACK_ALBUM_FIELD = SRC / "NativeTrackAlbumFieldWitness.java"
 BETA_POLICY = SRC / "NativeTrackIdBetaPolicy.java"
 GRANT_CONTRACT = BASE / "app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java"
 HARNESS = """
@@ -1539,7 +1540,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
             test.write_text(HARNESS, encoding="utf-8")
             compiled = subprocess.run(["javac", "-d", tmp, str(GRANT_CONTRACT),
                                        str(BETA_POLICY), str(SOURCE_BATCH), str(FACTORY_PRODUCT),
-                                       str(EVIDENCE), str(test)],
+                                       str(TRACK_ALBUM_FIELD), str(EVIDENCE), str(test)],
                                       check=False, capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0,
                              compiled.stdout + "\\n" + compiled.stderr)
