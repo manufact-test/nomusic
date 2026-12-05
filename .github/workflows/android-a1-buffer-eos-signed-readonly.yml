@@ -1,0 +1,52 @@
+name: CELIKOM A1 signed RF2 EOS shape (READ ONLY, no APK)
+on:
+  push:
+    branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
+    paths:
+      - 'android/native-yandex-hooklab/ci/buffer_eos_signed_shape.py'
+      - 'android/native-yandex-hooklab/ci/test_buffer_eos_signed_shape.py'
+      - '.github/workflows/android-a1-buffer-eos-signed-readonly.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signed-rf2-eos-readonly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install signed APK metadata tools only
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+      - name: Fail-closed shape unit tests
+        run: |
+          set -euo pipefail
+          PYTHONPATH=android/native-yandex-hooklab/ci python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p 'test_buffer_eos_signed_shape.py' -v
+      - name: Read exact issuer signed original from private research draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-eos"
+          gh release download a1-yandex-2025-gpr-private-test --repo "$GITHUB_REPOSITORY" --pattern yandex-music-2025-10-4-120-1gpr.xapk --dir "$RUNNER_TEMP/celikom-eos" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-eos/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          echo "8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053  $f" | sha256sum --check --status
+      - name: Examine bounded RF2 ancestry and EOS candidate shapes (no media bytes)
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/buffer_eos_signed_shape.py --xapk "$RUNNER_TEMP/celikom-eos/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: Destroy vendor input without exporting signed APK
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/celikom-eos"
+          test ! -d android/native-yandex-hooklab/release
+          test ! -d android/native-yandex-hooklab/patched
