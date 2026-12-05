@@ -53,7 +53,7 @@ def scan(splits):
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
             for item in archive.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex", item.filename):
+                if not re.fullmatch(r"classes[0-9]*\.dex", item.filename):
                     continue
                 if item.file_size > audit.DEX_MAX:
                     raise ValueError("FILEINFO_IDENTITY_DEX_TOO_LARGE")
