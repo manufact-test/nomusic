@@ -1,5 +1,8 @@
 # CELIKOM Android A1 — №240: BETA81 HONOR 50, current target ID not attested — 05.12.2026
 
+> **АКТУАЛЬНО ПОСЛЕ ПОВТОРНОГО BETA81 TXT:** Новый `CELIKOM-A1-Diagnostics-1796476822183.txt` подтвердил `TARGET_2010=ONE_SESSION`, весь S01–S08=`SAME_SELECTION`, `S08_CURRENT_TRACK_ALBUM_SOURCE_CHAIN=PASS` и `CURRENT_CREATOR_SOURCE_JOIN=EXACT_CURRENT_TARGET_SOURCE_GENERATION`. Историческое `NO_EXACT_TARGET_ID` ниже относится **только к предыдущему TXT**, не к актуальной проверке. Текущий статус и следующий инженерный барьер — **[№241](A1-241-BETA81-HONOR50-TARGET-S08-PASS-NEXT-SAMPLESTREAM-20261205.md)**. `SOURCE_FIRST_BATCH_READ_ONLY=true`; реальное ALT audio ещё не подтверждено.
+
+
 ## Факт получения и граница доказательств
 
 Получен полный экспорт владельца `CELIKOM-A1-Diagnostics-1796475561106.txt` (2155 строк). Это приватный локальный TXT: **не коммитить** в репозиторий. Прочитаны все строки и обе секции процессов. В MAIN подтверждены `NAV_V81_Y2025_HOST_LINKED_TRACK_ALBUM_PERIODID_CURRENT_SOURCE_BATCH_CREATOR_JOIN` и `A1_BETA81_HOST_LINKED_TRACK_ALBUM_PERIODID_CURRENT_SOURCE_BATCH_CREATOR_JOIN_20261205`. Другие процессы PASSPORT и старые/вращающиеся локальные события не повышать до доказательства current selected playback. Локальный MAIN event buffer ротировался (`LOG_TRIMMED`), поэтому отсутствие события в сырых строках само по себе не доказывает, что действие никогда не происходило. Ниже опираемся на экспортные сводки MAIN.
