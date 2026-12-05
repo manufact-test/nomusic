@@ -50,6 +50,26 @@ def method_shape(dex,off):
             "invokes":invokes}
 
 
+
+def pinned_flag_predicate_instructions(dex,off):
+    """Only hX0.catch(I)Z signed bytecode; field names and values are redacted."""
+    instructions=list(audit.instructions(dex,off))
+    if len(instructions)>16:raise ValueError("EOS_FLAG_PREDICATE_TOO_COMPLEX")
+    rows=[]
+    for pc,op,words in instructions:
+        row={"pc":pc,"opcode":hex(op)}
+        if 0x52<=op<=0x6d:
+            owner,_private_name,typ=audit.field_id(dex,words[1])
+            row["field_owner"]=owner
+            row["field_type"]=typ
+            row["reg0"]=(words[0]>>8)&15
+            row["reg1"]=(words[0]>>12)&15
+        else:
+            row["encoded_words"]=list(words)
+        rows.append(row)
+    return rows
+
+
 def scan(apks):
     parent_by_class={}
     declared={}
@@ -92,6 +112,8 @@ def scan(apks):
             raise ValueError("EOS_DUPLICATE_DECLARED_METHOD")
         dex,flags,off=definitions[0]
         shape=method_shape(dex,off)
+        if (owner,name,descriptor)==("LhX0;","catch","(I)Z"):
+            shape["pinned_flag_predicate_bytecode"] = pinned_flag_predicate_instructions(dex,off)
         # Exact signed ancestor method structure, not an EOS assertion.
         all_methods.append({"owner":owner,"method":name,"descriptor":descriptor,
                             "public":bool(flags & 0x01),"static":bool(flags & 0x08),
