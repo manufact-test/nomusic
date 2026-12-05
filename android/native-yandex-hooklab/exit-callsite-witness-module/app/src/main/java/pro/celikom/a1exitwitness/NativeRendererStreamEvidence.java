@@ -1551,8 +1551,9 @@ final class NativeRendererStreamEvidence {
 
     /**
      * Optional strengthening of mode0's early PeriodID: at the exact
-     * publisher o96.beforePrepare callback, require the SAME original p96
-     * factory period/source, an already attached live SLOT_B holder and a
+     * publisher o96.beforePrepare callback, require the same source-bound
+     * p96 factory PeriodID or exact o96 constructor-birth PeriodID, an attached
+     * live SLOT_B holder and a
      * stable publisher PlaybackInfo current PeriodID key.
      *
      * A same UID/index key is STRUCTURAL evidence only. It cannot prove the
@@ -1576,7 +1577,7 @@ final class NativeRendererStreamEvidence {
         OriginalSetterLineage currentSetter=exactOriginalSetterLineage;
         if(currentSetter==null || earlySourceInFlight!=null
                 || currentSetter.generation!=earlySourceGeneration
-                || currentSetter.generation!=candidateLink.originalSetterGenerationAtFactory
+                || currentSetter.generation!=factoryGeneration
                 || currentSetter.source.get()!=originalSource
                 || exactEarlySetterSourceAtGeneration(
                     originalSource,currentSetter.generation)==null)
@@ -1645,7 +1646,7 @@ final class NativeRendererStreamEvidence {
                     || !originalPeriodIdStillCurrent(currentEngine,currentHolder)
                     || exactOriginalSetterLineage!=currentSetter
                     || currentSetter.generation!=earlySourceGeneration
-                    || currentSetter.generation!=candidateLink.originalSetterGenerationAtFactory
+                    || currentSetter.generation!=factoryGeneration
                     || exactEarlySetterSourceAtGeneration(
                         originalSource,currentSetter.generation)==null
                     || !isExactPeriodIdEvidenceStatus(
@@ -1665,7 +1666,8 @@ final class NativeRendererStreamEvidence {
 
     /**
      * Source-owned original ExoPlayerImpl d -> exact engine e -> current CD7
-     * PeriodID, against the SAME original p96 factory PeriodID BEFORE prepare.
+     * PeriodID, against the exact p96 factory link or source-bound o96 constructor
+     * PeriodID BEFORE prepare.
      * It works without a live renderer/SLOT_B yet but is deliberately only
      * structural playback-info evidence: pending Next, a duplicated PeriodID,
      * missing publisher Album/edition or prefetch can still exist. NEVER
@@ -1704,7 +1706,6 @@ final class NativeRendererStreamEvidence {
                 || currentPeriodUidField==null || currentPeriodFirstIntField==null
                 || currentPeriodSecondIntField==null)
             return "MODE0_FACTORY_PLAYER_PLAYBACK_FIELDS_UNAVAILABLE";
-        Object factoryId=link.periodId.get();
         if(!currentPlaybackIdField.getType().isInstance(factoryId))
             return "MODE0_FACTORY_PLAYER_PERIOD_ID_TYPE_MISMATCH";
         try {
