@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-# BETA80 owner-only APK export gate: keep source-contract tests aligned with the active diagnostic marker.
+# BETA81 owner-only APK export gate: keep source-contract tests aligned with the active diagnostic marker.
 import ast
 import re
 
@@ -249,7 +249,7 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         self.assertNotIn('.putString(',part)
         self.assertNotIn('.setResult(',part)
         self.assertNotIn('.startActivity(',part)
-        self.assertIn('NAV_V80_Y2025_HOST_LINKED_TRACK_ALBUM_PERIODID_FACTORY_SOURCE_LINK',s)
+        self.assertIn('NAV_V81_Y2025_HOST_LINKED_TRACK_ALBUM_PERIODID_CURRENT_SOURCE_BATCH_CREATOR_JOIN',s)
 
     def test_native_gate_requires_receiver_hook_registration(self):
         runner=(Path(__file__).resolve().parent /
@@ -374,7 +374,7 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         s=self.code
         self.assertIn('!"ENTRY_ACTIVITY".equals(activityFamily(activity))',s)
         self.assertIn('postLoginHookAttempts.incrementAndGet() > 3',s)
-        self.assertIn('NAV_V80_Y2025_HOST_LINKED_TRACK_ALBUM_PERIODID_FACTORY_SOURCE_LINK',s)
+        self.assertIn('NAV_V81_Y2025_HOST_LINKED_TRACK_ALBUM_PERIODID_CURRENT_SOURCE_BATCH_CREATOR_JOIN',s)
 
 if __name__=="__main__":
     unittest.main()
