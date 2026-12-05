@@ -1,6 +1,8 @@
 """Read-only, no-secret original 2025 login receipt witness source gate."""
 from pathlib import Path
 import unittest
+
+# BETA79 owner-only APK export gate: keep source-contract tests aligned with the active diagnostic marker.
 import ast
 import re
 
