@@ -140,8 +140,8 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V82_Y2025_HOST_DIRECT_LO96_CURRENT_TARGET_STREAM_READONLY' in src
-          assert 'A1_BETA82_HOST_DIRECT_LO96_CURRENT_TARGET_STREAM_READONLY_20261205' in src
+          assert 'NAV_V83_Y2025_HOST_SIGNED_HX0_BUFFER_EOS_DIRECT_LO96_READONLY' in src
+          assert 'A1_BETA83_HOST_SIGNED_HX0_BUFFER_EOS_DIRECT_LO96_READONLY_20261205' in src
           assert 'NativeHookEntry.diagnosticSummary()' in src
           assert 'isPinned2025Host(caller)' in src
           assert 'STAGE_B_AUDIO.onExoFactoryEntering(chain.getArg(1))' in src
@@ -197,7 +197,10 @@ jobs:
           assert 'rendererBase.getDeclaredMethod("getState")' in src
           assert 'onRendererTypeStateRead(' in src
           assert 'onRendererTypeStateUnavailable(' in src
-          assert 'buffer.getMethod("isEndOfStream")' in src
+          assert 'signedFlagsBase.getDeclaredMethod(' in src
+          assert 'Object flag=bufferEosGetter.invoke(nativeBuffer,Integer.valueOf(4));' in src
+          assert 'DIRECT_LO96_TARGET_STREAM_NON_EOS' in model
+          assert 'periodAdapterStreamMatch || directLo96CurrentNonEos' in model
           assert 'BUFFER_EOS_ACCESS' in model
           assert 'ENGINE_AUDIO_TYPE1_STATE2_BUFFER_NON_EOS' in model
           assert 'engineAudioState2BufferUnavailable' in model
