@@ -1030,6 +1030,21 @@ final class StageBAudioEvidence {
         popScope(activeTrackScopes);
     }
 
+    private static Object readExactNativeTrackAlbumField(
+            Field field,Class<?> albumClass,Object track) {
+        if(field==null || albumClass==null || track==null
+                || !field.getDeclaringClass().isInstance(track)
+                || field.getType()!=albumClass)return null;
+        try {
+            Object first=field.get(track);
+            if(first==null || !albumClass.isInstance(first))return null;
+            Object second=field.get(track);
+            return first==second?first:null;
+        } catch(Throwable unavailable) {
+            return null;
+        }
+    }
+
     private Object findTrackAlbum(Object track) {
         if (track==null) return null;
         TrackAlbumLink match=null;
@@ -1052,7 +1067,7 @@ final class StageBAudioEvidence {
         if(ambiguous || (match!=null && match.conflicted))return null;
         Object linkedAlbum=match==null || match.album==null
             ?null:match.album.get();
-        Object fieldAlbum=NativeTrackAlbumFieldWitness.read(
+        Object fieldAlbum=readExactNativeTrackAlbumField(
             exactNativeTrackAlbumField,exactNativeTrackAlbumClass,track);
         if(linkedAlbum!=null && fieldAlbum!=null && linkedAlbum!=fieldAlbum)
             return null;

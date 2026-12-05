@@ -2079,7 +2079,7 @@ public final class NativeRendererStreamEvidenceTest {
             sourceField.setAccessible(true);
             FakePeriod period=new FakePeriod(source);
             sourceField.set(period,null); // o96 ctor runs before p96 copies its source field
-            Object periodId=new Object();
+            Object periodId=new Nav41Id(new Object(),-1,5);
             check("MODE0_PERIOD_CONSTRUCTOR_BIRTH_EXACT".equals(
                 e.onNativePeriodConstructorReturn(period,periodId)),
                 "MODE0_O96_CONSTRUCTOR_PERIOD_ID_CAPTURED");
@@ -2118,7 +2118,7 @@ public final class NativeRendererStreamEvidenceTest {
             FakePeriod period=new FakePeriod(source);
             sourceField.set(period,null);
             check("MODE0_PERIOD_CONSTRUCTOR_BIRTH_NO_CURRENT_SETTER".equals(
-                noSetter.onNativePeriodConstructorReturn(period,new Object())),
+                noSetter.onNativePeriodConstructorReturn(period,new Nav41Id(new Object(),-1,5))),
                 "MODE0_CONSTRUCTOR_BIRTH_WITHOUT_SETTER_IS_NOT_LINKED");
             sourceField.set(period,source);
             check("MODE0_PERIOD_ID_CONSTRUCTOR_BIRTH_SETTER_GENERATION_UNPROVEN".equals(
