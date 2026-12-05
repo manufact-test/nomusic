@@ -2012,6 +2012,7 @@ public final class NativeRendererStreamEvidenceTest {
                 FakeNested.class.getDeclaredField("period"),
                 FakePeriod.class.getDeclaredField("source"),
                 FakeNested.class,FakePeriod.class,FakeSource.class);
+            e.setExactPeriodIdClass(Object.class); // synthetic signed PeriodID fixture
             e.setExactActivePeriodStreamFields(
                 FakeNested.class.getDeclaredField("adapters"),
                 FakeStreamAdapter.class.getDeclaredField("child"),
