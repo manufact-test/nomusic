@@ -24,3 +24,7 @@
 5. Сравнить **только BETA83 main-process**: `BUFFER_EOS_ACCESS`, `DIRECT_LO96_TARGET_STREAM_NON_EOS/EOS_UNKNOWN/NOT_ATTESTED`, `TARGET_2010`, S01–S08, PeriodID/SLOT_B, WARM_AT_PREPARE.
 
 **Реальная альтернативная песня пока не подтверждена**. Не считать зелёный CI и счётчик non-EOS доказательством звучащей подмены; подтверждение может дать только реальное прослушивание на HONOR 50 через исходный декодер.
+
+## Проверка выпуска
+
+Полный цикл native Android13/ARM64+ARMv7 и постоянной подписи обязателен. Указанный на GitHub draft исходный SHA и SHA256 APK сверять по BUILD-PROVENANCE.json и SHA256SUMS.txt. BETA83 только диагностическая, ни аудиоподмены, ни EOS в реальном телефоне пока не утверждать.
