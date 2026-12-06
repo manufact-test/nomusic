@@ -395,7 +395,7 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         s=self.code
         self.assertIn('!"ENTRY_ACTIVITY".equals(activityFamily(activity))',s)
         self.assertIn('postLoginHookAttempts.incrementAndGet() > 3',s)
-        self.assertIn('NAV_V91_Y2025_ONE_OWNER_2010_DIRECT_CHILD_FACTORY_FULL_ASSET_RANGE_EXO_TRIAL',s)
+        self.assertIn('NAV_V92_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_STRUCTURAL_EXO_TRIAL',s)
 
 if __name__=="__main__":
     unittest.main()
