@@ -61,7 +61,8 @@ public final class CelikomOriginalFB0Factory120 {
                 || expected.factory!=exactOriginalFactory)
             throw new IllegalArgumentException("NATIVE120_EXACT_FACTORY_REQUIRED");
         return prepareWithFirstOpenResolver(
-                exactOriginalFactory,()->expected,current,ranges,uriFactory);
+                exactOriginalFactory,()->expected,()->exactOriginalFactory,
+                current,ranges,uriFactory);
     }
 
     /**
@@ -101,8 +102,8 @@ public final class CelikomOriginalFB0Factory120 {
         return prepareDeferredIdentity(exactOriginalFactory,
                 exactOriginalTrack,exactOriginalSource,exactOriginalChild,
                 originalSetterGeneration,selectedAtFirstOpen,
-                ()->exactOriginalChild,sameOriginalSourceAtFirstOpen,
-                liveSelection,ranges,uriFactory);
+                ()->exactOriginalChild,()->exactOriginalFactory,
+                sameOriginalSourceAtFirstOpen,liveSelection,ranges,uriFactory);
     }
 
     /**
@@ -122,7 +123,32 @@ public final class CelikomOriginalFB0Factory120 {
             Native120SourceFirstAdapter.LiveSelection liveSelection,
             Native120SourceFirstAdapter.LocalRangeMap ranges,
             NativeProxyDataSourceFactory.UriFactory uriFactory) {
+        return prepareDeferredIdentity(exactOriginalFactory,exactOriginalTrack,
+                exactOriginalSource,exactOriginalChild,originalSetterGeneration,
+                selectedAtFirstOpen,exactReturnedChildAtFirstOpen,
+                ()->exactOriginalFactory,sameOriginalSourceAtFirstOpen,
+                liveSelection,ranges,uriFactory);
+    }
+
+    /**
+     * In a real replaced Ir8, the child owns the INSTALLED deferred CC2$a,
+     * not the original donor's CC2$a. The returned host Factory must match
+     * the same immutable Factory created by this coordinator. A fabricated
+     * old donor factory or sibling prefetch can never satisfy current scope.
+     */
+    public static CC2.a prepareDeferredIdentity(
+            CC2.a exactOriginalFactory,
+            Object exactOriginalTrack,Object exactOriginalSource,
+            Object exactOriginalChild,long originalSetterGeneration,
+            Supplier<SourceBoundSelected> selectedAtFirstOpen,
+            Supplier<Object> exactReturnedChildAtFirstOpen,
+            Supplier<Object> exactReturnedFactoryAtFirstOpen,
+            BooleanSupplier sameOriginalSourceAtFirstOpen,
+            Native120SourceFirstAdapter.LiveSelection liveSelection,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) {
         if(exactReturnedChildAtFirstOpen==null
+                || exactReturnedFactoryAtFirstOpen==null
                 || exactOriginalFactory==null || exactOriginalTrack==null
                 || exactOriginalSource==null || exactOriginalChild==null
                 || originalSetterGeneration<0 || selectedAtFirstOpen==null
@@ -153,18 +179,21 @@ public final class CelikomOriginalFB0Factory120 {
                 return null;
             Native120SourceFirstAdapter.Selected expected=proven.selected;
             Object returnedChild=exactReturnedChildAtFirstOpen.get();
+            Object returnedFactory=exactReturnedFactoryAtFirstOpen.get();
             return expected!=null && returnedChild!=null
+                    && returnedFactory!=null
                     && expected.track==exactOriginalTrack
                     && expected.child==returnedChild
-                    && expected.factory==exactOriginalFactory
+                    && expected.factory==returnedFactory
                     && expected.generation==originalSetterGeneration
                     ?expected:null;
-        },checkedLive,ranges,uriFactory);
+        },exactReturnedFactoryAtFirstOpen,checkedLive,ranges,uriFactory);
     }
 
     private static CC2.a prepareWithFirstOpenResolver(
             CC2.a exactOriginalFactory,
             Supplier<Native120SourceFirstAdapter.Selected> resolver,
+            Supplier<Object> exactSelectedFactoryAtOpen,
             Native120SourceFirstAdapter.LiveSelection current,
             Native120SourceFirstAdapter.LocalRangeMap ranges,
             NativeProxyDataSourceFactory.UriFactory uriFactory) {
@@ -178,8 +207,14 @@ public final class CelikomOriginalFB0Factory120 {
                             } catch(RuntimeException unavailable) {
                                 return original(exactOriginalFactory);
                             }
-                            if(expected==null
-                                    || expected.factory!=exactOriginalFactory)
+                            Object selectedFactory;
+                            try {
+                                selectedFactory=exactSelectedFactoryAtOpen.get();
+                            } catch(RuntimeException unavailable) {
+                                return original(exactOriginalFactory);
+                            }
+                            if(expected==null || selectedFactory==null
+                                    || expected.factory!=selectedFactory)
                                 return original(exactOriginalFactory);
                             return atFirstOpen(
                                     originalSpec,exactOriginalFactory,expected,
