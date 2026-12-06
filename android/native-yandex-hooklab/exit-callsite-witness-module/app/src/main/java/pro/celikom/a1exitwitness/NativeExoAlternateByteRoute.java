@@ -376,7 +376,15 @@ final class NativeExoAlternateByteRoute {
         }
         // Blocking I/O stays outside the monitor. A concurrent Close or
         // cancellation can detach the cursor before it returns.
-        int count=cursor.read(buffer,start,size);
+        // Once ALT owns the selected DataSource, an unexpected cursor bug
+        // must be reported as a failed ALT read. The host hook catches
+        // IOException and must not proceed to the original source bytes.
+        final int count;
+        try {
+            count=cursor.read(buffer,start,size);
+        } catch(RuntimeException unexpected) {
+            throw new IOException("alternate_cursor_read_failed",unexpected);
+        }
         synchronized(this) {
             if(!aborted && originalSource!=null && originalSource.get()==source
                     && openedCursor==cursor && openedToken==readToken) {
