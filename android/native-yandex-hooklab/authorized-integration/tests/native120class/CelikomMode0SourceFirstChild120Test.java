@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter;
+import pro.celikom.yandex.nativehooklab.Native120OwnerApprovedFileStore;
+import pro.celikom.yandex.nativehooklab.NativeGrantContract;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 
 /** Exact ChromaSync MODE-0 child -> class-backed fB0 -> local bytes, OWN fixtures. */
@@ -298,6 +300,106 @@ public final class CelikomMode0SourceFirstChild120Test {
                 && derivedUri.originalCreates==0,
             "default local Uri sends only approved bytes via existing fB0");
         CC2.class.getMethod("close").invoke(uriSource);
+
+        // Full producer -> authorized app-private materialization ->
+        // actual Ir8 / CC2 deferred Factory -> fB0 decoder-facing bytes.
+        // This is a SYNTHETIC issuer/owner fixture, not runtime Yandex admission.
+        Fixture issued=new Fixture();
+        byte[] approvedBytes="SIGNED-OWNER-LOCAL-MPEG".getBytes(
+                StandardCharsets.UTF_8);
+        StringBuilder signedHash=new StringBuilder(64);
+        for(byte b:MessageDigest.getInstance("SHA-256").digest(approvedBytes))
+            signedHash.append(String.format("%02x",b&255));
+        final boolean[] transportClosed={false};
+        Native120OwnerApprovedFileStore.Transport approvedTransport=grant->
+                new Native120OwnerApprovedFileStore.Response() {
+                    public java.io.InputStream body() {
+                        return new java.io.ByteArrayInputStream(approvedBytes);
+                    }
+                    public long length() {return approvedBytes.length;}
+                    public String mime() {return "audio/mpeg";}
+                    public String etag() {return "\""+signedHash+"-3\"";}
+                    public void close() {transportClosed[0]=true;}
+                };
+        java.lang.reflect.Constructor<Native120OwnerApprovedFileStore> storeCtor=
+                Native120OwnerApprovedFileStore.class.getDeclaredConstructor(
+                    File.class,String.class,java.util.function.LongSupplier.class,
+                    Native120OwnerApprovedFileStore.Transport.class);
+        storeCtor.setAccessible(true);
+        File ownerCache=Files.createTempDirectory("celikom-chroma-120-file").toFile();
+        final Native120OwnerApprovedFileStore[] holder={null};
+        final Native120SourceFirstAdapter.LiveSelection signedLive=
+                new Native120SourceFirstAdapter.LiveSelection() {
+                    public Native120SourceFirstAdapter.Selected current() {
+                        return issued.current[0];
+                    }
+                    public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                            Native120SourceFirstAdapter.Selected exact) {
+                        return holder[0].verifiedSignedAsset(exact);
+                    }
+                };
+        long signedExpiry=(System.currentTimeMillis()/1000L+120)*1000L;
+        String signedUrl="https://api.celikom.com/api/v1/audio/123?token="
+                +"a".repeat(64)+"&expires="+(signedExpiry/1000L)+"&sid=11";
+        NativeGrantContract.Grant approvedGrant=new NativeGrantContract.Grant(
+                "501","601","701",180000L,3,true,true,signedUrl,
+                signedExpiry,"audio/mpeg");
+        try(Native120OwnerApprovedFileStore fileStore=storeCtor.newInstance(
+                ownerCache,"https://api.celikom.com",
+                (java.util.function.LongSupplier)System::currentTimeMillis,
+                approvedTransport)) {
+            holder[0]=fileStore;
+            Object beforeDownload=CelikomMode0SourceFirstChild120
+                    .chooseAtOriginalChild(
+                        Ir8.class.getClassLoader(),issued.child,issued.item,
+                        issued.expected,signedLive,
+                        (request,sel,asset)->{
+                            UC2 part=(UC2)request;
+                            return new NativeProxyDataSourceFactory.Range(
+                                    part.position,part.length);
+                        },file->android.net.Uri.parse(file.toURI().toString()));
+            yes(beforeDownload instanceof Ir8 && beforeDownload!=issued.child
+                    && issued.originalCreates==0,
+                    "real owner-file producer may arrive after deferred child birth");
+            Object pendingFirst=make.invoke(((Ir8)beforeDownload).factory);
+            yes(issued.originalCreates==0,
+                    "signed owner file not required until actual DataSource open");
+            yes(fileStore.download(issued.expected,signedLive,approvedGrant,
+                    180000L,"11") && transportClosed[0],
+                    "exact issuer/owner triple downloads and seals app-private MPEG");
+            Native120SourceFirstAdapter.SignedAsset signed=
+                    fileStore.verifiedSignedAsset(issued.expected);
+            yes(signed!=null && Native120SourceFirstAdapter
+                    .approvedSignedAsset(signed,issued.expected),
+                    "signed store provides exact selected source private-file binding");
+            long signedLength=(Long)open.invoke(pendingFirst,new UC2(0,-1));
+            byte[] arrived=new byte[64];
+            int signedRead=(Integer)CC2.class.getMethod(
+                    "read",byte[].class,int.class,int.class)
+                    .invoke(pendingFirst,arrived,0,arrived.length);
+            yes(signedLength==approvedBytes.length
+                    && signedRead==approvedBytes.length
+                    && java.util.Arrays.equals(approvedBytes,
+                            java.util.Arrays.copyOf(arrived,signedRead))
+                    && issued.originalCreates==0,
+                    "download -> signed file -> existing fB0 -> exact local bytes");
+            issued.current[0]=issued.wrongAlbum();
+            boolean stopped=false;
+            try {
+                CC2.class.getMethod("read",byte[].class,int.class,int.class)
+                        .invoke(pendingFirst,new byte[4],0,4);
+            } catch(java.lang.reflect.InvocationTargetException failure) {
+                stopped=failure.getCause() instanceof java.io.IOException;
+            }
+            yes(stopped && issued.originalCreates==0,
+                    "Next revokes signed store source, never mixes publisher bytes");
+            CC2.class.getMethod("close").invoke(pendingFirst);
+        }
+        File ownerRoot=new File(ownerCache,"native120-owner-approved");
+        File[] stagedFiles=ownerRoot.listFiles();
+        if(stagedFiles!=null)for(File f:stagedFiles)Files.deleteIfExists(f.toPath());
+        Files.deleteIfExists(ownerRoot.toPath());
+        Files.deleteIfExists(ownerCache.toPath());
 
         System.out.println("NATIVE120_CHROMA_MODE0_FULL_SOURCE_FIRST_JVM="+checked);
     }
