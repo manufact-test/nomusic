@@ -465,8 +465,100 @@ public final class NativeRamilTrackOnlyLineageTest {
             "NO_ISSUER_NO_UNLISTED_ID_PROMOTION");
     }
 
+
+    /**
+     * BETA86 regression: an original async FileInfo ticket can arrive after
+     * the selected original setter and its last first-open callback. No new
+     * Player/Factory event is required to upgrade READ-ONLY provenance.
+     */
+    private static void lateUnscopedIssuerReconcilesOnlyCurrentSource() {
+        final String signedId="9753108642";
+        final java.util.concurrent.atomic.AtomicLong clock=
+            new java.util.concurrent.atomic.AtomicLong(1000L);
+        Object track=new Object(),album=new Object(),wrapper=new Object(),
+            source=new Object(),descriptor=new Object();
+        StageBAudioEvidence stage=new StageBAudioEvidence(clock::get);
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace(clock::get);
+        stage.setSourceBatchTrace(trace);
+        stage.onNativeTrackAlbumConstructed(track,album);
+        stage.enterNativeTcaCreatorOwner(new Object());
+        stage.enterNativeTcaCreatorTrackScope(track,1);
+        stage.onNativeTrackWrapperCreated(wrapper,signedId);
+        stage.exitNativeTcaCreatorTrackScope();
+        stage.exitNativeTcaCreatorOwner();
+        stage.onNativeTrackFlowEmission(track);
+        stage.enterNativePlayerSourceSelection(wrapper,source);
+        stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        stage.exitNativePlayerSourceSelection();
+        trace.begin(86);
+        trace.pending(86,wrapper,track,album,source);
+        trace.identified(86,signedId);
+        trace.completed(86,true);
+        trace.exactChild(track,album,source,null,false,
+            NativeSourceBatchTrace.ItemRelation.DERIVED_CHILD_ITEM,
+            NativeSourceBatchTrace.AlbumScope.ORIGINAL_ALBUM_REF,
+            NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY);
+        check(String.join("\\n",trace.exportLines()).contains(
+            "SESSION_1_ID_PROVENANCE;error=ORIGINAL_CREATOR_KEY"),
+            "LATE_TICKET_FIXTURE_HAS_ONLY_ORIGINAL_CREATOR");
+        stage.onPublisherAnnotatedTrackId("9753108643");
+        check(String.join("\\n",trace.exportLines()).contains(
+            "SESSION_1_ID_PROVENANCE;error=ORIGINAL_CREATOR_KEY"),
+            "UNRELATED_LATE_PREFETCH_CANNOT_PROMOTE");
+        stage.onPublisherAnnotatedTrackId(signedId);
+        check(String.join("\\n",trace.exportLines()).contains(
+            "SESSION_1_ID_PROVENANCE;error=ISSUER_ASYNC"),
+            "EXACT_LATE_PUBLISHER_TICKET_RECONCILES_CURRENT_SOURCE");
+
+        // A fresh successful Next makes the older wrapper/source historical.
+        Object otherTrack=new Object(),otherAlbum=new Object(),
+            otherWrapper=new Object(),otherSource=new Object();
+        trace.begin(87);
+        trace.pending(87,otherWrapper,otherTrack,otherAlbum,otherSource);
+        trace.identified(87,signedId);
+        trace.completed(87,true);
+        trace.exactChild(otherTrack,otherAlbum,otherSource,null,false,
+            NativeSourceBatchTrace.ItemRelation.DERIVED_CHILD_ITEM,
+            NativeSourceBatchTrace.AlbumScope.ORIGINAL_ALBUM_REF,
+            NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY);
+        stage.onPublisherAnnotatedTrackId(signedId);
+        check(String.join("\\n",trace.exportLines()).contains(
+            "SESSION_2_ID_PROVENANCE;error=ORIGINAL_CREATOR_KEY"),
+            "NEXT_CANNOT_REUSE_PREVIOUS_WRAPPER_AND_SOURCE_TICKET");
+
+        // A ticket after the original constructor window cannot promote.
+        StageBAudioEvidence stale=new StageBAudioEvidence(clock::get);
+        NativeSourceBatchTrace staleTrace=new NativeSourceBatchTrace(clock::get);
+        stale.setSourceBatchTrace(staleTrace);
+        Object st=new Object(),sa=new Object(),sw=new Object(),ss=new Object();
+        stale.onNativeTrackAlbumConstructed(st,sa);
+        stale.enterNativeTcaCreatorOwner(new Object());
+        stale.enterNativeTcaCreatorTrackScope(st,1);
+        stale.onNativeTrackWrapperCreated(sw,signedId);
+        stale.exitNativeTcaCreatorTrackScope();
+        stale.exitNativeTcaCreatorOwner();
+        stale.onNativeTrackFlowEmission(st);
+        stale.enterNativePlayerSourceSelection(sw,ss);
+        stale.onNativeExoDescriptorBuiltForCurrentWrapper(new Object());
+        stale.exitNativePlayerSourceSelection();
+        staleTrace.begin(1);
+        staleTrace.pending(1,sw,st,sa,ss);
+        staleTrace.identified(1,signedId);
+        staleTrace.completed(1,true);
+        staleTrace.exactChild(st,sa,ss,null,false,
+            NativeSourceBatchTrace.ItemRelation.DERIVED_CHILD_ITEM,
+            NativeSourceBatchTrace.AlbumScope.ORIGINAL_ALBUM_REF,
+            NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY);
+        clock.set(33_000L);
+        stale.onPublisherAnnotatedTrackId(signedId);
+        check(String.join("\\n",staleTrace.exportLines()).contains(
+            "SESSION_1_ID_PROVENANCE;error=ORIGINAL_CREATOR_KEY"),
+            "EXPIRED_LATE_TICKET_CANNOT_PROMOTE_CURRENT_SOURCE");
+    }
+
     public static void main(String[] args) {
         unlistedIssuerExactOriginalLineage();
+        lateUnscopedIssuerReconcilesOnlyCurrentSource();
         check(NativeTrackIdBetaPolicy.allows(NativeTrackIdBetaPolicy.TATEM_2010),
                 "TATEM_2010_ALLOWED_ONLY_WITH_EXACT_SIGNED_GRANT");
         check(NativeTrackIdBetaPolicy.originalExoOnly(NativeTrackIdBetaPolicy.TATEM_2010),
