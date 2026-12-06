@@ -358,9 +358,9 @@ final class NativeExoAlternateByteRoute {
                     || signedUrl==null)return null;
             if(dataSpecLength<-1)
                 throw new IOException("alternate_dataspec_length_invalid");
-            // Before the first owner ALT commit, only byte zero can be
-            // proven against the signed full-resource grant. If the first
-            // request is already offset, leave the untouched publisher path.
+            // BETA91 invariant: before the first owner ALT commit, only byte
+            // zero can be proven against the signed full-resource grant. If
+            // the first request is already offset, leave publisher untouched.
             if(oneOwner2010NativeExoTrial && !everCommitted && offset!=0)
                 return null;
             if(pendingOpen!=null)throw new IOException("alternate_open_overlap");

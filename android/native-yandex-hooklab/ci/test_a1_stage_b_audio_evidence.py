@@ -1951,6 +1951,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
     def test_beta91_direct_child_factory_and_full_owner_asset_route(self):
         trace = (SRC / "NativeSourceBatchTrace.java").read_text(encoding="utf-8")
         route = (SRC / "NativeExoAlternateByteRoute.java").read_text(encoding="utf-8")
+        route_test = (BASE / "tests/src/pro/celikom/a1exitwitness/NativeExoAlternateByteRouteTest.java").read_text(encoding="utf-8")
         hook = HOOK.read_text(encoding="utf-8")
         normalized_route = " ".join(route.split())
         self.assertIn("directChildFactoryDescriptorChain", trace)
@@ -1963,6 +1964,8 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("oneOwner2010NativeExoTrial && !everCommitted && offset!=0", normalized_route)
         self.assertNotIn("alternate_unmapped_native_seek", route)
         self.assertIn("oneOwner2010NativeExoTrial && offset==0 && dataSpecLength>0", normalized_route)
+        self.assertIn("OWNER_TRIAL_FULL_ALT_IGNORES_DIFFERENT_PUBLISHER_LENGTH", route_test)
+        self.assertIn("OWNER_FIRST_NONZERO_RANGE_REJECTED_BEFORE_COMMIT", route_test)
         self.assertIn("SOURCE_FIRST_BATCH_READ_ONLY = true", hook)
         self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
 
