@@ -416,6 +416,33 @@ public final class Native120Mode0Ir8ChildBridge {
     }
 
     /**
+     * The original constructor may transform, ignore or replace an argument.
+     * Returning a new Ir8 CLASS is NOT proof that the returned child actually
+     * owns our exact new Factory or unchanged original context. Inspect all
+     * seven signed fields after construction and fail to the donor if any
+     * differs (including int value and the new installed Factory).
+     */
+    private static boolean returnedExactFactoryAndContext(
+            Object returned,Class<?>[] types,Object[] constructorArgs)
+            throws Exception {
+        if(returned==null || constructorArgs==null || types==null
+                || types.length!=CTOR_TYPES.length
+                || constructorArgs.length!=types.length)return false;
+        for(int i=0;i<types.length;i++) {
+            Object value=uniqueField(returned,types[i]);
+            Object expected=constructorArgs[i];
+            if(types[i]==int.class) {
+                if(!(value instanceof Integer) || !(expected instanceof Integer)
+                        || ((Integer)value).intValue()!=((Integer)expected).intValue())
+                    return false;
+            } else if(value!=expected) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Reconstruct an Ir8 only if the caller has ALREADY verified its selected
      * source and supplied its real issuer-compatible replacement Factory.
      * The donor must be the exact original child returned by lLb.if and the
@@ -502,6 +529,8 @@ public final class Native120Mode0Ir8ChildBridge {
                 return unchanged(originalChild,Verdict.DENIED_SELECTION_CHANGED);
             if(!sameDonorSnapshot(originalChild,types,args,originalFactorySnapshot))
                 return unchanged(originalChild,Verdict.DENIED_DONOR_UNAVAILABLE);
+            if(!returnedExactFactoryAndContext(replacement,types,args))
+                return unchanged(originalChild,Verdict.DENIED_CONSTRUCTOR_FAILURE);
             return new Result(replacement,Verdict.REBUILT_EXACT_CHILD);
         } catch(Throwable failure) {
             return unchanged(originalChild,Verdict.DENIED_CONSTRUCTOR_FAILURE);
