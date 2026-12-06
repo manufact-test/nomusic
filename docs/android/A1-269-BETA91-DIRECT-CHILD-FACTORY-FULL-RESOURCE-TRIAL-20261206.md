@@ -72,3 +72,35 @@ The decisive evidence is `DATASOURCE_ARMED`, `AUDIO_OPEN`, positive `AUDIO_READ`
 - No DRM/signature bypass, no global PCM/source rewrite.
 - All non-target tracks remain ORIGINAL.
 - No original/ALT byte mixing within one DataSource.
+
+
+## 7. BETA91 build and validation result
+
+**Owner APK is built and delivered as a private draft.**
+
+- Source commit used by the APK: `382d70bb5f6a64da1844ea127e88f18a6c4586d1`.
+- Main workflow: [47676421256 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/47676421256).
+- Step 11 persistent owner signer tests: SUCCESS.
+- Step 12 reuse/verification of the uploaded issuer-signed 2025 XAPK: SUCCESS.
+- Step 24 native Android 13 ARM64 + ARMv7 publisher-first side-by-side 75-second test: SUCCESS.
+- Step 26 unpublished owner-only draft release: SUCCESS.
+- Separate Android 13 Media3 MP3 decoded-PCM lab: [47676622712 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/47676622712). It reports `OWNED_SOURCE_CONTRACT_PCM_PASS` for `owned-mp3` at 0, 5,500, 9,500, 13,500 and 1,000 ms, plus `OWNED_SINGLE_PLAYER_SOURCE_CONTRACT_PASS`. This validates the standalone Media3 MP3 source/decode path, not the actual Yandex player or the CELIKOM song.
+- Clone-alone differential ARM13: [47676421172 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/47676421172).
+- #170 read-only module build and observer JVM regression also passed.
+
+### Private draft delivery
+
+- Release: [CELIKOM A1 BETA91 private owner trial](https://github.com/manufact-test/nomusic/releases/tag/untagged-e9514bf6d54427f85bcb) — `draft=true`, not public.
+- APK: [CELIKOM-A1-BETA91-HOST0-Y2025-HONOR50-20261206.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-e9514bf6d54427f85bcb/CELIKOM-A1-BETA91-HOST0-Y2025-HONOR50-20261206.apk).
+- Size: `71,794,668` bytes.
+- SHA-256: `2cf2da7d5ea50d0b5a401d8658bedc3c77a22f521bb661ecc5e365b5050748c6`.
+- The release also contains `README-RU.txt`, `BUILD-PROVENANCE.json` and `SHA256SUMS.txt`.
+- Release tag: `celikom-a1-owner-47676421256-1`. The APK's source commit is the workflow commit above; the draft's `target_commitish=main` is distribution metadata, not the APK source revision.
+
+**Important:** these are build, signer, native stability and standalone Media3 decode passes. They do not prove that the штатный Яндекс Плеер on HONOR 50 is audibly using the CELIKOM MP3. Only the owner-phone test below can confirm that.
+
+## 8. Required owner-phone acceptance
+
+Install BETA91 over BETA90 without uninstalling or clearing data. Ensure CELIKOM authorization is active. Start `Как в 2010-м` from 0:00 and do not seek before the first sound. Listen for the alternate CELIKOM version. Export the complete TXT whether it works or not.
+
+If ALT sound is heard, then test pause/resume, seek, Next and Prev. If no ALT sound is heard, do not repeatedly switch tracks; send the TXT so the next change is based on the new `DATASOURCE_ARMED/AUDIO_OPEN/AUDIO_READ` evidence.
