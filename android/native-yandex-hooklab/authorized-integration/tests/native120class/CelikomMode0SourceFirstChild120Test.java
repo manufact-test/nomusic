@@ -147,6 +147,155 @@ public final class CelikomMode0SourceFirstChild120Test {
         CC2.class.getMethod("close").invoke(source);
     }
 
+    private static Object deferredChild(
+            Fixture f,Object exactOriginalSource,boolean[] setterStillCurrent,
+            java.util.function.Supplier<CelikomOriginalFB0Factory120.SourceBoundSelected>
+                    firstOpenSource) {
+        return CelikomMode0SourceFirstChild120
+                .chooseDeferredIdentityAtOriginalChild(
+                    Ir8.class.getClassLoader(),f.child,f.item,f.track,
+                    exactOriginalSource,71L,firstOpenSource,
+                    () -> setterStillCurrent[0],f.live,
+                    (originalSpec,selected,asset)->{
+                        UC2 spec=(UC2)originalSpec;
+                        return new NativeProxyDataSourceFactory.Range(
+                                spec.position,spec.length);
+                    },file->android.net.Uri.parse(file.toURI().toString()));
+    }
+
+    private static void deferredIssuerAndQueueIdentityAtFirstOpen()
+            throws Throwable {
+        Method make=CC2.a.class.getMethod("for");
+        Method open=CC2.class.getMethod("if",UC2.class);
+        Method read=CC2.class.getMethod(
+                "read",byte[].class,int.class,int.class);
+        Method close=CC2.class.getMethod("close");
+
+        Fixture arriving=new Fixture();
+        Object originalSource=new Object();
+        Native120SourceFirstAdapter.Selected[] selectedAtOpen={null};
+        boolean[] currentSetter={true};
+        Native120SourceFirstAdapter.SignedAsset verified=arriving.approved[0];
+        arriving.approved[0]=null;
+        arriving.current[0]=null;
+        Object staged=deferredChild(arriving,originalSource,currentSetter,()->
+                selectedAtOpen[0]==null?null:
+                        new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                                originalSource,selectedAtOpen[0]));
+        yes(staged instanceof Ir8 && staged!=arriving.child
+                && arriving.originalCreates==0,
+                "exact original Ir8 may stage before issuer album/edition/queue");
+        Object source=make.invoke(((Ir8)staged).factory);
+        yes(arriving.ownerAssetQueries==0
+                && arriving.originalCreates==0,
+                "staging never probes signed grant or opens another player");
+        arriving.current[0]=arriving.expected;
+        arriving.approved[0]=verified;
+        selectedAtOpen[0]=arriving.expected;
+        long bytes=(Long)open.invoke(source,new UC2(0,-1));
+        byte[] raw=new byte[32];
+        int n=(Integer)read.invoke(source,raw,0,raw.length);
+        yes(bytes==10 && n==10
+                && "ABCDEFGHIJ".equals(new String(raw,0,n,StandardCharsets.UTF_8))
+                && arriving.originalCreates==0,
+                "late issuer+queue proof selects signed ALT at first actual open");
+        currentSetter[0]=false;
+        boolean revoked=false;
+        try {
+            read.invoke(source,new byte[2],0,2);
+        } catch(java.lang.reflect.InvocationTargetException denied) {
+            revoked=denied.getCause() instanceof java.io.IOException;
+        }
+        yes(revoked && arriving.originalCreates==0,
+                "revoked original setter invalidates committed ALT reads");
+        close.invoke(source);
+
+        Fixture wrongSource=new Fixture();
+        Object trackSource=new Object(),siblingSource=new Object();
+        Object wrongChild=deferredChild(wrongSource,trackSource,
+                new boolean[]{true},()->
+                    new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                        siblingSource,wrongSource.expected));
+        Object siblingData=make.invoke(((Ir8)wrongChild).factory);
+        long orig=(Long)open.invoke(siblingData,new UC2(0,-1));
+        int count=(Integer)read.invoke(siblingData,raw,0,raw.length);
+        yes(orig==15 && count==15
+                && "publisher-music".equals(
+                        new String(raw,0,count,StandardCharsets.UTF_8))
+                && wrongSource.originalCreates==1,
+                "sibling prefetch Source cannot claim current owner's ALT");
+        close.invoke(siblingData);
+
+        Fixture beforeProof=new Fixture();
+        Object sourceRef=new Object();
+        CelikomOriginalFB0Factory120.SourceBoundSelected[] later={null};
+        Object prepared=deferredChild(beforeProof,sourceRef,
+                new boolean[]{true},()->later[0]);
+        Object publisher=make.invoke(((Ir8)prepared).factory);
+        open.invoke(publisher,new UC2(0,-1));
+        count=(Integer)read.invoke(publisher,raw,0,raw.length);
+        later[0]=new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                sourceRef,beforeProof.expected);
+        open.invoke(publisher,new UC2(0,-1));
+        int repeat=(Integer)read.invoke(publisher,raw,0,raw.length);
+        yes(count==15 && repeat==15
+                && beforeProof.originalCreates==1,
+                "issuer proof appearing AFTER first open cannot upgrade ORIGINAL");
+        close.invoke(publisher);
+
+        Fixture changedSetter=new Fixture();
+        boolean[] epoch={true};
+        Object currentSource=new Object();
+        Object preparedBeforeNext=deferredChild(
+                changedSetter,currentSource,epoch,()->
+                    new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                            currentSource,changedSetter.expected));
+        epoch[0]=false;
+        Object stopped=make.invoke(((Ir8)preparedBeforeNext).factory);
+        open.invoke(stopped,new UC2(0,-1));
+        count=(Integer)read.invoke(stopped,raw,0,raw.length);
+        yes(count==15 && changedSetter.originalCreates==1,
+                "Next before first open keeps entire ORIGINAL despite stale issuer proof");
+        close.invoke(stopped);
+
+        Fixture noOriginalSetter=new Fixture();
+        yes(deferredChild(noOriginalSetter,new Object(),
+                new boolean[]{false},()->null)==noOriginalSetter.child,
+                "unconfirmed original source setter never stages a replacement Child");
+
+        Fixture missingMetadata=new Fixture();
+        Object liveOriginalSource=new Object();
+        Native120SourceFirstAdapter.Selected otherTrack=
+                new Native120SourceFirstAdapter.Selected(
+                    new Object(),missingMetadata.album,missingMetadata.edition,
+                    missingMetadata.queue,missingMetadata.child,
+                    missingMetadata.originalFactory,71,"501","601","701");
+        missingMetadata.current[0]=otherTrack;
+        Object guarded=deferredChild(missingMetadata,liveOriginalSource,
+                new boolean[]{true},()->
+                    new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                            liveOriginalSource,otherTrack));
+        Object isolated=make.invoke(((Ir8)guarded).factory);
+        open.invoke(isolated,new UC2(0,-1));
+        count=(Integer)read.invoke(isolated,raw,0,raw.length);
+        yes(count==15 && missingMetadata.originalCreates==1,
+                "original Track Java identity conflict cannot route bytes to ALT");
+        close.invoke(isolated);
+
+        Fixture throwingProof=new Fixture();
+        Object original=new Object();
+        Object thrown=deferredChild(throwingProof,original,
+                new boolean[]{true},()->{
+                    throw new IllegalStateException("missing issuer scope");
+                });
+        Object untouched=make.invoke(((Ir8)thrown).factory);
+        open.invoke(untouched,new UC2(0,-1));
+        count=(Integer)read.invoke(untouched,raw,0,raw.length);
+        yes(count==15 && throwingProof.originalCreates==1,
+                "throwing issuer resolver fails closed to whole ORIGINAL");
+        close.invoke(untouched);
+    }
+
     public static void main(String[] args) throws Throwable {
         Fixture f=new Fixture();
         Object chosen=f.choose();
@@ -404,6 +553,7 @@ public final class CelikomMode0SourceFirstChild120Test {
         Files.deleteIfExists(ownerRoot.toPath());
         Files.deleteIfExists(ownerCache.toPath());
 
+        deferredIssuerAndQueueIdentityAtFirstOpen();
         System.out.println("NATIVE120_CHROMA_MODE0_FULL_SOURCE_FIRST_JVM="+checked);
     }
 }
