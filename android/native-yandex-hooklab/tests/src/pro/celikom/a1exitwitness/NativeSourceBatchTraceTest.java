@@ -1955,7 +1955,97 @@ public final class NativeSourceBatchTraceTest {
             "b82_different_factory_descriptor_still_fails_closed_"+rejected);
     }
 
+    private static void testB94FirstOpenAttemptIsCorrelatedWithoutStagePromotion() {
+        Object track=new Object(),album=new Object(),source=new Object(),wrapper=new Object();
+        Object descriptor=new Object(),outer=new Object(),nested=new Object(),dataSource=new Object();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        trace.begin(84L);
+        trace.pending(84L,wrapper,track,album,source);
+        trace.identified(84L,"132465315");
+        trace.completed(84L,true);
+        trace.descriptorConstructed(descriptor,wrapper,11,
+            "HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        trace.sourceScopedChild(track,source,album,album,wrapper,false,descriptor,true);
+        trace.sourceScopedFactoryEntry(track,source,descriptor,album);
+        trace.sourceScopedFactory(track,source,descriptor,album,outer);
+        trace.sourceScopedNestedFactoryBirth(track,album,source,outer,nested,dataSource,true);
+        trace.observePeriod(84L,track,album,source);
+        String factoryGate=
+            "MODE0_CHILD_FACTORY_SOURCE_CHAIN_REJECTED_MODE0_PREOPEN_CHAIN_NOT_LATEST_SETTER";
+        String decision=trace.sourceScopedFirstOpenAttempt(84L,track,album,source,
+            dataSource,descriptor,outer,nested,"SAME_REF",factoryGate,
+            "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED",
+            "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
+        verify("RECORDED".equals(decision),"b94_first_open_attempt_attaches_to_exact_target_frame");
+        String out=export(trace);
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_COUNT;error=ONE"),
+            "b94_attempt_count_is_per_target_session");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_DATASOURCE;error=SAME_REF"),
+            "b94_attempt_datasource_matches_exact_child_factory_birth");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_DESCRIPTOR_CHILD;error=SAME_REF"),
+            "b94_attempt_descriptor_matches_selected_child");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_DESCRIPTOR_FACTORY;error=SAME_REF"),
+            "b94_attempt_descriptor_matches_factory");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_OUTER_FACTORY;error=SAME_REF"),
+            "b94_attempt_outer_factory_matches_child_factory_result");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_NESTED_FACTORY;error=SAME_REF"),
+            "b94_attempt_nested_factory_matches_birth");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_SETTER_GENERATION;error=SAME"),
+            "b94_attempt_setter_generation_is_explicit");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_CURRENT_FRAME;error=LATEST"),
+            "b94_attempt_current_frame_is_explicit");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_FACTORY_GATE;error="+factoryGate),
+            "b94_exact_factory_veto_reason_is_session_scoped");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_CURRENT_GATE;error=MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED"),
+            "b94_current_period_veto_is_session_scoped");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_SPEC_GATE;error=WHOLE_START"),
+            "b94_uc2_gate_is_session_scoped");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_ARM_GATE;error=CURRENT_SOURCE_NOT_ATTESTED"),
+            "b94_arm_veto_is_session_scoped");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_OUTCOME;error=PENDING"),
+            "b94_attempt_does_not_claim_original_open_returned");
+        verify(out.contains("SESSION_1_S02_DESCRIPTOR;error=MISSING"),
+            "b94_attempt_does_not_promote_s02");
+        verify(out.contains("SESSION_1_S07_DATASOURCE_OPEN;error=MISSING"),
+            "b94_attempt_does_not_promote_s07");
+        verify(out.contains("SOURCE_FIRST;error=NOT_CONNECTED"),
+            "b94_attempt_does_not_enable_source_first");
+
+        trace.sourceScopedFirstOpenOutcome(track,album,source,dataSource,"ORIGINAL_OPEN_THROWN");
+        out=export(trace);
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_OUTCOME;error=ORIGINAL_OPEN_THROWN"),
+            "b94_original_open_throw_is_captured_on_same_source_frame");
+
+        Object siblingDataSource=new Object();
+        String conflict=trace.sourceScopedFirstOpenAttempt(84L,track,album,source,
+            siblingDataSource,descriptor,outer,nested,"SAME_REF",factoryGate,
+            "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED",
+            "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
+        verify("MULTIPLE_DATASOURCES".equals(conflict),
+            "b94_two_datasources_cannot_be_collapsed_into_one_first_open");
+        out=export(trace);
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_DATASOURCE;error=MULTIPLE_DATASOURCES"),
+            "b94_multiple_first_open_datasources_are_explicit_conflict");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_CONFLICT;error=YES"),
+            "b94_multiple_first_open_datasources_fail_closed");
+
+        NativeSourceBatchTrace unmatched=new NativeSourceBatchTrace();
+        unmatched.begin(85L);
+        unmatched.pending(85L,wrapper,track,album,source);
+        unmatched.identified(85L,"132465315");
+        unmatched.completed(85L,true);
+        String noFrame=unmatched.sourceScopedFirstOpenAttempt(85L,track,album,
+            new Object(),new Object(),descriptor,outer,nested,"SAME_REF",
+            factoryGate,"CURRENT_CHILD_NOT_ATTESTED","WHOLE_START",
+            "CURRENT_SOURCE_NOT_ATTESTED");
+        verify("NO_EXACT_SOURCE_FRAME".equals(noFrame),
+            "b94_unrelated_source_cannot_be_attributed_to_target_frame");
+        verify(export(unmatched).contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_COUNT;error=NONE"),
+            "b94_unrelated_first_open_does_not_change_target_session");
+    }
+
     public static void main(String[] args) {
+        testB94FirstOpenAttemptIsCorrelatedWithoutStagePromotion();
         testLateIssuerMustMatchCurrentOriginalSourceAndCannotPromoteGrant();
         testUnlistedPublisherIdConflictIsNotSameTargetBoolean();
         testNoPublisherIdStillReportsUnverifiedChain();
@@ -2012,6 +2102,6 @@ public final class NativeSourceBatchTraceTest {
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();
         testB82DirectChildFactoryDescriptorChainWithoutBuilderReturn();
-        System.out.println("BETA73_EXACT_CHILD_SETTER_ALBUM_BRIDGE_INTEGRATION_READONLY_PASS");
+        System.out.println("BETA94_FIRST_OPEN_SOURCE_BATCH_CORRELATION_READONLY_PASS");
     }
 }
