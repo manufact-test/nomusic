@@ -1,5 +1,6 @@
 import pro.celikom.a1exitwitness.Native120Mode0Ir8ChildBridge;
 import pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter;
+import pro.celikom.yandex.nativehooklab.Native120WholeFileRangeMap;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 
 /**
@@ -27,8 +28,7 @@ public final class CelikomMode0SourceFirstChild120 {
             NativeProxyDataSourceFactory.UriFactory uriFactory) {
         if(originalChild==null)return null;
         if(originalHostLoader==null || exactOf6==null || selected==null
-                || live==null || ranges==null || uriFactory==null
-                || selected.child!=originalChild)
+                || live==null || selected.child!=originalChild)
             return originalChild;
         try {
             // The original Factory is read from THIS exact Ir8 child, never
@@ -48,8 +48,24 @@ public final class CelikomMode0SourceFirstChild120 {
                     || !selected.same(live.current()))
                 return originalChild;
 
+            // The original #120 UC2 mapping is now available without
+            // guessing positions or borrowing a #170 descriptor. It admits
+            // ONLY an original zero-offset/full-file request; seek remains
+            // NO-GO until local byte-time mapping is independently proven.
+            // A caller may still supply a stronger separately verified map.
+            final Native120SourceFirstAdapter.LocalRangeMap checkedRanges;
+            try {
+                checkedRanges=ranges==null
+                        ?Native120WholeFileRangeMap.resolve(originalHostLoader)
+                        :ranges;
+            } catch(Exception unverifiedUc2) {
+                return originalChild;
+            }
+            NativeProxyDataSourceFactory.UriFactory checkedUri=
+                    uriFactory!=null?uriFactory:
+                    file->android.net.Uri.parse(file.toURI().toString());
             CC2.a replacement=CelikomOriginalFB0Factory120.prepare(
-                    (CC2.a)original,selected,live,ranges,uriFactory);
+                    (CC2.a)original,selected,live,checkedRanges,checkedUri);
             if(replacement==null || replacement==original)
                 return originalChild;
 
