@@ -887,7 +887,7 @@ final class NativeRendererStreamEvidence {
     // track IDs, titles, URLs, editions, PCM or arbitrary objects.
     private Field selectedPlaybackTimelineField,selectedPeriodWindowIndexField;
     private Field selectedWindowMediaItemField,selectedSourceMediaItemField;
-    private Method selectedPeriodByUid,selectedWindowByIndex;
+    private Method selectedPeriodByUid,selectedWindowByIndex,selectedPeriodIndexByUid;
     private Constructor<?> selectedPeriodConstructor,selectedWindowConstructor;
     private int selectedItemSourceHook,selectedItemSame,selectedItemDifferent;
     private int selectedItemUnavailable,selectedItemSlotChanged;
@@ -966,6 +966,33 @@ final class NativeRendererStreamEvidence {
         selectedWindowByIndex=windowByIndex;
         selectedPeriodConstructor=periodConstructor;
         selectedWindowConstructor=windowConstructor;
+    }
+
+    // Resolve only the signed Timeline contract shape getIndexOfPeriod(Object):int.
+    // The obfuscated method name is irrelevant; ambiguity disables this optional
+    // structural fallback and leaves the original reference-only gate unchanged.
+    synchronized void setSelectedPeriodIndexByUidMethod(Method method) {
+        if(method==null || selectedPlaybackTimelineField==null
+                || method.getParameterCount()!=1
+                || method.getParameterTypes()[0]!=Object.class
+                || method.getReturnType()!=int.class
+                || java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                || !method.getDeclaringClass().isAssignableFrom(
+                    selectedPlaybackTimelineField.getType()))
+            throw new IllegalArgumentException("NAV92 exact Timeline period-index method required");
+        method.setAccessible(true);
+        selectedPeriodIndexByUid=method;
+    }
+
+    private int timelinePeriodIndex(Object timeline,Object uid) {
+        if(timeline==null || uid==null || selectedPeriodIndexByUid==null)
+            return -1;
+        try {
+            if(!selectedPeriodIndexByUid.getDeclaringClass().isInstance(timeline))
+                return -1;
+            Object result=selectedPeriodIndexByUid.invoke(timeline,uid);
+            return result instanceof Integer?((Integer)result).intValue():-1;
+        } catch(Throwable ignored) { return -1; }
     }
 
     private SelectedItemProbe sampleSelectedSource(Object holder,Object source) {
@@ -1747,8 +1774,23 @@ final class NativeRendererStreamEvidence {
             Object playerId=currentPlaybackIdField.get(info);
             if(playerId==null)return "MODE0_FACTORY_PLAYER_CURRENT_ID_MISSING";
             Object factoryUid=currentPeriodUidField.get(factoryId);
-            if(factoryUid==null || factoryUid!=currentPeriodUidField.get(playerId))
+            Object playerUid=currentPeriodUidField.get(playerId);
+            if(factoryUid==null || playerUid==null)
                 return "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT";
+            boolean sameUidReference=factoryUid==playerUid;
+            Object timeline=null;
+            int factoryTimelineIndex=-1,playerTimelineIndex=-1;
+            if(!sameUidReference) {
+                if(selectedPlaybackTimelineField==null
+                        || selectedPeriodIndexByUid==null)
+                    return "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT";
+                timeline=selectedPlaybackTimelineField.get(info);
+                factoryTimelineIndex=timelinePeriodIndex(timeline,factoryUid);
+                playerTimelineIndex=timelinePeriodIndex(timeline,playerUid);
+                if(factoryTimelineIndex<0
+                        || factoryTimelineIndex!=playerTimelineIndex)
+                    return "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT";
+            }
             int first=currentPeriodFirstIntField.getInt(factoryId);
             int second=currentPeriodSecondIntField.getInt(factoryId);
             if(first!=currentPeriodFirstIntField.getInt(playerId)
@@ -1758,11 +1800,16 @@ final class NativeRendererStreamEvidence {
                     || currentEnginePlaybackInfoField.get(engine)!=info
                     || currentPlaybackIdField.get(info)!=playerId
                     || currentPeriodUidField.get(factoryId)!=factoryUid
-                    || currentPeriodUidField.get(playerId)!=factoryUid
+                    || currentPeriodUidField.get(playerId)!=playerUid
                     || currentPeriodFirstIntField.getInt(factoryId)!=first
                     || currentPeriodSecondIntField.getInt(factoryId)!=second
                     || currentPeriodFirstIntField.getInt(playerId)!=first
                     || currentPeriodSecondIntField.getInt(playerId)!=second
+                    || (!sameUidReference
+                        && (selectedPlaybackTimelineField.get(info)!=timeline
+                            || timelinePeriodIndex(timeline,factoryUid)!=factoryTimelineIndex
+                            || timelinePeriodIndex(timeline,playerUid)!=playerTimelineIndex
+                            || factoryTimelineIndex!=playerTimelineIndex))
                     || originalPlayerEngineLink!=owner
                     || exactOriginalSetterLineage!=currentSetter
                     || currentSetter.generation!=earlySourceGeneration
@@ -1774,9 +1821,11 @@ final class NativeRendererStreamEvidence {
                         classifyMode0OriginalFactoryPeriodIdBeforePrepare(
                             originalPeriod,originalSource)))
                 return "MODE0_FACTORY_PLAYER_CURRENT_CHANGED_DURING_OBSERVE";
-            return playerId==factoryId
-                ? "MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_REF_STRUCTURAL_ONLY"
-                : "MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_KEY_STRUCTURAL_ONLY";
+            if(playerId==factoryId)
+                return "MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_REF_STRUCTURAL_ONLY";
+            return sameUidReference
+                ? "MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_KEY_STRUCTURAL_ONLY"
+                : "MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY";
         } catch(Throwable ignored) {
             return "MODE0_FACTORY_PLAYER_REFLECTION_UNAVAILABLE";
         }
@@ -1829,6 +1878,8 @@ final class NativeRendererStreamEvidence {
             originalPeriod,originalSource);
         if(!"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_REF_STRUCTURAL_ONLY".equals(period)
                 && !"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_KEY_STRUCTURAL_ONLY"
+                    .equals(period)
+                && !"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY"
                     .equals(period))
             return "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD";
         if(selectedPlaybackTimelineField==null || selectedPeriodByUid==null
