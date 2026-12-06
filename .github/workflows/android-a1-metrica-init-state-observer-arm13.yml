@@ -72,6 +72,7 @@ on:
 # 2026-11-28: native publisher-first 75s gate accepted as METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; acoustic replacement remains unproven. Owner diagnostic APK export stays explicit opt-in via [export-beta-audio].
 # 2026-12-01: BETA74 NAV94 private owner-only APK draft export requested after successful JVM + native ARM13 gates; derived Child MediaItem identity is pinned separately from the Source parent item.
 # 2026-12-06: Explicit owner-only export requested only after JVM success. Existing immutable owner signer, no new signatures; release remains DRAFT, private, cannot claim audible ALT.
+# 2026-12-06: BETA88 export retry after fixing owner onboard regression's obsolete BETA87 test marker; native ARM13 gate and permanent signer still mandatory.
 # 2026-12-06: BETA88 owner-only one-song native Exo trial. Signed CELIKOM private owner grant for the original 2010 key, only at FIRST untouched whole-file UC2 open with exact selected Timeline/PeriodID and unique Child->nested Factory. No global READ_ONLY/PCM removal. Unlike BETA87, this private trial may stream ALT bytes from owner-approved HTTPS source; real audible audio is UNPROVEN until HONOR 50. No guessed publisher AlbumId/edition. No public release.
 # 2026-12-06: BETA85 keeps read-only and the original #120 HOST0; fixes lost out-of-allowlist issuer @Query trackId and rejects two different unknown IDs in one current setter epoch. JVM+native owner signer gate still required. Not audible ALT proof.
 # 2026-12-05: BETA82 proved direct Lo96 target stream reference identity, EOS unknown.
