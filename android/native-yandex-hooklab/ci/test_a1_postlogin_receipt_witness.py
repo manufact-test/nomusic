@@ -249,7 +249,24 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         self.assertNotIn('.putString(',part)
         self.assertNotIn('.setResult(',part)
         self.assertNotIn('.startActivity(',part)
-        self.assertIn('NAV_V91_Y2025_ONE_OWNER_2010_DIRECT_CHILD_FACTORY_FULL_ASSET_RANGE_EXO_TRIAL',s)
+        self.assertIn('NAV_V92_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_STRUCTURAL_EXO_TRIAL',s)
+
+    def test_mode0_period_uid_reference_mismatch_uses_exact_timeline_index_fallback(self):
+        native=(Path(__file__).resolve().parents[1] /
+                "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
+        s=self.code
+        self.assertIn("resolveUniqueTimelinePeriodIndexByUid",s)
+        self.assertIn("setSelectedPeriodIndexByUidMethod(periodIndexByUid)",s)
+        self.assertIn('"CURRENT_PERIOD_UID_INDEX","REGISTERED"',s)
+        self.assertIn("timelinePeriodIndex(Object timeline,Object uid)",native)
+        start=native.index("synchronized String classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(")
+        end=native.index("Read-only exact original source MediaItem",start)
+        part=native[start:end]
+        self.assertIn("factoryTimelineIndex!=playerTimelineIndex",part)
+        self.assertIn("selectedPlaybackTimelineField.get(info)!=timeline",part)
+        self.assertIn("MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY",part)
+        self.assertNotIn(".equals(",part)
+        self.assertIn('MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY".equals(period)',native)
 
     def test_native_gate_requires_receiver_hook_registration(self):
         runner=(Path(__file__).resolve().parent /
