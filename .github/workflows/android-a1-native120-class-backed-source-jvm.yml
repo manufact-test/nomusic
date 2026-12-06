@@ -9,6 +9,9 @@ on:
       - 'android/native-yandex-hooklab/authorized-integration/src/CelikomMode0SourceFirstChild120.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/Native120Mode0Ir8ChildBridge.java'
       - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDataSpecRangeReader.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMap.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMapTest.java'
       - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java'
       - 'android/native-yandex-hooklab/authorized-integration/tests/native120class/**'
       - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java'
@@ -38,6 +41,8 @@ jobs:
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java \
             android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDataSpecRangeReader.java \
+            android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMap.java \
             android/native-yandex-hooklab/authorized-integration/src/CelikomLocalFB0DataSource120.java \
             android/native-yandex-hooklab/authorized-integration/src/CelikomOriginalFB0Factory120.java \
             android/native-yandex-hooklab/authorized-integration/src/CelikomMode0SourceFirstChild120.java \
@@ -52,7 +57,8 @@ jobs:
             android/native-yandex-hooklab/authorized-integration/tests/native120class/Native120Mode0Ir8ChildBridgeTest.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/CelikomMode0SourceFirstChild120Test.java \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/CelikomLocalFB0DataSource120Test.java \
-            android/native-yandex-hooklab/authorized-integration/tests/native120class/CelikomOriginalFB0Factory120Test.java
+            android/native-yandex-hooklab/authorized-integration/tests/native120class/CelikomOriginalFB0Factory120Test.java \
+            android/native-yandex-hooklab/tests/src/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMapTest.java
           # Never manipulate or re-sign publisher binaries. Java keywords are
           # not source-code method identifiers; rewrite ONLY exact UTF8
           # method name CONSTANT-POOL entries of our OWN freshly compiled
@@ -115,6 +121,7 @@ jobs:
           PY
           java -cp "$out" CelikomLocalFB0DataSource120Test
           java -cp "$out" CelikomOriginalFB0Factory120Test
+          java -cp "$out" pro.celikom.yandex.nativehooklab.Native120WholeFileRangeMapTest
           java -cp "$out" Native120Mode0Ir8ChildBridgeTest
           java -cp "$out" CelikomMode0SourceFirstChild120Test
           javac -encoding UTF-8 --release 17 -cp "$out" -d "$out" \
