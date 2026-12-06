@@ -25,7 +25,50 @@ public final class CelikomMode0SourceFirstChild120Test {
                                 ?System.identityHashCode(p)
                                 :m.getName().equals("equals")?p==args[0]:"original";
                     originalCreates++;
-                    throw new AssertionError("Original factory called during approved local path");
+                    final byte[] originalBytes="publisher-music"
+                            .getBytes(StandardCharsets.UTF_8);
+                    return (CC2)Proxy.newProxyInstance(
+                            CC2.class.getClassLoader(),new Class<?>[]{CC2.class},
+                            new java.lang.reflect.InvocationHandler() {
+                                int pos;
+                                boolean closed;
+                                public Object invoke(Object ds,Method action,Object[] a)
+                                        throws Exception {
+                                    if(action.getDeclaringClass()==Object.class)
+                                        return action.getName().equals("hashCode")
+                                                ?System.identityHashCode(ds)
+                                                :action.getName().equals("equals")
+                                                    ?ds==a[0]:"original-source";
+                                    switch(action.getName()) {
+                                        case "if":
+                                            UC2 request=(UC2)a[0];
+                                            if(request.position<0
+                                                    || request.position>originalBytes.length)
+                                                throw new java.io.IOException(
+                                                        "invalid_original_range");
+                                            pos=(int)request.position;
+                                            closed=false;
+                                            return (long)(originalBytes.length-pos);
+                                        case "read":
+                                            if(closed)return -1;
+                                            int n=Math.min((Integer)a[2],
+                                                    originalBytes.length-pos);
+                                            if(n<=0)return -1;
+                                            System.arraycopy(originalBytes,pos,
+                                                    (byte[])a[0],(Integer)a[1],n);
+                                            pos+=n;
+                                            return n;
+                                        case "else":return null;
+                                        case "new":
+                                            return android.net.Uri.parse(
+                                                    "content://publisher/original");
+                                        case "for":return java.util.Collections.emptyMap();
+                                        case "close":closed=true;return null;
+                                        default:throw new AssertionError(
+                                                "unexpected original method "+action);
+                                    }
+                                }
+                            });
                 });
         final Ir8 child=new Ir8(item,originalFactory,new lC2(),new PF3(),
                 new NP5(),12,new Sr4());
@@ -101,9 +144,60 @@ public final class CelikomMode0SourceFirstChild120Test {
         yes(f.originalCreates==0,"single native decoder source, no original stream mixing");
         CC2.class.getMethod("close").invoke(source);
 
+        // Child/Factory can be staged BEFORE the owner file arrives.
+        // Admission remains pinned to the FIRST real open, never child birth.
+        Fixture late=new Fixture();
+        Native120SourceFirstAdapter.SignedAsset arriving=late.approved[0];
+        late.approved[0]=null;
+        Object staged=late.choose();
+        yes(staged instanceof Ir8 && staged!=late.child,
+                "same selected source stages deferred Factory before asset exists");
+        Object lateSource=make.invoke(((Ir8)staged).factory);
+        yes(late.originalCreates==0,
+                "no original Factory is opened during pending owner materialization");
+        late.approved[0]=arriving;
+        long lateLength=(Long)open.invoke(lateSource,new UC2(0,-1));
+        byte[] lateBuffer=new byte[20];
+        int lateRead=(Integer)CC2.class.getMethod(
+                "read",byte[].class,int.class,int.class)
+                .invoke(lateSource,lateBuffer,0,lateBuffer.length);
+        yes(lateLength==10 && lateRead==10
+                        && "ABCDEFGHIJ".equals(new String(
+                                lateBuffer,0,lateRead,StandardCharsets.UTF_8)),
+                "asset arriving before first open selects exact approved ALT");
+        yes(late.originalCreates==0,
+                "late signed admission never constructs publisher source");
+        CC2.class.getMethod("close").invoke(lateSource);
+
         Fixture missing=new Fixture();
+        Native120SourceFirstAdapter.SignedAsset afterOpen=missing.approved[0];
         missing.approved[0]=null;
-        yes(missing.choose()==missing.child,"no signed file means unchanged original child");
+        Object unapprovedChild=missing.choose();
+        yes(unapprovedChild instanceof Ir8 && unapprovedChild!=missing.child,
+                "source-only staged Child does not pretend to approve ALT");
+        Object originalSource=make.invoke(((Ir8)unapprovedChild).factory);
+        long originalLength=(Long)open.invoke(originalSource,new UC2(0,-1));
+        byte[] publisherBuffer=new byte[32];
+        int publisherRead=(Integer)CC2.class.getMethod(
+                "read",byte[].class,int.class,int.class)
+                .invoke(originalSource,publisherBuffer,0,publisherBuffer.length);
+        yes(originalLength==15L && publisherRead==15
+                && "publisher-music".equals(new String(
+                        publisherBuffer,0,publisherRead,StandardCharsets.UTF_8)),
+                "missing signed asset selects WHOLE original source at first open");
+        yes(missing.originalCreates==1,
+                "original Factory invoked exactly once after failed first-open grant");
+        missing.approved[0]=afterOpen;
+        open.invoke(originalSource,new UC2(0,-1));
+        publisherRead=(Integer)CC2.class.getMethod(
+                "read",byte[].class,int.class,int.class)
+                .invoke(originalSource,publisherBuffer,0,publisherBuffer.length);
+        yes(publisherRead==15
+                && "publisher-music".equals(new String(
+                        publisherBuffer,0,publisherRead,StandardCharsets.UTF_8))
+                && missing.originalCreates==1,
+                "file granted AFTER first open cannot upgrade pinned ORIGINAL");
+        CC2.class.getMethod("close").invoke(originalSource);
         Fixture stale=new Fixture();
         stale.current[0]=stale.wrongAlbum();
         yes(stale.choose()==stale.child,"same IDs wrong original Album cannot switch child");
