@@ -4,7 +4,7 @@
 
 ## Code change
 
-Source checkpoint: `b09d61daa7e9bad7df0fa013a4ff076ba5408a38` on
+Current code checkpoint: `a30c6ae0129f48d2de4c34f9e19bc22d470159e0` on
 `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
 
 BETA84 owner TXT included `ISSUER_VALUE_OTHER_NUMERIC=FEW`,
@@ -33,6 +33,20 @@ A narrowly bounded correction now:
   signing/grants and ALTERNATE admission. Unknown issuer IDs
   can **never** trigger owner prefetch or enable replacement.
 
+A second source-first correctness defect was closed in
+`NativeSourceBatchTrace.identified`: its previous same-epoch conflict
+check compared only `target` (true/false). Two *different* genuine
+publisher IDs outside the fixed BETA target list would both be
+`false` and could accidentally retain one apparently valid original
+source generation. The Frame now retains the exact publisher ID
+only in memory and rejects any different ID observed in that
+generation. Exact duplicate IDs remain idempotent. Export remains
+privacy-safe and never prints IDs.
+
+The corresponding synthetic `NativeSourceBatchTraceTest` verifies
+duplicate ID acceptance, conflicting unknown ID revocation, and no
+private publisher ID in TXT diagnostics.
+
 This is a concrete source-identity code fix, **NOT** a claim that
 the publisher `AlbumId` or `editionId` has been established.
 An original Album Java object is not automatically an Album ID.
@@ -43,7 +57,7 @@ An original Album Java object is not automatically an Album ID.
   the previously analyzed active BETA84 session, not accumulated
   previous processes.
 - Existing JVM workflow
-  [#47633776449](https://github.com/manufact-test/nomusic/actions/runs/47633776449):
+  [#47634021047](https://github.com/manufact-test/nomusic/actions/runs/47634021047):
   `jvm-issuer-proxy-contract` **SUCCESS**;
   `NativeRamilTrackOnlyLineageTest` verifies the exact unlisted
   publisher ID → original Track+Album → same Player Source route,
@@ -51,10 +65,10 @@ An original Album Java object is not automatically an Album ID.
   rejection, 8 unrelated prefetch IDs, and zero promotion to
   allowlisted beta admission.
 - Read-only scope validation
-  [#47633776508](https://github.com/manufact-test/nomusic/actions/runs/47633776508):
+  [#47634021110](https://github.com/manufact-test/nomusic/actions/runs/47634021110):
   **SUCCESS**.
 - Native Android13 workflow for this HEAD:
-  [#47633776449](https://github.com/manufact-test/nomusic/actions/runs/47633776449)
+  [#47634021047](https://github.com/manufact-test/nomusic/actions/runs/47634021047)
   Android job status must be checked before declaring native green.
 - No new owner APK or acoustic proof was produced in this change.
 
