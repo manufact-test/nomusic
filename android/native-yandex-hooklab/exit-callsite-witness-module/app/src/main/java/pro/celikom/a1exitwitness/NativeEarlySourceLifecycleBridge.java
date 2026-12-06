@@ -218,6 +218,11 @@ final class NativeEarlySourceLifecycleBridge
     private WeakReference<Object> prePrepareSourceInstanceRef;
     private boolean originalPeriodAmbiguous;
     private boolean originalPeriodPrepareSealed;
+    // Exact MediaPeriod.prepare(positionUs), diagnostic only. A duplicate or
+    // ambiguous prepare revokes this value; it never changes source admission.
+    private long originalPeriodPreparePositionUs=Long.MIN_VALUE;
+    private boolean originalPeriodPreparePositionKnown;
+    private boolean originalPeriodPreparePositionAmbiguous;
     private WeakReference<Object> trackRef;
     private WeakReference<Object> albumRef;
     private WeakReference<Object> sourceRef;
@@ -260,6 +265,9 @@ final class NativeEarlySourceLifecycleBridge
         prePrepareSourceInstanceRef=null;
         originalPeriodAmbiguous=false;
         originalPeriodPrepareSealed=false;
+        originalPeriodPreparePositionUs=Long.MIN_VALUE;
+        originalPeriodPreparePositionKnown=false;
+        originalPeriodPreparePositionAmbiguous=false;
         originalSetterSucceeded=false;
         trackRef=null;
         albumRef=null;
@@ -738,7 +746,12 @@ final class NativeEarlySourceLifecycleBridge
             diagnosticLine("ARM_ADMISSION_PERIOD_OTHER_SAME_SOURCE",armPeriodSameSourceOther),
             diagnosticLine("ARM_ADMISSION_PERIOD_SAME_OTHER_SOURCE",armPeriodSamePeriodOtherSource),
             diagnosticLine("ARM_ADMISSION_PERIOD_OTHER_SOURCE_OTHER",armPeriodOther),
-            diagnosticLine("ARM_ADMISSION_PERIOD_AMBIGUOUS",armPeriodAmbiguous)
+            diagnosticLine("ARM_ADMISSION_PERIOD_AMBIGUOUS",armPeriodAmbiguous),
+            "event=AUDIO_ORIGINAL_PREPARE_POSITION;origin=EXACT_PERIOD;error="
+                +(originalPeriodPreparePositionAmbiguous?"POSITION_AMBIGUOUS":
+                    originalPeriodPreparePositionKnown
+                        ?"POSITION_US_"+diagnosticPositionToken(originalPeriodPreparePositionUs)
+                        :"POSITION_UNAVAILABLE")+";thread=OTHER"
         };
     }
 
@@ -753,6 +766,9 @@ final class NativeEarlySourceLifecycleBridge
         originalPeriodPrePrepareGeneration=-1;
         originalPeriodRef=null;
         prePrepareSourceInstanceRef=null;
+        originalPeriodPreparePositionUs=Long.MIN_VALUE;
+        originalPeriodPreparePositionKnown=false;
+        originalPeriodPreparePositionAmbiguous=true;
         sealUnknownNativePrepare();
     }
 
@@ -778,14 +794,21 @@ final class NativeEarlySourceLifecycleBridge
                 originalPeriodRef=null;
                 prePrepareSourceInstanceRef=null;
                 originalPeriodAmbiguous=true;
+                originalPeriodPreparePositionUs=Long.MIN_VALUE;
+                originalPeriodPreparePositionKnown=false;
+                originalPeriodPreparePositionAmbiguous=true;
                 deferredIssuedAudio=null;
                 deferredIssuedGeneration=-1;
             } else {
                 // Original prepare already executed on this same period;
                 // the first pre-open candidate is NOT a reusable ticket.
                 // A newly linked/opened source cannot promote a duplicate
-                // prepare to a fresh alternate decision.
+                // prepare to a fresh alternate decision. Its position is also
+                // ambiguous for first-open correlation and must not be reused.
                 prePrepareSourceInstanceRef=null;
+                originalPeriodPreparePositionUs=Long.MIN_VALUE;
+                originalPeriodPreparePositionKnown=false;
+                originalPeriodPreparePositionAmbiguous=true;
             }
             return;
         }
@@ -813,6 +836,41 @@ final class NativeEarlySourceLifecycleBridge
         } else {
             sealUnknownNativePrepare();
         }
+    }
+
+    @Override public synchronized void beforeOriginalPeriodPrepare(
+            long generation,Object track,Object album,Object source,Object period,
+            Object originalDataSourceCandidate,long positionUs) {
+        boolean firstPrepare=originalPeriodRef==null && !originalPeriodAmbiguous;
+        beforeOriginalPeriodPrepare(generation,track,album,source,period,
+            originalDataSourceCandidate);
+        if(!firstPrepare || positionUs==Long.MIN_VALUE
+                || originalPeriodAmbiguous
+                || !isSuccessfulOriginalSource(generation,track,album,source)
+                || !sawOriginalPeriodPrePrepare(generation,period))return;
+        originalPeriodPreparePositionUs=positionUs;
+        originalPeriodPreparePositionKnown=true;
+        originalPeriodPreparePositionAmbiguous=false;
+    }
+
+    private static String diagnosticPositionToken(long value) {
+        if(value==Long.MIN_VALUE)return "UNKNOWN";
+        return value<0L?"NEG_"+Long.toString(-value):Long.toString(value);
+    }
+
+    synchronized String classifyOriginalPreparePositionAtFirstOpen(
+            long generation,Object track,Object album,Object source,Object period) {
+        if(!isSuccessfulOriginalSource(generation,track,album,source))
+            return "POSITION_SOURCE_EPOCH_MISMATCH";
+        if(originalPeriodAmbiguous)
+            return "POSITION_PERIOD_AMBIGUOUS";
+        if(!sawOriginalPeriodPrePrepare(generation,period))
+            return "POSITION_PERIOD_NOT_EXACT";
+        if(originalPeriodPreparePositionAmbiguous)
+            return "POSITION_AMBIGUOUS";
+        if(!originalPeriodPreparePositionKnown)
+            return "POSITION_UNAVAILABLE";
+        return "POSITION_US_"+diagnosticPositionToken(originalPeriodPreparePositionUs);
     }
 
     /** A structural, original-only candidate for this exact period, never a grant. */

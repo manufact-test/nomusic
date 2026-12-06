@@ -231,6 +231,14 @@ final class NativeRendererStreamEvidence {
         void beforeOriginalPeriodPrepare(long generation,Object originalTrack,
                 Object originalAlbum,Object originalSource,Object originalPeriod,
                 Object originalDataSourceCandidate);
+        // Read-only overload. Existing observers remain source-compatible and
+        // admission continues to use the exact same original callback.
+        default void beforeOriginalPeriodPrepare(long generation,Object originalTrack,
+                Object originalAlbum,Object originalSource,Object originalPeriod,
+                Object originalDataSourceCandidate,long positionUs) {
+            beforeOriginalPeriodPrepare(generation,originalTrack,originalAlbum,
+                originalSource,originalPeriod,originalDataSourceCandidate);
+        }
         void beforeUnverifiedOriginalPeriodPrepare();
     }
     interface OriginalPrePrepareSourceInstanceEvidence {
@@ -287,6 +295,10 @@ final class NativeRendererStreamEvidence {
      * (prefetch is possible) and cannot authorize alternate audio alone.
      */
     synchronized boolean onOriginalPeriodBeforePrepare(Object period) {
+        return onOriginalPeriodBeforePrepare(period,Long.MIN_VALUE);
+    }
+
+    synchronized boolean onOriginalPeriodBeforePrepare(Object period,long positionUs) {
         if(originalPeriodPrepareHook<=0 || originalPeriodBeforePrepareObserver==null)
             return false;
         // A real publisher prepare with NO provably matching original source
@@ -328,14 +340,14 @@ final class NativeRendererStreamEvidence {
             }
             originalPeriodBeforePrepareObserver.beforeOriginalPeriodPrepare(
                 saved.generation,evidence[0],evidence[1],source,period,
-                dataSourceCandidate);
+                dataSourceCandidate,positionUs);
             // Never make this optional diagnostic observer responsible for
             // production admission, exceptions or sealing.
             if(mode0OriginalPrepareObserver!=null) {
                 try {
                     mode0OriginalPrepareObserver.beforeOriginalPeriodPrepare(
                         saved.generation,evidence[0],evidence[1],source,
-                        period,dataSourceCandidate);
+                        period,dataSourceCandidate,positionUs);
                 } catch(Throwable ignored) { }
             }
             return true;

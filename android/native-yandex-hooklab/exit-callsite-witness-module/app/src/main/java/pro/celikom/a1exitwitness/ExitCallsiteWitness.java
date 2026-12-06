@@ -3200,8 +3200,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         !=android.os.Looper.getMainLooper())
                                     NATIVE_EARLY_ADMISSION
                                         .awaitLimitedBetaGrantAtPrepare(3000);
+                                Object rawPreparePositionUs=chain.getArg(1);
+                                long preparePositionUs=rawPreparePositionUs instanceof Long
+                                    ?((Long)rawPreparePositionUs).longValue():Long.MIN_VALUE;
                                 NATIVE_RENDERER_EVIDENCE.onOriginalPeriodBeforePrepare(
-                                    chain.getThisObject());
+                                    chain.getThisObject(),preparePositionUs);
                             } catch(Throwable ignored) { }
                             return chain.proceed(); // publisher original exactly once
                         } finally {
@@ -5680,6 +5683,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // THIS first open, before any alternate
                                         // arm can touch a native source.
                                         boolean exactCurrentSourceAtFirstOpen=false;
+                                        String firstOpenPreparePositionEvidence=
+                                            "POSITION_PERIOD_UNAVAILABLE";
                                         try {
                                             long epoch=((Long)setter[0]).longValue();
                                             Object originalPeriod=NATIVE_EARLY_ADMISSION
@@ -5708,6 +5713,16 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                     "AUDIO_CHROMA120_MODE0_FIRST_OPEN_MISSING_REASON",
                                                     "EXO_DATASOURCE",missing);
                                             }
+                                            if(originalPeriod!=null)
+                                                firstOpenPreparePositionEvidence=
+                                                    NATIVE_EARLY_ADMISSION
+                                                        .classifyOriginalPreparePositionAtFirstOpen(
+                                                            epoch,creator[1],creator[2],
+                                                            setter[1],originalPeriod);
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_FIRST_OPEN_PREPARE_POSITION",
+                                                "EXO_DATASOURCE",
+                                                firstOpenPreparePositionEvidence);
                                             String firstOpen=originalPeriod==null
                                                 ?"MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE"
                                                 :NATIVE_RENDERER_EVIDENCE
@@ -5784,6 +5799,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 long uriOffset=off.getLong(spec);
                                                 long position=pos.getLong(spec);
                                                 long length=len.getLong(spec);
+                                                emitMode0Once(
+                                                    "AUDIO_CHROMA120_MODE0_FIRST_OPEN_UC2_RANGE",
+                                                    "EXO_DATASOURCE",
+                                                    "URI_OFFSET_"+diagnosticLongToken(uriOffset)
+                                                        +"_POSITION_"+diagnosticLongToken(position)
+                                                        +"_LENGTH_"+diagnosticLongToken(length));
                                                 if(uriOffset!=0)firstOpenSpecGate="URI_OFFSET_NONZERO";
                                                 else if(position!=0)firstOpenSpecGate="POSITION_NONZERO";
                                                 else if(length==0)firstOpenSpecGate="ZERO_LENGTH";
@@ -7866,6 +7887,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                 catch (Throwable ignored) { }
             }
         }
+    }
+
+    private static String diagnosticLongToken(long value) {
+        if(value==Long.MIN_VALUE)return "UNKNOWN";
+        return value<0L?"NEG_"+Long.toString(-value):Long.toString(value);
     }
 
     private static String safeDiagnosticToken(String value) {

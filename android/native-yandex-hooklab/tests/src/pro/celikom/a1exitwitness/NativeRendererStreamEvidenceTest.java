@@ -4015,8 +4015,12 @@ public final class NativeRendererStreamEvidenceTest {
             e.finishEarlyOriginalSourceSet(frame,true);
         } finally {e.exitTrackPlayerSource(scope);}
         FakePeriod originalPeriod=new FakePeriod(originalSource);
-        check(e.onOriginalPeriodBeforePrepare(originalPeriod),
+        check(e.onOriginalPeriodBeforePrepare(originalPeriod,123456L),
             "DATASOURCE_CANDIDATE_SEEN_BEFORE_ORIGINAL_PREPARE");
+        check("POSITION_US_123456".equals(
+                bridge.classifyOriginalPreparePositionAtFirstOpen(
+                    frame.generation,track,album,originalSource,originalPeriod)),
+            "EXACT_FIRST_PREPARE_POSITION_US_RETAINED_FOR_SAME_PERIOD");
         check(bridge.wasPrePrepareOriginalSourceInstance(
                 frame.generation,originalPeriod,dataSource),
             "EXACT_ORIGINAL_PERIOD_AND_UNOPENED_DATASOURCE_CANDIDATE");
@@ -4050,8 +4054,12 @@ public final class NativeRendererStreamEvidenceTest {
                 && !bridge.wasPrePrepareOriginalSourceInstance(
                     frame.generation,originalPeriod,new Object()),
             "NO_CROSS_PERIOD_OR_DATA_SOURCE_REUSE");
-        check(e.onOriginalPeriodBeforePrepare(originalPeriod),
+        check(e.onOriginalPeriodBeforePrepare(originalPeriod,654321L),
             "REPEATED_SAME_ORIGINAL_PERIOD_PREPARE_OBSERVED");
+        check("POSITION_AMBIGUOUS".equals(
+                bridge.classifyOriginalPreparePositionAtFirstOpen(
+                    frame.generation,track,album,originalSource,originalPeriod)),
+            "DUPLICATE_PREPARE_REVOKES_FIRST_OPEN_POSITION_EVIDENCE");
         check(readOnlyPrepareCalls[0]==2,
             "MODE0_DEBUG_OBSERVER_EXECUTED_AND_THROW_IGNORED");
         check(!bridge.wasPrePrepareOriginalSourceInstance(
