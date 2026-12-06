@@ -44,16 +44,26 @@ final class NativeExoAlternateByteRoute {
     private static final class BoundedCursor implements Cursor {
         private final Cursor delegate;
         private final long requestedLength;
+        private final boolean fullFirstOpenRequired;
         private long remaining=-1;
-        BoundedCursor(Cursor delegate,long requestedLength) {
+        BoundedCursor(Cursor delegate,long requestedLength,
+                boolean fullFirstOpenRequired) {
             if(delegate==null || requestedLength<-1)
                 throw new IllegalArgumentException("alternate_range_invalid");
             this.delegate=delegate;
             this.requestedLength=requestedLength;
+            this.fullFirstOpenRequired=fullFirstOpenRequired;
         }
         @Override public long open(long start) throws IOException {
             long available=delegate.open(start);
             if(available<0)throw new IOException("alternate_unknown_source_length");
+            // HONOR BETA88: the original UC2 first open has a FINITE
+            // positive length, not LENGTH_UNSET. Never truncate the owner
+            // MP3 to publisher's different encoded file length. Reject
+            // BEFORE committing ALT if it does not fit the requested range.
+            if(fullFirstOpenRequired && (start!=0 || requestedLength<=0
+                    || available>requestedLength))
+                throw new IOException("alternate_first_open_would_truncate");
             remaining=requestedLength<0 ? available
                 : Math.min(requestedLength,available);
             return remaining;
@@ -313,6 +323,16 @@ final class NativeExoAlternateByteRoute {
         return openIfApproved(source,offset,-1L);
     }
 
+    /**
+     * First original UC2 must address offset zero. A finite positive length
+     * is permitted only with a non-truncated complete ALT response verified
+     * by BoundedCursor BEFORE commit. Zero-length or negative other than -1
+     * cannot represent a valid complete first resource.
+     */
+    static boolean wholeStartSpec(long uriOffset,long position,long length) {
+        return uriOffset==0 && position==0 && (length==-1 || length>0);
+    }
+
     /** Length -1 means DataSpec.LENGTH_UNSET; all other negatives are invalid. */
     Long openIfApproved(Object source,long offset,long dataSpecLength)
             throws IOException {
@@ -327,11 +347,17 @@ final class NativeExoAlternateByteRoute {
                     || signedUrl==null)return null;
             if(dataSpecLength<-1)
                 throw new IOException("alternate_dataspec_length_invalid");
+            // Byte offsets from a different publisher encoded file cannot
+            // be reused for a committed alternative MP3 seek. Never mix
+            // source bytes by silently falling back to ORIGINAL after commit.
+            if(everCommitted && offset!=0)
+                throw new IOException("alternate_unmapped_native_seek");
             if(pendingOpen!=null)throw new IOException("alternate_open_overlap");
             pendingOpen=attempt;
             token=revision;
             try {cursor=new BoundedCursor(factory.create(signedUrl,expectedMime),
-                    dataSpecLength);}
+                    dataSpecLength,!everCommitted && offset==0
+                        && dataSpecLength>0);}
             catch(RuntimeException error) {
                 if(everCommitted)retire(source);
                 pendingOpen=null;
