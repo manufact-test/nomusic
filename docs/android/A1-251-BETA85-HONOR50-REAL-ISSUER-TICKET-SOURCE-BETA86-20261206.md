@@ -23,7 +23,7 @@ Owner лично установил BETA85, выслал **полный** `CELIK
 3. Несовпадающий ID, иной Album/Source/Wrapper, отсутствие child-birth и переход Next — отрицательные regression tests. Текущий `SOURCE_FIRST_BATCH_READ_ONLY=true` сохранён; нет ALT, PCM, новых хуков, новых подписей, изменения backend/Windows/OTA/stable.
 4. Это исправляет точность **атрибуции** нового publisher ticket. Пока BETA86 не протестирована на HONOR 50, не заявлять, что текущий target реально совпадает с issuer ticket.
 
-**BETA86 exact source SHA:** `b6a573dd8e65cfb86c339288d8f54231ef5689cc`. Owner-only private export: [JVM+native CI #47637966595](https://github.com/manufact-test/nomusic/actions/runs/47637966595) — статус проверить прежде чем давать новую APK. Если сборка успешна, найти реальный draft tag/asset по CI, записать asset URL, размер и digest; НЕ придумывать ссылку и не публиковать draft.
+**BETA86 exact source SHA:** `b6a573dd8e65cfb86c339288d8f54231ef5689cc`. Owner-only private export: [JVM+native CI #47637966595](https://github.com/manufact-test/nomusic/actions/runs/47637966595) **SUCCESS** (JVM и native ARM13). Реальный неопубликованный owner draft ID `471093785`: [draft](https://github.com/manufact-test/nomusic/releases/tag/untagged-f7a7c3dfca59379a2fff), `draft=true`. Прямая APK [CELIKOM-A1-BETA86-HOST0-Y2025-HONOR50-20261206.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-f7a7c3dfca59379a2fff/CELIKOM-A1-BETA86-HOST0-Y2025-HONOR50-20261206.apk), **71778284 байт**, SHA256 `df90315da10ef7a99c6a106a315a95c2917bf7fc086af8b28529deee016ec01b`. Source SHA APK `b6a573dd8e65cfb86c339288d8f54231ef5689cc`. Обе CI jobs SUCCESS, акустическая ALT подмена **не** доказана.
 
 ## После owner BETA86 TXT
 
