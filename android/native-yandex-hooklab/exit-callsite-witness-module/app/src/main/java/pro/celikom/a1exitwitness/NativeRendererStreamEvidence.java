@@ -1781,15 +1781,38 @@ final class NativeRendererStreamEvidence {
      */
     interface Mode0ExactCurrentItemObserver {
         String originalSelectedSourceItem(Object originalSource,Object originalMediaItem);
+        default String originalSelectedSourceItem(Object originalSource,
+                Object originalMediaItem,Object dataSource) {
+            return originalSelectedSourceItem(originalSource,originalMediaItem);
+        }
+    }
+    interface Mode0ExactCurrentItemObserverWithDataSource
+            extends Mode0ExactCurrentItemObserver {
+        @Override default String originalSelectedSourceItem(
+                Object originalSource,Object originalMediaItem) {
+            return originalSelectedSourceItem(originalSource,originalMediaItem,null);
+        }
+        @Override String originalSelectedSourceItem(Object originalSource,
+                Object originalMediaItem,Object dataSource);
     }
     private Mode0ExactCurrentItemObserver mode0ExactCurrentItemObserver;
     synchronized void setMode0ExactCurrentItemObserver(
             Mode0ExactCurrentItemObserver observer) {
         mode0ExactCurrentItemObserver=observer;
     }
+    synchronized void setMode0ExactCurrentItemObserverWithDataSource(
+            Mode0ExactCurrentItemObserverWithDataSource observer) {
+        mode0ExactCurrentItemObserver=observer;
+    }
 
     synchronized String classifyMode0PublisherCurrentItemAtOriginalPrepare(
             Object originalPeriod,Object originalSource) {
+        return classifyMode0PublisherCurrentItemAtOriginalPrepare(
+            originalPeriod,originalSource,null);
+    }
+
+    synchronized String classifyMode0PublisherCurrentItemAtOriginalPrepare(
+            Object originalPeriod,Object originalSource,Object dataSource) {
         String period=classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
             originalPeriod,originalSource);
         if(!"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_REF_STRUCTURAL_ONLY".equals(period)
@@ -1875,7 +1898,7 @@ final class NativeRendererStreamEvidence {
             Mode0ExactCurrentItemObserver observer=mode0ExactCurrentItemObserver;
             if(observer!=null) {
                 try {childVerdict=observer.originalSelectedSourceItem(
-                    originalSource,currentItem);}
+                    originalSource,currentItem,dataSource);}
                 catch(Throwable ignored) {
                     return "MODE0_EARLY_ITEM_OBSERVER_REJECTED";
                 }

@@ -933,6 +933,106 @@ final class NativeSourceBatchTrace {
         }
         if(f.sourceNestedOpenCount<64)f.sourceNestedOpenCount++;
     }
+    /**
+     * Read-only proof of the complete original Child -> Descriptor ->
+     * Factory -> nested Factory -> exact DataSource birth at the actual
+     * first-open boundary. This is a narrow alternative to reflecting a
+     * particular wrapper field: every edge is an exact reference, the
+     * factory call must occur inside the exact Child callback, and the
+     * current successful target setter and prepared Period epoch must agree.
+     *
+     * It deliberately does not require the later currentCreator Flow callback
+     * or a completed DataSource open/read. The caller separately verifies the
+     * current publisher Timeline item/PeriodID before allowing the one-shot
+     * deferred arm. This method never opens or changes a source.
+     */
+    synchronized String classifyMode0PreOpenChildFactorySourceChain(
+            long generation,Object wrapper,Object track,Object album,Object source,
+            Object descriptor,Object outerFactory,Object nestedFactory,Object dataSource) {
+        if(generation<0 || wrapper==null || track==null || album==null
+                || source==null || descriptor==null || outerFactory==null
+                || nestedFactory==null || dataSource==null)
+            return "MODE0_PREOPEN_CHAIN_TUPLE_INCOMPLETE";
+        Frame f=uniqueTupleEpoch(track,album,source);
+        if(f==null)return "MODE0_PREOPEN_CHAIN_TUPLE_NOT_UNIQUE";
+        if(frames.isEmpty() || frames.get(frames.size()-1)!=f
+                || f.epoch!=generation)
+            return "MODE0_PREOPEN_CHAIN_NOT_LATEST_SETTER";
+        if(f.invalid || !f.successful || !f.identified || !f.target)
+            return "MODE0_PREOPEN_CHAIN_NOT_OWNER_TARGET";
+        if(!hasCurrentSuccessfulTupleInSetterGeneration(
+                generation,wrapper,track,album,source))
+            return "MODE0_PREOPEN_CHAIN_SETTER_NOT_CURRENT";
+        if(f.setterWrapper==null || f.setterWrapper.get()!=wrapper)
+            return "MODE0_PREOPEN_CHAIN_WRAPPER_MISMATCH";
+        if(f.sourceQualifiedChildCount!=1)
+            return "MODE0_PREOPEN_CHAIN_CHILD_NOT_UNIQUE";
+        if(f.sourceFactoryEntryCallbacks!=1 || f.sourceFactoryCallbacks!=1)
+            return "MODE0_PREOPEN_CHAIN_FACTORY_NOT_UNIQUE";
+        if(!"CHILD_ENTRY_RETURN".equals(sourceFactoryInvocationOrder(f)))
+            return "MODE0_PREOPEN_CHAIN_FACTORY_ORDER_NOT_EXACT";
+        if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth))
+            return "MODE0_PREOPEN_CHAIN_CHILD_BIRTH_NOT_EXACT";
+        if(!"EXACT_DESCRIPTOR_SEEN_IN_BUILDER_LEDGER".equals(
+                f.sourceChildBuilderLedger))
+            return "MODE0_PREOPEN_CHAIN_BUILDER_LEDGER_NOT_EXACT";
+        if(!"EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
+                f.sourceChildSetterAlbumBridge))
+            return "MODE0_PREOPEN_CHAIN_SETTER_ALBUM_NOT_EXACT";
+        if(!"SAME_REF".equals(f.sourceChildLinkAlbum)
+                || !"SAME_REF".equals(f.sourceChildInputAlbum)
+                || !"SAME_REF".equals(f.sourceFactoryAlbum))
+            return "MODE0_PREOPEN_CHAIN_ALBUM_REFERENCE_MISMATCH";
+        if(!"CONSTRUCTED".equals(f.sourceChildDescriptorCtor)
+                || !"CONSTRUCTED".equals(f.sourceFactoryCtor))
+            return "MODE0_PREOPEN_CHAIN_DESCRIPTOR_CONSTRUCTOR_NOT_EXACT";
+        Object childDescriptor=f.sourceChildDescriptor==null
+                ?null:f.sourceChildDescriptor.get();
+        Object entryDescriptor=f.sourceFactoryEntryDescriptor==null
+                ?null:f.sourceFactoryEntryDescriptor.get();
+        Object returnedDescriptor=f.sourceFactoryDescriptor==null
+                ?null:f.sourceFactoryDescriptor.get();
+        if(childDescriptor!=descriptor || entryDescriptor!=descriptor
+                || returnedDescriptor!=descriptor)
+            return "MODE0_PREOPEN_CHAIN_DESCRIPTOR_REFERENCE_MISMATCH";
+        DescriptorObservation observed=descriptorObservation(descriptor,false);
+        if(observed==null || !observed.constructed)
+            return "MODE0_PREOPEN_CHAIN_DESCRIPTOR_CONSTRUCTOR_UNAVAILABLE";
+        if(observed.conflict)
+            return "MODE0_PREOPEN_CHAIN_DESCRIPTOR_CONSTRUCTOR_CONFLICT";
+        Object constructorTrack=observed.constructorTrack==null
+                ?null:observed.constructorTrack.get();
+        Object constructorAlbum=observed.constructorAlbum==null
+                ?null:observed.constructorAlbum.get();
+        if(observed.constructorTrack==null && observed.constructorAlbum==null) {
+            if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth))
+                return "MODE0_PREOPEN_CHAIN_CONSTRUCTOR_TRACK_ALBUM_UNAVAILABLE";
+        } else if(constructorTrack==null || constructorAlbum==null) {
+            return "MODE0_PREOPEN_CHAIN_CONSTRUCTOR_TRACK_ALBUM_WEAK_LOST";
+        } else if(constructorTrack!=track || constructorAlbum!=album) {
+            return "MODE0_PREOPEN_CHAIN_CONSTRUCTOR_TRACK_ALBUM_MISMATCH";
+        }
+        Object observedOuter=f.sourceFactoryResult==null
+                ?null:f.sourceFactoryResult.get();
+        if(observedOuter!=outerFactory)
+            return "MODE0_PREOPEN_CHAIN_OUTER_FACTORY_MISMATCH";
+        if(f.sourceNestedBirthCount!=1
+                || !"EXACT_BIRTH".equals(f.sourceNestedBirthRelation))
+            return "MODE0_PREOPEN_CHAIN_NESTED_FACTORY_BIRTH_NOT_EXACT";
+        Object birthSource=f.sourceNestedBirthSource==null
+                ?null:f.sourceNestedBirthSource.get();
+        Object birthOuter=f.sourceNestedBirthOuterFactory==null
+                ?null:f.sourceNestedBirthOuterFactory.get();
+        Object birthNested=f.sourceNestedBirthFactory==null
+                ?null:f.sourceNestedBirthFactory.get();
+        if(birthSource!=dataSource || birthOuter!=outerFactory
+                || birthNested!=nestedFactory)
+            return "MODE0_PREOPEN_CHAIN_NESTED_FACTORY_SOURCE_MISMATCH";
+        if(f.periodEpochMatch==0)
+            return "MODE0_PREOPEN_CHAIN_PERIOD_EPOCH_MISSING";
+        return "MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT";
+    }
+
     private String descriptorConstructorTrackRelation(Frame f) {
         if(f.selectedDescriptor==null)return "DESCRIPTOR_UNAVAILABLE";
         DescriptorObservation d=descriptorObservation(f.selectedDescriptor.get(),false);

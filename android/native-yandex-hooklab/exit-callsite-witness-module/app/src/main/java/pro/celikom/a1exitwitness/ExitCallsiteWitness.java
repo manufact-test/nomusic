@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V89_Y2025_ONE_OWNER_2010_FINITE_FIRSTOPEN_EXO_TRIAL";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V90_Y2025_ONE_OWNER_2010_EXACT_CHILD_FACTORY_SOURCE_CHAIN_EXO_TRIAL";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA89_2010_OWNER_FINITE_FIRSTOPEN_NATIVE_EXO_TRIAL_20261206";
+    private static final String BETA_BUILD = "A1_BETA90_2010_OWNER_EXACT_CHILD_FACTORY_SOURCE_CHAIN_NATIVE_EXO_TRIAL_20261206";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -3042,8 +3042,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 NATIVE_EARLY_ADMISSION);
             // Inspect the SAME publisher Lo96 pre-prepare before Exo opens
             // the original source. Original admission and veto are untouched.
-            NATIVE_RENDERER_EVIDENCE.setMode0ExactCurrentItemObserver(
-                (originalSource,selectedOriginalItem) -> {
+            NATIVE_RENDERER_EVIDENCE.setMode0ExactCurrentItemObserverWithDataSource(
+                (originalSource,selectedOriginalItem,openedDataSource) -> {
                     Object[] setter=NATIVE_RENDERER_EVIDENCE
                         .exactOriginalSetterGenerationAtMode0(originalSource);
                     if(setter==null || setter.length!=5
@@ -3061,7 +3061,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     String relation=STAGE_B_AUDIO
                         .classifyMode0OriginalChildAtCurrentTimelineItem(
                             epoch,setter[1],setter[2],setter[3],
-                            selectedOriginalItem);
+                            selectedOriginalItem,openedDataSource);
                     if(epoch!=NATIVE_EARLY_ADMISSION.generation())
                         relation="CURRENT_ITEM_SETTER_CHANGED_DURING_JOIN";
                     emitMode0Once("AUDIO_CHROMA120_MODE0_SELECTED_CHILD_ITEM",
@@ -5655,6 +5655,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 "MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY"
                                                     .equals(factorySourceLink)
                                                 || "MODE0_CHILD_FACTORY_IS_UNIQUE_ACTIVE_NESTED_FACTORY_FIELD"
+                                                    .equals(factorySourceLink)
+                                                || "MODE0_CHILD_FACTORY_EXACT_DESCRIPTOR_NESTED_SOURCE_CHAIN"
                                                     .equals(factorySourceLink);
                                             emitMode0Once(
                                                 "AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK",
@@ -5710,7 +5712,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 ?"MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE"
                                                 :NATIVE_RENDERER_EVIDENCE
                                                     .classifyMode0PublisherCurrentItemAtOriginalPrepare(
-                                                        originalPeriod,setter[1]);
+                                                        originalPeriod,setter[1],chain.getThisObject());
                                             if(originalPeriod!=null
                                                     && exactOriginalNestedFactory
                                                     && "MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION"
@@ -5767,22 +5769,40 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // Nonzero position/URI offset or absent
                                         // signed UC2 fields remains ORIGINAL.
                                         boolean exactWholeFirstOpen=false;
+                                        String firstOpenSpecGate="UC2_FIELDS_UNAVAILABLE";
                                         try {
                                             Field off=originalUc2UriOffsetField;
                                             Field pos=originalUc2PositionField;
                                             Field len=originalUc2LengthField;
                                             Object spec=chain.getArg(0);
-                                            exactWholeFirstOpen=off!=null && pos!=null
-                                                && len!=null && spec!=null
-                                                && off.getDeclaringClass()==pos.getDeclaringClass()
-                                                && pos.getDeclaringClass()==len.getDeclaringClass()
-                                                && off.getDeclaringClass().isInstance(spec)
-                                                && NativeExoAlternateByteRoute.wholeStartSpec(
-                                                    off.getLong(spec),pos.getLong(spec),
-                                                    len.getLong(spec));
+                                            if(off==null || pos==null || len==null || spec==null
+                                                    || off.getDeclaringClass()!=pos.getDeclaringClass()
+                                                    || pos.getDeclaringClass()!=len.getDeclaringClass()
+                                                    || !off.getDeclaringClass().isInstance(spec)) {
+                                                firstOpenSpecGate="UC2_FIELDS_UNAVAILABLE";
+                                            } else {
+                                                long uriOffset=off.getLong(spec);
+                                                long position=pos.getLong(spec);
+                                                long length=len.getLong(spec);
+                                                if(uriOffset!=0)firstOpenSpecGate="URI_OFFSET_NONZERO";
+                                                else if(position!=0)firstOpenSpecGate="POSITION_NONZERO";
+                                                else if(length==0)firstOpenSpecGate="ZERO_LENGTH";
+                                                else if(length < -1)firstOpenSpecGate="INVALID_LENGTH";
+                                                else {
+                                                    exactWholeFirstOpen=true;
+                                                    firstOpenSpecGate="WHOLE_START";
+                                                }
+                                            }
                                         } catch(Throwable unusableOriginalSpec) {
                                             exactWholeFirstOpen=false;
+                                            firstOpenSpecGate="UC2_FIELDS_UNAVAILABLE";
                                         }
+                                        emitMode0Once("AUDIO_EXO_FIRST_OPEN_SPEC_GATE",
+                                            "EXO_DATASOURCE",firstOpenSpecGate);
+                                        emitMode0Once("AUDIO_EXO_FIRST_OPEN_CURRENT_SOURCE_GATE",
+                                            "EXO_DATASOURCE",exactCurrentSourceAtFirstOpen
+                                                ?"EXACT_SELECTED_CHILD_PERIOD_FACTORY"
+                                                :"CURRENT_CHILD_PERIOD_FACTORY_NOT_ATTESTED");
                                         boolean canArm=exactCurrentSourceAtFirstOpen
                                             && exactWholeFirstOpen;
                                         if(canArm)
@@ -5794,6 +5814,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult(
                                             armed,chain.getThisObject(),setter[1],creator[0],
                                             creator[1],creator[2]);
+                                        emitMode0Once("AUDIO_EXO_FIRST_OPEN_ARM_GATE",
+                                            "EXO_DATASOURCE",armed?"ARMED":
+                                                !exactCurrentSourceAtFirstOpen
+                                                    ?"CURRENT_SOURCE_NOT_ATTESTED":
+                                                !exactWholeFirstOpen?firstOpenSpecGate:
+                                                    "DEFERRED_ADMISSION_REJECTED");
                                         if(armed)emit("AUDIO_EXO_FIRST_OPEN_ARM",
                                             "ORIGINAL_FACTORY","EXACT_BOUND");
                                     } else {

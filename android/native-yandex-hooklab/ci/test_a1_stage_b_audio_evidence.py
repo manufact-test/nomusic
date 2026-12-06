@@ -249,6 +249,88 @@ public final class StageBAudioEvidenceTest {
             "MODE0_PENDING_BIRTH_CANNOT_CROSS_NEXT_EPOCH");
     }
 
+    static void testMode0PreOpenExactDescriptorFactoryChainSurvivesMissingLiveTrackAlbum() {
+        StageBAudioEvidence e=new StageBAudioEvidence();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        e.setSourceBatchTrace(trace);
+        Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
+        Object source=new Object(),item=new Object(),derivedItem=new Object();
+        Object descriptor=new Object(),coroutine=new Object(),child=new Object();
+        Mode0Inner originalChildFactory=new Mode0Inner();
+        Mode0Inner activeNestedFactory=new Mode0Inner();
+        Mode0Outer outerFactory=new Mode0Outer(activeNestedFactory);
+        Object dataSource=new Object();
+
+        e.onNativeTrackAlbumConstructed(track,realAlbum);
+        e.onNativeTrackFlowEmission(track);
+        e.enterNativeTcaCreatorOwner(new Object());
+        try {
+            e.enterNativeTcaCreatorTrackScope(track,1);
+            try {
+                e.onNativeTrackWrapperCreated(wrapper,NativeTrackIdBetaPolicy.RAMIL_AU);
+            } finally { e.exitNativeTcaCreatorTrackScope(); }
+        } finally { e.exitNativeTcaCreatorOwner(); }
+
+        trace.begin(301L);
+        trace.pending(301L,wrapper,track,realAlbum,source);
+        trace.identified(301L,"132465315");
+        trace.completed(301L,true);
+        e.enterNativePlayerSourceSelection(wrapper,source);
+        try {
+            e.onOriginalMediaSourceConstructed(source,item);
+            e.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+        } finally { e.exitNativePlayerSourceSelection(); }
+
+        e.onOriginalChildCoroutineConstructed(coroutine,source,source);
+        e.enterOriginalChildCoroutineResume(coroutine,source);
+        try {
+            check(e.onOriginalChildCoroutineDescriptor(item,wrapper,descriptor,source),
+                "MODE0_CHAIN_EXACT_ORIGINAL_CHILD_DESCRIPTOR");
+            check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
+                e.rememberOriginalMode0ChildForLaterCurrentRead(
+                    child,item,derivedItem,descriptor,originalChildFactory,
+                    new Object[]{wrapper,track,realAlbum,source,Long.valueOf(301L)})),
+                "MODE0_CHAIN_BIRTH_BOUND_TO_SUCCESSFUL_REAL_ALBUM_SETTER");
+        } finally { e.exitOriginalChildCoroutineResume(); }
+
+        e.onExoFactoryEntering(descriptor);
+        e.onExoFactoryCreated(descriptor,outerFactory);
+        check(e.onExoNestedSourceInstanceCreated(dataSource,activeNestedFactory,
+            NativeExoFactoryProductWitness::uniquelyReferencesNestedFactory,
+            NativeExoFactoryProductWitness::referencesNestedFactory),
+            "MODE0_CHAIN_EXACT_NESTED_FACTORY_CREATED_DATASOURCE");
+        trace.observePeriod(301L,track,realAlbum,source);
+
+        // The signed creator birth and successful setter still hold the real
+        // Album, but the separate late Track->Album observer did not retain it.
+        // This is the exact V89 shape: null is recoverable; a conflicting live
+        // Album below is not.
+        try {
+            java.lang.reflect.Field links=StageBAudioEvidence.class
+                .getDeclaredField("nativeTrackAlbumLinks");
+            links.setAccessible(true);
+            ((java.util.ArrayList<?>)links.get(e)).clear();
+        } catch(Throwable failure) { throw new AssertionError(failure); }
+
+        check("MODE0_CHILD_FACTORY_EXACT_DESCRIPTOR_NESTED_SOURCE_CHAIN".equals(
+            e.classifyMode0OriginalFactoryAtExactSourceOpen(dataSource)),
+            "MODE0_CHAIN_DESCRIPTOR_FACTORY_NESTED_SOURCE_PROVES_CHILD_FACTORY");
+        check("MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION"
+                .equals(e.classifyMode0OriginalChildAtCurrentTimelineItem(
+                    301L,track,realAlbum,source,derivedItem,dataSource)),
+            "MODE0_CHAIN_CURRENT_TIMELINE_AND_CREATOR_BIRTH_SURVIVE_MISSING_LATE_ALBUM_FLOW");
+        check("MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD".equals(
+            e.classifyMode0OriginalChildAtCurrentTimelineItem(
+                301L,track,realAlbum,source,new Object(),dataSource)),
+            "MODE0_CHAIN_REJECTS_DIFFERENT_TIMELINE_CHILD");
+
+        e.onNativeTrackAlbumConstructed(track,new Object());
+        check("MODE0_CURRENT_ITEM_REAL_ALBUM_FLOW_NOT_ATTESTED".equals(
+            e.classifyMode0OriginalChildAtCurrentTimelineItem(
+                301L,track,realAlbum,source,derivedItem,dataSource)),
+            "MODE0_CHAIN_REJECTS_CONFLICTING_LIVE_ALBUM");
+    }
+
     static void testMode0MultipleChildBirthsNeverPromotePrefetch() {
         try {
             StageBAudioEvidence e=new StageBAudioEvidence();
@@ -1072,6 +1154,7 @@ public final class StageBAudioEvidenceTest {
         checkOriginalMode1ToMode0ReferenceOnly();
         testMode0TokenSetterRequiresIndependentRealAlbum();
         testMode0RetainsOnlyExactPendingAlbumBirth();
+        testMode0PreOpenExactDescriptorFactoryChainSurvivesMissingLiveTrackAlbum();
         testMode0MultipleChildBirthsNeverPromotePrefetch();
         testNav62RepeatedCallbacksPreserveExactFactoryGeneration();
         originalChildCoroutineCaptureFixture();
@@ -1831,7 +1914,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V89_Y2025_ONE_OWNER_2010_FINITE_FIRSTOPEN_EXO_TRIAL"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V90_Y2025_ONE_OWNER_2010_EXACT_CHILD_FACTORY_SOURCE_CHAIN_EXO_TRIAL"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)

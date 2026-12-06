@@ -2291,6 +2291,41 @@ final class StageBAudioEvidence {
      * This is a read-only identity witness. It does not infer edition,
      * selected queue, grant, or permission to replace any source.
      */
+    private String classifyMode0PreOpenChildFactorySourceChain(
+            Mode0OriginalChildBirth chosen,NativeTrackSourceLink link,
+            Object dataSource,Object outerFactory,Object nestedFactory) {
+        if(sourceBatchTrace==null)
+            return "MODE0_PREOPEN_CHAIN_SOURCE_BATCH_UNAVAILABLE";
+        if(chosen==null || link==null || dataSource==null
+                || outerFactory==null || nestedFactory==null)
+            return "MODE0_PREOPEN_CHAIN_LINK_INCOMPLETE";
+        Object wrapper=link.wrapper==null?null:link.wrapper.get();
+        Object track=link.track==null?null:link.track.get();
+        Object album=exactAlbumForLink(link);
+        Object playerSource=link.playerSource==null?null:link.playerSource.get();
+        Object descriptor=link.descriptor==null?null:link.descriptor.get();
+        Object token=chosen.albumOrToken==null?null:chosen.albumOrToken.get();
+        if(wrapper==null || track==null || album==null || playerSource==null
+                || descriptor==null || token==null
+                || chosen.wrapper.get()!=wrapper || chosen.track.get()!=track
+                || chosen.source.get()!=playerSource
+                || chosen.descriptor.get()!=descriptor)
+            return "MODE0_PREOPEN_CHAIN_OWNER_LINK_NOT_EXACT";
+        // This narrow fallback is only for a real publisher Album token.
+        // Wrapper-token-only births remain on the older direct proof path.
+        if(token!=album)
+            return "MODE0_PREOPEN_CHAIN_CHILD_ALBUM_TOKEN_NOT_REAL_ALBUM";
+        if(link.playerSourceConflicted || link.sourceInstance==null
+                || link.sourceInstance.get()!=dataSource
+                || !link.factorySourceIdentityBound)
+            return "MODE0_PREOPEN_CHAIN_DATASOURCE_NOT_EXACT";
+        if(link.factoryResult==null || link.factoryResult.get()!=outerFactory)
+            return "MODE0_PREOPEN_CHAIN_OUTER_FACTORY_NOT_EXACT";
+        return sourceBatchTrace.classifyMode0PreOpenChildFactorySourceChain(
+            chosen.generation,wrapper,track,album,playerSource,descriptor,
+            outerFactory,nestedFactory,dataSource);
+    }
+
     synchronized String classifyMode0OriginalFactoryAtExactSourceOpen(
             Object source) {
         if(source==null)return "MODE0_FACTORY_SOURCE_OPEN_INSTANCE_MISSING";
@@ -2357,6 +2392,11 @@ final class StageBAudioEvidence {
         if(NativeExoFactoryProductWitness
                 .uniquelyReferencesOriginalChildFactory(nested[0],childFactory))
             return "MODE0_CHILD_FACTORY_IS_UNIQUE_ACTIVE_NESTED_FACTORY_FIELD";
+        String sourceChain=classifyMode0PreOpenChildFactorySourceChain(
+            chosen,link,source,outerFactory,nested[0]);
+        if("MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT"
+                .equals(sourceChain))
+            return "MODE0_CHILD_FACTORY_EXACT_DESCRIPTOR_NESTED_SOURCE_CHAIN";
         return "MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY";
     }
 
@@ -2594,6 +2634,13 @@ final class StageBAudioEvidence {
     synchronized String classifyMode0OriginalChildAtCurrentTimelineItem(
             long epoch,Object track,Object originalAlbumOrToken,
             Object source,Object selectedOriginalOf6) {
+        return classifyMode0OriginalChildAtCurrentTimelineItem(
+            epoch,track,originalAlbumOrToken,source,selectedOriginalOf6,null);
+    }
+
+    synchronized String classifyMode0OriginalChildAtCurrentTimelineItem(
+            long epoch,Object track,Object originalAlbumOrToken,
+            Object source,Object selectedOriginalOf6,Object dataSource) {
         if(epoch<0 || track==null || originalAlbumOrToken==null
                 || source==null || selectedOriginalOf6==null)
             return "MODE0_CURRENT_ITEM_ORIGINAL_TUPLE_INCOMPLETE";
@@ -2629,11 +2676,20 @@ final class StageBAudioEvidence {
             return "MODE0_CURRENT_ITEM_ORIGINAL_SETTER_REVOKED";
         Object realAlbum=findTrackAlbum(track);
         Object[] original=exactOriginalTrackAlbumForWrapper(wrapper);
-        if(realAlbum==null || realAlbum==wrapper || original==null
-                || original.length!=2 || original[0]!=track
-                || original[1]!=realAlbum
-                || token!=wrapper && token!=realAlbum)
+        if(original==null || original.length!=2 || original[0]!=track
+                || original[1]==null || original[1]==wrapper
+                || realAlbum!=null && realAlbum!=original[1]
+                || token!=wrapper && token!=original[1])
             return "MODE0_CURRENT_ITEM_REAL_ALBUM_FLOW_NOT_ATTESTED";
+        if(realAlbum==null) {
+            // A missing late Track->Album Flow observation is acceptable
+            // only when the exact original creator birth still proves this
+            // same Track+real Album+Source under the current successful setter.
+            Object[] birth=exactFlowCreatorBirthForLiveSource(wrapper);
+            if(birth==null || birth.length<2
+                    || birth[0]!=track || birth[1]!=original[1])
+                return "MODE0_CURRENT_ITEM_REAL_ALBUM_FLOW_NOT_ATTESTED";
+        }
         NativeTrackSourceLink link=findByDescriptor(descriptor);
         if(link==null || link.playerSourceConflicted || link.wrapper==null
                 || link.wrapper.get()!=wrapper || link.track==null
@@ -2654,14 +2710,27 @@ final class StageBAudioEvidence {
         Object factory=chosen.originalFactory.get();
         if(outer==null || factory==null)
             return "MODE0_CURRENT_ITEM_EXO_FACTORY_NOT_YET_PROVEN";
-        if(outer!=factory) {
+        boolean exactFactoryLink=outer==factory;
+        if(!exactFactoryLink) {
             try {
-                if(!NativeExoFactoryProductWitness.uniquelyReferencesNestedFactory(
-                        outer,factory))
-                    return "MODE0_CURRENT_ITEM_FACTORY_NOT_UNIQUE_OR_REBOUND";
+                exactFactoryLink=NativeExoFactoryProductWitness
+                    .uniquelyReferencesNestedFactory(outer,factory);
             } catch(Throwable ignored) {
                 return "MODE0_CURRENT_ITEM_FACTORY_REFLECTION_UNAVAILABLE";
             }
+        }
+        if(!exactFactoryLink) {
+            if(dataSource==null)
+                return "MODE0_CURRENT_ITEM_FACTORY_NOT_UNIQUE_OR_REBOUND";
+            Object[] nested=exactNestedFactoryForOpenedSource(dataSource,outer,link);
+            if(nested==null || nested.length<2 || nested[0]==null
+                    || !"SAME_REF".equals(nested[1]))
+                return "MODE0_CURRENT_ITEM_FACTORY_NOT_UNIQUE_OR_REBOUND";
+            String sourceChain=classifyMode0PreOpenChildFactorySourceChain(
+                chosen,link,dataSource,outer,nested[0]);
+            if(!"MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT"
+                    .equals(sourceChain))
+                return "MODE0_CURRENT_ITEM_FACTORY_NOT_UNIQUE_OR_REBOUND";
         }
         return "MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION";
     }
