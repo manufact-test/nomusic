@@ -69,11 +69,12 @@ public final class CelikomMode0SourceFirstChild120 {
             // objects. First-open queue evidence must refer to the ACTUAL
             // child that the host received, not the obsolete donor. This
             // slot is assigned once, only after signed-shape reconstruction.
-            final Object[] returnedChild={null};
+            final java.util.concurrent.atomic.AtomicReference<Object> returnedChild=
+                    new java.util.concurrent.atomic.AtomicReference<>();
             CC2.a factory=CelikomOriginalFB0Factory120.prepareDeferredIdentity(
                     (CC2.a)original,originalTrack,originalSource,
                     originalChild,originalGeneration,atFirstOpen,
-                    ()->returnedChild[0],sameOriginalSource,
+                    returnedChild::get,sameOriginalSource,
                     liveSelection,verifiedRanges,verifiedUri);
             if(factory==null || factory==original
                     || !sameOriginalSource.getAsBoolean())
@@ -84,7 +85,7 @@ public final class CelikomMode0SourceFirstChild120 {
                     sameOriginalSource);
             if(rebuilt.verdict!=Native120Mode0Ir8ChildBridge.Verdict.REBUILT_EXACT_CHILD)
                 return originalChild;
-            returnedChild[0]=rebuilt.child;
+            returnedChild.set(rebuilt.child);
             return rebuilt.child;
         } catch(Exception | LinkageError unprovedOriginalScope) {
             return originalChild;
