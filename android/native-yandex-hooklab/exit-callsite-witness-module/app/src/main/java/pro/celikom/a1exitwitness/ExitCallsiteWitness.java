@@ -2857,13 +2857,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                         if(periodIndexByUid==null)throw new NoSuchMethodException();
                         NATIVE_RENDERER_EVIDENCE
                             .setSelectedPeriodIndexByUidMethod(periodIndexByUid);
-                        NATIVE_RENDERER_EVIDENCE.onHookRegistration(
-                            "CURRENT_PERIOD_UID_INDEX",true);
+                        // This is a read-only reflection capability, not a
+                        // LibXposed callback hook. Report its availability as a
+                        // diagnostic marker only; do not pass it to the callback
+                        // hook-registration enum.
                         emit("AUDIO_NATIVE_RENDERER_HOOK",
                             "CURRENT_PERIOD_UID_INDEX","REGISTERED");
                     } catch(Throwable unavailableIndex) {
-                        NATIVE_RENDERER_EVIDENCE.onHookRegistration(
-                            "CURRENT_PERIOD_UID_INDEX",false);
                         emit("AUDIO_NATIVE_RENDERER_HOOK",
                             "CURRENT_PERIOD_UID_INDEX","NO_HOOK");
                     }
