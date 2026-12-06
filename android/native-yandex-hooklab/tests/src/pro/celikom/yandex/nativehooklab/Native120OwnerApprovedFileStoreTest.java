@@ -7,7 +7,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Authorized-host fixture only: no Yandex DEX, tokens or actual audio. */
 public final class Native120OwnerApprovedFileStoreTest {
@@ -257,6 +260,84 @@ public final class Native120OwnerApprovedFileStoreTest {
                     "expiry revokes signed file without new resolver");
         }
     }
+    private static void permit(CountDownLatch latch,String name) {
+        try {
+            if(!latch.await(8,TimeUnit.SECONDS))
+                throw new AssertionError("NATIVE120_TEST_LATCH_TIMEOUT_"+name);
+        } catch(InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError("NATIVE120_TEST_INTERRUPTED_"+name,stopped);
+        }
+    }
+
+    /**
+     * A native Next/Stop can invalidate an in-flight download, then authorize
+     * the SAME publisher Java objects again (Pause/Play or replay). The
+     * canceled response must NOT be able to publish itself merely because
+     * the selected IDs and LiveSelection reference have returned to equality.
+     */
+    private static void revokedFlightCannotClaimReusedSelectedScope()
+            throws Exception {
+        try(Scope f=new Scope()) {
+            f.reply();
+            Reply abandoned=f.next;
+            CountDownLatch oldReading=new CountDownLatch(1);
+            CountDownLatch releaseOld=new CountDownLatch(1);
+            CountDownLatch newReading=new CountDownLatch(1);
+            CountDownLatch releaseNew=new CountDownLatch(1);
+            abandoned.onFirstRead=()->{
+                oldReading.countDown();
+                permit(releaseOld,"RELEASE_OLD");
+            };
+            AtomicReference<Boolean> oldResult=new AtomicReference<>();
+            AtomicReference<Throwable> oldFailure=new AtomicReference<>();
+            Thread first=new Thread(()->{
+                try {oldResult.set(f.download(valid()));}
+                catch(Throwable failure) {oldFailure.set(failure);}
+            },"owner-120-revoked");
+            first.start();
+            permit(oldReading,"OLD_STARTED");
+
+            // Invalidate the old worker WITHOUT changing the selected
+            // object: a same-track retry can use identical references.
+            f.store.invalidate();
+            f.reply();
+            Reply replacement=f.next;
+            replacement.onFirstRead=()->{
+                newReading.countDown();
+                permit(releaseNew,"RELEASE_NEW");
+            };
+            AtomicReference<Boolean> freshResult=new AtomicReference<>();
+            AtomicReference<Throwable> freshFailure=new AtomicReference<>();
+            Thread second=new Thread(()->{
+                try {freshResult.set(f.download(valid()));}
+                catch(Throwable failure) {freshFailure.set(failure);}
+            },"owner-120-retry");
+            second.start();
+            permit(newReading,"NEW_STARTED");
+
+            // Both selected and live reference identities compare equal!
+            // A cancellation checked only by those references will let old
+            // work steal the newly reserved slot before its second EOF read.
+            releaseOld.countDown();
+            first.join(8000);
+            yes(!first.isAlive() && oldFailure.get()==null
+                    && Boolean.FALSE.equals(oldResult.get()),
+                    "revoked HTTP response cannot publish under same live source");
+            yes(f.store.verifiedSignedAsset(f.selected)==null,
+                    "new owner attempt still pending; no canceled bytes visible");
+            releaseNew.countDown();
+            second.join(8000);
+            yes(!second.isAlive() && freshFailure.get()==null
+                    && Boolean.TRUE.equals(freshResult.get()),
+                    "new attempt wins exclusively after old response revocation");
+            yes(abandoned.closed && replacement.closed && f.files()==1,
+                    "both response streams closed; only current full file retained");
+            yes(f.store.verifiedSignedAsset(f.selected)!=null,
+                    "new, not abandoned, signed local asset remains usable");
+        }
+    }
+
     private static void crossProcessOwnerFileLease()throws Exception {
         try(Scope first=new Scope()) {
             first.reply();
@@ -275,6 +356,7 @@ public final class Native120OwnerApprovedFileStoreTest {
         rejectsBadFullResponse();
         nextInFlightAndExpiry();
         crossProcessOwnerFileLease();
+        revokedFlightCannotClaimReusedSelectedScope();
         System.out.println("NATIVE120_OWNER_SIGNED_LOCAL_ASSET_STORE_PASS checks="
                 +assertions);
     }
