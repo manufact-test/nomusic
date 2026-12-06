@@ -17,7 +17,7 @@
 3. `docs/android/A1-273-BETA93-PRECONTEXT-DIAGNOSTIC-BUFFER-20261206.md`
 4. `docs/android/A1-270-BETA92-TIMELINE-PERIOD-UID-INDEX-FALLBACK-20261206.md`
 5. `docs/android/A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`
-6. `docs/android/A1-248-*` — prior exact-source/first-open constraints
+6. `docs/android/A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md`
 7. `android/native-yandex-hooklab/device-host0-trial/README-RU.txt`
 
 ## What BETA93 proved
