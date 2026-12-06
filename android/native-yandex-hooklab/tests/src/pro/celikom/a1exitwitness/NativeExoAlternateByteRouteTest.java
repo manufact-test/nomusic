@@ -324,17 +324,17 @@ public final class NativeExoAlternateByteRouteTest {
         check(rejected.armApproved(56,original,trial.trackId,trial.albumId,
             trial.editionId,180000,trial,"https://audio.example",now,
             NativeSourceGate.Choice.ALTERNATE),
-            "FINITE_OVERSIZE_PRECOMMIT_ATTEMPT");
-        check(rejected.openIfApproved(original,0,3)==null
-                && larger.instances.size()==1 && larger.instances.get(0).closed
+            "OWNER_NONZERO_FIRST_OPEN_ARMED_FOR_GATE_TEST");
+        check(rejected.openIfApproved(original,2,3)==null
+                && larger.instances.isEmpty()
                 && rejected.readIfApproved(original,new byte[1],0,1)==null,
-            "TRUNCATED_ALT_REJECTED_BEFORE_COMMIT_AND_ORIGINAL_UNTOUCHED");
+            "OWNER_FIRST_NONZERO_RANGE_REJECTED_BEFORE_COMMIT");
         rejected.notePublisherOriginalOpen(original);
         check(!rejected.armApproved(57,original,trial.trackId,trial.albumId,
             trial.editionId,180000,trial,"https://audio.example",now,
             NativeSourceGate.Choice.ALTERNATE),
             "ORIGINAL_ALREADY_OPENED_NEVER_UPGRADES");
-        System.out.println("NATIVE_EXO_OWNER_2010_FINITE_FIRST_OPEN_FAIL_CLOSED_PASS");
+        System.out.println("NATIVE_EXO_OWNER_2010_FULL_RESOURCE_FIRST_OPEN_PASS");
     }
 
     private static void originalOpenedSourceNeverUpgrades(
