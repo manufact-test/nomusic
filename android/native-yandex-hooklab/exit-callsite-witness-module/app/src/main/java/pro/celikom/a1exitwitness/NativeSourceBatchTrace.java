@@ -293,6 +293,10 @@ final class NativeSourceBatchTrace {
         int sourceJoinLivePriorProbes,sourceJoinExpiredPriorProbes,sourceCreatorCallbacks;
         String sourceCreatorChildOrder="MISSING";
         boolean target,identified,successful,invalid;
+        // Exact publisher identity is retained IN MEMORY only. A boolean
+        // "is the known trial target" cannot detect two different unlisted
+        // issuer IDs arriving in the same setter epoch.
+        String originalPublisherId;
         String currentCreator="MISSING";
         String descriptorJoin="MISSING",childItem="MISSING";
         String albumScope="UNKNOWN",idOrigin="UNKNOWN",warmAtPrepare="MISSING";
@@ -1171,10 +1175,15 @@ final class NativeSourceBatchTrace {
     synchronized void identified(long epoch,String exactPublisherId) {
         Frame f=frame(epoch);
         if(f==null || f.invalid || exactPublisherId==null)return;
-        if(f.identified && f.target!=TARGET_PUBLISHER_TRACK_ID.equals(exactPublisherId)) {
+        // Two distinct REAL publisher IDs can both be outside our owner-trial
+        // allowlist. Comparing only the boolean f.target would silently
+        // accept such a conflicting same-epoch rebinding. Compare the exact
+        // original value, and never leak it into exported diagnostics.
+        if(f.identified && !exactPublisherId.equals(f.originalPublisherId)) {
             f.invalid=true;
             return;
         }
+        f.originalPublisherId=exactPublisherId;
         f.identified=true;
         f.target=TARGET_PUBLISHER_TRACK_ID.equals(exactPublisherId);
         if(f.target) {
