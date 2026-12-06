@@ -1,3 +1,5 @@
+> **Follow-up handoff 06.12.2026:** The owner is now moving to a fresh BETA92 HONOR 50 diagnostic. The next chat must read [№272](A1-272-NEXT-CHAT-BETA92-WAIT-FRESH-HONOR50-DIAGNOSTICS-20261206.md) and wait; do not make source/CI/build/release changes before the complete new TXT arrives. This note supersedes the older "owner-phone next action" as the current developer handoff state; the APK receipt and original test instructions below remain historical evidence.
+
 # A1-271 — BETA92 private owner APK delivered; wait for HONOR 50 diagnostics
 
 Date: 2026-12-06
