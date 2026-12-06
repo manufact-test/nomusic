@@ -127,6 +127,11 @@ public final class Native120OwnerApprovedFileStoreTest {
     private static void successfulOwnerSignedSource()throws Exception {
         try(Scope f=new Scope()) {
             f.reply();
+            Native120SourceFirstAdapter.LiveSelection deferred=
+                    f.store.asDeferredSourceView(f.live);
+            yes(deferred.current()==f.selected
+                    && deferred.verifiedSignedAsset(f.selected)==null,
+                    "original issuer scope is available before owner file materializes");
             yes(f.live.verifiedSignedAsset(f.selected)==null,
                     "before materialization there is no approved local file");
             yes(f.download(valid()),"complete exact source signed MPEG published");
@@ -134,6 +139,10 @@ public final class Native120OwnerApprovedFileStoreTest {
                     "one full response closed and only one complete file");
             Native120SourceFirstAdapter.SignedAsset approved=
                     f.live.verifiedSignedAsset(f.selected);
+            yes(deferred.verifiedSignedAsset(f.selected)!=null
+                    && deferred.verifiedSignedAsset(f.selected).binding.file
+                        .equals(approved.binding.file),
+                    "deferred view supplies exactly its current sealed owner file");
             yes(approved!=null && approved.bytes==MEDIA.length
                     && "audio/mpeg".equals(approved.mime)
                     && hex(MEDIA).equals(approved.sha256),
@@ -151,12 +160,14 @@ public final class Native120OwnerApprovedFileStoreTest {
                     new Native120SourceFirstAdapter.Selected(
                         f.track,f.album,f.edition,new Object(),f.child,
                         f.factory,71,TRACK,ALBUM,EDITION);
-            yes(f.live.verifiedSignedAsset(wrongSource)==null,
+            yes(f.live.verifiedSignedAsset(wrongSource)==null
+                    && deferred.verifiedSignedAsset(wrongSource)==null,
                     "sibling prefetch with same IDs cannot borrow selected file");
             f.current[0]=wrongSource;
             yes(!approved.binding.isCurrent()
-                    && f.live.verifiedSignedAsset(f.selected)==null,
-                    "Next revokes local bytes without a new owner resolve");
+                    && f.live.verifiedSignedAsset(f.selected)==null
+                    && deferred.verifiedSignedAsset(f.selected)==null,
+                    "Next revokes deferred live-source owner bytes without a new resolve");
             f.store.invalidate();
             yes(f.files()==0,"Next/Stop removes old generation's file");
             f.current[0]=f.selected;
