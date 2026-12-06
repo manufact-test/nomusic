@@ -43,7 +43,7 @@ A source review found that the first BETA92 implementation passed `CURRENT_PERIO
 
 **Corrected before any BETA92 build:** removed both invalid enum-registration calls. The Timeline method is now reported only through the existing diagnostic event `AUDIO_NATIVE_RENDERER_HOOK; origin=CURRENT_PERIOD_UID_INDEX; error=REGISTERED|NO_HOOK`. This is a read-only reflection capability marker, not a LibXposed callback hook. The regression test now verifies that the marker is absent from the callback-hook enum and that the method's allowlist accepts the same-Timeline period-index result.
 
-The BETA92 owner workflow and packaging contract were also aligned: workflow display name, owner APK filename, artifact exporter, artifact regression, and Russian owner instructions now consistently say BETA92. The owner README instructs an in-place update over BETA91.
+The BETA92 owner workflow and packaging contract were also aligned: workflow display name, owner APK filename, artifact exporter, artifact regression, and Russian owner instructions now consistently say BETA92. The owner README instructs an in-place update over BETA91. The source-level review checks now pass for the exact Timeline method shape, same-Timeline recheck, fail-closed allowlist, diagnostic-only marker, BETA92 package name, and unchanged read-only guard. These are source checks only, not a substitute for the workflow's JVM/native gates.
 
 ## 3. Source checkpoint
 
@@ -63,6 +63,7 @@ BETA92 source/test/build-contract commits (all on the working branch):
 - `58919cc6cf401964d41683864f662c51f1c00fdc` — artifact filename regression update.
 - `22b9b327eb974e81059e33ab374f868357a66303` — BETA92 HONOR 50 owner instructions.
 - `29c4fc9f767aac32e8f80229d251a2a54cac0f16` — final static regression test correction.
+- `842a378c753f4aa084a12a410263b56c26e4e694` — correct the multiline allowlist regex in the regression test.
 
 Later commits may update documentation; resolve the live branch HEAD by branch name before any further work.
 
