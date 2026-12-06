@@ -71,11 +71,14 @@ public final class CelikomMode0SourceFirstChild120 {
             // slot is assigned once, only after signed-shape reconstruction.
             final java.util.concurrent.atomic.AtomicReference<Object> returnedChild=
                     new java.util.concurrent.atomic.AtomicReference<>();
+            final java.util.concurrent.atomic.AtomicReference<Object> returnedFactory=
+                    new java.util.concurrent.atomic.AtomicReference<>();
             CC2.a factory=CelikomOriginalFB0Factory120.prepareDeferredIdentity(
                     (CC2.a)original,originalTrack,originalSource,
                     originalChild,originalGeneration,atFirstOpen,
-                    returnedChild::get,sameOriginalSource,
-                    liveSelection,verifiedRanges,verifiedUri);
+                    returnedChild::get,returnedFactory::get,
+                    sameOriginalSource,liveSelection,verifiedRanges,verifiedUri);
+            returnedFactory.set(factory);
             if(factory==null || factory==original
                     || !sameOriginalSource.getAsBoolean())
                 return originalChild;
