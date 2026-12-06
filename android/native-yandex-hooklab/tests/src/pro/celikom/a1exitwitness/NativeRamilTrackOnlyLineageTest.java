@@ -472,7 +472,8 @@ public final class NativeRamilTrackOnlyLineageTest {
      * Player/Factory event is required to upgrade READ-ONLY provenance.
      */
     private static void lateUnscopedIssuerReconcilesOnlyCurrentSource() {
-        final String signedId="9753108642";
+        // The bounded source report exports only the owner's 2010 test ID.
+        final String signedId=NativeSourceBatchTrace.TARGET_PUBLISHER_TRACK_ID;
         final java.util.concurrent.atomic.AtomicLong clock=
             new java.util.concurrent.atomic.AtomicLong(1000L);
         Object track=new Object(),album=new Object(),wrapper=new Object(),
