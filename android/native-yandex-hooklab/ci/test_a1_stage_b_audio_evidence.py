@@ -312,9 +312,15 @@ public final class StageBAudioEvidenceTest {
             ((java.util.ArrayList<?>)links.get(e)).clear();
         } catch(Throwable failure) { throw new AssertionError(failure); }
 
-        check("MODE0_CHILD_FACTORY_EXACT_DESCRIPTOR_NESTED_SOURCE_CHAIN".equals(
-            e.classifyMode0OriginalFactoryAtExactSourceOpen(dataSource)),
-            "MODE0_CHAIN_DESCRIPTOR_FACTORY_NESTED_SOURCE_PROVES_CHILD_FACTORY");
+        String preOpenChain=trace.classifyMode0PreOpenChildFactorySourceChain(
+            301L,wrapper,track,realAlbum,source,descriptor,outerFactory,
+            activeNestedFactory,dataSource);
+        check("MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT"
+                .equals(preOpenChain),
+            "MODE0_CHAIN_TRACE_PREOPEN_PROOF_"+preOpenChain+"_"+java.util.Arrays.toString(trace.exportLines()));
+        String factoryRelation=e.classifyMode0OriginalFactoryAtExactSourceOpen(dataSource);
+        check("MODE0_CHILD_FACTORY_EXACT_DESCRIPTOR_NESTED_SOURCE_CHAIN".equals(factoryRelation),
+            "MODE0_CHAIN_DESCRIPTOR_FACTORY_NESTED_SOURCE_PROVES_CHILD_FACTORY_"+factoryRelation);
         check("MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION"
                 .equals(e.classifyMode0OriginalChildAtCurrentTimelineItem(
                     301L,track,realAlbum,source,derivedItem,dataSource)),
@@ -1833,7 +1839,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA89_2010_OWNER_FINITE_FIRSTOPEN_NATIVE_EXO_TRIAL_20261206", hook)
+        self.assertIn("A1_BETA90_2010_OWNER_EXACT_CHILD_FACTORY_SOURCE_CHAIN_NATIVE_EXO_TRIAL_20261206", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)

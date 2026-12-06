@@ -5789,8 +5789,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 else if(length==0)firstOpenSpecGate="ZERO_LENGTH";
                                                 else if(length < -1)firstOpenSpecGate="INVALID_LENGTH";
                                                 else {
-                                                    exactWholeFirstOpen=true;
-                                                    firstOpenSpecGate="WHOLE_START";
+                                                    exactWholeFirstOpen=
+                                                        NativeExoAlternateByteRoute.wholeStartSpec(
+                                                            uriOffset,position,length);
+                                                    firstOpenSpecGate=exactWholeFirstOpen
+                                                        ?"WHOLE_START":"SPEC_REJECTED";
                                                 }
                                             }
                                         } catch(Throwable unusableOriginalSpec) {
