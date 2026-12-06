@@ -64,24 +64,30 @@ BETA92 source/test/build-contract commits (all on the working branch):
 - `22b9b327eb974e81059e33ab374f868357a66303` — BETA92 HONOR 50 owner instructions.
 - `29c4fc9f767aac32e8f80229d251a2a54cac0f16` — final static regression test correction.
 - `842a378c753f4aa084a12a410263b56c26e4e694` — correct the multiline allowlist regex in the regression test.
+- `3273aa7ccb243caae1dc29e5195b7710309a2bcb` — align Stage B source assertions with the active BETA92 markers.
+- `dde1bb39f0c8c5eb49351ab6e3a14245aabbda1c` — align the independent NAV17 workflow's embedded source-marker assertions with BETA92.
+- `ba2494a26e4d0e5e366b76f5910219afd817b669` — align the remaining post-login source-contract assertion with BETA92.
 
 Later commits may update documentation; resolve the live branch HEAD by branch name before any further work.
 
 ## 4. Validation state
 
 - BETA91 workflow `47676421256` succeeded for source commit `382d70bb5f6a64da1844ea127e88f18a6c4586d1`; it does **not** validate BETA92.
-- No BETA92 workflow run has started yet; the GitHub connector can edit repository files but does not expose the `workflow_dispatch` action. Connector-created commits and the earlier temporary-base draft PR produced no BETA92 run.
-- The existing workflow `.github/workflows/android-a1-metrica-init-state-observer-arm13.yml` (workflow ID `416008150`) supports manual `workflow_dispatch`.
-- Its `export_diagnostic_apk` input defaults to `false`; it must be explicitly set to `true` to package and deliver the owner APK after all gates pass. Keep `authorize_fresh_clone_install=false` for the normal in-place BETA91 update.
-- Workflow display name, APK output filename, artifact exporter/test and owner README have been updated to BETA92.
-- No BETA92 APK has been built or delivered. No signing key, signature, release tag, or public release was changed or created.
+- BETA92 runs `47685295079` (#961) and `47685497833` (#962) stopped in JVM because two Stage B tests still expected BETA91 markers. Corrected in `3273aa7ccb243caae1dc29e5195b7710309a2bcb`.
+- BETA92 run `47686981380` (#963) passed JVM but stopped in native preflight on one remaining BETA91 marker in `test_a1_postlogin_receipt_witness.py`. Corrected in `ba2494a26e4d0e5e366b76f5910219afd817b669`.
+- Independent NAV17 run `47686981365` (#597) found two embedded BETA91 assertions in `.github/workflows/android-a1-native-renderer-observer-jvm.yml`; corrected in `dde1bb39f0c8c5eb49351ab6e3a14245aabbda1c`. Follow-up NAV17 run `47687091763` (#598) **SUCCESS**. Independent #170 module compile `47687091857` (#237) **SUCCESS**.
+- BETA92 run `47687091734` (#964) passed JVM but stopped on the same now-corrected post-login marker. Current full owner run `47687269084` (#965), source `ba2494a26e4d0e5e366b76f5910219afd817b669`: **JVM PASS; native Android 13 ARM64/ARMv7 publisher-first gate is in progress**. This is the current acceptance run.
+- The workflow `.github/workflows/android-a1-metrica-init-state-observer-arm13.yml` (ID `416008150`) is active and supports both push and manual `workflow_dispatch`. Its push path filter includes the owner README. A push commit whose message contains `[export-beta-audio]` sets the owner APK export gate; on push, fresh-install authorization remains false. This is the established owner-export method used in earlier CELIKOM builds.
+- Workflow display name, APK output filename, artifact exporter/test and Russian owner instructions now consistently say BETA92.
+- No BETA92 APK has been built or delivered yet. No signing key, signature, tag, or public release has been changed or created.
 
 The BETA92 build must use the existing owner-signed workflow and existing uploaded issuer-signed 2025 XAPK. Do not create a new signature or change #120/HOST0.
 
 ## 5. Next exact steps
 
-1. Open [the existing owner workflow](https://github.com/manufact-test/nomusic/actions/workflows/416008150). Select branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`, set `export_diagnostic_apk=true`, and leave `authorize_fresh_clone_install=false`. This is a manual workflow dispatch; the available connector cannot start it.
-2. Let the existing JVM regression, Android 13 ARM64 + ARMv7 publisher-first test, persistent owner signer verification, and private draft packaging complete. The output must be `CELIKOM-A1-BETA92-HOST0-Y2025-HONOR50-20261206.apk`; release must remain `draft=true`. Do not merge or publish.
+1. Let current run [#47687269084](https://github.com/manufact-test/nomusic/actions/runs/47687269084) complete its native Android 13 ARM64/ARMv7 publisher-first and persistent owner signer gates. If it fails, fix the exact failed gate before requesting an APK.
+2. Only after those gates pass, create one owner-export trigger commit on the same branch with `[export-beta-audio]` in the commit message and a harmless update to the tracked `android/native-yandex-hooklab/device-host0-trial/README-RU.txt`. This automatically reruns the full workflow and enables only the private owner APK draft step; fresh-install authorization stays false. Do not merge or publish.
+3. Verify the resulting run, private draft receipt, `CELIKOM-A1-BETA92-HOST0-Y2025-HONOR50-20261206.apk`, persistent signer, `UPDATE_EXISTING`, BUILD-PROVENANCE and SHA256 before giving the APK to the owner.
 3. Confirm the APK diagnostic marker is `A1_BETA92_2010_OWNER_TIMELINE_PERIOD_INDEX_STRUCTURAL_NATIVE_EXO_TRIAL_20261206` and the diagnostic event reports `CURRENT_PERIOD_UID_INDEX=REGISTERED`. This marker means only that the read-only Timeline method was resolved; it is not an audio or callback-hook pass.
 4. Install BETA92 over BETA91 on HONOR 50 without uninstalling or clearing data. Ensure CELIKOM authorization is active.
 5. Start `Как в 2010-м` from 0:00 and do not seek before the first sound. Export the complete TXT regardless of the result.
