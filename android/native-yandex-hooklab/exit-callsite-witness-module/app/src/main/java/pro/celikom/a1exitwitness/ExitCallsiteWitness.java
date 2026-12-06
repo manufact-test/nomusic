@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V91_Y2025_ONE_OWNER_2010_DIRECT_CHILD_FACTORY_FULL_ASSET_RANGE_EXO_TRIAL";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V92_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_STRUCTURAL_EXO_TRIAL";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,25 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA91_2010_OWNER_DIRECT_CHILD_FACTORY_FULL_ASSET_RANGE_NATIVE_EXO_TRIAL_20261206";
+    private static final String BETA_BUILD = "A1_BETA92_2010_OWNER_TIMELINE_PERIOD_INDEX_STRUCTURAL_NATIVE_EXO_TRIAL_20261206";
+
+    // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
+    // Resolve by the exact method shape, never by calling UID.equals() or
+    // guessing an obfuscated method name. Ambiguity fails closed.
+    private static Method resolveUniqueTimelinePeriodIndexByUid(Class<?> timeline) {
+        if(timeline==null)return null;
+        Method found=null;
+        for(Method candidate:timeline.getMethods()) {
+            if(candidate.getReturnType()!=int.class
+                    || candidate.getParameterCount()!=1
+                    || candidate.getParameterTypes()[0]!=Object.class
+                    || java.lang.reflect.Modifier.isStatic(candidate.getModifiers()))
+                continue;
+            if(found!=null)return null;
+            found=candidate;
+        }
+        return found;
+    }
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -2834,6 +2852,21 @@ public final class ExitCallsiteWitness extends XposedModule {
                         fields[0],fields[1],fields[2],fields[3],
                         periodByUid,windowByIndex,
                         period.getDeclaredConstructor(),window.getDeclaredConstructor());
+                    try {
+                        Method periodIndexByUid=resolveUniqueTimelinePeriodIndexByUid(timeline);
+                        if(periodIndexByUid==null)throw new NoSuchMethodException();
+                        NATIVE_RENDERER_EVIDENCE
+                            .setSelectedPeriodIndexByUidMethod(periodIndexByUid);
+                        NATIVE_RENDERER_EVIDENCE.onHookRegistration(
+                            "CURRENT_PERIOD_UID_INDEX",true);
+                        emit("AUDIO_NATIVE_RENDERER_HOOK",
+                            "CURRENT_PERIOD_UID_INDEX","REGISTERED");
+                    } catch(Throwable unavailableIndex) {
+                        NATIVE_RENDERER_EVIDENCE.onHookRegistration(
+                            "CURRENT_PERIOD_UID_INDEX",false);
+                        emit("AUDIO_NATIVE_RENDERER_HOOK",
+                            "CURRENT_PERIOD_UID_INDEX","NO_HOOK");
+                    }
                     NATIVE_RENDERER_EVIDENCE.onHookRegistration(
                         "CURRENT_MEDIAITEM_SOURCE",true);
                     emit("AUDIO_NATIVE_RENDERER_HOOK","CURRENT_MEDIAITEM_SOURCE",
