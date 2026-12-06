@@ -66,13 +66,8 @@ public final class CelikomOriginalFB0Factory120 {
                             // A provider can throw while the queue is
                             // being replaced; never turn that into an
                             // alternate admission or unhandled runtime error.
-                            boolean sameAtEntry;
-                            try {
-                                sameAtEntry=expected.same(current.current());
-                            } catch(RuntimeException ownerUnavailable) {
-                                sameAtEntry=false;
-                            }
-                            if(!(originalSpec instanceof UC2) || !sameAtEntry)
+                            if(!(originalSpec instanceof UC2)
+                                    || !stillSame(expected,current))
                                 return original(exactOriginalFactory);
                             Native120SourceFirstAdapter.SignedAsset signed;
                             try {
@@ -80,20 +75,22 @@ public final class CelikomOriginalFB0Factory120 {
                             } catch(RuntimeException denied) {
                                 return original(exactOriginalFactory);
                             }
-                            if(!Native120SourceFirstAdapter.approvedSignedAsset(
-                                    signed,expected)
-                                    || !expected.same(current.current()))
+                            if(!approved(signed,expected)
+                                    || !stillSame(expected,current))
                                 return original(exactOriginalFactory);
                             final NativeProxyDataSourceFactory.Range first;
                             try {
                                 first=ranges.map(originalSpec,expected,signed);
-                            } catch(NativeProxyDataSourceFactory.IncompatibleLocalDataSpec
+                            } catch(IOException | RuntimeException
                                     unsupported) {
+                                // No ALT has been chosen. Invalid original
+                                // byte ranges or a stale source/mapper must
+                                // leave the entire stream to publisher bytes.
                                 return original(exactOriginalFactory);
                             }
                             if(first==null || !validRange(first,signed.bytes))
                                 return original(exactOriginalFactory);
-                            if(!expected.same(current.current()))
+                            if(!stillSame(expected,current))
                                 return original(exactOriginalFactory);
 
                             // One verified mapping for the FIRST byte open.
@@ -111,9 +108,8 @@ public final class CelikomOriginalFB0Factory120 {
                                                 .IncompatibleLocalDataSpec();
                                     return first;
                                 }
-                                if(!expected.same(current.current())
-                                        || !Native120SourceFirstAdapter
-                                                .approvedSignedAsset(signed,expected))
+                                if(!stillSame(expected,current)
+                                        || !approved(signed,expected))
                                     throw new IOException(
                                             "NATIVE120_SIGNED_SOURCE_SUPERSEDED");
                                 NativeProxyDataSourceFactory.Range next=
@@ -129,7 +125,7 @@ public final class CelikomOriginalFB0Factory120 {
                                             b.file,b.generation,b.trackId,b.albumId,
                                             b.edition,()->{
                                                 try {
-                                                    return expected.same(current.current())
+                                                    return stillSame(expected,current)
                                                             && b.isCurrent()
                                                             && System.currentTimeMillis()
                                                                < signed.expiresAtMs;
@@ -139,7 +135,7 @@ public final class CelikomOriginalFB0Factory120 {
                                             });
                             // Never select local bytes if selection changed
                             // between mapping and constructing the subclass.
-                            if(!expected.same(current.current()))
+                            if(!stillSame(expected,current))
                                 return original(exactOriginalFactory);
                             try {
                                 return new CelikomLocalFB0DataSource120(
@@ -150,6 +146,28 @@ public final class CelikomOriginalFB0Factory120 {
                                 return original(exactOriginalFactory);
                             }
                         });
+    }
+
+    // Each live identity probe can fail when Next/Prev invalidates the
+    // selected Java owner. BEFORE choosing ALT that is a normal ORIGINAL
+    // fallback, never an exception that cuts publisher playback.
+    private static boolean stillSame(Native120SourceFirstAdapter.Selected expected,
+            Native120SourceFirstAdapter.LiveSelection current) {
+        try {
+            return expected!=null && current!=null
+                    && expected.same(current.current());
+        } catch(RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    private static boolean approved(Native120SourceFirstAdapter.SignedAsset asset,
+            Native120SourceFirstAdapter.Selected expected) {
+        try {
+            return Native120SourceFirstAdapter.approvedSignedAsset(asset,expected);
+        } catch(RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private static boolean validRange(NativeProxyDataSourceFactory.Range range,
