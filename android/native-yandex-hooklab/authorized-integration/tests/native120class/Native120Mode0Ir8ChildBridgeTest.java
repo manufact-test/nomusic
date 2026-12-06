@@ -113,6 +113,14 @@ public final class Native120Mode0Ir8ChildBridgeTest {
             "all original host dependencies preserved");
         yes(updated.flags==27,"original int field preserved");
         yes(original.factory==originalFactory,"donor stays untouched");
+        Ir8.testOverrideNextFactory=originalFactory;
+        Native120Mode0Ir8ChildBridge.Result ignoredReplacement=
+            Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+                loader,original,item,alternateFactory,()->true);
+        yes(ignoredReplacement.child==original
+                && ignoredReplacement.verdict==
+                    Native120Mode0Ir8ChildBridge.Verdict.DENIED_CONSTRUCTOR_FAILURE,
+            "constructor ignoring replacement Factory must NOT be returned to host");
         yes(Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
             loader,original,item,null,()->true).child==original,
             "missing signed Factory fails to original");
