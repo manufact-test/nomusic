@@ -259,9 +259,9 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         self.assertIn("setSelectedPeriodIndexByUidMethod(periodIndexByUid)",s)
         self.assertIn('"CURRENT_PERIOD_UID_INDEX","REGISTERED"',s)
         self.assertNotIn('onHookRegistration(\n                            "CURRENT_PERIOD_UID_INDEX"',s)
-        hook_start=s.index("synchronized void onHookRegistration(")
-        hook_end=s.index("synchronized void onAttach(",hook_start)
-        self.assertNotIn('"CURRENT_PERIOD_UID_INDEX"',s[hook_start:hook_end])
+        hook_start=native.index("synchronized void onHookRegistration(")
+        hook_end=native.index("synchronized void onAttach(",hook_start)
+        self.assertNotIn('"CURRENT_PERIOD_UID_INDEX"',native[hook_start:hook_end])
         self.assertIn("timelinePeriodIndex(Object timeline,Object uid)",native)
         start=native.index("synchronized String classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(")
         end=native.index("Read-only exact original source MediaItem",start)
@@ -270,7 +270,7 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         self.assertIn("selectedPlaybackTimelineField.get(info)!=timeline",part)
         self.assertIn("MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY",part)
         self.assertNotIn(".equals(",part)
-        self.assertIn('MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY".equals(period)',native)
+        self.assertRegex(native, r'&& !"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY"\\s*\\.equals\\(period\\)')
 
     def test_native_gate_requires_receiver_hook_registration(self):
         runner=(Path(__file__).resolve().parent /
