@@ -322,6 +322,42 @@ public final class NativeExoAlternateByteRouteTest {
         System.out.println("NATIVE_EXO_HTTPS_EXACT_SUFFIX_AND_EOF_PASS");
     }
 
+    /** A committed ALT read may never silently expose original vendor bytes. */
+    private static void unexpectedCommittedReadNeverFallsBack(
+            NativeGrantContract.Grant grant,long now) throws Exception {
+        final java.util.concurrent.atomic.AtomicBoolean closed=
+            new java.util.concurrent.atomic.AtomicBoolean();
+        NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute(
+            (url,mime)->new NativeExoAlternateByteRoute.Cursor() {
+                public long open(long start) {return 8-start;}
+                public int read(byte[] out,int offset,int length) {
+                    throw new IllegalStateException("synthetic_committed_cursor_bug");
+                }
+                public void close() {closed.set(true);}
+            });
+        Object current=new Object(),prefetch=new Object();
+        check(route.armApproved(31,current,"42884423","41","main",
+                180000,grant,"https://audio.example",now,
+                NativeSourceGate.Choice.ALTERNATE),
+            "UNEXPECTED_READ_SIGNED_SOURCE_ADMITTED");
+        check(route.openIfApproved(current,0)==8,
+            "UNEXPECTED_READ_ALT_SOURCE_COMMITTED");
+        check(route.readIfApproved(prefetch,new byte[1],0,1)==null,
+            "UNRELATED_PREFETCH_STILL_ORIGINAL");
+        boolean rejected=false;
+        try {
+            route.readIfApproved(current,new byte[1],0,1);
+        } catch(IOException expected) {
+            rejected="alternate_cursor_read_failed".equals(expected.getMessage())
+                && expected.getCause() instanceof IllegalStateException;
+        }
+        check(rejected,"COMMITTED_ALT_RUNTIME_FAILURE_MUST_THROW_NOT_FALL_BACK");
+        check(route.readStatusForSource(current)==2,
+            "FAILED_ALT_READ_NOT_REPORTED_AS_POSITIVE_BYTES");
+        check(route.closeIfApproved(current) && closed.get(),
+            "FAILED_ALT_CURSOR_CLOSED_WITHOUT_VENDOR_OPEN");
+    }
+
     public static void main(String[] args) throws Exception {
         final long now=1795160000000L,expiration=(now / 1000 + 500)*1000;
         final String url="https://audio.example/api/v1/audio/42?token="
@@ -544,6 +580,7 @@ public final class NativeExoAlternateByteRouteTest {
                 && !staleOriginalFallback.get(),
             "NEXT_CANCELLED_OPEN_NEVER_FALLS_THROUGH_TO_STALE_VENDOR");
 
+        unexpectedCommittedReadNeverFallsBack(grant,now);
         boundedDataSpecRegression(grant,now);
         overlappingPendingOpen(grant,nextGrant,now);
         cancelledRead(grant,now);
