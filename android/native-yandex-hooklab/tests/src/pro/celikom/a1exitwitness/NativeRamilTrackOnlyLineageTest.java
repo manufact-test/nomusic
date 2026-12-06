@@ -669,7 +669,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         single.stopForAuthenticatedOwner();
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         unlistedIssuerExactOriginalLineage();
         lateUnscopedIssuerReconcilesOnlyCurrentSource();
         check(NativeTrackIdBetaPolicy.allows(NativeTrackIdBetaPolicy.TATEM_2010),
