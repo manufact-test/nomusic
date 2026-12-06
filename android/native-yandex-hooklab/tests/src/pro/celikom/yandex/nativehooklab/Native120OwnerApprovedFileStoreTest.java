@@ -338,6 +338,36 @@ public final class Native120OwnerApprovedFileStoreTest {
         }
     }
 
+    private static void refreshExpiredCurrentOwnerFile()throws Exception {
+        try(Scope f=new Scope()) {
+            f.reply();
+            yes(f.download(valid()),"initial signed selected source is published");
+            Native120SourceFirstAdapter.SignedAsset stale=
+                    f.store.verifiedSignedAsset(f.selected);
+            yes(stale!=null && stale.binding.isCurrent(),
+                    "initial current selected source has a ready signed file");
+            f.now.set(stale.expiresAtMs);
+            yes(!stale.binding.isCurrent()
+                    && f.store.verifiedSignedAsset(f.selected)==null,
+                    "expired owner grant stops old read without selecting another song");
+            f.reply();
+            long refreshedUntil=f.now.get()+120_000L;
+            NativeGrantContract.Grant refreshed=grant(
+                    TRACK,ALBUM,EDITION,SID,refreshedUntil,true,true);
+            yes(f.download(refreshed),
+                    "renewed signed grant can replace expired same selected source");
+            Native120SourceFirstAdapter.SignedAsset current=
+                    f.store.verifiedSignedAsset(f.selected);
+            yes(current!=null && current!=stale
+                    && current.binding.isCurrent()
+                    && current.expiresAtMs==refreshedUntil
+                    && !stale.binding.isCurrent(),
+                    "same source gets new signed file, old bound cursor stays revoked");
+            yes(f.requests==2 && f.files()==1,
+                    "refresh leaves only one ready app-private owner file");
+        }
+    }
+
     private static void crossProcessOwnerFileLease()throws Exception {
         try(Scope first=new Scope()) {
             first.reply();
@@ -357,6 +387,7 @@ public final class Native120OwnerApprovedFileStoreTest {
         nextInFlightAndExpiry();
         crossProcessOwnerFileLease();
         revokedFlightCannotClaimReusedSelectedScope();
+        refreshExpiredCurrentOwnerFile();
         System.out.println("NATIVE120_OWNER_SIGNED_LOCAL_ASSET_STORE_PASS checks="
                 +assertions);
     }
