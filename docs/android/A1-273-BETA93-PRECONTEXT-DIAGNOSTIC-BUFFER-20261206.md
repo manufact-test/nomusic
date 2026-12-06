@@ -60,7 +60,7 @@ The native gate verdict is `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. Th
 
 ## 5. BETA93 private owner APK receipt
 
-<badge>Owner-only draft; not published</badge>
+**Owner-only draft; not published.**
 
 - Draft release: [CELIKOM A1 BETA93 private owner trial](https://github.com/manufact-test/nomusic/releases/tag/untagged-80aa47063eb0175c8a39)
 - Direct APK: [CELIKOM-A1-BETA93-HOST0-Y2025-HONOR50-20261206.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-80aa47063eb0175c8a39/CELIKOM-A1-BETA93-HOST0-Y2025-HONOR50-20261206.apk)
