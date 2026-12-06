@@ -26,6 +26,7 @@ def a1TransportSources = layout.buildDirectory.dir('generated/a1-transport-test'
 def syncA1TransportForTests = tasks.register('syncA1TransportForTests', Sync) {
     from('../../native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java') {
         include 'pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java'
+        include 'pro/celikom/a1exitwitness/NativeTrackIdBetaPolicy.java'
     }
     from('../../native-yandex-hooklab/app/src/main/java') {
         include 'pro/celikom/yandex/nativehooklab/NativeGrantContract.java'
