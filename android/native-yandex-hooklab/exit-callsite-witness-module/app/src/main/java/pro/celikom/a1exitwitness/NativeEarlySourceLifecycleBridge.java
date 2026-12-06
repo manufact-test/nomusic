@@ -837,6 +837,28 @@ final class NativeEarlySourceLifecycleBridge
                 generation,period,dataSource) ?period:null;
     }
 
+    /**
+     * Candidate ONLY for original factory products constructed AFTER the
+     * publisher MediaPeriod.prepare. The old exactOriginalPeriodForFirstOpen
+     * requires a DataSource already present at prepare; real Exo may not
+     * instantiate it until this first open.
+     *
+     * Returning a Period here does NOT attest that the new DataSource belongs
+     * to it or that it is selected. The caller must independently verify the
+     * unique signed-original Child→nested Factory→THIS DataSource and the
+     * SAME publisher current Timeline item/PeriodID BEFORE any ALT arm.
+     * No owner rights, issuer album/edition or byte authorization here.
+     */
+    synchronized Object originalPeriodCandidateForFactoryFirstOpen(
+            long generation,Object track,Object album,Object source) {
+        if(originalPeriodAmbiguous || !originalPeriodPrepareSealed
+                || !isSuccessfulOriginalSource(generation,track,album,source)
+                || originalPeriodRef==null)return null;
+        Object period=originalPeriodRef.get();
+        return period!=null && sawOriginalPeriodPrePrepare(generation,period)
+                ?period:null;
+    }
+
     synchronized boolean sawOriginalPeriodPrePrepare(long generation,Object period) {
         return !originalPeriodAmbiguous
             && generation==originalPeriodPrePrepareGeneration
