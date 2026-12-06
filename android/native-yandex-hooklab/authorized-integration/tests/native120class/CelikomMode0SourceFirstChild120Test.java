@@ -191,7 +191,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                 "staging never probes signed grant or opens another player");
         selectedAtOpen[0]=new Native120SourceFirstAdapter.Selected(
                 arriving.track,arriving.album,arriving.edition,
-                arriving.queue,staged,arriving.originalFactory,71,
+                arriving.queue,staged,((Ir8)staged).factory,71,
                 "501","601","701");
         arriving.current[0]=selectedAtOpen[0];
         arriving.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
@@ -244,8 +244,17 @@ public final class CelikomMode0SourceFirstChild120Test {
         later[0]=new CelikomOriginalFB0Factory120.SourceBoundSelected(
                 sourceRef,new Native120SourceFirstAdapter.Selected(
                     beforeProof.track,beforeProof.album,beforeProof.edition,
-                    beforeProof.queue,prepared,beforeProof.originalFactory,
+                    beforeProof.queue,prepared,((Ir8)prepared).factory,
                     71,"501","601","701"));
+        // The entire current Selected and its signed asset can appear after
+        // first open. Original must stay pinned across the next open.
+        beforeProof.current[0]=later[0].selected;
+        Native120SourceFirstAdapter.SignedAsset latest=beforeProof.approved[0];
+        beforeProof.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
+                new NativeProxyDataSourceFactory.Binding(
+                    beforeProof.file,71,"501","601","701",
+                    ()->beforeProof.current[0]==later[0].selected),
+                latest.bytes,latest.sha256,latest.mime,latest.expiresAtMs);
         open.invoke(publisher,new UC2(0,-1));
         int repeat=(Integer)read.invoke(publisher,raw,0,raw.length);
         yes(count==15 && repeat==15
@@ -281,6 +290,25 @@ public final class CelikomMode0SourceFirstChild120Test {
                 "returned Ir8 is NOT donor: stale original Child source proof cannot grant ALT");
         close.invoke(mismatchedChild);
 
+        Fixture obsoleteFactory=new Fixture();
+        Object factorySource=new Object();
+        final Native120SourceFirstAdapter.Selected[] staleFactory={null};
+        Object newChild=deferredChild(obsoleteFactory,factorySource,
+                new boolean[]{true},()->
+                    new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                            factorySource,staleFactory[0]));
+        staleFactory[0]=new Native120SourceFirstAdapter.Selected(
+                obsoleteFactory.track,obsoleteFactory.album,
+                obsoleteFactory.edition,obsoleteFactory.queue,
+                newChild,obsoleteFactory.originalFactory,71,"501","601","701");
+        obsoleteFactory.current[0]=staleFactory[0];
+        Object factoryMiss=make.invoke(((Ir8)newChild).factory);
+        open.invoke(factoryMiss,new UC2(0,-1));
+        count=(Integer)read.invoke(factoryMiss,raw,0,raw.length);
+        yes(count==15 && obsoleteFactory.originalCreates==1,
+                "original donor Factory is NOT returned Factory; stale factory cannot grant ALT");
+        close.invoke(factoryMiss);
+
         Fixture noOriginalSetter=new Fixture();
         yes(deferredChild(noOriginalSetter,new Object(),
                 new boolean[]{false},()->null)==noOriginalSetter.child,
@@ -295,7 +323,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                             liveOriginalSource,otherTrack[0]));
         otherTrack[0]=new Native120SourceFirstAdapter.Selected(
                 new Object(),missingMetadata.album,missingMetadata.edition,
-                missingMetadata.queue,guarded,missingMetadata.originalFactory,
+                missingMetadata.queue,guarded,((Ir8)guarded).factory,
                 71,"501","601","701");
         missingMetadata.current[0]=otherTrack[0];
         Object isolated=make.invoke(((Ir8)guarded).factory);
