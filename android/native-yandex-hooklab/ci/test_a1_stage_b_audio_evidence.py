@@ -1750,7 +1750,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA87_ISSUER_LATE_CURRENT_SOURCE_READONLY_20261206", hook)
+        self.assertIn("A1_BETA88_2010_OWNER_FIRSTOPEN_NATIVE_EXO_TRIAL_20261206", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
@@ -1831,7 +1831,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V87_Y2025_ISSUER_LATE_CURRENT_SOURCE_READONLY"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V88_Y2025_ONE_OWNER_2010_FIRSTOPEN_EXO_TRIAL"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
