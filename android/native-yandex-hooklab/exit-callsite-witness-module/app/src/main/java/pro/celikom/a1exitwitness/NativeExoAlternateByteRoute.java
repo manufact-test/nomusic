@@ -237,6 +237,10 @@ final class NativeExoAlternateByteRoute {
     // operation may finish later but must never clear a new operation.
     private Object pendingOpen,openedToken;
     private boolean everCommitted,aborted;
+    // Encoded seek offsets from original publisher MP3 never map to this
+    // distinct signed owner recording. Keep the restriction owner-trial-only;
+    // historical exact-file cursor contracts are unchanged.
+    private boolean oneOwner2010NativeExoTrial;
     // Positive alternate reads are scoped to this exact DataSource identity.
     // They are retained after close so a buffered live renderer can be joined
     // to the same source; selection supersession preserves only the exact
@@ -272,6 +276,10 @@ final class NativeExoAlternateByteRoute {
         originalSource=new WeakReference<>(nativeSource);
         signedUrl=grant.audioUrl;
         expectedMime=grant.mimeType;
+        oneOwner2010NativeExoTrial=
+            NativeTrackIdBetaPolicy.TATEM_2010.equals(trackId)
+            && NativeTrackIdBetaPolicy.BETA_ALBUM.equals(albumId)
+            && NativeTrackIdBetaPolicy.BETA_EDITION.equals(editionId);
         aborted=false;
         everCommitted=false;
         positiveReadCount=0;
@@ -311,6 +319,7 @@ final class NativeExoAlternateByteRoute {
         originalSource=null;
         signedUrl=null;
         expectedMime=null;
+        oneOwner2010NativeExoTrial=false;
         positiveReadCount=0;
         Cursor open=openedCursor;
         openedCursor=null;
@@ -350,7 +359,7 @@ final class NativeExoAlternateByteRoute {
             // Byte offsets from a different publisher encoded file cannot
             // be reused for a committed alternative MP3 seek. Never mix
             // source bytes by silently falling back to ORIGINAL after commit.
-            if(everCommitted && offset!=0)
+            if(oneOwner2010NativeExoTrial && everCommitted && offset!=0)
                 throw new IOException("alternate_unmapped_native_seek");
             if(pendingOpen!=null)throw new IOException("alternate_open_overlap");
             pendingOpen=attempt;
