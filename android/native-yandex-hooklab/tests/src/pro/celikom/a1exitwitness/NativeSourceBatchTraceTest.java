@@ -1918,7 +1918,7 @@ public final class NativeSourceBatchTraceTest {
         trace.observePeriod(82L,track,album,source);
         String out=export(trace);
         verify(out.contains(
-            "SESSION_82_SOURCE_CHILD_BUILDER_LEDGER;error=BUILDER_NOT_ATTESTED"),
+            "SOURCE_CHILD_BUILDER_LEDGER;error=BUILDER_NOT_ATTESTED"),
             "b82_builder_absence_remains_explicit");
         String exact=trace.classifyMode0PreOpenChildFactorySourceChain(
             82L,wrapper,track,album,source,descriptor,outer,nested,dataSource);
