@@ -5758,12 +5758,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // keeps the entire publisher source.
                                         // Original publisher MP3 positions
                                         // belong to a DIFFERENT recording.
-                                        // Only an untouched whole-resource
-                                        // first-open can use local/remote ALT
-                                        // byte offset zero safely. Any chunk,
-                                        // nonzero original position/URI offset
-                                        // or absent signed UC2 fields fails
-                                        // closed to ORIGINAL before arming.
+                                        // Only an untouched resource beginning
+                                        // at zero can use ALT bytes. HONOR BETA88
+                                        // proves signed original UC2 length is
+                                        // POSITIVE, so a finite request is a
+                                        // candidate; BoundedCursor must confirm
+                                        // the ENTIRE owner MP3 fits before commit.
+                                        // Nonzero position/URI offset or absent
+                                        // signed UC2 fields remains ORIGINAL.
                                         boolean exactWholeFirstOpen=false;
                                         try {
                                             Field off=originalUc2UriOffsetField;
@@ -5775,9 +5777,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 && off.getDeclaringClass()==pos.getDeclaringClass()
                                                 && pos.getDeclaringClass()==len.getDeclaringClass()
                                                 && off.getDeclaringClass().isInstance(spec)
-                                                && off.getLong(spec)==0L
-                                                && pos.getLong(spec)==0L
-                                                && len.getLong(spec)==-1L;
+                                                && NativeExoAlternateByteRoute.wholeStartSpec(
+                                                    off.getLong(spec),pos.getLong(spec),
+                                                    len.getLong(spec));
                                         } catch(Throwable unusableOriginalSpec) {
                                             exactWholeFirstOpen=false;
                                         }
