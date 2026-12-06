@@ -78,11 +78,15 @@ public final class CelikomMode0SourceFirstChild120Test {
         final Native120SourceFirstAdapter.Selected expected;
         final Native120SourceFirstAdapter.Selected[] current=new Native120SourceFirstAdapter.Selected[1];
         final Native120SourceFirstAdapter.SignedAsset[] approved=new Native120SourceFirstAdapter.SignedAsset[1];
+        int ownerAssetQueries;
         final Native120SourceFirstAdapter.LiveSelection live=
                 new Native120SourceFirstAdapter.LiveSelection(){
                     public Native120SourceFirstAdapter.Selected current(){return current[0];}
                     public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
-                            Native120SourceFirstAdapter.Selected ignored){return approved[0];}
+                            Native120SourceFirstAdapter.Selected ignored){
+                        ownerAssetQueries++;
+                        return approved[0];
+                    }
                 };
         Fixture() throws Exception {
             file=File.createTempFile("celikom-chroma120-mode0-",".bin");
@@ -115,6 +119,30 @@ public final class CelikomMode0SourceFirstChild120Test {
                 track,new Object(),edition,queue,child,originalFactory,71,
                 "501","601","701");
         }
+    }
+
+    private static void fallbackOriginalOnFirstOpen(Fixture f,String reason)
+            throws Throwable {
+        Object candidate=f.choose();
+        yes(candidate instanceof Ir8 && candidate!=f.child,
+                reason+" staged selected identity is not asset approval");
+        Method make=CC2.a.class.getMethod("for");
+        Object source=make.invoke(((Ir8)candidate).factory);
+        yes(f.originalCreates==0 && f.ownerAssetQueries==0,
+                reason+" owner grant is not queried at child construction");
+        Method open=CC2.class.getMethod("if",UC2.class);
+        long length=(Long)open.invoke(source,new UC2(0,-1));
+        byte[] raw=new byte[32];
+        int n=(Integer)CC2.class.getMethod("read",
+                        byte[].class,int.class,int.class)
+                .invoke(source,raw,0,raw.length);
+        yes(length==15 && n==15
+                && "publisher-music".equals(
+                        new String(raw,0,n,StandardCharsets.UTF_8)),
+                reason+" invalid signed asset keeps whole publisher recording");
+        yes(f.originalCreates==1 && f.ownerAssetQueries==1,
+                reason+" publisher Factory and asset query each run once");
+        CC2.class.getMethod("close").invoke(source);
     }
 
     public static void main(String[] args) throws Throwable {
@@ -205,15 +233,15 @@ public final class CelikomMode0SourceFirstChild120Test {
         NativeProxyDataSourceFactory.Binding binding=wrongHash.approved[0].binding;
         wrongHash.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
             binding,10,"0".repeat(64),"audio/mpeg",System.currentTimeMillis()+100000);
-        yes(wrongHash.choose()==wrongHash.child,"invalid SHA keeps original child");
+        fallbackOriginalOnFirstOpen(wrongHash,"invalid SHA");
         Fixture expired=new Fixture();
         expired.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
             expired.approved[0].binding,10,expired.approved[0].sha256,
             "audio/mpeg",System.currentTimeMillis()-1000);
-        yes(expired.choose()==expired.child,"expired local grant rejected");
+        fallbackOriginalOnFirstOpen(expired,"expired grant");
         Fixture vanished=new Fixture();
         yes(vanished.file.delete(),"fixture local file removed");
-        yes(vanished.choose()==vanished.child,"missing file keeps original child");
+        fallbackOriginalOnFirstOpen(vanished,"missing local file");
         Fixture owner=new Fixture();
         yes(CelikomMode0SourceFirstChild120.chooseAtOriginalChild(
             Ir8.class.getClassLoader(),owner.child,new Of6(),owner.expected,
@@ -225,6 +253,23 @@ public final class CelikomMode0SourceFirstChild120Test {
             owner.live,(a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
             file->android.net.Uri.parse(file.toURI().toString()))==owner.child,
             "no selected proof keeps unchanged host child");
+        Fixture supersededAtOpen=new Fixture();
+        Object earlier=supersededAtOpen.choose();
+        yes(earlier instanceof Ir8 && earlier!=supersededAtOpen.child,
+                "selected child can be staged before queue changes");
+        supersededAtOpen.current[0]=supersededAtOpen.wrongAlbum();
+        Object staleAtFirst=make.invoke(((Ir8)earlier).factory);
+        open.invoke(staleAtFirst,new UC2(0,-1));
+        byte[] staleBytes=new byte[24];
+        int staleCount=(Integer)CC2.class.getMethod(
+                "read",byte[].class,int.class,int.class)
+                .invoke(staleAtFirst,staleBytes,0,staleBytes.length);
+        yes(staleCount==15 && "publisher-music".equals(new String(
+                staleBytes,0,staleCount,StandardCharsets.UTF_8))
+                && supersededAtOpen.originalCreates==1,
+                "queue change BEFORE first open pins original not stale ALT bytes");
+        CC2.class.getMethod("close").invoke(staleAtFirst);
+
         Fixture noUc2Proof=new Fixture();
         yes(CelikomMode0SourceFirstChild120.chooseAtOriginalChild(
             Ir8.class.getClassLoader(),noUc2Proof.child,noUc2Proof.item,
