@@ -5,6 +5,7 @@
 - Repository: `manufact-test/nomusic`
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 - BETA94 code checkpoint with full source/native CI success: `9f60bf8ac45072d11f3dc2df8bcebe535d88d25f`
+- Current branch HEAD after docs-only handoff updates: `b6d2b58c6fdf15e287e242dc0ac9d21cd058a687` (no source changes after the tested code checkpoint).
 - BETA93 HONOR 50 diagnostic has been received and analyzed. Do not wait for another BETA93 diagnostic.
 - BETA94 adds read-only correlation of the exact first DataSource open attempt to the target source-batch frame.
 - Full BETA94 CI passed, but the verdict is `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. No actual same-runtime audio substitution has been proven.
