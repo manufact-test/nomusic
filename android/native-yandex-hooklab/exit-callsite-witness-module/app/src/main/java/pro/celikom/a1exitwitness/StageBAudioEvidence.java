@@ -2397,7 +2397,7 @@ final class StageBAudioEvidence {
         if("MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT"
                 .equals(sourceChain))
             return "MODE0_CHILD_FACTORY_EXACT_DESCRIPTOR_NESTED_SOURCE_CHAIN";
-        return "MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY";
+        return "MODE0_CHILD_FACTORY_SOURCE_CHAIN_REJECTED_"+sourceChain;
     }
 
     // Original ChromaSync mode 1 returns a generic Object. Retain ONLY
@@ -3970,6 +3970,29 @@ final class StageBAudioEvidence {
         mark(matched?firstOpenSetterMatch:firstOpenSetterMissing);
     }
 
+    synchronized String onExoFirstOpenSourceDecision(Object source,long setterGeneration,
+            String factoryGate,String currentGate,String specGate,String armGate) {
+        if(sourceBatchTrace==null)return "SOURCE_BATCH_TRACE_UNAVAILABLE";
+        NativeTrackSourceLink link=findBySource(source);
+        if(link==null || link.playerSourceConflicted || link.sourceInstance==null
+                || link.sourceInstance.get()!=source || link.track==null
+                || link.track.get()==null || link.playerSource==null
+                || link.playerSource.get()==null)
+            return "SOURCE_LINK_NOT_EXACT";
+        Object track=link.track.get();
+        Object playerSource=link.playerSource.get();
+        Object album=exactAlbumForLink(link);
+        Object descriptor=link.descriptor==null?null:link.descriptor.get();
+        Object outerFactory=link.factoryResult==null?null:link.factoryResult.get();
+        Object[] nested=exactNestedFactoryForOpenedSource(source,outerFactory,link);
+        Object nestedFactory=nested==null || nested.length<1?null:nested[0];
+        String nestedRelation=nested==null || nested.length<2
+            ?"UNAVAILABLE":(String)nested[1];
+        return sourceBatchTrace.sourceScopedFirstOpenAttempt(setterGeneration,
+            track,album,playerSource,source,descriptor,outerFactory,nestedFactory,
+            nestedRelation,factoryGate,currentGate,specGate,armGate);
+    }
+
     synchronized boolean verifyFirstOpenPlayerSourceBinding(
             Object source,Object expectedWrapper,Object originalPlayerSource) {
         NativeTrackSourceLink link=findBySource(source);
@@ -4262,6 +4285,13 @@ final class StageBAudioEvidence {
             markSourceTouched(source);
             NativeTrackSourceLink link=findBySource(source);
             if (link!=null) {
+                if(sourceBatchTrace!=null && !link.playerSourceConflicted
+                        && link.track!=null && link.playerSource!=null) {
+                    Object track=link.track.get(),selectedSource=link.playerSource.get();
+                    if(track!=null && selectedSource!=null)
+                        sourceBatchTrace.sourceScopedFirstOpenOutcome(track,
+                            exactAlbumForLink(link),selectedSource,source,"ORIGINAL_OPEN_THROWN");
+                }
                 link.sourceOpened=false;
                 link.sourceEverTouched=true;
                 link.sourceAlbumReadAfterOpen=false;
@@ -4322,6 +4352,8 @@ final class StageBAudioEvidence {
                     {
                         Object track=link.track.get(),selectedSource=link.playerSource.get();
                         Object album=exactAlbumForLink(link);
+                        sourceBatchTrace.sourceScopedFirstOpenOutcome(track,album,
+                            selectedSource,source,"ORIGINAL_OPEN_RETURNED");
                         Object descriptor=link.descriptor==null?null:link.descriptor.get();
                         Object outerFactory=link.factoryResult==null?null:link.factoryResult.get();
                         Object[] nested=exactNestedFactoryForOpenedSource(source,outerFactory,link);
