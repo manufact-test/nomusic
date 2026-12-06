@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA93 HOST0 2010 Timeline period-index diagnostic-buffer owner Exo trial
+name: CELIKOM A1 BETA94 HOST0 2010 Timeline period-index first-open source-batch correlation owner Exo trial
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -81,6 +81,7 @@ on:
 # 2026-12-06: BETA91 owner-only full-resource Exo trial. The exact Child, c.for entry and return may prove the same Descriptor directly when the separate builder-return callback is absent; all unique source/Album/Period/nested-Factory checks remain. For the exact one-owner 2010 grant only, first byte-zero open serves the complete signed ALT asset regardless of the different publisher file length; later ranges remain ALT-only. No original/ALT mixing, no global read-only removal, no new signer, no public release.
 # 2026-12-06: BETA92 adds only a read-only Timeline period-index fallback for the exact factory PeriodID/current PlaybackInfo UID mismatch. Exact Child/Factory/Album/source/owner/byte-zero gates remain. Timeline capability is a diagnostic marker, not a callback-hook registration or audio proof.
 # 2026-12-06: BETA93 adds only a bounded pre-context event buffer so early finite diagnostic markers survive until the process Application context is available. No audio/source/Timeline decision or guard is changed; no acoustic proof.
+# 2026-12-07: BETA94 adds a read-only first-open attempt snapshot to the exact target source-batch frame and preserves the exact pre-open factory-chain veto reason. It never promotes S02/S07 or changes audio routing; no acoustic proof.
 # 2026-12-06: BETA85 keeps read-only and the original #120 HOST0; fixes lost out-of-allowlist issuer @Query trackId and rejects two different unknown IDs in one current setter epoch. JVM+native owner signer gate still required. Not audible ALT proof.
 # 2026-12-05: BETA82 proved direct Lo96 target stream reference identity, EOS unknown.
 # 2026-12-05: BETA83 retains exact direct stream, adds signed hX0.catch(I)Z flag-mask semantics for non-EOS evidence without data/decoder/source changes. SOURCE_FIRST_BATCH_READ_ONLY=true.
@@ -474,7 +475,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA93-HOST0-Y2025-HONOR50-20261206.apk"
+          apk="$bundle/CELIKOM-A1-BETA94-HOST0-Y2025-HONOR50-20261207.apk"
           test -s "$apk"
           cp android/native-yandex-hooklab/device-host0-trial/README-RU.txt "$bundle/README-RU.txt"
           sha256sum "$apk"
@@ -491,7 +492,7 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA93-HOST0-Y2025-HONOR50-20261206.apk"
+          apk="$bundle/CELIKOM-A1-BETA94-HOST0-Y2025-HONOR50-20261207.apk"
           test -f "$apk" && test ! -L "$apk"
           test -f "$bundle/README-RU.txt" && test ! -L "$bundle/README-RU.txt"
           # Existing private A1 drafts are delivery envelopes on main.
@@ -501,7 +502,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-BETA93-HOST0-Y2025-HONOR50-20261206.apk"
+          name = "CELIKOM-A1-BETA94-HOST0-Y2025-HONOR50-20261207.apk"
           apk = pathlib.Path(name)
           with apk.open("rb") as f:
               digest = hashlib.file_digest(f, "sha256").hexdigest()
@@ -528,8 +529,8 @@ jobs:
           # source. The actual Android source SHA is recorded in the receipt.
           gh release create "$tag" "$apk" README-RU.txt BUILD-PROVENANCE.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1 — private owner native Exo trial BETA93 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "Unpublished owner-only delivery envelope on main, not a source release. Actual Android build source: $GITHUB_SHA ($GITHUB_REF_NAME). See BUILD-PROVENANCE.json and SHA256SUMS.txt. BETA93 retains early diagnostic events before Application context; Timeline period-index and audible ALT remain unproven until the owner TXT and handset listening confirm them. Do not publish."
+            --title "CELIKOM A1 — private owner native Exo trial BETA94 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "Unpublished owner-only delivery envelope on main, not a source release. Actual Android build source: $GITHUB_SHA ($GITHUB_REF_NAME). See BUILD-PROVENANCE.json and SHA256SUMS.txt. BETA94 correlates the exact first-open gate with the target source batch; Timeline/Child/Factory/Period identity and audible ALT remain unproven until the owner TXT and handset listening confirm them. Do not publish."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/celikom-a1-delivery-receipt.json"
           python3 - "$RUNNER_TEMP/celikom-a1-delivery-receipt.json" "$tag" "$bundle" <<'PY'
           import json, os, pathlib, sys
@@ -539,7 +540,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-BETA93-HOST0-Y2025-HONOR50-20261206.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-BETA94-HOST0-Y2025-HONOR50-20261207.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]
