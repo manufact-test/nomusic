@@ -318,10 +318,17 @@ public final class ExitCallsiteWitness extends XposedModule {
             () -> System.nanoTime()/1_000_000L,
             NATIVE_ALT_EXO_BYTES,System::currentTimeMillis);
     static {
-        // BETA57 is strictly diagnostic: no encoded Exo source substitution,
-        // owner PCM, 3-second grant wait, or alternate audio downloads.
-        if(SOURCE_FIRST_BATCH_READ_ONLY)
+        // Keep the original READ_ONLY source-batch diagnostic/PCM baseline.
+        // On this single PRIVATE owner branch, exactly one allowlisted
+        // original 2010 source is eligible for a separately authenticated
+        // signed-MPEG native Exo trial. The trial is fail-closed until
+        // owner activate + exact setter/Child/Factory + current Timeline
+        // PeriodID + DataSource first-open have all been confirmed.
+        // All other songs, account states and PCM paths stay read-only.
+        if(SOURCE_FIRST_BATCH_READ_ONLY) {
             NATIVE_EARLY_ADMISSION.enableSourceBatchReadOnly();
+            NATIVE_EARLY_ADMISSION.enableOneOwner2010NativeExoTrial();
+        }
     }
 
     // Signed original embedded in owner-accepted NAV17 only: 2025.10.4
