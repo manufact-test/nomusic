@@ -397,7 +397,7 @@ public final class CelikomMode0SourceFirstChild120Test {
         }
         File ownerRoot=new File(ownerCache,"native120-owner-approved");
         File[] stagedFiles=ownerRoot.listFiles();
-        if(stagedFiles!=null)for(File f:stagedFiles)Files.deleteIfExists(f.toPath());
+        if(stagedFiles!=null)for(File temporary:stagedFiles)Files.deleteIfExists(temporary.toPath());
         Files.deleteIfExists(ownerRoot.toPath());
         Files.deleteIfExists(ownerCache.toPath());
 
