@@ -610,9 +610,14 @@ final class NativeEarlySourceLifecycleBridge
             exactAlternateDataSourceInstalled=false;
             return true;
         }
-        if(unopenedOriginalDataSource==null) {
-            // Selection is committed BEFORE publisher prepare, but factory
-            // instantiation must still prove the original creator and source.
+        if(unopenedOriginalDataSource==null
+                || authorizedOneOwner2010(approved.track)) {
+            // One-owner 2010 native Exo trial MUST NEVER arm at prepare:
+            // a prefetched original period may contain a perfectly genuine
+            // yet NOT CURRENT original DataSource. First-open arming alone
+            // can test the actual selected Timeline/PeriodID and the unique
+            // original Child->nested Factory->DataSource before issuing ALT.
+            // No vendor/ALT bytes are opened during this deferral.
             deferredIssuedAudio=approved;
             deferredIssuedGeneration=generation;
             return true;
