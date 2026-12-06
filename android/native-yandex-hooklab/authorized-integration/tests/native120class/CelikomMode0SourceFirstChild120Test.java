@@ -327,15 +327,17 @@ public final class CelikomMode0SourceFirstChild120Test {
                     Native120OwnerApprovedFileStore.Transport.class);
         storeCtor.setAccessible(true);
         File ownerCache=Files.createTempDirectory("celikom-chroma-120-file").toFile();
-        final Native120OwnerApprovedFileStore[] holder={null};
-        final Native120SourceFirstAdapter.LiveSelection signedLive=
+        // Source identity comes from the independently attested issuer
+        // callback; owner file permission is supplied by its separate
+        // app-private store, combined only at first-open admission.
+        final Native120SourceFirstAdapter.LiveSelection issuerOnly=
                 new Native120SourceFirstAdapter.LiveSelection() {
                     public Native120SourceFirstAdapter.Selected current() {
                         return issued.current[0];
                     }
                     public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
                             Native120SourceFirstAdapter.Selected exact) {
-                        return holder[0].verifiedSignedAsset(exact);
+                        return null;
                     }
                 };
         long signedExpiry=(System.currentTimeMillis()/1000L+120)*1000L;
@@ -348,7 +350,8 @@ public final class CelikomMode0SourceFirstChild120Test {
                 ownerCache,"https://api.celikom.com",
                 (java.util.function.LongSupplier)System::currentTimeMillis,
                 approvedTransport)) {
-            holder[0]=fileStore;
+            Native120SourceFirstAdapter.LiveSelection signedLive=
+                    fileStore.asDeferredSourceView(issuerOnly);
             Object beforeDownload=CelikomMode0SourceFirstChild120
                     .chooseAtOriginalChild(
                         Ir8.class.getClassLoader(),issued.child,issued.item,
