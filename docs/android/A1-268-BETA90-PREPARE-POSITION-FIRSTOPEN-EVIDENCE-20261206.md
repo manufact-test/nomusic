@@ -47,3 +47,22 @@ The final owner-only export commit repeats the required gates. The APK is not co
 ## Next decision
 
 Use the owner TXT to compare the exact `positionUs` and UC2 byte range from the same first-open period. If `positionUs == 0` but UC2 `position != 0`, inspect the exact publisher Timeline/Period and extractor SeekMap path before permitting any mapping. If the prepare position is nonzero, keep the current fail-closed behavior until a time-to-ALT-byte mapping is proven.
+
+
+## Final BETA90 owner-only diagnostic artifact
+
+The final export run completed successfully on source commit `ffc3f7fb98ac2a8d933d464c8879375cead72ac4`.
+
+- Workflow: [47671746822](https://github.com/manufact-test/nomusic/actions/runs/47671746822) — SUCCESS.
+- JVM issuer/proxy contract — SUCCESS.
+- Native ARM13 publisher-first side-by-side 75-second test — SUCCESS.
+- Persistent existing owner signer — verified; install mode is `UPDATE_EXISTING`, and the installed certificate matches the APK signer.
+- Private draft release: [CELIKOM A1 BETA90 owner-only trial](https://github.com/manufact-test/nomusic/releases/tag/untagged-6d2403c273a28421af31).
+- APK: [CELIKOM-A1-BETA90-HOST0-Y2025-HONOR50-20261206.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-6d2403c273a28421/CELIKOM-A1-BETA90-HOST0-Y2025-HONOR50-20261206.apk).
+- Size: 71,794,668 bytes.
+- SHA-256: `f9db91957d0d1543e9154e5b0c0aca2bbe1c3214b70f3e1ee45a03396c48197a`.
+- The release is a private draft delivery envelope, not a public release. The APK source is the workflow commit above; the release tag targets `main` only as draft distribution metadata.
+
+The native verdict is explicitly `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. The report also says `host0_task_1_completed=false`, `host0_verified_same_runtime_playback=false`, `stage_b_current_player_album_edition_attested=false`, and `acoustic_product_proven=false`. The owner phone was not touched by CI. This APK is ready for the owner diagnostic trial; audio substitution is NOT proven.
+
+Install it over the currently installed CELIKOM A1/BETA89 without uninstalling or clearing app data. Start `Как в 2010-м` from 0:00 and do not seek or resume from a saved mid-track position. Listen for the alternate audio, but export the complete TXT even if the original track remains audible. The three new position/range events listed above are the required evidence for the next mapping decision.
