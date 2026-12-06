@@ -983,7 +983,7 @@ final class NativeSourceBatchTrace {
                 || !"SAME_REF".equals(f.sourceChildInputAlbum)
                 || !"SAME_REF".equals(f.sourceFactoryAlbum))
             return "MODE0_PREOPEN_CHAIN_ALBUM_REFERENCE_MISMATCH";
-        if(!"CONSTRUCTED".equals(f.sourceChildDescriptorCtor)
+        if(!"CONSTRUCTED".equals(f.childDescriptorCtor)
                 || !"CONSTRUCTED".equals(f.sourceFactoryCtor))
             return "MODE0_PREOPEN_CHAIN_DESCRIPTOR_CONSTRUCTOR_NOT_EXACT";
         Object childDescriptor=f.sourceChildDescriptor==null

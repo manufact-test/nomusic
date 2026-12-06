@@ -2685,9 +2685,10 @@ final class StageBAudioEvidence {
             // A missing late Track->Album Flow observation is acceptable
             // only when the exact original creator birth still proves this
             // same Track+real Album+Source under the current successful setter.
-            Object[] birth=exactFlowCreatorBirthForLiveSource(wrapper);
-            if(birth==null || birth.length<2
-                    || birth[0]!=track || birth[1]!=original[1])
+            WrapperBirth birth=exactFlowCreatorBirthForLiveSource(wrapper);
+            if(birth==null || birth.creatorTrack==null || birth.albumAtBirth==null
+                    || birth.creatorTrack.get()!=track
+                    || birth.albumAtBirth.get()!=original[1])
                 return "MODE0_CURRENT_ITEM_REAL_ALBUM_FLOW_NOT_ATTESTED";
         }
         NativeTrackSourceLink link=findByDescriptor(descriptor);
