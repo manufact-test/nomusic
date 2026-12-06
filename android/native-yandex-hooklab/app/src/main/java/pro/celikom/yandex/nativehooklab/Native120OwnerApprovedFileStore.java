@@ -83,6 +83,11 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
     private Ready ready;
     private Native120SourceFirstAdapter.Selected downloading;
     private Native120SourceFirstAdapter.LiveSelection downloadingLive;
+    // A selected original source may be invalidated and RESELECTED using the
+    // same Java references. Source identity is not a unique download attempt.
+    // Pin a separate nonce so a canceled network call cannot steal the new
+    // generation's in-flight slot or publish its old response.
+    private Object downloadingAttempt;
     private boolean closed;
 
     public Native120OwnerApprovedFileStore(
@@ -207,11 +212,13 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
             Native120SourceFirstAdapter.LiveSelection live,
             NativeGrantContract.Grant signedGrant,long originalDurationMs,
             String ownerSessionId) throws IOException {
+        final Object attempt=new Object();
         synchronized(this) {
             if(!accepts(selected,live,signedGrant,
                     originalDurationMs,ownerSessionId)
-                    || ready!=null || downloading!=null)return false;
+                    || ready!=null || downloadingAttempt!=null)return false;
             downloading=selected;downloadingLive=live;
+            downloadingAttempt=attempt;
         }
         File partial=null,complete=null;
         boolean published=false;
@@ -242,6 +249,7 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
                         synchronized(this) {
                             if(!accepts(selected,live,signedGrant,
                                     originalDurationMs,ownerSessionId)
+                                    || downloadingAttempt!=attempt
                                     || downloading!=selected
                                     || downloadingLive!=live)
                                 return false;
@@ -264,6 +272,7 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
             synchronized(this) {
                 if(!accepts(selected,live,signedGrant,
                         originalDurationMs,ownerSessionId)
+                        || downloadingAttempt!=attempt
                         || downloading!=selected || downloadingLive!=live
                         || ready!=null)return false;
                 Files.move(partial.toPath(),complete.toPath(),
@@ -279,7 +288,8 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
             delete(partial);
             if(!published)delete(complete);
             synchronized(this) {
-                if(downloading==selected && downloadingLive==live) {
+                if(downloadingAttempt==attempt) {
+                    downloadingAttempt=null;
                     downloading=null;downloadingLive=null;
                 }
             }
@@ -313,6 +323,7 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
 
     /** Stop/logout/Next must invalidate; old readers also recheck binding. */
     public synchronized void invalidate() {
+        downloadingAttempt=null;
         downloading=null;downloadingLive=null;
         Ready old=ready;ready=null;
         if(old!=null)delete(old.file);
