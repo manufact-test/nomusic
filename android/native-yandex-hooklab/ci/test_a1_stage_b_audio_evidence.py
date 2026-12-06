@@ -1925,6 +1925,28 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', hook)
         self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
 
+    def test_beta90_exact_prepare_position_is_captured_without_weakening_uc2_gate(self):
+        bridge = (SRC / "NativeEarlySourceLifecycleBridge.java").read_text(encoding="utf-8")
+        renderer = (SRC / "NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
+        route = (SRC / "NativeExoAlternateByteRoute.java").read_text(encoding="utf-8")
+        hook = HOOK.read_text(encoding="utf-8")
+        java_tests = (BASE / "tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java").read_text(encoding="utf-8")
+        normalized = " ".join(hook.split())
+        self.assertIn("Object rawPreparePositionUs=chain.getArg(1)", hook)
+        self.assertIn("onOriginalPeriodBeforePrepare(chain.getThisObject(),preparePositionUs)", normalized)
+        self.assertIn("classifyOriginalPreparePositionAtFirstOpen", hook)
+        self.assertIn("AUDIO_CHROMA120_MODE0_FIRST_OPEN_PREPARE_POSITION", hook)
+        self.assertIn("AUDIO_CHROMA120_MODE0_FIRST_OPEN_UC2_RANGE", hook)
+        self.assertIn("originalPeriodPreparePositionAmbiguous", bridge)
+        self.assertIn("POSITION_AMBIGUOUS", bridge)
+        self.assertIn("default void beforeOriginalPeriodPrepare", renderer)
+        self.assertIn("POSITION_US_123456", java_tests)
+        self.assertIn("DUPLICATE_PREPARE_REVOKES_FIRST_OPEN_POSITION_EVIDENCE", java_tests)
+        self.assertIn("return uriOffset==0 && position==0", route)
+        self.assertIn('if(position!=0)firstOpenSpecGate="POSITION_NONZERO"', normalized)
+        self.assertIn("SOURCE_FIRST_BATCH_READ_ONLY = true", hook)
+        self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
+
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
         self.assertIn('DIAGNOSTIC_BUILD = "NAV_V90_Y2025_ONE_OWNER_2010_EXACT_CHILD_FACTORY_SOURCE_CHAIN_EXO_TRIAL"', code)
