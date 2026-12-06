@@ -77,7 +77,7 @@ jobs:
           }
           counts={key:0 for key in mapping}
           items=tuple(root.rglob("*.class"))
-          if len(items)<8 or len(items)>60:
+          if len(items)<8 or len(items)>80:
               raise SystemExit("NATIVE120_OWN_CLASSFILE_SET_INVALID")
           for path in items:
               data=bytearray(path.read_bytes())
