@@ -38,3 +38,10 @@ BETA93 добавляет ограниченный буфер максимум �
 - #120/HOST0, архитектура, DRM/подписи и постоянный owner signer не меняются. Новые подписи не создаются. Публичный релиз запрещён.
 
 **BETA93 не считается работающей подменой до реального ALT `AUDIO_OPEN/AUDIO_READ` в активном штатном плеере и подтверждения звука на HONOR 50.**
+
+
+## Проверка исходников перед приватным экспортом
+
+- Кодовый checkpoint BETA93: `3edc0a6f609daa968be2ac68692dcd3d6a6d15fc`.
+- Полная source/native проверка [GitHub Actions #47698214766](https://github.com/manufact-test/nomusic/actions/runs/47698214766): **SUCCESS** — JVM, сборка собственного модуля, Android 13 ARM64/ARMv7, publisher-first no-suppression 75s и существующий owner signer gate.
+- Это подтверждает сборку и совместимость запуска, но **не** доказывает аудиоподмену. После этого README-only commit запускает повтор тех же gates и приватную owner-only выдачу BETA93. Fresh install не разрешён; публичная публикация не выполняется.
