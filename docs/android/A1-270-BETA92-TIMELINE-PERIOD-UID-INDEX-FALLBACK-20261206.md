@@ -43,7 +43,7 @@ Working repository: `manufact-test/nomusic`
 
 Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-BETA92 source commit: `399ebe5d798225eb990630dc1ad68b3d4a633d1c` (code/test); current branch HEAD after handoff docs: `af88d6b2408e13fce6cc966dbac1d12e6064414f`
+BETA92 source/test commit: `399ebe5d798225eb990630dc1ad68b3d4a633d1c`. Subsequent commits on this same branch update only handoff documentation; resolve the live branch HEAD by branch name before any further work.
 
 BETA92 commits:
 - `dcecb2c64eeffbb83ff539d4a1b9c08d7999b547` — exact Timeline period-index fallback in the current PeriodID classifier.
@@ -61,7 +61,7 @@ The BETA92 build must use the existing owner-signed workflow and existing upload
 
 ## 5. Next exact steps
 
-1. Run the existing owner BETA91 build workflow against the current branch HEAD `af88d6b2408e13fce6cc966dbac1d12e6064414f` (BETA92 code/test commit: `399ebe5d798225eb990630dc1ad68b3d4a633d1c`). Confirm the APK diagnostic marker is `A1_BETA92_2010_OWNER_TIMELINE_PERIOD_INDEX_STRUCTURAL_NATIVE_EXO_TRIAL_20261206` and the hook reports `CURRENT_PERIOD_UID_INDEX=REGISTERED`.
+1. Resolve the live HEAD of the working branch and run the existing owner BETA91 build workflow against it. The BETA92 code/test commit is `399ebe5d798225eb990630dc1ad68b3d4a633d1c`; later commits on the branch only update handoff documentation. Confirm the APK diagnostic marker is `A1_BETA92_2010_OWNER_TIMELINE_PERIOD_INDEX_STRUCTURAL_NATIVE_EXO_TRIAL_20261206` and the hook reports `CURRENT_PERIOD_UID_INDEX=REGISTERED`.
 2. Run the existing JVM regression, Android 13 ARM64 + ARMv7 publisher-first test, signer verification, and owner-only private draft packaging. Do not merge or publish.
 3. Install BETA92 over BETA91 on HONOR 50 without uninstalling or clearing data. Ensure CELIKOM authorization is active.
 4. Start `Как в 2010-м` from 0:00 and do not seek before the first sound. Export the complete TXT regardless of the result.
