@@ -1,5 +1,6 @@
 package pro.celikom.a1exitwitness;
 
+import pro.celikom.yandex.nativehooklab.NativeGrantContract;
 import java.util.concurrent.atomic.AtomicLong;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
