@@ -631,6 +631,10 @@ final class StageBAudioEvidence {
             // the currently played edition. Do not lose that original proof
             // merely because our owner-trial registry has an older ID.
             noteUnscopedPublisherId(id);
+            // A Retrofit callback can arrive AFTER the original setter and
+            // even after first open. Reconcile this exact late publisher key
+            // against the current successful source, not a global prefetch.
+            reconcileLateIssuerForSelectedSource(id);
             if(allowed) {
                 NativeTrackIdBetaPolicy.mark(
                     NativeTrackIdBetaPolicy.Step.ISSUER_TRACK_SCOPE_MISSING);
@@ -800,22 +804,53 @@ final class StageBAudioEvidence {
             || issuerTicketMatchesCreator(birth);
     }
 
+    // Late unscoped FileInfo @Query may arrive after the only creator and
+    // first-open callbacks. Those callbacks cannot be expected to run again.
+    // Reconcile on this existing API event, requiring original creator/Flow,
+    // real Album Java identity, exact current setter and original player source.
+    // This ONLY upgrades privacy-safe read-only evidence; never owner grant.
+    private void reconcileLateIssuerForSelectedSource(String issuerId) {
+        if(sourceBatchTrace==null || issuerId==null)return;
+        for(WrapperBirth birth:wrapperBirths) {
+            if(birth.conflicted || !issuerId.equals(birth.originalConstructorKey)
+                    || !issuerTicketMatchesCreator(birth))continue;
+            Object wrapper=birth.wrapper.get();
+            Object track=birth.creatorTrack==null?null:birth.creatorTrack.get();
+            Object album=birth.albumAtBirth==null?null:birth.albumAtBirth.get();
+            if(wrapper==null || track==null || album==null)continue;
+            Object[] exact=exactCreatorTrackAlbumBeforeSourceSet(wrapper);
+            if(exact==null || exact[0]!=track || exact[1]!=album)continue;
+            NativeTrackSourceLink link=findByWrapper(wrapper);
+            if(link==null || link.playerSourceConflicted || link.wrapper==null
+                    || link.wrapper.get()!=wrapper || link.track==null
+                    || link.track.get()!=track || link.albumInstance==null
+                    || link.albumInstance.get()!=album || link.playerSource==null)
+                continue;
+            Object source=link.playerSource.get();
+            if(source==null || !sourceBatchTrace.hasCurrentOriginalSetterForIndependentAlbum(
+                    wrapper,track,album,source))continue;
+            if(noteExactIssuerTicketAtSelectedSource(wrapper,track,album,issuerId))
+                NativeTrackIdBetaPolicy.mark(
+                    NativeTrackIdBetaPolicy.Step.ISSUER_ASYNC_CREATOR_BOUND);
+        }
+    }
+
     // Read-only, selected-source-scoped issuer provenance. The API's
     // unscoped trackId may describe an unrelated prefetch: it must NEVER
     // promote another selection's original creator key or enable ALT.
-    private void noteExactIssuerTicketAtSelectedSource(Object wrapper,
+    private boolean noteExactIssuerTicketAtSelectedSource(Object wrapper,
             Object track,Object album,String issuerId) {
         if(sourceBatchTrace==null || issuerId==null || wrapper==null
-                || track==null || album==null)return;
+                || track==null || album==null)return false;
         NativeTrackSourceLink link=findByWrapper(wrapper);
         if(link==null || link.playerSourceConflicted || link.wrapper==null
                 || link.wrapper.get()!=wrapper || link.track==null
                 || link.track.get()!=track || link.albumInstance==null
                 || link.albumInstance.get()!=album || link.playerSource==null)
-            return;
+            return false;
         Object source=link.playerSource.get();
-        if(source==null)return;
-        sourceBatchTrace.confirmExactIssuerForCurrentOriginalSource(
+        if(source==null)return false;
+        return sourceBatchTrace.confirmExactIssuerForCurrentOriginalSource(
             wrapper,track,album,source,issuerId);
     }
 
@@ -3897,17 +3932,14 @@ final class StageBAudioEvidence {
         if(track!=null && album!=null && creator!=null && !creator.conflicted
                 && creator.creatorTrack!=null
                 && creator.creatorTrack.get()==track
+                && creator.albumAtBirth!=null
+                && creator.albumAtBirth.get()==album
                 && issuerTicketMatchesCreator(creator)) {
-            for(PublisherTrackIdLink ticket:publisherTrackIds) {
-                if(!ticket.conflict
-                        && ticket.origin==NativeSourceBatchTrace.IdOrigin.ISSUER_ASYNC
-                        && ticket.track.get()==track && ticket.album.get()==album
-                        && creator.originalConstructorKey.equals(ticket.id)) {
-                    noteExactIssuerTicketAtSelectedSource(
-                        expectedWrapper,track,album,ticket.id);
-                    break;
-                }
-            }
+            // The late FileInfo ticket may predate the descriptor but follow
+            // the setter, with no scoped PublisherTrackIdLink ever created.
+            // Exact source/epoch/ID is still enforced inside the trace.
+            noteExactIssuerTicketAtSelectedSource(
+                expectedWrapper,track,album,creator.originalConstructorKey);
         }
         mark(firstOpenPlayerSourceBindingMatch);
         return true;
