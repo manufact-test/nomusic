@@ -8,7 +8,7 @@ Project: **CELIKOM Android A1**
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-Current documentation handoff commit: `7af29c7e75d0874cc8bfcb5ace6bed35c584f9c2`.
+Current documentation handoff commit: `0dda9956651834080ad7a59777c7bf9379807680`.
 
 APK build source / owner-export trigger commit: `c0f751990a742583dea04552d4e03577b6094ccc`.
 
