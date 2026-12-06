@@ -1894,6 +1894,67 @@ public final class NativeSourceBatchTraceTest {
             "API_TICKET_ALONE_CANNOT_INVENT_SELECTED_CHILD_PROOF");
     }
 
+    private static void testB82DirectChildFactoryDescriptorChainWithoutBuilderReturn() {
+        Object track=new Object(),album=new Object(),source=new Object(),
+            descriptor=new Object(),wrapper=new Object(),outer=new Object(),
+            nested=new Object(),dataSource=new Object();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        trace.begin(82L);
+        trace.pending(82L,wrapper,track,album,source);
+        trace.identified(82L,"132465315");
+        trace.completed(82L,true);
+        trace.descriptorConstructed(descriptor,wrapper,11,
+            "HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        trace.sourceScopedChild(track,source,album,album,wrapper,false,
+            descriptor,true);
+        String albumBridge=trace.sourceSetterAlbumBridge(track,source,
+            wrapper,descriptor,album,album,wrapper,album);
+        verify("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(albumBridge),
+            "b82_direct_descriptor_chain_exact_setter_album");
+        trace.sourceScopedFactoryEntry(track,source,descriptor,album);
+        trace.sourceScopedFactory(track,source,descriptor,album,outer);
+        trace.sourceScopedNestedFactoryBirth(track,album,source,
+            outer,nested,dataSource,true);
+        trace.observePeriod(82L,track,album,source);
+        String out=export(trace);
+        verify(out.contains(
+            "SESSION_82_SOURCE_CHILD_BUILDER_LEDGER;error=BUILDER_NOT_ATTESTED"),
+            "b82_builder_absence_remains_explicit");
+        String exact=trace.classifyMode0PreOpenChildFactorySourceChain(
+            82L,wrapper,track,album,source,descriptor,outer,nested,dataSource);
+        verify("MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT"
+            .equals(exact),
+            "b82_direct_child_factory_descriptor_chain_passes_without_builder_return_"+exact);
+
+        NativeSourceBatchTrace mismatch=new NativeSourceBatchTrace();
+        Object wrongFactoryDescriptor=new Object(),outer2=new Object(),
+            nested2=new Object(),dataSource2=new Object();
+        mismatch.begin(83L);
+        mismatch.pending(83L,wrapper,track,album,source);
+        mismatch.identified(83L,"132465315");
+        mismatch.completed(83L,true);
+        mismatch.descriptorConstructed(descriptor,wrapper,11,
+            "HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        mismatch.descriptorConstructed(wrongFactoryDescriptor,wrapper,12,
+            "HAS_TRACK_SCOPE","SAME_WRAPPER_SCOPE",track,album);
+        mismatch.sourceScopedChild(track,source,album,album,wrapper,false,
+            descriptor,true);
+        mismatch.sourceSetterAlbumBridge(track,source,wrapper,descriptor,
+            album,album,wrapper,album);
+        mismatch.sourceScopedFactoryEntry(track,source,
+            wrongFactoryDescriptor,album);
+        mismatch.sourceScopedFactory(track,source,
+            wrongFactoryDescriptor,album,outer2);
+        mismatch.sourceScopedNestedFactoryBirth(track,album,source,
+            outer2,nested2,dataSource2,true);
+        mismatch.observePeriod(83L,track,album,source);
+        String rejected=mismatch.classifyMode0PreOpenChildFactorySourceChain(
+            83L,wrapper,track,album,source,descriptor,outer2,nested2,dataSource2);
+        verify(!"MODE0_PREOPEN_CHILD_DESCRIPTOR_FACTORY_NESTED_SOURCE_CHAIN_EXACT"
+            .equals(rejected),
+            "b82_different_factory_descriptor_still_fails_closed_"+rejected);
+    }
+
     public static void main(String[] args) {
         testLateIssuerMustMatchCurrentOriginalSourceAndCannotPromoteGrant();
         testUnlistedPublisherIdConflictIsNotSameTargetBoolean();
@@ -1950,6 +2011,7 @@ public final class NativeSourceBatchTraceTest {
         testB70WrongConstructorAlbumAndDescriptorFailClosed();
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();
+        testB82DirectChildFactoryDescriptorChainWithoutBuilderReturn();
         System.out.println("BETA73_EXACT_CHILD_SETTER_ALBUM_BRIDGE_INTEGRATION_READONLY_PASS");
     }
 }

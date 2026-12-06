@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V90_Y2025_ONE_OWNER_2010_EXACT_CHILD_FACTORY_SOURCE_CHAIN_EXO_TRIAL";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V91_Y2025_ONE_OWNER_2010_DIRECT_CHILD_FACTORY_FULL_ASSET_RANGE_EXO_TRIAL";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA90_2010_OWNER_EXACT_CHILD_FACTORY_SOURCE_CHAIN_NATIVE_EXO_TRIAL_20261206";
+    private static final String BETA_BUILD = "A1_BETA91_2010_OWNER_DIRECT_CHILD_FACTORY_FULL_ASSET_RANGE_NATIVE_EXO_TRIAL_20261206";
     private static final Object DIAGNOSTIC_FILE_LOCK = new Object();
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
@@ -5871,10 +5871,13 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     Field position=originalUc2PositionField;
                                     Field length=originalUc2LengthField;
                                     Object spec=chain.getArg(0);
-                                    // Never override a finite vendor DataSpec
-                                    // with an unbounded alternative HTTP suffix.
-                                    // Both fields came from the exact pinned UC2
-                                    // constructor/field contract.
+                                    // Generic routes honor the finite vendor
+                                    // DataSpec. For the exact one-owner 2010
+                                    // replacement, the publisher length belongs
+                                    // to a different encoding: at byte zero the
+                                    // route opens the complete signed ALT resource
+                                    // and returns its actual length. Later ranges
+                                    // stay pinned to the same ALT DataSource.
                                     if(position!=null && length!=null && spec!=null
                                             && position.getDeclaringClass()==length.getDeclaringClass()
                                             && position.getDeclaringClass().isInstance(spec))

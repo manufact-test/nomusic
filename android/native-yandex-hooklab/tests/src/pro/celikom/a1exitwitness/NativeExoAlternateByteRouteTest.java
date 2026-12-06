@@ -302,20 +302,20 @@ public final class NativeExoAlternateByteRouteTest {
         check(fit.openIfApproved(prefetch,0,8192)==null,
             "OTHER_FACTORY_PRODUCT_REMAINS_ORIGINAL");
         int completeSize=fitFactory.data.length;
-        check(fit.openIfApproved(exact,0,completeSize+10)==completeSize,
-            "FINITE_UC2_OPEN_RETURNS_COMPLETE_ALT_NOT_PUBLISHER_LENGTH");
+        check(fit.openIfApproved(exact,0,1)==completeSize,
+            "OWNER_TRIAL_FULL_ALT_IGNORES_DIFFERENT_PUBLISHER_LENGTH");
         byte[] read=new byte[128];
         check(fit.readIfApproved(exact,read,0,read.length)==completeSize
                 && fit.readIfApproved(exact,read,0,1)==-1,
-            "FINITE_UC2_READS_FULL_ALT_WITHOUT_TRUNCATION");
-        boolean blockedSeek=false;
-        try {fit.openIfApproved(exact,2,completeSize);}
-        catch(IOException expected) {
-            blockedSeek="alternate_unmapped_native_seek".equals(
-                expected.getMessage());
-        }
-        check(blockedSeek && fit.readStatusForSource(exact)==1,
-            "COMMITTED_OWNER_SEEK_CANNOT_REUSE_ORIGINAL_MP3_BYTE_OFFSETS");
+            "OWNER_TRIAL_READS_COMPLETE_ALT_RESOURCE");
+        check(fit.openIfApproved(exact,2,4)==4,
+            "COMMITTED_OWNER_RANGE_REOPENS_FROM_ALT_SEEK_OFFSET");
+        byte[] seekBytes=new byte[4];
+        check(fit.readIfApproved(exact,seekBytes,0,seekBytes.length)==4
+                && "LIKO".equals(new String(seekBytes,0,4,StandardCharsets.US_ASCII)),
+            "COMMITTED_OWNER_RANGE_RETURNS_ALT_BYTES_ONLY");
+        check(fit.readStatusForSource(exact)==1,
+            "COMMITTED_OWNER_SOURCE_RETAINS_ALT_READ_WITNESS");
         check(fit.closeIfApproved(exact),"EXACT_ALT_CURSOR_CLOSED");
 
         Factory larger=new Factory();

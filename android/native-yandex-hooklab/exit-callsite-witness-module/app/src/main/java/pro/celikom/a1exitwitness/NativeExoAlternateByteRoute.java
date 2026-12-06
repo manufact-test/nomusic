@@ -36,10 +36,11 @@ final class NativeExoAlternateByteRoute {
     }
 
     /**
-     * Exo DataSpec may request a finite byte range. A cursor can fetch a
-     * complete HTTP suffix, but the selected DataSource MUST NOT expose bytes
-     * beyond the DataSpec length. This wrapper moves with its committed cursor
-     * when the old period is retired after Next (never to another source).
+     * Generic routes remain bounded by their DataSpec length. The one-owner
+     * 2010 trial deliberately treats the publisher's finite length as belonging
+     * to a different encoded file: its zero-offset ALT open uses the complete
+     * signed owner resource and returns that resource's actual length. Later
+     * ranges on the committed source are still bounded and ALT-only.
      */
     private static final class BoundedCursor implements Cursor {
         private final Cursor delegate;
@@ -57,10 +58,9 @@ final class NativeExoAlternateByteRoute {
         @Override public long open(long start) throws IOException {
             long available=delegate.open(start);
             if(available<0)throw new IOException("alternate_unknown_source_length");
-            // HONOR BETA88: the original UC2 first open has a FINITE
-            // positive length, not LENGTH_UNSET. Never truncate the owner
-            // MP3 to publisher's different encoded file length. Reject
-            // BEFORE committing ALT if it does not fit the requested range.
+            // Generic routes preserve the publisher's finite DataSpec bound.
+            // The one-owner 2010 route passes LENGTH_UNSET for its full-resource
+            // start, because the publisher length belongs to a different MP3.
             if(fullFirstOpenRequired && (start!=0 || requestedLength<=0
                     || available>requestedLength))
                 throw new IOException("alternate_first_open_would_truncate");
@@ -237,9 +237,10 @@ final class NativeExoAlternateByteRoute {
     // operation may finish later but must never clear a new operation.
     private Object pendingOpen,openedToken;
     private boolean everCommitted,aborted;
-    // Encoded seek offsets from original publisher MP3 never map to this
-    // distinct signed owner recording. Keep the restriction owner-trial-only;
-    // historical exact-file cursor contracts are unchanged.
+    // The first owner-trial open must start at byte zero. Once the full ALT
+    // file is committed, Exo's extractor/SeekMap is built from ALT bytes, so
+    // later ranges on this same DataSource are also served from ALT only.
+    // They can never fall back to publisher bytes or another source.
     private boolean oneOwner2010NativeExoTrial;
     // Positive alternate reads are scoped to this exact DataSource identity.
     // They are retained after close so a buffered live renderer can be joined
@@ -333,10 +334,11 @@ final class NativeExoAlternateByteRoute {
     }
 
     /**
-     * First original UC2 must address offset zero. A finite positive length
-     * is permitted only with a non-truncated complete ALT response verified
-     * by BoundedCursor BEFORE commit. Zero-length or negative other than -1
-     * cannot represent a valid complete first resource.
+     * First owner-trial UC2 must address byte zero. Its finite publisher
+     * length is not a bound for a different signed ALT asset: the route opens
+     * the complete ALT resource and reports its actual length. Subsequent
+     * ranges are bounded against ALT itself. Generic routes keep the original
+     * finite-length/full-fit contract.
      */
     static boolean wholeStartSpec(long uriOffset,long position,long length) {
         return uriOffset==0 && position==0 && (length==-1 || length>0);
@@ -356,17 +358,25 @@ final class NativeExoAlternateByteRoute {
                     || signedUrl==null)return null;
             if(dataSpecLength<-1)
                 throw new IOException("alternate_dataspec_length_invalid");
-            // Byte offsets from a different publisher encoded file cannot
-            // be reused for a committed alternative MP3 seek. Never mix
-            // source bytes by silently falling back to ORIGINAL after commit.
-            if(oneOwner2010NativeExoTrial && everCommitted && offset!=0)
-                throw new IOException("alternate_unmapped_native_seek");
+            // Before the first owner ALT commit, only byte zero can be
+            // proven against the signed full-resource grant. If the first
+            // request is already offset, leave the untouched publisher path.
+            if(oneOwner2010NativeExoTrial && !everCommitted && offset!=0)
+                return null;
             if(pendingOpen!=null)throw new IOException("alternate_open_overlap");
             pendingOpen=attempt;
             token=revision;
+            // A positive publisher length describes the original encoding,
+            // not the distinct owner MP3. At ALT byte zero use the complete
+            // signed resource and report its real length. Later nonzero ranges
+            // are generated after the extractor has read ALT and remain
+            // bounded by their own DataSpec length. Every range stays ALT-only.
+            long effectiveDataSpecLength=
+                oneOwner2010NativeExoTrial && offset==0 && dataSpecLength>0
+                    ?-1L:dataSpecLength;
             try {cursor=new BoundedCursor(factory.create(signedUrl,expectedMime),
-                    dataSpecLength,!everCommitted && offset==0
-                        && dataSpecLength>0);}
+                    effectiveDataSpecLength,!everCommitted && offset==0
+                        && effectiveDataSpecLength>0);}
             catch(RuntimeException error) {
                 if(everCommitted)retire(source);
                 pendingOpen=null;

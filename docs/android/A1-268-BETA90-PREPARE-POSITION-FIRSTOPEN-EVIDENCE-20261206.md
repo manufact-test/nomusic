@@ -66,3 +66,19 @@ The final export run completed successfully on source commit `ffc3f7fb98ac2a8d93
 The native verdict is explicitly `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. The report also says `host0_task_1_completed=false`, `host0_verified_same_runtime_playback=false`, `stage_b_current_player_album_edition_attested=false`, and `acoustic_product_proven=false`. The owner phone was not touched by CI. This APK is ready for the owner diagnostic trial; audio substitution is NOT proven.
 
 Install it over the currently installed CELIKOM A1/BETA89 without uninstalling or clearing app data. Start `Как в 2010-м` from 0:00 and do not seek or resume from a saved mid-track position. Listen for the alternate audio, but export the complete TXT even if the original track remains audible. The three new position/range events listed above are the required evidence for the next mapping decision.
+
+
+## Real BETA90 HONOR 50 result (after the preceding export)
+
+BETA90 did **not** produce alternate audio. The attached owner TXT shows:
+
+- Owner grant and `DECISION_ALTERNATE` were admitted.
+- First UC2 was `uriOffset=0`, `position=0`, `length=33706`; `AUDIO_EXO_FIRST_OPEN_SPEC_GATE=WHOLE_START`.
+- No `DATASOURCE_ARMED`, `AUDIO_OPEN` or `AUDIO_READ`; deferred arm was never entered.
+- First-open current-source gate failed with `CURRENT_CHILD_PERIOD_FACTORY_NOT_ATTESTED`; the factory link reason was `MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY`.
+- The same source-batch probe nevertheless reports S01–S08 `SAME_SELECTION`, exact same Descriptor reference at Child and the unique Factory entry/return, exact nested Factory/DataSource birth/open, exact Album setter bridge and matching Period epoch. The separate Descriptor Builder-return observer alone was not attested.
+- The first UC2 finite publisher length is only 33,706 bytes. Even after the source-chain gate is corrected, the old route would reject a larger complete CELIKOM MP3 rather than truncate it.
+
+This corrected the earlier assumption that BETA90 was still failing on a NONZERO first-open byte position: the real BETA90 first-open was at byte zero. The remaining blockers were the missing Builder-return witness despite a direct same-reference Child→Factory chain, and the unrelated finite publisher length.
+
+The next controlled change is documented in [№269](A1-269-BETA91-DIRECT-CHILD-FACTORY-FULL-RESOURCE-TRIAL-20261206.md). №204, #120/HOST0, the owner signer, first-open zero-offset requirement, and all-track read-only behavior remain unchanged.

@@ -973,8 +973,28 @@ final class NativeSourceBatchTrace {
             return "MODE0_PREOPEN_CHAIN_FACTORY_ORDER_NOT_EXACT";
         if(!"EXACT_FLOW_CREATOR_BIRTH".equals(f.sourceChildTrackAlbumBirth))
             return "MODE0_PREOPEN_CHAIN_CHILD_BIRTH_NOT_EXACT";
-        if(!"EXACT_DESCRIPTOR_SEEN_IN_BUILDER_LEDGER".equals(
-                f.sourceChildBuilderLedger))
+        Object childDescriptor=f.sourceChildDescriptor==null
+                ?null:f.sourceChildDescriptor.get();
+        Object entryDescriptor=f.sourceFactoryEntryDescriptor==null
+                ?null:f.sourceFactoryEntryDescriptor.get();
+        Object returnedDescriptor=f.sourceFactoryDescriptor==null
+                ?null:f.sourceFactoryDescriptor.get();
+        boolean exactBuilderLedger=
+            "EXACT_DESCRIPTOR_SEEN_IN_BUILDER_LEDGER".equals(f.sourceChildBuilderLedger);
+        // BETA91 direct-reference fallback: the separate builder-return hook
+        // may be absent, but the selected Child, the unique c.for entry and the
+        // c.for return must all carry this exact same Descriptor object. The
+        // unique callback/order, setter Album, constructor, nested Factory/
+        // DataSource birth and prepared Period checks below remain mandatory.
+        // A mixed, ambiguous or different Descriptor never qualifies.
+        boolean directChildFactoryDescriptorChain=
+            "BUILDER_NOT_ATTESTED".equals(f.sourceChildBuilderLedger)
+            && ("MISSING".equals(f.sourceDescriptorBuilderLater)
+                || "MATCHED_AFTER_CHILD".equals(f.sourceDescriptorBuilderLater))
+            && childDescriptor==descriptor
+            && entryDescriptor==descriptor
+            && returnedDescriptor==descriptor;
+        if(!exactBuilderLedger && !directChildFactoryDescriptorChain)
             return "MODE0_PREOPEN_CHAIN_BUILDER_LEDGER_NOT_EXACT";
         if(!"EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
                 f.sourceChildSetterAlbumBridge))
@@ -986,12 +1006,6 @@ final class NativeSourceBatchTrace {
         if(!"CONSTRUCTED".equals(f.childDescriptorCtor)
                 || !"CONSTRUCTED".equals(f.sourceFactoryCtor))
             return "MODE0_PREOPEN_CHAIN_DESCRIPTOR_CONSTRUCTOR_NOT_EXACT";
-        Object childDescriptor=f.sourceChildDescriptor==null
-                ?null:f.sourceChildDescriptor.get();
-        Object entryDescriptor=f.sourceFactoryEntryDescriptor==null
-                ?null:f.sourceFactoryEntryDescriptor.get();
-        Object returnedDescriptor=f.sourceFactoryDescriptor==null
-                ?null:f.sourceFactoryDescriptor.get();
         if(childDescriptor!=descriptor || entryDescriptor!=descriptor
                 || returnedDescriptor!=descriptor)
             return "MODE0_PREOPEN_CHAIN_DESCRIPTOR_REFERENCE_MISMATCH";
