@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V93_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_STRUCTURAL_EXO_TRIAL";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V94_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA93_2010_OWNER_TIMELINE_PERIOD_INDEX_DIAGNOSTIC_BUFFER_NATIVE_EXO_TRIAL_20261206";
+    private static final String BETA_BUILD = "A1_BETA94_2010_OWNER_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED_NATIVE_EXO_TRIAL_20261207";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -5686,8 +5686,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // is independent of whether the
                                         // DataSource existed at pre-prepare.
                                         boolean exactOriginalNestedFactory=false;
+                                        String factorySourceLink=
+                                            "MODE0_FACTORY_SOURCE_LINK_UNAVAILABLE";
                                         try {
-                                            String factorySourceLink=STAGE_B_AUDIO
+                                            factorySourceLink=STAGE_B_AUDIO
                                                 .classifyMode0OriginalFactoryAtExactSourceOpen(
                                                     chain.getThisObject());
                                             exactOriginalNestedFactory=
@@ -5700,7 +5702,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             emitMode0Once(
                                                 "AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK",
                                                 "EXO_DATASOURCE",factorySourceLink);
-                                        } catch(Throwable ignoredFactoryIdentity) { }
+                                        } catch(Throwable ignoredFactoryIdentity) {
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK",
+                                                "EXO_DATASOURCE",factorySourceLink);
+                                        }
                                         // Close the original #120 period->Child->
                                         // Factory->DataSource read-only proof at
                                         // the ACTUAL first open, not at the
@@ -5874,12 +5880,28 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult(
                                             armed,chain.getThisObject(),setter[1],creator[0],
                                             creator[1],creator[2]);
+                                        String firstOpenArmGate=armed?"ARMED":
+                                            !exactCurrentSourceAtFirstOpen
+                                                ?"CURRENT_SOURCE_NOT_ATTESTED":
+                                            !exactWholeFirstOpen?firstOpenSpecGate:
+                                                "DEFERRED_ADMISSION_REJECTED";
                                         emitMode0Once("AUDIO_EXO_FIRST_OPEN_ARM_GATE",
-                                            "EXO_DATASOURCE",armed?"ARMED":
-                                                !exactCurrentSourceAtFirstOpen
-                                                    ?"CURRENT_SOURCE_NOT_ATTESTED":
-                                                !exactWholeFirstOpen?firstOpenSpecGate:
-                                                    "DEFERRED_ADMISSION_REJECTED");
+                                            "EXO_DATASOURCE",firstOpenArmGate);
+                                        try {
+                                            String sourceBatchLink=STAGE_B_AUDIO
+                                                .onExoFirstOpenSourceDecision(
+                                                    chain.getThisObject(),
+                                                    ((Long)setter[0]).longValue(),
+                                                    factorySourceLink,firstOpen,
+                                                    firstOpenSpecGate,firstOpenArmGate);
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK",
+                                                "EXO_DATASOURCE",sourceBatchLink);
+                                        } catch(Throwable ignoredSourceBatchLink) {
+                                            emitMode0Once(
+                                                "AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK",
+                                                "EXO_DATASOURCE","SOURCE_BATCH_PROBE_UNAVAILABLE");
+                                        }
                                         if(armed)emit("AUDIO_EXO_FIRST_OPEN_ARM",
                                             "ORIGINAL_FACTORY","EXACT_BOUND");
                                     } else {
