@@ -1838,7 +1838,64 @@ public final class NativeSourceBatchTraceTest {
             "ORIGINAL_ISSUER_IDS_NEVER_EXPORTED");
     }
 
+    private static void testLateIssuerMustMatchCurrentOriginalSourceAndCannotPromoteGrant() {
+        Object wrapper=new Object(),track=new Object(),
+            album=new Object(),source=new Object();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        trace.begin(81);
+        trace.pending(81,wrapper,track,album,source);
+        trace.identified(81,"132465315");
+        trace.completed(81,true);
+        trace.exactChild(track,album,source,null,false,
+            NativeSourceBatchTrace.ItemRelation.DERIVED_CHILD_ITEM,
+            NativeSourceBatchTrace.AlbumScope.ORIGINAL_ALBUM_REF,
+            NativeSourceBatchTrace.IdOrigin.ORIGINAL_CREATOR_KEY);
+        verify(export(trace).contains("SESSION_1_ID_PROVENANCE;error=ORIGINAL_CREATOR_KEY"),
+            "ORIGINAL_ONLY_PROVENANCE_REMAINS_UNVERIFIED");
+        verify(!trace.confirmExactIssuerForCurrentOriginalSource(
+            wrapper,track,album,source,"132465316"),
+            "OTHER_PUBLISHER_ID_CANNOT_ATTEST_CURRENT_SOURCE");
+        verify(!trace.confirmExactIssuerForCurrentOriginalSource(
+            new Object(),track,album,source,"132465315"),
+            "SIBLING_WRAPPER_CANNOT_BORROW_ISSUER_PROOF");
+        verify(!trace.confirmExactIssuerForCurrentOriginalSource(
+            wrapper,track,new Object(),source,"132465315"),
+            "DIFFERENT_ALBUM_CANNOT_BORROW_ISSUER_PROOF");
+        verify(!trace.confirmExactIssuerForCurrentOriginalSource(
+            wrapper,track,album,new Object(),"132465315"),
+            "DIFFERENT_SOURCE_CANNOT_BORROW_ISSUER_PROOF");
+        verify(export(trace).contains("SESSION_1_ID_PROVENANCE;error=ORIGINAL_CREATOR_KEY"),
+            "INVALID_ISSUER_TICKET_MUST_NOT_PROMOTE_READONLY_PROVENANCE");
+        verify(trace.confirmExactIssuerForCurrentOriginalSource(
+            wrapper,track,album,source,"132465315"),
+            "EXACT_ORIGINAL_SOURCE_AND_PUBLISHER_TICKET_CAN_ATTEST");
+        verify(trace.confirmExactIssuerForCurrentOriginalSource(
+            wrapper,track,album,source,"132465315"),
+            "SAME_ISSUER_PROOF_IS_IDEMPOTENT");
+        String attested=export(trace);
+        verify(attested.contains("SESSION_1_ID_PROVENANCE;error=ISSUER_ASYNC"),
+            "SELECTED_SOURCE_NOT_GLOBAL_PROXY_CAN_REACH_ISSUER_ASYNC");
+        verify(!attested.contains("132465315"),
+            "PROVENANCE_IS_ENUM_ONLY_NO_ACTUAL_PUBLISHER_ID");
+        trace.begin(82);
+        trace.pending(82,new Object(),new Object(),new Object(),new Object());
+        trace.identified(82,"9753108642");
+        trace.completed(82,true);
+        verify(!trace.confirmExactIssuerForCurrentOriginalSource(
+            wrapper,track,album,source,"132465315"),
+            "OLD_SOURCE_ISSUER_PROOF_REVOKED_ON_NEXT_GENERATION");
+        NativeSourceBatchTrace noChild=new NativeSourceBatchTrace();
+        noChild.begin(81);
+        noChild.pending(81,wrapper,track,album,source);
+        noChild.identified(81,"132465315");
+        noChild.completed(81,true);
+        verify(!noChild.confirmExactIssuerForCurrentOriginalSource(
+            wrapper,track,album,source,"132465315"),
+            "API_TICKET_ALONE_CANNOT_INVENT_SELECTED_CHILD_PROOF");
+    }
+
     public static void main(String[] args) {
+        testLateIssuerMustMatchCurrentOriginalSourceAndCannotPromoteGrant();
         testUnlistedPublisherIdConflictIsNotSameTargetBoolean();
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
