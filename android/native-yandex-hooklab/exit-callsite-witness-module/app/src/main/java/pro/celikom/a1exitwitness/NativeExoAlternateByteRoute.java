@@ -163,6 +163,36 @@ final class NativeExoAlternateByteRoute {
         RetiredSource(Object source) {this.source=new WeakReference<>(source);}
     }
     private final ArrayList<RetiredSource> retiredSources=new ArrayList<>();
+    // The vendor may first OPEN an original source on a partial/unaligned
+    // DataSpec, or before the owner grant finishes. Even if a grant becomes
+    // available later, this SAME DataSource must never switch from publisher
+    // bytes to ALT on a subsequent reopen/seek. Keep bounded weak source
+    // identity tombstones; no song IDs, audio or URLs are retained.
+    private static final int MAX_ORIGINAL_OPENED_SOURCES=128;
+    private final ArrayList<WeakReference<Object>> originalOpenedSources=
+        new ArrayList<>();
+    private boolean originalAlreadyOpened(Object candidate) {
+        if(candidate==null)return false;
+        boolean found=false;
+        for(int i=originalOpenedSources.size()-1;i>=0;i--) {
+            Object old=originalOpenedSources.get(i).get();
+            if(old==null)originalOpenedSources.remove(i);
+            else if(old==candidate)found=true;
+        }
+        return found;
+    }
+    synchronized void notePublisherOriginalOpen(Object source) {
+        if(source==null || originalAlreadyOpened(source))return;
+        if(originalOpenedSources.size()>=MAX_ORIGINAL_OPENED_SOURCES) {
+            // Evict only cleared refs: never silently remove a LIVE original
+            // source and later allow its source switching. Saturation is
+            // fail closed: disable all new alternate arming until reset.
+            originalOpenedSourcesSaturated=true;
+            return;
+        }
+        originalOpenedSources.add(new WeakReference<>(source));
+    }
+    private boolean originalOpenedSourcesSaturated;
     private RetiredSource findRetired(Object source) {
         if(source==null)return null;
         RetiredSource found=null;
@@ -221,6 +251,7 @@ final class NativeExoAlternateByteRoute {
             NativeSourceGate.Choice nativeDecision) {
         if(nativeDecision!=NativeSourceGate.Choice.ALTERNATE
                 || selectionGeneration<=highestAcceptedGeneration || nativeSource==null
+                || originalOpenedSourcesSaturated || originalAlreadyOpened(nativeSource)
                 || wasRetired(nativeSource)
                 || originalSource!=null || pendingOpen!=null || openedCursor!=null
                 || !NativeGrantContract.isAcceptable(grant,trackId,albumId,
@@ -290,6 +321,7 @@ final class NativeExoAlternateByteRoute {
         final Object attempt=new Object();
         synchronized(this) {
             if(wasRetired(source))throw new IOException("stale_alternate_source");
+            if(originalAlreadyOpened(source))return null;
             if(aborted || source==null || offset<0
                     || originalSource==null || originalSource.get()!=source
                     || signedUrl==null)return null;
