@@ -276,6 +276,21 @@ final class NativeSourceBatchTrace {
         String sourceOpenChildDescriptor="MISSING",sourceOpenFactoryDescriptor="MISSING";
         String sourceOpenFactoryPresence="MISSING",sourceOpenAlbum="MISSING";
         String sourceOpenFactoryRelation="MISSING",sourceOpenInstanceRelation="MISSING";
+        int sourceFirstOpenAttemptCount;
+        WeakReference<Object> sourceFirstOpenAttemptDataSource;
+        String sourceFirstOpenAttemptDataSourceRelation="MISSING";
+        String sourceFirstOpenAttemptDescriptorChildRelation="MISSING";
+        String sourceFirstOpenAttemptDescriptorFactoryRelation="MISSING";
+        String sourceFirstOpenAttemptOuterFactoryRelation="MISSING";
+        String sourceFirstOpenAttemptNestedFactoryRelation="MISSING";
+        String sourceFirstOpenAttemptSetterGeneration="MISSING";
+        String sourceFirstOpenAttemptCurrentFrame="MISSING";
+        String sourceFirstOpenAttemptFactoryGate="MISSING";
+        String sourceFirstOpenAttemptCurrentGate="MISSING";
+        String sourceFirstOpenAttemptSpecGate="MISSING";
+        String sourceFirstOpenAttemptArmGate="MISSING";
+        String sourceFirstOpenOutcome="MISSING";
+        boolean sourceFirstOpenAttemptConflict;
         WeakReference<Object> sourceNestedBirthSource,sourceNestedBirthOuterFactory,
             sourceNestedBirthFactory,sourceNestedOpenFactory;
         int sourceNestedBirthCount,sourceNestedOpenCount;
@@ -889,6 +904,85 @@ final class NativeSourceBatchTrace {
         f.sourceS02ConstructorLineage=constructorLineageStatus(f,track,album,source,descriptor);
         if("PASS".equals(f.sourceS02ConstructorLineage))setEvidence(f,Stage.S02_DESCRIPTOR,source);
     }
+
+    /**
+     * Read-only snapshot at the exact first-open gate, before vendor open().
+     * This never promotes S07/S02 and never changes the publisher source.
+     */
+    synchronized String sourceScopedFirstOpenAttempt(long generation,
+            Object track,Object album,Object source,Object dataSource,Object descriptor,
+            Object outerFactory,Object nestedFactory,String nestedFactoryRelation,
+            String factoryGate,String currentGate,String specGate,String armGate) {
+        if(generation<0 || track==null || source==null || dataSource==null)
+            return "FIRST_OPEN_ATTEMPT_TUPLE_INCOMPLETE";
+        Frame f=sourceEpoch(track,album,source);
+        if(f==null)return "NO_EXACT_SOURCE_FRAME";
+        if(f.invalid || !f.successful || !f.identified || !f.target)
+            return "NOT_SUCCESSFUL_OWNER_TARGET_FRAME";
+        if(f.sourceFirstOpenAttemptCount==0) {
+            f.sourceFirstOpenAttemptCount=1;
+            f.sourceFirstOpenAttemptDataSource=new WeakReference<>(dataSource);
+            f.sourceFirstOpenAttemptDataSourceRelation=referenceRelation(
+                f.sourceNestedBirthSource,dataSource);
+            f.sourceFirstOpenAttemptDescriptorChildRelation=referenceRelation(
+                f.sourceChildDescriptor,descriptor);
+            f.sourceFirstOpenAttemptDescriptorFactoryRelation=referenceRelation(
+                f.sourceFactoryDescriptor,descriptor);
+            f.sourceFirstOpenAttemptOuterFactoryRelation=referenceRelation(
+                f.sourceFactoryResult,outerFactory);
+            f.sourceFirstOpenAttemptNestedFactoryRelation=nestedFactory==null
+                ?diagnosticStatus(nestedFactoryRelation)
+                :referenceRelation(f.sourceNestedBirthFactory,nestedFactory);
+            f.sourceFirstOpenAttemptSetterGeneration=f.epoch==generation?"SAME":"DIFFERENT";
+            f.sourceFirstOpenAttemptCurrentFrame=!frames.isEmpty()
+                && frames.get(frames.size()-1)==f?"LATEST":"NOT_LATEST";
+            f.sourceFirstOpenAttemptFactoryGate=diagnosticStatus(factoryGate);
+            f.sourceFirstOpenAttemptCurrentGate=diagnosticStatus(currentGate);
+            f.sourceFirstOpenAttemptSpecGate=diagnosticStatus(specGate);
+            f.sourceFirstOpenAttemptArmGate=diagnosticStatus(armGate);
+            f.sourceFirstOpenOutcome="PENDING";
+            return "RECORDED";
+        }
+        if(f.sourceFirstOpenAttemptCount<64)f.sourceFirstOpenAttemptCount++;
+        Object prior=f.sourceFirstOpenAttemptDataSource==null
+            ?null:f.sourceFirstOpenAttemptDataSource.get();
+        if(prior==null) {
+            f.sourceFirstOpenAttemptConflict=true;
+            f.sourceFirstOpenAttemptDataSourceRelation="FIRST_ATTEMPT_WEAK_LOST";
+            return "FIRST_ATTEMPT_WEAK_LOST";
+        }
+        if(prior!=dataSource) {
+            f.sourceFirstOpenAttemptConflict=true;
+            f.sourceFirstOpenAttemptDataSourceRelation="MULTIPLE_DATASOURCES";
+            return "MULTIPLE_DATASOURCES";
+        }
+        return "SAME_DATASOURCE_REOBSERVED";
+    }
+
+    synchronized String sourceScopedFirstOpenOutcome(Object track,Object album,
+            Object source,Object dataSource,String outcome) {
+        Frame f=sourceEpoch(track,album,source);
+        if(f==null)return "NO_EXACT_SOURCE_FRAME";
+        if(f.sourceFirstOpenAttemptDataSource==null)return "ATTEMPT_NOT_RECORDED";
+        Object prior=f.sourceFirstOpenAttemptDataSource.get();
+        if(prior==null)return "ATTEMPT_WEAK_LOST";
+        if(prior!=dataSource)return "DIFFERENT_DATASOURCE";
+        if("PENDING".equals(f.sourceFirstOpenOutcome))
+            f.sourceFirstOpenOutcome=diagnosticStatus(outcome);
+        return f.sourceFirstOpenOutcome;
+    }
+
+    private static String referenceRelation(WeakReference<Object> expected,Object actual) {
+        if(expected==null)return "NOT_OBSERVED";
+        Object value=expected.get();
+        if(value==null)return "WEAK_LOST";
+        return value==actual?"SAME_REF":"DIFFERENT_REF";
+    }
+
+    private static String diagnosticStatus(String value) {
+        return value==null || value.length()==0?"UNAVAILABLE":value;
+    }
+
     synchronized void sourceScopedNestedFactoryBirth(Object track,Object album,Object source,
             Object outerFactory,Object nestedFactory,Object dataSource,boolean exactBirth) {
         Frame f=sourceEpoch(track,album,source);
@@ -1929,6 +2023,34 @@ final class NativeSourceBatchTrace {
             epochLine(out,session,"SOURCE_FIRST_OPEN_FACTORY_RELATION",f.sourceOpenFactoryRelation);
             epochLine(out,session,"SOURCE_FIRST_OPEN_ALBUM",f.sourceOpenAlbum);
             epochLine(out,session,"SOURCE_FIRST_OPEN_INSTANCE",f.sourceOpenInstanceRelation);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_COUNT",
+                prepareVolume(f.sourceFirstOpenAttemptCount));
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_DATASOURCE",
+                f.sourceFirstOpenAttemptDataSourceRelation);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_DESCRIPTOR_CHILD",
+                f.sourceFirstOpenAttemptDescriptorChildRelation);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_DESCRIPTOR_FACTORY",
+                f.sourceFirstOpenAttemptDescriptorFactoryRelation);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_OUTER_FACTORY",
+                f.sourceFirstOpenAttemptOuterFactoryRelation);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_NESTED_FACTORY",
+                f.sourceFirstOpenAttemptNestedFactoryRelation);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_SETTER_GENERATION",
+                f.sourceFirstOpenAttemptSetterGeneration);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_CURRENT_FRAME",
+                f.sourceFirstOpenAttemptCurrentFrame);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_FACTORY_GATE",
+                f.sourceFirstOpenAttemptFactoryGate);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_CURRENT_GATE",
+                f.sourceFirstOpenAttemptCurrentGate);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_SPEC_GATE",
+                f.sourceFirstOpenAttemptSpecGate);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_ARM_GATE",
+                f.sourceFirstOpenAttemptArmGate);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_OUTCOME",
+                f.sourceFirstOpenOutcome);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_CONFLICT",
+                f.sourceFirstOpenAttemptConflict?"YES":"NO");
             epochLine(out,session,"SOURCE_NESTED_FACTORY_BIRTH_COUNT",prepareVolume(f.sourceNestedBirthCount));
             epochLine(out,session,"SOURCE_NESTED_FACTORY_BIRTH",f.sourceNestedBirthRelation);
             epochLine(out,session,"SOURCE_NESTED_FACTORY_OPEN_COUNT",prepareVolume(f.sourceNestedOpenCount));
