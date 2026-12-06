@@ -189,9 +189,16 @@ public final class CelikomMode0SourceFirstChild120Test {
         yes(arriving.ownerAssetQueries==0
                 && arriving.originalCreates==0,
                 "staging never probes signed grant or opens another player");
-        arriving.current[0]=arriving.expected;
-        arriving.approved[0]=verified;
-        selectedAtOpen[0]=arriving.expected;
+        selectedAtOpen[0]=new Native120SourceFirstAdapter.Selected(
+                arriving.track,arriving.album,arriving.edition,
+                arriving.queue,staged,arriving.originalFactory,71,
+                "501","601","701");
+        arriving.current[0]=selectedAtOpen[0];
+        arriving.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
+                new NativeProxyDataSourceFactory.Binding(
+                    arriving.file,71,"501","601","701",
+                    ()->selectedAtOpen[0]==arriving.current[0]),
+                verified.bytes,verified.sha256,verified.mime,verified.expiresAtMs);
         long bytes=(Long)open.invoke(source,new UC2(0,-1));
         byte[] raw=new byte[32];
         int n=(Integer)read.invoke(source,raw,0,raw.length);
@@ -235,7 +242,10 @@ public final class CelikomMode0SourceFirstChild120Test {
         open.invoke(publisher,new UC2(0,-1));
         count=(Integer)read.invoke(publisher,raw,0,raw.length);
         later[0]=new CelikomOriginalFB0Factory120.SourceBoundSelected(
-                sourceRef,beforeProof.expected);
+                sourceRef,new Native120SourceFirstAdapter.Selected(
+                    beforeProof.track,beforeProof.album,beforeProof.edition,
+                    beforeProof.queue,prepared,beforeProof.originalFactory,
+                    71,"501","601","701"));
         open.invoke(publisher,new UC2(0,-1));
         int repeat=(Integer)read.invoke(publisher,raw,0,raw.length);
         yes(count==15 && repeat==15
@@ -258,6 +268,19 @@ public final class CelikomMode0SourceFirstChild120Test {
                 "Next before first open keeps entire ORIGINAL despite stale issuer proof");
         close.invoke(stopped);
 
+        Fixture obsoleteDonor=new Fixture();
+        Object donorSource=new Object();
+        Object replaced=deferredChild(obsoleteDonor,donorSource,
+                new boolean[]{true},()->
+                    new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                            donorSource,obsoleteDonor.expected));
+        Object mismatchedChild=make.invoke(((Ir8)replaced).factory);
+        open.invoke(mismatchedChild,new UC2(0,-1));
+        count=(Integer)read.invoke(mismatchedChild,raw,0,raw.length);
+        yes(count==15 && obsoleteDonor.originalCreates==1,
+                "returned Ir8 is NOT donor: stale original Child source proof cannot grant ALT");
+        close.invoke(mismatchedChild);
+
         Fixture noOriginalSetter=new Fixture();
         yes(deferredChild(noOriginalSetter,new Object(),
                 new boolean[]{false},()->null)==noOriginalSetter.child,
@@ -265,16 +288,16 @@ public final class CelikomMode0SourceFirstChild120Test {
 
         Fixture missingMetadata=new Fixture();
         Object liveOriginalSource=new Object();
-        Native120SourceFirstAdapter.Selected otherTrack=
-                new Native120SourceFirstAdapter.Selected(
-                    new Object(),missingMetadata.album,missingMetadata.edition,
-                    missingMetadata.queue,missingMetadata.child,
-                    missingMetadata.originalFactory,71,"501","601","701");
-        missingMetadata.current[0]=otherTrack;
+        final Native120SourceFirstAdapter.Selected[] otherTrack={null};
         Object guarded=deferredChild(missingMetadata,liveOriginalSource,
                 new boolean[]{true},()->
                     new CelikomOriginalFB0Factory120.SourceBoundSelected(
-                            liveOriginalSource,otherTrack));
+                            liveOriginalSource,otherTrack[0]));
+        otherTrack[0]=new Native120SourceFirstAdapter.Selected(
+                new Object(),missingMetadata.album,missingMetadata.edition,
+                missingMetadata.queue,guarded,missingMetadata.originalFactory,
+                71,"501","601","701");
+        missingMetadata.current[0]=otherTrack[0];
         Object isolated=make.invoke(((Ir8)guarded).factory);
         open.invoke(isolated,new UC2(0,-1));
         count=(Integer)read.invoke(isolated,raw,0,raw.length);
