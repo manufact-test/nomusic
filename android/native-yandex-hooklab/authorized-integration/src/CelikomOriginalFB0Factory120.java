@@ -1,6 +1,8 @@
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter;
 import pro.celikom.yandex.nativehooklab.NativeDeferredDataSourceFactory;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
@@ -44,6 +46,10 @@ public final class CelikomOriginalFB0Factory120 {
         }
     }
 
+    /**
+     * Full issuer selection was already available at original Ir8 return:
+     * preserve the old exact-snapshot entrypoint.
+     */
     public static CC2.a prepare(
             CC2.a exactOriginalFactory,
             Native120SourceFirstAdapter.Selected expected,
@@ -54,98 +60,166 @@ public final class CelikomOriginalFB0Factory120 {
                 || ranges==null || uriFactory==null
                 || expected.factory!=exactOriginalFactory)
             throw new IllegalArgumentException("NATIVE120_EXACT_FACTORY_REQUIRED");
+        return prepareWithFirstOpenResolver(
+                exactOriginalFactory,()->expected,current,ranges,uriFactory);
+    }
 
-        // Deferred first-open adapter supplies one stable source object per
-        // DataSource and propagates transfer listener calls to that object.
-        // On the alternate path this is our real fB0 instance, not a generic
-        // Java Proxy pretending to be the original signed listener source.
+    /**
+     * Original source/Track/Child are known at child birth, but the
+     * independent issuer album/edition and current queue may become
+     * provable only LATER at first actual original DataSource.open().
+     * This defers full admission, not the current-source validity test.
+     *
+     * A SourceBoundSelected can ONLY be furnished by an independently
+     * verified original issuer/queue/current-source producer. No publisher
+     * IDs, period, queue or signed file are fabricated by this class.
+     */
+    public static final class SourceBoundSelected {
+        public final Object exactOriginalSource;
+        public final Native120SourceFirstAdapter.Selected selected;
+        public SourceBoundSelected(Object originalSource,
+                Native120SourceFirstAdapter.Selected current) {
+            if(originalSource==null || current==null)
+                throw new IllegalArgumentException(
+                        "NATIVE120_SOURCE_BOUND_SELECTED_REQUIRED");
+            exactOriginalSource=originalSource;
+            selected=current;
+        }
+    }
+
+    public static CC2.a prepareDeferredIdentity(
+            CC2.a exactOriginalFactory,
+            Object exactOriginalTrack,Object exactOriginalSource,
+            Object exactOriginalChild,long originalSetterGeneration,
+            Supplier<SourceBoundSelected> selectedAtFirstOpen,
+            BooleanSupplier sameOriginalSourceAtFirstOpen,
+            Native120SourceFirstAdapter.LiveSelection liveSelection,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) {
+        if(exactOriginalFactory==null || exactOriginalTrack==null
+                || exactOriginalSource==null || exactOriginalChild==null
+                || originalSetterGeneration<0 || selectedAtFirstOpen==null
+                || sameOriginalSourceAtFirstOpen==null || liveSelection==null
+                || ranges==null || uriFactory==null)
+            throw new IllegalArgumentException(
+                    "NATIVE120_FIRST_OPEN_SOURCE_SCOPE_REQUIRED");
+
+        // All post-ALT binding/read/seek calls MUST revoke access when the
+        // live source setter epoch is lost, even if a buggy source provider
+        // returns an equal Selected snapshot after Next/Prev.
+        Native120SourceFirstAdapter.LiveSelection checkedLive=
+                new Native120SourceFirstAdapter.LiveSelection() {
+                    @Override public Native120SourceFirstAdapter.Selected current() {
+                        return sameOriginalSourceAtFirstOpen.getAsBoolean()
+                                ?liveSelection.current():null;
+                    }
+                    @Override public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                            Native120SourceFirstAdapter.Selected selected) {
+                        return sameOriginalSourceAtFirstOpen.getAsBoolean()
+                                ?liveSelection.verifiedSignedAsset(selected):null;
+                    }
+                };
+        return prepareWithFirstOpenResolver(exactOriginalFactory,()->{
+            if(!sameOriginalSourceAtFirstOpen.getAsBoolean())return null;
+            SourceBoundSelected proven=selectedAtFirstOpen.get();
+            if(proven==null || proven.exactOriginalSource!=exactOriginalSource)
+                return null;
+            Native120SourceFirstAdapter.Selected expected=proven.selected;
+            return expected!=null && expected.track==exactOriginalTrack
+                    && expected.child==exactOriginalChild
+                    && expected.factory==exactOriginalFactory
+                    && expected.generation==originalSetterGeneration
+                    ?expected:null;
+        },checkedLive,ranges,uriFactory);
+    }
+
+    private static CC2.a prepareWithFirstOpenResolver(
+            CC2.a exactOriginalFactory,
+            Supplier<Native120SourceFirstAdapter.Selected> resolver,
+            Native120SourceFirstAdapter.LiveSelection current,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) {
         return (CC2.a)NativeDeferredDataSourceFactory
                 .createWithVerifiedSourceSelector(
                         CC2.a.class.getClassLoader(),
                         CC2.a.class,CC2.class,UC2.class,originalSpec -> {
-                            // A provider can throw while the queue is
-                            // being replaced; never turn that into an
-                            // alternate admission or unhandled runtime error.
-                            if(!(originalSpec instanceof UC2)
-                                    || !stillSame(expected,current))
-                                return original(exactOriginalFactory);
-                            Native120SourceFirstAdapter.SignedAsset signed;
+                            final Native120SourceFirstAdapter.Selected expected;
                             try {
-                                signed=current.verifiedSignedAsset(expected);
-                            } catch(RuntimeException denied) {
-                                return original(exactOriginalFactory);
-                            }
-                            if(!approved(signed,expected)
-                                    || !stillSame(expected,current))
-                                return original(exactOriginalFactory);
-                            final NativeProxyDataSourceFactory.Range first;
-                            try {
-                                first=ranges.map(originalSpec,expected,signed);
-                            } catch(IOException | RuntimeException
-                                    unsupported) {
-                                // No ALT has been chosen. Invalid original
-                                // byte ranges or a stale source/mapper must
-                                // leave the entire stream to publisher bytes.
-                                return original(exactOriginalFactory);
-                            }
-                            if(first==null || !validRange(first,signed.bytes))
-                                return original(exactOriginalFactory);
-                            if(!stillSame(expected,current))
-                                return original(exactOriginalFactory);
-
-                            // One verified mapping for the FIRST byte open.
-                            // Future seeks must recheck the selected source
-                            // and exact signed range; they cannot switch a
-                            // committed alternate DataSource into original.
-                            final Object pinnedSpec=originalSpec;
-                            final boolean[] firstRead={true};
-                            NativeProxyDataSourceFactory.DataSpecRangeReader
-                                    pinnedRange=spec -> {
-                                if(firstRead[0]) {
-                                    firstRead[0]=false;
-                                    if(spec!=pinnedSpec)
-                                        throw new NativeProxyDataSourceFactory
-                                                .IncompatibleLocalDataSpec();
-                                    return first;
-                                }
-                                if(!stillSame(expected,current)
-                                        || !approved(signed,expected))
-                                    throw new IOException(
-                                            "NATIVE120_SIGNED_SOURCE_SUPERSEDED");
-                                NativeProxyDataSourceFactory.Range next=
-                                        ranges.map(spec,expected,signed);
-                                if(next==null || !validRange(next,signed.bytes))
-                                    throw new NativeProxyDataSourceFactory
-                                            .IncompatibleLocalDataSpec();
-                                return next;
-                            };
-                            NativeProxyDataSourceFactory.Binding b=signed.binding;
-                            NativeProxyDataSourceFactory.Binding currentBinding=
-                                    new NativeProxyDataSourceFactory.Binding(
-                                            b.file,b.generation,b.trackId,b.albumId,
-                                            b.edition,()->{
-                                                try {
-                                                    return stillSame(expected,current)
-                                                            && b.isCurrent()
-                                                            && System.currentTimeMillis()
-                                                               < signed.expiresAtMs;
-                                                } catch(RuntimeException unavailable) {
-                                                    return false;
-                                                }
-                                            });
-                            // Never select local bytes if selection changed
-                            // between mapping and constructing the subclass.
-                            if(!stillSame(expected,current))
-                                return original(exactOriginalFactory);
-                            try {
-                                return new CelikomLocalFB0DataSource120(
-                                        currentBinding,pinnedRange,uriFactory);
+                                expected=resolver.get();
                             } catch(RuntimeException unavailable) {
-                                // Only precommit construction failure may
-                                // return publisher's whole original stream.
                                 return original(exactOriginalFactory);
                             }
+                            if(expected==null
+                                    || expected.factory!=exactOriginalFactory)
+                                return original(exactOriginalFactory);
+                            return atFirstOpen(
+                                    originalSpec,exactOriginalFactory,expected,
+                                    current,ranges,uriFactory);
                         });
+    }
+
+    private static CC2 atFirstOpen(
+            Object originalSpec,CC2.a exactOriginalFactory,
+            Native120SourceFirstAdapter.Selected expected,
+            Native120SourceFirstAdapter.LiveSelection current,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) throws Throwable {
+        if(!(originalSpec instanceof UC2) || !stillSame(expected,current))
+            return original(exactOriginalFactory);
+        Native120SourceFirstAdapter.SignedAsset signed;
+        try {
+            signed=current.verifiedSignedAsset(expected);
+        } catch(RuntimeException denied) {
+            return original(exactOriginalFactory);
+        }
+        if(!approved(signed,expected) || !stillSame(expected,current))
+            return original(exactOriginalFactory);
+        final NativeProxyDataSourceFactory.Range first;
+        try {
+            first=ranges.map(originalSpec,expected,signed);
+        } catch(IOException | RuntimeException unsupported) {
+            // No ALT was chosen. Incorrect original byte positions,
+            // Source/queue changes or a stale mapper preserve ORIGINAL.
+            return original(exactOriginalFactory);
+        }
+        if(first==null || !validRange(first,signed.bytes))
+            return original(exactOriginalFactory);
+        if(!stillSame(expected,current))
+            return original(exactOriginalFactory);
+
+        final Object pinnedSpec=originalSpec;
+        final boolean[] firstRead={true};
+        NativeProxyDataSourceFactory.DataSpecRangeReader pinnedRange=spec -> {
+            if(firstRead[0]) {
+                firstRead[0]=false;
+                if(spec!=pinnedSpec)
+                    throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+                return first;
+            }
+            if(!stillSame(expected,current) || !approved(signed,expected))
+                throw new IOException("NATIVE120_SIGNED_SOURCE_SUPERSEDED");
+            NativeProxyDataSourceFactory.Range next=
+                    ranges.map(spec,expected,signed);
+            if(next==null || !validRange(next,signed.bytes))
+                throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+            return next;
+        };
+        NativeProxyDataSourceFactory.Binding b=signed.binding;
+        NativeProxyDataSourceFactory.Binding currentBinding=
+                new NativeProxyDataSourceFactory.Binding(
+                        b.file,b.generation,b.trackId,b.albumId,b.edition,
+                        () -> stillSame(expected,current)
+                                && b.isCurrent()
+                                && System.currentTimeMillis()<signed.expiresAtMs);
+        if(!stillSame(expected,current))
+            return original(exactOriginalFactory);
+        try {
+            return new CelikomLocalFB0DataSource120(
+                    currentBinding,pinnedRange,uriFactory);
+        } catch(RuntimeException unavailable) {
+            // Only a precommit constructor error may choose whole ORIGINAL.
+            return original(exactOriginalFactory);
+        }
     }
 
     // Each live identity probe can fail when Next/Prev invalidates the
