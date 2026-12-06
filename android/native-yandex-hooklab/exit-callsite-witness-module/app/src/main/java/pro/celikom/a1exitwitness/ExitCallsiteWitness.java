@@ -272,6 +272,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // If the pinned structural contract drifts, use publisher original.
     private volatile Field originalUc2PositionField;
     private volatile Field originalUc2LengthField;
+    private volatile Field originalUc2UriOffsetField;
     private static final NativeExoAlternateByteRoute NATIVE_ALT_EXO_BYTES=
         new NativeExoAlternateByteRoute();
     private boolean exactExoDataReadWitnessReady;
@@ -5606,16 +5607,20 @@ public final class ExitCallsiteWitness extends XposedModule {
                     Field length=dataSpec.getDeclaredField("goto");
                     if(offset.getType()==long.class && position.getType()==long.class
                             && length.getType()==long.class
+                            && !java.lang.reflect.Modifier.isStatic(offset.getModifiers())
                             && !java.lang.reflect.Modifier.isStatic(position.getModifiers())
                             && !java.lang.reflect.Modifier.isStatic(length.getModifiers())) {
+                        offset.setAccessible(true);
                         position.setAccessible(true);
                         length.setAccessible(true);
+                        originalUc2UriOffsetField=offset;
                         originalUc2PositionField=position;
                         originalUc2LengthField=length;
                     }
                 } catch(Throwable ignored) {
                     originalUc2PositionField=null; // original path unchanged
                     originalUc2LengthField=null;
+                    originalUc2UriOffsetField=null;
                 }
                 if (!exactExoDataOpenWitnessReady) {
                     Method open = source.getDeclaredMethod("if",dataSpec);
@@ -5751,9 +5756,36 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // original Child→Factory join agree.
                                         // Every missing/conflicting proof
                                         // keeps the entire publisher source.
-                                        if(exactCurrentSourceAtFirstOpen)
+                                        // Original publisher MP3 positions
+                                        // belong to a DIFFERENT recording.
+                                        // Only an untouched whole-resource
+                                        // first-open can use local/remote ALT
+                                        // byte offset zero safely. Any chunk,
+                                        // nonzero original position/URI offset
+                                        // or absent signed UC2 fields fails
+                                        // closed to ORIGINAL before arming.
+                                        boolean exactWholeFirstOpen=false;
+                                        try {
+                                            Field off=originalUc2UriOffsetField;
+                                            Field pos=originalUc2PositionField;
+                                            Field len=originalUc2LengthField;
+                                            Object spec=chain.getArg(0);
+                                            exactWholeFirstOpen=off!=null && pos!=null
+                                                && len!=null && spec!=null
+                                                && off.getDeclaringClass()==pos.getDeclaringClass()
+                                                && pos.getDeclaringClass()==len.getDeclaringClass()
+                                                && off.getDeclaringClass().isInstance(spec)
+                                                && off.getLong(spec)==0L
+                                                && pos.getLong(spec)==0L
+                                                && len.getLong(spec)==-1L;
+                                        } catch(Throwable unusableOriginalSpec) {
+                                            exactWholeFirstOpen=false;
+                                        }
+                                        boolean canArm=exactCurrentSourceAtFirstOpen
+                                            && exactWholeFirstOpen;
+                                        if(canArm)
                                             STAGE_B_AUDIO.onExoFirstOpenDeferredArmCalled();
-                                        boolean armed=exactCurrentSourceAtFirstOpen
+                                        boolean armed=canArm
                                             && NATIVE_EARLY_ADMISSION.armDeferredOriginalDataSource(
                                                 (Long)setter[0],creator[1],creator[2],
                                                 setter[1],chain.getThisObject());
@@ -5805,9 +5837,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 } catch(Throwable ignored) { }
                                 if(alternateLength!=null)NativeTrackIdBetaPolicy.mark(
                                     NativeTrackIdBetaPolicy.Step.AUDIO_OPEN);
+                                // Once the original publisher DataSource
+                                // has started its FIRST open, permanently
+                                // pin that exact Java source to ORIGINAL.
+                                // A late owner grant or a subsequent seek
+                                // cannot silently upgrade this SAME cursor.
+                                // Mark BEFORE publisher open() to prevent
+                                // concurrent ALT admission during original I/O.
+                                if(alternateLength==null)
+                                    NATIVE_ALT_EXO_BYTES.notePublisherOriginalOpen(
+                                        chain.getThisObject());
                                 Object result=alternateLength!=null
                                     ?alternateLength
-                                    :chain.proceed(); // publisher original only when no alt
+                                    :chain.proceed(); // exactly one publisher original open
                                 try {
                                     STAGE_B_AUDIO.onExoOpen();
                                     // Snapshot only the statically pinned ORIGINAL UC2 position/length
