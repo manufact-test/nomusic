@@ -34,3 +34,16 @@
 - `.../NativeGrantContract.java`: строгая подпись/album/edition/expiry.
 - `android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java`, `NativeSourceBatchTrace.java`, `Native120Mode0Ir8ChildBridge.java`.
 - Документы №248, №253, №254 и неизменный №204.
+
+
+## Прогресс исполнения 06.12.2026 — техническая сверка №257
+
+См. [№257 — проверенные первые блокирующие guards, live hook/ABI и NO-GO для owner ALT](A1-257-SOURCE-FIRST-OWNER-TRIAL-GATE-AUDIT-NO-GO-20261206.md).
+
+- **№255.1 выполнен как source audit:** первое безусловное блокирование — `SOURCE_FIRST_BATCH_READ_ONLY=true` в live admission; дополнительно selected semantic тройка, editionObject, factory/asset/expiry и ABI.
+- **№255.2–4 проверены, но НЕ ЗАКРЫТЫ:** original source/queue/Child/Factory/first open живые; не доказаны independent issuer selected identity, одно-однозначный app-private approved file и реально установленный #120 class-backed replacement Factory/selector.
+- **№255.5 NO-GO сейчас:** нельзя безопасно запускать ALT на одном selected объекте только за счёт снятия флага.
+- **№255.6 частичное конкретное исправление:** committed ALT cursor RuntimeException → IOException без fallback в оригинальные байты; негативная Java регрессия PASS в CI run 47644851962. Полная negative-suite/ARM13 не закрыта.
+- **№255.7 не запускать:** содержательной source→file→decoder интеграции пока нет; новой APK пользователю не выдавалось.
+
+№204, ограничения №229, существующий signer/host и оригинальная BETA87 сохранены. Это отсечка на основе **кода**, не запрос новой диагностики.
