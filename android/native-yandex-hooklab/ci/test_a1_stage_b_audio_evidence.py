@@ -280,12 +280,19 @@ public final class StageBAudioEvidenceTest {
             e.onOriginalMediaSourceConstructed(source,item);
             e.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
         } finally { e.exitNativePlayerSourceSelection(); }
+        trace.descriptorConstructed(descriptor,new Object(),11,
+            "NO_TRACK_SCOPE","OTHER_CREATOR_SCOPE",null,null);
+        trace.descriptorBuilderReturned(descriptor);
 
         e.onOriginalChildCoroutineConstructed(coroutine,source,source);
         e.enterOriginalChildCoroutineResume(coroutine,source);
         try {
             check(e.onOriginalChildCoroutineDescriptor(item,wrapper,descriptor,source),
                 "MODE0_CHAIN_EXACT_ORIGINAL_CHILD_DESCRIPTOR");
+            check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
+                trace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,
+                    realAlbum,wrapper,realAlbum)),
+                "MODE0_CHAIN_EXACT_SUCCESSFUL_SETTER_ALBUM_BRIDGE");
             check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
                 e.rememberOriginalMode0ChildForLaterCurrentRead(
                     child,item,derivedItem,descriptor,originalChildFactory,
