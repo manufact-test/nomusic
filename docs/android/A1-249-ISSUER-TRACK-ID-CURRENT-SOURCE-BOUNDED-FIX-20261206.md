@@ -67,9 +67,11 @@ An original Album Java object is not automatically an Album ID.
 - Read-only scope validation
   [#47634021110](https://github.com/manufact-test/nomusic/actions/runs/47634021110):
   **SUCCESS**.
-- Native Android13 workflow for this HEAD:
+- Native Android13 workflow for code checkpoint `a30c6ae0129f48d2de4c34f9e19bc22d470159e0`:
   [#47634021047](https://github.com/manufact-test/nomusic/actions/runs/47634021047)
-  Android job status must be checked before declaring native green.
+  **SUCCESS**, including `actual-2025-own-lspatch2-disposable-native-arm13`
+  and `jvm-issuer-proxy-contract`. The no-product-export workflow produced
+  no owner APK artifact; native build success is not acoustic replacement proof.
 - No new owner APK or acoustic proof was produced in this change.
 
 ## Concrete next blocker — remain inside №204
