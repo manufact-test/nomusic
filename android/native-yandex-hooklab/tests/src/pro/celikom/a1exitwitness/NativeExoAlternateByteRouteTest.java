@@ -270,6 +270,73 @@ public final class NativeExoAlternateByteRouteTest {
         System.out.println("NATIVE_EXO_DATASPEC_BOUNDED_RANGE_PASS");
     }
 
+    /**
+     * HONOR BETA88 original UC2 begins at zero but sends a POSITIVE request
+     * length. A complete owner MPEG smaller than that finite bound may open.
+     * A larger MPEG must fall back to ORIGINAL before any ALT byte is read.
+     * Original publisher offsets cannot be used to seek the distinct MP3.
+     */
+    private static void owner2010FiniteFirstOpen(
+            String signedUrl,long expiration,long now) throws Exception {
+        check(NativeExoAlternateByteRoute.wholeStartSpec(0,0,-1),
+            "WHOLE_UNBOUNDED_ZERO_START");
+        check(NativeExoAlternateByteRoute.wholeStartSpec(0,0,8192),
+            "HONOR_POSITIVE_LENGTH_IS_CANDIDATE");
+        check(!NativeExoAlternateByteRoute.wholeStartSpec(0,0,0)
+                && !NativeExoAlternateByteRoute.wholeStartSpec(0,0,-2)
+                && !NativeExoAlternateByteRoute.wholeStartSpec(1,0,8192)
+                && !NativeExoAlternateByteRoute.wholeStartSpec(0,1,8192),
+            "CHUNK_AND_INVALID_UC2_NEVER_ARM");
+        NativeGrantContract.Grant trial=new NativeGrantContract.Grant(
+            NativeTrackIdBetaPolicy.TATEM_2010,
+            NativeTrackIdBetaPolicy.BETA_ALBUM,
+            NativeTrackIdBetaPolicy.BETA_EDITION,
+            180000,2,true,true,signedUrl,expiration,"audio/mpeg");
+        Factory fitFactory=new Factory();
+        NativeExoAlternateByteRoute fit=new NativeExoAlternateByteRoute(fitFactory);
+        Object exact=new Object(),prefetch=new Object();
+        check(fit.armApproved(55,exact,trial.trackId,trial.albumId,trial.editionId,
+            180000,trial,"https://audio.example",now,
+            NativeSourceGate.Choice.ALTERNATE),
+            "OWNER_2010_EXACT_SIGNED_GRANTED");
+        check(fit.openIfApproved(prefetch,0,8192)==null,
+            "OTHER_FACTORY_PRODUCT_REMAINS_ORIGINAL");
+        int completeSize=fitFactory.data.length;
+        check(fit.openIfApproved(exact,0,completeSize+10)==completeSize,
+            "FINITE_UC2_OPEN_RETURNS_COMPLETE_ALT_NOT_PUBLISHER_LENGTH");
+        byte[] read=new byte[128];
+        check(fit.readIfApproved(exact,read,0,read.length)==completeSize
+                && fit.readIfApproved(exact,read,0,1)==-1,
+            "FINITE_UC2_READS_FULL_ALT_WITHOUT_TRUNCATION");
+        boolean blockedSeek=false;
+        try {fit.openIfApproved(exact,2,completeSize);}
+        catch(IOException expected) {
+            blockedSeek="alternate_unmapped_native_seek".equals(
+                expected.getMessage());
+        }
+        check(blockedSeek && fit.readStatusForSource(exact)==1,
+            "COMMITTED_OWNER_SEEK_CANNOT_REUSE_ORIGINAL_MP3_BYTE_OFFSETS");
+        check(fit.closeIfApproved(exact),"EXACT_ALT_CURSOR_CLOSED");
+
+        Factory larger=new Factory();
+        NativeExoAlternateByteRoute rejected=new NativeExoAlternateByteRoute(larger);
+        Object original=new Object();
+        check(rejected.armApproved(56,original,trial.trackId,trial.albumId,
+            trial.editionId,180000,trial,"https://audio.example",now,
+            NativeSourceGate.Choice.ALTERNATE),
+            "FINITE_OVERSIZE_PRECOMMIT_ATTEMPT");
+        check(rejected.openIfApproved(original,0,3)==null
+                && larger.instances.size()==1 && larger.instances.get(0).closed
+                && rejected.readIfApproved(original,new byte[1],0,1)==null,
+            "TRUNCATED_ALT_REJECTED_BEFORE_COMMIT_AND_ORIGINAL_UNTOUCHED");
+        rejected.notePublisherOriginalOpen(original);
+        check(!rejected.armApproved(57,original,trial.trackId,trial.albumId,
+            trial.editionId,180000,trial,"https://audio.example",now,
+            NativeSourceGate.Choice.ALTERNATE),
+            "ORIGINAL_ALREADY_OPENED_NEVER_UPGRADES");
+        System.out.println("NATIVE_EXO_OWNER_2010_FINITE_FIRST_OPEN_FAIL_CLOSED_PASS");
+    }
+
     private static void originalOpenedSourceNeverUpgrades(
             NativeGrantContract.Grant signed,long now) throws Exception {
         Factory factory=new Factory();
@@ -648,6 +715,7 @@ public final class NativeExoAlternateByteRouteTest {
         originalOpenedSourceNeverUpgrades(grant,now);
         unexpectedCommittedReadNeverFallsBack(grant,now);
         boundedDataSpecRegression(grant,now);
+        owner2010FiniteFirstOpen(url,expiration,now);
         overlappingPendingOpen(grant,nextGrant,now);
         cancelledRead(grant,now);
         System.out.println("NATIVE_EXO_PENDING_OPEN_AND_CANCELLED_READ_PASS");
