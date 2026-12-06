@@ -131,6 +131,35 @@ public final class CelikomMode0SourceFirstChild120Test {
             owner.live,(a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
             file->android.net.Uri.parse(file.toURI().toString()))==owner.child,
             "no selected proof keeps unchanged host child");
+        Fixture noUc2Proof=new Fixture();
+        yes(CelikomMode0SourceFirstChild120.chooseAtOriginalChild(
+            Ir8.class.getClassLoader(),noUc2Proof.child,noUc2Proof.item,
+            noUc2Proof.expected,noUc2Proof.live,null,null)==noUc2Proof.child,
+            "no signed full UC2 field proof keeps original Ir8 unchanged");
+
+        Fixture derivedUri=new Fixture();
+        Object uriSelected=CelikomMode0SourceFirstChild120.chooseAtOriginalChild(
+            Ir8.class.getClassLoader(),derivedUri.child,derivedUri.item,
+            derivedUri.expected,derivedUri.live,
+            (request,sel,asset)->{
+                UC2 spec=(UC2)request;
+                return new NativeProxyDataSourceFactory.Range(
+                        spec.position,spec.length);
+            },null);
+        yes(uriSelected instanceof Ir8 && uriSelected!=derivedUri.child,
+            "signed exact selection allows derived app-private file Uri");
+        Object uriSource=make.invoke(((Ir8)uriSelected).factory);
+        yes(Long.valueOf(10L).equals(open.invoke(uriSource,new UC2(0,-1))),
+            "default local Uri does not change file length at first open");
+        byte[] whole=new byte[20];
+        int bytes=(Integer)CC2.class.getMethod("read",byte[].class,int.class,int.class)
+                .invoke(uriSource,whole,0,whole.length);
+        yes(bytes==10 && "ABCDEFGHIJ".equals(new String(
+                whole,0,bytes,StandardCharsets.UTF_8))
+                && derivedUri.originalCreates==0,
+            "default local Uri sends only approved bytes via existing fB0");
+        CC2.class.getMethod("close").invoke(uriSource);
+
         System.out.println("NATIVE120_CHROMA_MODE0_FULL_SOURCE_FIRST_JVM="+checked);
     }
 }
