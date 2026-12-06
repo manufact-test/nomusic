@@ -478,9 +478,9 @@ public final class StageBAudioEvidenceTest {
         Mode0Inner childFactory=new Mode0Inner(),activeNestedFactory=new Mode0Inner();
         Object[] different=mode0FactorySourceOpenFixture(
             childFactory,activeNestedFactory);
-        check("MODE0_CHILD_FACTORY_DIFFERS_FROM_ACTIVE_EXO_NESTED_FACTORY".equals(
-            ((StageBAudioEvidence)different[0])
-                .classifyMode0OriginalFactoryAtExactSourceOpen(different[1])),
+        check(((StageBAudioEvidence)different[0])
+                .classifyMode0OriginalFactoryAtExactSourceOpen(different[1])
+                .startsWith("MODE0_CHILD_FACTORY_SOURCE_CHAIN_REJECTED_MODE0_PREOPEN_CHAIN_"),
             "MODE0_CHILD_FACTORY_NOT_CONFUSED_WITH_SIBLING_FACTORY");
     }
 
@@ -1846,7 +1846,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA93_2010_OWNER_TIMELINE_PERIOD_INDEX_DIAGNOSTIC_BUFFER_NATIVE_EXO_TRIAL_20261206", hook)
+        self.assertIn("A1_BETA94_2010_OWNER_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED_NATIVE_EXO_TRIAL_20261207", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
@@ -1971,7 +1971,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V93_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_STRUCTURAL_EXO_TRIAL"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V94_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
@@ -1990,6 +1990,25 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("a1_private_live_queue_slot_target.py", workflow)
         self.assertIn("a1_private_active_period_source_target.py", workflow)
         self.assertIn("a1_private_player_period_current_target.py", workflow)
+
+
+    def test_beta94_first_open_veto_is_correlated_to_exact_source_batch(self):
+        trace = (SRC / "NativeSourceBatchTrace.java").read_text(encoding="utf-8")
+        evidence = (SRC / "StageBAudioEvidence.java").read_text(encoding="utf-8")
+        hook = HOOK.read_text(encoding="utf-8")
+        normalized = " ".join(hook.split())
+        self.assertIn("sourceScopedFirstOpenAttempt", trace)
+        self.assertIn("SOURCE_FIRST_OPEN_ATTEMPT_FACTORY_GATE", trace)
+        self.assertIn("sourceScopedFirstOpenOutcome", trace)
+        self.assertIn("onExoFirstOpenSourceDecision(", evidence)
+        self.assertIn("sourceBatchTrace.sourceScopedFirstOpenAttempt(", evidence)
+        self.assertIn("sourceBatchTrace.sourceScopedFirstOpenOutcome(", evidence)
+        self.assertIn("MODE0_CHILD_FACTORY_SOURCE_CHAIN_REJECTED_", evidence)
+        self.assertIn("onExoFirstOpenSourceDecision(", normalized)
+        self.assertIn("factorySourceLink,firstOpen, firstOpenSpecGate,firstOpenArmGate", normalized)
+        self.assertIn("AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK", normalized)
+        self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', hook)
+        self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
 
 
 if __name__ == "__main__":
