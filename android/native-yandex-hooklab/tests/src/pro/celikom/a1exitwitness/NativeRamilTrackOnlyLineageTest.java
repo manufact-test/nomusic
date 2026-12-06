@@ -350,7 +350,67 @@ public final class NativeRamilTrackOnlyLineageTest {
         }
     }
 
+    /**
+     * A valid signed Retrofit @Query("trackId") value for a different Yandex
+     * edition must not disappear just because it is not in our beta trial ID
+     * allowlist. It can be bound to the exact original Track+Album birth but
+     * it MUST NOT gain the owner-trial alternate-audio permission.
+     */
+    private static void unlistedIssuerExactOriginalLineage() {
+        final String signedId="9753108642";
+        check(!NativeTrackIdBetaPolicy.allows(signedId),
+            "UNLISTED_ID_IS_NOT_OWNER_APPROVED_BETA");
+        Object track=new Object(),album=new Object(),wrapper=new Object();
+        StageBAudioEvidence stage=new StageBAudioEvidence(()->1000L);
+        // Original issuer API may run on a different Retrofit thread.
+        stage.onPublisherAnnotatedTrackId(signedId);
+        stage.onNativeTrackAlbumConstructed(track,album);
+        stage.enterNativeTcaCreatorOwner(new Object());
+        stage.enterNativeTcaCreatorTrackScope(track,1);
+        stage.onNativeTrackWrapperCreated(wrapper,signedId);
+        stage.exitNativeTcaCreatorTrackScope();
+        stage.exitNativeTcaCreatorOwner();
+        stage.onNativeTrackFlowEmission(track);
+        check(signedId.equals(stage.exactPublisherTrackIdForCreatorOrBeta(
+            wrapper,track,album)),
+            "SIGNED_UNKNOWN_ID_CAN_FOLLOW_EXACT_ORIGINAL_ALBUM_LINEAGE");
+        check(stage.exactBetaCreatorWithoutAlbum(wrapper)==null,
+            "UNLISTED_ID_NEVER_BECOMES_BETA_TRACK_ONLY_ADMISSION");
+
+        // A different original creator key must not borrow a nearby ticket.
+        Object wrongTrack=new Object(),wrongAlbum=new Object(),
+            wrongWrapper=new Object();
+        StageBAudioEvidence mismatch=new StageBAudioEvidence(()->1000L);
+        mismatch.onPublisherAnnotatedTrackId(signedId);
+        mismatch.onNativeTrackAlbumConstructed(wrongTrack,wrongAlbum);
+        mismatch.enterNativeTcaCreatorOwner(new Object());
+        mismatch.enterNativeTcaCreatorTrackScope(wrongTrack,1);
+        mismatch.onNativeTrackWrapperCreated(wrongWrapper,"9753108643");
+        mismatch.exitNativeTcaCreatorTrackScope();
+        mismatch.exitNativeTcaCreatorOwner();
+        mismatch.onNativeTrackFlowEmission(wrongTrack);
+        check(mismatch.exactPublisherTrackIdForCreatorOrBeta(
+            wrongWrapper,wrongTrack,wrongAlbum)==null,
+            "ISSUER_TICKET_MUST_EQUAL_EXACT_ORIGINAL_CREATOR_KEY");
+
+        // No API ticket: an unapproved random creator key cannot self-attest.
+        Object noTrack=new Object(),noAlbum=new Object(),
+            noWrapper=new Object();
+        StageBAudioEvidence noIssuer=new StageBAudioEvidence(()->1000L);
+        noIssuer.onNativeTrackAlbumConstructed(noTrack,noAlbum);
+        noIssuer.enterNativeTcaCreatorOwner(new Object());
+        noIssuer.enterNativeTcaCreatorTrackScope(noTrack,1);
+        noIssuer.onNativeTrackWrapperCreated(noWrapper,signedId);
+        noIssuer.exitNativeTcaCreatorTrackScope();
+        noIssuer.exitNativeTcaCreatorOwner();
+        noIssuer.onNativeTrackFlowEmission(noTrack);
+        check(noIssuer.exactPublisherTrackIdForCreatorOrBeta(
+            noWrapper,noTrack,noAlbum)==null,
+            "NO_ISSUER_NO_UNLISTED_ID_PROMOTION");
+    }
+
     public static void main(String[] args) {
+        unlistedIssuerExactOriginalLineage();
         check(NativeTrackIdBetaPolicy.allows(NativeTrackIdBetaPolicy.TATEM_2010),
                 "TATEM_2010_ALLOWED_ONLY_WITH_EXACT_SIGNED_GRANT");
         check(NativeTrackIdBetaPolicy.originalExoOnly(NativeTrackIdBetaPolicy.TATEM_2010),
