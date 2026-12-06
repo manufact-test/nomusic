@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V92_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_STRUCTURAL_EXO_TRIAL";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V93_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_STRUCTURAL_EXO_TRIAL";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA92_2010_OWNER_TIMELINE_PERIOD_INDEX_STRUCTURAL_NATIVE_EXO_TRIAL_20261206";
+    private static final String BETA_BUILD = "A1_BETA93_2010_OWNER_TIMELINE_PERIOD_INDEX_DIAGNOSTIC_BUFFER_NATIVE_EXO_TRIAL_20261206";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -117,10 +117,13 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 64L * 1024L;
     private static final java.util.concurrent.atomic.AtomicLong diagnosticWriteFailures =
         new java.util.concurrent.atomic.AtomicLong();
-    private static final java.util.concurrent.atomic.AtomicLong diagnosticContextMissing =
-        new java.util.concurrent.atomic.AtomicLong();
     private static final java.util.concurrent.atomic.AtomicLong diagnosticFiltered =
         new java.util.concurrent.atomic.AtomicLong();
+    // Early finite-enum events can be emitted during PackageLoaded/attach,
+    // before callApplicationOnCreate supplies an Application context.
+    // Retain a bounded prefix and flush it once the process-local sink exists.
+    private static final NativePendingDiagnosticEvents PENDING_DIAGNOSTIC_EVENTS =
+        new NativePendingDiagnosticEvents(256);
     private static volatile Context diagnosticContext;
     private boolean diagnosticUiReady;
     private boolean ownerAutoStartInFlight;
@@ -6549,7 +6552,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 !PACKAGE.equals(app.getPackageName())) return;
         try {
             Context c = app.getApplicationContext();
-            diagnosticContext = c == null ? app : c;
+            activateDiagnosticContext(c == null ? app : c);
             observeOriginalPassportDecryptOutcome(app);
             emit("PASSPORT_PROCESS", "CLONE_PASSPORT", "APPLICATION_READY");
             app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -6587,7 +6590,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (app == null || !PACKAGE.equals(app.getPackageName())) return;
         try {
             Context appContext = app.getApplicationContext();
-            diagnosticContext = appContext == null ? app : appContext;
+            activateDiagnosticContext(appContext == null ? app : appContext);
             observeOriginalPassportDecryptOutcome(app);
             preinitializeOriginalMasterKeyIfFresh(app);
             emit("DIAGNOSTIC_CAPTURE", "LOCAL_FILE", "READY");
@@ -7837,7 +7840,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                 mainSnapshot.write(output, DiagnosticFileSnapshot.Section.MAIN);
                 output.write(("event=DIAGNOSTIC_EXPORT_QUALITY;origin=MAIN_PROCESS_LOCAL;"
                     + "error=WRITE_FAILURES_" + diagnosticWriteFailures.get()
-                    + "_CONTEXT_MISSING_" + diagnosticContextMissing.get()
+                    + "_CONTEXT_BUFFERED_" + PENDING_DIAGNOSTIC_EVENTS.bufferedCount()
+                    + "_CONTEXT_MISSING_" + PENDING_DIAGNOSTIC_EVENTS.droppedCount()
+                    + "_CONTEXT_PENDING_" + PENDING_DIAGNOSTIC_EVENTS.pendingCount()
                     + "_FILTERED_" + diagnosticFiltered.get()
                     + ";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 // Always include exact current build marker in owner export:
@@ -7937,12 +7942,22 @@ public final class ExitCallsiteWitness extends XposedModule {
         return clean.isEmpty() ? "UNKNOWN" : clean;
     }
 
+    private static void activateDiagnosticContext(Context context) {
+        if (context == null) return;
+        diagnosticContext = context;
+        // activate() is synchronized with append(): events emitted during the
+        // handoff are either drained here in order or written directly after it.
+        PENDING_DIAGNOSTIC_EVENTS.activate(
+            line -> appendLocalDiagnosticEventNow(context, line));
+    }
+
     private static void appendLocalDiagnosticEvent(String line) {
-        Context context = diagnosticContext;
-        if (context == null || line == null) {
-            diagnosticContextMissing.incrementAndGet();
-            return;
-        }
+        if (line == null) return;
+        PENDING_DIAGNOSTIC_EVENTS.append(line);
+    }
+
+    private static void appendLocalDiagnosticEventNow(Context context, String line) {
+        if (context == null || line == null) return;
         try {
             synchronized (DIAGNOSTIC_FILE_LOCK) {
                 String name = isPassportProcess() ? PASSPORT_DIAGNOSTIC_FILE : DIAGNOSTIC_FILE;
