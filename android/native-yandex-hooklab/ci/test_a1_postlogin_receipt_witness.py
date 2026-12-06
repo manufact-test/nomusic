@@ -270,7 +270,7 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         self.assertIn("selectedPlaybackTimelineField.get(info)!=timeline",part)
         self.assertIn("MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY",part)
         self.assertNotIn(".equals(",part)
-        self.assertRegex(native, r'&& !"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY"\\s*\\.equals\\(period\\)')
+        self.assertRegex(native, r'&& !"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY"\s*\.equals\(period\)')
 
     def test_native_gate_requires_receiver_hook_registration(self):
         runner=(Path(__file__).resolve().parent /
