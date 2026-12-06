@@ -35,6 +35,20 @@ final class NativeEarlySourceLifecycleBridge
     // BETA57: read-only, one-2010-track source chain; never controls admission.
     private final NativeSourceBatchTrace sourceBatchTrace=new NativeSourceBatchTrace();
     private boolean sourceBatchReadOnly;
+    // A PRIVATE owner-authenticated one-song trial NEVER turns off the
+    // diagnostic read-only baseline for other tracks or the PCM bridge.
+    // This does not claim issuer AlbumId/editionId: the CELIKOM signed grant
+    // carries owner-catalog tags, while exact original selected Source is
+    // verified separately at the existing first-open hook.
+    private boolean oneOwner2010NativeExoTrial;
+    synchronized void enableOneOwner2010NativeExoTrial() {
+        oneOwner2010NativeExoTrial=true;
+    }
+    private boolean authorizedOneOwner2010(String track) {
+        return oneOwner2010NativeExoTrial && sourceBatchReadOnly
+                && lifecycle.isEnabled()
+                && NativeTrackIdBetaPolicy.TATEM_2010.equals(track);
+    }
     // Volatile owner-grant snapshot only. No network, waiting, admission or codec change.
     interface WarmGrantProbe {
         NativeSourceBatchTrace.WarmStatus atPrepare(String originalCandidateId);
@@ -369,7 +383,9 @@ final class NativeEarlySourceLifecycleBridge
     }
 
     private void requestLimitedBetaIfReady(long generation) {
-        if(sourceBatchReadOnly)return; // BETA57 never downloads alternate audio
+        if(sourceBatchReadOnly
+                && !authorizedOneOwner2010(originalPublisherTrackIdCandidate))
+            return; // all unrelated publisher selections stay ORIGINAL
         if(generation!=latestSetterGeneration || !originalSetterSucceeded
                 || publisherTrackIdConflict || !lifecycle.isEnabled()
                 || originalPeriodPrepareSealed || originalPeriodRef!=null
@@ -456,7 +472,8 @@ final class NativeEarlySourceLifecycleBridge
             Object originalTrack,Object originalAlbum,Object originalSource,
             String exactPublisherTrackId,NativeGrantContract.Grant serverGrant,
             String allowedOrigin) {
-        if(sourceBatchReadOnly)return false;
+        if(sourceBatchReadOnly && !authorizedOneOwner2010(exactPublisherTrackId))
+            return false;
         if(!lifecycle.isEnabled() || publisherTrackIdConflict
                 || originalPeriodPrepareSealed || originalPeriodRef!=null
                 || pendingApprovedAudio!=null
@@ -494,7 +511,9 @@ final class NativeEarlySourceLifecycleBridge
 
     /** Optional bounded grace window on the native Exo worker, never UI thread. */
     synchronized void awaitLimitedBetaGrantAtPrepare(long maxMs) {
-        if(sourceBatchReadOnly)return; // no 3s Exo grace in read-only diagnostics
+        if(sourceBatchReadOnly
+                && !authorizedOneOwner2010(originalPublisherTrackIdCandidate))
+            return; // no wait for unrelated songs
         if(!lifecycle.isEnabled() || !originalSetterSucceeded
                 || publisherTrackIdConflict || limitedBetaRequester==null
                 || pendingApprovedAudio!=null || originalPeriodPrepareSealed
@@ -565,8 +584,10 @@ final class NativeEarlySourceLifecycleBridge
     private boolean commitApprovedAtOriginalPrepare(
             long generation,Object originalTrack,Object originalAlbum,
             Object originalSource,Object unopenedOriginalDataSource) {
-        if(sourceBatchReadOnly)return false; // no PCM or encoded source route
         PendingApprovedAudio approved=pendingApprovedAudio;
+        if(sourceBatchReadOnly
+                && (approved==null || !authorizedOneOwner2010(approved.track)))
+            return false; // never admit unrelated songs or unauthenticated owner
         if(approved==null
                 || !isSuccessfulOriginalSource(generation,originalTrack,
                     originalAlbum,originalSource))
@@ -579,7 +600,8 @@ final class NativeEarlySourceLifecycleBridge
                 || !decision.applyOnce)
             return false;
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.DECISION_ALTERNATE);
-        if(NativeTrackIdBetaPolicy.originalExoOnly(approved.track)) {
+        if(NativeTrackIdBetaPolicy.originalExoOnly(approved.track)
+                && !authorizedOneOwner2010(approved.track)) {
             // BETA56: do not replace encoded publisher Exo DataSource bytes.
             // Byte offsets from a different MP3's bitrate break native seek.
             // This preserves the original Exo source while retaining the
@@ -618,9 +640,11 @@ final class NativeEarlySourceLifecycleBridge
     synchronized boolean armDeferredOriginalDataSource(long generation,
             Object originalTrack,Object originalAlbum,Object originalSource,
             Object unopenedOriginalDataSource) {
-        if(sourceBatchReadOnly)return false;
-        deferredArmEnter++;
         PendingApprovedAudio approved=deferredIssuedAudio;
+        if(sourceBatchReadOnly
+                && (approved==null || !authorizedOneOwner2010(approved.track)))
+            return false; // same original setter, never cross-song ALT
+        deferredArmEnter++;
         if(approved==null) {
             deferredArmNoPending++;
             return false;
