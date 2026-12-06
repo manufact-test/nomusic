@@ -59,3 +59,8 @@
 ## Продолжение №259 — поздний owner grant на настоящем первом open
 
 [№259](A1-259-MODE0-LATE-GRANT-BEFORE-FIRSTOPEN-CLASSBACKED-20261206.md): обнаружена и исправлена преждевременная проверка `SignedAsset` на `Mode0 Child`, конфликтовавшая с уже существующим deferred first-open Factory. На этапе Child теперь требуется **строгая identity**, signed asset — **только на первом open** с текущим SHA/length/expiry/selection; позднее появление файла ДО open допускается, после open ORIGINAL уже не переключается. Негативные JVM-тесты и compile-only **реального собственного Android-модуля** PASS — [CI #47647053596](https://github.com/manufact-test/nomusic/actions/runs/47647053596). В live hook `Selected/LiveSelection` всё ещё null, HTTPS `WarmGrant` не является app-private file, полноценной seek translation нет → **№255.2–5 OPEN/NO-GO для звука**, APK не делали. `SOURCE_FIRST_BATCH_READ_ONLY=true` сохранён.
+
+
+## Продолжение №260 — signed owner file → исходная #120 Factory (JVM, НЕ продукт)
+
+[№260](A1-260-OWNER-SIGNED-LOCAL-MPEG-STORE-NATIVE120-20261206.md). Добавлены один app-private SHA256/ETag-verified signed MPEG asset store с точной owner/issuer/source scope и negative races, 34 JVM проверки. Интеграционный synthetic `Ir8→deferred CC2→fB0` уже получает байты из реально материализованного файла, 44 проверки. [CI #47648059899](https://github.com/manufact-test/nomusic/actions/runs/47648059899) — **SUCCESS двух jobs**, включая compile-only настоящего Android-модуля. Но **реальный owner backend source scope→download→first-open hook ещё НЕ подключён**, issuer AlbumId/editionId и pre-open queue/Period proof не подтверждены: `№255.2–5` частично/NO-GO, `SOURCE_FIRST_BATCH_READ_ONLY=true`, **новой APK нет**.
