@@ -47,3 +47,10 @@
 - **№255.7 не запускать:** содержательной source→file→decoder интеграции пока нет; новой APK пользователю не выдавалось.
 
 №204, ограничения №229, существующий signer/host и оригинальная BETA87 сохранены. Это отсечка на основе **кода**, не запрос новой диагностики.
+
+
+## Продолжение №258 — код и source-only регрессии
+
+[№258 — native120 class-backed first-open и строгий original UC2 whole-file map](A1-258-NATIVE120-CLASSBACKED-FIRSTOPEN-WHOLEFILE-UC2-20261206.md).
+
+**Реально сделано:** предкоммитный Factory fallback при source/mapper failure, отдельный signed full-file MP3 UC2 map (zero offset/zero position/unbounded request only), fallback Mode0 child к строгому мапперу и app-private file Uri **только после** exact signed selected proof. Негативные JVM-тесты для Next/edition/stale/partial/offset/seek/кривого signed file и отсутствие смешения. [CI #47646584116](https://github.com/manufact-test/nomusic/actions/runs/47646584116) SUCCESS. Нет реального issuer-selected identity/one-to-one local file/active selected hook/seek translation → **№255.2–5 всё ещё OPEN/NO-GO, APK не собирать**. `SOURCE_FIRST_BATCH_READ_ONLY=true` сохранён.
