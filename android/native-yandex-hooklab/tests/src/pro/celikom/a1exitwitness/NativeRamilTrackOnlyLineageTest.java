@@ -374,6 +374,25 @@ public final class NativeRamilTrackOnlyLineageTest {
         check(signedId.equals(stage.exactPublisherTrackIdForCreatorOrBeta(
             wrapper,track,album)),
             "SIGNED_UNKNOWN_ID_CAN_FOLLOW_EXACT_ORIGINAL_ALBUM_LINEAGE");
+        // The original Player setter may carry this publisher ID and these
+        // exact objects without entering the unrelated trial grant path.
+        NativeRendererStreamEvidence originalPlayer=new NativeRendererStreamEvidence();
+        originalPlayer.setEarlyOriginalSourceEvidence(
+            stage::exactCreatorTrackAlbumOrBetaBeforeSourceSet);
+        originalPlayer.setExactPublisherTrackIdEvidence(
+            stage::exactPublisherTrackIdForCreatorOrBeta);
+        Object playerSource=new Object();
+        NativeRendererStreamEvidence.TrackPlayerScope selected=
+            originalPlayer.enterTrackPlayerSource(wrapper);
+        NativeRendererStreamEvidence.EarlyOriginalSourceFrame proof=
+            originalPlayer.beginEarlyOriginalSourceSet(playerSource);
+        check(proof!=null && proof.track==track && proof.album==album
+                && signedId.equals(proof.originalPublisherTrackIdCandidate),
+            "UNLISTED_ISSUER_ID_BINDS_EXACT_ORIGINAL_PLAYER_SOURCE");
+        originalPlayer.finishEarlyOriginalSourceSet(proof,true);
+        originalPlayer.exitTrackPlayerSource(selected);
+        check(originalPlayer.exactEarlySetterSourceAtGeneration(playerSource,1)!=null,
+            "UNLISTED_ID_NO_STALE_SETTER_REUSE");
         check(stage.exactBetaCreatorWithoutAlbum(wrapper)==null,
             "UNLISTED_ID_NEVER_BECOMES_BETA_TRACK_ONLY_ADMISSION");
 
