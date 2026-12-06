@@ -3886,6 +3886,29 @@ final class StageBAudioEvidence {
             mark(firstOpenPlayerSourceBindingMismatch);
             return false;
         }
+        // One final read-only reconciliation at the ACTUAL source open:
+        // the issuer @Query ticket often arrives after the descriptor/Child
+        // callback. Do not copy any globally observed ID to this source;
+        // require the exact same original wrapper, Track, Album, publisher
+        // creator key, time-bounded issuer ticket and successful setter.
+        Object track=link.track==null?null:link.track.get();
+        Object album=link.albumInstance==null?null:link.albumInstance.get();
+        WrapperBirth creator=uniqueOriginalCreatorBirth(expectedWrapper);
+        if(track!=null && album!=null && creator!=null && !creator.conflicted
+                && creator.creatorTrack!=null
+                && creator.creatorTrack.get()==track
+                && issuerTicketMatchesCreator(creator)) {
+            for(PublisherTrackIdLink ticket:publisherTrackIds) {
+                if(!ticket.conflict
+                        && ticket.origin==NativeSourceBatchTrace.IdOrigin.ISSUER_ASYNC
+                        && ticket.track.get()==track && ticket.album.get()==album
+                        && creator.originalConstructorKey.equals(ticket.id)) {
+                    noteExactIssuerTicketAtSelectedSource(
+                        expectedWrapper,track,album,ticket.id);
+                    break;
+                }
+            }
+        }
         mark(firstOpenPlayerSourceBindingMatch);
         return true;
     }
