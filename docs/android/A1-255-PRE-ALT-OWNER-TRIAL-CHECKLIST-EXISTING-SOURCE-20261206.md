@@ -54,3 +54,8 @@
 [№258 — native120 class-backed first-open и строгий original UC2 whole-file map](A1-258-NATIVE120-CLASSBACKED-FIRSTOPEN-WHOLEFILE-UC2-20261206.md).
 
 **Реально сделано:** предкоммитный Factory fallback при source/mapper failure, отдельный signed full-file MP3 UC2 map (zero offset/zero position/unbounded request only), fallback Mode0 child к строгому мапперу и app-private file Uri **только после** exact signed selected proof. Негативные JVM-тесты для Next/edition/stale/partial/offset/seek/кривого signed file и отсутствие смешения. [CI #47646584116](https://github.com/manufact-test/nomusic/actions/runs/47646584116) SUCCESS. Нет реального issuer-selected identity/one-to-one local file/active selected hook/seek translation → **№255.2–5 всё ещё OPEN/NO-GO, APK не собирать**. `SOURCE_FIRST_BATCH_READ_ONLY=true` сохранён.
+
+
+## Продолжение №259 — поздний owner grant на настоящем первом open
+
+[№259](A1-259-MODE0-LATE-GRANT-BEFORE-FIRSTOPEN-CLASSBACKED-20261206.md): обнаружена и исправлена преждевременная проверка `SignedAsset` на `Mode0 Child`, конфликтовавшая с уже существующим deferred first-open Factory. На этапе Child теперь требуется **строгая identity**, signed asset — **только на первом open** с текущим SHA/length/expiry/selection; позднее появление файла ДО open допускается, после open ORIGINAL уже не переключается. Негативные JVM-тесты и compile-only **реального собственного Android-модуля** PASS — [CI #47647053596](https://github.com/manufact-test/nomusic/actions/runs/47647053596). В live hook `Selected/LiveSelection` всё ещё null, HTTPS `WarmGrant` не является app-private file, полноценной seek translation нет → **№255.2–5 OPEN/NO-GO для звука**, APK не делали. `SOURCE_FIRST_BATCH_READ_ONLY=true` сохранён.
