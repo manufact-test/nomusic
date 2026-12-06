@@ -529,7 +529,12 @@ final class StageBAudioEvidence {
                 return;
             }
         }
-        if(unscopedIssuerObservations.size()>=3)return; // no eviction of live IDs
+        // One selected source can be prepared among several original
+        // concurrent FileInfo prefetch requests. Keep a small, bounded set of
+        // ORIGINAL issuer IDs so the selected key is not silently discarded
+        // merely because three unrelated preloads arrived first. No eviction
+        // or guessing while tickets are still fresh.
+        if(unscopedIssuerObservations.size()>=16)return;
         unscopedIssuerObservations.add(new AsyncIssuerObservation(id,now));
         NativeTrackIdBetaPolicy.mark(
             NativeTrackIdBetaPolicy.Step.ISSUER_ASYNC_ID_OBSERVED);
