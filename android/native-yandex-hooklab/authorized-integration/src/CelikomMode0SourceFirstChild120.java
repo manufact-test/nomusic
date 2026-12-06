@@ -2,6 +2,8 @@ import pro.celikom.a1exitwitness.Native120Mode0Ir8ChildBridge;
 import pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter;
 import pro.celikom.yandex.nativehooklab.Native120WholeFileRangeMap;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * CELIKOM-owned ChromaSync MODE-0 architectural handoff on issuer #120.
@@ -19,6 +21,67 @@ import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
  */
 public final class CelikomMode0SourceFirstChild120 {
     private CelikomMode0SourceFirstChild120() {}
+
+    /**
+     * Build the *same* original Ir8 + deferred original/local Factory BEFORE
+     * independent issuer AlbumId/edition/queue proof is available.
+     *
+     * The exact original successful setter source/Track/generation and Child
+     * must be independently established by the original host here. On the
+     * FIRST actual DataSource.open(), a separate source-bound issuer/queue
+     * resolver may supply the fully verified Selected, or the Factory pins
+     * the ENTIRE publisher ORIGINAL. Staging never grants ALT by itself.
+     *
+     * This is the existing #120 source-first path, not a second player.
+     */
+    public static Object chooseDeferredIdentityAtOriginalChild(
+            ClassLoader originalHostLoader,Object originalChild,Object exactOf6,
+            Object originalTrack,Object originalSource,long originalGeneration,
+            Supplier<CelikomOriginalFB0Factory120.SourceBoundSelected> atFirstOpen,
+            BooleanSupplier sameOriginalSource,
+            Native120SourceFirstAdapter.LiveSelection liveSelection,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) {
+        if(originalChild==null)return null;
+        if(originalHostLoader==null || exactOf6==null
+                || originalTrack==null || originalSource==null
+                || originalGeneration<0 || atFirstOpen==null
+                || sameOriginalSource==null || liveSelection==null)
+            return originalChild;
+        try {
+            // A selected publisher Child can exist before independent issuer
+            // metadata arrives. The ORIGINAL Field/ABI and current setter
+            // source must already be exact before changing its Factory ref.
+            if(!sameOriginalSource.getAsBoolean())
+                return originalChild;
+            Object original=Native120Mode0Ir8ChildBridge.originalFactoryOfExactChild(
+                    originalHostLoader,originalChild,exactOf6);
+            if(!(original instanceof CC2.a))
+                return originalChild;
+
+            Native120SourceFirstAdapter.LocalRangeMap verifiedRanges=
+                    ranges==null?Native120WholeFileRangeMap.resolve(
+                            originalHostLoader):ranges;
+            NativeProxyDataSourceFactory.UriFactory verifiedUri=
+                    uriFactory!=null?uriFactory:
+                    file->android.net.Uri.parse(file.toURI().toString());
+            CC2.a factory=CelikomOriginalFB0Factory120.prepareDeferredIdentity(
+                    (CC2.a)original,originalTrack,originalSource,
+                    originalChild,originalGeneration,atFirstOpen,
+                    sameOriginalSource,liveSelection,verifiedRanges,verifiedUri);
+            if(factory==null || factory==original
+                    || !sameOriginalSource.getAsBoolean())
+                return originalChild;
+            Native120Mode0Ir8ChildBridge.Result rebuilt=
+                Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
+                    originalHostLoader,originalChild,exactOf6,factory,
+                    sameOriginalSource);
+            return rebuilt.verdict==Native120Mode0Ir8ChildBridge.Verdict.REBUILT_EXACT_CHILD
+                    ?rebuilt.child:originalChild;
+        } catch(Exception | LinkageError unprovedOriginalScope) {
+            return originalChild;
+        }
+    }
 
     public static Object chooseAtOriginalChild(
             ClassLoader originalHostLoader,Object originalChild,Object exactOf6,
