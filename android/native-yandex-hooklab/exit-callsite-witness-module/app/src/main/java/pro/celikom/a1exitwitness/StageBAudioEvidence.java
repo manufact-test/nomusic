@@ -800,6 +800,25 @@ final class StageBAudioEvidence {
             || issuerTicketMatchesCreator(birth);
     }
 
+    // Read-only, selected-source-scoped issuer provenance. The API's
+    // unscoped trackId may describe an unrelated prefetch: it must NEVER
+    // promote another selection's original creator key or enable ALT.
+    private void noteExactIssuerTicketAtSelectedSource(Object wrapper,
+            Object track,Object album,String issuerId) {
+        if(sourceBatchTrace==null || issuerId==null || wrapper==null
+                || track==null || album==null)return;
+        NativeTrackSourceLink link=findByWrapper(wrapper);
+        if(link==null || link.playerSourceConflicted || link.wrapper==null
+                || link.wrapper.get()!=wrapper || link.track==null
+                || link.track.get()!=track || link.albumInstance==null
+                || link.albumInstance.get()!=album || link.playerSource==null)
+            return;
+        Object source=link.playerSource.get();
+        if(source==null)return;
+        sourceBatchTrace.confirmExactIssuerForCurrentOriginalSource(
+            wrapper,track,album,source,issuerId);
+    }
+
     synchronized String exactPublisherTrackIdForCreatorOrBeta(
             Object wrapper,Object track,Object albumOrBetaToken) {
         if(albumOrBetaToken==wrapper) {
@@ -827,8 +846,12 @@ final class StageBAudioEvidence {
             if(birth!=null && !birth.conflicted)
                 for(PublisherTrackIdLink candidate:publisherTrackIds)
                     if(candidate.track.get()==track && candidate.album.get()==albumOrBetaToken
-                            && !candidate.conflict && strict.equals(candidate.id))
+                            && !candidate.conflict && strict.equals(candidate.id)) {
                         birth.noteCandidateOrigin(candidate.origin);
+                        if(candidate.origin==NativeSourceBatchTrace.IdOrigin.ISSUER_ASYNC)
+                            noteExactIssuerTicketAtSelectedSource(
+                                wrapper,track,albumOrBetaToken,strict);
+                    }
             return strict;
         }
         // The album-present route has the issuer's REAL original Album Java
@@ -876,7 +899,11 @@ final class StageBAudioEvidence {
             NativeTrackIdBetaPolicy.Step.ISSUER_TRACKID);
         String verified=exactPublisherTrackIdForCreator(
             wrapper,track,albumOrBetaToken);
-        if(verified!=null && !birth.conflicted)birth.noteCandidateOrigin(linked.origin);
+        if(verified!=null && !birth.conflicted) {
+            birth.noteCandidateOrigin(linked.origin);
+            noteExactIssuerTicketAtSelectedSource(
+                wrapper,track,albumOrBetaToken,verified);
+        }
         return verified;
     }
     private final ThreadLocal<ArrayList<WeakReference<Object>>> activeTrackScopes = new ThreadLocal<>();
