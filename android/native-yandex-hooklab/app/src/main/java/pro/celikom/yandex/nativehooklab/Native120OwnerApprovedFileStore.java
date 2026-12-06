@@ -306,6 +306,37 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
         }
     }
 
+    /**
+     * Source-first bridge for the EXISTING #120 deferred Factory:
+     * original issuer proof owns current(), this store owns local file
+     * admission. The bridge can be created BEFORE download completes.
+     * No new identity is inferred here: the original/issuer caller MUST
+     * independently attest the same selected queue/source/edition.
+     */
+    public Native120SourceFirstAdapter.LiveSelection asDeferredSourceView(
+            Native120SourceFirstAdapter.LiveSelection originalIssuer) {
+        if(originalIssuer==null)
+            throw new IllegalArgumentException("NATIVE120_ISSUER_SCOPE_REQUIRED");
+        return new Native120SourceFirstAdapter.LiveSelection() {
+            @Override public Native120SourceFirstAdapter.Selected current() {
+                try {
+                    return originalIssuer.current();
+                } catch(RuntimeException unavailable) {
+                    return null;
+                }
+            }
+
+            @Override public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                    Native120SourceFirstAdapter.Selected expected) {
+                Native120SourceFirstAdapter.Selected source=current();
+                if(expected==null || source==null
+                        || !expected.same(source))return null;
+                return Native120OwnerApprovedFileStore.this
+                        .verifiedSignedAsset(expected);
+            }
+        };
+    }
+
     /** Package-safe first-open resolver; never upgrades after first open. */
     public synchronized Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
             Native120SourceFirstAdapter.Selected selected) {
