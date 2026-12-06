@@ -5629,10 +5629,21 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         chain.getThisObject(),creator[0],
                                         setter==null?null:setter[1]);
                                     if(setter!=null && sourceBound) {
+                                        // Two original signed nested-Factory
+                                        // attestations are the ONLY accepted
+                                        // active Exo product relations. This
+                                        // is independent of whether the
+                                        // DataSource existed at pre-prepare.
+                                        boolean exactOriginalNestedFactory=false;
                                         try {
                                             String factorySourceLink=STAGE_B_AUDIO
                                                 .classifyMode0OriginalFactoryAtExactSourceOpen(
                                                     chain.getThisObject());
+                                            exactOriginalNestedFactory=
+                                                "MODE0_CHILD_FACTORY_IS_ACTIVE_EXO_NESTED_FACTORY"
+                                                    .equals(factorySourceLink)
+                                                || "MODE0_CHILD_FACTORY_IS_UNIQUE_ACTIVE_NESTED_FACTORY_FIELD"
+                                                    .equals(factorySourceLink);
                                             emitMode0Once(
                                                 "AUDIO_CHROMA120_MODE0_FACTORY_SOURCE_LINK",
                                                 "EXO_DATASOURCE",factorySourceLink);
@@ -5661,6 +5672,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 .exactOriginalPeriodForFirstOpen(
                                                     epoch,creator[1],creator[2],
                                                     setter[1],chain.getThisObject());
+                                            boolean existedAtPrepare=originalPeriod!=null;
+                                            if(originalPeriod==null && exactOriginalNestedFactory) {
+                                                // Exo can instantiate the
+                                                // FIRST DataSource only AFTER
+                                                // prepare. Retain the exact
+                                                // original period candidate;
+                                                // Factory and CURRENT Timeline
+                                                // proof below remain mandatory.
+                                                originalPeriod=NATIVE_EARLY_ADMISSION
+                                                    .originalPeriodCandidateForFactoryFirstOpen(
+                                                        epoch,creator[1],creator[2],
+                                                        setter[1]);
+                                            }
                                             if(originalPeriod==null) {
                                                 String missing=NATIVE_EARLY_ADMISSION
                                                     .classifyMissingOriginalPeriodAtFirstOpen(
@@ -5676,23 +5700,28 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                     .classifyMode0PublisherCurrentItemAtOriginalPrepare(
                                                         originalPeriod,setter[1]);
                                             if(originalPeriod!=null
+                                                    && exactOriginalNestedFactory
                                                     && "MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION"
                                                         .equals(firstOpen)
                                                     && epoch==NATIVE_EARLY_ADMISSION.generation()
-                                                    && NATIVE_EARLY_ADMISSION
-                                                        .wasPrePrepareOriginalSourceInstance(
-                                                            epoch,originalPeriod,
-                                                            chain.getThisObject())) {
-                                                // Independent original current
-                                                // PeriodID/Timeline Child and
-                                                // the exact original preprepare
-                                                // Factory product are BOTH
-                                                // mandatory. This is only a
-                                                // source proof, never an owner
-                                                // grant or publisher edition.
+                                                    && (existedAtPrepare
+                                                        || NATIVE_EARLY_ADMISSION
+                                                            .originalPeriodCandidateForFactoryFirstOpen(
+                                                                epoch,creator[1],creator[2],
+                                                                setter[1])==originalPeriod)) {
+                                                // Real first-open source is
+                                                // associated with the UNIQUE
+                                                // original Child→Factory and
+                                                // exactly this currently chosen
+                                                // publisher Timeline/PeriodID.
+                                                // A source born after prepare
+                                                // is allowed only with BOTH
+                                                // independently verified joins,
+                                                // not via an inferred URL/title.
                                                 exactCurrentSourceAtFirstOpen=true;
-                                                firstOpen=
-                                                    "MODE0_FIRST_OPEN_EXACT_SELECTED_CHILD_DATASOURCE_NO_ISSUER_EDITION";
+                                                firstOpen=existedAtPrepare
+                                                    ?"MODE0_FIRST_OPEN_EXACT_SELECTED_CHILD_DATASOURCE_NO_ISSUER_EDITION"
+                                                    :"MODE0_FIRST_OPEN_SELECTED_CHILD_LATE_DATASOURCE_EXACT_FACTORY_NO_ISSUER_EDITION";
                                             }
                                             else if(originalPeriod!=null)
                                                 firstOpen=
@@ -5709,10 +5738,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // No current selected Child at
                                         // FIRST OPEN means no ALT, regardless
                                         // of a warm signed server response.
-                                        // A missing preprepare DataSource is
-                                        // NO-GO, not permission to guess a
-                                        // sibling factory. Keep the entire
-                                        // original publisher recording.
+                                        // Late-created original DataSources
+                                        // are accepted ONLY when exact current
+                                        // publisher Period/Timeline AND unique
+                                        // original Child→Factory join agree.
+                                        // Every missing/conflicting proof
+                                        // keeps the entire publisher source.
                                         if(exactCurrentSourceAtFirstOpen)
                                             STAGE_B_AUDIO.onExoFirstOpenDeferredArmCalled();
                                         boolean armed=exactCurrentSourceAtFirstOpen
