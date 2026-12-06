@@ -510,7 +510,11 @@ final class StageBAudioEvidence {
         return delta<=ASYNC_ISSUER_MAX_AGE_MS;
     }
     private void noteUnscopedPublisherId(String id) {
-        if(!NativeTrackIdBetaPolicy.allows(id))return;
+        // Preserve the publisher's *actual* annotated numeric ID, even when
+        // this edition is absent from CELIKOM's small owner-trial allowlist.
+        // This is a bounded issuer observation ONLY: no prefetch, grant or
+        // alternate route is ever authorized for an unknown ID.
+        if(!NativeGrantContract.isExactTrackId(id))return;
         long now=issuerClock.getAsLong();
         for(int i=unscopedIssuerObservations.size()-1;i>=0;i--) {
             AsyncIssuerObservation previous=unscopedIssuerObservations.get(i);
@@ -537,7 +541,7 @@ final class StageBAudioEvidence {
         return false;
     }
     private boolean issuerTicketMatchesCreator(WrapperBirth birth) {
-        if(birth==null || !NativeTrackIdBetaPolicy.allows(
+        if(birth==null || !NativeGrantContract.isExactTrackId(
                 birth.originalConstructorKey))return false;
         long now=issuerClock.getAsLong();
         for(AsyncIssuerObservation ticket:unscopedIssuerObservations) {
@@ -617,12 +621,14 @@ final class StageBAudioEvidence {
         if(track==null) {
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.ISSUER_VALUE_SCOPE_ABSENT);
+            // Even the non-allowlisted ID may be the real publisher key for
+            // the currently played edition. Do not lose that original proof
+            // merely because our owner-trial registry has an older ID.
+            noteUnscopedPublisherId(id);
             if(allowed) {
                 NativeTrackIdBetaPolicy.mark(
                     NativeTrackIdBetaPolicy.Step.ISSUER_TRACK_SCOPE_MISSING);
-                noteUnscopedPublisherId(id);
-                // Start the SAME authenticated prefetch normally started by
-                // the in-scope issuer path; no source or grant is admitted here.
+                // Trial prefetch is intentionally still allowlist-only.
                 AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
                 if(prefetch!=null)prefetch.warm(id);
             }
@@ -825,13 +831,20 @@ final class StageBAudioEvidence {
         if(exact==null || exact[0]!=track || exact[1]!=albumOrBetaToken)
             return null;
         WrapperBirth birth=uniqueOriginalCreatorBirth(wrapper);
-        if(birth==null || !NativeTrackIdBetaPolicy.allows(
+        if(birth==null || !NativeGrantContract.isExactTrackId(
                 birth.originalConstructorKey))return null;
+        // An unknown publisher ID is admissible as read-only identity only
+        // after it independently matches a fresh issuer-annotated API ticket
+        // AND the exact original Track+Album+source creator. Never let a
+        // constructor-only fallback promote an unknown ID.
+        final boolean issuerExact=issuerTicketMatchesCreator(birth);
+        if(!NativeTrackIdBetaPolicy.allows(birth.originalConstructorKey)
+                && !issuerExact)return null;
         for(PublisherTrackIdLink existing:publisherTrackIds)
             if(existing.track.get()==track)return null; // conflict never overwritten
         for(BetaTrackIdLink existing:betaTrackIds)
             if(existing.track.get()==track)return null;
-        if(!issuerTicketMatchesCreator(birth)) {
+        if(!issuerExact) {
             if(hasObservedPublisherTicket(birth.originalConstructorKey)
                     || !wasNativeTrackFlowItem(track)
                     || (birth.scopeAtBirth==12 && !birth.laterFlowEmitted))
