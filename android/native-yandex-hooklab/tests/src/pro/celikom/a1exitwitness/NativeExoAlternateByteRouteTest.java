@@ -270,6 +270,71 @@ public final class NativeExoAlternateByteRouteTest {
         System.out.println("NATIVE_EXO_DATASPEC_BOUNDED_RANGE_PASS");
     }
 
+    private static void originalOpenedSourceNeverUpgrades(
+            NativeGrantContract.Grant signed,long now) throws Exception {
+        Factory factory=new Factory();
+        NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute(factory);
+        Object originalOpened=new Object(),unopened=new Object();
+        // One original first-open can be an original encoded chunk, or the
+        // exact owner ticket can be missing at source creation. The next
+        // successful owner grant cannot change that same DataSource's bytes.
+        check(route.openIfApproved(originalOpened,0)==null,
+                "PUBLISHER_UNARMED_SOURCE_IS_ORIGINAL");
+        route.notePublisherOriginalOpen(originalOpened);
+        route.notePublisherOriginalOpen(originalOpened);
+        check(!route.armApproved(41,originalOpened,
+                "42884423","41","main",180000,signed,
+                "https://audio.example",now,NativeSourceGate.Choice.ALTERNATE),
+                "ALREADY_OPENED_VENDOR_SOURCE_CANNOT_LATER_ARM_ALT");
+        check(route.openIfApproved(originalOpened,4)==null
+                    && route.readIfApproved(originalOpened,new byte[6],0,6)==null
+                    && !route.closeIfApproved(originalOpened),
+                "ORIGINAL_ONLY_TOMBSTONE_PRESERVES_PUBLISHER_REOPEN_READ_CLOSE");
+        check(route.armApproved(42,unopened,
+                "42884423","41","main",180000,signed,
+                "https://audio.example",now,NativeSourceGate.Choice.ALTERNATE),
+                "UNTOUCHED_OTHER_DATASOURCE_CAN_USE_ITS_OWN_SIGNED_GRANT");
+        check(route.openIfApproved(unopened,0)==factory.data.length,
+                "UNTOUCHED_ALT_SOURCE_FIRST_OPEN_ACCEPTED");
+        byte[] raw=new byte[7];
+        check(route.readIfApproved(unopened,raw,0,raw.length)==7
+                    && "CELIKOM".equals(new String(raw,StandardCharsets.US_ASCII)),
+                "NEW_ALT_SOURCE_ONLY_ITS_OWN_BYTES");
+        check(route.closeIfApproved(unopened),"ALT_SOURCE_CLOSE_ONLY");
+
+        // A source already armed may still choose complete original if its
+        // signed network open failed before any ALT commit. A later reopen
+        // must never use its pending owner grant or switch mid-stream.
+        NativeExoAlternateByteRoute pending=new NativeExoAlternateByteRoute(
+            (url,mime)->new MemoryCursor(factory.data,true));
+        Object failed=new Object();
+        check(pending.armApproved(71,failed,"42884423","41","main",
+                180000,signed,"https://audio.example",now,
+                NativeSourceGate.Choice.ALTERNATE),
+                "FAILED_FIRST_OPEN_OWNER_GRANT_INITIAL_ARM");
+        check(pending.openIfApproved(failed,0)==null,
+                "OWNER_ALT_NETWORK_FAILURE_MAY_FALL_BACK_BEFORE_COMMIT");
+        pending.notePublisherOriginalOpen(failed);
+        check(pending.openIfApproved(failed,0)==null
+                    && !pending.armApproved(72,failed,
+                        "42884423","41","main",180000,signed,
+                        "https://audio.example",now,NativeSourceGate.Choice.ALTERNATE),
+                "PUBLISHER_AFTER_FAILED_ALT_OPEN_NEVER_UPGRADES");
+
+        // Bounded ledger must fail closed even under a pathological number
+        // of active source identities; never evict a still-live original.
+        NativeExoAlternateByteRoute saturated=new NativeExoAlternateByteRoute(factory);
+        Object[] originals=new Object[130];
+        for(int i=0;i<originals.length;i++) {
+            originals[i]=new Object();
+            saturated.notePublisherOriginalOpen(originals[i]);
+        }
+        check(!saturated.armApproved(90,new Object(),
+                "42884423","41","main",180000,signed,
+                "https://audio.example",now,NativeSourceGate.Choice.ALTERNATE),
+                "FULL_LIVE_ORIGINAL_TOMBSTONE_LEDGER_FAILS_CLOSED");
+    }
+
     private static void actualHttpsSuffixContract() throws Exception {
         final java.util.concurrent.atomic.AtomicReference<FixtureHttps> next=new java.util.concurrent.atomic.AtomicReference<>();
         java.net.URL.setURLStreamHandlerFactory(protocol->!"https".equals(protocol)?null:new java.net.URLStreamHandler(){
@@ -580,6 +645,7 @@ public final class NativeExoAlternateByteRouteTest {
                 && !staleOriginalFallback.get(),
             "NEXT_CANCELLED_OPEN_NEVER_FALLS_THROUGH_TO_STALE_VENDOR");
 
+        originalOpenedSourceNeverUpgrades(grant,now);
         unexpectedCommittedReadNeverFallsBack(grant,now);
         boundedDataSpecRegression(grant,now);
         overlappingPendingOpen(grant,nextGrant,now);
