@@ -412,6 +412,43 @@ public final class NativeRamilTrackOnlyLineageTest {
             wrongWrapper,wrongTrack,wrongAlbum)==null,
             "ISSUER_TICKET_MUST_EQUAL_EXACT_ORIGINAL_CREATOR_KEY");
 
+        // A handful of unrelated publisher prefetches must not starve
+        // the REAL same-key issuer ticket for the selected original Track.
+        StageBAudioEvidence prefetched=new StageBAudioEvidence(()->1000L);
+        for(int i=0;i<8;i++)
+            prefetched.onPublisherAnnotatedTrackId(String.valueOf(9753108700L+i));
+        prefetched.onPublisherAnnotatedTrackId(signedId);
+        Object selectedTrack=new Object(),selectedAlbum=new Object(),
+            selectedWrapper=new Object();
+        prefetched.onNativeTrackAlbumConstructed(selectedTrack,selectedAlbum);
+        prefetched.enterNativeTcaCreatorOwner(new Object());
+        prefetched.enterNativeTcaCreatorTrackScope(selectedTrack,1);
+        prefetched.onNativeTrackWrapperCreated(selectedWrapper,signedId);
+        prefetched.exitNativeTcaCreatorTrackScope();
+        prefetched.exitNativeTcaCreatorOwner();
+        prefetched.onNativeTrackFlowEmission(selectedTrack);
+        check(signedId.equals(prefetched.exactPublisherTrackIdForCreatorOrBeta(
+            selectedWrapper,selectedTrack,selectedAlbum)),
+            "SELECTED_ISSUER_ID_SURVIVES_EIGHT_UNRELATED_PREFETCH_IDS");
+        // An expired exact-key observation cannot be revived by the Track
+        // constructor, even if its key text happens to match.
+        java.util.concurrent.atomic.AtomicLong clock=
+            new java.util.concurrent.atomic.AtomicLong(1000L);
+        StageBAudioEvidence expired=new StageBAudioEvidence(clock::get);
+        expired.onPublisherAnnotatedTrackId(signedId);
+        clock.set(33_000L);
+        Object staleTrack=new Object(),staleAlbum=new Object(),staleWrapper=new Object();
+        expired.onNativeTrackAlbumConstructed(staleTrack,staleAlbum);
+        expired.enterNativeTcaCreatorOwner(new Object());
+        expired.enterNativeTcaCreatorTrackScope(staleTrack,1);
+        expired.onNativeTrackWrapperCreated(staleWrapper,signedId);
+        expired.exitNativeTcaCreatorTrackScope();
+        expired.exitNativeTcaCreatorOwner();
+        expired.onNativeTrackFlowEmission(staleTrack);
+        check(expired.exactPublisherTrackIdForCreatorOrBeta(
+            staleWrapper,staleTrack,staleAlbum)==null,
+            "EXPIRED_ISSUER_TICKET_NEVER_ATTESTS_NEW_SOURCE");
+
         // No API ticket: an unapproved random creator key cannot self-attest.
         Object noTrack=new Object(),noAlbum=new Object(),
             noWrapper=new Object();
