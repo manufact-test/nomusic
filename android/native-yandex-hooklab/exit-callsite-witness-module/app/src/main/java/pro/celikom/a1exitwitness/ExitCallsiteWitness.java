@@ -5727,6 +5727,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         boolean exactCurrentSourceAtFirstOpen=false;
                                         String firstOpenPreparePositionEvidence=
                                             "POSITION_PERIOD_UNAVAILABLE";
+                                        String firstOpen=
+                                            "MODE0_FIRST_OPEN_IDENTITY_PROBE_UNAVAILABLE";
                                         try {
                                             long epoch=((Long)setter[0]).longValue();
                                             Object originalPeriod=NATIVE_EARLY_ADMISSION
@@ -5765,7 +5767,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 "AUDIO_CHROMA120_MODE0_FIRST_OPEN_PREPARE_POSITION",
                                                 "EXO_DATASOURCE",
                                                 firstOpenPreparePositionEvidence);
-                                            String firstOpen=originalPeriod==null
+                                            firstOpen=originalPeriod==null
                                                 ?"MODE0_FIRST_OPEN_NO_EXACT_PREPREPARE_DATASOURCE"
                                                 :NATIVE_RENDERER_EVIDENCE
                                                     .classifyMode0PublisherCurrentItemAtOriginalPrepare(
