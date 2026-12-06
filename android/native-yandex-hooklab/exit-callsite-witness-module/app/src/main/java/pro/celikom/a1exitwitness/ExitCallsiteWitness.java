@@ -5776,11 +5776,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // Original publisher MP3 positions
                                         // belong to a DIFFERENT recording.
                                         // Only an untouched resource beginning
-                                        // at zero can use ALT bytes. HONOR BETA88
-                                        // proves signed original UC2 length is
-                                        // POSITIVE, so a finite request is a
-                                        // candidate; BoundedCursor must confirm
-                                        // the ENTIRE owner MP3 fits before commit.
+                                        // at zero can use ALT bytes. BETA91 opens
+                                        // the complete signed owner asset at byte
+                                        // zero and returns its actual length; the
+                                        // finite publisher length belongs to the
+                                        // different original MP3 and is not reused.
                                         // Nonzero position/URI offset or absent
                                         // signed UC2 fields remains ORIGINAL.
                                         boolean exactWholeFirstOpen=false;
