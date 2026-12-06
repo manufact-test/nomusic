@@ -129,3 +129,40 @@ jobs:
             android/native-yandex-hooklab/authorized-integration/tests/native120class/NativeTrackAlbumFieldWitnessTest.java
           java -cp "$out" pro.celikom.a1exitwitness.NativeTrackAlbumFieldWitnessTest
           echo "CLASS_BACKED_F_B0_AND_SOURCE_FIRST_FACTORY_JVM_ONLY_NOT_AUTHORITATIVE_ISSUER_HOST"
+
+  native120-owned-module-compile-only:
+    # Validate that the SAME OWN class-backed code is compilable inside the
+    # actual #120 LibXposed module, not only against plain javac fixtures.
+    # No assemble/package/sign/release and no vendor binary or device.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v4
+      - name: Compile existing #120 diagnostic module and exact own classfile ABI (NO APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/native-yandex-hooklab/exit-callsite-witness-module/settings.gradle.kts")
+          raw=p.read_text()
+          if raw.count("mavenCentral()")!=2:
+              raise SystemExit("NATIVE120_MODULE_REPOSITORY_CONFIGURATION_CHANGED")
+          raw=raw.replace("mavenCentral()",
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }; mavenCentral()')
+          p.write_text(raw)
+          PY
+          gradle -p android/native-yandex-hooklab/exit-callsite-witness-module \
+            :app:compileDebugJavaWithJavac --no-daemon
+          test -d android/native-yandex-hooklab/exit-callsite-witness-module/app/build/intermediates/javac/debug
+          echo "NATIVE120_OWN_MODULE_COMPILE_ONLY_NOT_PUBLISHER_AUDIO"
