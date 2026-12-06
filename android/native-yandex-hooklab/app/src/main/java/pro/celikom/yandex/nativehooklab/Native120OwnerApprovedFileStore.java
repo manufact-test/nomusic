@@ -216,7 +216,17 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
         synchronized(this) {
             if(!accepts(selected,live,signedGrant,
                     originalDurationMs,ownerSessionId)
-                    || ready!=null || downloadingAttempt!=null)return false;
+                    || downloadingAttempt!=null)return false;
+            if(ready!=null) {
+                if(live(ready))return false;
+                // The old publisher selection may STILL be exact while a
+                // previous short-lived owner ticket has expired. Clear only
+                // the DEAD asset before accepting a new independently
+                // approved grant; no previously issued cursor is revived.
+                Ready expired=ready;
+                ready=null;
+                delete(expired.file);
+            }
             downloading=selected;downloadingLive=live;
             downloadingAttempt=attempt;
         }
