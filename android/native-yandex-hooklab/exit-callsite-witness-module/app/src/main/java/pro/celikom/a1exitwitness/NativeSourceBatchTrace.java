@@ -1172,6 +1172,34 @@ final class NativeSourceBatchTrace {
         if(f.identified && f.target)
             f.stages[Stage.S01_FILEINFO.ordinal()]=State.SAME_SELECTION;
     }
+    /**
+     * Late issuer @Query("trackId") may bind its original creator AFTER
+     * source selection. A global ISSUER_ASYNC_CREATOR_BOUND counter cannot
+     * assert that it belongs to the currently selected source. Upgrade only
+     * the read-only provenance of the LATEST exact successful setter tuple
+     * whose already observed publisher ID matches this independent API
+     * ticket byte-for-byte. Never changes source stages, target, grants or
+     * pre-prepare decisions. No original ID is exported.
+     */
+    synchronized boolean confirmExactIssuerForCurrentOriginalSource(
+            Object wrapper,Object track,Object album,Object source,String issuerId) {
+        if(wrapper==null || track==null || album==null || source==null
+                || issuerId==null || frames.isEmpty())return false;
+        Frame f=frames.get(frames.size()-1);
+        if(f.invalid || !f.successful || !f.identified
+                || !issuerId.equals(f.originalPublisherId)
+                || f.setterWrapper==null || f.setterWrapper.get()!=wrapper
+                || f.track==null || f.track.get()!=track
+                || f.album==null || f.album.get()!=album
+                || f.source==null || f.source.get()!=source)
+            return false;
+        if(!"ORIGINAL_CREATOR_KEY".equals(f.idOrigin)
+                && !"ISSUER_ASYNC".equals(f.idOrigin))
+            return false; // no mixed/unknown provenance promotion
+        f.idOrigin="ISSUER_ASYNC";
+        return true;
+    }
+
     synchronized void identified(long epoch,String exactPublisherId) {
         Frame f=frame(epoch);
         if(f==null || f.invalid || exactPublisherId==null)return;
