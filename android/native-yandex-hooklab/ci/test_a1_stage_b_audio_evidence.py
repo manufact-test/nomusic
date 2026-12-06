@@ -291,7 +291,7 @@ public final class StageBAudioEvidenceTest {
                 "MODE0_CHAIN_EXACT_ORIGINAL_CHILD_DESCRIPTOR");
             check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
                 trace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,
-                    realAlbum,wrapper,realAlbum)),
+                    realAlbum,realAlbum,wrapper,realAlbum)),
                 "MODE0_CHAIN_EXACT_SUCCESSFUL_SETTER_ALBUM_BRIDGE");
             check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
                 e.rememberOriginalMode0ChildForLaterCurrentRead(
