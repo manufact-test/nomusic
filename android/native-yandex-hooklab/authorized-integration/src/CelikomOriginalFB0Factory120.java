@@ -96,7 +96,34 @@ public final class CelikomOriginalFB0Factory120 {
             Native120SourceFirstAdapter.LiveSelection liveSelection,
             Native120SourceFirstAdapter.LocalRangeMap ranges,
             NativeProxyDataSourceFactory.UriFactory uriFactory) {
-        if(exactOriginalFactory==null || exactOriginalTrack==null
+        // Old fixture path: the selected proof may explicitly retain the
+        // original donor child rather than a returned replacement child.
+        return prepareDeferredIdentity(exactOriginalFactory,
+                exactOriginalTrack,exactOriginalSource,exactOriginalChild,
+                originalSetterGeneration,selectedAtFirstOpen,
+                ()->exactOriginalChild,sameOriginalSourceAtFirstOpen,
+                liveSelection,ranges,uriFactory);
+    }
+
+    /**
+     * Production first-open source proof must reference the actual Ir8 child
+     * RETURNED to the host. A rebuilt Ir8 is a DIFFERENT object from the
+     * original donor; treating the donor as the current queue item would
+     * authorize a stale/prefetched source. The verified child getter must be
+     * supplied by the replacement boundary itself, never guessed.
+     */
+    public static CC2.a prepareDeferredIdentity(
+            CC2.a exactOriginalFactory,
+            Object exactOriginalTrack,Object exactOriginalSource,
+            Object exactOriginalChild,long originalSetterGeneration,
+            Supplier<SourceBoundSelected> selectedAtFirstOpen,
+            Supplier<Object> exactReturnedChildAtFirstOpen,
+            BooleanSupplier sameOriginalSourceAtFirstOpen,
+            Native120SourceFirstAdapter.LiveSelection liveSelection,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) {
+        if(exactReturnedChildAtFirstOpen==null
+                || exactOriginalFactory==null || exactOriginalTrack==null
                 || exactOriginalSource==null || exactOriginalChild==null
                 || originalSetterGeneration<0 || selectedAtFirstOpen==null
                 || sameOriginalSourceAtFirstOpen==null || liveSelection==null
@@ -125,8 +152,10 @@ public final class CelikomOriginalFB0Factory120 {
             if(proven==null || proven.exactOriginalSource!=exactOriginalSource)
                 return null;
             Native120SourceFirstAdapter.Selected expected=proven.selected;
-            return expected!=null && expected.track==exactOriginalTrack
-                    && expected.child==exactOriginalChild
+            Object returnedChild=exactReturnedChildAtFirstOpen.get();
+            return expected!=null && returnedChild!=null
+                    && expected.track==exactOriginalTrack
+                    && expected.child==returnedChild
                     && expected.factory==exactOriginalFactory
                     && expected.generation==originalSetterGeneration
                     ?expected:null;
