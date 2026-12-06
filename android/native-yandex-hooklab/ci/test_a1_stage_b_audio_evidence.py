@@ -256,6 +256,7 @@ public final class StageBAudioEvidenceTest {
         Object track=new Object(),realAlbum=new Object(),wrapper=new Object();
         Object source=new Object(),item=new Object(),derivedItem=new Object();
         Object descriptor=new Object(),coroutine=new Object(),child=new Object();
+        Object owner=new Object(),configuration=new Object();
         Mode0Inner originalChildFactory=new Mode0Inner();
         Mode0Inner activeNestedFactory=new Mode0Inner();
         Mode0Outer outerFactory=new Mode0Outer(activeNestedFactory);
@@ -277,12 +278,11 @@ public final class StageBAudioEvidenceTest {
         trace.completed(301L,true);
         e.enterNativePlayerSourceSelection(wrapper,source);
         try {
-            e.onOriginalMediaSourceConstructed(source,item);
+            e.onOriginalMediaSourceConstructed(source,item,owner,configuration);
+            e.onExoDescriptorConstructed(descriptor,wrapper);
+            e.onExoDescriptorBuilt(descriptor);
             e.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
         } finally { e.exitNativePlayerSourceSelection(); }
-        trace.descriptorConstructed(descriptor,new Object(),11,
-            "NO_TRACK_SCOPE","OTHER_CREATOR_SCOPE",null,null);
-        trace.descriptorBuilderReturned(descriptor);
 
         e.onOriginalChildCoroutineConstructed(coroutine,source,source);
         e.enterOriginalChildCoroutineResume(coroutine,source);
@@ -290,8 +290,8 @@ public final class StageBAudioEvidenceTest {
             check(e.onOriginalChildCoroutineDescriptor(item,wrapper,descriptor,source),
                 "MODE0_CHAIN_EXACT_ORIGINAL_CHILD_DESCRIPTOR");
             check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
-                trace.sourceSetterAlbumBridge(track,source,wrapper,descriptor,
-                    realAlbum,realAlbum,wrapper,realAlbum)),
+                e.onOriginalChildSetterAlbumBridge(owner,configuration,item,source,
+                    wrapper,track,realAlbum,descriptor,wrapper,track,realAlbum,source)),
                 "MODE0_CHAIN_EXACT_SUCCESSFUL_SETTER_ALBUM_BRIDGE");
             check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
                 e.rememberOriginalMode0ChildForLaterCurrentRead(
