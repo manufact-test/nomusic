@@ -1810,7 +1810,36 @@ public final class NativeSourceBatchTraceTest {
             "mode0_next_pending_never_revives_old_first_child");
     }
 
+    private static void testUnlistedPublisherIdConflictIsNotSameTargetBoolean() {
+        Object wrapper=new Object(),track=new Object(),album=new Object(),
+            source=new Object();
+        NativeSourceBatchTrace same=new NativeSourceBatchTrace();
+        same.begin(41);
+        same.pending(41,wrapper,track,album,source);
+        same.identified(41,"9753108642");
+        same.identified(41,"9753108642");
+        same.completed(41,true);
+        verify(same.hasCurrentSuccessfulTupleInSetterGeneration(
+            41,wrapper,track,album,source),
+            "DUPLICATE_EXACT_ISSUER_ID_IS_IDEMPOTENT");
+
+        NativeSourceBatchTrace conflicting=new NativeSourceBatchTrace();
+        conflicting.begin(41);
+        conflicting.pending(41,wrapper,track,album,source);
+        conflicting.identified(41,"9753108642");
+        conflicting.identified(41,"9753108643");
+        conflicting.completed(41,true);
+        verify(!conflicting.hasCurrentSuccessfulTupleInSetterGeneration(
+            41,wrapper,track,album,source),
+            "TWO_UNKNOWN_IDS_MUST_REVOKE_ONE_SETTER_EPOCH");
+        String privacy=String.join("\\n",conflicting.exportLines());
+        verify(!privacy.contains("9753108642")
+                && !privacy.contains("9753108643"),
+            "ORIGINAL_ISSUER_IDS_NEVER_EXPORTED");
+    }
+
     public static void main(String[] args) {
+        testUnlistedPublisherIdConflictIsNotSameTargetBoolean();
         testNoPublisherIdStillReportsUnverifiedChain();
         testPreSetterFactoryIsKeptWithoutGuessing();
         testOneExactTarget();
