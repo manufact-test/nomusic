@@ -24,7 +24,7 @@
 ## Проверки
 
 - [CI №47651597287](https://github.com/manufact-test/nomusic/actions/runs/47651597287) для source commit `374f5b097cc994c3d8d102e4f8959ae3dc6310b3`: `class-backed-120-signed-shape` **SUCCESS**, `NATIVE120_OWNER_SIGNED_LOCAL_ASSET_STORE_PASS checks=47`; `NATIVE120_CHROMA_MODE0_FULL_SOURCE_FIRST_JVM=54`, остальные class-backed fB0/Factory/UC2 negative suites PASS.
-- Проверка компиляции реального собственного Android-модуля — второй job **в том же CI**, смотреть итог его `native120-owned-module-compile-only` перед сборкой APK. Предыдущий аналогичный [№47651425516](https://github.com/manufact-test/nomusic/actions/runs/47651425516) был SUCCESS двух jobs.
+- **Компиляция реального собственного Android-модуля:** второй job `native120-owned-module-compile-only` в [CI №47651597287](https://github.com/manufact-test/nomusic/actions/runs/47651597287) тоже **SUCCESS**, `:app:compileDebugJavaWithJavac`. **Оба jobs PASS**, APK не собирали.
 - Действительных звуковых ALT open/read на HONOR 50 **нет**, Android publisher runtime/ABI phone тестов нет.
 
 ## Текущие настоящие пробелы, без новых гипотез
