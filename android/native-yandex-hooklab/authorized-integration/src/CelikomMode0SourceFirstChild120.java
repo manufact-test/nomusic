@@ -65,10 +65,16 @@ public final class CelikomMode0SourceFirstChild120 {
             NativeProxyDataSourceFactory.UriFactory verifiedUri=
                     uriFactory!=null?uriFactory:
                     file->android.net.Uri.parse(file.toURI().toString());
+            // The original donor and the returned Ir8 are different Java
+            // objects. First-open queue evidence must refer to the ACTUAL
+            // child that the host received, not the obsolete donor. This
+            // slot is assigned once, only after signed-shape reconstruction.
+            final Object[] returnedChild={null};
             CC2.a factory=CelikomOriginalFB0Factory120.prepareDeferredIdentity(
                     (CC2.a)original,originalTrack,originalSource,
                     originalChild,originalGeneration,atFirstOpen,
-                    sameOriginalSource,liveSelection,verifiedRanges,verifiedUri);
+                    ()->returnedChild[0],sameOriginalSource,
+                    liveSelection,verifiedRanges,verifiedUri);
             if(factory==null || factory==original
                     || !sameOriginalSource.getAsBoolean())
                 return originalChild;
@@ -76,8 +82,10 @@ public final class CelikomMode0SourceFirstChild120 {
                 Native120Mode0Ir8ChildBridge.replaceExactSelectedChild(
                     originalHostLoader,originalChild,exactOf6,factory,
                     sameOriginalSource);
-            return rebuilt.verdict==Native120Mode0Ir8ChildBridge.Verdict.REBUILT_EXACT_CHILD
-                    ?rebuilt.child:originalChild;
+            if(rebuilt.verdict!=Native120Mode0Ir8ChildBridge.Verdict.REBUILT_EXACT_CHILD)
+                return originalChild;
+            returnedChild[0]=rebuilt.child;
+            return rebuilt.child;
         } catch(Exception | LinkageError unprovedOriginalScope) {
             return originalChild;
         }
