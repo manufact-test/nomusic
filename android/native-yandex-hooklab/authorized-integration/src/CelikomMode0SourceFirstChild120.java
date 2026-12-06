@@ -39,14 +39,21 @@ public final class CelikomMode0SourceFirstChild120 {
                     || !selected.same(live.current()))
                 return originalChild;
 
-            // Mode0 may create a replacement child ONLY when an approved
-            // signed file already exists for the exact ORIGINAL selected
-            // Track + Album + edition + queue + child + Factory generation.
-            Native120SourceFirstAdapter.SignedAsset asset=
-                    live.verifiedSignedAsset(selected);
-            if(!Native120SourceFirstAdapter.approvedSignedAsset(asset,selected)
-                    || !selected.same(live.current()))
-                return originalChild;
+            // The child is constructed BEFORE Exo first open. A verified
+            // selection may install the DEFERRED original-or-local Factory
+            // while owner file materialization is still in progress.
+            // This does not grant ALT: CelikomOriginalFB0Factory120 queries
+            // verifiedSignedAsset only at the FIRST actual DataSource.open()
+            // and then pins exactly one full ORIGINAL or ALT source.
+            // Requiring the file HERE would irreversibly lose valid grants
+            // that finish between child construction and first open.
+            boolean stillSelected;
+            try {
+                stillSelected=selected.same(live.current());
+            } catch(RuntimeException ownerUnavailable) {
+                stillSelected=false;
+            }
+            if(!stillSelected)return originalChild;
 
             // The original #120 UC2 mapping is now available without
             // guessing positions or borrowing a #170 descriptor. It admits
