@@ -305,6 +305,91 @@ public final class CelikomOriginalFB0Factory120Test {
                 "observer exception still delegates to exact original once");
         invoke(CC2.class.getMethod("close"),lost);
 
+        // First-open admission is still BEFORE the ALT decision. A
+        // host resolver exception must choose the entire original source.
+        Fixture rangeIOException=new Fixture();
+        Object rangeIOExceptionSource=rangeIOException.source(rangeIOException.prepareWith(
+                (spec,selection,asset)->{
+                    throw new IOException("synthetic original DataSpec unavailable");
+                }));
+        yes("publisher-music".equals(
+                rangeIOException.playback(rangeIOExceptionSource,new UC2(0,-1))),
+                "precommit original DataSpec IOException keeps full publisher playback");
+        yes(rangeIOException.publisher.creates==1,
+                "precommit IO rejection creates exactly one original source");
+        invoke(CC2.class.getMethod("close"),rangeIOExceptionSource);
+
+        Fixture rangeRuntime=new Fixture();
+        Object rangeRuntimeSource=rangeRuntime.source(rangeRuntime.prepareWith(
+                (spec,selection,asset)->{
+                    throw new IllegalStateException("synthetic mapper source was replaced");
+                }));
+        yes("publisher-music".equals(
+                rangeRuntime.playback(rangeRuntimeSource,new UC2(0,-1))),
+                "precommit mapper RuntimeException keeps entire publisher original");
+        invoke(CC2.class.getMethod("close"),rangeRuntimeSource);
+
+        Fixture recheckedOwner=new Fixture();
+        java.util.concurrent.atomic.AtomicInteger identityCalls=
+                new java.util.concurrent.atomic.AtomicInteger();
+        Native120SourceFirstAdapter.LiveSelection racingOwner=
+                new Native120SourceFirstAdapter.LiveSelection() {
+                    public Native120SourceFirstAdapter.Selected current() {
+                        if(identityCalls.incrementAndGet()==2)
+                            throw new IllegalStateException("synthetic Next between probes");
+                        return recheckedOwner.expected;
+                    }
+                    public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                            Native120SourceFirstAdapter.Selected selected) {
+                        return recheckedOwner.approved[0];
+                    }
+                };
+        CC2.a racingFactory=CelikomOriginalFB0Factory120.prepare(
+                recheckedOwner.original,recheckedOwner.expected,racingOwner,
+                (a,b,c)->new NativeProxyDataSourceFactory.Range(0,-1),
+                file->android.net.Uri.parse(file.toURI().toString()));
+        Object racingSource=recheckedOwner.source(racingFactory);
+        yes("publisher-music".equals(
+                recheckedOwner.playback(racingSource,new UC2(0,-1))),
+                "selected owner failure after grant never cuts the original stream");
+        yes(recheckedOwner.publisher.creates==1,
+                "racing selection cannot create a second source");
+        invoke(CC2.class.getMethod("close"),racingSource);
+
+        Fixture bindingError=new Fixture();
+        NativeProxyDataSourceFactory.Binding rejectingBinding=
+                new NativeProxyDataSourceFactory.Binding(bindingError.file,42,
+                    "track-id","album-id","edition-id",
+                    ()->{throw new IllegalStateException("synthetic revoked scope");});
+        bindingError.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
+                rejectingBinding,10,hash(bindingError.file),
+                "audio/mpeg",System.currentTimeMillis()+100000L);
+        Object bindingErrorSource=bindingError.source(bindingError.prepare());
+        yes("publisher-music".equals(
+                bindingError.playback(bindingErrorSource,new UC2(0,-1))),
+                "throwing signed binding probe is never accepted as ALT");
+        invoke(CC2.class.getMethod("close"),bindingErrorSource);
+
+        Fixture seekMappingFailure=new Fixture();
+        java.util.concurrent.atomic.AtomicInteger seeks=
+                new java.util.concurrent.atomic.AtomicInteger();
+        Object pinnedLocal=seekMappingFailure.source(seekMappingFailure.prepareWith(
+                (spec,selection,asset)->{
+                    if(seeks.incrementAndGet()>1)
+                        throw new IOException("synthetic seek mapper invalidated");
+                    UC2 request=(UC2)spec;
+                    return new NativeProxyDataSourceFactory.Range(
+                        request.position,request.length);
+                }));
+        yes("AB".equals(seekMappingFailure.playback(pinnedLocal,new UC2(0,2))),
+                "ALT file is selected before tested seek mapping failure");
+        boolean failedSeek=false;
+        try {invoke(OPEN,pinnedLocal,new UC2(3,2));}
+        catch(IOException expected) {failedSeek=true;}
+        yes(failedSeek && seekMappingFailure.publisher.creates==0,
+                "postcommit seek failure must not switch the decoder to publisher");
+        invoke(CC2.class.getMethod("close"),pinnedLocal);
+
         Fixture guardFixture=new Fixture();
         boolean simpleProxyForbidden=false;
         try {
