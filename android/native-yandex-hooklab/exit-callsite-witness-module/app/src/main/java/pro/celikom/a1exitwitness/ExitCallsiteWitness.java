@@ -5646,6 +5646,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         // exact pre-prepare DataSource. This
                                         // still cannot attest edition/grant,
                                         // authorize audio or change the decoder.
+                                        // Even a signed owner grant may be
+                                        // queued for an unselected prefetch
+                                        // Factory. Never arm on setter/creator
+                                        // lineage alone. Require the exact
+                                        // publisher CURRENT Timeline item and
+                                        // pre-prepare DataSource reference at
+                                        // THIS first open, before any alternate
+                                        // arm can touch a native source.
+                                        boolean exactCurrentSourceAtFirstOpen=false;
                                         try {
                                             long epoch=((Long)setter[0]).longValue();
                                             Object originalPeriod=NATIVE_EARLY_ADMISSION
@@ -5673,9 +5682,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                     && NATIVE_EARLY_ADMISSION
                                                         .wasPrePrepareOriginalSourceInstance(
                                                             epoch,originalPeriod,
-                                                            chain.getThisObject()))
+                                                            chain.getThisObject())) {
+                                                // Independent original current
+                                                // PeriodID/Timeline Child and
+                                                // the exact original preprepare
+                                                // Factory product are BOTH
+                                                // mandatory. This is only a
+                                                // source proof, never an owner
+                                                // grant or publisher edition.
+                                                exactCurrentSourceAtFirstOpen=true;
                                                 firstOpen=
                                                     "MODE0_FIRST_OPEN_EXACT_SELECTED_CHILD_DATASOURCE_NO_ISSUER_EDITION";
+                                            }
                                             else if(originalPeriod!=null)
                                                 firstOpen=
                                                     "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED";
@@ -5688,9 +5706,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 "EXO_DATASOURCE",
                                                 "MODE0_FIRST_OPEN_IDENTITY_PROBE_UNAVAILABLE");
                                         }
-                                        STAGE_B_AUDIO.onExoFirstOpenDeferredArmCalled();
-                                        boolean armed=NATIVE_EARLY_ADMISSION
-                                            .armDeferredOriginalDataSource(
+                                        // No current selected Child at
+                                        // FIRST OPEN means no ALT, regardless
+                                        // of a warm signed server response.
+                                        // A missing preprepare DataSource is
+                                        // NO-GO, not permission to guess a
+                                        // sibling factory. Keep the entire
+                                        // original publisher recording.
+                                        if(exactCurrentSourceAtFirstOpen)
+                                            STAGE_B_AUDIO.onExoFirstOpenDeferredArmCalled();
+                                        boolean armed=exactCurrentSourceAtFirstOpen
+                                            && NATIVE_EARLY_ADMISSION.armDeferredOriginalDataSource(
                                                 (Long)setter[0],creator[1],creator[2],
                                                 setter[1],chain.getThisObject());
                                         STAGE_B_AUDIO.onExoFirstOpenDeferredArmResult(
