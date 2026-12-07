@@ -249,7 +249,7 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         self.assertNotIn('.putString(',part)
         self.assertNotIn('.setResult(',part)
         self.assertNotIn('.startActivity(',part)
-        self.assertIn('NAV_V101_Y2025_OWNER_ALT_READ_SLOT_STREAM_NEXT_SETTER_READONLY',s)
+        self.assertIn('NAV_V102_Y2025_FOLLOWUP_RENDERER_SOURCE_READONLY',s)
 
     def test_mode0_period_uid_reference_mismatch_uses_exact_timeline_index_fallback(self):
         native=(Path(__file__).resolve().parents[1] /
@@ -395,7 +395,7 @@ class PostLoginReceiptSourceContract(unittest.TestCase):
         s=self.code
         self.assertIn('!"ENTRY_ACTIVITY".equals(activityFamily(activity))',s)
         self.assertIn('postLoginHookAttempts.incrementAndGet() > 3',s)
-        self.assertIn('NAV_V101_Y2025_OWNER_ALT_READ_SLOT_STREAM_NEXT_SETTER_READONLY',s)
+        self.assertIn('NAV_V102_Y2025_FOLLOWUP_RENDERER_SOURCE_READONLY',s)
 
 if __name__=="__main__":
     unittest.main()

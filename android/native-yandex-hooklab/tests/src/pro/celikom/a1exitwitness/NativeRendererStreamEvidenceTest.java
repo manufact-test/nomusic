@@ -3076,6 +3076,30 @@ public final class NativeRendererStreamEvidenceTest {
             "B101_NEW_SETTER_COMPLETED_SUCCESSFULLY");
         check(contains(after,"origin=B99_ALT_READ_SAME_CURRENT_DATASOURCE;error=NONE"),
             "B101_OWNER_STREAM_ARRAY_NOT_RENDERER_AUDIO_PASS");
+        // BETA102: attach and started non-EOS read only after the new
+        // source was committed and the original source-owned engine relinked.
+        Object renderer=new Object(),newStream=new Object();
+        Nav41Holder newHolder=new Nav41Holder(id,newStream);
+        newHolder.nested=new FakePeriod(second);
+        engine.queue.slotB=newHolder;
+        check(e.observeOriginalPlayerEngineAfterSetter(player,second),
+            "B102_NEW_SOURCE_OWNED_ENGINE_LINKED");
+        nav41Attach(e,engine,newHolder,renderer,newStream);
+        e.onRendererTypeStateRead(renderer,newStream,1,2,-4,Boolean.FALSE);
+        check(contains(e.exportLines(),"origin=B102_FOLLOWUP_ATTACH_NEXT_SOURCE;error=ONE"),
+            "B102_NEW_SOURCE_ATTACHED_AFTER_ALT_WITH_EXACT_PERIOD");
+        check(contains(e.exportLines(),
+            "origin=B102_FOLLOWUP_STARTED_NON_EOS_NEXT_SOURCE;error=ONE"),
+            "B102_NEW_SOURCE_STARTED_NON_EOS_AFTER_ALT");
+        check(contains(e.exportLines(),
+            "origin=B102_FOLLOWUP_STARTED_NON_EOS_OLD_ALT_SOURCE;error=NONE"),
+            "B102_OLD_ALT_NOT_FABRICATED");
+        Nav41Holder unrelated=new Nav41Holder(id,new Object());
+        unrelated.nested=new FakePeriod(new FakeSource());
+        engine.queue.slotB=unrelated;
+        nav41Attach(e,engine,unrelated,new Object(),unrelated.streams[0]);
+        check(contains(e.exportLines(),"origin=B102_FOLLOWUP_ATTACH_OTHER_SOURCE;error=ONE"),
+            "B102_OTHER_PERIOD_SOURCE_NOT_MISCLASSIFIED_AS_NEW");
         NativeRendererStreamEvidence.TrackPlayerScope r=e.enterTrackPlayerSource(wrapper);
         try {
             NativeRendererStreamEvidence.EarlyOriginalSourceFrame f=
@@ -3086,6 +3110,11 @@ public final class NativeRendererStreamEvidenceTest {
         check(contains(e.exportLines(),
             "origin=B101_NEXT_SETTER_AFTER_ALT_ATTEMPT;error=ONE"),
             "B101_STALE_ALT_GENERATION_CANNOT_MARK_ANOTHER_SETTER");
+        // A subsequent source setter revokes all B102 follow-up evidence.
+        e.onRendererTypeStateRead(renderer,newStream,1,2,-4,Boolean.FALSE);
+        check(contains(e.exportLines(),
+            "origin=B102_FOLLOWUP_STARTED_NON_EOS_NEXT_SOURCE;error=ONE"),
+            "B102_OLD_FOLLOWUP_REVOKED_ON_NEXT_SETTER");
     }
 
     // BETA98 -3 is a prestarted empty read, NEVER a decoded output sample.
