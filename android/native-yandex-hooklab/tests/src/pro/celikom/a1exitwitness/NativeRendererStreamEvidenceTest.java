@@ -3014,6 +3014,80 @@ public final class NativeRendererStreamEvidenceTest {
             "B100_NEVER_PROVES_SELECTED_RENDERER");
     }
 
+
+    // BETA101: original Player queue owns the ALT DataSource during reads,
+    // yet only a later source setter can show whether the publisher switches
+    // source while reusing the exact Track/Album references.
+    private static void testB101AltOwnerSlotThenNewSourceSameTrackReadOnly() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
+        Object dataSource=new Object(),stream=new Object();
+        FakeSource source=new FakeSource();
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=new FakePeriod(source);
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        try {
+            e.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+        } catch(ReflectiveOperationException err){throw new AssertionError(err);}
+        e.setEarlyOriginalSourceEvidence(w->
+            w==wrapper?new Object[]{track,album}:null);
+        NativeRendererStreamEvidence.TrackPlayerScope p=e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame f=
+                e.beginEarlyOriginalSourceSet(source);
+            check(f!=null,"B101_FIRST_SOURCE_SETTER_READY");
+            e.onNativePlayerSourceSetter(source);
+            e.finishEarlyOriginalSourceSet(f,true);
+        } finally {e.exitTrackPlayerSource(p);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,source),
+            "B101_SOURCE_OWNED_ENGINE");
+        e.setB99ExactSourceInstance((w,s)->
+            w==wrapper && s==source?dataSource:null);
+        e.onB99PositiveAlternateRead(dataSource);
+        check(contains(e.exportLines(),"origin=B101_ALT_OWNER_STREAMS_PRESENT;error=ONE"),
+            "B101_OWNER_SLOT_STREAM_ARRAY_PRESENT_NO_RENDERER_PROOF");
+        holder.streams[0]=null;
+        e.onB99PositiveAlternateRead(dataSource);
+        check(contains(e.exportLines(),"origin=B101_ALT_OWNER_STREAMS_EMPTY;error=ONE"),
+            "B101_OWNER_SLOT_STREAM_ARRAY_EMPTY_DISTINCT");
+        FakeSource second=new FakeSource();
+        NativeRendererStreamEvidence.TrackPlayerScope q=e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame f=
+                e.beginEarlyOriginalSourceSet(second);
+            check(f!=null,"B101_SECOND_SOURCE_ATTEMPT");
+            e.onNativePlayerSourceSetter(second);
+            e.finishEarlyOriginalSourceSet(f,true);
+        } finally {e.exitTrackPlayerSource(q);}
+        String[] after=e.exportLines();
+        check(contains(after,"origin=B101_NEXT_SETTER_AFTER_ALT_ATTEMPT;error=ONE"),
+            "B101_AFTER_EXACT_OWNER_ALT_READ");
+        check(contains(after,"origin=B101_NEXT_SETTER_TRACK_ALBUM_SAME;error=ONE"),
+            "B101_SAME_TRACK_ALBUM_REFERENCE_ONLY");
+        check(contains(after,"origin=B101_NEXT_SETTER_SOURCE_OTHER;error=ONE"),
+            "B101_DIFFERENT_SOURCE_JAVA_REFERENCE");
+        check(contains(after,"origin=B101_NEXT_SETTER_OLD_SLOT_CURRENT;error=ONE"),
+            "B101_PREVIOUS_OWNER_STILL_CURRENT_AT_NEXT_SETTER_ENTRY");
+        check(contains(after,"origin=B101_NEXT_SETTER_COMMITTED;error=ONE"),
+            "B101_NEW_SETTER_COMPLETED_SUCCESSFULLY");
+        check(contains(after,"origin=B99_ALT_READ_SAME_CURRENT_DATASOURCE;error=NONE"),
+            "B101_OWNER_STREAM_ARRAY_NOT_RENDERER_AUDIO_PASS");
+        NativeRendererStreamEvidence.TrackPlayerScope r=e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame f=
+                e.beginEarlyOriginalSourceSet(new FakeSource());
+            check(f!=null,"B101_NEXT_GENERATION_PRESENT");
+            e.finishEarlyOriginalSourceSet(f,true);
+        } finally {e.exitTrackPlayerSource(r);}
+        check(contains(e.exportLines(),
+            "origin=B101_NEXT_SETTER_AFTER_ALT_ATTEMPT;error=ONE"),
+            "B101_STALE_ALT_GENERATION_CANNOT_MARK_ANOTHER_SETTER");
+    }
+
     // BETA98 -3 is a prestarted empty read, NEVER a decoded output sample.
     private static void testB98PrestartMinus3AlternateSourceReadOnly() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
@@ -5300,6 +5374,7 @@ public final class NativeRendererStreamEvidenceTest {
         testB99PositiveAltReadCurrentSourceBeforeClose();
         testB99ReadBeforeRendererAttachDoesNotGuess();
         testB100OwnerSlotNoAttachedRendererIsReadOnly();
+        testB101AltOwnerSlotThenNewSourceSameTrackReadOnly();
         testB98PrestartMinus3AlternateSourceReadOnly();
         testNav50AlternateSourceReadIsJoinedToLiveCurrentPeriod();
         testWrappedWh6IdentityGatesSameAlternateDataSourceAndRenderer();

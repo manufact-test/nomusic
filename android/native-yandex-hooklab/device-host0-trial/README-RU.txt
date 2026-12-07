@@ -1,38 +1,21 @@
-**Правило экспорта (актуально с 07.12.2026):** для очередной приватной диагностической APK CELIKOM Android A1 не требуется спрашивать владельца о новом разрешении. Самостоятельно проводи CI и выпускай неопубликованный DRAFT при готовности; повторные попытки после сбоя CI допустимы. Проверка Android 13 ARM64/ARMv7, неизменная подпись владельца, `UPDATE_EXISTING` и запрет удаления данных обязательны. Публичная публикация, отправка в Chrome Web Store и изменение доступа к репозиторию — отдельные решения, к тестовым APK не относятся.
+**Актуальное правило A1-285:** приватные диагностические APK не требуют повторного формального разрешения. Экспорт — только после JVM + native Android 13 ARM64/ARMv7 + постоянной owner-подписи, `UPDATE_EXISTING`, приватный неопубликованный DRAFT. Не удалять данные и не публиковать.
 
-# CELIKOM Android A1 BETA100 — HONOR 50, источник при ALT_READ до renderer attach
+# CELIKOM Android A1 BETA101 — HONOR 50: поток SLOT_B и смена оригинального source
 
-**Приватный экспорт выполняется автономно после обязательных JVM + native ARM13 + постоянной owner-подписи.** Без дополнительных вопросов владельцу, без публичной публикации. Проверяем каждую доставленную APK по SHA-256 и сохраняем пользовательские данные.
+## Почему BETA101
+На HONOR 50 BETA100 **не подменила звук**: слышна оригинальная песня. Приватный TXT `CELIKOM-A1-Diagnostics-1796645649200.txt` остаётся у владельца, **не публиковать**. Сессия 1: S01–S07 SAME_SELECTION, S08 MISSING; ALT_OPEN=ONE, ALT_READ=29 379, ALT_CLOSE=ONE. Все 15 проб B99 показывают NO_CURRENT_SLOT, но B100 `OWNER_ALT_DATASOURCE_SAME` показывает, что в *тот момент* исходный Player engine SLOT_B ссылался на source с тем же Java DataSource. Это **не подтверждает** его подключение к renderer/декодеру. Позднее setter поменял объект source при той же ссылке Track/Album; причинная связь со слышимым оригиналом ещё не доказана.
 
-## Что показал HONOR 50 с BETA99
+## Что добавлено
+BETA101 только наблюдает в уже существующих 15 точках B99/B100:
+- `B101_ALT_OWNER_STREAMS_*`: содержит ли точный publisher holder SLOT_B хотя бы один не-null LR29 SampleStream в его подписанном поле массива, без новых рефлексивных полей/хуков;
+- `B101_NEXT_SETTER_*`: после подтверждённого B100 same-ALT первого epoch сравнивает Track/Album и old/new source **по Java ==**, фиксирует current старого SLOT_B до следующего setter, отдельно факт попытки и успешного завершения;
+- при Next/replay/superseding generation не наследует положительную метку. Все результаты — read-only, `S08`, `SOURCE_FIRST`, аудио и admission не переключают.
 
-Владелец услышал **оригинальную песню**, а не ALT. В приватном TXT:
-- S01–S07 `SAME_SELECTION`, S08 `MISSING`, `SOURCE_FIRST=NOT_CONNECTED`.
-- `DATASOURCE_ARMED=ONE`, `AUDIO_OPEN=ONE`, `AUDIO_READ=29 379`, `ALT_CLOSE=ONE`, без ALT OPEN/READ failures.
-- Все 15 read-only проверок `B99_ALT_READ_*` дали `NO_CURRENT_SLOT`. Ни одного `SAME_CURRENT_DATASOURCE` или `DIFFERENT_CURRENT_DATASOURCE` — это **не доказательство** чужого потока.
-- Во время ALT-чтения BETA99 искала только SLOT_B, уже привязанный к наблюдавшемуся renderer attach; она не исследовала напрямую слот оригинального Player engine без этой связи.
+## На HONOR 50
+1. Обновить поверх BETA100 (без uninstall/очистки данных) только APK, соответствующую источнику BETA101 и подписанную тем же сертификатом.
+2. Запустить `«Как в 2010-м»` с 0:00, без seek, послушать первые 20–30 секунд.
+3. Выгрузить полный новый TXT и сообщить, что звучало. Проверить `B101_ALT_OWNER_STREAMS_*`, `B101_NEXT_SETTER_*`, `B100_NO_SLOT_*`, `B99_ALT_READ_*`, `S08_RENDERER`, `SOURCE_FIRST`, исходный PeriodID и последовательность ALT_CLOSE/SETTER.
 
-## Что добавлено в BETA100
+**Не меняется:** #120/HOST0, `SOURCE_FIRST_BATCH_READ_ONLY=true`, fail-closed current Track/Album/edition/Period/Child/Factory/DataSource, одно штатное приложение, прежний owner signer, `UPDATE_EXISTING`, никаких публичных релизов, Chrome-review, Windows/main/backend и приватных диагностик в Git.
 
-Без изменения аудиомаршрутизации, допусков и существующих хуков проверяется оригинальный source-owned Player engine и его точный текущий `SLOT_B` **при тех же 15 положительных ALT-read пробах**. Результаты `B100_NO_SLOT_*` различают:
-- не наблюдали renderer attach или наблюдали только неподходящую историю;
-- исходный owner Player engine не привязан, owner SLOT_B отсутствует;
-- current PeriodID не совпадает, оригинальный source другого объекта или не определён;
-- source-bound оригинальный DataSource совпадает/различается с ALT DataSource, либо неизвестен;
-- Next/rebind изменил слот/источник во время проверки.
-
-Совпадение на этой стадии **не доказывает**, что renderer прикреплён к этому SampleStream, декодер потребил ALT или слышна нужная песня. `SOURCE_FIRST_BATCH_READ_ONLY=true`; не ослаблять защиту для получения красивых счётчиков.
-
-## После успешных проверок перед приватным экспортом
-
-1. Убедиться, что **точный исходный коммит BETA100** прошёл JVM, native Android 13 ARM13, независимые ARM13 и Android #170 compile gates. Состояние из README само по себе этого не гарантирует.
-2. Выполнить owner-only private unpublished DRAFT export, без public release и без Chrome review. Проверить `PERSISTENT_OWNER_SIGNER`, совпадение установленного сертификата, `UPDATE_EXISTING`; FRESH_INSTALL и очистка данных запрещены.
-3. Ожидаемое имя после успешного приватного экспорта: `CELIKOM-A1-BETA100-HOST0-Y2025-HONOR50-20261207.apk`. Ссылки на BETA100 APK пока нет.
-4. На HONOR 50 установить **поверх BETA99**, без удаления приложения и данных, без переавторизации/сброса. Запустить `«Как в 2010-м»` с 0:00 без перемотки и послушать первые 20–30 секунд.
-5. Экспортировать свежий полный TXT независимо от результата и сообщить, что реально слышно. Сопоставить `B100_NO_SLOT_*`, `B99_ALT_READ_*`, `S08_RENDERER`, `SOURCE_FIRST`, `AUDIO_OPEN/READ`, actual selected renderer/PeriodID в одном source epoch. Не проверять Next/seek/повторение, пока реальная подмена не доказана.
-
-## Архивный экспорт BETA99 и ограничения
-
-Предыдущий экспорт BETA99 был выполнен workflow [#47804249200](https://github.com/manufact-test/nomusic/actions/runs/47804249200). Приватный неопубликованный DRAFT ID `472171518`; BETA99 APK SHA-256 `9a532aac7dfda59e47cec9e7049582d72ddb292f8d710757fd58669164d856d9`. Это отдельная предыдущая сборка, не BETA100.
-
-**Сохраняются:** #120/HOST0, один штатный Яндекс-плеер, исходный Track/Album/edition/Period/Child/Factory/DataSource fail-closed, нулевой byte offset, без смешивания ORIGINAL/ALT, без второго player, PCM-подмены и имитации звука. `main`, Windows, backend, стабильные сборки и пользовательские данные не трогать. Приватные TXT не отправлять в Git. Архитектуру не менять, внешние публикации не делать.
+Ожидаемая BETA101 APK (только после проверки CI/экспорта): `CELIKOM-A1-BETA101-HOST0-Y2025-HONOR50-20261207.apk`.

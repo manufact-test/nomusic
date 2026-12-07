@@ -412,6 +412,18 @@ final class NativeRendererStreamEvidence {
     private int b100NoSlotOwnerSourceOther,b100NoSlotOwnerDataSourceUnresolved;
     private int b100NoSlotOwnerAltDataSourceSame,b100NoSlotOwnerAltDataSourceOther;
     private int b100NoSlotOwnerSlotChanged;
+    // BETA101: one source-owned queue-slot snapshot at the already bounded
+    // B99/B100 positive ALT read; plus a snapshot at the next original
+    // source-setter attempt. Strictly observational: not S08 or PCM evidence.
+    private int b101AltOwnerStreamsPresent,b101AltOwnerStreamsEmpty;
+    private int b101AltOwnerStreamsUnavailable,b101AltOwnerStreamsChanged;
+    private long b101LastMatchedAltGeneration=-1,b101PendingSwitchGeneration=-1;
+    private int b101NextSetterAfterAltAttempt,b101NextSetterTrackAlbumSame;
+    private int b101NextSetterTrackAlbumOther,b101NextSetterTrackAlbumUnavailable;
+    private int b101NextSetterSourceSame,b101NextSetterSourceOther;
+    private int b101NextSetterOldSlotCurrent,b101NextSetterOldSlotOther;
+    private int b101NextSetterOldSlotUnavailable,b101NextSetterCommitted;
+    private int b101NextSetterRejected;
     interface B99ExactSourceInstance {
         Object exact(Object originalWrapper,Object originalPlayerSource);
     }
@@ -637,6 +649,16 @@ final class NativeRendererStreamEvidence {
         }
     }
     synchronized EarlyOriginalSourceFrame beginEarlyOriginalSourceSet(Object source) {
+        // BETA101: sample the OLD successful setter before it is invalidated.
+        // Never carry this evidence into the new admission or source decision.
+        OriginalSetterLineage priorB101=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink oldOwnerB101=originalPlayerEngineLink;
+        boolean afterMatchedAlt=priorB101!=null
+            && priorB101.generation==earlySourceGeneration
+            && b101LastMatchedAltGeneration==earlySourceGeneration
+            && priorB101.source.get()!=null;
+        int oldSlotB101=afterMatchedAlt
+            ? classifyB101OldSlotBeforeSetter(oldOwnerB101,priorB101):0;
         // Every selection attempt, even one without proof, invalidates prior
         // pending generations. No repeat/Next may inherit the old candidate.
         long generation=++earlySourceGeneration;
@@ -687,6 +709,24 @@ final class NativeRendererStreamEvidence {
             scope.wrapper,pair[0],pair[1],source,generation,publisherTrackId,
             publisherTrackIdPending);
         earlySourceInFlight=frame;
+        if(afterMatchedAlt) {
+            b101NextSetterAfterAltAttempt=inc(b101NextSetterAfterAltAttempt);
+            b101PendingSwitchGeneration=generation;
+            if(source==priorB101.source.get())
+                b101NextSetterSourceSame=inc(b101NextSetterSourceSame);
+            else b101NextSetterSourceOther=inc(b101NextSetterSourceOther);
+            Object oldTrack=priorB101.track.get(),oldAlbum=priorB101.album.get();
+            if(oldTrack==null || oldAlbum==null)
+                b101NextSetterTrackAlbumUnavailable=inc(b101NextSetterTrackAlbumUnavailable);
+            else if(oldTrack==frame.track && oldAlbum==frame.album)
+                b101NextSetterTrackAlbumSame=inc(b101NextSetterTrackAlbumSame);
+            else b101NextSetterTrackAlbumOther=inc(b101NextSetterTrackAlbumOther);
+            if(oldSlotB101==1)
+                b101NextSetterOldSlotCurrent=inc(b101NextSetterOldSlotCurrent);
+            else if(oldSlotB101==2)
+                b101NextSetterOldSlotOther=inc(b101NextSetterOldSlotOther);
+            else b101NextSetterOldSlotUnavailable=inc(b101NextSetterOldSlotUnavailable);
+        }
         // This notification is PENDING, never a source replacement decision.
         // A failed original setter must revoke it in finishEarlyOriginalSourceSet.
         if(earlyOriginalSourceObserver!=null) {
@@ -709,6 +749,11 @@ final class NativeRendererStreamEvidence {
             && inPlayerTrack.get()!=null
             && inPlayerTrack.get().wrapper==frame.wrapper;
         if(earlySourceInFlight==frame)earlySourceInFlight=null;
+        if(frame.generation==b101PendingSwitchGeneration) {
+            if(succeeded)b101NextSetterCommitted=inc(b101NextSetterCommitted);
+            else b101NextSetterRejected=inc(b101NextSetterRejected);
+            b101PendingSwitchGeneration=-1;
+        }
         if(succeeded)exactOriginalSetterLineage=new OriginalSetterLineage(frame);
         if(earlyOriginalSourceObserver!=null) {
             try {earlyOriginalSourceObserver.completed(frame.generation,succeeded);}
@@ -3219,14 +3264,74 @@ final class NativeRendererStreamEvidence {
             }
             if(exact==null) b100NoSlotOwnerDataSourceUnresolved=
                 inc(b100NoSlotOwnerDataSourceUnresolved);
-            else if(exact==altDataSource)
+            else if(exact==altDataSource) {
                 b100NoSlotOwnerAltDataSourceSame=
                     inc(b100NoSlotOwnerAltDataSourceSame);
-            else b100NoSlotOwnerAltDataSourceOther=
+                b101LastMatchedAltGeneration=earlySourceGeneration;
+                probeB101OwnerStreamsAtAltRead(engine,holder,period,source,owner);
+            } else b100NoSlotOwnerAltDataSourceOther=
                 inc(b100NoSlotOwnerAltDataSourceOther);
         } catch(Throwable ignored) {
             b100NoSlotOwnerSourceUnresolved=inc(b100NoSlotOwnerSourceUnresolved);
         }
+    }
+
+    // BETA101: this array is an existing signed #120 Lxh6 LR29[] handle;
+    // a nonnull SampleStream is only a prepared-slot witness, NOT renderer
+    // attach, renderer STARTED, non-EOS sample, or audible alternative audio.
+    private void probeB101OwnerStreamsAtAltRead(Object engine,Object holder,
+            Object period,Object source,OriginalPlayerEngineLink owner) {
+        Field field=engineHolderStreamArrayField;
+        if(field==null || !field.getDeclaringClass().isInstance(holder)
+                || !field.getType().isArray()) {
+            b101AltOwnerStreamsUnavailable=inc(b101AltOwnerStreamsUnavailable);
+            return;
+        }
+        try {
+            Object array=field.get(holder);
+            if(array==null || !array.getClass().isArray()) {
+                b101AltOwnerStreamsUnavailable=inc(b101AltOwnerStreamsUnavailable);
+                return;
+            }
+            boolean present=false;
+            for(int i=0;i<Array.getLength(array);i++) {
+                if(Array.get(array,i)!=null){present=true;break;}
+            }
+            if(originalPlayerEngineLink!=owner
+                    || owner.setterGeneration!=earlySourceGeneration
+                    || !originalPeriodIdStillCurrent(engine,holder)
+                    || !holderStillHasExactPeriod(holder,period,source)
+                    || field.get(holder)!=array) {
+                b101AltOwnerStreamsChanged=inc(b101AltOwnerStreamsChanged);
+                return;
+            }
+            if(present)b101AltOwnerStreamsPresent=inc(b101AltOwnerStreamsPresent);
+            else b101AltOwnerStreamsEmpty=inc(b101AltOwnerStreamsEmpty);
+        } catch(Throwable ignored) {
+            b101AltOwnerStreamsUnavailable=inc(b101AltOwnerStreamsUnavailable);
+        }
+    }
+
+    // Snapshot strictly before new source setter invalidation. Only the
+    // source-owned previous Player engine, same current PeriodID and exact
+    // old source can make this a CURRENT_OLD_SLOT result. No admission changes.
+    private int classifyB101OldSlotBeforeSetter(
+            OriginalPlayerEngineLink owner,OriginalSetterLineage old) {
+        if(owner==null || old==null || owner.setterGeneration!=old.generation
+                || originalPlayerEngineField==null || engineQueueField==null
+                || queueSlotBField==null)return 0;
+        try {
+            Object player=owner.player.get(),engine=owner.engine.get();
+            Object source=old.source.get();
+            if(player==null || engine==null || source==null
+                    || originalPlayerEngineField.get(player)!=engine
+                    || owner.source.get()!=source)return 0;
+            Object queue=engineQueueField.get(engine);
+            Object holder=queue==null?null:queueSlotBField.get(queue);
+            if(holder==null)return 0;
+            return originalPeriodIdStillCurrent(engine,holder)
+                    && holderStillHasOriginalSource(holder,source)?1:2;
+        } catch(Throwable ignored){return 0;}
     }
 
     synchronized void setLiveQueueSlotFields(Field engineField,Field slotField) {
@@ -4296,6 +4401,21 @@ final class NativeRendererStreamEvidence {
             line("B100_NO_SLOT_OWNER_ALT_DATASOURCE_SAME",b100NoSlotOwnerAltDataSourceSame),
             line("B100_NO_SLOT_OWNER_ALT_DATASOURCE_OTHER",b100NoSlotOwnerAltDataSourceOther),
             line("B100_NO_SLOT_OWNER_SLOT_CHANGED",b100NoSlotOwnerSlotChanged),
+            line("B101_ALT_OWNER_STREAMS_PRESENT",b101AltOwnerStreamsPresent),
+            line("B101_ALT_OWNER_STREAMS_EMPTY",b101AltOwnerStreamsEmpty),
+            line("B101_ALT_OWNER_STREAMS_UNAVAILABLE",b101AltOwnerStreamsUnavailable),
+            line("B101_ALT_OWNER_STREAMS_CHANGED",b101AltOwnerStreamsChanged),
+            line("B101_NEXT_SETTER_AFTER_ALT_ATTEMPT",b101NextSetterAfterAltAttempt),
+            line("B101_NEXT_SETTER_TRACK_ALBUM_SAME",b101NextSetterTrackAlbumSame),
+            line("B101_NEXT_SETTER_TRACK_ALBUM_OTHER",b101NextSetterTrackAlbumOther),
+            line("B101_NEXT_SETTER_TRACK_ALBUM_UNAVAILABLE",b101NextSetterTrackAlbumUnavailable),
+            line("B101_NEXT_SETTER_SOURCE_SAME",b101NextSetterSourceSame),
+            line("B101_NEXT_SETTER_SOURCE_OTHER",b101NextSetterSourceOther),
+            line("B101_NEXT_SETTER_OLD_SLOT_CURRENT",b101NextSetterOldSlotCurrent),
+            line("B101_NEXT_SETTER_OLD_SLOT_OTHER",b101NextSetterOldSlotOther),
+            line("B101_NEXT_SETTER_OLD_SLOT_UNAVAILABLE",b101NextSetterOldSlotUnavailable),
+            line("B101_NEXT_SETTER_COMMITTED",b101NextSetterCommitted),
+            line("B101_NEXT_SETTER_REJECTED",b101NextSetterRejected),
             line("B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT",prestartMinus3AltReadSameCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_ARMED_CURRENT",prestartMinus3AltArmedCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_DIFFERENT_CURRENT",prestartMinus3AltDifferentCurrentPeriod),
