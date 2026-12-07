@@ -43,6 +43,11 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
         String etag();
         @Override void close() throws IOException;
     }
+    /** Callback invoked only after the complete file has been published and verified. */
+    public interface DownloadReadyListener {
+        void onDownloadReady();
+    }
+
     private static final class Ready {
         final Native120SourceFirstAdapter.Selected expected;
         final Native120SourceFirstAdapter.LiveSelection liveSelection;
@@ -292,6 +297,10 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
                 ready=new Ready(selected,live,complete,
                         signedGrant.expiresAtMs,expectedHash);
                 published=true;
+                if(live instanceof DownloadReadyListener) {
+                    try { ((DownloadReadyListener)live).onDownloadReady(); }
+                    catch(RuntimeException ignored) {}
+                }
                 return true;
             }
         } finally {

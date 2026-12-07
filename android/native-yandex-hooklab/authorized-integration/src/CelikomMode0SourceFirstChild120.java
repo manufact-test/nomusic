@@ -3,6 +3,10 @@ import pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter;
 import pro.celikom.yandex.nativehooklab.Native120WholeFileRangeMap;
 import pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory;
 import java.util.function.BooleanSupplier;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /**
@@ -149,6 +153,179 @@ public final class CelikomMode0SourceFirstChild120 {
         } catch(Exception | LinkageError unprovedOriginalScope) {
             return originalChild;
         }
+    }
+
+
+    /**
+     * Live, fail-closed binding between the exact returned #120 Child/Factory,
+     * the current publisher queue witness and the private signed local file.
+     *
+     * The selected provider must return null until the independent publisher
+     * receipt and current queue/Child join are both proven. The download view
+     * is deliberately stricter than the runtime view: if first-open wins the
+     * race before the complete file is ready, the download is cancelled and
+     * the original publisher Factory remains pinned for that Child.
+     */
+    public static final class DeferredResult implements VerifiedIssuerAtFirstOpen,
+            Native120SourceFirstAdapter.LiveSelection {
+        private final Object originalSource;
+        private final long originalGeneration;
+        private final BiFunction<Object,Object,Native120SourceFirstAdapter.Selected>
+                selectedProvider;
+        private final Function<Native120SourceFirstAdapter.Selected,
+                Native120SourceFirstAdapter.SignedAsset> assetProvider;
+        private final BooleanSupplier sameOriginalSource;
+        private final AtomicReference<Native120SourceFirstAdapter.Selected>
+                cachedSelected=new AtomicReference<>();
+        private final AtomicReference<Object> returnedChild=new AtomicReference<>();
+        private final AtomicReference<Object> returnedFactory=new AtomicReference<>();
+        private final AtomicBoolean firstOpenAttempted=new AtomicBoolean(false);
+        private final AtomicBoolean assetReady=new AtomicBoolean(false);
+        private final Native120SourceFirstAdapter.LiveSelection downloadLive=
+                new DownloadLiveSelection();
+        private volatile Object child;
+        private volatile Object factory;
+
+        private DeferredResult(Object originalSource,long originalGeneration,
+                BiFunction<Object,Object,Native120SourceFirstAdapter.Selected>
+                        selectedProvider,
+                Function<Native120SourceFirstAdapter.Selected,
+                        Native120SourceFirstAdapter.SignedAsset> assetProvider,
+                BooleanSupplier sameOriginalSource) {
+            this.originalSource=originalSource;
+            this.originalGeneration=originalGeneration;
+            this.selectedProvider=selectedProvider;
+            this.assetProvider=assetProvider;
+            this.sameOriginalSource=sameOriginalSource;
+        }
+
+        private void setResult(Object exactChild,Object exactFactory) {
+            child=exactChild;
+            factory=exactFactory;
+            returnedChild.set(exactChild);
+            returnedFactory.set(exactFactory);
+        }
+
+        public Object child() { return child; }
+        public Object factory() { return factory; }
+
+        /** Build/cache the exact selection before first-open, if all proofs exist. */
+        public Native120SourceFirstAdapter.Selected prepareSelection() {
+            if(firstOpenAttempted.get()) return null;
+            return refresh(child,factory);
+        }
+
+        /** Runtime view used by the deferred Factory and its byte-read binding. */
+        @Override public Native120SourceFirstAdapter.Selected current() {
+            return refresh(returnedChild.get(),returnedFactory.get());
+        }
+
+        @Override public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                Native120SourceFirstAdapter.Selected expected) {
+            Native120SourceFirstAdapter.Selected now=current();
+            if(now==null || now!=expected || assetProvider==null) return null;
+            try { return assetProvider.apply(expected); }
+            catch(Throwable ignored) { return null; }
+        }
+
+        /** File-download view. It is revoked if first-open happens before download completes. */
+        public Native120SourceFirstAdapter.LiveSelection downloadLiveSelection() {
+            return downloadLive;
+        }
+
+        public boolean firstOpenAttempted() { return firstOpenAttempted.get(); }
+
+        public void markAssetReady() { assetReady.set(true); }
+
+        @Override public CelikomOriginalFB0Factory120.SourceBoundSelected resolve(
+                Object exactReturnedChild,Object exactReturnedFactory) {
+            firstOpenAttempted.set(true);
+            if(exactReturnedChild==null || exactReturnedFactory==null
+                    || exactReturnedChild!=child || exactReturnedFactory!=factory)
+                return null;
+            Native120SourceFirstAdapter.Selected selected=
+                    refresh(exactReturnedChild,exactReturnedFactory);
+            if(selected==null) return null;
+            return new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                    originalSource,selected);
+        }
+
+        private Native120SourceFirstAdapter.Selected refresh(
+                Object exactChild,Object exactFactory) {
+            if(exactChild==null || exactFactory==null
+                    || sameOriginalSource==null || selectedProvider==null) {
+                cachedSelected.set(null);
+                return null;
+            }
+            boolean sourceCurrent;
+            try { sourceCurrent=sameOriginalSource.getAsBoolean(); }
+            catch(Throwable ignored) { sourceCurrent=false; }
+            if(!sourceCurrent) {
+                cachedSelected.set(null);
+                return null;
+            }
+            Native120SourceFirstAdapter.Selected candidate;
+            try { candidate=selectedProvider.apply(exactChild,exactFactory); }
+            catch(Throwable ignored) { candidate=null; }
+            if(candidate==null || candidate.child!=exactChild
+                    || candidate.factory!=exactFactory
+                    || candidate.generation!=originalGeneration) {
+                cachedSelected.set(null);
+                return null;
+            }
+            Native120SourceFirstAdapter.Selected old=cachedSelected.get();
+            if(old!=null && old.same(candidate)) return old;
+            cachedSelected.set(candidate);
+            return candidate;
+        }
+
+        private final class DownloadLiveSelection implements
+                Native120SourceFirstAdapter.LiveSelection,
+                pro.celikom.yandex.nativehooklab.Native120OwnerApprovedFileStore
+                        .DownloadReadyListener {
+            @Override public Native120SourceFirstAdapter.Selected current() {
+                if(firstOpenAttempted.get() && !assetReady.get()) return null;
+                return DeferredResult.this.current();
+            }
+            @Override public Native120SourceFirstAdapter.SignedAsset verifiedSignedAsset(
+                    Native120SourceFirstAdapter.Selected expected) {
+                return DeferredResult.this.verifiedSignedAsset(expected);
+            }
+            @Override public void onDownloadReady() {
+                assetReady.set(true);
+            }
+        }
+    }
+
+    /**
+     * Installs the real class-backed deferred Factory and returns its exact
+     * Child/Factory context. No source is admitted until selectedProvider and
+     * assetProvider can prove the live publisher identity and signed file.
+     */
+    public static DeferredResult prepareDeferredVerifiedIssuerAtOriginalChild(
+            ClassLoader originalHostLoader,Object originalChild,Object exactOf6,
+            Object originalTrack,Object originalSource,long originalGeneration,
+            BiFunction<Object,Object,Native120SourceFirstAdapter.Selected>
+                    selectedProvider,
+            Function<Native120SourceFirstAdapter.Selected,
+                    Native120SourceFirstAdapter.SignedAsset> assetProvider,
+            BooleanSupplier sameOriginalSource,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) {
+        if(originalHostLoader==null || originalChild==null
+                || selectedProvider==null || assetProvider==null
+                || sameOriginalSource==null) return null;
+        DeferredResult result=new DeferredResult(originalSource,originalGeneration,
+                selectedProvider,assetProvider,sameOriginalSource);
+        Object child=chooseDeferredVerifiedIssuerAtOriginalChild(
+                originalHostLoader,originalChild,exactOf6,originalTrack,
+                originalSource,originalGeneration,result,sameOriginalSource,
+                result,ranges,uriFactory);
+        Object factory=child==null?null:
+                Native120Mode0Ir8ChildBridge.originalFactoryOfExactChild(
+                        originalHostLoader,child,exactOf6);
+        result.setResult(child,factory);
+        return result;
     }
 
     public static Object chooseAtOriginalChild(

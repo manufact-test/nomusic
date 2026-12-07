@@ -715,6 +715,62 @@ public final class CelikomMode0SourceFirstChild120Test {
         Files.deleteIfExists(ownerRoot.toPath());
         Files.deleteIfExists(ownerCache.toPath());
 
+
+    private static void deferredResultPinsExactFactoryAndDownloadWindow()
+            throws Throwable {
+        Fixture f=new Fixture();
+        Object sourceIdentity=new Object();
+        boolean[] sourceCurrent={true};
+        CelikomMode0SourceFirstChild120.DeferredResult deferred=
+                CelikomMode0SourceFirstChild120.prepareDeferredVerifiedIssuerAtOriginalChild(
+                    Ir8.class.getClassLoader(),f.child,f.item,f.track,sourceIdentity,71L,
+                    (child,factory)->new Native120SourceFirstAdapter.Selected(
+                        f.track,f.album,f.edition,f.queue,child,factory,71,
+                        "501","601","701"),
+                    selected->{
+                        f.current[0]=selected;
+                        return new Native120SourceFirstAdapter.SignedAsset(
+                            new NativeProxyDataSourceFactory.Binding(
+                                f.file,71,"501","601","701",
+                                ()->selected.same(f.current[0])),
+                            10,f.approved[0].sha256,"audio/mpeg",
+                            System.currentTimeMillis()+100000L);
+                    },
+                    ()->sourceCurrent[0],null,null);
+        yes(deferred!=null && deferred.child() instanceof Ir8
+                && deferred.child()!=f.child
+                && deferred.factory()!=f.originalFactory,
+                "live bridge installs a new class-backed Factory on the exact Child");
+        Native120SourceFirstAdapter.Selected selected=deferred.prepareSelection();
+        yes(selected!=null && selected.child==deferred.child()
+                && selected.factory==deferred.factory(),
+                "pre-open queue selection is bound to the returned Child and Factory");
+        yes(deferred.current()==selected,
+                "runtime LiveSelection preserves one exact Selected identity");
+        Native120SourceFirstAdapter.LiveSelection downloadLive=
+                deferred.downloadLiveSelection();
+        yes(downloadLive.current()==selected,
+                "file download is allowed before first-open");
+        CelikomOriginalFB0Factory120.SourceBoundSelected bound=
+                deferred.resolve(deferred.child(),deferred.factory());
+        yes(bound!=null && bound.originalSource==sourceIdentity
+                && bound.selected==selected && deferred.firstOpenAttempted(),
+                "first-open issuer bridge binds the exact source and selection");
+        yes(downloadLive.current()==null,
+                "download is cancelled when first-open beats an incomplete file");
+        ((Native120OwnerApprovedFileStore.DownloadReadyListener)downloadLive)
+                .onDownloadReady();
+        yes(downloadLive.current()==selected && deferred.current()==selected,
+                "a fully published file remains live after first-open");
+        yes(deferred.verifiedSignedAsset(selected)!=null,
+                "runtime factory sees the verified asset only for the cached selection");
+        sourceCurrent[0]=false;
+        yes(deferred.current()==null && downloadLive.current()==null
+                && deferred.verifiedSignedAsset(selected)==null,
+                "source change revokes runtime and file-download bindings");
+    }
+
+        deferredResultPinsExactFactoryAndDownloadWindow();
         deferredIssuerAndQueueIdentityAtFirstOpen();
         verifiedIssuerReceivesExactReturnedChildFactoryAtOpen();
         System.out.println("NATIVE120_CHROMA_MODE0_FULL_SOURCE_FIRST_JVM="+checked);
