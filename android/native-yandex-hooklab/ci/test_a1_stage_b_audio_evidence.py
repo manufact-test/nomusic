@@ -1207,7 +1207,7 @@ public final class StageBAudioEvidenceTest {
         beta9CrossThreadFixture();
         StageBAudioEvidence e = new StageBAudioEvidence();
         String[] initial = e.exportLines();
-        check(initial.length == 180);
+        check(initial.length == 183);
         for (int i=0;i<104;i++) check(initial[i].contains(";error=NONE;"));
         check(contains(initial,"CELIKOM_REPLACEMENT;error=NOT_CONNECTED"));
 
@@ -1874,7 +1874,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA107_2010_CHILD_IDENTITY_ACTIVE_NESTED_COROUTINE_READONLY_NATIVE_EXO_TRIAL_20261207", hook)
+        self.assertIn("A1_BETA108_2010_CHILD_CALL_PROOF_ACROSS_RETURN_READONLY_NATIVE_EXO_TRIAL_20261207", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
@@ -1999,7 +1999,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V107_Y2025_CHILD_IDENTITY_ACTIVE_NESTED_COROUTINE_READONLY"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V108_Y2025_CHILD_CALL_PROOF_ACROSS_RETURN_READONLY"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
