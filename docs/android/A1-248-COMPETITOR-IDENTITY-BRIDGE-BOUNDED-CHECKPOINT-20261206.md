@@ -2,11 +2,13 @@
 
 ## 1. Purpose and hard scope
 
+> **Policy update 2026-12-07 — A1-299 supersedes the blanket stop wording below.** The bounded comparison recorded here is complete for the specific BETA84 identity-bridge question; it does not close ChromaSync as a reusable reference. For every later concrete systemic defect, a targeted comparison of the equivalent competitor role is required after at most one or two meaningful own-side attempts (or immediately for architectural defects). The old stop condition below still prohibits broad, unfocused competitor sweeps; it does not prohibit defect-by-defect inspection. See [A1-299](A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md).
+
 This is a **small carry-forward check**, not a new architecture, not a new diagnostic campaign and not a reason to reopen the competitor sweep.
 
 Owner asked to compare the already studied ChromaSync Clone 3.0.1 implementation with the current #120/BETA84 path, recover only the useful identity-binding part, record it, and return immediately to the existing plan №204.
 
-**Stop condition:** the competitor comparison is complete at the semantic level below. Do not repeat a general competitor/source/Dex sweep, do not inspect adjacent classes looking for a more attractive theory, and do not start a new round of runtime diagnostics just to reconfirm known evidence. If one exact existing callsite can be connected using already available evidence, record that join; otherwise record it as the single open join and resume №204. No new APK/CI is required for this documentation checkpoint.
+**Stop condition for this historical checkpoint:** the specific BETA84 identity-bridge comparison is complete. Do not repeat a general competitor/source/DEX sweep or inspect unrelated adjacent classes. This does not block a future targeted comparison when a new concrete systemic defect appears; follow the A1-299 defect loop.
 
 ## 2. Competitor mechanism already recovered
 
@@ -51,7 +53,7 @@ Publisher `TrackId`, real `AlbumId`, and distinct `editionId` remain separate is
 
 ## 4. Decision and return to №204
 
-**Competitor identity-bridge comparison: DONE for this bounded scope.** The portable principle has been captured above. No new competitor sweep is authorized.
+**Competitor identity-bridge comparison: DONE for this bounded BETA84 scope.** The portable principle is captured above. No broad competitor sweep is authorized; targeted per-defect comparisons remain required by A1-299.
 
 **Next work returns to the existing №204 sequence**, using the BETA84 evidence already received:
 1. keep the current #120/HOST0 architecture, owner signer and `SOURCE_FIRST_BATCH_READ_ONLY=true`;
@@ -64,7 +66,7 @@ No change to the main plan №204. This note narrows the competitor carry-over; 
 
 ## 5. Hard anti-detour instructions for the next chat
 
-- Do not restart ChromaSync research or perform a general competitor comparison.
+- Do not restart a broad ChromaSync sweep. For each new systemic blocker, perform the targeted equivalent-role comparison required by A1-299.
 - Do not launch another DEX census, signed-package acquisition, or unrelated diagnostic CI.
 - Do not create new queue/TrackId/AlbumId/edition hypotheses from names or numeric fields.
 - Do not repeat BETA84 diagnostics unless the owner supplies a new TXT or a specific existing evidence contradiction is identified.
