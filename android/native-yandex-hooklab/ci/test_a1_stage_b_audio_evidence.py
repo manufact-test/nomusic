@@ -1008,6 +1008,9 @@ public final class StageBAudioEvidenceTest {
         Object d2=new Object(),f2=new Object(),s2=new Object(),sibling=new Object();
         StageBAudioEvidence other=exactTcaFactorySource(
             track,album,wrapper,d2,f2,s2);
+        Object[] selectedSibling=other.exactFreshCreatorOrBetaAtFirstOpen(s2);
+        check(selectedSibling!=null && selectedSibling[0]==wrapper
+            && selectedSibling[1]==track && selectedSibling[2]==album);
         other.onExoSourceInstanceCreated(sibling,f2);
         other.onExoSourceInstanceClose(sibling);
         check(descriptorPin(other)==d2);
