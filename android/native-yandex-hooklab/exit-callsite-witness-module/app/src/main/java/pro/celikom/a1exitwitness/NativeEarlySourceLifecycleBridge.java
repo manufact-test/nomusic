@@ -554,6 +554,19 @@ final class NativeEarlySourceLifecycleBridge
      * while checking the live queue. A future LiveSelection provider must
      * recompute this proof on every current()/read, not retain it across Next.
      */
+    private static boolean sameIndependentRendererSetter(
+            NativeRendererStreamEvidence renderer,long generation,
+            Object track,Object album,Object source) {
+        if(renderer==null || track==null || album==null || source==null)
+            return false;
+        Object[] setter=renderer.exactOriginalSetterGenerationAtMode0(source);
+        return setter!=null && setter.length==5
+            && setter[0]!=null && setter[1]==track
+            && setter[2]==album && setter[3]==source
+            && setter[4] instanceof Long
+            && ((Long)setter[4]).longValue()==generation;
+    }
+
     CertifiedCurrentOriginalQueue certifiedCurrentQueueAtFirstOpen(
             long generation,Object track,Object album,Object source,Object period,
             NativeRendererStreamEvidence renderer) {
@@ -565,6 +578,8 @@ final class NativeEarlySourceLifecycleBridge
             if(receipt==null || originalPeriodCandidateForFactoryFirstOpen(
                     generation,track,album,source)!=period)return null;
         }
+        if(!sameIndependentRendererSetter(
+                renderer,generation,track,album,source))return null;
         Object selectedHolder=renderer.exactCurrentOriginalQueueHolderForPeriod(
             period,source);
         if(selectedHolder==null)return null;
@@ -575,8 +590,10 @@ final class NativeEarlySourceLifecycleBridge
                         generation,track,album,source)!=period)
                 return null;
         }
-        if(renderer.exactCurrentOriginalQueueHolderForPeriod(
-                period,source)!=selectedHolder)return null;
+        if(!sameIndependentRendererSetter(
+                renderer,generation,track,album,source)
+                || renderer.exactCurrentOriginalQueueHolderForPeriod(
+                    period,source)!=selectedHolder)return null;
         return new CertifiedCurrentOriginalQueue(
             receipt,period,selectedHolder,track,album,source,generation);
     }
