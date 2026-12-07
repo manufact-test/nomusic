@@ -1,4 +1,4 @@
-# CELIKOM Android A1 BETA97 — условная проверка точного parent/Child PeriodUID на HONOR 50
+# CELIKOM Android A1 BETA98 — проверка живого renderer на отсутствие сэмпла -3
 
 Установить **поверх BETA96** без удаления приложения и его данных. Это тот же #120/HOST0 и прежняя постоянная подпись владельца; другая подпись запрещена.
 
@@ -75,3 +75,11 @@ BETA96 TXT от HONOR 50: `UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_SAME_CHIL
 BETA97 разрешает только уникальную **точную** структурную связь: runtime `android.util.Pair` текущего parent PlaybackInfo UID должен содержать на цепочке `second` по ссылке `==` исходный factory-local UID, при отсутствии локального UID и присутствии родительского UID в текущем Timeline. В тот же момент обязательно: одинаковые два поля PeriodID, original source, setter generation, текущий Child MediaItem `SAME_REF`, оригинальный MediaPeriod/Factory/DataSource первого open и нулевой UC2 без смешивания. Если Pair не имеет такой формы, изменений звука не будет: fail-closed. Диагностическое поле `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_UID_PARENT_PAIR` фиксирует точный результат без раскрытия UID.
 
 **BETA97: разрешён ровно один приватный owner-only DRAFT APK-экспорт владельцем 2026-12-07.** Владелец ответил «да» на прямой запрос однократного экспорта BETA97 после проверки исходников `8af0255b63c4cc0fffb67de9e4f5cbc9d5f47ba8` и PASS CI #47783861027 (attempt 2), #47783861044, #47783860971, #47783861006, #47783861051. Разрешение только для одной сборки с прежней постоянной owner-подписью, UPDATE_EXISTING поверх BETA96, без FRESH_INSTALL, без изменения исходников BETA97, без публикации и без Chrome review. Только неопубликованный GitHub Release DRAFT. Однократное разрешение расходуется запуском workflow. Реальное звучание ALT ещё не подтверждено и требует проверки HONOR 50 и нового TXT с `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_UID_PARENT_PAIR`. Предыдущее одобрение BETA96 использовано.
+
+## BETA98 — реальный результат BETA97 и узкая дополнительная диагностика (2026-12-07)
+
+На HONOR 50 BETA97 не подменила слышимую музыку. При этом впервые подтверждены `UID_PARENT_PAIR=MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY`, `DATASOURCE_ARMED=ONE`, `AUDIO_OPEN=ONE`, 29 379 операций `AUDIO_READ` и отсутствие ошибок ALT. Но `S08_RENDERER=MISSING` и `SOURCE_FIRST=NOT_CONNECTED`. У текущего renderer видны другие источники и в основном возврат `-3` (RESULT_NOTHING_READ). Кодек AAC в общей статистике ещё НЕ доказывает несовместимость MP3 с текущим декодером.
+
+BETA98 добавляет только **read-only** данные `B98_PRESTART_MINUS3_ALT_*` о том, является ли точный исходный Source активного renderer тем же DataSource, который вернул ALT байты, или другим/недоступным. Требуются тот же live SLOT_B, выбранный `wh6`, текущий PeriodID и оригинальная Java-ссылка на source, перепроверенные после callback. Состояние -3 не является воспроизведённым сэмплом; подмену не разрешаем и флагов `S08`/активного декодера не поднимаем. Сохраняем SOURCE_FIRST_BATCH_READ_ONLY=true, #120/HOST0, старую owner-подпись, все защиты и старую цепочку.
+
+**BETA98: APK пока НЕ экспортирована.** Требуется отдельное новое разрешение владельца на один приватный DRAFT после успешных source CI/Native ARM13; BETA97 разрешение уже израсходовано. Установка только UPDATE_EXISTING поверх BETA97 без удаления данных. Никаких публикаций.
