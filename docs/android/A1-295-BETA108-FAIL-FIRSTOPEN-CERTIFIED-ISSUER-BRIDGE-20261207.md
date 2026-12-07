@@ -26,3 +26,10 @@ BETA108 on HONOR 50 **FAILED audible replacement**. Private phone TXT stays outs
 - Only THEN wire the real `chooseDeferredVerifiedIssuerAtOriginalChild` into `ExitCallsiteWitness`, cover publisher/current PeriodID+SLOT_B, Next, seek/UC2 whole-first, no audio mix, and verify one selected ALT open/read reaches original current Renderer. After build+signing tests, export a private DRAFT for HONOR 50; **do not claim a sound fix without owner listening**.
 
 Current checkpoint is **source/test infrastructure, not an APK**.
+
+## CI source-only acceptance snapshot
+
+- Exact class-backed selected-Child+Factory / signed-local-source synthetic JVM and real owned-module compile: [#47889220868](https://github.com/manufact-test/nomusic/actions/runs/47889220868) **SUCCESS in BOTH jobs**.
+- Original source semantic receipt/epoch/conflict/Next and renderer regression: [#47889548764](https://github.com/manufact-test/nomusic/actions/runs/47889548764) **SUCCESS**.
+- Main JVM issuer/source contract on [#47889548746](https://github.com/manufact-test/nomusic/actions/runs/47889548746) **SUCCESS**; disposable Android13 ARM native job was **in progress when observed**. This is not a new selected audio test, and no new private DRAFT was requested.
+- Current real host hook remains original-only (null selection); new export gating regex was confirmed to detect that exact invocation. No acoustic improvement may be claimed from these tests.
