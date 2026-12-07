@@ -89,3 +89,10 @@ BETA98 добавляет только **read-only** данные `B98_PRESTART_
 HONOR 50 BETA98 did not replace audible music. ALT DataSource read 29,379 positive times but was closed before B98 current-renderer observation. New BETA99 `B99_ALT_READ_*` diagnostics snapshot exact current SLOT_B/PeriodID/wh6/source/DataSource references at 15 geometrically spaced positive ALT reads. Read-only; no admission/decoder/PCM changes and no audio claim.
 
 Owner gave NEW explicit permission for exactly ONE BETA99 owner-only unpublished DRAFT APK export AFTER source CI. The earlier BETA98 export permission is CONSUMED. Do not duplicate or publicly publish. Preserve persistent owner signer and UPDATE_EXISTING only. Install over BETA98 without data wipe, play «Как в 2010-м» from 0:00 for 20-30 sec and send BETA99 TXT.
+
+
+## Однократный экспорт BETA99 — разрешение владельца использовано (2026-12-07)
+
+Владелец отдельно сообщил: «Делай как считаешь нужным. ... И разрешение даю на следующую, можешь сразу делать». Это разрешение относится ровно к **одному** BETA99 private owner-only unpublished DRAFT APK export. Source BETA99 `8dd81eb77560ddd1b529487e989545954276a88f` имеет FULL JVM + native ARM13 + независимые JVM/#170/native PASS: #47802089638, #47802089652, #47802089733, #47802089996. HEAD `fee753ae99db14e7a6ea066139ac23e4830a9624` изменил только заголовок приватного релиза и инструкцию владельца.
+
+ЭТОТ отдельный согласованный export-коммит потребляет данное разрешение единственным триггером `[export-beta-audio]`. Проверить persistent owner signer, `UPDATE_EXISTING`, draft-only, `published_at=null`, APK SHA-256 и CI. До подтверждения на телефоне audible ALT НЕ работает. Никаких повторных export-коммитов/новых релизов/публикаций без нового разрешения владельца; при инфраструктурном падении повторять только FAILED JOBS того же workflow.
