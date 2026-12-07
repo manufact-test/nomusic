@@ -35,3 +35,16 @@ Source commit `8af0255b63c4cc0fffb67de9e4f5cbc9d5f47ba8`. Changes in `NativeRend
 5. If BETA97 audio substitution still fails, fix the **real** observed mismatch in the existing player path; do not start a parallel architecture or infer period identity from title/track ID alone.
 
 No more export approvals are implied by this documentation/handoff request. Do not write private owner diagnostics into the repo.
+
+
+## Update 2026-12-07: owner BETA97 private export actually completed (supersedes prior STOP GATE)
+Owner explicitly answered «да» to the separate request for exactly ONE BETA97 private DRAFT export. Permission was CONSUMED by the single push export commit `20d04d261a928cb760be035d50e1ab1525243f6c` ("A1 BETA97: owner-approved ONE private DRAFT APK export [export-beta-audio]"), changing only the owner trial README authorization record. BETA97 code remains `8af0255b63c4cc0fffb67de9e4f5cbc9d5f47ba8`. Do not trigger another export without a NEW explicit owner authorization.
+
+- Exact [Actions run #47789533083](https://github.com/manufact-test/nomusic/actions/runs/47789533083), attempt 1: COMPLETED SUCCESS; JVM SUCCESS, native ARM13 publisher-first no-suppression 75s SUCCESS, packaging SUCCESS, draft delivery SUCCESS, cleanup SUCCESS.
+- Persistent signer VERIFIED, `owner_apk_signer_provenance=PERSISTENT_OWNER_SIGNER`, `owner_apk_signer_verified=true`; signer SHA-256 and installed cert both `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. `owner_apk_install_mode=UPDATE_EXISTING`; `owner_apk_fresh_install_authorized=false`.
+- Private **unpublished DRAFT**, release ID `472067944`, `draft=true`, `published_at=null`: https://github.com/manufact-test/nomusic/releases/tag/untagged-7516e38045814b93f485
+- BETA97 APK `CELIKOM-A1-BETA97-HOST0-Y2025-HONOR50-20261207.apk`; 71,802,860 bytes; SHA-256 `c7955f53ea49b5733fc2110236f5ee28cd7e3f1a625bc60098e9337c2ce1a583`. Uploaded assets verified: APK, README-RU.txt, BUILD-PROVENANCE.json, SHA256SUMS.txt.
+- Direct APK: https://github.com/manufact-test/nomusic/releases/download/untagged-7516e38045814b93f485/CELIKOM-A1-BETA97-HOST0-Y2025-HONOR50-20261207.apk
+- **Next owner action:** update in place over BETA96 on HONOR 50 without uninstall or clearing data; start «Как в 2010-м» from 0:00 without seek, listen 20–30 seconds and supply BETA97 diagnostics TXT. Inspect `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_UID_PARENT_PAIR`, `PUBLISHER_PERIOD_GATE`, `PUBLISHER_ITEM_GATE`, `ARM_GATE`, actual `DATASOURCE_ARMED/AUDIO_OPEN/AUDIO_READ` and original open outcome in the same source frame. Acoustic replacement remains **UNPROVEN** until owner test.
+
+The earlier "do not export yet" instructions above are historical for the pre-consent point. NO second BETA97 export, no publication, no app data wipe, no changes to architecture or guards.
