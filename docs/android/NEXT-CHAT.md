@@ -1,3 +1,11 @@
+# A1-301 continuation addendum — 2026-12-08
+
+**Read `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md` before A1-300.** On this same working branch, code commits `bf3ff4a` and `67d3434` changed the actual signed #120 mode-0 `ExitCallsiteWitness` return from the unconditionally original/null coordinator to a gated `Native120LiveChildFactory120.prepare(...)` that returns the rebuilt Child when exact original setter/proof/host ABI hold. Its selected provider consults independent publisher receipt + same current PeriodID/SLOT_B + original generation; the asset provider consults only a sealed `Native120OwnerApprovedFileStore`. No issuer receipt or download worker is produced by these commits: default actual ALT admission remains closed, no acoustic proof. Source-only regression `0effe391`; CI export gate `386b6a4` explicitly blocks any private BETA until issuer/owner-file/original-renderer proof. `SOURCE_FIRST_BATCH_READ_ONLY=true`; no BETA109, no APK published.
+
+Compilation of the connected module: [#47930598189](https://github.com/manufact-test/nomusic/actions/runs/47930598189) **SUCCESS**. New three static regression tests: [#47930822200](https://github.com/manufact-test/nomusic/actions/runs/47930822200) JVM job **SUCCESS**. Its native Android13 job was pending at initial note; **check final**. Existing old #47927887388 both source JVM/compile SUCCESS. **Next**: do not expand beyond independent original publisher AlbumId+edition+duration proof and worker-only current signed file materialization; retain exact return/source/queue/Next/first-open fallback and explicit export block until actual original renderer proof. See A1-301 for bounded execution details.
+
+---
+
 # CELIKOM Android A1 — current handoff (2026-12-08)
 
 **READ FIRST:**
