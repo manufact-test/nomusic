@@ -33,9 +33,21 @@ JVM regressions cover both a unique outer-frame tuple visible under a nested sam
 - Source marker: `NAV_V107_Y2025_CHILD_IDENTITY_ACTIVE_NESTED_COROUTINE_READONLY`.
 - Private APK name: `CELIKOM-A1-BETA107-HOST0-Y2025-HONOR50-20261207.apk`.
 - Install over BETA106 with `UPDATE_EXISTING`; do not uninstall or clear app data.
-- CI and private owner export status: pending at source commit time.
+- CI and private owner export: VERIFIED PASS. See the receipt below.
 - Release remains private and draft-only. No public publication.
 
 ## Next acceptance target
 
 After BETA107 is tested on HONOR 50, inspect whether the exact Mode0 birth now remains pinned after the Child returns. Then continue the existing approved chain toward exact publisher Timeline/Period, current live Renderer/stream, owner-approved source, and audible confirmation. An ALT download, DataSource open, or positive read is not proof of audible replacement.
+
+
+## VERIFIED BETA107 PRIVATE OWNER APK — 2026-12-07
+
+- Exact source/CI HEAD: `5de6aca7706fe5a1f349d28a1a4f0deb888c011a`.
+- Main workflow [#47865653291](https://github.com/manufact-test/nomusic/actions/runs/47865653291), attempt 1: `completed/success`. JVM contract job PASS; native Android 13 ARM gate PASS; approved owner signing and private artifact delivery checked by gate. Separate JVM [#47864618829](https://github.com/manufact-test/nomusic/actions/runs/47864618829) PASS and Android #170 compile [#47864890480](https://github.com/manufact-test/nomusic/actions/runs/47864890480) PASS.
+- Verified private unpublished GitHub DRAFT release ID `472590367`, `draft=true`, `published_at=null`: https://github.com/manufact-test/nomusic/releases/tag/untagged-e8b36413bdb4ced11295
+- Exact APK asset: https://github.com/manufact-test/nomusic/releases/download/untagged-e8b36413bdb4ced11295/CELIKOM-A1-BETA107-HOST0-Y2025-HONOR50-20261207.apk
+- APK size: `71811052` bytes; release asset SHA-256: `0198e7fe6bebfbb180775e9a783eb9229f65cfa39cff3af940216073ee1cc8d8`.
+- Four DRAFT assets verified: APK, README-RU.txt, BUILD-PROVENANCE.json, SHA256SUMS.txt. No public release.
+- Install **UPDATE_EXISTING** over BETA106 on HONOR 50: do not uninstall or clear app data. Play the exact target track; send a new *private* diagnostic TXT and listening result. Do not upload phone TXT to GitHub.
+- CI/ARM success validates build/run only. **Acoustic replacement remains unproven**; existing safety/admission guards and `SOURCE_FIRST_BATCH_READ_ONLY=true` must remain.
