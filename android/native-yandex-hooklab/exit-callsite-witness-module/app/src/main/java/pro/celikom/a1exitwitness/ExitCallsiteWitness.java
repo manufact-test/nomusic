@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V104_Y2025_NEXT_PRESTART_SLOT_SOURCE_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V105_Y2025_MODE1_CURRENT_SOURCE_IDENTITY_READONLY";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -3068,6 +3068,11 @@ public final class ExitCallsiteWitness extends XposedModule {
                         emitMode0Once("AUDIO_CHROMA120_MODE0_LATE_CURRENT_SOURCE",
                             "STRICT_SELECTED_RENDERER",late);
                 });
+            NATIVE_RENDERER_EVIDENCE.setCurrentPeriodSourceProbe(source -> {
+                String relation=STAGE_B_AUDIO.classifyMode1CurrentPeriodSource(source);
+                emitMode0Once("AUDIO_CHROMA120_MODE1_CURRENT_SOURCE",
+                    "ACTIVE_PERIOD",relation);
+            });
             NATIVE_RENDERER_EVIDENCE.setCurrentCreatorReadProbe(
                 NATIVE_EARLY_ADMISSION::observeRendererCurrentCreatorProbe);
             // Exact source-batch target ID for the direct Lo96 SAME-read
@@ -5422,8 +5427,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .intercept(chain -> {
                         Object original=chain.proceed(); // vendor exceptions propagate unchanged
                         try {
-                            if(mode0Of6.isInstance(original))
-                                STAGE_B_AUDIO.onOriginalMode1Of6Return(original);
+                            STAGE_B_AUDIO.onOriginalMode1Return(
+                                original,mode0Of6.isInstance(original));
                             if(mode1OriginalSourceEvents.incrementAndGet()<=8)
                                 emit("AUDIO_CHROMA120_MODE1_ORIGINAL_ROUTE",
                                     "ORIGINAL_SOURCE",

@@ -523,6 +523,13 @@ final class NativeRendererStreamEvidence {
     synchronized void setCurrentCreatorReadProbe(CurrentCreatorReadProbe probe) {
         currentCreatorReadProbe=probe;
     }
+    // BETA105: exact current-period Source identity only. Called from the
+    // existing strict current PeriodID + SLOT_B renderer read; no new hook.
+    interface CurrentPeriodSourceProbe { void observe(Object source); }
+    private CurrentPeriodSourceProbe currentPeriodSourceProbe;
+    synchronized void setCurrentPeriodSourceProbe(CurrentPeriodSourceProbe probe) {
+        currentPeriodSourceProbe=probe;
+    }
     private AlternateSourceReadEvidence alternateSourceReadEvidence;
     interface AdmissionPeriodReadObserver { void observe(Object period,Object source); }
     private AdmissionPeriodReadObserver admissionPeriodReadObserver;
@@ -4345,6 +4352,12 @@ final class NativeRendererStreamEvidence {
                     && holderStillHasOriginalSource(
                         live.holder.get(),activePeriodRead.readonlyCurrentSource);
                 if(exactCurrentSourceRead) {
+                    if(currentPeriodSourceProbe!=null) {
+                        try {
+                            currentPeriodSourceProbe.observe(
+                                activePeriodRead.readonlyCurrentSource);
+                        } catch(Throwable ignored) { }
+                    }
                     Object creatorTrack=null,creatorAlbum=null;
                     boolean lateTuplePresent=exactLateSource!=null
                         && exactLateSource.track!=null && exactLateSource.album!=null

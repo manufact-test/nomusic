@@ -430,17 +430,11 @@ final class StageBAudioEvidence {
     }
     private void markSourceTouched(Object source) {
         if(source==null)return;
-        // Release only the exact factory lineage, including a touched sibling.
-        // Birth records are bounded; do not retain the publisher descriptor
-        // after any member has started original or alternate I/O.
-        for(ExactFactorySourceBirth birth:exactFactorySourceBirths) {
-            if(birth.source.get()!=source)continue;
-            NativeTrackSourceLink link=birth.link;
-            Object factory=birth.factory.get();
-            if(factory!=null && link.factoryResult!=null
-                    && link.factoryResult.get()==factory)
-                link.firstOpenDescriptorPin=null;
-        }
+        // Touching begins the open/read lifecycle, it does NOT finish it.
+        // Keep the exact descriptor strongly reachable until this exact
+        // factory-produced DataSource closes or its open throws; otherwise
+        // its weak S02 identity can disappear between open-attempt and
+        // successful-open callbacks.
         if(wasSourceTouched(source))return;
         if(touchedSourceInstances.size()>=MAX_TOUCHED_SOURCE_INSTANCES) {
             // No evicted live source may ever be accidentally treated as
@@ -451,6 +445,15 @@ final class StageBAudioEvidence {
         }
         lastTouchedSource=new WeakReference<>(source);
         touchedSourceInstances.add(lastTouchedSource);
+    }
+
+    private void releaseFirstOpenDescriptorPinForSource(Object source) {
+        if(source==null)return;
+        NativeTrackSourceLink link=findBySource(source);
+        if(link==null || link.sourceInstance==null
+                || link.sourceInstance.get()!=source
+                || link.factoryResult==null || link.factoryResult.get()==null)return;
+        link.firstOpenDescriptorPin=null;
     }
     // NAV40: exact original tCa creator-owned Track + Album, weak only.
     private static final class WrapperBirth {
@@ -2427,6 +2430,71 @@ final class StageBAudioEvidence {
         return "MODE1_TO_MODE0_OF6_REFERENCE_DIFFERENT";
     }
 
+    // BETA105: retain bounded weak identity for every original mode-1 source
+    // return, including the non-Of6 shape. A strict live PeriodID/SLOT_B read
+    // may compare its active period Source by ==. This is diagnostic only:
+    // it cannot select a child, grant audio, or change any source.
+    private static final class Mode1SourceReturn {
+        final WeakReference<Object> source;
+        final boolean of6;
+        boolean conflicted;
+        Mode1SourceReturn(Object source,boolean of6) {
+            this.source=new WeakReference<>(source);
+            this.of6=of6;
+        }
+    }
+    private final ArrayList<Mode1SourceReturn> originalMode1SourceReturns=
+        new ArrayList<>();
+    private boolean originalMode1SourceReturnsSaturated;
+
+    synchronized void onOriginalMode1Return(Object original,boolean isOf6) {
+        if(original==null)return;
+        for(Mode1SourceReturn entry:originalMode1SourceReturns) {
+            Object prior=entry.source.get();
+            if(prior==original) {
+                if(entry.of6!=isOf6)entry.conflicted=true;
+                return;
+            }
+        }
+        if(originalMode1SourceReturns.size()>=64) {
+            originalMode1SourceReturnsSaturated=true;
+            return;
+        }
+        originalMode1SourceReturns.add(new Mode1SourceReturn(original,isOf6));
+        if(isOf6)onOriginalMode1Of6Return(original);
+    }
+
+    synchronized String classifyMode1CurrentPeriodSource(Object source) {
+        if(source==null)return "MODE1_CURRENT_PERIOD_SOURCE_NULL";
+        int live=0,matches=0;
+        boolean weakLost=false,matchedOf6=false,matchedConflict=false;
+        for(Mode1SourceReturn entry:originalMode1SourceReturns) {
+            Object prior=entry.source.get();
+            if(prior==null) {
+                weakLost=true;
+                continue;
+            }
+            live++;
+            if(prior==source) {
+                matches++;
+                matchedOf6=entry.of6;
+                matchedConflict=entry.conflicted;
+            }
+        }
+        if(matches>1 || matchedConflict)return "MODE1_RETURN_IDENTITY_AMBIGUOUS";
+        if(matches==1)
+            return matchedOf6
+                ?"MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_OF6"
+                :"MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_NON_OF6";
+        if(originalMode1SourceReturnsSaturated)
+            return "MODE1_RETURN_HISTORY_SATURATED";
+        if(live==0)
+            return weakLost?"MODE1_RETURN_WEAK_HISTORY_LOST":"MODE1_RETURN_NOT_SEEN";
+        return weakLost
+            ?"MODE1_RETURN_OTHER_OR_WEAK_HISTORY_LOST"
+            :"MODE1_RETURN_DIFFERENT_CURRENT_PERIOD_SOURCE";
+    }
+
     /**
      * One weak, immutable, original Ir8/Of6/CC2$a candidate born at the
      * EXISTING #120 mode-0 callback. A source setter may be a prefetch:
@@ -3665,7 +3733,9 @@ final class StageBAudioEvidence {
             // Once a first-open source is pending or committed, a later
             // factory callback on this descriptor is not a new selected lineage.
             if(hasLiveFirstOpenSource(link)) {
-                link.firstOpenDescriptorPin=null;
+                // A later duplicate factory callback cannot create a new
+                // lineage, but must not drop the descriptor pin while the
+                // already selected DataSource is still alive.
             } else if(link.factoryResult==null || link.factoryResult.get()!=factoryResult) {
                 // Duplicate observations of the same factory are idempotent.
                 link.firstOpenDescriptorPin=link.sourceEverTouched?null:descriptor;
@@ -4319,6 +4389,7 @@ final class StageBAudioEvidence {
                 link.sourceOpened=false;
                 link.sourceEverTouched=true;
             }
+            releaseFirstOpenDescriptorPinForSource(source);
         }
     }
 
@@ -4333,6 +4404,7 @@ final class StageBAudioEvidence {
                 link.sourceEverTouched=true;
                 mark(linkedSourceCloseCalls);
             }
+            releaseFirstOpenDescriptorPinForSource(source);
         }
     }
 

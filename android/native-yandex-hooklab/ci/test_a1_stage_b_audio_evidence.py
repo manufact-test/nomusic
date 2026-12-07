@@ -406,6 +406,26 @@ public final class StageBAudioEvidenceTest {
         check("MODE1_TO_MODE0_OF6_REFERENCE_DIFFERENT".equals(
             e.classifyOriginalMode1ReturnAtMode0(notMode0Of6)));
     }
+
+    static void checkMode1CurrentPeriodSourceIdentity() {
+        StageBAudioEvidence e=new StageBAudioEvidence();
+        Object nonOf6=new Object(),of6=new Object(),different=new Object();
+        e.onOriginalMode1Return(nonOf6,false);
+        e.onOriginalMode1Return(of6,true);
+        check("MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_NON_OF6".equals(
+            e.classifyMode1CurrentPeriodSource(nonOf6)));
+        check("MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_OF6".equals(
+            e.classifyMode1CurrentPeriodSource(of6)));
+        check("MODE1_RETURN_DIFFERENT_CURRENT_PERIOD_SOURCE".equals(
+            e.classifyMode1CurrentPeriodSource(different)));
+        check("MODE1_CURRENT_PERIOD_SOURCE_NULL".equals(
+            e.classifyMode1CurrentPeriodSource(null)));
+        check("MODE1_RETURN_SAME_OBJECT_REF_ONLY_NO_SELECTION".equals(
+            e.classifyOriginalMode1ReturnAtMode0(of6)));
+        StageBAudioEvidence none=new StageBAudioEvidence();
+        check("MODE1_RETURN_NOT_SEEN".equals(
+            none.classifyMode1CurrentPeriodSource(new Object())));
+    }
     static void checkMode0NestedFactoryReferenceOnly() {
         Mode0Inner inner=new Mode0Inner();
         Mode0Outer outer=new Mode0Outer(inner);
@@ -980,13 +1000,19 @@ public final class StageBAudioEvidenceTest {
             && accepted[2]==album);
         check(descriptorPin(e)==descriptor);
         e.onExoSourceInstanceOpenAttempt(source);
-        check(descriptorPin(e)==null);
+        check(descriptorPin(e)==descriptor);
         check(e.exactFreshCreatorOrBetaAtFirstOpen(source)==null);
+        e.onExoSourceInstanceOpen(source);
+        check(descriptorPin(e)==descriptor);
+        e.onExoSourceInstanceClose(source);
+        check(descriptorPin(e)==null);
 
         Object d2=new Object(),f2=new Object(),s2=new Object(),sibling=new Object();
         StageBAudioEvidence other=exactTcaFactorySource(
             track,album,wrapper,d2,f2,s2);
         other.onExoSourceInstanceCreated(sibling,f2);
+        other.onExoSourceInstanceClose(sibling);
+        check(descriptorPin(other)==d2);
         other.onExoSourceInstanceClose(s2);
         check(descriptorPin(other)==null);
         check(other.exactFreshCreatorOrBetaAtFirstOpen(sibling)==null);
@@ -1165,6 +1191,7 @@ public final class StageBAudioEvidenceTest {
         checkMode0NestedFactoryReferenceOnly();
         testMode0ChildFactoryMatchesExactOpenedSourceNestedFactory();
         checkOriginalMode1ToMode0ReferenceOnly();
+        checkMode1CurrentPeriodSourceIdentity();
         testMode0TokenSetterRequiresIndependentRealAlbum();
         testMode0RetainsOnlyExactPendingAlbumBirth();
         testMode0PreOpenExactDescriptorFactoryChainSurvivesMissingLiveTrackAlbum();
@@ -1971,7 +1998,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V104_Y2025_NEXT_PRESTART_SLOT_SOURCE_READONLY"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V105_Y2025_MODE1_CURRENT_SOURCE_IDENTITY_READONLY"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
@@ -1991,6 +2018,23 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("a1_private_active_period_source_target.py", workflow)
         self.assertIn("a1_private_player_period_current_target.py", workflow)
 
+
+    def test_beta105_mode1_current_source_identity_and_descriptor_pin_lifetime(self):
+        evidence = (SRC / "StageBAudioEvidence.java").read_text(encoding="utf-8")
+        renderer = (SRC / "NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
+        hook = HOOK.read_text(encoding="utf-8")
+        normalized = " ".join(hook.split())
+        touched = evidence.split("private void markSourceTouched(Object source)", 1)[1].split(
+            "private void releaseFirstOpenDescriptorPinForSource", 1)[0]
+        self.assertNotIn("firstOpenDescriptorPin=null", touched)
+        self.assertIn("releaseFirstOpenDescriptorPinForSource(source)", evidence)
+        self.assertIn("MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_NON_OF6", evidence)
+        self.assertIn("MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_OF6", evidence)
+        self.assertIn("currentPeriodSourceProbe.observe(", renderer)
+        self.assertIn("setCurrentPeriodSourceProbe(source ->", normalized)
+        self.assertIn("onOriginalMode1Return(original,mode0Of6.isInstance(original))", normalized)
+        self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', hook)
+        self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
 
     def test_beta94_first_open_veto_is_correlated_to_exact_source_batch(self):
         trace = (SRC / "NativeSourceBatchTrace.java").read_text(encoding="utf-8")
