@@ -66,4 +66,14 @@ assert test(album,"("+ALBUM+")V",branch,3,1)==(
     "CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED")
 assert test(FakeDex(fields,3,1,tries=1),
             "("+ALBUM+")V",simple,1,1)=="CFG_UNSUPPORTED_BOUNDARY"
+# Packed vB source bits in new-array 22c must not look like a huge vA.
+# filled-new-array never writes a destination register at all.
+array_preface=[
+    (0,0x23,(0x23|(3<<12),0)),
+    (2,0x24,(0x24,0,0)),
+    iget(1,2,8,5),invoke(7),ret(10)
+]
+assert test(FakeDex(fields,4,1),
+            "("+ALBUM+")V",array_preface,3,1)==(
+    "CFG_ALBUM_FIELD_FROM_FORMAL_NOT_CURRENT_SOURCE")
 print("A1_ANNOTATED_ALBUM_ID_CFG_MUST_PROVENANCE_SYNTHETIC_PASS")
