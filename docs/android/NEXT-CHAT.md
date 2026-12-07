@@ -1,3 +1,19 @@
+# CELIKOM Android A1 — A1-296 current issuer/PeriodID/SLOT_B join, no APK (2026-12-07)
+
+**READ FIRST:** `docs/android/A1-296-SOURCE-FIRST-EXACT-ISSUER-CURRENT-PERIOD-QUEUE-JOIN-20261207.md`, `A1-295`, `A1-294`, then roadmap `A1-204`.
+
+BETA108 owner test still **FAIL audible**, `SOURCE_FIRST=NOT_CONNECTED`. This continuation implemented source-only, not a new APK: `NativeRendererStreamEvidence.exactCurrentOriginalQueueHolderForPeriod(period,source)` returns ONE live current SLOT_B holder only with exact original publisher setter+current PlaybackInfo PeriodID UID/ints+same attached Period/Source and double-check. `NativeEarlySourceLifecycleBridge.certifiedCurrentQueueAtFirstOpen(epoch,Track,Album,Source,Period,renderer)` intersects that current slot with its **separately independently certified issuer** semantic TrackId/AlbumId/editionId/duration and the exact SAME original setter epoch/Track/Album/Source, without cross-lock reentrancy. No issuer certificate means null; no attached current slot or missing preprepare means null; stale Next/UID/Track/Source/epoch means null. **No ALT admission and no materialized owner-file binding**.
+
+Synthetic renderer and publisher-cert combined test (including wrong-epoch, prefetch, Next, detached slot) [#47894795608](https://github.com/manufact-test/nomusic/actions/runs/47894795608) **SUCCESS**. Main JVM [#47894795652](https://github.com/manufact-test/nomusic/actions/runs/47894795652) **SUCCESS**; native ARM13 run should be rechecked if required, never call this acoustic evidence.
+
+A fresh **very narrow issuer original signed DEX** check is in `a1_private_album_semantic_accessor_candidates.py`: for the previously known ONE signed `@albumId` API argument with direct `OTHER_OBJECT_FIELD` origin, classify only its original field-owner role (no raw names, objects, values, IPA, or APK). The `.github/workflows/android-a1-track-model-id-edition-annotation.yml` runs this on pinned publisher-signed original. Review the final results of its latest CI before concluding; any structural role is NOT source-selected AlbumId or edition proof. The previous synthetic test error was corrected without publisher source modification.
+
+**REAL BLOCKERS:** production issuer AlbumId/editionId selected-original-source callback still absent; CELIKOM owner grant still not materialized into `Native120OwnerApprovedFileStore` for current `Selected`; live Child hook still invokes null-selected `chooseAtOriginalChild` and always falls back to original. Owner BETA109 export is blocked in CI. Next task is genuinely joining issuer-selected queue, signed owner file and class-backed original Ir8/Factory at the original first-open, not more weak Child identity fixes or meaningless phone APKs.
+
+Preserve branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`, architecture #120/HOST0, same owner signer, `SOURCE_FIRST_BATCH_READ_ONLY=true`, fail-closed, private TXT outside GitHub. Do not touch Windows/main/backend/Chrome Store or create public release.
+
+---
+
 # CELIKOM Android A1 — after BETA108 FAIL, source-first verified-issuer bridge (2026-12-07)
 
 **READ FIRST:** `docs/android/A1-295-BETA108-FAIL-FIRSTOPEN-CERTIFIED-ISSUER-BRIDGE-20261207.md` and `A1-294`, then `A1-204` and `A1-285`. BETA108 phone TXT `CELIKOM-A1-Diagnostics-1796665907099.txt` stays private; acoustic FAIL. The source-at-first-open gap is REAL: ALT MP3 read 29,379 times off current Renderer; `S08_RENDERER=MISSING`, `SOURCE_FIRST=NOT_CONNECTED`. The real Child hook is a staged no-op with `null,null,null,null` for selected dependencies.
