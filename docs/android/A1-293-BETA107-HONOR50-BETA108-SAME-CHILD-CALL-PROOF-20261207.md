@@ -30,3 +30,14 @@ The original `lLb.if` hook intercept already executes the signed pre-return Chil
 - No changes to Windows, main, payment, Chrome Store, architecture #120/HOST0, public release or repo visibility.
 
 **At document creation: source/CI and private delivery still require verification. Never present BETA108 APK as ready before a verified CI/export receipt.**
+
+## VERIFIED BETA108 PRIVATE DRAFT OWNER DELIVERY — 2026-12-07
+
+- Export-trigger and exact built source SHA: `00ab75624d8e9075f3c79b3c0f8ecb5119be9e9a`.
+- Main GitHub Actions [#47875825550](https://github.com/manufact-test/nomusic/actions/runs/47875825550), attempt 1: **completed/success**, JVM issuer/Stage B/fail-closed gate PASS; actual native Android 13 ARM64/ARMv7 publisher-first/clone-second gate PASS; owner signing same certificate confirmed (`same_own_signing_certificate=true`). Separate renderer JVM [#47875562127](https://github.com/manufact-test/nomusic/actions/runs/47875562127) **SUCCESS**; Android #170 read-only compile [#47875562402](https://github.com/manufact-test/nomusic/actions/runs/47875562402) **SUCCESS**.
+- Native runtime verdict remains `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`: source/build/native success does **not** prove acoustic replacement.
+- Verified private **unpublished DRAFT release ID `472653686`**, `draft=true`, `published_at=null`: https://github.com/manufact-test/nomusic/releases/tag/untagged-bf58d1ce2d5f19a1196c
+- Verified exact asset [CELIKOM-A1-BETA108-HOST0-Y2025-HONOR50-20261207.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-bf58d1ce2d5f19a1196c/CELIKOM-A1-BETA108-HOST0-Y2025-HONOR50-20261207.apk); size `71,811,052` bytes; GitHub digest and runner SHA-256 both `3245919fe93f00859624e9c6f246628959055a77b9fb1d0ab8a2729f13e92386`.
+- Four DRAFT assets verified: APK, README-RU.txt, BUILD-PROVENANCE.json, SHA256SUMS.txt. No public release and no repo visibility change.
+- Install **UPDATE_EXISTING over BETA107** on HONOR 50, without uninstall or clearing data. Play exact track «Как в 2010-м» from the start; owner reports audible original vs alternate and sends new PRIVATE diagnostic TXT. Never store phone TXT in GitHub.
+- **Next step is owner-side listening and B108 diagnostic analysis; do not claim acoustic success or start BETA109 until that new TXT is received.**
