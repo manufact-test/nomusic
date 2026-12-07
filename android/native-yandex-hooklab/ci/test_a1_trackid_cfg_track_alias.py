@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Self-contained synthetic DEX CFG tests; no signed XAPK or vendor data."""
 import unittest
-from a1_trackid_cfg_track_alias import prove_original_track_receiver
+from a1_trackid_cfg_track_alias import prove_original_track_receiver, WIDE_WRITERS
 
 TRACK="Lru/yandex/music/data/audio/o;"
 
@@ -72,6 +72,16 @@ class AliasCfgTests(unittest.TestCase):
             (0,0x12,(0xb312,)),
             (1,0x54,(0x54 | 1<<8,0)),
             (2,0x0e,(0x0e,))]
+        self.assertEqual(check(ins,1),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
+
+    def test_wide_aget_clears_upper_half_track_alias(self):
+        # aget-wide writes v2:v3. The original Track formal in v3 is gone,
+        # even though the low destination v2 was not the Track register.
+        self.assertIn(0x45,WIDE_WRITERS)
+        ins=[
+            (0,0x45,(0x45 | (2<<8),0,0)),
+            (3,0x54,(0x54 | (1<<8),0)),
+            (4,0x0e,(0x0e,))]
         self.assertEqual(check(ins,1),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
 
     def test_cast_preserves_reference(self):
