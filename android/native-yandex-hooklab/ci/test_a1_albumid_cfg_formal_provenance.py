@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Synthetic original Album @albumId CFG must-path test (no signed APK data)."""
+from a1_albumid_cfg_formal_provenance import (
+    must_original_album_field,ALBUM,TRACK
+)
+from audit_native_register_bridge import move_object_registers
+import lft2_class_inspection as trusted
+
+class FakeDex:
+    def __init__(self,fields,registers,params,tries=0):
+        self.fields=fields
+        self.registers=registers
+        self.params=params
+        self.tries=tries
+    def u16(self,at):
+        return {100:self.registers,102:self.params,106:self.tries}[at]
+
+class FakeAudit:
+    parse_types=staticmethod(trusted.audit.parse_types)
+    written_register=staticmethod(trusted.audit.written_register)
+    @staticmethod
+    def field_id(dex,idx):
+        return dex.fields[idx]
+
+def iget(dest,receiver,field,pc):
+    return (pc,0x54,(0x54|(dest<<8)|(receiver<<12),field))
+
+def invoke(pc):
+    return (pc,0x71,(0x71,0))
+
+def ret(pc):
+    return (pc,0x0e,(0x0e,))
+
+def test(dex,signature,ins,index,arg):
+    return must_original_album_field(
+        dex,("LX;","run",signature),0x8,100,ins,index,arg,
+        FakeAudit,move_object_registers)
+
+fields={
+    7:(TRACK,"obfuscated_album","Lru/yandex/music/data/audio/Album;"),
+    8:(ALBUM,"obfuscated_string","Ljava/lang/String;"),
+    9:("LUnrelated;","other_string","Ljava/lang/String;"),
+}
+track=Dex=FakeDex(fields,4,1)
+direct=[iget(2,3,7,0),iget(1,2,8,2),invoke(4),ret(7)]
+assert test(track,"("+TRACK+")V",direct,2,1)==(
+    "CFG_ALBUM_FIELD_FROM_TRACK_FORMAL_NOT_CURRENT_SOURCE")
+
+album=FakeDex(fields,3,1)
+simple=[iget(1,2,8,0),invoke(2),ret(5)]
+assert test(album,"("+ALBUM+")V",simple,1,1)==(
+    "CFG_ALBUM_FIELD_FROM_FORMAL_NOT_CURRENT_SOURCE")
+other=[iget(1,2,9,0),invoke(2),ret(5)]
+assert test(album,"("+ALBUM+")V",other,1,1)==(
+    "CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED")
+
+# One control-flow route skips the Album getter entirely: the join must
+# invalidate the apparent direct field even though another route has it.
+branch=[
+    (0,0x38,(0x38,5)),
+    iget(1,2,8,1),
+    (3,0x28,(0x28|(2<<8),)),
+    invoke(5),ret(8)
+]
+assert test(album,"("+ALBUM+")V",branch,3,1)==(
+    "CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED")
+assert test(FakeDex(fields,3,1,tries=1),
+            "("+ALBUM+")V",simple,1,1)=="CFG_UNSUPPORTED_BOUNDARY"
+print("A1_ANNOTATED_ALBUM_ID_CFG_MUST_PROVENANCE_SYNTHETIC_PASS")
