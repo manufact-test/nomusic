@@ -5354,6 +5354,102 @@ public final class NativeRendererStreamEvidenceTest {
         }
     }
 
+    private static final class Beta107Fixture {
+        final StageBAudioEvidence stage=new StageBAudioEvidence();
+        final NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        final Object owner=new Object(),configuration=new Object();
+        final Object track=new Object(),album=new Object(),wrapper=new Object();
+        final Object source=new Object(),sourceItem=new Object();
+        final Object childItem=new Object(),derivedItem=new Object();
+        final Object descriptor=new Object(),originalFactory=new Object();
+        final Object outerCoroutine=new Object(),innerCoroutine=new Object();
+        final Object child=new Object(),duplicateChild=new Object();
+
+        Beta107Fixture() {
+            stage.setSourceBatchTrace(trace);
+            stage.onNativeTrackAlbumConstructed(track,album);
+            stage.onNativeTrackFlowEmission(track);
+            stage.enterNativeTcaCreatorOwner(owner);
+            try {
+                stage.enterNativeTcaCreatorTrackScope(track,1);
+                try {stage.onNativeTrackWrapperCreated(wrapper);}
+                finally {stage.exitNativeTcaCreatorTrackScope();}
+            } finally {stage.exitNativeTcaCreatorOwner();}
+            trace.begin(701L);
+            trace.pending(701L,wrapper,track,album,source);
+            trace.identified(701L,"132465315");
+            trace.completed(701L,true);
+            stage.enterNativePlayerSourceSelection(wrapper,source);
+            try {
+                stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+                stage.onOriginalMediaSourceConstructed(
+                    source,sourceItem,owner,configuration);
+            } finally {stage.exitNativePlayerSourceSelection();}
+        }
+    }
+
+    private static void testBETA107NestedCoroutineScopeRetainsOuterChildIdentity() {
+        Beta107Fixture f=new Beta107Fixture();
+        f.stage.onOriginalChildCoroutineConstructed(
+            f.outerCoroutine,f.source,f.source);
+        f.stage.enterOriginalChildCoroutineResume(f.outerCoroutine,f.source);
+        try {
+            check(f.stage.onOriginalChildCoroutineDescriptor(
+                f.childItem,f.wrapper,f.descriptor,f.source),
+                "BETA107_OUTER_CHILD_DESCRIPTOR_PINNED");
+            check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
+                f.stage.onOriginalChildSetterAlbumBridge(
+                    f.owner,f.configuration,f.childItem,f.source,
+                    f.wrapper,f.track,f.album,f.descriptor,
+                    f.wrapper,f.track,f.album,f.source)),
+                "BETA107_OUTER_CHILD_ALBUM_BRIDGE_EXACT");
+            f.stage.onExoFactoryCreated(f.descriptor,f.originalFactory);
+            f.stage.onOriginalChildCoroutineConstructed(
+                f.innerCoroutine,f.source,f.source);
+            f.stage.enterOriginalChildCoroutineResume(f.innerCoroutine,f.source);
+            try {
+                check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
+                    f.stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                        f.child,f.childItem,f.derivedItem,f.descriptor,f.originalFactory,
+                        new Object[]{f.wrapper,f.track,f.album,f.source,Long.valueOf(701L)})),
+                    "BETA107_OUTER_CHILD_FOUND_BELOW_NESTED_SAME_SOURCE_FRAME");
+            } finally {f.stage.exitOriginalChildCoroutineResume();}
+        } finally {f.stage.exitOriginalChildCoroutineResume();}
+        check(f.stage.exportLines().toString().contains(
+            "ORIGINAL_CHILD_COROUTINE_ITEM_EXACT_NESTED_SCOPE"),
+            "BETA107_NESTED_SCOPE_LOOKUP_RECORDED");
+    }
+
+    private static void testBETA107DuplicateActiveCoroutineChildIdentityRejected() {
+        Beta107Fixture f=new Beta107Fixture();
+        f.stage.onOriginalChildCoroutineConstructed(
+            f.outerCoroutine,f.source,f.source);
+        f.stage.enterOriginalChildCoroutineResume(f.outerCoroutine,f.source);
+        try {
+            check(f.stage.onOriginalChildCoroutineDescriptor(
+                f.childItem,f.wrapper,f.descriptor,f.source),
+                "BETA107_PRIMARY_CHILD_DESCRIPTOR_PINNED");
+            f.stage.onOriginalChildCoroutineConstructed(
+                f.innerCoroutine,f.source,f.source);
+            f.stage.enterOriginalChildCoroutineResume(f.innerCoroutine,f.source);
+            try {
+                check(f.stage.onOriginalChildCoroutineDescriptor(
+                    f.childItem,f.wrapper,f.descriptor,f.source),
+                    "BETA107_DUPLICATE_ACTIVE_CHILD_CAPTURED");
+                f.stage.onExoFactoryCreated(f.descriptor,f.originalFactory);
+                check("MODE0_BIRTH_MEDIAITEM_NOT_PINNED".equals(
+                    f.stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                        f.duplicateChild,f.childItem,f.derivedItem,f.descriptor,
+                        f.originalFactory,
+                        new Object[]{f.wrapper,f.track,f.album,f.source,Long.valueOf(701L)})),
+                    "BETA107_DUPLICATE_ACTIVE_COROUTINE_CHILD_REJECTED");
+            } finally {f.stage.exitOriginalChildCoroutineResume();}
+        } finally {f.stage.exitOriginalChildCoroutineResume();}
+        check(f.stage.exportLines().toString().contains(
+            "ORIGINAL_CHILD_COROUTINE_ITEM_AMBIGUOUS"),
+            "BETA107_DUPLICATE_SCOPE_AMBIGUITY_RECORDED");
+    }
+
     private interface FakeFactoryFieldContract {}
     private static final class FakeFactoryFieldImpl
             implements FakeFactoryFieldContract {}
@@ -5437,6 +5533,8 @@ public final class NativeRendererStreamEvidenceTest {
     public static void main(String[] args) throws java.io.IOException {
         testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
         testBETA106NestedChildIdentityDoesNotPoisonExactBirth();
+        testBETA107NestedCoroutineScopeRetainsOuterChildIdentity();
+        testBETA107DuplicateActiveCoroutineChildIdentityRejected();
         testAttachmentAndRealReadAlias();
         testDetachesAndReattachmentAcrossNext();
         testUnscopedAndPoisonedStack();

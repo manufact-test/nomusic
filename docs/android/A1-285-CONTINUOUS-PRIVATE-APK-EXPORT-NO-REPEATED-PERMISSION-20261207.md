@@ -29,3 +29,16 @@ SHA-256: `4fa4616478ba075522bd674ee089ed85f60ab3c120bcaf997cda7a8e3335d45a`
 - Safe install: **UPDATE_EXISTING over BETA104**, same persistent owner signer; no uninstall/data wipe. Four DRAFT assets verified: APK, README-RU.txt, BUILD-PROVENANCE.json, SHA256SUMS.txt.
 
 The only next step is owner-side HONOR 50 playback and a fresh private TXT. Do not start another build or claim acoustic success before that evidence.
+
+
+## 2026-12-07 — BETA106 failure and BETA107 continuation
+
+The owner tested the private APK whose source commit was BETA106, although the exported APK filename was incorrectly left at BETA105. The HONOR 50 diagnostic showed:
+
+- `AUDIO_ORIGINAL_CHILD_SETTER_ALBUM_BRIDGE=EXACT_SUCCESSFUL_SETTER_ALBUM` before the original Child returned.
+- The later Mode0 birth then reported `MODE0_BIRTH_MEDIAITEM_NOT_PINNED` / `CHILD_MEDIAITEM_IDENTITY_MISSING`.
+- ALT DataSource open/read activity was present, but the live Renderer still reported another source; acoustic replacement remained unproven.
+
+BETA107 addresses only the identity lookup gap: inspect all currently-active nested coroutine resume frames, require a valid top frame on the exact same source, and accept exactly one weak MediaItem+wrapper+descriptor tuple. Duplicate active captures and cross-source/identity conflicts remain fail-closed. No new hooks and no source, issuer, queue, codec, PCM or AudioTrack admission changes. `SOURCE_FIRST_BATCH_READ_ONLY=true` remains unchanged.
+
+BETA107 private APK name is `CELIKOM-A1-BETA107-HOST0-Y2025-HONOR50-20261207.apk`; install mode remains `UPDATE_EXISTING` over BETA106. The export remains private and draft-only. No public release or audible-replacement claim.

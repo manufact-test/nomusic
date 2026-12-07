@@ -53,3 +53,6 @@ When the TXT arrives:
 4. Only then choose the next narrow step. Preserve the existing architecture and guards; do not infer audible replacement from CI/native counters.
 
 No Windows, `main`, backend, or public-release work. Continue directly from this checkpoint; do not restart the project.
+
+
+> **CURRENT STATUS — 2026-12-07 / BETA107:** BETA106 HONOR50 diagnostic was received and analyzed. It showed `EXACT_SUCCESSFUL_SETTER_ALBUM` before the original Child returned, then `CHILD_MEDIAITEM_IDENTITY_MISSING` at Mode0 birth; live Renderer still did not prove the alternate source. BETA107 is a narrow read-only fix: exact child identity lookup now searches all currently-active nested coroutine resume frames, while requiring a valid top frame, exact same source, and one unique tuple. Duplicate or cross-source identities remain rejected. New JVM regressions cover unique outer-frame lookup and duplicate active captures. BETA107 CI/private owner APK export is pending; do not treat source read or DataSource open as audible replacement proof. Keep #120/HOST0 and the approved roadmap unchanged.

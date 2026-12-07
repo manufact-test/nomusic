@@ -1,19 +1,22 @@
-# CELIKOM Android A1 BETA105 — MODE1 current-source identity + first-open descriptor lifetime
+# CELIKOM Android A1 BETA107 — active nested coroutine Child identity trial
 
-BETA104 на HONOR 50 не заменил звук: владелец слышал оригинал. ALT DataSource открылся и прочитал 29 379 операций, но B101 показывал пустые owner streams; B102 подтвердил поздний attach NEXT_SOURCE; B104 увидел только state=1 и pre-start read -3. STARTED non-EOS для exact NEXT_SOURCE не доказан, S08 MISSING, SOURCE_FIRST NOT_CONNECTED. AAC decoder продолжал работать; MPEG decoder config отсутствовал.
+BETA106 на HONOR 50 не дал слышимой подмены. Диагностика зафиксировала успешную предварительную связку Child/Album, но после возврата исходного Child потеряла точную привязку MediaItem: `MODE0_BIRTH_MEDIAITEM_NOT_PINNED` / `CHILD_MEDIAITEM_IDENTITY_MISSING`. Живой Renderer по-прежнему не подтвердил наш источник. ALT DataSource открывался и читал данные, но это не доказывает воспроизведение ALT.
 
-## Что изменено в BETA105
+## Что изменено в BETA107
 
-- Дескриптор исходного потока больше не освобождается при входе в open(). Он сохраняется до закрытия/ошибки точного pending/committed DataSource или rebind descriptor.
-- Добавлена bounded identity-only запись всех оригинальных MODE1 return objects (включая non-Of6).
-- На существующем строгом callback текущего renderer сравнивается активный Period Source с MODE1 return по ==.
-- Никаких новых hooks, source routing/admission, codec override, PCM/AudioTrack изменений. SOURCE_FIRST_BATCH_READ_ONLY=true.
+- Точный weak tuple Child (MediaItem + wrapper + descriptor + source) ищется во всех **активных вложенных coroutine resume frames**, а не только в верхнем frame.
+- Верхний frame всё равно обязан быть валидным и принадлежать тому же exact source. Пустой/чужой inner frame не даёт обратиться к внешнему.
+- Ровно одна точная запись обязательна. Повторная активная запись, другой source, wrapper или descriptor остаются fail-closed.
+- Новых хуков нет. Не менялись #120/HOST0, очередь/edition, issuer grant, DataSource routing, codec, PCM и AudioTrack.
+- `SOURCE_FIRST_BATCH_READ_ONLY=true` сохранён. BETA107 — диагностическая итерация, не подтверждение слышимой подмены.
 
 ## Проверка на HONOR 50
 
-1. Установить BETA105 обновлением поверх BETA104 (UPDATE_EXISTING). Не удалять приложение и не очищать данные.
-2. Запустить Яндекс Музыку и проверить тот же тестовый трек — «Как в 2010».
-3. Отдельно отметить, звучит ли альтернативная версия или оригинал.
-4. Экспортировать диагностический TXT штатной кнопкой CELIKOM и прислать его сюда приватно. Не загружать телефонный TXT в GitHub.
+1. Установить BETA107 обновлением поверх BETA106 (`UPDATE_EXISTING`). Не удалять приложение и не очищать данные.
+2. Запустить CELIKOM обычным способом и воспроизвести тот же целевой трек «Как в 2010…».
+3. Дождаться окончания попытки воспроизведения и выгрузить новый диагностический TXT.
+4. Передать TXT для проверки.
 
-BETA105 остаётся диагностической сборкой. Реальная слышимая подмена не доказана. Не менять #120/HOST0 и не начинать следующую итерацию до анализа TXT. Публичный релиз запрещён.
+APK: `CELIKOM-A1-BETA107-HOST0-Y2025-HONOR50-20261207.apk`.
+
+Публичный релиз запрещён. До отдельного доказательства по exact live Period/Renderer и слышимому результату нельзя объявлять замену рабочей.

@@ -1874,7 +1874,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA106_2010_CHILD_IDENTITY_PER_COROUTINE_READONLY_NATIVE_EXO_TRIAL_20261207", hook)
+        self.assertIn("A1_BETA107_2010_CHILD_IDENTITY_ACTIVE_NESTED_COROUTINE_READONLY_NATIVE_EXO_TRIAL_20261207", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
@@ -2020,7 +2020,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("a1_private_player_period_current_target.py", workflow)
 
 
-    def test_beta106_nested_child_identity_and_mode1_descriptor_pin_lifetime(self):
+    def test_beta107_active_nested_child_identity_and_mode1_descriptor_pin_lifetime(self):
         evidence = (SRC / "StageBAudioEvidence.java").read_text(encoding="utf-8")
         renderer = (SRC / "NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
         hook = HOOK.read_text(encoding="utf-8")
@@ -2038,6 +2038,11 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("onOriginalMode1Return(original,mode0Of6.isInstance(original))", compact)
         self.assertIn("MAX_ORIGINAL_CHILD_MEDIAITEMS_PER_COROUTINE", evidence)
         self.assertIn("childMediaItems", evidence)
+        self.assertIn("childCoroutineItemExactNestedScope", evidence)
+        self.assertIn("childCoroutineItemAmbiguous", evidence)
+        self.assertIn("ORIGINAL_CHILD_COROUTINE_ITEM_EXACT_NESTED_SCOPE", evidence)
+        self.assertIn("testBETA107NestedCoroutineScopeRetainsOuterChildIdentity();", java_tests)
+        self.assertIn("testBETA107DuplicateActiveCoroutineChildIdentityRejected();", java_tests)
         self.assertNotIn("childIdentityConflicted", evidence)
         self.assertIn("testBETA106NestedChildIdentityDoesNotPoisonExactBirth();", java_tests)
         self.assertIn("BETA106_SAME_DESCRIPTOR_MULTIPLE_BIRTHS_REJECTED", java_tests)

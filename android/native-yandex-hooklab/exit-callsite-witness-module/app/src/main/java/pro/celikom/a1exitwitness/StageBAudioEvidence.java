@@ -196,6 +196,12 @@ final class StageBAudioEvidence {
     private final AtomicLong childCoroutineScopeMatch = new AtomicLong();
     private final AtomicLong childCoroutineScopeReject = new AtomicLong();
     private final AtomicLong childCoroutineDescriptorLinks = new AtomicLong();
+    // BETA107: exact Child identity may live in an outer still-active resume frame.
+    private final AtomicLong childCoroutineItemExactCurrentScope = new AtomicLong();
+    private final AtomicLong childCoroutineItemExactNestedScope = new AtomicLong();
+    private final AtomicLong childCoroutineItemAmbiguous = new AtomicLong();
+    private final AtomicLong childCoroutineItemMissing = new AtomicLong();
+    private final AtomicLong childCoroutineItemConflict = new AtomicLong();
     private final AtomicLong exoOpenResults = new AtomicLong();
     private final AtomicLong exoPositiveReads = new AtomicLong();
     private final AtomicLong exoEndOfSource = new AtomicLong();
@@ -2075,22 +2081,57 @@ final class StageBAudioEvidence {
         return true;
     }
 
+    /**
+     * BETA107: a signed Child callback can re-enter another same-source
+     * coroutine before the outer Child returns. The exact weak tuple remains
+     * owned by its coroutine, but lookup must search every currently-active
+     * resume frame, not only the top frame. The top frame must still be a
+     * valid scope for this exact source; null/foreign inner frames mask outer
+     * frames. Exactly one item+wrapper+descriptor+source tuple is required.
+     * Duplicate active captures and cross-source/identity conflicts fail closed.
+     */
     private boolean hasExactOriginalChildMediaItem(Object item,Object wrapper,
             Object descriptor,Object source) {
         ArrayList<OriginalChildCoroutineCapture> stack=activeOriginalChildSourceScopes.get();
         if(stack==null || stack.isEmpty() || item==null || wrapper==null
                 || descriptor==null || source==null)return false;
-        OriginalChildCoroutineCapture witness=stack.get(stack.size()-1);
-        if(witness==null || witness.conflict || witness.coroutine.get()==null
-                || witness.source.get()!=source)return false;
+        OriginalChildCoroutineCapture active=stack.get(stack.size()-1);
+        if(active==null || active.conflict || active.coroutine.get()==null
+                || active.source.get()!=source)return false;
         int matches=0;
-        for(OriginalChildMediaItemIdentity child:witness.childMediaItems) {
-            if(child.item.get()!=item)continue;
-            if(child.conflicted || child.wrapper.get()!=wrapper
-                    || child.descriptor.get()!=descriptor)return false;
-            matches++;
+        boolean matchedTop=false;
+        for(int i=0;i<stack.size();i++) {
+            OriginalChildCoroutineCapture witness=stack.get(i);
+            if(witness==null)continue;
+            // Re-entrant invokeSuspend on the same coroutine pushes the same
+            // witness more than once; it is still one identity owner.
+            boolean duplicateFrame=false;
+            for(int j=0;j<i;j++) {
+                if(stack.get(j)==witness) {duplicateFrame=true;break;}
+            }
+            if(duplicateFrame)continue;
+            Object frameSource=witness.source.get();
+            for(OriginalChildMediaItemIdentity child:witness.childMediaItems) {
+                if(child.item.get()!=item)continue;
+                Object childWrapper=child.wrapper.get();
+                Object childDescriptor=child.descriptor.get();
+                if(witness.conflict || witness.coroutine.get()==null
+                        || frameSource!=source || child.conflicted
+                        || childWrapper!=wrapper || childDescriptor!=descriptor) {
+                    mark(childCoroutineItemConflict);
+                    return false;
+                }
+                matches++;
+                if(witness==active)matchedTop=true;
+            }
         }
-        return matches==1;
+        if(matches!=1) {
+            mark(matches>1?childCoroutineItemAmbiguous:childCoroutineItemMissing);
+            return false;
+        }
+        mark(matchedTop?childCoroutineItemExactCurrentScope:
+            childCoroutineItemExactNestedScope);
+        return true;
     }
 
     synchronized boolean onOriginalChildCoroutineDescriptor(Object item,
@@ -4668,6 +4709,13 @@ final class StageBAudioEvidence {
             event("ORIGINAL_CHILD_COROUTINE_SOURCE_SCOPE_MATCH", childCoroutineScopeMatch),
             event("ORIGINAL_CHILD_COROUTINE_SOURCE_SCOPE_REJECT", childCoroutineScopeReject),
             event("ORIGINAL_CHILD_COROUTINE_DESCRIPTOR_LINK", childCoroutineDescriptorLinks),
+            event("ORIGINAL_CHILD_COROUTINE_ITEM_EXACT_CURRENT_SCOPE",
+                childCoroutineItemExactCurrentScope),
+            event("ORIGINAL_CHILD_COROUTINE_ITEM_EXACT_NESTED_SCOPE",
+                childCoroutineItemExactNestedScope),
+            event("ORIGINAL_CHILD_COROUTINE_ITEM_AMBIGUOUS",childCoroutineItemAmbiguous),
+            event("ORIGINAL_CHILD_COROUTINE_ITEM_MISSING",childCoroutineItemMissing),
+            event("ORIGINAL_CHILD_COROUTINE_ITEM_CONFLICT",childCoroutineItemConflict),
             event("ORIGINAL_CHILD_SETTER_MATCH", originalChildSetterMatched),
             event("ORIGINAL_CHILD_SETTER_MISSING", originalChildSetterMissing),
             event("ORIGINAL_CHILD_SETTER_SOURCE_DIFFERENT",
