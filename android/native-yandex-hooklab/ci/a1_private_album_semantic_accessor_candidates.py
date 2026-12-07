@@ -22,6 +22,7 @@ from a1_private_track_id_api_provenance import (
     api_parameter_labels, logical_argument_register, BRANCHES,
 )
 from audit_native_register_bridge import move_object_registers
+from a1_albumid_cfg_formal_provenance import must_original_album_field
 from trace_native_callers import uleb
 from trace_playaudio_boundary import _encoded_value
 
@@ -236,6 +237,7 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
     candidates = 0
     direct_album_getter_feeds = 0
     producer_counts = {}
+    cfg_must_origin_counts = {}
     other_field_roles = {}
     if targets:
         for apk in splits:
@@ -266,6 +268,10 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                                 category = original_album_id_argument_kind(
                                     dex, method, flags, off, ins, index, reg)
                                 producer_counts[category] = producer_counts.get(category, 0) + 1
+                                cfg=must_original_album_field(
+                                    dex,method,flags,off,ins,index,reg,
+                                    audit,move_object_registers)
+                                cfg_must_origin_counts[cfg]=cfg_must_origin_counts.get(cfg,0)+1
                                 if category == "OTHER_OBJECT_FIELD":
                                     role=other_annotated_album_id_field_role(
                                         dex,ins,index,reg)
@@ -278,6 +284,8 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
             dict(sorted(producer_counts.items())),
         "direct_other_field_origin_roles_not_selected":
             dict(sorted(other_field_roles.items())),
+        "annotated_album_id_cfg_must_origin_not_current_selected":
+            dict(sorted(cfg_must_origin_counts.items())),
         "direct_other_field_semantic_identity_is_not_source_proof": True,
         "exact_album_if_result_supplies_annotated_album_id_count":
             direct_album_getter_feeds,
