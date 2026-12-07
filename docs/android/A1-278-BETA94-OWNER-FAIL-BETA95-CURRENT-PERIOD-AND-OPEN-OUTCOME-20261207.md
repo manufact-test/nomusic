@@ -22,3 +22,10 @@ BETA94 `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_OUTCOME=ORIGINAL_OPEN_THROWN` is UNR
 ## Next
 Check BETA95 source CI JVM and native ARM13; fix narrow regressions. Do not trigger `[export-beta-audio]` on a commit until a NEW explicit BETA95 owner export authorization. If later exported, owner updates BETA94 on HONOR 50, plays `Как в 2010-м` from zero without seeking, sends NEW BETA95 TXT. Look at exact current PeriodID/Timeline/MediaItem and actual first open outcome; only then consider a bounded fix without weakening fail-closed gates.
 Related: A1-277, A1-276, A1-204, device-host0-trial/README-RU.txt.
+
+## Final source-gate verification after narrow CI marker fixes
+- Final BETA95 source commit: `86cbbe402b438d90203565ca03758e5093e7cdd3`.
+- [Full BETA95 GitHub Actions #47772559230](https://github.com/manufact-test/nomusic/actions/runs/47772559230): **SUCCESS**; JVM **PASS**, native ARM13 publisher-first 75s **PASS**; native account/signature gate retained. CI verdict is NOT proof of alternate audio on HONOR 50.
+- [Exact native renderer JVM #47772251119](https://github.com/manufact-test/nomusic/actions/runs/47772251119): SUCCESS. [Android module compile #47772251146](https://github.com/manufact-test/nomusic/actions/runs/47772251146): SUCCESS (the earlier source revision).
+- Initial BETA95 CI failures were stale hardcoded BETA94 diagnostic-marker assertions in native-renderer workflow and postlogin tests, narrowly aligned to BETA95 in commits `ee2a70bc8e0f870b6329760fca2897d57e5e20ab` and `86cbbe402b438d90203565ca03758e5093e7cdd3`. No source/ALT changes in these fixes.
+- **No APK exported**: export/package steps **SKIPPED**, no new DRAFT release and no publication. Existing BETA94 DRAFT unchanged. A new owner-only BETA95 export requires a new explicit owner instruction; do not reuse already consumed BETA94 authorization.
