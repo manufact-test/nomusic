@@ -24,6 +24,7 @@ from a1_private_track_id_api_provenance import (
 from audit_native_register_bridge import move_object_registers
 from a1_albumid_cfg_formal_provenance import (
     must_original_album_field, exact_written_register,
+    diagnose_original_album_argument,
 )
 from trace_native_callers import uleb
 from trace_playaudio_boundary import _encoded_value
@@ -240,6 +241,8 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
     direct_album_getter_feeds = 0
     producer_counts = {}
     cfg_must_origin_counts = {}
+    cfg_path_diagnostics = []
+    callsite_ordinal = 0
     other_field_roles = {}
     if targets:
         for apk in splits:
@@ -274,6 +277,17 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                                     dex,method,flags,off,ins,index,reg,
                                     audit,move_object_registers)
                                 cfg_must_origin_counts[cfg]=cfg_must_origin_counts.get(cfg,0)+1
+                                callsite_ordinal += 1
+                                caller_role = ("ALBUM_MODEL" if method[0] == MODELS["album"]
+                                    else "TRACK_MODEL" if method[0] == MODELS["track"]
+                                    else SOURCE_ROLES.get(method[0], "OTHER_CALLER"))
+                                diagnostic = diagnose_original_album_argument(
+                                    dex,method,flags,off,ins,index,reg,
+                                    audit,move_object_registers,caller_role)
+                                diagnostic["callsite"] = "A1_ALBUMID_%02d" % callsite_ordinal
+                                diagnostic["linear_origin_category"] = category
+                                diagnostic["must_cfg_verdict"] = cfg
+                                cfg_path_diagnostics.append(diagnostic)
                                 if category == "OTHER_OBJECT_FIELD":
                                     role=other_annotated_album_id_field_role(
                                         dex,ins,index,reg)
@@ -288,6 +302,8 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
             dict(sorted(other_field_roles.items())),
         "annotated_album_id_cfg_must_origin_not_current_selected":
             dict(sorted(cfg_must_origin_counts.items())),
+        "annotated_album_id_cfg_path_diagnostics": cfg_path_diagnostics,
+        "annotated_album_id_cfg_path_diagnostic_count": len(cfg_path_diagnostics),
         "direct_other_field_semantic_identity_is_not_source_proof": True,
         "exact_album_if_result_supplies_annotated_album_id_count":
             direct_album_getter_feeds,

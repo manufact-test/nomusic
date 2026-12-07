@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Synthetic original Album @albumId CFG must-path test (no signed APK data)."""
 from a1_albumid_cfg_formal_provenance import (
-    must_original_album_field,exact_written_register,ALBUM,TRACK
+    must_original_album_field,exact_written_register,diagnose_original_album_argument,
+    ALBUM,TRACK
 )
 import lft2_class_inspection as trusted
 from audit_native_register_bridge import move_object_registers
@@ -100,4 +101,48 @@ assert exact_written_register(0x60,(0x60|(18<<8),0),FakeAudit)==18
 assert exact_written_register(0xd8,(0xd8|(25<<8),0),FakeAudit)==25
 assert exact_written_register(0x23,(0x23|(3<<12),0),FakeAudit)==0
 assert exact_written_register(0x24,(0x24,0,0),FakeAudit) is None
+
+
+def diagnose(dex,signature,ins,index,arg,caller=("LX;","run",None),flags=0x8):
+    method=(caller[0],caller[1],signature)
+    return diagnose_original_album_argument(
+        dex,method,flags,100,ins,index,arg,FakeAudit,
+        move_object_registers,"OTHER_CALLER")
+
+# Safe may-origin output must distinguish a real Album field from an
+# unproven field without exporting the private field name or value.
+direct_diag=diagnose(album,"("+ALBUM+")V",simple,1,1)
+assert direct_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
+assert direct_diag["formal_counts"]["album"]==1
+assert direct_diag["boundary_reason"] is None
+
+track_album=[iget(2,3,7,0),iget(1,2,8,2),invoke(4),ret(7)]
+track_diag=diagnose(track,"("+TRACK+")V",track_album,2,1)
+assert track_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
+
+numeric_fields={**fields,10:(ALBUM,"private_numeric","J")}
+numeric_dex=FakeDex(numeric_fields,4,1)
+numeric=[(0,0x53,(0x53|(1<<8)|(2<<12),10)),invoke(2),ret(5)]
+numeric_diag=diagnose(numeric_dex,"("+ALBUM+")V",numeric,1,1)
+assert numeric_diag["origin_categories"]==["ALBUM_NUMERIC_FIELD_FROM_ALBUM"]
+
+# One branch reads the Album field; the other supplies a constant. The
+# explanation must expose both possible origins, never collapse to proof.
+branch_dex=FakeDex(fields,3,1)
+branch_paths=[
+    (0,0x38,(0x38,4)),
+    iget(1,2,8,1),
+    (3,0x28,(0x28|(3<<8),)),
+    (4,0x1a,(0x1a|(1<<8),0)),
+    (6,0x71,(0x71,0,0)),
+    (9,0x0e,(0x0e,))
+]
+branch_diag=diagnose(branch_dex,"("+ALBUM+")V",branch_paths,4,1)
+assert branch_diag["origin_categories"]==[
+    "ALBUM_ID_FIELD_FROM_ALBUM","CONSTANT_STRING"]
+
+try_diag=diagnose(FakeDex(fields,3,1,tries=1),
+                  "("+ALBUM+")V",simple,1,1)
+assert try_diag["boundary_reason"]=="TRY_CATCH_HANDLER_PRESENT"
+
 print("A1_ANNOTATED_ALBUM_ID_CFG_MUST_PROVENANCE_SYNTHETIC_PASS")
