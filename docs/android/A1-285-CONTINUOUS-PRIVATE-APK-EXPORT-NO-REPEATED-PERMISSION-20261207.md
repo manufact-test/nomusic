@@ -8,3 +8,12 @@
 **Не меняется:** нельзя публиковать публичный релиз, отправлять Chrome Web Store на модерацию, менять статус репозитория, использовать новую подпись, обнулять пользовательские данные или утверждать реальную подмену звука без прослушивания HONOR 50 и диагностического TXT. Это отдельные действия, которых владелец не поручал. Рабочая архитектура #120/HOST0, A1-204, `SOURCE_FIRST_BATCH_READ_ONLY` и исходные защитные проверки сохраняются.
 
 Текущая BETA100: JVM + настоящий native ARM13 SUCCESS, signed APK private unpublished DRAFT delivery SUCCESS [#47813957896](https://github.com/manufact-test/nomusic/actions/runs/47813957896), source `6c7ceb050c2af31b3f48900b4c742a31e658e7c7`, release ID `472236015`. Дальше только проба HONOR 50 с приватным диагностическим TXT: акустическая подмена не доказана. Новых вопросов об отдельном разрешении на тестовые APK не задавать.
+
+## Последняя доставка — BETA104 (07.12.2026)
+
+JVM #47834258519 PASS; Android #170 compile #47834258581 PASS; Native Android 13 ARM64/ARMv7 #47834258591 PASS; clone-alone differential #47834258544 PASS. Постоянная owner-подпись проверена. Экспорт workflow #47837038840 SUCCESS.
+
+Приватный неопубликованный DRAFT release ID `472397879`: https://github.com/manufact-test/nomusic/releases/tag/untagged-f98bf2706a01e0e871a6
+APK: https://github.com/manufact-test/nomusic/releases/download/untagged-f98bf2706a01e0e871a6/CELIKOM-A1-BETA104-HOST0-Y2025-HONOR50-20261207.apk
+SHA-256: `4fa4616478ba075522bd674ee089ed85f60ab3c120bcaf997cda7a8e3335d45a`
+Размер: 71,811,052 bytes. DRAFT оставлен неопубликованным. BETA104 диагностическая: METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; акустическая подмена не подтверждена. Следующий шаг — UPDATE_EXISTING на HONOR 50, прослушивание и приватный TXT.

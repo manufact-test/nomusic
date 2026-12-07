@@ -10,3 +10,17 @@ BETA103 на HONOR 50: владелец слышит оригинал. 29 379 п
 JVM #47834258519, Android #170 compile #47834258581, Native Android 13 ARM64/ARMv7 #47834258591 и clone-alone #47834258544 — PASS; постоянная owner-подпись проверена. Запущен штатный внутренний приватный экспорт в неопубликованный owner-only DRAFT. UPDATE_EXISTING поверх BETA103 без удаления приложения или данных. Публичный релиз запрещён. APK и SHA-256 публиковать владельцу только после проверки готового DRAFT.
 
 Ожидаемая APK после полного CI: CELIKOM-A1-BETA104-HOST0-Y2025-HONOR50-20261207.apk.
+
+## Готовая приватная сборка BETA104
+
+**APK:** https://github.com/manufact-test/nomusic/releases/download/untagged-f98bf2706a01e0e871a6/CELIKOM-A1-BETA104-HOST0-Y2025-HONOR50-20261207.apk
+
+**SHA-256:** `4fa4616478ba075522bd674ee089ed85f60ab3c120bcaf997cda7a8e3335d45a`
+
+**Размер:** 71,811,052 байт. Установка только обновлением поверх BETA103 (UPDATE_EXISTING), приложение не удалять и данные не очищать.
+
+**DRAFT release ID:** `472397879` — https://github.com/manufact-test/nomusic/releases/tag/untagged-f98bf2706a01e0e871a6
+
+Все CI и постоянная owner-подпись проверены. Сборка диагностическая: METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; реальная слышимая подмена пока не доказана.
+
+После установки проверь Яндекс Музыку на HONOR 50 и пришли новый приватный TXT. Не коммить TXT в GitHub.
