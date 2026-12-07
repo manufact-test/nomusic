@@ -146,6 +146,8 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
     base = {
         "caller_role": caller_role,
         "formal_counts": {"album": 0, "track": 0, "string": 0, "other": 0},
+        "formal_type_roles": [],
+        "caller_layer": "OTHER",
         "implicit_this_role": "NONE",
         "branch_instruction_count": 0,
         "switch_instruction_count": 0,
@@ -158,6 +160,23 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
         row=dict(base)
         row["boundary_reason"]=reason
         return row
+    owner=caller[0]
+    if owner in (source_roles or {}):
+        base["caller_layer"]="KNOWN_SOURCE_ROLE"
+    elif owner==ALBUM:
+        base["caller_layer"]="ALBUM_MODEL"
+    elif owner==TRACK:
+        base["caller_layer"]="TRACK_MODEL"
+    elif owner.startswith("Lru/yandex/music/data/audio/"):
+        base["caller_layer"]="PUBLISHER_AUDIO_DATA"
+    elif owner.startswith("Lcom/yandex/music/shared/player/"):
+        base["caller_layer"]="PUBLISHER_PLAYER"
+    elif owner.startswith("Lcom/yandex/"):
+        base["caller_layer"]="PUBLISHER_YANDEX"
+    elif owner.startswith("Lkotlin/"):
+        base["caller_layer"]="KOTLIN_RUNTIME"
+    elif owner.startswith("Landroid/"):
+        base["caller_layer"]="ANDROID"
     if arg_reg is None:
         return stopped("ARGUMENT_REGISTER_UNAVAILABLE")
     if call_index<0 or call_index>=len(ins):
@@ -195,16 +214,40 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
             label="ALBUM_FORMAL_%d"%formal_index
             album_refs.add(label)
             base["formal_counts"]["album"]+=1
+            type_role="ALBUM_MODEL"
         elif typ==TRACK:
             label="TRACK_FORMAL_%d"%formal_index
             track_refs.add(label)
             base["formal_counts"]["track"]+=1
+            type_role="TRACK_MODEL"
         elif typ=="Ljava/lang/String;":
             label="STRING_FORMAL_%d"%formal_index
             base["formal_counts"]["string"]+=1
+            type_role="STRING"
         else:
             label="OTHER_FORMAL_%d"%formal_index
             base["formal_counts"]["other"]+=1
+            if typ=="Ljava/lang/Object;":
+                type_role="JAVA_OBJECT"
+            elif typ.startswith("Lru/yandex/music/data/audio/"):
+                type_role="PUBLISHER_AUDIO_MODEL"
+            elif typ.startswith("Lcom/yandex/music/shared/player/"):
+                type_role="PUBLISHER_PLAYER_MODEL"
+            elif typ.startswith("Lcom/yandex/"):
+                type_role="PUBLISHER_YANDEX_MODEL"
+            elif typ.startswith("Lkotlin/"):
+                type_role="KOTLIN_RUNTIME"
+            elif typ.startswith("Landroid/"):
+                type_role="ANDROID_OBJECT"
+            elif typ.startswith(("L","[")):
+                type_role="OTHER_REFERENCE"
+            elif typ in ("Z","B","C","S","I","J","F","D"):
+                type_role="PRIMITIVE"
+            else:
+                type_role="OTHER"
+        base["formal_type_roles"].append({
+            "index":formal_index,"role":type_role,
+            "reference":typ.startswith(("L","["))})
         start[cursor]=frozenset({label})
         width=2 if typ in ("J","D") else 1
         if width==2 and cursor+1<size:
@@ -237,7 +280,29 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
                 return stopped("MOVE_REGISTER_INVALID")
             tags[dst]=tags[src]
         elif op==0x1f:
-            pass
+            reg=(words[0]>>8)&255
+            if reg>=size:
+                return stopped("CHECK_CAST_REGISTER_INVALID")
+            cast_type=dex.descriptor(words[1])
+            if cast_type==ALBUM:
+                tags[reg]=frozenset("ALBUM_CAST_FROM_"+tag for tag in tags[reg])
+            elif cast_type==TRACK:
+                tags[reg]=frozenset("TRACK_CAST_FROM_"+tag for tag in tags[reg])
+        elif op in (0x01,0x04,0x02,0x05,0x03,0x06):
+            if op in (0x01,0x04):
+                dst=(words[0]>>8)&15
+                src=(words[0]>>12)&15
+            elif op in (0x02,0x05):
+                dst=(words[0]>>8)&255
+                src=words[1]
+            else:
+                dst=words[1]
+                src=words[2]
+            width=2 if op in (0x04,0x05,0x06) else 1
+            if dst+width>size or src+width>size:
+                return stopped("PRIMITIVE_MOVE_REGISTER_INVALID")
+            for delta in range(width):
+                tags[dst+delta]=tags[src+delta]
         elif 0x52<=op<=0x58:
             dst=(words[0]>>8)&15
             receiver=(words[0]>>12)&15
@@ -246,6 +311,12 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
             owner,_name,typ=audit.field_id(dex,words[1])
             result=set()
             for receiver_tag in tags[receiver]:
+                if receiver_tag.startswith("OTHER_FORMAL_"):
+                    result.add("FIELD_RECEIVER_FORMAL_"+receiver_tag[len("OTHER_FORMAL_"):])
+                elif receiver_tag.startswith("ALBUM_CAST_FROM_OTHER_FORMAL_"):
+                    result.add("FIELD_RECEIVER_FORMAL_"+receiver_tag[len("ALBUM_CAST_FROM_OTHER_FORMAL_"):])
+                elif receiver_tag.startswith("TRACK_CAST_FROM_OTHER_FORMAL_"):
+                    result.add("FIELD_RECEIVER_FORMAL_"+receiver_tag[len("TRACK_CAST_FROM_OTHER_FORMAL_"):])
                 if owner==TRACK and typ==ALBUM and receiver_tag in track_refs:
                     result.add("ALBUM_OBJECT_FROM_TRACK")
                 elif owner==ALBUM and typ in ID_TYPES and receiver_tag in album_refs:
@@ -255,8 +326,26 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
                         result.add("ALBUM_ID_FIELD_FROM_ALBUM")
                 elif owner==TRACK and typ in ID_TYPES and receiver_tag in track_refs:
                     result.add("TRACK_ID_FIELD_FROM_TRACK")
+                elif owner==ALBUM and typ in ID_TYPES:
+                    if receiver_tag.startswith("ALBUM_CAST_FROM_OTHER_FORMAL_"):
+                        formal_suffix=receiver_tag[len("ALBUM_CAST_FROM_"):]
+                        result.add("ALBUM_ID_FIELD_FROM_CAST_"+formal_suffix)
+                    elif receiver_tag.startswith("OTHER_FORMAL_"):
+                        formal_suffix=receiver_tag[len("OTHER_FORMAL_"):]
+                        result.add("ALBUM_ID_FIELD_FROM_UNTYPED_FORMAL_"+formal_suffix)
+                    elif receiver_tag=="OTHER_THIS":
+                        result.add("ALBUM_ID_FIELD_FROM_UNTYPED_THIS")
+                        result.add("FIELD_RECEIVER_THIS")
+                    elif receiver_tag in ("METHOD_RESULT","ALBUM_OBJECT_METHOD_RESULT",
+                                          "ALBUM_OBJECT_FROM_TRACK_METHOD_RESULT"):
+                        result.add("ALBUM_ID_FIELD_FROM_METHOD_RESULT")
+                    else:
+                        result.add("ALBUM_FIELD_UNBOUND_RECEIVER")
                 elif owner==ALBUM:
                     result.add("ALBUM_FIELD_UNBOUND_RECEIVER")
+                elif owner==TRACK and typ in ID_TYPES and receiver_tag.startswith("OTHER_FORMAL_"):
+                    formal_suffix=receiver_tag[len("OTHER_FORMAL_"):]
+                    result.add("TRACK_ID_FIELD_FROM_UNTYPED_FORMAL_"+formal_suffix)
                 elif owner==TRACK:
                     result.add("TRACK_FIELD_UNBOUND_RECEIVER")
                 elif source_roles and owner in source_roles:
@@ -335,6 +424,13 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
             if dst>=size:
                 return stopped("CONST_STRING_REGISTER_INVALID")
             tags[dst]=frozenset({"CONSTANT_STRING"})
+        elif op in (0x12,0x13,0x14,0x15,0x16,0x17,0x18,0x19):
+            dst=exact_written_register(op,words,audit)
+            if dst is None or dst>=size:
+                return stopped("CONSTANT_REGISTER_INVALID")
+            tags[dst]=frozenset({"CONSTANT_VALUE"})
+            if op in WIDE_WRITERS and dst+1<size:
+                tags[dst+1]=frozenset({"WIDE_UPPER_HALF"})
         else:
             written=exact_written_register(op,words,audit)
             if written is not None:

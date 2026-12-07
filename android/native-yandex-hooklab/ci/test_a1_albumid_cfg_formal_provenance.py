@@ -15,6 +15,8 @@ class FakeDex:
         self.tries=tries
     def u16(self,at):
         return {100:self.registers,102:self.params,106:self.tries}[at]
+    def descriptor(self,idx):
+        return getattr(self,"types",{}).get(idx,"LUnrelated;")
 
 class FakeAudit:
     parse_types=staticmethod(trusted.audit.parse_types)
@@ -171,5 +173,21 @@ mixed_diag=diagnose(
     mixed_album,"(Ljava/lang/String;"+ALBUM+")V",mixed_ins,1,1)
 assert mixed_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
 assert try_diag["try_item_count"]==1
+
+
+
+# A generic Object formal cast to the exact Album model must retain its
+# receiver provenance; this is a candidate chain, not selected-source proof.
+cast_dex=FakeDex(fields,3,1)
+cast_dex.types={12:ALBUM}
+cast_ins=[
+    (0,0x1f,(0x1f|(2<<8),12)),
+    iget(1,2,8,2),invoke(4),ret(7)
+]
+cast_diag=diagnose(cast_dex,"(Ljava/lang/Object;)V",cast_ins,2,1)
+assert "ALBUM_ID_FIELD_FROM_CAST_OTHER_FORMAL_0" in cast_diag["origin_categories"]
+assert "FIELD_RECEIVER_FORMAL_0" in cast_diag["origin_categories"]
+assert cast_diag["formal_type_roles"]==[
+    {"index":0,"role":"JAVA_OBJECT","reference":True}]
 
 print("A1_ANNOTATED_ALBUM_ID_CFG_MUST_PROVENANCE_SYNTHETIC_PASS")

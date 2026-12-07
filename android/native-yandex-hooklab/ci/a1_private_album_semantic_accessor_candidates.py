@@ -210,7 +210,7 @@ def other_annotated_album_id_field_role(dex, instructions, call_index, arg_reg):
 
 
 
-def inspect_albumid_upstream_hops(splits,initial_formals,max_depth=3):
+def inspect_albumid_upstream_hops(splits,initial_formals,max_depth=5):
     """Trace only exact String formals used by signed @albumId callsites.
 
     Reports finite role/origin enums and parameter ordinals only. Method
@@ -282,6 +282,8 @@ def inspect_albumid_upstream_hops(splits,initial_formals,max_depth=3):
                                     "depth":depth,
                                     "formal_parameter_index":formal_index,
                                     "caller_role":caller_role,
+                                    "caller_layer":diagnostic.get("caller_layer","OTHER"),
+                                    "formal_type_roles":diagnostic.get("formal_type_roles",[]),
                                     "origin_categories":diagnostic["origin_categories"],
                                     "boundary_reason":diagnostic["boundary_reason"],
                                     "must_cfg_verdict":cfg,
@@ -291,12 +293,14 @@ def inspect_albumid_upstream_hops(splits,initial_formals,max_depth=3):
                                     "unknown_opcode_effects":diagnostic["unknown_opcode_effects"],
                                 }
                                 rows.append(row)
-                                if len(rows)>128:
+                                if len(rows)>256:
                                     raise ValueError("SIGNED_ALBUMID_UPSTREAM_CALLSITE_LIMIT")
                                 if reg is None:
                                     continue
                                 for origin in diagnostic["origin_categories"]:
-                                    match=re.fullmatch(r"STRING_FORMAL_(\d+)",origin)
+                                    match=re.fullmatch(
+                                        r"(?:STRING_FORMAL_|OTHER_FORMAL_|FIELD_RECEIVER_FORMAL_)(\d+)",
+                                        origin)
                                     if match:
                                         item=(method,int(match.group(1)),api_callsite,depth+1)
                                         if item not in seen:
