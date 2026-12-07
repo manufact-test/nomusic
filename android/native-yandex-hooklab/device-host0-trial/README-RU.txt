@@ -9,6 +9,8 @@
 ## BETA103 — только read-only
 После **именно такого** B102 exact `NEXT_SOURCE` attach, сохраняются слабые Java-ссылки на renderer, stream, engine, holder. Уже существующий type/state/read callback даёт ограниченный максимум 64 наблюдения: `B103_POST_SETTER_AUDIO_CALLBACKS`, `B103_POST_SETTER_OTHER_RENDERER`, `B103_NEXT_EXACT_STREAM_CALLBACKS`, `B103_NEXT_NOT_STARTED`, `B103_NEXT_STARTED_NO_SAMPLE`, `B103_NEXT_STARTED_EOS_UNKNOWN`, `B103_NEXT_STARTED_EOS_TRUE`, `B103_NEXT_STARTED_NON_EOS`, `B103_NEXT_CURRENT_SLOT` или `B103_NEXT_SLOT_OR_PERIOD_OTHER/UNAVAILABLE`, плюс detach/reattach/supersede до STARTED. Точные Java-ссылки, generation и current PeriodID; ноль при отсутствии наблюдений — не доказательство звука. **Никаких новых хуков, изменений admission, PCM, маршрута или разрешения SOURCE_FIRST.**
 
+**BETA103 source commit:** `872747226176c4ce366545dc3809ff3d9a80da84`. Экспорт инициируется существующим закрытым CI; APK создаётся только после повторного native Android13 ARM64/ARMv7 gate, проверки прежнего owner-подписанта, UPDATE_EXISTING и фиксации в неопубликованном DRAFT. Релиз не публиковать.
+
 ## На HONOR 50
 Установить поверх BETA102 (без uninstall/очистки данных) только подписанную тем же сертификатом APK. Запустить «Как в 2010-м» с 0:00 без seek/Next, послушать первые 20–30 секунд, выгрузить новый приватный TXT и сообщить, какой трек слышен. Сопоставить B103 с B102/B101/B100/B99, S08 и SOURCE_FIRST. #120/HOST0, SOURCE_FIRST_BATCH_READ_ONLY=true, неизменная архитектура, Windows/main не трогать.
 
