@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic original Album @albumId CFG must-path test (no signed APK data)."""
 from a1_albumid_cfg_formal_provenance import (
-    must_original_album_field,ALBUM,TRACK
+    must_original_album_field,exact_written_register,ALBUM,TRACK
 )
 import lft2_class_inspection as trusted
 from audit_native_register_bridge import move_object_registers
@@ -76,4 +76,12 @@ array_preface=[
 assert test(FakeDex(fields,4,1),
             "("+ALBUM+")V",array_preface,3,1)==(
     "CFG_ALBUM_FIELD_FROM_FORMAL_NOT_CURRENT_SOURCE")
+# A v20 destination is eight-bit in 23x; treating it as v4 would
+# accidentally preserve a stale original Album alias on a different path.
+assert exact_written_register(0x90,(0x90|(20<<8),0),FakeAudit)==20
+assert exact_written_register(0x44,(0x44|(17<<8),0),FakeAudit)==17
+assert exact_written_register(0x60,(0x60|(18<<8),0),FakeAudit)==18
+assert exact_written_register(0xd8,(0xd8|(25<<8),0),FakeAudit)==25
+assert exact_written_register(0x23,(0x23|(3<<12),0),FakeAudit)==0
+assert exact_written_register(0x24,(0x24,0,0),FakeAudit) is None
 print("A1_ANNOTATED_ALBUM_ID_CFG_MUST_PROVENANCE_SYNTHETIC_PASS")
