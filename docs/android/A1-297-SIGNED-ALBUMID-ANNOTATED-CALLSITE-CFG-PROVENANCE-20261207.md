@@ -1,0 +1,22 @@
+# A1-297 — Original signed #120 AlbumId annotated callsites: direct owner and branch must-origin audit
+
+Date: 2026-12-07. Continuation of A1-296/A1-295 and unchanged A1-204, same Android A1 branch. **STATIC SIGNED ISSUER ONLY, NO AUDIO ROUTING OR PHONE APK.**
+
+## Original constraint
+
+The source-first production coordinator still receives NULL Selected/LiveSelection and returns the original Child. The exact owner-selected native source requires a separate original issuer semantic TrackId+AlbumId+editionId plus current PeriodID/SLOT_B and signed owner file. Existing signed scans (A1-218/220/221/222) did not establish the needed AlbumId/edition from current original Track/Album: `Album.if():String` is a direct String field getter but has **zero** direct original source role callsites and **zero** direct contributions to signed annotated API `@albumId`. Do not repeat an unconstrained sweep or reinterpret an obfuscated getter as publisher semantics.
+
+## Narrow new evidence
+
+The already-signed `a1_private_album_semantic_accessor_candidates.py` audit previously classified exactly **10** signed original `@albumId` API argument callsites: **9** `BRANCH_PATH_UNPROVEN`, **1** `OTHER_OBJECT_FIELD`.
+
+- The new `other_annotated_album_id_field_role()` classifies only the Java class role of that **one direct `OTHER_OBJECT_FIELD` origin**, rather than exporting field or owner names. The verified historical issuer audit [#47895436581](https://github.com/manufact-test/nomusic/actions/runs/47895436581) SUCCESS returned `direct_other_field_origin_roles_not_selected: {OTHER_OWNER_NOT_SOURCE_BOUND: 1}`. It is **not** from a proved current original Track/Album/child/source model. The nine branch paths remain unproven by the previous linear scan. No albumId or edition selected source may be claimed from this result.
+- New `ci/a1_albumid_cfg_formal_provenance.py`: a bounded **must-origin CFG** for exactly those annotated API argument callsites. It carries an original formal Track/Album reference through DEX Java object moves and direct typed Track→Album→ID field reads, only if EVERY reachable branch agrees. Unhandled register writes, conflicts at joins, method try/catch, unsupported control flow and ambiguous model formals all fail closed; no raw vendor field names, original bytecode, IDs, strings, APKs or media leave private CI. The output is a finite provenance histogram `annotated_album_id_cfg_must_origin_not_current_selected`. **Even a positive typed formal route would not certify that the formal Track is the playing selected source or that editionID is independently proven.**
+- Synthetic tests `test_a1_albumid_other_field_role.py` and `test_a1_albumid_cfg_formal_provenance.py` cover direct original Model/source-role field, register alias, track→album field, branch path skipping the field (MUST fail), wrong type and try/catch rejection. Both are run before any private issuer XAPK download/inspection by the existing signed annotation workflow.
+
+## Provenance and next decision
+
+- Direct-owner audit code `4f83cd459d4c4dd11455eb5a797cc1b1ce02c32a`, fix `09caa802c20573c3b7e56f132a53380815369feb`; approved pinned original run [#47895436581](https://github.com/manufact-test/nomusic/actions/runs/47895436581) SUCCESS with original signed 16-split XAPK verification and secure deletion.
+- Branch-aware audit source `5cd8a4a33b20e94e3d366940e85279f3ce08f5cf`, synthetic tests `5a30ab0f54909472dcc580771afd2f8302b755c3`, report integration `ade4b1f26466cd0a651594d19f498248a21db118`, workflow trigger `c8ff22b198e7f9eee340975dae06e7abdcb2121e`, test import correction `48b5f4fbb4b5676586e88a11e8006b70542f3550`.
+- **Branch CFG signed-original CI final result to be inspected before treating the histogram as evidence:** [run #47896398326](https://github.com/manufact-test/nomusic/actions/runs/47896398326). No claim that it proved an AlbumId, edition or live selection.
+- Continue ONLY if the signed result identifies a concrete original formal Track/Album callsite to join with the already proven current source. If not, record NO-GO and do not guess, spoof issuer IDs, disable SOURCE_FIRST_READ_ONLY or generate another known-noop BETA109. Existing `main`, Windows, backend, Chrome Store, #120/HOST0 and owner signing unchanged; no user diagnostic TXT committed.
