@@ -54,3 +54,9 @@ BETA107 private APK name is `CELIKOM-A1-BETA107-HOST0-Y2025-HONOR50-20261207.apk
 - Four DRAFT assets verified: APK, README-RU.txt, BUILD-PROVENANCE.json, SHA256SUMS.txt. No public release.
 - Install **UPDATE_EXISTING** over BETA106 on HONOR 50: do not uninstall or clear app data. Play the exact target track; send a new *private* diagnostic TXT and listening result. Do not upload phone TXT to GitHub.
 - CI/ARM success validates build/run only. **Acoustic replacement remains unproven**; existing safety/admission guards and `SOURCE_FIRST_BATCH_READ_ONLY=true` must remain.
+
+## VERIFIED BETA108 private delivery — 2026-12-07
+
+HONOR 50 BETA107 failed audible substitution; BETA108 records an exact original Child invocation proof across the unchanged Child return. Source/export commit `00ab75624d8e9075f3c79b3c0f8ecb5119be9e9a`; main Actions [#47875825550](https://github.com/manufact-test/nomusic/actions/runs/47875825550) SUCCESS (JVM/native Android13 ARM64/ARMv7, same owner signer). Renderer JVM [#47875562127](https://github.com/manufact-test/nomusic/actions/runs/47875562127) PASS and Android #170 compile [#47875562402](https://github.com/manufact-test/nomusic/actions/runs/47875562402) PASS. Private unpublished DRAFT release ID `472653686`, `draft=true`, `published_at=null`: https://github.com/manufact-test/nomusic/releases/tag/untagged-bf58d1ce2d5f19a1196c
+
+Owner APK: https://github.com/manufact-test/nomusic/releases/download/untagged-bf58d1ce2d5f19a1196c/CELIKOM-A1-BETA108-HOST0-Y2025-HONOR50-20261207.apk ; 71,811,052 bytes; SHA-256 `3245919fe93f00859624e9c6f246628959055a77b9fb1d0ab8a2729f13e92386`, verified against runner and release asset digest. Only four DRAFT assets; no public publication. UPDATE_EXISTING over BETA107. Native gate is NOT audible replacement proof; await private phone TXT before further change. See `A1-293-BETA107-HONOR50-BETA108-SAME-CHILD-CALL-PROOF-20261207.md`.
