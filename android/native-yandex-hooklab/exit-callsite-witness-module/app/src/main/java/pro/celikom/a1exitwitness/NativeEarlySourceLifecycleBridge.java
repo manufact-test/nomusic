@@ -77,6 +77,24 @@ final class NativeEarlySourceLifecycleBridge
     }
     // Only a real original Retrofit trackId matched to same source creator
     // may enter this coordinator. Album+edition are still independently needed.
+    /**
+     * Only a successful ORIGINAL publisher-semantic Track+Album+edition and
+     * independent duration certification may mint this source-scoped receipt.
+     * No server placeholder, wrapper token or current-song guess can mint it.
+     * A later first-open provider still needs exact selected Child/Factory,
+     * current Period/queue and a separately verified owner file.
+     */
+    static final class CertifiedPublisherSource {
+        final String trackId,albumId,editionId;
+        final long durationMs,generation;
+        CertifiedPublisherSource(String track,String album,String edition,
+                long duration,long epoch) {
+            trackId=track;albumId=album;editionId=edition;
+            durationMs=duration;generation=epoch;
+        }
+    }
+    private CertifiedPublisherSource certifiedPublisherSource;
+
     private String originalPublisherTrackIdCandidate;
     private String requestedLimitedBetaTrackId;
     private boolean publisherTrackIdConflict;
@@ -255,6 +273,7 @@ final class NativeEarlySourceLifecycleBridge
         deferredIssuedGeneration=-1;
         ownerPcmGrantGeneration=-1;
         pcmOnlyApproved=false;
+        certifiedPublisherSource=null;
         notifyAll();
         // Never cut already issued/native Exo bytes mid-song on Stop.
     }
@@ -273,6 +292,7 @@ final class NativeEarlySourceLifecycleBridge
         albumRef=null;
         sourceRef=null;
         originalPublisherTrackIdCandidate=null;
+        certifiedPublisherSource=null;
         requestedLimitedBetaTrackId=null;
         publisherTrackIdConflict=false;
         publisherTrackIdCandidatePending=false;
@@ -463,10 +483,37 @@ final class NativeEarlySourceLifecycleBridge
                 || !onSourceBoundPublisherFileInfo(generation,originalTrack,
                     originalAlbum,originalSource,track,album,edition))
             return false;
+        // This is the only publisher-semantic receipt mint point. The grant
+        // reply, warm prefetch or late renderer must NEVER manufacture it.
+        // An identical retry is harmless; a conflicting claim for the same
+        // source/generation fails closed rather than replacing original IDs.
+        CertifiedPublisherSource old=certifiedPublisherSource;
+        if(old!=null) {
+            return old.generation==generation && old.durationMs==originalDurationMs
+                && old.trackId.equals(track) && old.albumId.equals(album)
+                && old.editionId.equals(edition);
+        }
+        certifiedPublisherSource=new CertifiedPublisherSource(
+            track,album,edition,originalDurationMs,generation);
         AuthenticatedSourceGrantRequester requester=authenticatedRequester;
         if(requester!=null)requester.request(generation,originalTrack,
             originalAlbum,originalSource,track,album,edition,originalDurationMs);
         return true;
+    }
+
+    /**
+     * Exact signed original setter scope only. This returns semantic issuer
+     * evidence, NOT publisher queue/Period selection, not an approved source,
+     * not a valid SignedAsset, and never authorizes switching original bytes.
+     */
+    synchronized CertifiedPublisherSource certifiedPublisherForExactSource(
+            long generation,Object track,Object album,Object source) {
+        CertifiedPublisherSource receipt=certifiedPublisherSource;
+        return lifecycle.isEnabled() && receipt!=null
+            && receipt.generation==generation
+            && isSuccessfulOriginalSource(generation,track,album,source)
+            && receipt.trackId.equals(originalPublisherTrackIdCandidate)
+            ?receipt:null;
     }
 
     /**
