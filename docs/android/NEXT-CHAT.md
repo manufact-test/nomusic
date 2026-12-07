@@ -1,4 +1,4 @@
-# CELIKOM Android A1 — BETA102 follow-up renderer/source read-only, 2026-12-07
+# CELIKOM Android A1 — BETA102 owner APK delivered; await fresh HONOR 50 TXT (2026-12-07)
 
 **FIRST READ:** `docs/android/A1-288-BETA101-HONOR50-EMPTY-SLOT-BETA102-ACTIVE-RENDERER-SOURCE-20261207.md`, `docs/android/A1-287-BETA100-HONOR50-OWNER-SLOT-SAME-BETA101-READONLY-20261207.md`, A1-285, A1-204.
 
@@ -7,3 +7,5 @@ BETA101 HONOR 50 is not audible ALT: private TXT `CELIKOM-A1-Diagnostics-1796647
 BETA102 is read-only, no new hooks: strict current owner engine + current PeriodID + actual attached SampleStream in existing attach/non-EOS started-read callbacks; `B102_FOLLOWUP_*` determines new source vs old ALT source vs unrelated source, only after same Track/Album different-source committed setter. No stale evidence across generations.
 
 Preserve Y2025 #120/HOST0, owner permanent signature, UPDATE_EXISTING, original gates, `SOURCE_FIRST_BATCH_READ_ONLY=true`, architecture. No Windows/main or public release. Verify JVM + Android #170 + genuine ARM13; private owner DRAFT export autonomously (no repeated permission per A1-285). Do not claim audible ALT until fresh HONOR 50 TXT+listening.
+
+**BETA102 OWNER DRAFT VERIFIED:** exact code `f8b43fce57ef809fe89a94255d8c28ae66ee7560`, export/source `089045f54effae04a55225d322a8050b35f480fe`, Actions #47823910941 attempt 2 SUCCESS; renderer JVM and Android #170 PASS; native #47823702189 attempt 2 PASS. DRAFT ID `472312209`, `draft=true`, `published_at=null`; APK SHA256 `1333b160ca0df1eddb5519969d71336e703c3c7f34b40b24dffe75b9684f5d8b`, [private direct download](https://github.com/manufact-test/nomusic/releases/download/untagged-6873b37d1c368747b26a/CELIKOM-A1-BETA102-HOST0-Y2025-HONOR50-20261207.apk). Owner installs UPDATE_EXISTING over BETA101, listens 20–30s and sends new private diagnostic TXT. Do not develop or change architecture before diagnosing B102. No audible substitution claim. See A1-288 verified receipt for full details.
