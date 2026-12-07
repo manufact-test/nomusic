@@ -106,11 +106,11 @@ assert exact_written_register(0x23,(0x23|(3<<12),0),FakeAudit)==0
 assert exact_written_register(0x24,(0x24,0,0),FakeAudit) is None
 
 
-def diagnose(dex,signature,ins,index,arg,caller=("LX;","run",None),flags=0x8):
+def diagnose(dex,signature,ins,index,arg,caller=("LX;","run",None),flags=0x8,relations=None):
     method=(caller[0],caller[1],signature)
     return diagnose_original_album_argument(
         dex,method,flags,100,ins,index,arg,FakeAudit,
-        move_object_registers,"OTHER_CALLER")
+        move_object_registers,"OTHER_CALLER",None,relations)
 
 # Safe may-origin output must distinguish a real Album field from an
 # unproven field without exporting the private field name or value.
@@ -189,5 +189,18 @@ assert "ALBUM_ID_FIELD_FROM_CAST_OTHER_FORMAL_0" in cast_diag["origin_categories
 assert "FIELD_RECEIVER_FORMAL_0" in cast_diag["origin_categories"]
 assert cast_diag["formal_type_roles"]==[
     {"index":0,"role":"JAVA_OBJECT","reference":True}]
+
+
+
+# An exact Album subclass/interface receiver is a typed Album object even
+# when its declaring method owner is not the base descriptor.
+subclass_dex=FakeDex(fields,3,1)
+subclass_diag=diagnose(
+    subclass_dex,"()V",[iget(1,2,8,0),invoke(2),ret(5)],1,1,
+    caller=("LAlbumChild;","run",None),flags=0,
+    relations={"LAlbumChild;":{ALBUM}})
+assert subclass_diag["implicit_this_role"]=="ALBUM_SUBTYPE_THIS"
+assert "ALBUM_ID_FIELD_FROM_ALBUM" in subclass_diag["origin_categories"]
+assert "ALBUM_FIELD_RECEIVER_TAG_ALBUM_SUBTYPE_THIS" in subclass_diag["origin_categories"]
 
 print("A1_ANNOTATED_ALBUM_ID_CFG_MUST_PROVENANCE_SYNTHETIC_PASS")

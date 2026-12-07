@@ -134,9 +134,45 @@ def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
     return "CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED"
 
 
+
+
+def class_relations_for_dex(dex):
+    """Build only descriptor-to-super/interface edges; never serialize them."""
+    relations={}
+    for class_index in range(dex.class_count):
+        base=dex.class_offset+class_index*32
+        owner=dex.descriptor(dex.u32(base))
+        direct=set()
+        superclass=dex.u32(base+8)
+        if superclass not in (0,0xffffffff):
+            direct.add(dex.descriptor(superclass))
+        interfaces_off=dex.u32(base+12)
+        if interfaces_off:
+            count=dex.u32(interfaces_off)
+            if count>256:
+                raise ValueError("SIGNED_CLASS_INTERFACE_LIMIT")
+            dex.bounds(interfaces_off,4+2*count)
+            for i in range(count):
+                direct.add(dex.descriptor(dex.u16(interfaces_off+4+2*i)))
+        relations[owner]=direct
+    return relations
+
+
+def _is_assignable_to(owner,target,relations,seen=None):
+    if owner==target:
+        return True
+    if seen is None:
+        seen=set()
+    if owner in seen or len(seen)>=16:
+        return False
+    seen.add(owner)
+    return any(_is_assignable_to(parent,target,relations,seen)
+               for parent in relations.get(owner,()))
+
+
 def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg,
                                      audit,move_object,caller_role="OTHER_CALLER",
-                                     source_roles=None):
+                                     source_roles=None,class_relations=None):
     """Emit only finite, non-sensitive origin categories for one signed @albumId callsite.
 
     This is a may-origin explanation, not a proof or admission. Branches union
@@ -197,16 +233,20 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
     if not flags&0x8:
         if caller[0]==ALBUM:
             this_role="ALBUM_THIS"
+        elif class_relations and _is_assignable_to(caller[0],ALBUM,class_relations):
+            this_role="ALBUM_SUBTYPE_THIS"
         elif caller[0]==TRACK:
             this_role="TRACK_THIS"
+        elif class_relations and _is_assignable_to(caller[0],TRACK,class_relations):
+            this_role="TRACK_SUBTYPE_THIS"
         else:
             this_role="OTHER_THIS"
         base["implicit_this_role"]=this_role
         start[cursor]=frozenset({this_role})
         cursor+=1
     formals=audit.parse_types(caller[2])
-    album_refs={"ALBUM_THIS","ALBUM_OBJECT_FROM_TRACK"}
-    track_refs={"TRACK_THIS"}
+    album_refs={"ALBUM_THIS","ALBUM_SUBTYPE_THIS","ALBUM_OBJECT_FROM_TRACK"}
+    track_refs={"TRACK_THIS","TRACK_SUBTYPE_THIS"}
     for formal_index,typ in enumerate(formals):
         if cursor>=size:
             return stopped("FORMAL_LAYOUT_INVALID")
@@ -311,6 +351,8 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
             owner,_name,typ=audit.field_id(dex,words[1])
             result=set()
             for receiver_tag in tags[receiver]:
+                if owner==ALBUM:
+                    result.add("ALBUM_FIELD_RECEIVER_TAG_"+receiver_tag)
                 if receiver_tag.startswith("OTHER_FORMAL_"):
                     result.add("FIELD_RECEIVER_FORMAL_"+receiver_tag[len("OTHER_FORMAL_"):])
                 elif receiver_tag.startswith("ALBUM_CAST_FROM_OTHER_FORMAL_"):

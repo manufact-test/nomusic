@@ -24,7 +24,7 @@ from a1_private_track_id_api_provenance import (
 from audit_native_register_bridge import move_object_registers
 from a1_albumid_cfg_formal_provenance import (
     must_original_album_field, exact_written_register,
-    diagnose_original_album_argument,
+    diagnose_original_album_argument, class_relations_for_dex,
 )
 from trace_native_callers import uleb
 from trace_playaudio_boundary import _encoded_value
@@ -239,6 +239,7 @@ def inspect_albumid_upstream_hops(splits,initial_formals,max_depth=5):
                     if not re.fullmatch(r"classes[0-9]*\.dex",entry.filename):
                         continue
                     dex=audit.Dex(archive.read(entry.filename))
+                    class_relations=class_relations_for_dex(dex)
                     for method,flags,off in audit.method_definitions_with_flags(dex):
                         if not off:
                             continue
@@ -271,7 +272,7 @@ def inspect_albumid_upstream_hops(splits,initial_formals,max_depth=5):
                                 else:
                                     diagnostic=diagnose_original_album_argument(
                                         dex,method,flags,off,ins,index,reg,
-                                        audit,move_object_registers,caller_role,SOURCE_ROLES)
+                                        audit,move_object_registers,caller_role,SOURCE_ROLES,class_relations)
                                     cfg=must_original_album_field(
                                         dex,method,flags,off,ins,index,reg,
                                         audit,move_object_registers)
@@ -284,6 +285,7 @@ def inspect_albumid_upstream_hops(splits,initial_formals,max_depth=5):
                                     "caller_role":caller_role,
                                     "caller_layer":diagnostic.get("caller_layer","OTHER"),
                                     "formal_type_roles":diagnostic.get("formal_type_roles",[]),
+                                    "implicit_this_role":diagnostic.get("implicit_this_role","NONE"),
                                     "origin_categories":diagnostic["origin_categories"],
                                     "boundary_reason":diagnostic["boundary_reason"],
                                     "must_cfg_verdict":cfg,
@@ -407,7 +409,7 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                                         else SOURCE_ROLES.get(method[0], "OTHER_CALLER"))
                                     diagnostic = diagnose_original_album_argument(
                                         dex,method,flags,off,ins,index,reg,
-                                        audit,move_object_registers,caller_role,SOURCE_ROLES)
+                                        audit,move_object_registers,caller_role,SOURCE_ROLES,class_relations)
                                     diagnostic["callsite"] = "A1_ALBUMID_%02d" % callsite_ordinal
                                     diagnostic["linear_origin_category"] = category
                                     diagnostic["must_cfg_verdict"] = cfg
@@ -559,6 +561,7 @@ def scan(splits):
                     raise ValueError("SIGNED_MODEL_ACCESSOR_DEX_BOUND")
                 dex_count += 1
                 dex = audit.Dex(archive.read(entry.filename))
+                class_relations=class_relations_for_dex(dex)
                 for label, owner in MODELS.items():
                     found = audit.declared_fields_for_owner(dex, owner)
                     if found:
