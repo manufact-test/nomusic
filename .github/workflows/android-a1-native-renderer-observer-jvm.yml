@@ -142,8 +142,12 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V104_Y2025_NEXT_PRESTART_SLOT_SOURCE_READONLY' in src
-          assert 'A1_BETA104_2010_NEXT_PRESTART_SLOT_SOURCE_READONLY_NATIVE_EXO_TRIAL_20261207' in src
+          assert 'NAV_V105_Y2025_MODE1_CURRENT_SOURCE_IDENTITY_READONLY' in src
+          assert 'A1_BETA105_2010_MODE1_CURRENT_SOURCE_IDENTITY_AND_DESCRIPTOR_LIFETIME_READONLY_NATIVE_EXO_TRIAL_20261207' in src
+          assert 'setCurrentPeriodSourceProbe(source ->' in src
+          stage = Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
+          assert 'MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_NON_OF6' in stage
+          assert 'releaseFirstOpenDescriptorPinForSource(source)' in stage
           assert 'NativeHookEntry.diagnosticSummary()' in src
           assert 'isPinned2025Host(caller)' in src
           assert 'STAGE_B_AUDIO.onExoFactoryEntering(chain.getArg(1))' in src

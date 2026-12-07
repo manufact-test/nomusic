@@ -453,6 +453,15 @@ final class StageBAudioEvidence {
         if(link==null || link.sourceInstance==null
                 || link.sourceInstance.get()!=source
                 || link.factoryResult==null || link.factoryResult.get()==null)return;
+        Object pending=link.pendingFirstOpenSource==null
+            ?null:link.pendingFirstOpenSource.get();
+        boolean exactPending=pending==source;
+        boolean exactCommitted=link.firstOpenSourceCommitted
+            && link.sourceInstance.get()==source;
+        // An unselected sibling product must never release the selected
+        // descriptor pin. Only the exact pending/committed first-open source
+        // owns this lifetime transition.
+        if(!exactPending && !exactCommitted)return;
         link.firstOpenDescriptorPin=null;
     }
     // NAV40: exact original tCa creator-owned Track + Album, weak only.
