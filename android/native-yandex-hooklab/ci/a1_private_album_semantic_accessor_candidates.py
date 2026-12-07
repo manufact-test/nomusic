@@ -188,12 +188,12 @@ def other_annotated_album_id_field_role(dex, instructions, call_index, arg_reg):
         if op!=0x54:
             return "NOT_DIRECT_OBJECT_FIELD"
         owner,_field_name,_typ=audit.field_id(dex,words[1])
-        if owner in SOURCE_ROLES:
-            return "EXACT_SOURCE_ROLE_" + SOURCE_ROLES[owner]
         if owner==MODELS["album"]:
             return "PUBLISHER_ALBUM_MODEL"
         if owner==MODELS["track"]:
             return "PUBLISHER_TRACK_MODEL"
+        if owner in SOURCE_ROLES:
+            return "EXACT_SOURCE_ROLE_" + SOURCE_ROLES[owner]
         if owner.startswith("Lru/yandex/music/data/audio/"):
             return "OTHER_PUBLISHER_AUDIO_MODEL"
         if owner.startswith("Lcom/yandex/music/shared/player/"):
