@@ -1,3 +1,5 @@
+> Актуальный порядок A1-285: новое разрешение для каждой приватной тестовой APK не запрашивать; CI и DRAFT выполнять автономно. Старые требования согласования ниже отменены; публичный релиз и изменение подписи по-прежнему запрещены.
+
 # CELIKOM Android A1 — №242: BETA82 direct Lo96 target SampleStream identity, signed DEX proof
 
 **Дата:** 05.12.2026. **Продолжение:** №204, №238–241. Ни один этап не начинать с нуля.
@@ -24,7 +26,7 @@
 - `SOURCE_FIRST_BATCH_READ_ONLY=true` — **не выключен**. `GRANT_ADMITTED`, `DECISION_ALTERNATE`, `DATASOURCE_ARMED`, `AUDIO_OPEN`, `AUDIO_READ` не могут выдавать честный GO в этом режиме.
 - Отсутствие `NON_EOS` при `EOS_UNKNOWN` не является ошибкой witness: `BUFFER_EOS_ACCESS=NO_HOOK` пока остаётся отдельной преградой.
 - Даже положительный `DIRECT_LO96_TARGET_STREAM_EOS_UNKNOWN` означает **только reference correlation** current target source→holder stream→Renderer, а не оригинальный декодер фактически принял альтернативный MP3 или услышан правильный звук.
-- WARM_AT_PREPARE=PENDING на BETA81: signed asset до первого prepare ещё не доказан. Перед каким-либо разрешением реальной подмены требуется безопасная pre-prepare доставка и атомарный переход без смешения byte sources.
+Архивное требование отдельного разрешения на тестовую APK отменено. Выпускать приватные DRAFT самостоятельно после CI, не менять подпись.
 - Не менять #120/HOST0, persistent owner signing, одну APK, существующие гейты, Windows/backend/OTA/stable/main. Не возвращаться к #170 и поиску новых подписей.
 
 ## Когда будет подтверждена готовая BETA82 APK
