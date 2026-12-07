@@ -378,6 +378,7 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                     if not re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
                         continue
                     dex = audit.Dex(archive.read(entry.filename))
+                    class_relations=class_relations_for_dex(dex)
                     for method, flags, off in audit.method_definitions_with_flags(dex):
                         ins = list(audit.instructions(dex, off))
                         for index, (_pc, op, words) in enumerate(ins):
