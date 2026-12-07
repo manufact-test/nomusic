@@ -1,5 +1,8 @@
 # A1-294 — HONOR 50 BETA108 FAIL: proven Child call, unconnected source-first path
 
+> **Execution-policy update 2026-12-07:** use the competitor-led defect loop in [A1-299](A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md). The live null-selected Child/Factory hookup is a systemic defect: before another custom identity-only fix or APK, compare this exact mode-0 return/Factory responsibility with ChromaSync's mode-0 handler and queue/file bridge. No broad sweep and no new APK while the live route still returns original.
+
+
 Date: 2026-12-07. Repo `manufact-test/nomusic`, branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Owner-supplied **PRIVATE** TXT: `CELIKOM-A1-Diagnostics-1796665907099.txt`, analyzed locally only; never commit the diagnostic.
 
 ## Owner result
