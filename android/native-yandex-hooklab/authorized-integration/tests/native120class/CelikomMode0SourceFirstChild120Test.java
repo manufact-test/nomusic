@@ -495,7 +495,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                 "file download is allowed before first-open");
         CelikomOriginalFB0Factory120.SourceBoundSelected bound=
                 deferred.resolve(deferred.child(),deferred.factory());
-        yes(bound!=null && bound.originalSource==sourceIdentity
+        yes(bound!=null && bound.exactOriginalSource==sourceIdentity
                 && bound.selected==selected && deferred.firstOpenAttempted(),
                 "first-open issuer bridge binds the exact source and selection");
         yes(downloadLive.current()==null,
