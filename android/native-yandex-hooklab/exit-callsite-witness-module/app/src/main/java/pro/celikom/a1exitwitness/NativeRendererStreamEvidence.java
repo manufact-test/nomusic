@@ -404,6 +404,14 @@ final class NativeRendererStreamEvidence {
     private int b99SelectedPeriodMissing,b99SourceUnlinked,b99DataSourceUnresolved;
     private int b99SameCurrentDataSource,b99DifferentCurrentDataSource;
     private int b99SlotOrPeriodChanged,b99ProbeUnavailable;
+    // BETA100: readonly reasons when the B99 renderer-attach ledger has no
+    // current SLOT_B. An un-attached owner period is never S08 or PCM proof.
+    private int b100NoSlotNoAttachHistory,b100NoSlotUnmatchedAttachHistory;
+    private int b100NoSlotOwnerEngineUnlinked,b100NoSlotOwnerSlotMissing;
+    private int b100NoSlotOwnerPeriodOther,b100NoSlotOwnerSourceUnresolved;
+    private int b100NoSlotOwnerSourceOther,b100NoSlotOwnerDataSourceUnresolved;
+    private int b100NoSlotOwnerAltDataSourceSame,b100NoSlotOwnerAltDataSourceOther;
+    private int b100NoSlotOwnerSlotChanged;
     interface B99ExactSourceInstance {
         Object exact(Object originalWrapper,Object originalPlayerSource);
     }
@@ -2798,6 +2806,7 @@ final class NativeRendererStreamEvidence {
             }
             if(engine==null) {
                 b99NoCurrentSlot=inc(b99NoCurrentSlot);
+                probeB100UnattachedOwnerSlotAtAlternateRead(justReadDataSource);
                 return;
             }
             if(!originalPeriodIdStillCurrent(engine,holder)) {
@@ -3128,6 +3137,96 @@ final class NativeRendererStreamEvidence {
             ?source:null;
         return new ActivePeriodSourceRead(
             selectedWh6SameAtRead,lateSource,readonlySource,scopedAlbumReason);
+    }
+
+    /**
+     * BETA100: observe only the exact engine captured at successful original
+     * source setter. Detect a current queue slot before renderer attachment;
+     * never promote this lower-strength evidence to B99/S08/SOURCE_FIRST.
+     */
+    private void probeB100UnattachedOwnerSlotAtAlternateRead(Object altDataSource) {
+        if(liveQueueLinks.isEmpty())
+            b100NoSlotNoAttachHistory=inc(b100NoSlotNoAttachHistory);
+        else b100NoSlotUnmatchedAttachHistory=
+            inc(b100NoSlotUnmatchedAttachHistory);
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        if(owner==null || setter==null
+                || owner.setterGeneration!=earlySourceGeneration
+                || setter.generation!=earlySourceGeneration
+                || owner.source.get()==null
+                || owner.source.get()!=setter.source.get()) {
+            b100NoSlotOwnerEngineUnlinked=inc(b100NoSlotOwnerEngineUnlinked);
+            return;
+        }
+        try {
+            Object engine=owner.engine.get(),source=owner.source.get();
+            Object player=owner.player.get();
+            if(engine==null || source==null || player==null
+                    || originalPlayerEngineField==null
+                    || originalPlayerEngineField.get(player)!=engine
+                    || engineQueueField==null || queueSlotBField==null) {
+                b100NoSlotOwnerEngineUnlinked=inc(b100NoSlotOwnerEngineUnlinked);
+                return;
+            }
+            Object queue=engineQueueField.get(engine);
+            Object holder=queue==null?null:queueSlotBField.get(queue);
+            if(holder==null) {
+                b100NoSlotOwnerSlotMissing=inc(b100NoSlotOwnerSlotMissing);
+                return;
+            }
+            if(!originalPeriodIdStillCurrent(engine,holder)) {
+                b100NoSlotOwnerPeriodOther=inc(b100NoSlotOwnerPeriodOther);
+                return;
+            }
+            Object nested=holderWrapperField.get(holder),period=nested;
+            if(exactWrapperClass!=null && exactWrapperClass.isInstance(nested))
+                period=wrapperPeriodField==null?null:wrapperPeriodField.get(nested);
+            if(period==null || !exactPeriodClass.isInstance(period)) {
+                b100NoSlotOwnerSourceUnresolved=inc(b100NoSlotOwnerSourceUnresolved);
+                return;
+            }
+            Object observed=periodSourceField.get(period);
+            if(observed==null) {
+                b100NoSlotOwnerSourceUnresolved=inc(b100NoSlotOwnerSourceUnresolved);
+                return;
+            }
+            if(observed!=source) {
+                b100NoSlotOwnerSourceOther=inc(b100NoSlotOwnerSourceOther);
+                return;
+            }
+            Object wrapper=null;int n=0;
+            for(PlayerSourceLink link:playerSources) {
+                if(link.source.get()!=source)continue;
+                Object w=link.wrapper.get();
+                if(link.conflicted || w==null){n=2;break;}
+                n++;wrapper=w;
+            }
+            if(n!=1) {
+                b100NoSlotOwnerDataSourceUnresolved=
+                    inc(b100NoSlotOwnerDataSourceUnresolved);
+                return;
+            }
+            Object exact=b99ExactSourceInstance.exact(wrapper,source);
+            if(originalPlayerEngineLink!=owner || exactOriginalSetterLineage!=setter
+                    || earlySourceGeneration!=owner.setterGeneration
+                    || owner.engine.get()!=engine || owner.source.get()!=source
+                    || originalPlayerEngineField.get(player)!=engine
+                    || !originalPeriodIdStillCurrent(engine,holder)
+                    || !holderStillHasExactPeriod(holder,period,source)) {
+                b100NoSlotOwnerSlotChanged=inc(b100NoSlotOwnerSlotChanged);
+                return;
+            }
+            if(exact==null) b100NoSlotOwnerDataSourceUnresolved=
+                inc(b100NoSlotOwnerDataSourceUnresolved);
+            else if(exact==altDataSource)
+                b100NoSlotOwnerAltDataSourceSame=
+                    inc(b100NoSlotOwnerAltDataSourceSame);
+            else b100NoSlotOwnerAltDataSourceOther=
+                inc(b100NoSlotOwnerAltDataSourceOther);
+        } catch(Throwable ignored) {
+            b100NoSlotOwnerSourceUnresolved=inc(b100NoSlotOwnerSourceUnresolved);
+        }
     }
 
     synchronized void setLiveQueueSlotFields(Field engineField,Field slotField) {
@@ -4186,6 +4285,17 @@ final class NativeRendererStreamEvidence {
             line("B99_ALT_READ_DIFFERENT_CURRENT_DATASOURCE",b99DifferentCurrentDataSource),
             line("B99_ALT_READ_SLOT_OR_PERIOD_CHANGED",b99SlotOrPeriodChanged),
             line("B99_ALT_READ_PROBE_UNAVAILABLE",b99ProbeUnavailable),
+            line("B100_NO_SLOT_NO_ATTACH_HISTORY",b100NoSlotNoAttachHistory),
+            line("B100_NO_SLOT_UNMATCHED_ATTACH_HISTORY",b100NoSlotUnmatchedAttachHistory),
+            line("B100_NO_SLOT_OWNER_ENGINE_UNLINKED",b100NoSlotOwnerEngineUnlinked),
+            line("B100_NO_SLOT_OWNER_SLOT_MISSING",b100NoSlotOwnerSlotMissing),
+            line("B100_NO_SLOT_OWNER_PERIOD_OTHER",b100NoSlotOwnerPeriodOther),
+            line("B100_NO_SLOT_OWNER_SOURCE_UNRESOLVED",b100NoSlotOwnerSourceUnresolved),
+            line("B100_NO_SLOT_OWNER_SOURCE_OTHER",b100NoSlotOwnerSourceOther),
+            line("B100_NO_SLOT_OWNER_DATASOURCE_UNRESOLVED",b100NoSlotOwnerDataSourceUnresolved),
+            line("B100_NO_SLOT_OWNER_ALT_DATASOURCE_SAME",b100NoSlotOwnerAltDataSourceSame),
+            line("B100_NO_SLOT_OWNER_ALT_DATASOURCE_OTHER",b100NoSlotOwnerAltDataSourceOther),
+            line("B100_NO_SLOT_OWNER_SLOT_CHANGED",b100NoSlotOwnerSlotChanged),
             line("B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT",prestartMinus3AltReadSameCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_ARMED_CURRENT",prestartMinus3AltArmedCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_DIFFERENT_CURRENT",prestartMinus3AltDifferentCurrentPeriod),

@@ -2960,6 +2960,60 @@ public final class NativeRendererStreamEvidenceTest {
             "B99_NO_SLOT_NO_FALSE_AUDIO_PROOF");
     }
 
+    private static void testB100OwnerSlotNoAttachedRendererIsReadOnly() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object(),wrapper=new Object(),track=new Object(),album=new Object();
+        Object dataSource=new Object(),stream=new Object();
+        FakeSource source=new FakeSource();
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=new FakePeriod(source);
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        try {
+            e.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+        } catch(ReflectiveOperationException err){throw new AssertionError(err);}
+        e.setEarlyOriginalSourceEvidence(w->
+            w==wrapper?new Object[]{track,album}:null);
+        NativeRendererStreamEvidence.TrackPlayerScope p=e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame frame=
+                e.beginEarlyOriginalSourceSet(source);
+            check(frame!=null,"B100_EXACT_OWNER_SETTER_STARTED");
+            e.onNativePlayerSourceSetter(source);
+            e.finishEarlyOriginalSourceSet(frame,true);
+        } finally {e.exitTrackPlayerSource(p);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,source),
+            "B100_OWNER_ENGINE_LINKED");
+        e.setB99ExactSourceInstance((w,s)->w==wrapper && s==source?dataSource:null);
+        e.onB99PositiveAlternateRead(dataSource); // first ALT read, before attach
+        check(contains(e.exportLines(),"origin=B100_NO_SLOT_NO_ATTACH_HISTORY;error=ONE"),
+            "B100_READ_BEFORE_ATTACH_OBSERVED");
+        check(contains(e.exportLines(),"origin=B100_NO_SLOT_OWNER_ALT_DATASOURCE_SAME;error=ONE"),
+            "B100_OWNER_SLOT_SOURCE_MATCH_NOT_RENDERER");
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_SAME_CURRENT_DATASOURCE;error=NONE"),
+            "B100_NO_FALSE_B99_OR_AUDIO_PROOF");
+        engine.queue.slotB=null;
+        e.onB99PositiveAlternateRead(dataSource); // second ALT read
+        check(contains(e.exportLines(),"origin=B100_NO_SLOT_OWNER_SLOT_MISSING;error=ONE"),
+            "B100_OWNER_SLOT_ABSENT_DISTINCT");
+        holder.nested=new FakePeriod(new FakeSource());
+        engine.queue.slotB=holder;
+        e.onB99PositiveAlternateRead(dataSource); // third ALT read skipped
+        e.onB99PositiveAlternateRead(dataSource); // fourth ALT read
+        check(contains(e.exportLines(),"origin=B100_NO_SLOT_OWNER_SOURCE_OTHER;error=ONE"),
+            "B100_OWNER_OTHER_SOURCE_REJECTED");
+        holder.nested=new FakePeriod(source);
+        engine.playback.currentId=new Nav41Id(uid,-1,6);
+        for(int i=5;i<=8;i++)e.onB99PositiveAlternateRead(dataSource);
+        check(contains(e.exportLines(),"origin=B100_NO_SLOT_OWNER_PERIOD_OTHER;error=ONE"),
+            "B100_CHANGED_PERIOD_IS_NOT_CURRENT");
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_SAME_CURRENT_DATASOURCE;error=NONE"),
+            "B100_NEVER_PROVES_SELECTED_RENDERER");
+    }
+
     // BETA98 -3 is a prestarted empty read, NEVER a decoded output sample.
     private static void testB98PrestartMinus3AlternateSourceReadOnly() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
@@ -5245,6 +5299,7 @@ public final class NativeRendererStreamEvidenceTest {
         testNav47AdapterWithoutChildCannotPromote();
         testB99PositiveAltReadCurrentSourceBeforeClose();
         testB99ReadBeforeRendererAttachDoesNotGuess();
+        testB100OwnerSlotNoAttachedRendererIsReadOnly();
         testB98PrestartMinus3AlternateSourceReadOnly();
         testNav50AlternateSourceReadIsJoinedToLiveCurrentPeriod();
         testWrappedWh6IdentityGatesSameAlternateDataSourceAndRenderer();
