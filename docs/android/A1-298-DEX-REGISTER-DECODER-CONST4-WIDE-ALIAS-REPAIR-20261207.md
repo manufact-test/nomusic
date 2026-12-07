@@ -20,7 +20,7 @@ The generic repository audit helper `audit.written_register()` treats DEX opcode
 
 - The previous signed original audit [#47897099127](https://github.com/manufact-test/nomusic/actions/runs/47897099127) SUCCESS is **pre-fix evidence only**; its histogram `CFG_WRITE_REGISTER_INVALID=9` is unresolved.
 - New push-triggered runs [#47900346451](https://github.com/manufact-test/nomusic/actions/runs/47900346451) and [#47900360967](https://github.com/manufact-test/nomusic/actions/runs/47900360967) were created for the const/4 changes but remained queued at last inspection; an intermediate run [#47900274060](https://github.com/manufact-test/nomusic/actions/runs/47900274060) ended `startup_failure` before a job was created. The wide-alias regression and diagnostic suffix were committed after those queued SHAs; inspect a run on the latest branch HEAD before claiming they passed.
-- Current branch HEAD at document creation: `ef55c40d28fceeb0dcffd1950696e647897375b1`; later commits may advance it. The final HEAD must be fetched before continuing.
+- Code/test HEAD after all receiver-v3 and opcode-shape regressions: `093c6296515e28fd841dd5e739e269610d5031a0`. Current branch HEAD after workflow-label-only commit: `dad0a3b399a7314f748e801f377789a1652b583b`.
 
 ## Next decision
 
