@@ -1,22 +1,19 @@
-# CELIKOM Android A1 BETA107 — active nested coroutine Child identity trial
+# CELIKOM Android A1 BETA108 — точная привязка Child через его исходный вызов
 
-BETA106 на HONOR 50 не дал слышимой подмены. Диагностика зафиксировала успешную предварительную связку Child/Album, но после возврата исходного Child потеряла точную привязку MediaItem: `MODE0_BIRTH_MEDIAITEM_NOT_PINNED` / `CHILD_MEDIAITEM_IDENTITY_MISSING`. Живой Renderer по-прежнему не подтвердил наш источник. ALT DataSource открывался и читал данные, но это не доказывает воспроизведение ALT.
+BETA107 на HONOR 50: подмена звука не произошла. Диагностика сохранила ORIGINAL Child Album bridge до возврата метода, но после возврата снова показала MODE0_BIRTH_MEDIAITEM_NOT_PINNED / CHILD_MEDIAITEM_IDENTITY_MISSING. ALT MP3 открывался и читался, а S08_RENDERER не подтвердился.
 
-## Что изменено в BETA107
+## Что изменено
 
-- Точный weak tuple Child (MediaItem + wrapper + descriptor + source) ищется во всех **активных вложенных coroutine resume frames**, а не только в верхнем frame.
-- Верхний frame всё равно обязан быть валидным и принадлежать тому же exact source. Пустой/чужой inner frame не даёт обратиться к внешнему.
-- Ровно одна точная запись обязательна. Повторная активная запись, другой source, wrapper или descriptor остаются fail-closed.
-- Новых хуков нет. Не менялись #120/HOST0, очередь/edition, issuer grant, DataSource routing, codec, PCM и AudioTrack.
-- `SOURCE_FIRST_BATCH_READ_ONLY=true` сохранён. BETA107 — диагностическая итерация, не подтверждение слышимой подмены.
+- Сохраняется точная проверенная связка оригинального Child и успешного setter/Album **в пределах одного исходного вызова** до и после оригинального chain.proceed().
+- Повторная проверка совпадения MediaItem, descriptor, wrapper, Track, Album/token, Source и setter generation. Чужой descriptor, другая генерация или неподтверждённая привязка отклоняются.
+- B108_CHILD_CALL_PROOF_PINNED / ACCEPTED / REJECTED и прежние S08_RENDERER, SOURCE_FIRST позволяют отделить восстановление идентичности от реального воспроизведения.
+- Штатный плеер, #120/HOST0, SOURCE_FIRST_BATCH_READ_ONLY=true, оригинальные защиты, codec/PCM/AudioTrack и схема owner-подписи без изменений. Это диагностика, **не доказанная слышимая подмена**.
 
 ## Проверка на HONOR 50
 
-1. Установить BETA107 обновлением поверх BETA106 (`UPDATE_EXISTING`). Не удалять приложение и не очищать данные.
-2. Запустить CELIKOM обычным способом и воспроизвести тот же целевой трек «Как в 2010…».
-3. Дождаться окончания попытки воспроизведения и выгрузить новый диагностический TXT.
-4. Передать TXT для проверки.
+1. Установить BETA108 обновлением поверх BETA107 (UPDATE_EXISTING). Не удалять приложение и не сбрасывать данные.
+2. Запустить тот же трек «Как в 2010-м» с начала, послушать 20–30 секунд без перемотки/Next.
+3. Сообщить, слышался оригинал или CELIKOM, и отправить новый приватный TXT. Не размещать TXT в GitHub.
 
-APK: `CELIKOM-A1-BETA107-HOST0-Y2025-HONOR50-20261207.apk`.
-
-Публичный релиз запрещён. До отдельного доказательства по exact live Period/Renderer и слышимому результату нельзя объявлять замену рабочей.
+APK: CELIKOM-A1-BETA108-HOST0-Y2025-HONOR50-20261207.apk.
+Приватный неопубликованный DRAFT. Не публиковать.
