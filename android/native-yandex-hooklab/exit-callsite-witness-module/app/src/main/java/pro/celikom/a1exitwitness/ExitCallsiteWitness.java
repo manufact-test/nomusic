@@ -5126,7 +5126,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         // Preflight on the already running #120 host, before music is played:
         // a child module loader delegates publisher types to this exact host
         // loader. No own class is initialized at startup.
-        resolveNative120HostLinkedModuleLoader(loader);
+        ClassLoader preflightLinked=resolveNative120HostLinkedModuleLoader(loader);
+        if(preflightLinked!=null)
+            Native120LiveChildFactory120.initializeFileStore(
+                exactCloneRuntimeContext,preflightLinked);
         emitMode0Once("AUDIO_CHROMA120_MODE0_PACKAGED_F_B0_ABI_STARTUP",
             "HOST0",native120HostLinkedModuleLoaderStatus);
         installNativeTrackSourceContinuityWitness(loader);
@@ -5250,6 +5253,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                             }
                         } catch(Throwable ignored) { }
                         Object originalChild=chain.proceed(); // original child exactly once
+                        Object liveMode0ReturnedChild=originalChild;
                         // Existing running #120 host: selected setter/Album
                         // provenance is checked at THIS original Ir8 boundary.
                         // No source switch while S02/S08, edition and queue
@@ -5335,56 +5339,29 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             ?"REAL_ALBUM_FACTORY_SETTER_TOKEN_NO_EDITION_QUEUE"
                                             :"TRACK_ALBUM_SOURCE_FACTORY_NO_EDITION_QUEUE");
                                 }
-                                // Actually invoke the staged #120
-                                // coordinator in THIS host hook. All seven
-                                // required dependencies except the donor are
-                                // deliberately NULL while issuer edition,
-                                // queue, S02/S08 and asset ownership are not
-                                // verified; its only valid return is ORIGINAL.
-                                // This is a safe runtime linkage proof, NOT
-                                // an alternate selected source or decoder.
+                                // LIVE Child return: same original successful
+                                // setter epoch and invocation-scoped signed Child
+                                // proof may install the class-backed deferred
+                                // Factory, but cannot authorize ALT themselves.
                                 ClassLoader hostLinkedLoader=
                                     resolveNative120HostLinkedModuleLoader(loader);
                                 String sourceAbi=hostLinkedLoader==null
                                     ?native120HostLinkedModuleLoaderStatus
                                     :Native120Mode0Ir8ChildBridge.inspectPackagedSourceAbi(
                                         loader,hostLinkedLoader);
-                                String staged="STAGED_NOT_ATTEMPTED";
-                                if(shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR) {
-                                    try {
-                                        if(hostLinkedLoader==null
-                                                || !"MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED"
-                                                    .equals(sourceAbi)) {
-                                            staged="COORDINATOR_HOST_LINKED_SOURCE_ABI_NOT_READY";
-                                        } else {
-                                            Class<?> coordinator=Class.forName(
-                                                "CelikomMode0SourceFirstChild120",false,
-                                                hostLinkedLoader);
-                                            Class<?> selected=Class.forName(
-                                                "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$Selected",
-                                                false,hostLinkedLoader);
-                                            Class<?> live=Class.forName(
-                                                "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$LiveSelection",
-                                                false,hostLinkedLoader);
-                                            Class<?> ranges=Class.forName(
-                                                "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$LocalRangeMap",
-                                                false,hostLinkedLoader);
-                                            Class<?> uriFactory=Class.forName(
-                                                "pro.celikom.yandex.nativehooklab.NativeProxyDataSourceFactory$UriFactory",
-                                                false,hostLinkedLoader);
-                                            Method choose=coordinator.getMethod(
-                                                "chooseAtOriginalChild",ClassLoader.class,
-                                                Object.class,Object.class,selected,live,
-                                                ranges,uriFactory);
-                                            Object result=choose.invoke(null,loader,
-                                                originalChild,derivedChildOf6,
-                                                null,null,null,null);
-                                            staged=result==originalChild
-                                                ?"COORDINATOR_INVOKED_ORIGINAL_FALLBACK"
-                                                :"UNEXPECTED_STAGED_CHILD_REJECTED";
-                                        }
-                                    } catch(Throwable notLoadable) {
-                                        staged="COORDINATOR_HOST_LINKED_LOADER_OR_ABI_NOT_READY";
+                                String staged="DEFERRED_NOT_ELIGIBLE";
+                                if(shape==Native120Mode0Ir8ChildBridge.Verdict.OBSERVED_EXACT_DONOR
+                                        && sameEpoch && signedChildCallProof!=null
+                                        && "MODE0_OWN_CLASS_BACKED_SOURCE_INITIALIZED"
+                                            .equals(sourceAbi)) {
+                                    Object[] attempt=Native120LiveChildFactory120.prepare(
+                                        loader,hostLinkedLoader,originalChild,
+                                        derivedChildOf6,setter,signedChildCallProof,
+                                        NATIVE_EARLY_ADMISSION,NATIVE_RENDERER_EVIDENCE);
+                                    if(attempt!=null && attempt.length==2) {
+                                        if(attempt[0]!=null && attempt[0]!=originalChild)
+                                            liveMode0ReturnedChild=attempt[0];
+                                        staged=(String)attempt[1];
                                     }
                                 }
                                 emitMode0Once("AUDIO_CHROMA120_MODE0_STAGED_COUPLING",
@@ -5417,7 +5394,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                      "CHILD_SOURCE",join);
                             }
                         } catch(Throwable ignored) { }
-                        return originalChild;
+                        return liveMode0ReturnedChild;
                     });
                 originalMediaItemChildDescriptorHookReady=true;
                 STAGE_B_AUDIO.onOriginalChildHookRegistered();
