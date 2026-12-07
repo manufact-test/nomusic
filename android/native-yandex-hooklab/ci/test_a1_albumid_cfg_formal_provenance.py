@@ -3,8 +3,8 @@
 from a1_albumid_cfg_formal_provenance import (
     must_original_album_field,ALBUM,TRACK
 )
-from audit_native_register_bridge import move_object_registers
 import lft2_class_inspection as trusted
+from audit_native_register_bridge import move_object_registers
 
 class FakeDex:
     def __init__(self,fields,registers,params,tries=0):
