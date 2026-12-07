@@ -1,4 +1,4 @@
-name: CELIKOM A1 exact signed Track Album ID edition annotation gate
+name: CELIKOM A1 exact signed Track Album ID edition annotation gate (const4 CFG)
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
