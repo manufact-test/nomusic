@@ -53,3 +53,7 @@ BETA95 сохраняет точные причины current-Period/current-ite
 - BETA95 должна пройти полный JVM + native ARM64/ARMv7 + publisher-first no-suppression 75s + persistent owner signer gate на одном и том же commit.
 - Точный source commit, workflow run, owner signer, APK SHA-256 и результат native gate фиксируются в `BUILD-PROVENANCE.json` и `SHA256SUMS.txt` при отдельном приватном экспорте.
 - Однократное разрешение BETA94 уже использовано. BETA95 не экспортировать без отдельного разрешения, только после полного CI PASS, прежняя owner-подпись, UPDATE_EXISTING, неопубликованный DRAFT. Публичный выпуск запрещён.
+
+## Приватный экспорт BETA95 (разрешён 2026-12-07)
+
+Владелец ответил «ок» на запрос отдельного разрешения на приватную сборку BETA95 после успешных исходных JVM и Native ARM13 проверок. Разрешён **однократный** owner-only APK-экспорт с прежней постоянной подписью и `UPDATE_EXISTING` без сброса данных. Только GitHub Release DRAFT, не публиковать, не отправлять в магазины, не включать `FRESH_INSTALL_AUTHORIZED`. Проверка звука и новой диагностики на HONOR 50 всё ещё необходима.
