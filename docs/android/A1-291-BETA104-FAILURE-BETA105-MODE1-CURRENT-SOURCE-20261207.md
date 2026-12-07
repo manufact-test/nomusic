@@ -41,3 +41,17 @@ No new hook, no source replacement, no admission/grant change, no codec change, 
 ## Next action
 
 Install the private BETA105 APK over BETA104 on HONOR 50, play the same target track, note whether original or ALT is audible, and send the new private diagnostic TXT. Do not start BETA106 or change source architecture before that TXT.
+
+## VERIFIED BETA105 CI AND PRIVATE OWNER DELIVERY — 2026-12-07
+
+- BETA105 source-code commit: `c4984c9e27fcc8be9fe941fb0753dd0d6c83583f` (descriptor lifetime + MODE1 current-source identity).
+- Export-trigger commit and exact branch HEAD: `afb42a425b23dd8efb4b65ad219b8fcb8c575717`.
+- GitHub Actions [#47847956784](https://github.com/manufact-test/nomusic/actions/runs/47847956784), attempt 1, COMPLETED SUCCESS. JVM issuer/proxy contract job PASS, including descriptor-lifetime and fail-closed regression. Own diagnostic module Gradle build: `BUILD SUCCESSFUL` (`assembleDebug`). Native Android 13 ARM64 + ARMv7 guest boot and publisher-first/clone-second 75-second run PASS. Persistent owner certificate verified: `same_own_signing_certificate=true`; one APK achieved; 16 publisher source splits verified.
+- Native verdict is exactly `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`; provenance explicitly records `acoustic_replacement_proven=false`. Native/runtime gate PASS is **not** evidence of audible ALT.
+- Private owner-only DRAFT release ID `472472583`, tag `celikom-a1-owner-47847956784-1`, `draft=true`, target `main`, unpublished: https://github.com/manufact-test/nomusic/releases/tag/untagged-aeb6380c31087a2f89a2
+- APK: [`CELIKOM-A1-BETA105-HOST0-Y2025-HONOR50-20261207.apk`](https://github.com/manufact-test/nomusic/releases/download/untagged-aeb6380c31087a2f89a2/CELIKOM-A1-BETA105-HOST0-Y2025-HONOR50-20261207.apk); 71,811,052 bytes; SHA-256 `068f14413617055daa4e01b69c466fa52c50e844d5ef9b8a84f3164ce73190ff`, matches the GitHub asset digest and build log. Install mode remains **UPDATE_EXISTING over BETA104**; do not uninstall or clear app data.
+- DRAFT contains APK, README-RU.txt, BUILD-PROVENANCE.json and SHA256SUMS.txt. No public release was made.
+
+## Next action — owner diagnostic only
+
+Install/run BETA105 on HONOR 50 as an update over BETA104, test the same track «Как в 2010», note whether original or ALT is audible, and send the new private diagnostic TXT. Keep the TXT outside GitHub. Do not start BETA106, edit source, launch builds, commit, or change architecture before the TXT is analyzed.

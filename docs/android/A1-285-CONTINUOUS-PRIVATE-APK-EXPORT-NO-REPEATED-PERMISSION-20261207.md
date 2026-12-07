@@ -17,3 +17,15 @@ JVM #47834258519 PASS; Android #170 compile #47834258581 PASS; Native Android 13
 APK: https://github.com/manufact-test/nomusic/releases/download/untagged-f98bf2706a01e0e871a6/CELIKOM-A1-BETA104-HOST0-Y2025-HONOR50-20261207.apk
 SHA-256: `4fa4616478ba075522bd674ee089ed85f60ab3c120bcaf997cda7a8e3335d45a`
 Размер: 71,811,052 bytes. DRAFT оставлен неопубликованным. BETA104 диагностическая: METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO; акустическая подмена не подтверждена. Следующий шаг — UPDATE_EXISTING на HONOR 50, прослушивание и приватный TXT.
+
+## Latest private delivery — BETA105 (2026-12-07)
+
+- Source-code commit: `c4984c9e27fcc8be9fe941fb0753dd0d6c83583f`; export-trigger/current branch HEAD: `afb42a425b23dd8efb4b65ad219b8fcb8c575717`.
+- GitHub Actions [#47847956784](https://github.com/manufact-test/nomusic/actions/runs/47847956784), attempt 1, COMPLETED SUCCESS: JVM descriptor/fail-closed checks PASS; scoped diagnostic module Gradle build PASS; native Android 13 ARM64/ARMv7 guest and publisher-first/clone-second 75s test PASS; persistent owner signer unchanged and verified.
+- Runtime verdict: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. The build provenance states `acoustic_replacement_proven=false`; do not present this as audible replacement.
+- Private owner-only DRAFT release ID `472472583`, `draft=true`, unpublished: https://github.com/manufact-test/nomusic/releases/tag/untagged-aeb6380c31087a2f89a2
+- APK: https://github.com/manufact-test/nomusic/releases/download/untagged-aeb6380c31087a2f89a2/CELIKOM-A1-BETA105-HOST0-Y2025-HONOR50-20261207.apk
+- SHA-256: `068f14413617055daa4e01b69c466fa52c50e844d5ef9b8a84f3164ce73190ff`; size 71,811,052 bytes; GitHub asset digest independently matches.
+- Safe install: **UPDATE_EXISTING over BETA104**, same persistent owner signer; no uninstall/data wipe. Four DRAFT assets verified: APK, README-RU.txt, BUILD-PROVENANCE.json, SHA256SUMS.txt.
+
+The only next step is owner-side HONOR 50 playback and a fresh private TXT. Do not start another build or claim acoustic success before that evidence.
