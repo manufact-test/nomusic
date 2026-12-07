@@ -5415,7 +5415,7 @@ public final class NativeRendererStreamEvidenceTest {
                     "BETA107_OUTER_CHILD_FOUND_BELOW_NESTED_SAME_SOURCE_FRAME");
             } finally {f.stage.exitOriginalChildCoroutineResume();}
         } finally {f.stage.exitOriginalChildCoroutineResume();}
-        check(f.stage.exportLines().toString().contains(
+        check(String.join("\n",f.stage.exportLines()).contains(
             "ORIGINAL_CHILD_COROUTINE_ITEM_EXACT_NESTED_SCOPE"),
             "BETA107_NESTED_SCOPE_LOOKUP_RECORDED");
     }
@@ -5445,7 +5445,7 @@ public final class NativeRendererStreamEvidenceTest {
                     "BETA107_DUPLICATE_ACTIVE_COROUTINE_CHILD_REJECTED");
             } finally {f.stage.exitOriginalChildCoroutineResume();}
         } finally {f.stage.exitOriginalChildCoroutineResume();}
-        check(f.stage.exportLines().toString().contains(
+        check(String.join("\n",f.stage.exportLines()).contains(
             "ORIGINAL_CHILD_COROUTINE_ITEM_AMBIGUOUS"),
             "BETA107_DUPLICATE_SCOPE_AMBIGUITY_RECORDED");
     }
