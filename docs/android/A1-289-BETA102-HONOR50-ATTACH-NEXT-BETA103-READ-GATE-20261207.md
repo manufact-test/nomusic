@@ -13,3 +13,12 @@ Preserve Y2025 #120/HOST0, SOURCE_FIRST_BATCH_READ_ONLY=true, original full gate
 
 ## State
 BETA103 source revision and CI receipt will be added only after verification. No assertion of audible replacement until owner listening/TXT.
+
+## VERIFIED BETA103 PRIVATE OWNER DELIVERY — 2026-12-07
+
+- BETA103 source code commit `872747226176c4ce366545dc3809ff3d9a80da84`; exact export-trigger/source HEAD `67763ce1f055545a283f6747dd8358eb273c34ef`.
+- Renderer JVM Actions [#47828812987](https://github.com/manufact-test/nomusic/actions/runs/47828812987) PASS; Android #170 compile [#47828813100](https://github.com/manufact-test/nomusic/actions/runs/47828813100) PASS; control source native ARM13 [#47828812984](https://github.com/manufact-test/nomusic/actions/runs/47828812984) SUCCESS.
+- **Owner APK delivery**: [#47829235287](https://github.com/manufact-test/nomusic/actions/runs/47829235287), attempt 1, COMPLETED SUCCESS, including ARM13 boot, genuine 75s publisher-first/clone test, signature verification, private DRAFT delivery. Native verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO` is a runtime gate only; **no audible ALT proof**.
+- Private unpublished DRAFT release ID **`472342332`** (`draft=true`, `published_at=null`). Four verified assets: APK, README-RU.txt, BUILD-PROVENANCE.json, SHA256SUMS.txt.
+- APK: [`CELIKOM-A1-BETA103-HOST0-Y2025-HONOR50-20261207.apk`](https://github.com/manufact-test/nomusic/releases/download/untagged-0ecf655cc9789d12ff0f/CELIKOM-A1-BETA103-HOST0-Y2025-HONOR50-20261207.apk); 71,806,956 bytes; SHA-256 `c8cf7cfaba1dc3261bf4f3a062b20dfd952d4e62a2b4f50d0177f97e5d7ea28e` matches GitHub asset digest and build log. Persistent owner certificate verified (`same_own_signing_certificate=true`); safe **UPDATE_EXISTING** required without uninstall/data deletion. Private GitHub access required for the download.
+- **Next:** Owner installs BETA103 over BETA102 on HONOR 50, plays «Как в 2010-м» from 0:00 without seek or Next, listens 20–30 seconds, sends a new **private** TXT and states whether original or ALT sounded. Compare `B103_*` against B102 NEXT_SOURCE attach, B101 EMPTY, B100 SAME_ALT, B99 NO_CURRENT_SLOT, S08 and SOURCE_FIRST. Source/renderer routing remains unchanged; do not claim audible success before phone confirmation.
