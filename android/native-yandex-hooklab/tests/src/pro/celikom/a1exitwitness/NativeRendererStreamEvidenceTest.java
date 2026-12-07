@@ -2244,6 +2244,38 @@ public final class NativeRendererStreamEvidenceTest {
         check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==holder,
             "SOURCE_FIRST_EXACT_SETTER_SAME_PERIOD_ID_LIVE_SLOT_SELECTED");
 
+        NativeEarlySourceLifecycleBridge early=
+            new NativeEarlySourceLifecycleBridge(()->100L);
+        early.startForAuthenticatedOwner();
+        early.invalidated(1L);
+        early.pending(1L,track,album,source);
+        early.originalPublisherTrackIdCandidate(1L,"42884423");
+        early.completed(1L,true);
+        check(early.certifiedCurrentQueueAtFirstOpen(
+            1L,track,album,source,period,e)==null,
+            "SOURCE_FIRST_SELECTED_QUEUE_IS_NOT_SEMANTIC_ISSUER_EVIDENCE");
+        check(early.onCertifiedOriginalSourceWithDuration(
+            1L,track,album,source,"42884423","77",
+            "studio-edition-v1",180000L),
+            "SOURCE_FIRST_INDEPENDENT_ISSUER_CERT_REQUIRED");
+        check(early.certifiedCurrentQueueAtFirstOpen(
+            1L,track,album,source,period,e)==null,
+            "SOURCE_FIRST_ISSUER_AND_SLOT_NO_UNIQUE_PREPREPARE");
+        early.beforeOriginalPeriodPrepare(
+            1L,track,album,source,period,null);
+        NativeEarlySourceLifecycleBridge.CertifiedCurrentOriginalQueue complete=
+            early.certifiedCurrentQueueAtFirstOpen(
+                1L,track,album,source,period,e);
+        check(complete!=null && complete.publisher!=null
+                && complete.generation==1L
+                && complete.period==period && complete.holder==holder
+                && complete.source==source && complete.track==track
+                && complete.album==album
+                && complete.publisher.trackId.equals("42884423")
+                && complete.publisher.albumId.equals("77")
+                && complete.publisher.editionId.equals("studio-edition-v1"),
+            "SOURCE_FIRST_ISSUER_AND_CURRENT_SLOT_SAME_PERIOD_INTERSECTION");
+
         check(e.exactCurrentOriginalQueueHolderForPeriod(
             new FakePeriod(source),source)==null,
             "SOURCE_FIRST_PREFETCH_SIBLING_PERIOD_REJECTED");
@@ -2253,10 +2285,16 @@ public final class NativeRendererStreamEvidenceTest {
         engine.playback.currentId=new Nav41Id(uid,-1,6);
         check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
             "SOURCE_FIRST_CHANGED_CURRENT_PERIOD_ID_REJECTED");
+        check(early.certifiedCurrentQueueAtFirstOpen(
+            1L,track,album,source,period,e)==null,
+            "SOURCE_FIRST_CERTIFIED_ISSUER_CANNOT_OVERRIDE_NEXT_PERIOD_ID");
         engine.playback.currentId=id;
         engine.queue.slotB=null;
         check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
             "SOURCE_FIRST_DETACHED_CURRENT_SLOT_REJECTED");
+        check(early.certifiedCurrentQueueAtFirstOpen(
+            1L,track,album,source,period,e)==null,
+            "SOURCE_FIRST_CERTIFIED_ISSUER_CANNOT_BORROW_DETACHED_SLOT");
         engine.queue.slotB=holder;
         check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==holder,
             "SOURCE_FIRST_RESTORED_EXACT_CURRENT_SLOT");
@@ -2272,6 +2310,11 @@ public final class NativeRendererStreamEvidenceTest {
         } finally {e.exitTrackPlayerSource(nextSetter);}
         check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
             "SOURCE_FIRST_NEXT_SETTER_REVOKES_FORMER_CURRENT_QUEUE");
+        early.invalidated(2L);
+        check(early.certifiedCurrentQueueAtFirstOpen(
+            1L,track,album,source,period,e)==null,
+            "SOURCE_FIRST_NEXT_REVOKES_PUBLISHER_AND_QUEUE_INTERSECTION");
+        early.stopForAuthenticatedOwner();
     }
 
     private static void testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached() {
