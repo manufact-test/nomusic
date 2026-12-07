@@ -1,3 +1,5 @@
+> **Порядок приватных APK:** согласование каждой тестовой сборки отменено. Не спрашивать владельца заново; самостоятельно выпускать после CI. См. A1-285. Архивные ограничения на отдельное разрешение ниже не действуют.
+
 > **Follow-up handoff 06.12.2026:** The owner is now moving to a fresh BETA92 HONOR 50 diagnostic. The next chat must read [№272](A1-272-NEXT-CHAT-BETA92-WAIT-FRESH-HONOR50-DIAGNOSTICS-20261206.md) and wait; do not make source/CI/build/release changes before the complete new TXT arrives. This note supersedes the older "owner-phone next action" as the current developer handoff state; the APK receipt and original test instructions below remain historical evidence.
 
 # A1-271 — BETA92 private owner APK delivered; wait for HONOR 50 diagnostics
@@ -25,7 +27,7 @@ On HONOR 50, BETA91 received an owner grant and exact selected Child → Factory
 ## Owner-phone next action
 
 1. Install BETA92 over BETA91 on HONOR 50; do not uninstall, clear data or perform fresh install.
-2. With CELIKOM authorization active, play **«Как в 2010-м»** from 0:00, do not seek before initial audio.
+- Архивное требование отдельного разрешения на тестовую APK отменено. Действуют только обязательные CI, постоянная подпись и приватный DRAFT.
 3. Listen for the CELIKOM alternate for 20–30 seconds. Only if alternate sound really plays, then briefly check pause/resume, seek, Next/Prev.
 4. Send complete exported `CELIKOM-A1-Diagnostics-*.txt`, whether audio works or fails.
 

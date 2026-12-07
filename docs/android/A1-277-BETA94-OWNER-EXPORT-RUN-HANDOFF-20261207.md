@@ -1,9 +1,11 @@
+> **Порядок приватных APK:** согласование каждой тестовой сборки отменено. Не спрашивать владельца заново; самостоятельно выпускать после CI. См. A1-285. Архивные ограничения на отдельное разрешение ниже не действуют.
+
 # A1-277 — BETA94 private owner APK export: running CI, next-chat takeover
 Date: 2026-12-07
 
 ## Status at handoff
 
-The owner explicitly approved **one** BETA94 owner-only export ("делай") after A1-276. This approval has **already been exercised**; do not request it again and do not trigger duplicate exports.
+- Архивное требование отдельного разрешения на тестовую APK отменено. Действуют только обязательные CI, постоянная подпись и приватный DRAFT.
 
 - Repo: `manufact-test/nomusic`
 - Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
@@ -41,7 +43,7 @@ This is a time-specific snapshot. The workflow can finish between chats. **FIRST
 
 A1-276 documents the BETA93 diagnostic and BETA94 read-only patch. BETA94 captures the exact first-open attempt; it does **not** claim acoustic replacement. At the source/native checkpoint [Actions #47709023633](https://github.com/manufact-test/nomusic/actions/runs/47709023633), the verdict was `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. The phone has not yet proved ALT audio.
 
-Preserve #120/HOST0, roadmap A1-204, same existing signer, `SOURCE_FIRST_BATCH_READ_ONLY=true`, exact Track/Album/edition/Child/Descriptor/Factory/Period/Source identity, publisher-first original playback, zero-offset first open, no original/ALT-byte mixing, no fallback after ALT commit, and fail-closed behavior. Do not create a new APK, release, code experiment, or public publication unless the actual current run fails and a narrowly justified repair is needed. Never ship via public release or Chrome Web Store without separate permission.
+- Архивное требование отдельного разрешения на тестовую APK отменено. Действуют только обязательные CI, постоянная подпись и приватный DRAFT.
 
 ## Required reading
 

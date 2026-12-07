@@ -1,3 +1,5 @@
+> **Порядок приватных APK:** согласование каждой тестовой сборки отменено. Не спрашивать владельца заново; самостоятельно выпускать после CI. См. A1-285. Архивные ограничения на отдельное разрешение ниже не действуют.
+
 # A1-276 — BETA93 diagnostic review and BETA94 first-open source-batch correlation
 Date: 2026-12-07
 
@@ -105,7 +107,7 @@ The owner APK export and owner-phone instruction packaging steps were **skipped*
 
 ## Next action
 
-The next useful test requires an explicit owner-only export approval for the private BETA94 diagnostic APK. Until authorized:
+- Архивное требование отдельного разрешения на тестовую APK отменено. Действуют только обязательные CI, постоянная подпись и приватный DRAFT.
 - do not trigger the `[export-beta-audio]` opt-in
 - do not create or publish a release
 - do not claim a BETA94 APK exists

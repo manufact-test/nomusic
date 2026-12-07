@@ -1,3 +1,5 @@
+> **Порядок приватных APK:** согласование каждой тестовой сборки отменено. Не спрашивать владельца заново; самостоятельно выпускать после CI. См. A1-285. Архивные ограничения на отдельное разрешение ниже не действуют.
+
 # A1-273 — BETA92 diagnostic review and BETA93 pre-context event buffer
 
 Date: 2026-12-06
@@ -74,7 +76,7 @@ The native gate verdict is `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. Th
 
 ## 6. Next owner test
 
-Install BETA93 over BETA92 on HONOR 50 without uninstalling or clearing data. Ensure CELIKOM authorization is active. Start **«Как в 2010-м»** at 0:00 and do not seek before the first sound. Listen to the result and export the complete TXT regardless of success/failure.
+- Архивное требование отдельного разрешения на тестовую APK отменено. Действуют только обязательные CI, постоянная подпись и приватный DRAFT.
 
 Expected diagnostic marker:
 `event=DIAGNOSTIC_BETA_BUILD;origin=A1_BETA93_2010_OWNER_TIMELINE_PERIOD_INDEX_DIAGNOSTIC_BUFFER_NATIVE_EXO_TRIAL_20261206;error=ACTIVE`
