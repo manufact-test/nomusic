@@ -480,19 +480,21 @@ final class NativeEarlySourceLifecycleBridge
             long originalDurationMs) {
         if(originalDurationMs<=0 || originalDurationMs>86_400_000
                 || originalPeriodPrepareSealed
-                || !onSourceBoundPublisherFileInfo(generation,originalTrack,
-                    originalAlbum,originalSource,track,album,edition))
-            return false;
-        // This is the only publisher-semantic receipt mint point. The grant
-        // reply, warm prefetch or late renderer must NEVER manufacture it.
-        // An identical retry is harmless; a conflicting claim for the same
-        // source/generation fails closed rather than replacing original IDs.
+                || !isSuccessfulOriginalSource(generation,originalTrack,
+                    originalAlbum,originalSource))return false;
+        // Once certified, the native identity lifecycle may reject a second
+        // certifyNativeIdentity() call. Check an existing receipt BEFORE
+        // invoking that one-shot original provenance gate again.
         CertifiedPublisherSource old=certifiedPublisherSource;
         if(old!=null) {
             return old.generation==generation && old.durationMs==originalDurationMs
                 && old.trackId.equals(track) && old.albumId.equals(album)
                 && old.editionId.equals(edition);
         }
+        if(!onSourceBoundPublisherFileInfo(generation,originalTrack,
+                originalAlbum,originalSource,track,album,edition))return false;
+        // This is the ONLY publisher-semantic receipt mint point: no owner
+        // signed grant, warm prefetch or late renderer can manufacture it.
         certifiedPublisherSource=new CertifiedPublisherSource(
             track,album,edition,originalDurationMs,generation);
         AuthenticatedSourceGrantRequester requester=authenticatedRequester;
