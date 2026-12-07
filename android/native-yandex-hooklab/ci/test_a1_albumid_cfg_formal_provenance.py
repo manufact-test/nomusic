@@ -146,4 +146,19 @@ try_diag=diagnose(FakeDex(fields,3,1,tries=1),
                   "("+ALBUM+")V",simple,1,1)
 assert try_diag["boundary_reason"]=="TRY_CATCH_HANDLER_PRESENT"
 
+
+
+# Dalvik aput/iput/sput mutate memory, not a destination register. They must
+# not erase an unrelated live Album formal from the CFG state.
+side_effect=[iget(1,2,8,0),(2,0x5b,(0x5b|(1<<8)|(2<<12),0)),invoke(4),ret(7)]
+side_diag=diagnose(album,"("+ALBUM+")V",side_effect,2,1)
+assert side_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
+side_must=test(album,"("+ALBUM+")V",side_effect,2,1)
+assert side_must=="CFG_ALBUM_FIELD_FROM_FORMAL_NOT_CURRENT_SOURCE"
+
+string_formal_dex=FakeDex(fields,3,1)
+string_formal_diag=diagnose(
+    string_formal_dex,"(Ljava/lang/String;)V",[invoke(0),ret(3)],0,2)
+assert string_formal_diag["origin_categories"]==["STRING_FORMAL_0"]
+
 print("A1_ANNOTATED_ALBUM_ID_CFG_MUST_PROVENANCE_SYNTHETIC_PASS")

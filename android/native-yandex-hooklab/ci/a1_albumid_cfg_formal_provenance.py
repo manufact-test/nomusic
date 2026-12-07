@@ -19,8 +19,9 @@ MAX_REGISTERS=256
 MAX_INSTRUCTIONS=768
 MAX_RELAXATIONS=15000
 SAFE_NO_WRITE = IF_BRANCHES|GOTOS|SWITCHES|TERMINATORS|set(
-    list(range(0x6e,0x79))+[0x00,0x24,0x25,0x26,0x1d,0x1e,
-                            0xfa,0xfb,0xfc,0xfd])
+    list(range(0x4b,0x52)) + list(range(0x59,0x60))
+    + list(range(0x67,0x6e)) + list(range(0x6e,0x79))
+    + [0x00,0x24,0x25,0x26,0x1d,0x1e,0xfa,0xfb,0xfc,0xfd])
 
 # Signed Dalvik has distinct destination shapes. The pre-existing generic
 # audit helper masks most destinations to four bits and must not be used for
@@ -73,6 +74,7 @@ def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
     states={0:tuple(start)}
     todo=deque([0])
     count=0
+    unknown_opcodes=set()
     while todo:
         i=todo.popleft()
         count+=1
@@ -148,6 +150,7 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
         "branch_instruction_count": 0,
         "switch_instruction_count": 0,
         "origin_categories": [],
+        "unknown_opcode_effects": [],
         "boundary_reason": None,
     }
     def stopped(reason):
@@ -181,20 +184,20 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
         start[cursor]=frozenset({this_role})
         cursor+=1
     formals=audit.parse_types(caller[2])
-    for typ in formals:
+    for formal_index,typ in enumerate(formals):
         if cursor>=size:
             return stopped("FORMAL_LAYOUT_INVALID")
         if typ==ALBUM:
-            label="ALBUM_FORMAL"
+            label="ALBUM_FORMAL_%d"%formal_index
             base["formal_counts"]["album"]+=1
         elif typ==TRACK:
-            label="TRACK_FORMAL"
+            label="TRACK_FORMAL_%d"%formal_index
             base["formal_counts"]["track"]+=1
         elif typ=="Ljava/lang/String;":
-            label="STRING_FORMAL"
+            label="STRING_FORMAL_%d"%formal_index
             base["formal_counts"]["string"]+=1
         else:
-            label="OTHER_FORMAL"
+            label="OTHER_FORMAL_%d"%formal_index
             base["formal_counts"]["other"]+=1
         start[cursor]=frozenset({label})
         width=2 if typ in ("J","D") else 1
@@ -210,8 +213,10 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
     states={0:tuple(start)}
     todo=deque([0])
     count=0
-    album_refs={"ALBUM_FORMAL","ALBUM_THIS","ALBUM_OBJECT_FROM_TRACK"}
-    track_refs={"TRACK_FORMAL","TRACK_THIS"}
+    album_refs={"ALBUM_THIS","ALBUM_OBJECT_FROM_TRACK"} | {
+        "ALBUM_FORMAL_%d"%n for n in range(base["formal_counts"]["album"])}
+    track_refs={"TRACK_THIS"} | {
+        "TRACK_FORMAL_%d"%n for n in range(base["formal_counts"]["track"])}
     album_values={"ALBUM_ID_FIELD_FROM_ALBUM","ALBUM_NUMERIC_FIELD_FROM_ALBUM",
                   "ALBUM_ID_STRING_CONVERSION"}
     track_values={"TRACK_ID_FIELD_FROM_TRACK"}
@@ -328,7 +333,8 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
                 if op in WIDE_WRITERS and written+1<size:
                     tags[written+1]=frozenset({"WIDE_UPPER_HALF"})
             elif op not in SAFE_NO_WRITE:
-                tags=[frozenset({"UNKNOWN_OPCODE_EFFECT"}) for _ in range(size)]
+                unknown_opcodes.add(op)
+                tags=[frozenset({"UNKNOWN_OPCODE_EFFECT_%02X"%op}) for _ in range(size)]
         state=tuple(tags)
         for nxt in graph[i]:
             old=states.get(nxt)
@@ -343,4 +349,5 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
     if arg_reg>=len(found):
         return stopped("API_ARGUMENT_REGISTER_OUT_OF_RANGE")
     base["origin_categories"]=sorted(found[arg_reg])
+    base["unknown_opcode_effects"]=sorted("%02X"%op for op in unknown_opcodes)
     return base
