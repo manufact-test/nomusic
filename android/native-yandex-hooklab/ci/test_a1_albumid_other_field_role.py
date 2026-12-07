@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Synthetic bounded @albumId direct-field owner role audit, no publisher APK."""
 from a1_private_album_semantic_accessor_candidates import (
-    other_annotated_album_id_field_role, MODELS
+    other_annotated_album_id_field_role, MODELS, audit
 )
+# The real signed-Dex parser is exercised by the separate pinned-XAPK job;
+# this synthetic unit supplies only the field table for one bounded opcode.
+_real_field_id=audit.field_id
+audit.field_id=lambda dex,index: dex.field_id(index)
 
 class Dex:
     def __init__(self, owner): self.owner=owner
@@ -34,3 +38,5 @@ branch=other_annotated_album_id_field_role(
 assert branch=="BRANCH_PATH_UNPROVEN",branch
 assert "private_obfuscated" not in str([one(MODELS["album"]),source,branch])
 print("A1_ANNOTATED_ALBUM_ID_FIELD_ROLE_SYNTHETIC_PASS")
+
+audit.field_id=_real_field_id
