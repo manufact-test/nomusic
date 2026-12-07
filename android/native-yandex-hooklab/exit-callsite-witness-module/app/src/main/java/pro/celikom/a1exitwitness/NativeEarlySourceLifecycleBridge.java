@@ -94,6 +94,29 @@ final class NativeEarlySourceLifecycleBridge
         }
     }
     private CertifiedPublisherSource certifiedPublisherSource;
+    /**
+     * Intersection of TWO independently obtained facts: the original
+     * publisher-certified semantic ID receipt, and the one currently selected
+     * PlaybackInfo PeriodID/SLOT_B holder of the SAME original source.
+     * This is not a grant, file, Factory swap, or S08 audio admission.
+     */
+    static final class CertifiedCurrentOriginalQueue {
+        final CertifiedPublisherSource publisher;
+        final Object period,holder,track,album,source;
+        final long generation;
+        private CertifiedCurrentOriginalQueue(CertifiedPublisherSource receipt,
+                Object period,Object holder,Object track,Object album,
+                Object source,long epoch) {
+            publisher=receipt;
+            this.period=period;
+            this.holder=holder;
+            this.track=track;
+            this.album=album;
+            this.source=source;
+            generation=epoch;
+        }
+    }
+
 
     private String originalPublisherTrackIdCandidate;
     private String requestedLimitedBetaTrackId;
@@ -518,6 +541,44 @@ final class NativeEarlySourceLifecycleBridge
             && isSuccessfulOriginalSource(generation,track,album,source)
             && receipt.trackId.equals(originalPublisherTrackIdCandidate)
             ?receipt:null;
+    }
+
+    /**
+     * Independent issuer identity + genuinely selected original queue at the
+     * only permitted original first-open boundary. Do NOT infer album or
+     * edition from the queue's Java references: a CertifiedPublisherSource
+     * must have been minted by the separate signed issuer callback BEFORE
+     * prepare. A selected holder alone cannot grant alternate bytes.
+     *
+     * Renderer callbacks can reenter this bridge, so never hold this lock
+     * while checking the live queue. A future LiveSelection provider must
+     * recompute this proof on every current()/read, not retain it across Next.
+     */
+    CertifiedCurrentOriginalQueue certifiedCurrentQueueAtFirstOpen(
+            long generation,Object track,Object album,Object source,Object period,
+            NativeRendererStreamEvidence renderer) {
+        if(period==null || renderer==null)return null;
+        final CertifiedPublisherSource receipt;
+        synchronized(this) {
+            receipt=certifiedPublisherForExactSource(
+                generation,track,album,source);
+            if(receipt==null || originalPeriodCandidateForFactoryFirstOpen(
+                    generation,track,album,source)!=period)return null;
+        }
+        Object selectedHolder=renderer.exactCurrentOriginalQueueHolderForPeriod(
+            period,source);
+        if(selectedHolder==null)return null;
+        synchronized(this) {
+            if(certifiedPublisherForExactSource(
+                    generation,track,album,source)!=receipt
+                    || originalPeriodCandidateForFactoryFirstOpen(
+                        generation,track,album,source)!=period)
+                return null;
+        }
+        if(renderer.exactCurrentOriginalQueueHolderForPeriod(
+                period,source)!=selectedHolder)return null;
+        return new CertifiedCurrentOriginalQueue(
+            receipt,period,selectedHolder,track,album,source,generation);
     }
 
     /**
