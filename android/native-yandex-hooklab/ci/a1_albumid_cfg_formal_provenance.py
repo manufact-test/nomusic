@@ -108,7 +108,7 @@ def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
         else:
             written=exact_written_register(op,words,audit)
             if written is not None:
-                if written>=size:return "CFG_WRITE_REGISTER_INVALID"
+                if written>=size:return "CFG_WRITE_REGISTER_INVALID_OPCODE_%02X"%op
                 tags[written]=""
                 if op in WIDE_WRITERS and written+1<size:
                     tags[written+1]=""
