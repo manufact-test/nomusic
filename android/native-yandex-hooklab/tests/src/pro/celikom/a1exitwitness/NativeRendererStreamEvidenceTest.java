@@ -2276,6 +2276,24 @@ public final class NativeRendererStreamEvidenceTest {
                 && complete.publisher.editionId.equals("studio-edition-v1"),
             "SOURCE_FIRST_ISSUER_AND_CURRENT_SLOT_SAME_PERIOD_INTERSECTION");
 
+        NativeEarlySourceLifecycleBridge unrelatedEpoch=
+            new NativeEarlySourceLifecycleBridge(()->100L);
+        unrelatedEpoch.startForAuthenticatedOwner();
+        unrelatedEpoch.invalidated(2L);
+        unrelatedEpoch.pending(2L,track,album,source);
+        unrelatedEpoch.originalPublisherTrackIdCandidate(2L,"42884423");
+        unrelatedEpoch.completed(2L,true);
+        check(unrelatedEpoch.onCertifiedOriginalSourceWithDuration(
+            2L,track,album,source,"42884423","77",
+            "studio-edition-v1",180000L),
+            "SOURCE_FIRST_OTHER_EPOCH_ISSUER_CERT_INDEPENDENTLY_VALID");
+        unrelatedEpoch.beforeOriginalPeriodPrepare(
+            2L,track,album,source,period,null);
+        check(unrelatedEpoch.certifiedCurrentQueueAtFirstOpen(
+            2L,track,album,source,period,e)==null,
+            "SOURCE_FIRST_DIFFERENT_RENDERER_SETTER_EPOCH_CANNOT_BORROW_SLOT");
+        unrelatedEpoch.stopForAuthenticatedOwner();
+
         check(e.exactCurrentOriginalQueueHolderForPeriod(
             new FakePeriod(source),source)==null,
             "SOURCE_FIRST_PREFETCH_SIBLING_PERIOD_REJECTED");
