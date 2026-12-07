@@ -22,7 +22,9 @@ from a1_private_track_id_api_provenance import (
     api_parameter_labels, logical_argument_register, BRANCHES,
 )
 from audit_native_register_bridge import move_object_registers
-from a1_albumid_cfg_formal_provenance import must_original_album_field
+from a1_albumid_cfg_formal_provenance import (
+    must_original_album_field, exact_written_register,
+)
 from trace_native_callers import uleb
 from trace_playaudio_boundary import _encoded_value
 
@@ -114,7 +116,7 @@ def exact_album_if_to_album_id_api_arg(dex, method, flags, off, instructions, ca
         if moved is not None and moved[0] == current:
             current = moved[1]
             continue
-        if audit.written_register(op, words) != current:
+        if exact_written_register(op, words, audit) != current:
             continue
         if op != 0x0c or j == 0:
             return False
@@ -136,7 +138,7 @@ def original_album_id_argument_kind(dex, caller, flags, code_off, ins, call_inde
         if moved is not None and moved[0] == current:
             current = moved[1]
             continue
-        if audit.written_register(op, words) != current:
+        if exact_written_register(op, words, audit) != current:
             continue
         if op in (0x1a, 0x1b):
             return "CONSTANT_STRING_NOT_ALBUM_OBJECT"
@@ -184,7 +186,7 @@ def other_annotated_album_id_field_role(dex, instructions, call_index, arg_reg):
         if moved is not None and moved[0]==current:
             current=moved[1]
             continue
-        if audit.written_register(op,words)!=current:
+        if exact_written_register(op,words,audit)!=current:
             continue
         if op!=0x54:
             return "NOT_DIRECT_OBJECT_FIELD"
