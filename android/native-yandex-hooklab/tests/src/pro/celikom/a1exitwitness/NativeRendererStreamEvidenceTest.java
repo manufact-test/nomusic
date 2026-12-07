@@ -2394,6 +2394,96 @@ public final class NativeRendererStreamEvidenceTest {
 
 
 
+
+    private static void testB97ExactAndroidParentPairFirstOpenOnly() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        nav44SetupItem(e);
+        e.onHookRegistration("NATIVE_PERIOD_ADAPTER",true);
+        e.onHookRegistration("NATIVE_PERIOD_FACTORY",true);
+        try {
+            e.setOriginalPlayerEngineField(
+                Nav41SourceSettingPlayer.class.getDeclaredField("internal"));
+            e.setSelectedPeriodIndexByUidMethod(
+                ItemTimeline.class.getDeclaredMethod("getIndexOfPeriod",Object.class));
+        } catch(ReflectiveOperationException err){throw new AssertionError(err);}
+        Object track=new Object(),album=new Object(),wrapper=new Object(),
+            leafUid=new Object(),dataSource=new Object(),adapterOwner=new Object();
+        Object parentUid=new android.util.Pair<>(new Object(),leafUid);
+        FakeSource source=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        FakeNested adapted=new FakeNested(period);
+        FakeMediaItem selectedItem=new FakeMediaItem("ID_NOT_PROOF");
+        source.item=selectedItem;
+        Nav41Id factoryId=new Nav41Id(leafUid,3,7);
+        Nav41Holder holder=new Nav41Holder(new Nav41Id(parentUid,3,7),new Object());
+        Nav41Engine engine=new Nav41Engine(holder,new Nav41Id(parentUid,3,7));
+        engine.playback.timeline=new ItemTimeline(parentUid,selectedItem);
+        Nav41SourceSettingPlayer player=new Nav41SourceSettingPlayer(engine);
+        e.setEarlyOriginalSourceEvidence(w->
+            w==wrapper?new Object[]{track,album}:null);
+        NativeRendererStreamEvidence.TrackPlayerScope setter=
+            e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame current=
+                e.beginEarlyOriginalSourceSet(source);
+            check(current!=null,"B97_SETTER_READY");
+            e.finishEarlyOriginalSourceSet(current,true);
+        } finally {e.exitTrackPlayerSource(setter);}
+        check(e.observeOriginalPlayerEngineAfterSetter(player,source),
+            "B97_ORIGINAL_PLAYER_ENGINE");
+        NativeRendererStreamEvidence.NativePeriodAdapterScope frame=
+            e.enterNativePeriodAdapter(adapterOwner,factoryId);
+        try {
+            e.onNativePeriodFactoryResult(adapterOwner,factoryId,period);
+            e.onNativePeriodAdapterReturn(frame,adapted);
+        } finally {e.exitNativePeriodAdapter(frame);}
+        e.setMode0ExactCurrentItemObserverWithDataSource((original,item,ds)->
+            original==source && item==selectedItem && ds==dataSource
+                ?"MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION"
+                :"MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD");
+        check("MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT".equals(
+            e.classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+                period,source)),"B97_PARENT_UID_RAW_MISMATCH_STILL_RECORDED");
+        check("MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY".equals(
+            e.classifyMode0ParentPairCurrentChildAtFirstOpen(
+                period,source,dataSource)),"B97_EXACT_PARENT_PAIR_CHILD_REF_AND_CURRENT_ITEM");
+        check("MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(
+                period,source,dataSource)),"B97_STRICT_PARENT_PAIR_PERMITS_REAL_FIRST_OPEN_ITEM_ONLY");
+        check("MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(
+                period,source)),"B97_NO_DATASOURCE_NEVER_REINTERPRETS_PREPARE");
+        // Parent pairs pointing at another child are NOT proof, even with
+        // identical MediaItem reference and coincidentally equal int fields.
+        Object wrongParentUid=new android.util.Pair<>(new Object(),new Object());
+        engine.playback=new Nav41Info(new Nav41Id(wrongParentUid,3,7));
+        engine.playback.timeline=new ItemTimeline(wrongParentUid,selectedItem);
+        check(!"MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY".equals(
+            e.classifyMode0ParentPairCurrentChildAtFirstOpen(
+                period,source,dataSource)),"B97_OTHER_CHILD_PAIR_REJECTED");
+        check("MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD".equals(
+            e.classifyMode0PublisherCurrentItemAtOriginalPrepare(
+                period,source,dataSource)),"B97_OTHER_CHILD_CANNOT_ARM");
+        // Next, matching UID chain but a different current MediaItem.
+        Object newParentUid=new android.util.Pair<>(new Object(),leafUid);
+        engine.playback=new Nav41Info(new Nav41Id(newParentUid,3,7));
+        engine.playback.timeline=new ItemTimeline(
+            newParentUid,new FakeMediaItem("OTHER_NOT_PROOF"));
+        check(!"MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY".equals(
+            e.classifyMode0ParentPairCurrentChildAtFirstOpen(
+                period,source,dataSource)),"B97_NEXT_OTHER_MEDIAITEM_REJECTED");
+        // Same child and parent UID, different PeriodID int fields.
+        engine.playback=new Nav41Info(new Nav41Id(parentUid,3,8));
+        engine.playback.timeline=new ItemTimeline(parentUid,selectedItem);
+        check(!"MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY".equals(
+            e.classifyMode0ParentPairCurrentChildAtFirstOpen(
+                period,source,dataSource)),"B97_PERIOD_INDEX_MISMATCH_REJECTED");
+        check(!"MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY".equals(
+            e.classifyMode0ParentPairCurrentChildAtFirstOpen(
+                period,new FakeSource(),dataSource)),"B97_SOURCE_MISMATCH_REJECTED");
+    }
+
     private static void testB96FirstOpenUidCurrentChildReadOnly() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -5038,6 +5128,7 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
         testB96FirstOpenUidCurrentChildReadOnly();
+        testB97ExactAndroidParentPairFirstOpenOnly();
         testMode0EarlyCurrentTimelineItemFromActualSourceBeforePrepare();
         testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();

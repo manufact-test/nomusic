@@ -1,6 +1,6 @@
-# CELIKOM Android A1 BETA96 — read-only UID/Child-диагностика первого open на HONOR 50
+# CELIKOM Android A1 BETA97 — условная проверка точного parent/Child PeriodUID на HONOR 50
 
-Установить **поверх BETA95** без удаления приложения и его данных. Это тот же #120/HOST0 и прежняя постоянная подпись владельца; другая подпись запрещена.
+Установить **поверх BETA96** без удаления приложения и его данных. Это тот же #120/HOST0 и прежняя постоянная подпись владельца; другая подпись запрещена.
 
 ## Что изменилось в BETA96
 
@@ -16,7 +16,7 @@ BETA95 сохраняет точные причины current-Period/current-ite
 
 ## Проверка на HONOR 50
 
-1. Установить APK поверх BETA95, не удаляя приложение и не очищая данные. Открыть CELIKOM и убедиться, что авторизация действует.
+1. Установить APK поверх BETA96, не удаляя приложение и не очищая данные. Открыть CELIKOM и убедиться, что авторизация действует.
 2. Выставить трек **«Как в 2010-м»** на 0:00 и запустить с самого начала. До появления звука не перематывать.
 3. Послушать первые 20–30 секунд и отметить, слышен ли альтернативный звук CELIKOM или оригинал Яндекса.
 4. Независимо от результата экспортировать полный TXT и отправить его для разбора. Не нужно многократно переключать треки или добивать приложение.
@@ -24,8 +24,8 @@ BETA95 сохраняет точные причины current-Period/current-ite
 
 ## Что должно быть в диагностике
 
-- `event=DIAGNOSTIC_BETA_BUILD;origin=A1_BETA96_2010_OWNER_UID_CHILD_FIRST_OPEN_READONLY_NATIVE_EXO_TRIAL_20261207;error=ACTIVE`
-- `event=DIAGNOSTIC_BUILD;origin=NAV_V96_Y2025_ONE_OWNER_2010_UID_CHILD_FIRST_OPEN_READONLY_CORRELATION;error=ACTIVE`
+- `event=DIAGNOSTIC_BETA_BUILD;origin=A1_BETA97_2010_OWNER_EXACT_PARENT_PAIR_UID_FIRST_OPEN_NATIVE_EXO_TRIAL_20261207;error=ACTIVE`
+- `event=DIAGNOSTIC_BUILD;origin=NAV_V97_Y2025_ONE_OWNER_2010_EXACT_PARENT_PAIR_UID_FIRST_OPEN_TRIAL;error=ACTIVE`
 - `AUDIO_NATIVE_RENDERER_HOOK;origin=CURRENT_PERIOD_UID_INDEX;error=REGISTERED` либо `NO_HOOK`
 - `DIAGNOSTIC_EXPORT_QUALITY` с `CONTEXT_BUFFERED`, `CONTEXT_MISSING` и `CONTEXT_PENDING`
 - `AUDIO_CHROMA120_MODE0_FACTORY_PLAYER_CURRENT`
@@ -45,12 +45,12 @@ BETA95 сохраняет точные причины current-Period/current-ite
 - Остальные треки остаются ORIGINAL.
 - #120/HOST0, архитектура, DRM/подписи и постоянный owner signer не меняются. Новые подписи не создаются. Публичный релиз запрещён.
 
-**BETA96 не считается работающей подменой до реального ALT `AUDIO_OPEN/AUDIO_READ` в активном штатном плеере и подтверждения звука на HONOR 50.**
+**BETA97 не считается работающей подменой до реального ALT `AUDIO_OPEN/AUDIO_READ` в активном штатном плеере и подтверждения звука на HONOR 50.**
 
 
 ## Проверка исходников перед приватным экспортом
 
-- BETA96 должна пройти полный JVM + native ARM64/ARMv7 + publisher-first no-suppression 75s + persistent owner signer gate на одном и том же commit.
+- BETA97 должна пройти полный JVM + native ARM64/ARMv7 + publisher-first no-suppression 75s + persistent owner signer gate на одном и том же commit.
 - Точный source commit, workflow run, owner signer, APK SHA-256 и результат native gate фиксируются в `BUILD-PROVENANCE.json` и `SHA256SUMS.txt` при отдельном приватном экспорте.
 - Разрешение на приватный экспорт BETA95 уже использовано. BETA96 без отдельного нового разрешения владельца **не экспортировать**. После полного CI PASS допускается только отдельно согласованный DRAFT, прежняя owner-подпись, UPDATE_EXISTING. Публичный выпуск запрещён.
 
@@ -62,8 +62,16 @@ BETA95 сохраняет точные причины current-Period/current-ite
 
 BETA95 доказала, что исходный `open()` возвращается успешно, но factory PeriodUID и PlaybackInfo CURRENT UID различаются. Прежняя отметка `MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD` — это пропуск проверки MediaItem из-за PeriodUID, а не доказательство другого текущего трека. Поэтому BETA96 добавляет в SESSION_1 поле `SOURCE_FIRST_OPEN_ATTEMPT_UID_CHILD_RELATION`. Оно проверяет наличие factory/current UID в точном publisher Timeline и **независимо** сравнивает выбранный Timeline Window MediaItem с точной ссылкой из original Child. Никаких изменений допуска подмены или аудиобайтов нет: совпадение MediaItem не разрешает ALT при несовпавшем PeriodID.
 
-**BETA96: однократный приватный экспорт одобрен владельцем 2026-12-07.** Разрешение только на один owner-only DRAFT после успешного полного CI; прежняя подпись обязательна, установка UPDATE_EXISTING поверх BETA95, без удаления данных. Это не подтверждение реальной подмены.
+**BETA96: однократный приватный экспорт одобрен владельцем 2026-12-07.** Разрешение только на один owner-only DRAFT после успешного полного CI; прежняя подпись обязательна, установка UPDATE_EXISTING поверх BETA96, без удаления данных. Это не подтверждение реальной подмены.
 
 ## Разрешение владельца на один приватный экспорт BETA96 (2026-12-07)
 
 Владелец ответил «да» на прямой запрос однократного приватного экспорта BETA96. До этого полный BETA96 исходный CI #47777873973, JVM observer #47777874073, Android #170 compile #47777874083, Track/Album audit #47777874076 прошли PASS на исходниках `be2d9f1383d29c8dbf297952e7dbb7922b1a6fcf`. Разрешается **один** owner-only DRAFT GitHub Release, только при повторном PASS JVM + Native ARM13 no-suppression publisher-first 75s и проверке прежней постоянной подписи. Никаких новых подписей, FRESH_INSTALL, публичного выпуска и отправки в магазин. Разрешение расходуется запуском этого экспорта. После APK нужна новая диагностика HONOR 50; ALT SOUND не подтверждён.
+
+## BETA97: точное исправление без послабления UID-guard
+
+BETA96 TXT от HONOR 50: `UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_SAME_CHILD_REF`: вложенный original Child — тот же Java MediaItem текущего Timeline, совпали два поля PeriodID, но заводской локальный UID отсутствует в родительском Timeline. Исходный open возвращается успешно, ALT Open/Read — NONE. Следовательно, нельзя подменять через простое равенство локального UID и глобального UID, но **одного MediaItem тоже недостаточно**.
+
+BETA97 разрешает только уникальную **точную** структурную связь: runtime `android.util.Pair` текущего parent PlaybackInfo UID должен содержать на цепочке `second` по ссылке `==` исходный factory-local UID, при отсутствии локального UID и присутствии родительского UID в текущем Timeline. В тот же момент обязательно: одинаковые два поля PeriodID, original source, setter generation, текущий Child MediaItem `SAME_REF`, оригинальный MediaPeriod/Factory/DataSource первого open и нулевой UC2 без смешивания. Если Pair не имеет такой формы, изменений звука не будет: fail-closed. Диагностическое поле `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_UID_PARENT_PAIR` фиксирует точный результат без раскрытия UID.
+
+**Только исходники. BETA97 APK не экспортирована и не одобрена владельцем.** После нового полного CI, для единственного приватного DRAFT потребуется отдельное разрешение. Предыдущее одобрение BETA96 использовано.

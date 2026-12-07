@@ -28,6 +28,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoFactoryProductWitness.java'
       - 'android/native-yandex-hooklab/ci/test_a1_stage_b_audio_evidence.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java'
+      - 'android/native-yandex-hooklab/tests/src/android/util/Pair.java'
       - 'android/native-yandex-hooklab/ci/a1_private_active_period_source_target.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java'
       - 'android/native-companion/addon/src/pro/celikom/nativeprobe/identitydiag/UpdateCenter.java'
@@ -81,6 +82,7 @@ jobs:
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativePcmAlternateMixerTest.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIssuerCodecPreferenceTest.java \
             android/native-yandex-hooklab/tests/src/retrofit2/http/Query.java \
+            android/native-yandex-hooklab/tests/src/android/util/Pair.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeExoAlternateByteRouteTest.java \
             android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeCertifiedResolveBridgeTest.java \
@@ -140,8 +142,8 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V96_Y2025_ONE_OWNER_2010_UID_CHILD_FIRST_OPEN_READONLY_CORRELATION' in src
-          assert 'A1_BETA96_2010_OWNER_UID_CHILD_FIRST_OPEN_READONLY_NATIVE_EXO_TRIAL_20261207' in src
+          assert 'NAV_V97_Y2025_ONE_OWNER_2010_EXACT_PARENT_PAIR_UID_FIRST_OPEN_TRIAL' in src
+          assert 'A1_BETA97_2010_OWNER_EXACT_PARENT_PAIR_UID_FIRST_OPEN_NATIVE_EXO_TRIAL_20261207' in src
           assert 'NativeHookEntry.diagnosticSummary()' in src
           assert 'isPinned2025Host(caller)' in src
           assert 'STAGE_B_AUDIO.onExoFactoryEntering(chain.getArg(1))' in src

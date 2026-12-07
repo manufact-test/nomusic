@@ -3973,7 +3973,7 @@ final class StageBAudioEvidence {
     synchronized String onExoFirstOpenSourceDecision(Object source,long setterGeneration,
             String factoryGate,String currentGate,String publisherPeriodGate,
             String publisherItemGate,String uidChildRelation,
-            String specGate,String armGate) {
+            String uidParentPair,String specGate,String armGate) {
         if(sourceBatchTrace==null)return "SOURCE_BATCH_TRACE_UNAVAILABLE";
         NativeTrackSourceLink link=findBySource(source);
         if(link==null || link.playerSourceConflicted || link.sourceInstance==null
@@ -3993,7 +3993,7 @@ final class StageBAudioEvidence {
         return sourceBatchTrace.sourceScopedFirstOpenAttempt(setterGeneration,
             track,album,playerSource,source,descriptor,outerFactory,nestedFactory,
             nestedRelation,factoryGate,currentGate,publisherPeriodGate,
-            publisherItemGate,uidChildRelation,specGate,armGate);
+            publisherItemGate,uidChildRelation,uidParentPair,specGate,armGate);
     }
 
     synchronized boolean verifyFirstOpenPlayerSourceBinding(

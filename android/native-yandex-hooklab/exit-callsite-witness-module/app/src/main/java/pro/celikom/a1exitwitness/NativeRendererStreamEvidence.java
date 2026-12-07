@@ -1980,6 +1980,108 @@ final class NativeRendererStreamEvidence {
         }
     }
 
+
+    /**
+     * BETA97: the real 2010 source-open uses the SAME original publisher
+     * Child MediaItem as PlaybackInfo's current Timeline Window, but its
+     * factory-local PeriodUID is absent from the outer Timeline. The only
+     * bounded additional proof permitted is an exact Android platform Pair
+     * parent->child UID path ending at that very factory UID by Java ==.
+     * Same MediaItem alone is insufficient (duplicate/prefetch/Next).
+     * No vendor equals(), class name guesses, arbitrary wrapper walking or
+     * unbounded recursion. Never infers album/edition or a signed grant.
+     */
+    synchronized String classifyMode0ParentPairCurrentChildAtFirstOpen(
+            Object originalPeriod,Object originalSource,Object dataSource) {
+        if(dataSource==null)
+            return "MODE0_UID_PAIR_DATASOURCE_NOT_PRESENT";
+        if(!"UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_SAME_CHILD_REF".equals(
+                classifyMode0CurrentUidChildAtFirstOpen(
+                    originalPeriod,originalSource,dataSource)))
+            return "MODE0_UID_PAIR_EXACT_CURRENT_CHILD_NOT_ATTESTED";
+        PeriodIdEvidence proof=exactPeriodIdEvidence(originalPeriod,originalSource);
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(proof==null || proof.periodId==null || setter==null || owner==null
+                || proof.setterGeneration!=setter.generation
+                || owner.setterGeneration!=setter.generation
+                || owner.source.get()!=originalSource
+                || setter.source.get()!=originalSource
+                || setter.generation!=earlySourceGeneration
+                || exactEarlySetterSourceAtGeneration(
+                    originalSource,setter.generation)==null)
+            return "MODE0_UID_PAIR_SOURCE_EPOCH_NOT_ATTESTED";
+        Object player=owner.player.get(),engine=owner.engine.get();
+        if(player==null || engine==null)
+            return "MODE0_UID_PAIR_ENGINE_LOST";
+        try {
+            if(originalPlayerEngineField.get(player)!=engine)
+                return "MODE0_UID_PAIR_ENGINE_REBOUND";
+            Object info=currentEnginePlaybackInfoField.get(engine);
+            Object playerId=info==null?null:currentPlaybackIdField.get(info);
+            if(playerId==null)return "MODE0_UID_PAIR_PLAYBACK_ID_MISSING";
+            Object factoryUid=currentPeriodUidField.get(proof.periodId);
+            Object parentUid=currentPeriodUidField.get(playerId);
+            Object timeline=selectedPlaybackTimelineField.get(info);
+            if(factoryUid==null || parentUid==null || timeline==null
+                    || selectedPeriodIndexByUid==null)
+                return "MODE0_UID_PAIR_UID_TIMELINE_UNAVAILABLE";
+            if(timelinePeriodIndex(timeline,factoryUid)>=0
+                    || timelinePeriodIndex(timeline,parentUid)<0)
+                return "MODE0_UID_PAIR_NOT_LOCAL_CHILD_OF_CURRENT";
+            if(currentPeriodFirstIntField.getInt(proof.periodId)
+                    !=currentPeriodFirstIntField.getInt(playerId)
+                    || currentPeriodSecondIntField.getInt(proof.periodId)
+                    !=currentPeriodSecondIntField.getInt(playerId))
+                return "MODE0_UID_PAIR_PERIOD_INDEX_DIFFERENT";
+            Object cursor=parentUid;
+            boolean found=false;
+            java.util.IdentityHashMap<Object,Boolean> seen=
+                new java.util.IdentityHashMap<>();
+            for(int depth=0;depth<4;depth++) {
+                if(cursor==null || seen.put(cursor,Boolean.TRUE)!=null)
+                    return "MODE0_UID_PAIR_NESTED_CYCLE";
+                if(!"android.util.Pair".equals(cursor.getClass().getName()))
+                    return depth==0?"MODE0_UID_PAIR_PARENT_NOT_PLATFORM_PAIR"
+                        :"MODE0_UID_PAIR_SECOND_CHAIN_NOT_FACTORY_UID";
+                java.lang.reflect.Field first=cursor.getClass().getField("first");
+                java.lang.reflect.Field second=cursor.getClass().getField("second");
+                Object firstValue=first.get(cursor),childValue=second.get(cursor);
+                if(firstValue==null || childValue==null
+                        || firstValue==factoryUid || firstValue==childValue)
+                    return "MODE0_UID_PAIR_AMBIGUOUS_NESTED_PAIR";
+                if(childValue==factoryUid) {found=true;break;}
+                cursor=childValue;
+            }
+            if(!found)return "MODE0_UID_PAIR_SECOND_CHAIN_NOT_FACTORY_UID";
+            // Revalidate after all foreign reflection/Timeline/Child callbacks.
+            if(originalPlayerEngineField.get(player)!=engine
+                    || originalPlayerEngineLink!=owner
+                    || exactOriginalSetterLineage!=setter
+                    || currentEnginePlaybackInfoField.get(engine)!=info
+                    || currentPlaybackIdField.get(info)!=playerId
+                    || currentPeriodUidField.get(proof.periodId)!=factoryUid
+                    || currentPeriodUidField.get(playerId)!=parentUid
+                    || selectedPlaybackTimelineField.get(info)!=timeline
+                    || timelinePeriodIndex(timeline,factoryUid)>=0
+                    || timelinePeriodIndex(timeline,parentUid)<0
+                    || currentPeriodFirstIntField.getInt(proof.periodId)
+                        !=currentPeriodFirstIntField.getInt(playerId)
+                    || currentPeriodSecondIntField.getInt(proof.periodId)
+                        !=currentPeriodSecondIntField.getInt(playerId)
+                    || setter.generation!=earlySourceGeneration
+                    || setter.source.get()!=originalSource
+                    || owner.source.get()!=originalSource
+                    || !"UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_SAME_CHILD_REF".equals(
+                        classifyMode0CurrentUidChildAtFirstOpen(
+                            originalPeriod,originalSource,dataSource)))
+                return "MODE0_UID_PAIR_CURRENT_CHANGED_DURING_OBSERVE";
+            return "MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY";
+        } catch(Throwable ignored) {
+            return "MODE0_UID_PAIR_REFLECTION_UNAVAILABLE";
+        }
+    }
+
     synchronized String classifyMode0PublisherCurrentItemAtOriginalPrepare(
             Object originalPeriod,Object originalSource) {
         return classifyMode0PublisherCurrentItemAtOriginalPrepare(
@@ -1990,11 +2092,21 @@ final class NativeRendererStreamEvidence {
             Object originalPeriod,Object originalSource,Object dataSource) {
         String period=classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
             originalPeriod,originalSource);
+        // Strictly gated first-open only: the original factory Child UID
+        // is the exact platform Pair.second child of the player-selected
+        // parent UID. Same MediaItem without this parent/child relation
+        // never upgrades a prefetch or duplicate to current.
+        boolean exactParentPair=dataSource!=null
+            && "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT".equals(period)
+            && "MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY".equals(
+                classifyMode0ParentPairCurrentChildAtFirstOpen(
+                    originalPeriod,originalSource,dataSource));
         if(!"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_REF_STRUCTURAL_ONLY".equals(period)
                 && !"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_KEY_STRUCTURAL_ONLY"
                     .equals(period)
                 && !"MODE0_FACTORY_PLAYER_CURRENT_ID_SAME_TIMELINE_PERIOD_INDEX_STRUCTURAL_ONLY"
-                    .equals(period))
+                    .equals(period)
+                && !exactParentPair)
             return "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD";
         if(selectedPlaybackTimelineField==null || selectedPeriodByUid==null
                 || selectedWindowByIndex==null || selectedPeriodWindowIndexField==null
@@ -2095,6 +2207,13 @@ final class NativeRendererStreamEvidence {
                                 originalPeriod,originalSource)))
                     return "MODE0_EARLY_ITEM_CHANGED_DURING_OBSERVER";
             }
+            // Recheck the narrow parent-Pair relation *after* original
+            // Timeline/Child callbacks. An expired or changed source/UID
+            // must never be allowed to arm alternate bytes.
+            if(exactParentPair && !"MODE0_UID_PAIR_CURRENT_SECOND_EXACT_FACTORY_CHILD_READONLY".equals(
+                    classifyMode0ParentPairCurrentChildAtFirstOpen(
+                        originalPeriod,originalSource,dataSource)))
+                return "MODE0_EARLY_ITEM_PARENT_PAIR_CHANGED_DURING_LOOKUP";
             // Only a whitelisted Stage B result is allowed to strengthen
             // the original selected-child claim. All others remain structural
             // or unavailable; NO alternative audio can be admitted here.

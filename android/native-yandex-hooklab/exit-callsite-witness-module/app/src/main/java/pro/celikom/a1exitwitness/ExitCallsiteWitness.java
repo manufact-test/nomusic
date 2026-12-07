@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V96_Y2025_ONE_OWNER_2010_UID_CHILD_FIRST_OPEN_READONLY_CORRELATION";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V97_Y2025_ONE_OWNER_2010_EXACT_PARENT_PAIR_UID_FIRST_OPEN_TRIAL";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA96_2010_OWNER_UID_CHILD_FIRST_OPEN_READONLY_NATIVE_EXO_TRIAL_20261207";
+    private static final String BETA_BUILD = "A1_BETA97_2010_OWNER_EXACT_PARENT_PAIR_UID_FIRST_OPEN_NATIVE_EXO_TRIAL_20261207";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -5732,6 +5732,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         String firstOpenPublisherPeriodGate="PERIOD_UNAVAILABLE";
                                         String firstOpenPublisherItemGate="ITEM_UNAVAILABLE";
                                         String firstOpenUidChildRelation="NOT_PROBED";
+                                        String firstOpenUidParentPair="NOT_PROBED";
                                         try {
                                             long epoch=((Long)setter[0]).longValue();
                                             Object originalPeriod=NATIVE_EARLY_ADMISSION
@@ -5782,9 +5783,18 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 :NATIVE_RENDERER_EVIDENCE
                                                     .classifyMode0PublisherCurrentItemAtOriginalPrepare(
                                                         originalPeriod,setter[1],chain.getThisObject());
-                                            // Preserve raw rejection reason in exact
-                                            // SESSION_1 before generic guard label.
+                                            // Preserve raw publisher Period result
+                                            // independently of the BETA97 pair-mapped
+                                            // current Child; any mismatch still logged.
                                             firstOpenPublisherItemGate=firstOpen;
+                                            if(originalPeriod!=null
+                                                    && "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT"
+                                                        .equals(firstOpenPublisherPeriodGate))
+                                                firstOpenUidParentPair=
+                                                    NATIVE_RENDERER_EVIDENCE
+                                                        .classifyMode0ParentPairCurrentChildAtFirstOpen(
+                                                            originalPeriod,setter[1],
+                                                            chain.getThisObject());
                                             if(originalPeriod!=null
                                                     && "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT"
                                                         .equals(firstOpenPublisherPeriodGate))
@@ -5919,6 +5929,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                     firstOpenPublisherPeriodGate,
                                                     firstOpenPublisherItemGate,
                                                     firstOpenUidChildRelation,
+                                                    firstOpenUidParentPair,
                                                     firstOpenSpecGate,firstOpenArmGate);
                                             emitMode0Once(
                                                 "AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK",
