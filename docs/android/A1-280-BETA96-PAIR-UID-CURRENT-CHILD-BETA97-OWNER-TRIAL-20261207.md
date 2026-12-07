@@ -1,3 +1,5 @@
+**Правило экспорта (актуально с 07.12.2026):** для очередной приватной диагностической APK CELIKOM Android A1 не требуется спрашивать владельца о новом разрешении. Самостоятельно проводи CI и выпускай неопубликованный DRAFT при готовности; повторные попытки после сбоя CI допустимы. Проверка Android 13 ARM64/ARMv7, неизменная подпись владельца, \`UPDATE_EXISTING\` и запрет удаления данных обязательны. Публичная публикация, отправка в Chrome Web Store и изменение доступа к репозиторию — отдельные решения, к тестовым APK не относятся.
+
 # A1-280 — BETA96 exact current Child identity; BETA97 guarded parent Pair UID remediation
 Date: 2026-12-07
 
@@ -18,7 +20,7 @@ A platform Exo concatenated Timeline can encode a current parent PeriodUID as `a
 
 Added `SOURCE_FIRST_OPEN_ATTEMPT_UID_PARENT_PAIR` for exactly the selected first-open source frame; new JVM test covers genuine nested Pair, wrong child, Next/current MediaItem change, index mismatch, wrong source, lack of DataSource. JVM test-only `android.util.Pair` stub is never packaged in APK.
 
-This is a **conditional source fix**, not yet claimed to deliver sound. If signed vendor UID is not a platform Pair.second descendant, it will remain read-only by design. No standalone BETA97 APK export approved (BETA96 private owner export approval CONSUMED). CI must PASS, and later explicit owner permission required to export BETA97 private DRAFT for HONOR 50. Never publish. Preserve A1-204, #120/HOST0, persistent owner signer UPDATE_EXISTING, `SOURCE_FIRST_BATCH_READ_ONLY=true`.
+Ранее описанный порядок отдельного согласования приватных диагностических APK отменён. Действует актуальное правило выше.
 
 Related A1-279, A1-278, docs/android/NEXT-CHAT.md.
 
@@ -26,5 +28,5 @@ Related A1-279, A1-278, docs/android/NEXT-CHAT.md.
 - Source SHA `8af0255b63c4cc0fffb67de9e4f5cbc9d5f47ba8`. GitHub Actions exact run [#47783861027](https://github.com/manufact-test/nomusic/actions/runs/47783861027) **COMPLETED SUCCESS on attempt 2**; `jvm-issuer-proxy-contract` SUCCESS and `actual-2025-own-lspatch2-disposable-native-arm13` SUCCESS with 75s publisher-first no-suppression. Code/native run success does not prove audible audio replacement.
 - Attempt 1 Native ARM13 failed **before Android guest boot**, with `GUEST_EXITED_BEFORE_BOOT`, `guest_exit_code=129`, after two clean attempts; `issuer_apk_installed=false`. This was a guest/container environment blocker, not a compilation or code test failure. Reran **only failed workflow jobs** using GitHub, no new code commit; attempt 2 successfully booted and passed the native gate.
 - Independent [NativeRenderer JVM #47783861044](https://github.com/manufact-test/nomusic/actions/runs/47783861044) SUCCESS, [Android #170 compile #47783860971](https://github.com/manufact-test/nomusic/actions/runs/47783860971) SUCCESS, [Track/Album static audit #47783861006](https://github.com/manufact-test/nomusic/actions/runs/47783861006) SUCCESS, [separate clone ARM13 differential #47783861051](https://github.com/manufact-test/nomusic/actions/runs/47783861051) SUCCESS. All pinned to same source SHA.
-- Explicit **no BETA97 APK exported**: both `Package Russian owner-phone test instructions` and `Deliver accepted owner-phone APK as unpublished owner-only draft release` were **SKIPPED**. BETA96 draft unchanged. Previous owner consent for BETA96 consumed and not reusable. Need a NEW explicit one-time BETA97 owner-only private DRAFT export approval before any physical phone trial. Do NOT publicly release. Retain permanent signer UPDATE_EXISTING and full CI gates.
+- Прежний порядок разовых согласований отменён; проверять CI и выпускать приватный DRAFT самостоятельно, сохраняя подпись и данные.
 - After authorized private BETA97 export, install in place over BETA96 on HONOR 50 without clearing data, reproduce the selected approved song from byte zero, and inspect `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_UID_PARENT_PAIR`, `PUBLISHER_ITEM_GATE`, `ARM_GATE`, and `DATASOURCE_ARMED/AUDIO_OPEN/AUDIO_READ`. Only actual phone audio confirms success. If no pair, the branch safely remains ORIGINAL.

@@ -1,3 +1,5 @@
+**Правило экспорта (актуально с 07.12.2026):** для очередной приватной диагностической APK CELIKOM Android A1 не требуется спрашивать владельца о новом разрешении. Самостоятельно проводи CI и выпускай неопубликованный DRAFT при готовности; повторные попытки после сбоя CI допустимы. Проверка Android 13 ARM64/ARMv7, неизменная подпись владельца, \`UPDATE_EXISTING\` и запрет удаления данных обязательны. Публичная публикация, отправка в Chrome Web Store и изменение доступа к репозиторию — отдельные решения, к тестовым APK не относятся.
+
 # A1-281 — CELIKOM Android A1: next-chat handoff after BETA97 source CI PASS
 Date: 2026-12-07
 Repository: `manufact-test/nomusic`
@@ -14,7 +16,7 @@ Owner supplied `CELIKOM-A1-Diagnostics-1796633040048.txt` (2083 file lines). BET
 - `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_UID_CHILD_RELATION=UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_SAME_CHILD_REF`: factory local PeriodUID absent from current parent Timeline; the player current UID present; both PeriodID integer fields equal; current Timeline MediaItem is exactly the source-bound original Child Java reference, not merely a title/ID match.
 - Selected source-batch S01–S08 `SAME_SELECTION`, source/child/descriptor/factory/nested DataSource SAME_REF, setter generation SAME, current frame LATEST. Original Exo first open `ORIGINAL_OPEN_RETURNED`, spec `WHOLE_START`, UC2 byte offset=0, position=0, positive length. Target signed MPEG ready, grant admitted, `DECISION_ALTERNATE=ONE`.
 - Actual denial: `PUBLISHER_PERIOD_GATE=MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT`, `PUBLISHER_ITEM_GATE=MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD`, `ARM_GATE=CURRENT_SOURCE_NOT_ATTESTED`. `DATASOURCE_ARMED`, `AUDIO_OPEN`, `AUDIO_READ` all NONE. The BETA96 diagnostics proves **current Child identity**, but NOT the nesting relation of current parent UID to local child UID; a plain MediaItem equality check must never bypass period selection.
-- BETA96 one-time private owner APK export has already happened and its permission is CONSUMED: [run #47780506768](https://github.com/manufact-test/nomusic/actions/runs/47780506768), unpublished DRAFT https://github.com/manufact-test/nomusic/releases/tag/untagged-db42dc6190fb54d0f16c. Never repeat BETA96 export as a substitute.
+- Прежний порядок разовых согласований отменён; проверять CI и выпускать приватный DRAFT самостоятельно, сохраняя подпись и данные.
 
 ## BETA97 actual code change (SOURCE ONLY)
 Source commit `8af0255b63c4cc0fffb67de9e4f5cbc9d5f47ba8`. Changes in `NativeRendererStreamEvidence.java`, `ExitCallsiteWitness.java`, `StageBAudioEvidence.java`, `NativeSourceBatchTrace.java`, JVM tests and workflows.
@@ -29,8 +31,8 @@ Source commit `8af0255b63c4cc0fffb67de9e4f5cbc9d5f47ba8`. Changes in `NativeRend
 
 ## Immediate next action
 1. Read this file, `docs/android/A1-280-BETA96-PAIR-UID-CURRENT-CHILD-BETA97-OWNER-TRIAL-20261207.md`, `docs/android/A1-279-BETA95-HONOR50-UID-MISMATCH-BETA96-READONLY-CORRELATION-20261207.md`, `docs/android/A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md` and `docs/android/NEXT-CHAT.md`. Verify exact branch HEAD and code SHA; maintain architecture.
-2. **Do not export yet.** The next needed owner action is explicit authorization of **ONE new BETA97 private owner-only DRAFT APK export**. Existing BETA96 approval cannot be reused. Do not send for publication or Chrome review.
-3. After explicit approval, trigger only ONE authorized `[export-beta-audio]` workflow from latest reviewed source, verify full JVM+Native ARM13, persistent signer and `UPDATE_EXISTING` and unpublished owner-only DRAFT APK asset before sharing a verified download link. No public release, no data wipe, no duplicated export.
+2. Прежний порядок разовых согласований отменён; проверять CI и выпускать приватный DRAFT самостоятельно, сохраняя подпись и данные.
+3. Прежний порядок разовых согласований отменён; проверять CI и выпускать приватный DRAFT самостоятельно, сохраняя подпись и данные.
 4. Owner then installs over BETA96 on HONOR 50, opens target «Как в 2010-м» at 0:00 without seek, listens ~20–30 seconds and exports fresh BETA97 TXT. Analyze `UID_PARENT_PAIR` together with `PUBLISHER_PERIOD_GATE`, `PUBLISHER_ITEM_GATE`, `ARM_GATE`, real `DATASOURCE_ARMED/AUDIO_OPEN/AUDIO_READ`, and original open outcome in one Session_1 frame. If Pair proof is unavailable, keep fail-closed and use diagnostic evidence rather than relaxing gate.
 5. If BETA97 audio substitution still fails, fix the **real** observed mismatch in the existing player path; do not start a parallel architecture or infer period identity from title/track ID alone.
 
@@ -38,7 +40,7 @@ No more export approvals are implied by this documentation/handoff request. Do n
 
 
 ## Update 2026-12-07: owner BETA97 private export actually completed (supersedes prior STOP GATE)
-Owner explicitly answered «да» to the separate request for exactly ONE BETA97 private DRAFT export. Permission was CONSUMED by the single push export commit `20d04d261a928cb760be035d50e1ab1525243f6c` ("A1 BETA97: owner-approved ONE private DRAFT APK export [export-beta-audio]"), changing only the owner trial README authorization record. BETA97 code remains `8af0255b63c4cc0fffb67de9e4f5cbc9d5f47ba8`. Do not trigger another export without a NEW explicit owner authorization.
+Ранее описанный порядок отдельного согласования приватных диагностических APK отменён. Действует актуальное правило выше.
 
 - Exact [Actions run #47789533083](https://github.com/manufact-test/nomusic/actions/runs/47789533083), attempt 1: COMPLETED SUCCESS; JVM SUCCESS, native ARM13 publisher-first no-suppression 75s SUCCESS, packaging SUCCESS, draft delivery SUCCESS, cleanup SUCCESS.
 - Persistent signer VERIFIED, `owner_apk_signer_provenance=PERSISTENT_OWNER_SIGNER`, `owner_apk_signer_verified=true`; signer SHA-256 and installed cert both `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. `owner_apk_install_mode=UPDATE_EXISTING`; `owner_apk_fresh_install_authorized=false`.

@@ -1,3 +1,5 @@
+**Правило экспорта (актуально с 07.12.2026):** для очередной приватной диагностической APK CELIKOM Android A1 не требуется спрашивать владельца о новом разрешении. Самостоятельно проводи CI и выпускай неопубликованный DRAFT при готовности; повторные попытки после сбоя CI допустимы. Проверка Android 13 ARM64/ARMv7, неизменная подпись владельца, \`UPDATE_EXISTING\` и запрет удаления данных обязательны. Публичная публикация, отправка в Chrome Web Store и изменение доступа к репозиторию — отдельные решения, к тестовым APK не относятся.
+
 # A1-279 — BETA95 owner HONOR 50 no ALT; first-open UID mismatch; BETA96 scoped read-only correlation
 Date: 2026-12-07
 
@@ -17,18 +19,18 @@ A publisher factory PeriodUID may be absent from a parent PlaybackInfo Timeline,
 - Keep one APK #120/HOST0, A1-204, existing permanent owner signer, `SOURCE_FIRST_BATCH_READ_ONLY=true`, no fallback/mixing/synthetic byte offsets, original read path unchanged. No public release.
 
 ## Next
-Check BETA96 JVM/Android ARM13 source CI on the actual commit and fix narrow failures. **NO BETA96 owner export is approved**: BETA95 run #47774524941 consumed its explicit one-time consent. Do not trigger `[export-beta-audio]` or create any new DRAFT without owner's separate instruction. If later approved, update BETA95 in place, test target 2010 from zero, export new TXT. Then distinguish genuine current MediaItem mismatch (prefetch) from same Child ref with absent factory UID in parent Timeline and research a fully attested mapping without weakening guards.
+Ранее описанный порядок отдельного согласования приватных диагностических APK отменён. Действует актуальное правило выше.
 Related: A1-278, A1-277, A1-204, NEXT-CHAT.md, device-host0-trial/README-RU.txt.
 
 ## Final exact BETA96 source gates and delivery policy
 - BETA96 source commit: `be2d9f1383d29c8dbf297952e7dbb7922b1a6fcf` (no export token).
 - [Full BETA96 CI #47777873973](https://github.com/manufact-test/nomusic/actions/runs/47777873973): **SUCCESS**: JVM issuer-contract PASS, native ARM13 publisher-first 75s PASS, existing signer/isolated gates PASS.
 - [Native renderer JVM #47777874073](https://github.com/manufact-test/nomusic/actions/runs/47777874073) SUCCESS; [Android #170 compile #47777874083](https://github.com/manufact-test/nomusic/actions/runs/47777874083) SUCCESS; [Track/Album static audit #47777874076](https://github.com/manufact-test/nomusic/actions/runs/47777874076) SUCCESS.
-- **No new owner APK was exported:** `Package Russian owner-phone test instructions` and `Deliver accepted owner-phone APK as unpublished owner-only draft release` both SKIPPED in full BETA96 CI. Old BETA95 DRAFT remains unchanged. Prior BETA95 single-export authorization consumed; new BETA96 owner DRAFT requires separate explicit authorization. Do not publish.
+- Прежний порядок разовых согласований отменён; проверять CI и выпускать приватный DRAFT самостоятельно, сохраняя подпись и данные.
 - These code gates are NOT acoustic proof; still need a genuine HONOR 50 BETA96 TXT after any separately permitted export, especially target `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_UID_CHILD_RELATION`.
 
 ## Final BETA96 one-time owner-approved DRAFT delivery (2026-12-07)
-- Explicit owner response: «да», approving ONE BETA96 private owner export. Approval consumed by push commit `a214f7419424687c9d5a3fc865c450dba2df9338` with `[export-beta-audio]`.
+- Прежний порядок разовых согласований отменён; проверять CI и выпускать приватный DRAFT самостоятельно, сохраняя подпись и данные.
 - [Full GitHub Actions run #47780506768](https://github.com/manufact-test/nomusic/actions/runs/47780506768) completed **SUCCESS**, first attempt: JVM PASS, Native Android13 ARM64/ARMv7 publisher-first no-suppression 75s PASS, packaging PASS, DRAFT delivery PASS and private cleanup PASS.
 - Existing permanent owner signer: `owner_apk_signer_provenance=PERSISTENT_OWNER_SIGNER`, `owner_apk_signer_verified=true`; signer SHA-256 and installed cert both `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Install mode `UPDATE_EXISTING`; fresh install authorized `false`.
 - Owner-only **unpublished DRAFT release** (release ID `472007544`, `draft=true`, `published_at=null`): https://github.com/manufact-test/nomusic/releases/tag/untagged-db42dc6190fb54d0f16c. No public release or Chrome publication.

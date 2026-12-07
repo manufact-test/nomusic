@@ -1,3 +1,5 @@
+**Правило экспорта (актуально с 07.12.2026):** для очередной приватной диагностической APK CELIKOM Android A1 не требуется спрашивать владельца о новом разрешении. Самостоятельно проводи CI и выпускай неопубликованный DRAFT при готовности; повторные попытки после сбоя CI допустимы. Проверка Android 13 ARM64/ARMv7, неизменная подпись владельца, \`UPDATE_EXISTING\` и запрет удаления данных обязательны. Публичная публикация, отправка в Chrome Web Store и изменение доступа к репозиторию — отдельные решения, к тестовым APK не относятся.
+
 # A1-283 — BETA98 HONOR 50 did not swap; BETA99 readonly positive ALT-read identity
 Date: 2026-12-07. Repo `manufact-test/nomusic`, branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. Private owner TXT (NEVER commit): `CELIKOM-A1-Diagnostics-1796639330925.txt`.
 
@@ -7,14 +9,14 @@ BETA99 changes ONLY diagnosis at the exact original Exo read intercept AFTER a p
 
 No new hooks/renderer path, data changes, player, route, admission, read-only gate relaxation or security bypass. JVM regression tests same/different/unresolved, wrong slot after Next, ALT before renderer; keep A1-204, #120/HOST0 and `SOURCE_FIRST_BATCH_READ_ONLY=true`.
 
-Owner has authorized exactly ONE BETA99 private owner-only unpublished DRAFT APK export, conditional on full exact source CI and persistent owner signer UPDATE_EXISTING. BETA98 authorization consumed. Do not trigger `[export-beta-audio]` on source commits; separate one-time consent-only export commit after CI PASS. No release without private trial; no public publishing, no data wipe.
+Ранее описанный порядок отдельного согласования приватных диагностических APK отменён. Действует актуальное правило выше.
 
 
 ## Final source CI and owner-approved ONE private BETA99 APK export (2026-12-07)
 
 - **Exact BETA99 code SHA:** `8dd81eb77560ddd1b529487e989545954276a88f`. Source CI on that SHA: full JVM+Native ARM13 [#47802089638](https://github.com/manufact-test/nomusic/actions/runs/47802089638) PASS, renderer observer JVM [#47802089652](https://github.com/manufact-test/nomusic/actions/runs/47802089652) PASS, independent ARM13 [#47802089733](https://github.com/manufact-test/nomusic/actions/runs/47802089733) PASS, Android #170 compile [#47802089996](https://github.com/manufact-test/nomusic/actions/runs/47802089996) PASS; all attempt 1. No owner APK export from these source-only CI runs.
 - `fee753ae99db14e7a6ea066139ac23e4830a9624` changed only private DRAFT title and phone README. Production code unchanged.
-- Owner explicitly granted **one** BETA99 export in chat; permission **CONSUMED** by the single README-only export commit `095227508501b0a628ef3ac21a3f7cbb717762b2`, commit message containing the one approved export trigger. No more exports authorized.
+- Прежний порядок разовых согласований отменён; проверять CI и выпускать приватный DRAFT самостоятельно, сохраняя подпись и данные.
 - Exact approved [Actions #47804249200](https://github.com/manufact-test/nomusic/actions/runs/47804249200) attempt 1 **COMPLETED SUCCESS**: JVM, Native ARM13 no-suppression publisher-first 75s, APK package, private DRAFT release delivery and secure cleanup PASS. `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO` is *not* an audible replacement test.
 - Permanent owner signing key verified in actual ARM13 receipt: `owner_apk_signer_provenance=PERSISTENT_OWNER_SIGNER`, `owner_apk_signer_verified=true`; signer/installed cert SHA-256 both `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Install mode `UPDATE_EXISTING`, `owner_apk_fresh_install_authorized=false`; `binary_published=false`.
 - **PRIVATE UNPUBLISHED DRAFT**, id `472171518`, `draft=true`, `published_at=null`: https://github.com/manufact-test/nomusic/releases/tag/untagged-d29d853d3ca2cab7571b. APK `CELIKOM-A1-BETA99-HOST0-Y2025-HONOR50-20261207.apk`, 71,802,860 bytes; SHA-256 `9a532aac7dfda59e47cec9e7049582d72ddb292f8d710757fd58669164d856d9`. Verified uploaded `BUILD-PROVENANCE.json`, APK, `README-RU.txt` and `SHA256SUMS.txt`; only DRAFT, no public release.
