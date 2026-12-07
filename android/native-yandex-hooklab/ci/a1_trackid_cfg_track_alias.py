@@ -25,6 +25,23 @@ WIDE_WRITERS = {0x04,0x05,0x06,0x09,0x0b,0x16,0x17,0x18,0x19,
                 0x53,0x56,0x61,0x64,0x81,0x82,0x83,0x84,0x85,0x86,
                 0x9b,0x9c,0x9d,0x9e,0x9f,0xa0,0xa1,0xa2,
                 0xab,0xac,0xad,0xae,0xaf,0xb0,0xb1,0xb2}
+# DEX destination decoding used only by this bounded identity proof.
+# 11n const/4 stores vA in the high nibble; its literal nibble is NOT a
+# register. The generic repo-wide helper returns both nibbles as one value.
+DESTINATION_8 = (set(range(0x2d,0x32)) | set(range(0x44,0x4b))
+                 | set(range(0x60,0x67)) | set(range(0x90,0xb0))
+                 | set(range(0xd8,0xe3)))
+def exact_written_register(op,words,audit):
+    if op==0x12 or op in (0x20,0x21,0x23):
+        return (words[0]>>8)&15
+    if op in (0xfe,0xff):
+        return (words[0]>>8)&255
+    if op in (0x24,0x25):
+        return None
+    if op in DESTINATION_8:
+        return (words[0]>>8)&255
+    return audit.written_register(op,words)
+
 # Only the bytecode shapes read by this proof are used; no field contents.
 
 def signed(value, bits):
@@ -151,7 +168,7 @@ def prove_original_track_receiver(dex,method,flags,code_off,instructions,
         elif op==0x1f:
             pass  # check-cast does not create a new Java object
         else:
-            dst=audit.written_register(op,words)
+            dst=exact_written_register(op,words,audit)
             if dst is not None:
                 alias.discard(dst)
                 # WIDE_WRITERS is intentionally conservative. Replacing an
