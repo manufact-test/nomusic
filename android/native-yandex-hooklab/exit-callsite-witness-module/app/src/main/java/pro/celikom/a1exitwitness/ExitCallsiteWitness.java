@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V94_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V95_Y2025_ONE_OWNER_2010_FIRST_OPEN_CURRENT_PERIOD_PROBE_AND_REAL_OUTCOME";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA94_2010_OWNER_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED_NATIVE_EXO_TRIAL_20261207";
+    private static final String BETA_BUILD = "A1_BETA95_2010_OWNER_FIRST_OPEN_CURRENT_PERIOD_PROBE_REAL_OUTCOME_NATIVE_EXO_TRIAL_20261207";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -5729,6 +5729,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             "POSITION_PERIOD_UNAVAILABLE";
                                         String firstOpen=
                                             "MODE0_FIRST_OPEN_IDENTITY_PROBE_UNAVAILABLE";
+                                        String firstOpenPublisherPeriodGate="PERIOD_UNAVAILABLE";
+                                        String firstOpenPublisherItemGate="ITEM_UNAVAILABLE";
                                         try {
                                             long epoch=((Long)setter[0]).longValue();
                                             Object originalPeriod=NATIVE_EARLY_ADMISSION
@@ -5757,12 +5759,19 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                     "AUDIO_CHROMA120_MODE0_FIRST_OPEN_MISSING_REASON",
                                                     "EXO_DATASOURCE",missing);
                                             }
-                                            if(originalPeriod!=null)
+                                            if(originalPeriod!=null) {
                                                 firstOpenPreparePositionEvidence=
                                                     NATIVE_EARLY_ADMISSION
                                                         .classifyOriginalPreparePositionAtFirstOpen(
                                                             epoch,creator[1],creator[2],
                                                             setter[1],originalPeriod);
+                                                // Read-only publisher PlaybackInfo PeriodID
+                                                // classification, not an ALT admission.
+                                                firstOpenPublisherPeriodGate=
+                                                    NATIVE_RENDERER_EVIDENCE
+                                                        .classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+                                                            originalPeriod,setter[1]);
+                                            }
                                             emitMode0Once(
                                                 "AUDIO_CHROMA120_MODE0_FIRST_OPEN_PREPARE_POSITION",
                                                 "EXO_DATASOURCE",
@@ -5772,6 +5781,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 :NATIVE_RENDERER_EVIDENCE
                                                     .classifyMode0PublisherCurrentItemAtOriginalPrepare(
                                                         originalPeriod,setter[1],chain.getThisObject());
+                                            // Preserve raw rejection reason in exact
+                                            // SESSION_1 before generic guard label.
+                                            firstOpenPublisherItemGate=firstOpen;
                                             if(originalPeriod!=null
                                                     && exactOriginalNestedFactory
                                                     && "MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION"
@@ -5895,6 +5907,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                     chain.getThisObject(),
                                                     ((Long)setter[0]).longValue(),
                                                     factorySourceLink,firstOpen,
+                                                    firstOpenPublisherPeriodGate,
+                                                    firstOpenPublisherItemGate,
                                                     firstOpenSpecGate,firstOpenArmGate);
                                             emitMode0Once(
                                                 "AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK",

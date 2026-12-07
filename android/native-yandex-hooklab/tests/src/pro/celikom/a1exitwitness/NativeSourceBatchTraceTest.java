@@ -1975,6 +1975,8 @@ public final class NativeSourceBatchTraceTest {
         String decision=trace.sourceScopedFirstOpenAttempt(84L,track,album,source,
             dataSource,descriptor,outer,nested,"SAME_REF",factoryGate,
             "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED",
+            "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT",
+            "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD",
             "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
         verify("RECORDED".equals(decision),"b94_first_open_attempt_attaches_to_exact_target_frame");
         String out=export(trace);
@@ -1998,6 +2000,10 @@ public final class NativeSourceBatchTraceTest {
             "b94_exact_factory_veto_reason_is_session_scoped");
         verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_CURRENT_GATE;error=MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED"),
             "b94_current_period_veto_is_session_scoped");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_PERIOD_GATE;error=MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT"),
+            "b95_exact_publisher_period_veto_is_session_scoped");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_ITEM_GATE;error=MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD"),
+            "b95_current_timeline_item_veto_is_session_scoped");
         verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_SPEC_GATE;error=WHOLE_START"),
             "b94_uc2_gate_is_session_scoped");
         verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_ARM_GATE;error=CURRENT_SOURCE_NOT_ATTESTED"),
@@ -2020,6 +2026,8 @@ public final class NativeSourceBatchTraceTest {
         String conflict=trace.sourceScopedFirstOpenAttempt(84L,track,album,source,
             siblingDataSource,descriptor,outer,nested,"SAME_REF",factoryGate,
             "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED",
+            "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT",
+            "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD",
             "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
         verify("MULTIPLE_DATASOURCES".equals(conflict),
             "b94_two_datasources_cannot_be_collapsed_into_one_first_open");
@@ -2028,6 +2036,27 @@ public final class NativeSourceBatchTraceTest {
             "b94_multiple_first_open_datasources_are_explicit_conflict");
         verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_CONFLICT;error=YES"),
             "b94_multiple_first_open_datasources_fail_closed");
+        NativeSourceBatchTrace returned=new NativeSourceBatchTrace();
+        returned.begin(86L);
+        returned.pending(86L,wrapper,track,album,source);
+        returned.identified(86L,"132465315");
+        returned.completed(86L,true);
+        returned.sourceScopedFirstOpenAttempt(86L,track,album,source,
+            dataSource,descriptor,outer,nested,"SAME_REF",factoryGate,
+            "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED",
+            "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT",
+            "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD",
+            "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
+        verify(export(returned).contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_OUTCOME;error=PENDING"),
+            "b95_before_terminal_original_open_must_be_pending");
+        returned.sourceScopedFirstOpenOutcome(track,album,source,dataSource,
+            "ORIGINAL_OPEN_RETURNED");
+        verify(export(returned).contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_OUTCOME;error=ORIGINAL_OPEN_RETURNED"),
+            "b95_real_successful_original_open_is_not_falsely_reported_thrown");
+        returned.sourceScopedFirstOpenOutcome(track,album,source,dataSource,
+            "ORIGINAL_OPEN_THROWN");
+        verify(export(returned).contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_OUTCOME;error=ORIGINAL_OPEN_RETURNED"),
+            "b95_later_reopen_cannot_rewrite_first_successful_outcome");
 
         NativeSourceBatchTrace unmatched=new NativeSourceBatchTrace();
         unmatched.begin(85L);
@@ -2036,8 +2065,10 @@ public final class NativeSourceBatchTraceTest {
         unmatched.completed(85L,true);
         String noFrame=unmatched.sourceScopedFirstOpenAttempt(85L,track,album,
             new Object(),new Object(),descriptor,outer,nested,"SAME_REF",
-            factoryGate,"CURRENT_CHILD_NOT_ATTESTED","WHOLE_START",
-            "CURRENT_SOURCE_NOT_ATTESTED");
+            factoryGate,"CURRENT_CHILD_NOT_ATTESTED",
+            "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT",
+            "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD",
+            "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
         verify("NO_EXACT_SOURCE_FRAME".equals(noFrame),
             "b94_unrelated_source_cannot_be_attributed_to_target_frame");
         verify(export(unmatched).contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_COUNT;error=NONE"),
@@ -2102,6 +2133,6 @@ public final class NativeSourceBatchTraceTest {
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();
         testB82DirectChildFactoryDescriptorChainWithoutBuilderReturn();
-        System.out.println("BETA94_FIRST_OPEN_SOURCE_BATCH_CORRELATION_READONLY_PASS");
+        System.out.println("BETA95_FIRST_OPEN_PUBLISHER_PERIOD_AND_TRUE_OUTCOME_READONLY_PASS");
     }
 }

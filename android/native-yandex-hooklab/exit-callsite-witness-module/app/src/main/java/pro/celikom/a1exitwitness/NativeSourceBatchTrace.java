@@ -287,6 +287,8 @@ final class NativeSourceBatchTrace {
         String sourceFirstOpenAttemptCurrentFrame="MISSING";
         String sourceFirstOpenAttemptFactoryGate="MISSING";
         String sourceFirstOpenAttemptCurrentGate="MISSING";
+        String sourceFirstOpenAttemptPublisherPeriodGate="MISSING";
+        String sourceFirstOpenAttemptPublisherItemGate="MISSING";
         String sourceFirstOpenAttemptSpecGate="MISSING";
         String sourceFirstOpenAttemptArmGate="MISSING";
         String sourceFirstOpenOutcome="MISSING";
@@ -912,7 +914,8 @@ final class NativeSourceBatchTrace {
     synchronized String sourceScopedFirstOpenAttempt(long generation,
             Object track,Object album,Object source,Object dataSource,Object descriptor,
             Object outerFactory,Object nestedFactory,String nestedFactoryRelation,
-            String factoryGate,String currentGate,String specGate,String armGate) {
+            String factoryGate,String currentGate,String publisherPeriodGate,
+            String publisherItemGate,String specGate,String armGate) {
         if(generation<0 || track==null || source==null || dataSource==null)
             return "FIRST_OPEN_ATTEMPT_TUPLE_INCOMPLETE";
         Frame f=sourceEpoch(track,album,source);
@@ -938,6 +941,8 @@ final class NativeSourceBatchTrace {
                 && frames.get(frames.size()-1)==f?"LATEST":"NOT_LATEST";
             f.sourceFirstOpenAttemptFactoryGate=diagnosticStatus(factoryGate);
             f.sourceFirstOpenAttemptCurrentGate=diagnosticStatus(currentGate);
+            f.sourceFirstOpenAttemptPublisherPeriodGate=diagnosticStatus(publisherPeriodGate);
+            f.sourceFirstOpenAttemptPublisherItemGate=diagnosticStatus(publisherItemGate);
             f.sourceFirstOpenAttemptSpecGate=diagnosticStatus(specGate);
             f.sourceFirstOpenAttemptArmGate=diagnosticStatus(armGate);
             f.sourceFirstOpenOutcome="PENDING";
@@ -2043,6 +2048,10 @@ final class NativeSourceBatchTrace {
                 f.sourceFirstOpenAttemptFactoryGate);
             epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_CURRENT_GATE",
                 f.sourceFirstOpenAttemptCurrentGate);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_PERIOD_GATE",
+                f.sourceFirstOpenAttemptPublisherPeriodGate);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_ITEM_GATE",
+                f.sourceFirstOpenAttemptPublisherItemGate);
             epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_SPEC_GATE",
                 f.sourceFirstOpenAttemptSpecGate);
             epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_ARM_GATE",

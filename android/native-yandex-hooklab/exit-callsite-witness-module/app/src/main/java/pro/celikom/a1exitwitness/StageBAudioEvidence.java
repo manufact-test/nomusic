@@ -3971,7 +3971,8 @@ final class StageBAudioEvidence {
     }
 
     synchronized String onExoFirstOpenSourceDecision(Object source,long setterGeneration,
-            String factoryGate,String currentGate,String specGate,String armGate) {
+            String factoryGate,String currentGate,String publisherPeriodGate,
+            String publisherItemGate,String specGate,String armGate) {
         if(sourceBatchTrace==null)return "SOURCE_BATCH_TRACE_UNAVAILABLE";
         NativeTrackSourceLink link=findBySource(source);
         if(link==null || link.playerSourceConflicted || link.sourceInstance==null
@@ -3990,7 +3991,8 @@ final class StageBAudioEvidence {
             ?"UNAVAILABLE":(String)nested[1];
         return sourceBatchTrace.sourceScopedFirstOpenAttempt(setterGeneration,
             track,album,playerSource,source,descriptor,outerFactory,nestedFactory,
-            nestedRelation,factoryGate,currentGate,specGate,armGate);
+            nestedRelation,factoryGate,currentGate,publisherPeriodGate,
+            publisherItemGate,specGate,armGate);
     }
 
     synchronized boolean verifyFirstOpenPlayerSourceBinding(
@@ -4285,13 +4287,9 @@ final class StageBAudioEvidence {
             markSourceTouched(source);
             NativeTrackSourceLink link=findBySource(source);
             if (link!=null) {
-                if(sourceBatchTrace!=null && !link.playerSourceConflicted
-                        && link.track!=null && link.playerSource!=null) {
-                    Object track=link.track.get(),selectedSource=link.playerSource.get();
-                    if(track!=null && selectedSource!=null)
-                        sourceBatchTrace.sourceScopedFirstOpenOutcome(track,
-                            exactAlbumForLink(link),selectedSource,source,"ORIGINAL_OPEN_THROWN");
-                }
+                // Leave the first publisher open outcome PENDING until the
+                // actual vendor call RETURNS or THROWS. Preserve fail-closed
+                // source lifecycle state on attempt entry.
                 link.sourceOpened=false;
                 link.sourceEverTouched=true;
                 link.sourceAlbumReadAfterOpen=false;
@@ -4309,6 +4307,14 @@ final class StageBAudioEvidence {
             markSourceTouched(source);
             NativeTrackSourceLink link=findBySource(source);
             if (link!=null) {
+                // Only an ACTUAL thrown publisher open is an open failure.
+                if(sourceBatchTrace!=null && !link.playerSourceConflicted
+                        && link.track!=null && link.playerSource!=null) {
+                    Object track=link.track.get(),selectedSource=link.playerSource.get();
+                    if(track!=null && selectedSource!=null)
+                        sourceBatchTrace.sourceScopedFirstOpenOutcome(track,
+                            exactAlbumForLink(link),selectedSource,source,"ORIGINAL_OPEN_THROWN");
+                }
                 link.sourceOpened=false;
                 link.sourceEverTouched=true;
             }

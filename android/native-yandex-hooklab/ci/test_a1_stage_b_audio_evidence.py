@@ -1846,7 +1846,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA94_2010_OWNER_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED_NATIVE_EXO_TRIAL_20261207", hook)
+        self.assertIn("A1_BETA95_2010_OWNER_FIRST_OPEN_CURRENT_PERIOD_PROBE_REAL_OUTCOME_NATIVE_EXO_TRIAL_20261207", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
@@ -1971,7 +1971,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V94_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V95_Y2025_ONE_OWNER_2010_FIRST_OPEN_CURRENT_PERIOD_PROBE_AND_REAL_OUTCOME"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
@@ -2005,8 +2005,17 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("sourceBatchTrace.sourceScopedFirstOpenOutcome(", evidence)
         self.assertIn("MODE0_CHILD_FACTORY_SOURCE_CHAIN_REJECTED_", evidence)
         self.assertIn("onExoFirstOpenSourceDecision(", normalized)
-        self.assertIn("factorySourceLink,firstOpen, firstOpenSpecGate,firstOpenArmGate", normalized)
+        self.assertIn("factorySourceLink,firstOpen, firstOpenPublisherPeriodGate, firstOpenPublisherItemGate, firstOpenSpecGate,firstOpenArmGate", normalized)
         self.assertIn("AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK", normalized)
+        self.assertIn("SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_PERIOD_GATE", trace)
+        self.assertIn("SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_ITEM_GATE", trace)
+        attempt = evidence.split("    void onExoSourceInstanceOpenAttempt(Object source) {", 1)[1].split(
+            "    void onExoSourceInstanceOpenFailure(Object source) {", 1)[0]
+        failure = evidence.split("    void onExoSourceInstanceOpenFailure(Object source) {", 1)[1].split(
+            "    void onExoSourceInstanceClose(Object source) {", 1)[0]
+        self.assertNotIn('"ORIGINAL_OPEN_THROWN"', attempt)
+        self.assertIn('"ORIGINAL_OPEN_THROWN"', failure)
+        self.assertIn('"ORIGINAL_OPEN_RETURNED"', evidence)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', hook)
         self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
 
