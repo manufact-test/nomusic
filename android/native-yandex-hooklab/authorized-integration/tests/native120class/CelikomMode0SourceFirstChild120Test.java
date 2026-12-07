@@ -187,7 +187,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                             new CelikomOriginalFB0Factory120.SourceBoundSelected(
                                 sourceIdentity,selected);
                     },()->exactSetter[0],f.live,
-                    (originalSpec,selected,asset)->{
+                    (originalSpec,chosen,asset)->{
                         UC2 spec=(UC2)originalSpec;
                         return new NativeProxyDataSourceFactory.Range(
                             spec.position,spec.length);
@@ -252,7 +252,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                     return new CelikomOriginalFB0Factory120.SourceBoundSelected(
                         originalTrackSource,wrong.expected);
                 },()->true,wrong.live,
-                (originalSpec,selected,asset)->{
+                (originalSpec,chosen,asset)->{
                     UC2 spec=(UC2)originalSpec;
                     return new NativeProxyDataSourceFactory.Range(
                         spec.position,spec.length);
