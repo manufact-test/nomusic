@@ -27,3 +27,13 @@ BETA100 is **SOURCE ONLY**, **no new owner export approved**. No `[export-beta-a
 
 ## Owner's BETA100 export authorization and exact run (2026-12-07)
 Owner explicit: **«разрешаю делай»** for one BETA100 private, unpublished owner-only DRAFT APK export. This authorizes **one attempt only** and supersedes the earlier "NO BETA100 authorization" note above. Source+consent commit `bcbbf616ddc3fe61a89b584c29e5982af159096f` (README-only change; no audio code change) contains exactly one `[export-beta-audio]` marker. The one authorized GitHub Actions run is [#47809645827](https://github.com/manufact-test/nomusic/actions/runs/47809645827) attempt 1; JVM gate PASS, native ARM13 and private draft delivery **not yet verified at record time**. No second export/rerun without new owner authorization. Verify its final conclusion, PERSISTENT_OWNER_SIGNER, UPDATE_EXISTING, draft status and actual asset SHA before any APK download link; acoustic swap remains unverified.
+
+
+## BETA100 owner export attempted; native boot gate failed — NO APK (2026-12-07)
+The ONE separately owner-authorized push [Actions #47809645827](https://github.com/manufact-test/nomusic/actions/runs/47809645827), source `bcbbf616ddc3fe61a89b584c29e5982af159096f`, completed **FAILURE**. `jvm-issuer-proxy-contract` PASS; native guest Android13 **failed before boot twice**:
+```
+NATIVE_ARM13_GUEST_BOOT_ATTEMPT_FAILED attempt=1 reason=GUEST_EXITED_BEFORE_BOOT guest_exit_code=129 log_signal=ANDROID_BOOT_LOG_UNCLASSIFIED issuer_apk_installed=false
+NATIVE_ARM13_GUEST_BOOT_ATTEMPT_FAILED attempt=2 reason=GUEST_EXITED_BEFORE_BOOT guest_exit_code=129 log_signal=ANDROID_BOOT_LOG_UNCLASSIFIED issuer_apk_installed=false
+CONTAINER_ARM_ANDROID_TWO_CLEAN_BOOT_ATTEMPTS_FAILED owner_phone_touched=false vendor_apk_installed=false
+```
+Fail-closed gating skipped signer/phone APK delivery; **NO BETA100 DRAFT and NO BETA100 APK**. No acoustic result. Prior same-source CI run #47808853272 successfully booted the identical ARM13 guest script on a different runner, so this may be CI host instability; precise root cause not demonstrated. Existing #47808853342 native trial status should be checked independently for useful CI evidence, not treated as an export. **DO NOT run new `[export-beta-audio]`, rerun failed job, use `workflow_dispatch export_diagnostic_apk=true`, or publish without a new explicit owner permission.** No workarounds by bypassing ARM13 or signing gates. Investigate guest startup separately if repeated.
