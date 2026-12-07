@@ -89,6 +89,8 @@ assert test(FakeDex(fields,3,1),"("+ALBUM+")V",
     "CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED")
 assert exact_written_register(0xfe,(0xfe|(201<<8),0),FakeAudit)==201
 assert exact_written_register(0xff,(0xff|(199<<8),0),FakeAudit)==199
+assert exact_written_register(0x8f,(0x8f|(3<<8)|(1<<12),),FakeAudit)==3
+assert exact_written_register(0xcf,(0xcf|(3<<8)|(1<<12),),FakeAudit)==3
 
 # A v20 destination is eight-bit in 23x; treating it as v4 would
 # accidentally preserve a stale original Album alias on a different path.
