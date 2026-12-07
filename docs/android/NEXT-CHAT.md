@@ -1,3 +1,16 @@
+# CELIKOM Android A1 — BETA108 HONOR 50 FAIL; no more staged-identity-only APKs (2026-12-07)
+
+## NEW REQUIRED NEXT STEP: CONNECT REAL FACTORY → SELECTED AUDIO
+
+1. **FIRST READ** `docs/android/A1-294-BETA108-HONOR50-FAIL-REAL-FACTORY-SOURCE-FIRST-GAP-20261207.md`, then `A1-293`, `A1-204`, `A1-285`. Owner supplied private diagnostic `CELIKOM-A1-Diagnostics-1796665907099.txt` and explicitly confirmed another audible FAIL. Do not copy the TXT to repo.
+2. BETA108 proof really works for some callbacks: `B108_CHILD_CALL_PROOF_PINNED=ONE`, `ACCEPTED=FEW`; BUT other child still fails `MODE0_BIRTH_MEDIAITEM_NOT_PINNED` / `CHILD_MEDIAITEM_IDENTITY_MISSING`. Even exact child proof does not connect sound: `S08_RENDERER=MISSING`, `SOURCE_FIRST=NOT_CONNECTED`, `B99_ALT_READ_NO_CURRENT_SLOT=MANY`, `B100_NO_SLOT_NO_ATTACH_HISTORY=MANY`, `B101_ALT_OWNER_STREAMS_EMPTY=MANY`, `LIVE_PERIOD_EXACT=NONE`, AAC decoder, no MPEG decoder. 29,379 ALT producer reads are irrelevant as acoustic proof.
+3. **Root source-code blocker found:** at the original Child return in `ExitCallsiteWitness.java` the real `CelikomMode0SourceFirstChild120.chooseAtOriginalChild` is called with `null,null,null,null` for selected/live/ranges/URI. It therefore ALWAYS returns original Child. The separately tested class-backed deferred `CelikomOriginalFB0Factory120` / `CelikomLocalFB0DataSource120` exists but is not connected to a trustworthy current original Track/real Album/edition/queue/issuer plus signed source at first-open. This is the actual source-first work, not missing weak-reference evidence.
+4. **Implement** only a real, strict, signed-source current-selection provider + class-backed original Ir8/Factory replacement on #120/HOST0; no new player. Require independent original issuer AlbumId/edition/queue and current PeriodID+SLOT_B, exact Child/factory/source setter generation, approved asset and zero/full-file UC2. Fail closed on any missing contract or Next/prefetch. Never invent IDs, never globally disable `SOURCE_FIRST_BATCH_READ_ONLY` or route via PCM/AudioTrack.
+5. **Do not export BETA109 just to observe another Child/coroutine counter.** Meaningful next private owner APK only after new route actually returns rebuilt Ir8 with installed deferred Factory and proofs are covered by JVM and Android13 native ARM CI and unchanged owner signing. Owner APK BETA108 was valid build, but acoustic FAIL; public release remains forbidden.
+6. Working branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`; no Windows/main/payment/Chrome Store changes.
+
+---
+
 # CELIKOM Android A1 — BETA108 private APK delivered, await HONOR 50 diagnostic (2026-12-07)
 
 ## VERIFIED BETA108 PRIVATE OWNER APK
