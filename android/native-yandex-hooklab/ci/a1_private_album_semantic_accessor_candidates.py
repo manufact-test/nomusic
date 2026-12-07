@@ -208,9 +208,120 @@ def other_annotated_album_id_field_role(dex, instructions, call_index, arg_reg):
     return "NO_DIRECT_FIELD_ORIGIN"
 
 
+
+
+def inspect_albumid_upstream_hops(splits,initial_formals,max_depth=3):
+    """Trace only exact String formals used by signed @albumId callsites.
+
+    Reports finite role/origin enums and parameter ordinals only. Method
+    descriptors, names, field names, values and vendor bytes stay private.
+    """
+    frontier=[]
+    for method,formal_index,api_callsite in initial_formals:
+        item=(method,formal_index,api_callsite,1)
+        if item not in frontier:
+            frontier.append(item)
+    seen=set(frontier)
+    rows=[]
+    ordinal=0
+    depth_limit_reached=False
+    for depth in range(1,max_depth+1):
+        active=[x for x in frontier if x[3]==depth]
+        if not active:
+            break
+        targets={}
+        for target_method,formal_index,api_callsite,_ in active:
+            targets.setdefault(target_method,set()).add((formal_index,api_callsite))
+        next_frontier=[]
+        for apk in splits:
+            with zipfile.ZipFile(apk) as archive:
+                for entry in archive.infolist():
+                    if not re.fullmatch(r"classes[0-9]*\.dex",entry.filename):
+                        continue
+                    dex=audit.Dex(archive.read(entry.filename))
+                    for method,flags,off in audit.method_definitions_with_flags(dex):
+                        if not off:
+                            continue
+                        ins=list(audit.instructions(dex,off))
+                        if not ins:
+                            continue
+                        caller_role=("ALBUM_MODEL" if method[0]==MODELS["album"]
+                            else "TRACK_MODEL" if method[0]==MODELS["track"]
+                            else SOURCE_ROLES.get(method[0],"OTHER_CALLER"))
+                        for index,(_pc,op,words) in enumerate(ins):
+                            if op not in audit.INVOKES:
+                                continue
+                            callee=dex.method(words[1])
+                            matches=targets.get(callee)
+                            if not matches:
+                                continue
+                            for formal_index,api_callsite in sorted(matches):
+                                logical_index=formal_index+(0 if op in (0x71,0x77) else 1)
+                                reg=logical_argument_register(op,words,callee,logical_index)
+                                if reg is None:
+                                    diagnostic={
+                                        "origin_categories":[],
+                                        "boundary_reason":"INVOKE_ARGUMENT_REGISTER_UNAVAILABLE",
+                                        "branch_instruction_count":0,
+                                        "switch_instruction_count":0,
+                                        "formal_counts":{"album":0,"track":0,"string":0,"other":0},
+                                        "unknown_opcode_effects":[],
+                                    }
+                                    cfg="CFG_UNSUPPORTED_INVOKE_KIND"
+                                else:
+                                    diagnostic=diagnose_original_album_argument(
+                                        dex,method,flags,off,ins,index,reg,
+                                        audit,move_object_registers,caller_role,SOURCE_ROLES)
+                                    cfg=must_original_album_field(
+                                        dex,method,flags,off,ins,index,reg,
+                                        audit,move_object_registers)
+                                ordinal+=1
+                                row={
+                                    "api_callsite":api_callsite,
+                                    "upstream_callsite":"A1_ALBUMID_UP_%03d"%ordinal,
+                                    "depth":depth,
+                                    "formal_parameter_index":formal_index,
+                                    "caller_role":caller_role,
+                                    "origin_categories":diagnostic["origin_categories"],
+                                    "boundary_reason":diagnostic["boundary_reason"],
+                                    "must_cfg_verdict":cfg,
+                                    "branch_instruction_count":diagnostic["branch_instruction_count"],
+                                    "switch_instruction_count":diagnostic["switch_instruction_count"],
+                                    "formal_counts":diagnostic["formal_counts"],
+                                    "unknown_opcode_effects":diagnostic["unknown_opcode_effects"],
+                                }
+                                rows.append(row)
+                                if len(rows)>128:
+                                    raise ValueError("SIGNED_ALBUMID_UPSTREAM_CALLSITE_LIMIT")
+                                if reg is None:
+                                    continue
+                                for origin in diagnostic["origin_categories"]:
+                                    match=re.fullmatch(r"STRING_FORMAL_(\d+)",origin)
+                                    if match:
+                                        item=(method,int(match.group(1)),api_callsite,depth+1)
+                                        if item not in seen:
+                                            seen.add(item)
+                                            next_frontier.append(item)
+        frontier=next_frontier
+        if depth==max_depth and frontier:
+            depth_limit_reached=True
+    pending_ids=sorted({item[2] for item in initial_formals})
+    inbound_counts={key:0 for key in pending_ids}
+    for row in rows:
+        inbound_counts[row["api_callsite"]]=inbound_counts.get(row["api_callsite"],0)+1
+    return {
+        "upstream_callsite_count":len(rows),
+        "api_callsite_inbound_counts":inbound_counts,
+        "depth_limit_reached":depth_limit_reached,
+        "rows":rows,
+    }
+
+
 def inspect_exact_annotated_album_id_api_provenance(splits):
     """Target only signed Yandex *Api classes annotated albumId, not all ID-like fields."""
     targets = {}
+    edition_targets = {}
+    real_id_targets = {}
     api_class_count = 0
     for apk in splits:
         with zipfile.ZipFile(apk) as archive:
@@ -229,22 +340,32 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                         raise ValueError("SIGNED_ALBUMID_API_CLASS_LIMIT")
                     annotated = api_parameter_labels(dex, class_index)
                     for method, labels in annotated.items():
-                        positions = [pos for pos, value in labels if value == "albumId"]
-                        if not positions:
-                            continue
-                        if method in targets:
-                            raise ValueError("SIGNED_ALBUMID_API_METHOD_DUPLICATE")
-                        targets[method] = tuple(sorted(set(positions)))
-                        if len(targets) > 128:
-                            raise ValueError("SIGNED_ALBUMID_API_METHOD_LIMIT")
+                        for label,target_map,error_prefix in (
+                                ("albumId",targets,"SIGNED_ALBUMID_API"),
+                                ("editionId",edition_targets,"SIGNED_EDITIONID_API"),
+                                ("realId",real_id_targets,"SIGNED_REALID_API")):
+                            positions=[pos for pos,value in labels if value==label]
+                            if not positions:
+                                continue
+                            if method in target_map:
+                                raise ValueError(error_prefix+"_METHOD_DUPLICATE")
+                            target_map[method]=tuple(sorted(set(positions)))
+                            if len(target_map)>128:
+                                raise ValueError(error_prefix+"_METHOD_LIMIT")
     candidates = 0
+    edition_candidates = 0
+    real_id_candidates = 0
+    edition_producer_counts = {}
+    edition_cfg_counts = {}
+    real_id_producer_counts = {}
     direct_album_getter_feeds = 0
     producer_counts = {}
     cfg_must_origin_counts = {}
     cfg_path_diagnostics = []
+    pending_string_formals = []
     callsite_ordinal = 0
     other_field_roles = {}
-    if targets:
+    if targets or edition_targets or real_id_targets:
         for apk in splits:
             with zipfile.ZipFile(apk) as archive:
                 for entry in archive.infolist():
@@ -258,9 +379,8 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                                 continue
                             callee = dex.method(words[1])
                             positions = targets.get(callee)
-                            if positions is None:
-                                continue
-                            candidates += 1
+                            if positions is not None:
+                                candidates += 1
                             if candidates > 512:
                                 raise ValueError("SIGNED_ALBUMID_API_CALLSITE_LIMIT")
                             for position in positions:
@@ -283,19 +403,60 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                                     else SOURCE_ROLES.get(method[0], "OTHER_CALLER"))
                                 diagnostic = diagnose_original_album_argument(
                                     dex,method,flags,off,ins,index,reg,
-                                    audit,move_object_registers,caller_role)
+                                    audit,move_object_registers,caller_role,SOURCE_ROLES)
                                 diagnostic["callsite"] = "A1_ALBUMID_%02d" % callsite_ordinal
                                 diagnostic["linear_origin_category"] = category
                                 diagnostic["must_cfg_verdict"] = cfg
                                 cfg_path_diagnostics.append(diagnostic)
+                                for origin in diagnostic["origin_categories"]:
+                                    match=re.fullmatch(r"STRING_FORMAL_(\\d+)",origin)
+                                    if match:
+                                        pending_string_formals.append(
+                                            (method,int(match.group(1)),diagnostic["callsite"]))
                                 if category == "OTHER_OBJECT_FIELD":
                                     role=other_annotated_album_id_field_role(
                                         dex,ins,index,reg)
                                     other_field_roles[role]=other_field_roles.get(role,0)+1
+                            edition_positions=edition_targets.get(callee,())
+                            if edition_positions:
+                                edition_candidates+=1
+                                for position in edition_positions:
+                                    reg=logical_argument_register(
+                                        op,words,callee,
+                                        position+(0 if op in (0x71,0x77) else 1))
+                                    category=original_album_id_argument_kind(
+                                        dex,method,flags,off,ins,index,reg)
+                                    edition_producer_counts[category]=edition_producer_counts.get(category,0)+1
+                                    cfg=must_original_album_field(
+                                        dex,method,flags,off,ins,index,reg,
+                                        audit,move_object_registers)
+                                    edition_cfg_counts[cfg]=edition_cfg_counts.get(cfg,0)+1
+                            real_positions=real_id_targets.get(callee,())
+                            if real_positions:
+                                real_id_candidates+=1
+                                for position in real_positions:
+                                    reg=logical_argument_register(
+                                        op,words,callee,
+                                        position+(0 if op in (0x71,0x77) else 1))
+                                    category=original_album_id_argument_kind(
+                                        dex,method,flags,off,ins,index,reg)
+                                    real_id_producer_counts[category]=real_id_producer_counts.get(category,0)+1
+    upstream=inspect_albumid_upstream_hops(splits,pending_string_formals)
     return {
         "signed_yandex_api_class_count": api_class_count,
         "signed_api_album_id_parameter_method_count": len(targets),
         "album_id_annotated_api_callsite_count": candidates,
+        "edition_id_annotated_api_parameter_method_count": len(edition_targets),
+        "edition_id_annotated_api_callsite_count": edition_candidates,
+        "edition_id_annotated_argument_exact_producer_categories":
+            dict(sorted(edition_producer_counts.items())),
+        "edition_id_annotated_cfg_must_origin":
+            dict(sorted(edition_cfg_counts.items())),
+        "real_id_annotated_api_parameter_method_count": len(real_id_targets),
+        "real_id_annotated_api_callsite_count": real_id_candidates,
+        "real_id_annotated_argument_exact_producer_categories":
+            dict(sorted(real_id_producer_counts.items())),
+        "album_id_annotated_upstream_string_formal_trace": upstream,
         "album_id_annotated_argument_exact_producer_categories":
             dict(sorted(producer_counts.items())),
         "direct_other_field_origin_roles_not_selected":

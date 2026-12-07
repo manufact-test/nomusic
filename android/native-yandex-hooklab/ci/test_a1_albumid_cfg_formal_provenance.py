@@ -161,4 +161,15 @@ string_formal_diag=diagnose(
     string_formal_dex,"(Ljava/lang/String;)V",[invoke(0),ret(3)],0,2)
 assert string_formal_diag["origin_categories"]==["STRING_FORMAL_0"]
 
+
+
+# Album formal parameter index is its true signature position, not its ordinal
+# among Album-only formals.
+mixed_album=FakeDex(fields,4,2)
+mixed_ins=[iget(1,3,8,0),invoke(2),ret(5)]
+mixed_diag=diagnose(
+    mixed_album,"(Ljava/lang/String;"+ALBUM+")V",mixed_ins,1,1)
+assert mixed_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
+assert try_diag["try_item_count"]==1
+
 print("A1_ANNOTATED_ALBUM_ID_CFG_MUST_PROVENANCE_SYNTHETIC_PASS")

@@ -135,7 +135,8 @@ def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
 
 
 def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg,
-                                     audit,move_object,caller_role="OTHER_CALLER"):
+                                     audit,move_object,caller_role="OTHER_CALLER",
+                                     source_roles=None):
     """Emit only finite, non-sensitive origin categories for one signed @albumId callsite.
 
     This is a may-origin explanation, not a proof or admission. Branches union
@@ -150,6 +151,7 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
         "switch_instruction_count": 0,
         "origin_categories": [],
         "unknown_opcode_effects": [],
+        "try_item_count": 0,
         "boundary_reason": None,
     }
     def stopped(reason):
@@ -165,7 +167,8 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
     size,params=dex.u16(off),dex.u16(off+2)
     if not 0<params<=size<=MAX_REGISTERS or not 0<=arg_reg<size:
         return stopped("REGISTER_WINDOW_INVALID")
-    if dex.u16(off+6)!=0:
+    base["try_item_count"]=dex.u16(off+6)
+    if base["try_item_count"]!=0:
         return stopped("TRY_CATCH_HANDLER_PRESENT")
     graph=_successors(ins)
     if graph is None:
@@ -183,14 +186,18 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
         start[cursor]=frozenset({this_role})
         cursor+=1
     formals=audit.parse_types(caller[2])
+    album_refs={"ALBUM_THIS","ALBUM_OBJECT_FROM_TRACK"}
+    track_refs={"TRACK_THIS"}
     for formal_index,typ in enumerate(formals):
         if cursor>=size:
             return stopped("FORMAL_LAYOUT_INVALID")
         if typ==ALBUM:
             label="ALBUM_FORMAL_%d"%formal_index
+            album_refs.add(label)
             base["formal_counts"]["album"]+=1
         elif typ==TRACK:
             label="TRACK_FORMAL_%d"%formal_index
+            track_refs.add(label)
             base["formal_counts"]["track"]+=1
         elif typ=="Ljava/lang/String;":
             label="STRING_FORMAL_%d"%formal_index
@@ -212,10 +219,6 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
     states={0:tuple(start)}
     todo=deque([0])
     count=0
-    album_refs={"ALBUM_THIS","ALBUM_OBJECT_FROM_TRACK"} | {
-        "ALBUM_FORMAL_%d"%n for n in range(base["formal_counts"]["album"])}
-    track_refs={"TRACK_THIS"} | {
-        "TRACK_FORMAL_%d"%n for n in range(base["formal_counts"]["track"])}
     album_values={"ALBUM_ID_FIELD_FROM_ALBUM","ALBUM_NUMERIC_FIELD_FROM_ALBUM",
                   "ALBUM_ID_STRING_CONVERSION"}
     track_values={"TRACK_ID_FIELD_FROM_TRACK"}
@@ -256,6 +259,14 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
                     result.add("ALBUM_FIELD_UNBOUND_RECEIVER")
                 elif owner==TRACK:
                     result.add("TRACK_FIELD_UNBOUND_RECEIVER")
+                elif source_roles and owner in source_roles:
+                    result.add("SOURCE_ROLE_FIELD_"+source_roles[owner])
+                elif owner.startswith("Lru/yandex/music/data/audio/"):
+                    result.add("OTHER_PUBLISHER_AUDIO_MODEL_FIELD")
+                elif owner.startswith("Lcom/yandex/music/shared/player/"):
+                    result.add("OTHER_PUBLISHER_PLAYER_MODEL_FIELD")
+                elif owner.startswith("Lcom/yandex/"):
+                    result.add("OTHER_PUBLISHER_YANDEX_MODEL_FIELD")
                 else:
                     result.add("OTHER_OBJECT_FIELD")
             tags[dst]=frozenset(result or {"FIELD_READ_ORIGIN_UNKNOWN"})
