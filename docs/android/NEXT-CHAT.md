@@ -1,3 +1,15 @@
+# CELIKOM Android A1 — after BETA108 FAIL, source-first verified-issuer bridge (2026-12-07)
+
+**READ FIRST:** `docs/android/A1-295-BETA108-FAIL-FIRSTOPEN-CERTIFIED-ISSUER-BRIDGE-20261207.md` and `A1-294`, then `A1-204` and `A1-285`. BETA108 phone TXT `CELIKOM-A1-Diagnostics-1796665907099.txt` stays private; acoustic FAIL. The source-at-first-open gap is REAL: ALT MP3 read 29,379 times off current Renderer; `S08_RENDERER=MISSING`, `SOURCE_FIRST=NOT_CONNECTED`. The real Child hook is a staged no-op with `null,null,null,null` for selected dependencies.
+
+New source-only work: `CelikomMode0SourceFirstChild120.chooseDeferredVerifiedIssuerAtOriginalChild` accepts strictly independent issuer at-first-open resolver of *actual returned Child and installed Factory* (instead of stale donor). Regressions reject donor/sibling and missing issuer. `NativeEarlySourceLifecycleBridge.CertifiedPublisherSource` is scoped to real original exact source/Track/Album/current epoch only after successful publisher-semantic TrackID+AlbumID+editionID+duration certification; conflicts/Next/Stop fail closed. Private export workflow now **refuses a new owner APK while the actual original Child hook still invokes the null-selected coordinator**. No product routing has been activated.
+
+CI for class-backed source JVM and actual own-module compile [#47889220868](https://github.com/manufact-test/nomusic/actions/runs/47889220868) **SUCCESS**; original publisher receipt initial regression [#47889333680](https://github.com/manufact-test/nomusic/actions/runs/47889333680) **SUCCESS**, with latest hardening CI still requiring final check. No BETA109, no apk asset, and no new listening request.
+
+**NEXT WORK**: Independent publisher album/edition semantic and selected queue/PeriodID proof for the exact original first-open source, then connect a true `Selected` plus owner file-store `SignedAsset` to the new deferred Factory API. Existing owner warm grant is NOT a source-bound, digest-checked materialized asset. Do not invent issuer IDs or relax publisher current SLOT_B/PeriodID. Preserve original player, #120/HOST0, `SOURCE_FIRST_BATCH_READ_ONLY=true`, fail-closed, owner signer, UPDATE_EXISTING, existing tests, no Windows/main/payment/Chrome Store. Do not export a known-noop private DRAFT.
+
+---
+
 # CELIKOM Android A1 — BETA108 HONOR 50 FAIL; no more staged-identity-only APKs (2026-12-07)
 
 ## NEW REQUIRED NEXT STEP: CONNECT REAL FACTORY → SELECTED AUDIO
