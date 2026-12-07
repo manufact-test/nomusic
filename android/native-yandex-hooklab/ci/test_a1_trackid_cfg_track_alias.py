@@ -19,7 +19,7 @@ class FakeAudit:
     @staticmethod
     def written_register(op,w):
         if op == 0x54: return (w[0] >> 8) & 15
-        if op == 0x12: return (w[0] >> 8) & 15
+        if op == 0x12: return w[0] >> 8  # mirror the legacy generic helper bug
         if op == 0x0c: return w[0] >> 8
         return None
 
@@ -64,6 +64,15 @@ class AliasCfgTests(unittest.TestCase):
             (4,0x54,(0x54 | 1<<8,0)),
             (5,0x0e,(0x0e,))]
         self.assertEqual(check(ins,4),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
+
+    def test_const4_literal_nibble_does_not_preserve_track_alias(self):
+        # const/4 format 11n: vA=3, literal=0xb. The generic repo helper
+        # misreads 0xb3 as a register; the bounded verifier must kill v3.
+        ins=[
+            (0,0x12,(0xb312,)),
+            (1,0x54,(0x54 | 1<<8,0)),
+            (2,0x0e,(0x0e,))]
+        self.assertEqual(check(ins,1),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
 
     def test_cast_preserves_reference(self):
         ins=[
