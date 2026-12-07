@@ -96,7 +96,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // BETA106 keeps bounded per-child weak identity tuples inside the existing
     // coroutine scope; nested sibling callbacks cannot poison an exact child.
     // Descriptor lifetime and MODE1 current-source observation remain read-only.
-    private static final String BETA_BUILD = "A1_BETA107_2010_CHILD_IDENTITY_ACTIVE_NESTED_COROUTINE_READONLY_NATIVE_EXO_TRIAL_20261207";
+    private static final String BETA_BUILD = "A1_BETA108_2010_CHILD_CALL_PROOF_ACROSS_RETURN_READONLY_NATIVE_EXO_TRIAL_20261207";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
