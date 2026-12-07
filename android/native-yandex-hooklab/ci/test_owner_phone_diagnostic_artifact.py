@@ -172,6 +172,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertIn("inputs.export_diagnostic_apk", block)
         self.assertIn("Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed", raw)
         self.assertIn("CELIKOM-A1-BETA107-HOST0-Y2025-HONOR50-20261207.apk", raw)
+        self.assertNotIn("CELIKOM-A1-BETA105-HOST0-Y2025-HONOR50-20261207.apk", raw)
         self.assertNotIn("CELIKOM-A1-RAMIL-AU-BETA36-HONOR50-20261128.apk", raw)
         self.assertIn("NativeRendererStreamEvidenceTest.java", raw)
         self.assertIn("pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest", raw)
