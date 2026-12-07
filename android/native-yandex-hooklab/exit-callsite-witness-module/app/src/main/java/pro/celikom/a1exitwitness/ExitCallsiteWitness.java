@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V107_Y2025_CHILD_IDENTITY_ACTIVE_NESTED_COROUTINE_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V108_Y2025_CHILD_CALL_PROOF_ACROSS_RETURN_READONLY";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -5174,6 +5174,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 method.setAccessible(true);
                 hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
+                        StageBAudioEvidence.OriginalChildCallProof signedChildCallProof=null;
                         try {
                             STAGE_B_AUDIO.onOriginalChildEntered();
                             Object item=chain.getArg(2),descriptor=chain.getArg(1);
@@ -5233,6 +5234,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         if(albumBridge!=null)
                                             emit("AUDIO_ORIGINAL_CHILD_SETTER_ALBUM_BRIDGE",
                                                 "COROUTINE",albumBridge);
+                                        // Preserve an exact pre-return witness ONLY in
+                                        // this signed Child hook's invocation frame.
+                                        // Revalidate the unchanged setter epoch after
+                                        // chain.proceed(), never infer from a later Child.
+                                        if("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(albumBridge))
+                                            signedChildCallProof=STAGE_B_AUDIO
+                                                .pinExactOriginalChildCallProof(
+                                                    albumBridge,item,descriptor,
+                                                    NATIVE_RENDERER_EVIDENCE
+                                                        .exactOriginalSetterGenerationAtMode0(
+                                                            captured));
                                     }
                                 }
                             }
@@ -5281,7 +5293,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     NATIVE_RENDERER_EVIDENCE
                                         .exactOriginalSetterGenerationAtMode0(source);
                                 String join=STAGE_B_AUDIO.classifyMode0OriginalSetterAtChild(
-                                    chain.getArg(2),chain.getArg(1),setter);
+                                    chain.getArg(2),chain.getArg(1),setter,
+                                    signedChildCallProof);
                                 // Next/replay may race the child callback:
                                 // never publish a positive stale generation.
                                 Object[] rechecked=source==null?null:
@@ -5387,7 +5400,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     String born=STAGE_B_AUDIO
                                         .rememberOriginalMode0ChildForLaterCurrentRead(
                                             originalChild,chain.getArg(2),derivedChildOf6,
-                                            chain.getArg(1),originalFactory,setter);
+                                            chain.getArg(1),originalFactory,setter,
+                                            signedChildCallProof);
                                     emitMode0Once("AUDIO_CHROMA120_MODE0_ORIGINAL_BIRTH",
                                          "CHILD_SOURCE",born);
                                 }
