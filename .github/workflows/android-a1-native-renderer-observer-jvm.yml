@@ -140,8 +140,8 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V94_Y2025_ONE_OWNER_2010_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED' in src
-          assert 'A1_BETA94_2010_OWNER_TIMELINE_PERIOD_INDEX_FIRST_OPEN_ATTEMPT_CORRELATED_NATIVE_EXO_TRIAL_20261207' in src
+          assert 'NAV_V95_Y2025_ONE_OWNER_2010_FIRST_OPEN_CURRENT_PERIOD_PROBE_AND_REAL_OUTCOME' in src
+          assert 'A1_BETA95_2010_OWNER_FIRST_OPEN_CURRENT_PERIOD_PROBE_REAL_OUTCOME_NATIVE_EXO_TRIAL_20261207' in src
           assert 'NativeHookEntry.diagnosticSummary()' in src
           assert 'isPinned2025Host(caller)' in src
           assert 'STAGE_B_AUDIO.onExoFactoryEntering(chain.getArg(1))' in src
