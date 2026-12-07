@@ -1,4 +1,8 @@
-# CELIKOM Android A1 BETA99 — проверка текущего источника во время реального ALT_READ
+# CELIKOM Android A1 BETA100 — диагностика SLOT_B во время ALT_READ
+
+## BETA100 SOURCE-ONLY — no new APK authorized (2026-12-07)
+HONOR 50 BETA99 owner test: audible ALT FAILED. ALT OPEN once, ALT READ 29,379, ALT CLOSE once, zero ALT errors. All 15 geometric B99 positive-read probes returned NO_CURRENT_SLOT, while SAME_CURRENT_DATASOURCE and DIFFERENT_CURRENT_DATASOURCE stayed NONE; S08=MISSING and SOURCE_FIRST=NOT_CONNECTED. This does NOT prove another audio stream: B99 looked only in live renderer-attach history. BETA100 adds readonly B100_NO_SLOT_* counters to distinguish no attach history, stale/different history, absent source-owned Player engine/current slot, owner PeriodID/source identity and original DataSource equality without ever declaring an attached current decoder. Audio routing/guards unchanged.
+Expected prospective filename if separately approved after exact CI: CELIKOM-A1-BETA100-HOST0-Y2025-HONOR50-20261207.apk. **NO owner export authorized for BETA100; no build/download link exists.** BETA99's one-time approval already consumed by run #47804249200. Persistent owner signer, UPDATE_EXISTING, unpublished private owner-only DRAFT required for any later approved export. Never FRESH_INSTALL/clear data/public publish.
 
 Установить **поверх BETA96** без удаления приложения и его данных. Это тот же #120/HOST0 и прежняя постоянная подпись владельца; другая подпись запрещена.
 
