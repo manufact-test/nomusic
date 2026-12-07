@@ -19,7 +19,8 @@ MAX_REGISTERS=256
 MAX_INSTRUCTIONS=768
 MAX_RELAXATIONS=15000
 SAFE_NO_WRITE = IF_BRANCHES|GOTOS|SWITCHES|TERMINATORS|set(
-    list(range(0x6e,0x79))+[0x00,0x26,0x1d,0x1e,0xfa,0xfb,0xfc,0xfd])
+    list(range(0x6e,0x79))+[0x00,0x24,0x25,0x26,0x1d,0x1e,
+                            0xfa,0xfb,0xfc,0xfd])
 
 def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
                               audit,move_object):
@@ -83,7 +84,17 @@ def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
         elif op==0x1f: # check-cast retains the exact object
             pass
         else:
-            written=audit.written_register(op,words)
+            # These DEX 22c/12x array/invoke shapes are not uniform
+            # 11x destinations. The generic historical audit helper returns
+            # packed source+destination bits for 20/21/23 and a fictitious
+            # destination for 24/25 (filled-new-array). Never mistake those
+            # operands for an out-of-range register or a new ID producer.
+            if op in (0x20,0x21,0x23):
+                written=(words[0]>>8)&15
+            elif op in (0x24,0x25):
+                written=None
+            else:
+                written=audit.written_register(op,words)
             if written is not None:
                 if written>=size:return "CFG_WRITE_REGISTER_INVALID"
                 tags[written]=""
