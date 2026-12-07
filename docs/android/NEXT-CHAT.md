@@ -1,3 +1,15 @@
+# CELIKOM Android A1 — current A1-297 signed issuer audit and A1-296 queue join (2026-12-07)
+
+**READ FIRST:** `docs/android/A1-297-SIGNED-ALBUMID-ANNOTATED-CALLSITE-CFG-PROVENANCE-20261207.md`, `A1-296`, `A1-295`, `A1-294`, roadmap `A1-204`.
+
+A1-296 source-only code joins a **separately publisher-certified semantic TrackId/AlbumId/editionId/duration receipt** to the **exact original currently selected** source+Track+Album+generation, PlaybackInfo PeriodID UID/ints, live SLOT_B holder and same original period, checked twice. Anti-prefetch/Next/epoch/slot tests [#47894795608](https://github.com/manufact-test/nomusic/actions/runs/47894795608) **SUCCESS**. Main JVM + native Android13 publisher-first [#47894795652](https://github.com/manufact-test/nomusic/actions/runs/47894795652) **SUCCESS**; runtime native startup is NOT audible audio replacement.
+
+A1-297 narrow issuer signed #120 AlbumId audit: one direct annotated @albumId source field is `OTHER_OWNER_NOT_SOURCE_BOUND`; the other nine callsites are not proven by a bounded branch CFG. Latest signed 16-split original [#47897099127](https://github.com/manufact-test/nomusic/actions/runs/47897099127) **SUCCESS** (test and scan executed), but CFG result `CFG_WRITE_REGISTER_INVALID=9` + `CFG_UNSUPPORTED_BOUNDARY=1` is **tooling unable to prove origin**, not a negative semantic proof; still `same_original_selected_track_album_edition_proven=false`. Do NOT promote any original Album getter, backend placeholder, wrapper token or unsupported CFG result.
+
+**PRODUCT STILL BLOCKED:** BETA108 owner HONOR50 audible FAIL (`SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`); live `ExitCallsiteWitness` still calls original Child coordinator with `null,null,null,null` selected dependencies and always leaves original factory. Independent selected semantic issuer AlbumId/editionId producer, app-private owner-approved signed file for current queue and real class-backed Factory installation are absent. **No BETA109 APK or release.** Export guard intentionally blocks known null-selected source build. Maintain original player, #120/HOST0, branch, `SOURCE_FIRST_BATCH_READ_ONLY=true`, signer/UPDATE_EXISTING, private TXT outside Git; no changes Windows/main/payment/Chrome Store. Do not spend another owner phone trial on a non-connected source.
+
+---
+
 # CELIKOM Android A1 — A1-296 current issuer/PeriodID/SLOT_B join, no APK (2026-12-07)
 
 **READ FIRST:** `docs/android/A1-296-SOURCE-FIRST-EXACT-ISSUER-CURRENT-PERIOD-QUEUE-JOIN-20261207.md`, `A1-295`, `A1-294`, then roadmap `A1-204`.
