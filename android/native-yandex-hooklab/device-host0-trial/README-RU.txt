@@ -7,6 +7,6 @@ BETA103 на HONOR 50: владелец слышит оригинал. 29 379 п
 
 Не менять #120/HOST0, SOURCE_FIRST_BATCH_READ_ONLY=true, оригинальные admission/fallback/data bytes, AudioTrack/PCM, owner signer. Никаких S08/audio утверждений без HONOR 50.
 
-Экспорт только после JVM + Android #170 compile + Native ARM13 ARM64/ARMv7 + проверки постоянной owner-подписи в приватный неопубликованный DRAFT. UPDATE_EXISTING поверх BETA103 без удаления приложения или данных. Публичный релиз запрещён.
+JVM #47834258519, Android #170 compile #47834258581, Native Android 13 ARM64/ARMv7 #47834258591 и clone-alone #47834258544 — PASS; постоянная owner-подпись проверена. Запущен штатный внутренний приватный экспорт в неопубликованный owner-only DRAFT. UPDATE_EXISTING поверх BETA103 без удаления приложения или данных. Публичный релиз запрещён. APK и SHA-256 публиковать владельцу только после проверки готового DRAFT.
 
 Ожидаемая APK после полного CI: CELIKOM-A1-BETA104-HOST0-Y2025-HONOR50-20261207.apk.
