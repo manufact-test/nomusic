@@ -1,5 +1,10 @@
 # A1-297 — Original signed #120 AlbumId annotated callsites: direct owner and branch must-origin audit
 
+> **Latest status update 2026-12-07 / A1-299:** the signed audit success [#47910510049](https://github.com/manufact-test/nomusic/actions/runs/47910510049) traced 99 upstream callsites but still did not prove an original Track/Album formal origin: nine annotated AlbumId paths remain `CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED`, one remains `CFG_UNSUPPORTED_BOUNDARY`; no edition annotation/candidate and no selected-source proof. Branch commits after that run added class-hierarchy/casted-receiver tracing. The latest signed-gate run [#47911628502](https://github.com/manufact-test/nomusic/actions/runs/47911628502) failed in a synthetic expected-origin assertion before the signed original was downloaded or scanned. This failure is a verifier/test mismatch, not publisher-negative evidence.
+>
+> **Decision:** do not expand the upstream CFG indefinitely. One focused repair may address the failing synthetic assertion. Any further issuer-analysis pass needs one named question, a regression and a stop condition. ChromaSync's queue/file bridge is relevant to object-to-file selection, but it does not establish publisher-semantic AlbumId or editionId. The next systemic source-routing task must use the targeted competitor comparison in [A1-299](A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md).
+
+
 Date: 2026-12-07. Continuation of A1-296/A1-295 and unchanged A1-204, same Android A1 branch. **STATIC SIGNED ISSUER ONLY, NO AUDIO ROUTING OR PHONE APK.**
 
 ## Original constraint
