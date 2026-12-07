@@ -382,6 +382,19 @@ final class NativeRendererStreamEvidence {
     private int liveRendererAlternateSourceDataSourceUnresolvedNoPeriodId;
     private int liveRendererAlternateSourceSlotOrPeriodChanged;
     private int liveRendererAlternateSourceEvidenceError;
+    // BETA98: -3 means RESULT_NOTHING_READ, never a decoder sample.
+    // The following counters observe only exact prestarted current holder
+    // source-vs-ALT-route identity without changing source/admission state.
+    private int prestartMinus3AltReadSameCurrentPeriod;
+    private int prestartMinus3AltArmedCurrentPeriod;
+    private int prestartMinus3AltDifferentCurrentPeriod;
+    private int prestartMinus3AltNoRouteCurrentPeriod;
+    private int prestartMinus3AltDataSourceUnresolved;
+    private int prestartMinus3AltStatusError;
+    private int prestartMinus3AltNotCurrentPeriod;
+    private int prestartMinus3AltSlotOrSourceChanged;
+    private int prestartMinus3AltSourceUnlinked;
+    private int prestartMinus3AltPeriodNotSelected;
     // NAV34: ONLY after a strict live-original-source == scoped native
     // Player setter source, inspect the SAME tCa wrapper's Stage B album link.
     // Historical structural link; NEVER selected track, queue generation or PCM.
@@ -2739,9 +2752,43 @@ final class NativeRendererStreamEvidence {
             inc(liveRendererAlternateSourceEvidenceError);
     }
 
+    // BETA98 exact -3 read-only route status: no audio-sample promotion.
+    private void observePrestartMinus3AlternateRoute(Object wrapper,Object source,
+            Object engine,Object holder,boolean periodMatched) {
+        if(!periodMatched) {
+            prestartMinus3AltNotCurrentPeriod=inc(prestartMinus3AltNotCurrentPeriod);
+            return;
+        }
+        if(alternateSourceReadEvidence==null) {
+            prestartMinus3AltDataSourceUnresolved=inc(prestartMinus3AltDataSourceUnresolved);
+            return;
+        }
+        int status;
+        try {status=alternateSourceReadEvidence.status(wrapper,source);}
+        catch(Throwable ignored) {status=-3;}
+        if(liveQueueSlotMatches(engine,holder)!=1
+                || !holderStillHasOriginalSource(holder,source)
+                || !originalPeriodIdStillCurrent(engine,holder)) {
+            prestartMinus3AltSlotOrSourceChanged=inc(prestartMinus3AltSlotOrSourceChanged);
+            return;
+        }
+        if(status==1)
+            prestartMinus3AltReadSameCurrentPeriod=inc(prestartMinus3AltReadSameCurrentPeriod);
+        else if(status==2)
+            prestartMinus3AltArmedCurrentPeriod=inc(prestartMinus3AltArmedCurrentPeriod);
+        else if(status==-1)
+            prestartMinus3AltDifferentCurrentPeriod=inc(prestartMinus3AltDifferentCurrentPeriod);
+        else if(status==0)
+            prestartMinus3AltNoRouteCurrentPeriod=inc(prestartMinus3AltNoRouteCurrentPeriod);
+        else if(status==-2)
+            prestartMinus3AltDataSourceUnresolved=inc(prestartMinus3AltDataSourceUnresolved);
+        else prestartMinus3AltStatusError=inc(prestartMinus3AltStatusError);
+    }
+
     private ActivePeriodSourceRead observeActivePeriodSource(Object currentEngine,
             Object currentHolder,boolean eligibleRendererRead,
-            boolean currentPeriodMatched,Boolean endOfStream) {
+            boolean currentPeriodMatched,Boolean endOfStream,
+            boolean prestartMinus3NoSample) {
         if(livePeriodSourceHook<=0 || currentHolder==null)return null;
         if(holderWrapperField==null || wrapperPeriodField==null
                 || periodSourceField==null)return null;
@@ -2858,6 +2905,13 @@ final class NativeRendererStreamEvidence {
         }
         if(!conflicting && matches==1) {
             livePeriodSourceMatched=inc(livePeriodSourceMatched);
+            if(prestartMinus3NoSample) {
+                if(selectedWh6SameAtRead)
+                    observePrestartMinus3AlternateRoute(uniquelyScopedWrapper,source,
+                        currentEngine,currentHolder,currentPeriodMatched);
+                else prestartMinus3AltPeriodNotSelected=
+                    inc(prestartMinus3AltPeriodNotSelected);
+            }
             if(eligibleRendererRead && selectedWh6SameAtRead)
                 observeAlternateSourceReadEvidence(uniquelyScopedWrapper,source,
                     currentEngine,currentHolder,currentPeriodMatched,endOfStream);
@@ -2949,9 +3003,15 @@ final class NativeRendererStreamEvidence {
                     }
                 }
             }
-        } else if(matches==0 && !conflicting)
+        } else if(matches==0 && !conflicting) {
             livePeriodSourceNoLink=inc(livePeriodSourceNoLink);
-        else livePeriodSourceDifferent=inc(livePeriodSourceDifferent);
+            if(prestartMinus3NoSample)
+                prestartMinus3AltSourceUnlinked=inc(prestartMinus3AltSourceUnlinked);
+        } else {
+            livePeriodSourceDifferent=inc(livePeriodSourceDifferent);
+            if(prestartMinus3NoSample)
+                prestartMinus3AltSourceUnlinked=inc(prestartMinus3AltSourceUnlinked);
+        }
         ExactOriginalSourceRead lateSource=exactLateFlowSource==null ? null :
             new ExactOriginalSourceRead(
                 exactLateFlowSource,exactLateFlowTrack,exactLateFlowAlbum);
@@ -3561,7 +3621,8 @@ final class NativeRendererStreamEvidence {
                 // a positive result is NOT proof that the renderer has started
                 // or that the alternate bytes reached audible PCM.
                 observeActivePeriodSource(live.engine.get(),live.holder.get(),
-                    eligibleRendererRead,currentPeriodMatched,endOfStream);
+                    eligibleRendererRead,currentPeriodMatched,endOfStream,
+                    originalResult==-3);
             } else if(fresh<0) {
                 queueSlotReadNotStartedOther=inc(queueSlotReadNotStartedOther);
             } else {
@@ -3654,7 +3715,7 @@ final class NativeRendererStreamEvidence {
                 // DataSource that has already returned alternate bytes.
                 ActivePeriodSourceRead activePeriodRead=
                     observeActivePeriodSource(live.engine.get(),live.holder.get(),
-                        eligibleRendererRead,currentPeriodMatched,endOfStream);
+                        eligibleRendererRead,currentPeriodMatched,endOfStream,false);
                 ExactOriginalSourceRead exactLateSource=activePeriodRead==null
                     ?null:activePeriodRead.exactLateSource;
                 boolean selectedWh6SameAtRead=activePeriodRead!=null
@@ -4012,6 +4073,16 @@ final class NativeRendererStreamEvidence {
             line("LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_NO_PERIOD_ID",liveRendererAlternateSourceDataSourceUnresolvedNoPeriodId),
             line("LIVE_RENDERER_ALT_SOURCE_SLOT_OR_PERIOD_CHANGED",liveRendererAlternateSourceSlotOrPeriodChanged),
             line("LIVE_RENDERER_ALT_SOURCE_EVIDENCE_ERROR",liveRendererAlternateSourceEvidenceError),
+            line("B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT",prestartMinus3AltReadSameCurrentPeriod),
+            line("B98_PRESTART_MINUS3_ALT_ARMED_CURRENT",prestartMinus3AltArmedCurrentPeriod),
+            line("B98_PRESTART_MINUS3_ALT_DIFFERENT_CURRENT",prestartMinus3AltDifferentCurrentPeriod),
+            line("B98_PRESTART_MINUS3_ALT_NO_ROUTE_CURRENT",prestartMinus3AltNoRouteCurrentPeriod),
+            line("B98_PRESTART_MINUS3_ALT_DATASOURCE_UNRESOLVED",prestartMinus3AltDataSourceUnresolved),
+            line("B98_PRESTART_MINUS3_ALT_STATUS_ERROR",prestartMinus3AltStatusError),
+            line("B98_PRESTART_MINUS3_ALT_NOT_CURRENT_PERIOD",prestartMinus3AltNotCurrentPeriod),
+            line("B98_PRESTART_MINUS3_ALT_SLOT_OR_SOURCE_CHANGED",prestartMinus3AltSlotOrSourceChanged),
+            line("B98_PRESTART_MINUS3_ALT_SOURCE_UNLINKED",prestartMinus3AltSourceUnlinked),
+            line("B98_PRESTART_MINUS3_ALT_PERIOD_NOT_SELECTED",prestartMinus3AltPeriodNotSelected),
             line("LIVE_PERIOD_SCOPED_WRAPPER_FLOW_ALBUM_MATCH",scopedAlbumMatch),
             line("LIVE_PERIOD_SCOPED_WRAPPER_FLOW_ALBUM_NO_LINK",scopedAlbumNoLink),
             line("LIVE_PERIOD_SCOPED_ALBUM_NO_LINK_WRAPPER_ABSENT",scopedReasonWrapperAbsent),

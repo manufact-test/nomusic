@@ -2904,6 +2904,61 @@ public final class NativeRendererStreamEvidenceTest {
         }
     }
 
+
+    // BETA98 -3 is a prestarted empty read, NEVER a decoded output sample.
+    private static void testB98PrestartMinus3AlternateSourceReadOnly() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object(),wrapper=new Object(),renderer=new Object(),stream=new Object();
+        FakeSource source=new FakeSource();
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        FakePeriod period=new FakePeriod(source);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        NativeRendererStreamEvidence.TrackPlayerScope p=e.enterTrackPlayerSource(wrapper);
+        try {e.onNativePlayerSourceSetter(source);}
+        finally {e.exitTrackPlayerSource(p);}
+        e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
+        e.onHookRegistration("HOLDER_SELECT_PHASE",true);
+        e.onExactHolderSelectPhase(holder,false);
+        e.onExactHolderSelectPhase(holder,true);
+        java.util.concurrent.atomic.AtomicInteger status=new java.util.concurrent.atomic.AtomicInteger(1);
+        e.setAlternateSourceReadEvidence((w,src)->w==wrapper && src==source ? status.get():-2);
+        nav41Attach(e,engine,holder,renderer,stream);
+        e.onRendererTypeStateRead(renderer,stream,1,1,-3,null);
+        check(contains(e.exportLines(),"origin=B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT;error=ONE"),
+            "B98_READONLY_SAME_DATASOURCE_BEFORE_SAMPLE");
+        check(contains(e.exportLines(),"origin=LIVE_RENDERER_ALT_SOURCE_READ_SAME;error=NONE"),
+            "B98_MINUS3_NEVER_COUNTS_AS_AUDIO_SAMPLE");
+        check(contains(e.exportLines(),"origin=ENGINE_HOLDER_TYPE1_STATE2;error=NONE"),
+            "B98_MINUS3_NEVER_COUNTS_AS_STARTED");
+        status.set(-1);
+        e.onRendererTypeStateRead(renderer,stream,1,1,-3,null);
+        check(contains(e.exportLines(),"origin=B98_PRESTART_MINUS3_ALT_DIFFERENT_CURRENT;error=ONE"),
+            "B98_PREFETCH_DATASOURCE_DIFFERENT");
+        status.set(-2);
+        e.onRendererTypeStateRead(renderer,stream,1,1,-3,null);
+        check(contains(e.exportLines(),"origin=B98_PRESTART_MINUS3_ALT_DATASOURCE_UNRESOLVED;error=ONE"),
+            "B98_UNRESOLVED_IS_NOT_DIFFERENT");
+        status.set(2);
+        e.onRendererTypeStateRead(renderer,stream,1,1,-3,null);
+        check(contains(e.exportLines(),"origin=B98_PRESTART_MINUS3_ALT_ARMED_CURRENT;error=ONE"),
+            "B98_ARMED_HAS_NOT_RETURNED_BYTES");
+        status.set(0);
+        e.onRendererTypeStateRead(renderer,stream,1,1,-3,null);
+        check(contains(e.exportLines(),"origin=B98_PRESTART_MINUS3_ALT_NO_ROUTE_CURRENT;error=ONE"),
+            "B98_NO_ROUTE_NOT_CURRENT_ALT");
+        status.set(1);
+        e.onRendererTypeStateRead(renderer,stream,1,2,-3,null);
+        check(contains(e.exportLines(),"origin=B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT;error=ONE"),
+            "B98_STATE2_MINUS3_NEVER_INCLUDED");
+        engine.queue.slotB=new Nav41Holder(id,stream);
+        e.onRendererTypeStateRead(renderer,stream,1,1,-3,null);
+        check(contains(e.exportLines(),"origin=B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT;error=ONE"),
+            "B98_MOVED_SLOT_NEVER_PROMOTED");
+    }
+
     private static void testNav50AlternateSourceReadIsJoinedToLiveCurrentPeriod() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -5133,6 +5188,7 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();
         testNav47AdapterWithoutChildCannotPromote();
+        testB98PrestartMinus3AlternateSourceReadOnly();
         testNav50AlternateSourceReadIsJoinedToLiveCurrentPeriod();
         testWrappedWh6IdentityGatesSameAlternateDataSourceAndRenderer();
         testNav41OnlySameNonEosSlotBReadExaminesCurrentPeriod();
