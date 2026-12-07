@@ -1,5 +1,8 @@
 # A1-296 — Source-first: independent issuer + original currently selected PeriodID/SLOT_B join
 
+> **Execution-policy update 2026-12-07:** this document records a source-only current-queue witness, not a connected product route. Follow [A1-299](A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md) for the next systemic defect: compare the exact live Child/Factory responsibility with ChromaSync's mode-0 and queue/file bridge. The competitor cannot supply publisher AlbumId/editionId; keep that issuer proof independent.
+
+
 Date: 2026-12-07. Direct continuation of A1-295, A1-294 and unchanged roadmap A1-204. Branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`. No new BETA APK, no public export.
 
 ## Problem, from real BETA108 on HONOR 50
