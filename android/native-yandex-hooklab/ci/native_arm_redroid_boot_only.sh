@@ -14,7 +14,42 @@ fi
 sudo modprobe binder_linux devices=binder,hwbinder,vndbinder >/dev/null 2>&1
 sudo mkdir -p /dev/binderfs
 sudo mount -t binder binder /dev/binderfs
-test -e /dev/binderfs/binder-control
+test -c /dev/binderfs/binder-control
+# Some GitHub ARM hosts already have binder_linux loaded without the module
+# devices= parameter. A fresh binderfs mount then contains ONLY binder-control.
+# Provision the three normal Android binder devices using the kernel's signed
+# BINDER_CTL_ADD ABI; abort if any device cannot be created. No boot bypass.
+sudo python3 - <<'PY'
+import fcntl
+import os
+import pathlib
+import stat
+import struct
+root = pathlib.Path("/dev/binderfs")
+ctl = root / "binder-control"
+# include/uapi/linux/android/binderfs.h: struct binderfs_device
+# char name[256]; u32 major; u32 minor; _IOWR('b', 1, struct ...)
+BINDER_CTL_ADD = 0xC1086201
+names = ("binder", "hwbinder", "vndbinder")
+for name in names:
+    device = root / name
+    if device.exists():
+        if not stat.S_ISCHR(device.stat().st_mode):
+            raise SystemExit("BINDERFS_NOT_CHARACTER_DEVICE")
+        continue
+    fd = os.open(ctl, os.O_RDONLY | os.O_CLOEXEC)
+    try:
+        arg = bytearray(struct.pack("256sII", name.encode("ascii"), 0, 0))
+        fcntl.ioctl(fd, BINDER_CTL_ADD, arg, True)
+    finally:
+        os.close(fd)
+    if not device.exists() or not stat.S_ISCHR(device.stat().st_mode):
+        raise SystemExit("BINDERFS_DEVICE_CREATE_FAILED")
+print('{"result":"NATIVE_ARM64_BINDERFS_DEVICES_READY","binder":true,"hwbinder":true,"vndbinder":true}')
+PY
+for device in binder hwbinder vndbinder; do
+  test -c "/dev/binderfs/$device"
+done
 docker info >/dev/null
 echo '{"result":"NATIVE_ARM64_BINDERFS_READY","page_size":4096,"vendor_apk_downloaded":false}'
 
