@@ -1,3 +1,15 @@
+# CELIKOM Android A1 — A1-298 DEX provenance decoder correction, signed CI pending (2026-12-07)
+
+**READ FIRST:** `A1-298-DEX-REGISTER-DECODER-CONST4-WIDE-ALIAS-REPAIR-20261207.md`, `A1-297-SIGNED-ALBUMID-ANNOTATED-CALLSITE-CFG-PROVENANCE-20261207.md`, `A1-296-SOURCE-FIRST-EXACT-ISSUER-CURRENT-PERIOD-QUEUE-JOIN-20261207.md`, `A1-295`, `A1-294`, roadmap `A1-204`.
+
+A1-298 found a concrete decoder defect: DEX `const/4` (11n) packs destination vA and literal in separate nibbles, but the generic repo audit helper treated the full high byte as a register. Fixed exact destination decoding in AlbumId CFG and all three AlbumId/TrackId backward traces. The Track alias CFG had the same risk and now uses exact decoding; its wide-writer set is corrected for long/double arithmetic and reads. Added synthetic tests for const/4 with nonzero literal and `aget-wide` overwriting the upper half of the Track alias. See commits through `ef55c40d28fceeb0dcffd1950696e647897375b1`.
+
+**CI STATUS:** signed audit runs [#47900346451](https://github.com/manufact-test/nomusic/actions/runs/47900346451) and [#47900360967](https://github.com/manufact-test/nomusic/actions/runs/47900360967) were queued for earlier const/4 fixes and had not started when checked; #47900274060 failed at startup before a job existed. The wide-alias regression and final opcode-specific diagnostic were committed after those run SHAs. Fetch latest branch HEAD and wait for a completed signed audit before using any histogram. The prior [#47897099127](https://github.com/manufact-test/nomusic/actions/runs/47897099127) SUCCESS is PRE-FIX evidence only: `CFG_WRITE_REGISTER_INVALID=9` is unresolved, not proof of missing IDs. Do not call the fix verified until the latest SHA has a green CI result.
+
+BETA108 on HONOR 50 still audible FAIL: `SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`; current live Child hook passes null selection dependencies and returns original. A1-296 is a synthetic source/PeriodID/SLOT_B + issuer intersection only. Production issuer AlbumId/editionId and selected-source callback, owner-signed file-store materialization, and real deferred Factory/Child hookup are still missing. **No BETA109 APK or release.** Preserve #120/HOST0, branch, owner signer/UPDATE_EXISTING, `SOURCE_FIRST_BATCH_READ_ONLY=true`, fail-closed and private TXT outside GitHub. Do not change main/Windows/backend/payment/Chrome Store or create a known-noop phone build.
+
+---
+
 # CELIKOM Android A1 — current A1-297 signed issuer audit and A1-296 queue join (2026-12-07)
 
 **READ FIRST:** `docs/android/A1-297-SIGNED-ALBUMID-ANNOTATED-CALLSITE-CFG-PROVENANCE-20261207.md`, `A1-296`, `A1-295`, `A1-294`, roadmap `A1-204`.
