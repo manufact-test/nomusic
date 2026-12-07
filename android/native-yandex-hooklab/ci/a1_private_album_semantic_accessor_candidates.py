@@ -166,6 +166,44 @@ def original_album_id_argument_kind(dex, caller, flags, code_off, ins, call_inde
     return "UNKNOWN_ORIGINAL_PRODUCER"
 
 
+def other_annotated_album_id_field_role(dex, instructions, call_index, arg_reg):
+    """Classify ONLY a direct field reaching signed API @albumId.
+
+    No raw vendor owner/field names, values, objects or inferred selected
+    identity. A conditional branch makes this proof unavailable.
+    """
+    if arg_reg is None:
+        return "UNPROVEN_REGISTER"
+    current=arg_reg
+    for j in range(call_index-1,-1,-1):
+        _pc,op,words=instructions[j]
+        if op in BRANCHES:
+            return "BRANCH_PATH_UNPROVEN"
+        moved=move_object_registers(op,words)
+        if moved is not None and moved[0]==current:
+            current=moved[1]
+            continue
+        if audit.written_register(op,words)!=current:
+            continue
+        if op!=0x54:
+            return "NOT_DIRECT_OBJECT_FIELD"
+        owner,_field_name,_typ=audit.field_id(dex,words[1])
+        if owner in SOURCE_ROLES:
+            return "EXACT_SOURCE_ROLE_" + SOURCE_ROLES[owner]
+        if owner==MODELS["album"]:
+            return "PUBLISHER_ALBUM_MODEL"
+        if owner==MODELS["track"]:
+            return "PUBLISHER_TRACK_MODEL"
+        if owner.startswith("Lru/yandex/music/data/audio/"):
+            return "OTHER_PUBLISHER_AUDIO_MODEL"
+        if owner.startswith("Lcom/yandex/music/shared/player/"):
+            return "OTHER_PUBLISHER_PLAYER_MODEL"
+        if owner.startswith("Lcom/yandex/"):
+            return "OTHER_PUBLISHER_YANDEX_MODEL"
+        return "OTHER_OWNER_NOT_SOURCE_BOUND"
+    return "NO_DIRECT_FIELD_ORIGIN"
+
+
 def inspect_exact_annotated_album_id_api_provenance(splits):
     """Target only signed Yandex *Api classes annotated albumId, not all ID-like fields."""
     targets = {}
@@ -198,6 +236,7 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
     candidates = 0
     direct_album_getter_feeds = 0
     producer_counts = {}
+    other_field_roles = {}
     if targets:
         for apk in splits:
             with zipfile.ZipFile(apk) as archive:
@@ -227,12 +266,19 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                                 category = original_album_id_argument_kind(
                                     dex, method, flags, off, ins, index, reg)
                                 producer_counts[category] = producer_counts.get(category, 0) + 1
+                                if category == "OTHER_OBJECT_FIELD":
+                                    role=other_annotated_album_id_field_role(
+                                        dex,ins,index,reg)
+                                    other_field_roles[role]=other_field_roles.get(role,0)+1
     return {
         "signed_yandex_api_class_count": api_class_count,
         "signed_api_album_id_parameter_method_count": len(targets),
         "album_id_annotated_api_callsite_count": candidates,
         "album_id_annotated_argument_exact_producer_categories":
             dict(sorted(producer_counts.items())),
+        "direct_other_field_origin_roles_not_selected":
+            dict(sorted(other_field_roles.items())),
+        "direct_other_field_semantic_identity_is_not_source_proof": True,
         "exact_album_if_result_supplies_annotated_album_id_count":
             direct_album_getter_feeds,
         "same_original_selected_track_album_edition_proven": False,
