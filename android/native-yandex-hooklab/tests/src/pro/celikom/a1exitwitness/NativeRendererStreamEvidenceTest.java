@@ -2212,6 +2212,68 @@ public final class NativeRendererStreamEvidenceTest {
     }
 
 
+    private static void testExactCurrentQueueHolderRequiresOriginalSetterAndPeriod() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object(),renderer=new Object(),wrapper=new Object(),
+            track=new Object(),album=new Object();
+        FakeSource source=new FakeSource();
+        FakePeriod period=new FakePeriod(source);
+        FakeStreamAdapter stream=new FakeStreamAdapter(new FakeChildStream());
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+
+        check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
+            "SOURCE_FIRST_CURRENT_QUEUE_UNATTACHED_CANNOT_AUTHORIZE");
+        nav41Attach(e,engine,holder,renderer,stream);
+        check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
+            "SOURCE_FIRST_CURRENT_QUEUE_WITHOUT_ORIGINAL_SETTER_REJECTED");
+
+        e.setEarlyOriginalSourceEvidence(w->new Object[]{track,album});
+        NativeRendererStreamEvidence.TrackPlayerScope setter=
+            e.enterTrackPlayerSource(wrapper);
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame started=
+                e.beginEarlyOriginalSourceSet(source);
+            check(started!=null,"SOURCE_FIRST_SELECTED_SETTER_FRAME_PRESENT");
+            e.onNativePlayerSourceSetter(source);
+            e.finishEarlyOriginalSourceSet(started,true);
+        } finally {e.exitTrackPlayerSource(setter);}
+        check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==holder,
+            "SOURCE_FIRST_EXACT_SETTER_SAME_PERIOD_ID_LIVE_SLOT_SELECTED");
+
+        check(e.exactCurrentOriginalQueueHolderForPeriod(
+            new FakePeriod(source),source)==null,
+            "SOURCE_FIRST_PREFETCH_SIBLING_PERIOD_REJECTED");
+        check(e.exactCurrentOriginalQueueHolderForPeriod(
+            period,new FakeSource())==null,
+            "SOURCE_FIRST_OTHER_ORIGINAL_SOURCE_REJECTED");
+        engine.playback.currentId=new Nav41Id(uid,-1,6);
+        check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
+            "SOURCE_FIRST_CHANGED_CURRENT_PERIOD_ID_REJECTED");
+        engine.playback.currentId=id;
+        engine.queue.slotB=null;
+        check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
+            "SOURCE_FIRST_DETACHED_CURRENT_SLOT_REJECTED");
+        engine.queue.slotB=holder;
+        check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==holder,
+            "SOURCE_FIRST_RESTORED_EXACT_CURRENT_SLOT");
+        FakeSource next=new FakeSource();
+        NativeRendererStreamEvidence.TrackPlayerScope nextSetter=
+            e.enterTrackPlayerSource(new Object());
+        try {
+            NativeRendererStreamEvidence.EarlyOriginalSourceFrame started=
+                e.beginEarlyOriginalSourceSet(next);
+            check(started!=null,"SOURCE_FIRST_NEXT_SOURCE_SETTER_FRAME");
+            e.onNativePlayerSourceSetter(next);
+            e.finishEarlyOriginalSourceSet(started,true);
+        } finally {e.exitTrackPlayerSource(nextSetter);}
+        check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
+            "SOURCE_FIRST_NEXT_SETTER_REVOKES_FORMER_CURRENT_QUEUE");
+    }
+
     private static void testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
@@ -5692,6 +5754,7 @@ public final class NativeRendererStreamEvidenceTest {
         testExactNestedDataSourceMethodResolution();
         testB82DirectLo96RejectsOtherTargetAndMovedStream();
         testMode0CurrentQueueAtOriginalPrePrepareIsNotPrefetch();
+        testExactCurrentQueueHolderRequiresOriginalSetterAndPeriod();
         testMode0FactoryPeriodIdMatchesCurrentPlaybackOnlyWhenAttached();
         testMode0SourceSetterEngineCurrentBeforeHolderAttach();
         testB96FirstOpenUidCurrentChildReadOnly();
