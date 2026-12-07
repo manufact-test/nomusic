@@ -378,45 +378,45 @@ def inspect_exact_annotated_album_id_api_provenance(splits):
                             if op not in audit.INVOKES:
                                 continue
                             callee = dex.method(words[1])
-                            positions = targets.get(callee)
-                            if positions is not None:
+                            positions = targets.get(callee,())
+                            if positions:
                                 candidates += 1
-                            if candidates > 512:
-                                raise ValueError("SIGNED_ALBUMID_API_CALLSITE_LIMIT")
-                            for position in positions:
-                                reg = logical_argument_register(
-                                    op, words, callee,
-                                    position + (0 if op in (0x71, 0x77) else 1))
-                                if exact_album_if_to_album_id_api_arg(
-                                        dex, method, flags, off, ins, index, reg):
-                                    direct_album_getter_feeds += 1
-                                category = original_album_id_argument_kind(
-                                    dex, method, flags, off, ins, index, reg)
-                                producer_counts[category] = producer_counts.get(category, 0) + 1
-                                cfg=must_original_album_field(
-                                    dex,method,flags,off,ins,index,reg,
-                                    audit,move_object_registers)
-                                cfg_must_origin_counts[cfg]=cfg_must_origin_counts.get(cfg,0)+1
-                                callsite_ordinal += 1
-                                caller_role = ("ALBUM_MODEL" if method[0] == MODELS["album"]
-                                    else "TRACK_MODEL" if method[0] == MODELS["track"]
-                                    else SOURCE_ROLES.get(method[0], "OTHER_CALLER"))
-                                diagnostic = diagnose_original_album_argument(
-                                    dex,method,flags,off,ins,index,reg,
-                                    audit,move_object_registers,caller_role,SOURCE_ROLES)
-                                diagnostic["callsite"] = "A1_ALBUMID_%02d" % callsite_ordinal
-                                diagnostic["linear_origin_category"] = category
-                                diagnostic["must_cfg_verdict"] = cfg
-                                cfg_path_diagnostics.append(diagnostic)
-                                for origin in diagnostic["origin_categories"]:
-                                    match=re.fullmatch(r"STRING_FORMAL_(\\d+)",origin)
-                                    if match:
-                                        pending_string_formals.append(
-                                            (method,int(match.group(1)),diagnostic["callsite"]))
-                                if category == "OTHER_OBJECT_FIELD":
-                                    role=other_annotated_album_id_field_role(
-                                        dex,ins,index,reg)
-                                    other_field_roles[role]=other_field_roles.get(role,0)+1
+                                if candidates > 512:
+                                    raise ValueError("SIGNED_ALBUMID_API_CALLSITE_LIMIT")
+                                for position in positions:
+                                    reg = logical_argument_register(
+                                        op, words, callee,
+                                        position + (0 if op in (0x71, 0x77) else 1))
+                                    if exact_album_if_to_album_id_api_arg(
+                                            dex, method, flags, off, ins, index, reg):
+                                        direct_album_getter_feeds += 1
+                                    category = original_album_id_argument_kind(
+                                        dex, method, flags, off, ins, index, reg)
+                                    producer_counts[category] = producer_counts.get(category, 0) + 1
+                                    cfg=must_original_album_field(
+                                        dex,method,flags,off,ins,index,reg,
+                                        audit,move_object_registers)
+                                    cfg_must_origin_counts[cfg]=cfg_must_origin_counts.get(cfg,0)+1
+                                    callsite_ordinal += 1
+                                    caller_role = ("ALBUM_MODEL" if method[0] == MODELS["album"]
+                                        else "TRACK_MODEL" if method[0] == MODELS["track"]
+                                        else SOURCE_ROLES.get(method[0], "OTHER_CALLER"))
+                                    diagnostic = diagnose_original_album_argument(
+                                        dex,method,flags,off,ins,index,reg,
+                                        audit,move_object_registers,caller_role,SOURCE_ROLES)
+                                    diagnostic["callsite"] = "A1_ALBUMID_%02d" % callsite_ordinal
+                                    diagnostic["linear_origin_category"] = category
+                                    diagnostic["must_cfg_verdict"] = cfg
+                                    cfg_path_diagnostics.append(diagnostic)
+                                    for origin in diagnostic["origin_categories"]:
+                                        match=re.fullmatch(r"STRING_FORMAL_(\d+)",origin)
+                                        if match:
+                                            pending_string_formals.append(
+                                                (method,int(match.group(1)),diagnostic["callsite"]))
+                                    if category == "OTHER_OBJECT_FIELD":
+                                        role=other_annotated_album_id_field_role(
+                                            dex,ins,index,reg)
+                                        other_field_roles[role]=other_field_roles.get(role,0)+1
                             edition_positions=edition_targets.get(callee,())
                             if edition_positions:
                                 edition_candidates+=1
