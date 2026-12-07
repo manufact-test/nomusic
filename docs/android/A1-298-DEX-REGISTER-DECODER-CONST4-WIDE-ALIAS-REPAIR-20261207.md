@@ -1,5 +1,10 @@
 # A1-298 — DEX register decoder repair for AlbumId/TrackId provenance CFG
 
+> **Latest status update 2026-12-07 / A1-299:** current branch HEAD before this docs-only update is `b02795cf23bf60bc6d109d449c56045dd2379638`; it includes further class-hierarchy and casted-receiver CFG work after the earlier `093c629` decoder fixture. Run [#47910510049](https://github.com/manufact-test/nomusic/actions/runs/47910510049) succeeded on an earlier intermediate SHA and traced 99 upstream callsites, but did not prove semantic AlbumId. The two later runs [#47911572202](https://github.com/manufact-test/nomusic/actions/runs/47911572202) and [#47911628502](https://github.com/manufact-test/nomusic/actions/runs/47911628502) failed in the synthetic verifier stage; latest #47911628502 failed `direct_diag[origin_categories] == [ALBUM_ID_FIELD_FROM_ALBUM]` before any signed-original download/scan. This is a test/verifier mismatch, not evidence that publisher AlbumId is absent.
+>
+> **Execution decision:** do not keep widening the AlbumId CFG because each scan discovers more upstream callsites. Allow one bounded repair of the immediate synthetic expectation, then stop unless it yields a concrete publisher-origin producer. ChromaSync's queue/file identity bridge cannot supply publisher AlbumId/editionId. For the actual systemic playback blocker, compare the live #120 mode-0 Child/Factory hook with the competitor's equivalent as required by [A1-299](A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md).
+
+
 Date: 2026-12-07. Continuation of A1-297/A1-296; same branch and #120 architecture. Static verifier correction only. No APK, no runtime source routing, no issuer value inference.
 
 ## Concrete defect found
