@@ -76,6 +76,20 @@ array_preface=[
 assert test(FakeDex(fields,4,1),
             "("+ALBUM+")V",array_preface,3,1)==(
     "CFG_ALBUM_FIELD_FROM_FORMAL_NOT_CURRENT_SOURCE")
+# 11n const/4 has a four-bit destination and an independent four-bit
+# literal. The old generic helper treated both nibbles as a register.
+const4=(0x12|(2<<8)|(0xb<<12),)
+assert exact_written_register(0x12,const4,FakeAudit)==2
+const4_then_read=[
+    (0,0x12,const4),
+    iget(1,2,8,1),invoke(3),ret(6)
+]
+assert test(FakeDex(fields,3,1),"("+ALBUM+")V",
+            const4_then_read,2,1)==(
+    "CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED")
+assert exact_written_register(0xfe,(0xfe|(201<<8),0),FakeAudit)==201
+assert exact_written_register(0xff,(0xff|(199<<8),0),FakeAudit)==199
+
 # A v20 destination is eight-bit in 23x; treating it as v4 would
 # accidentally preserve a stale original Album alias on a different path.
 assert exact_written_register(0x90,(0x90|(20<<8),0),FakeAudit)==20
