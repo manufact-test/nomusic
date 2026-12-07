@@ -72,7 +72,7 @@ class AliasCfgTests(unittest.TestCase):
             (0,0x12,(0xb312,)),
             (1,0x54,(0x54 | 1<<8,0)),
             (2,0x0e,(0x0e,))]
-        self.assertEqual(check(ins,1),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
+        self.assertEqual(check(ins,1,receiver=3),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
 
     def test_wide_aget_clears_upper_half_track_alias(self):
         # aget-wide writes v2:v3. The original Track formal in v3 is gone,
@@ -82,7 +82,7 @@ class AliasCfgTests(unittest.TestCase):
             (0,0x45,(0x45 | (2<<8),0,0)),
             (3,0x54,(0x54 | (1<<8),0)),
             (4,0x0e,(0x0e,))]
-        self.assertEqual(check(ins,1),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
+        self.assertEqual(check(ins,1,receiver=3),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
 
     def test_wide_double_2addr_clears_upper_half_track_alias(self):
         # rem-double/2addr writes v2:v3. The Track alias in v3 is killed.
@@ -91,7 +91,7 @@ class AliasCfgTests(unittest.TestCase):
             (0,0xcf,(0xcf | (2<<8) | (1<<12),)),
             (1,0x54,(0x54 | (1<<8),0)),
             (2,0x0e,(0x0e,))]
-        self.assertEqual(check(ins,1),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
+        self.assertEqual(check(ins,1,receiver=3),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
 
     def test_cast_preserves_reference(self):
         ins=[
