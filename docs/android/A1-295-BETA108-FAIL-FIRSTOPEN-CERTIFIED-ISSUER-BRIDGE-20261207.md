@@ -1,5 +1,8 @@
 # A1-295 — After BETA108 HONOR50 FAIL: exact returned-Child/Factory issuer resolver and source-scoped certificate
 
+> **Execution-policy update 2026-12-07:** A1-299 now governs how the remaining blocker is attacked. The source-only resolver/certificate work is supporting infrastructure, not permission to continue an open-ended issuer/CFG investigation. Compare the live mode-0 Child/Factory hookup with the retained ChromaSync equivalent before the next systemic implementation. Keep publisher AlbumId/edition certification as a separate evidence gate.
+
+
 Date: 2026-12-07. Continuation of `A1-294` and unchanged `A1-204` on branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
 
 ## Truthful owner status
