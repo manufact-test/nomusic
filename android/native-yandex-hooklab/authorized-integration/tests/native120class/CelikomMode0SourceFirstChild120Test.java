@@ -238,6 +238,32 @@ public final class CelikomMode0SourceFirstChild120Test {
         yes(oldLen==15 && oldRead==15 && none.originalCreates==1,
                 "missing independent issuer returns untouched publisher bytes");
         close.invoke(fallback);
+
+        Fixture wrong=new Fixture();
+        Object originalTrackSource=new Object();
+        Object[] returned={null,null};
+        Object candidate=CelikomMode0SourceFirstChild120
+            .chooseDeferredVerifiedIssuerAtOriginalChild(
+                Ir8.class.getClassLoader(),wrong.child,wrong.item,wrong.track,
+                originalTrackSource,71L,(child,factory)->{
+                    returned[0]=child;returned[1]=factory;
+                    // Deliberately substitute the ORIGINAL donor references,
+                    // while the string IDs and issuer live selection agree.
+                    return new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                        originalTrackSource,wrong.expected);
+                },()->true,wrong.live,
+                (originalSpec,selected,asset)->{
+                    UC2 spec=(UC2)originalSpec;
+                    return new NativeProxyDataSourceFactory.Range(
+                        spec.position,spec.length);
+                },file->android.net.Uri.parse(file.toURI().toString()));
+        Object rejected=make.invoke(((Ir8)candidate).factory);
+        long oldLength=(Long)open.invoke(rejected,new UC2(0,-1));
+        int size=(Integer)read.invoke(rejected,bytes,0,bytes.length);
+        yes(returned[0]==candidate && returned[1]==((Ir8)candidate).factory
+                && oldLength==15 && size==15 && wrong.originalCreates==1,
+                "same string IDs but donor Child/Factory cannot take ALT");
+        close.invoke(rejected);
     }
 
     private static String sha256(File f) throws Exception {
