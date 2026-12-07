@@ -71,7 +71,7 @@ assert test(FakeDex(fields,3,1,tries=1),
 array_preface=[
     (0,0x23,(0x23|(3<<12),0)),
     (2,0x24,(0x24,0,0)),
-    iget(1,2,8,5),invoke(7),ret(10)
+    iget(1,3,8,5),invoke(7),ret(10)
 ]
 assert test(FakeDex(fields,4,1),
             "("+ALBUM+")V",array_preface,3,1)==(
