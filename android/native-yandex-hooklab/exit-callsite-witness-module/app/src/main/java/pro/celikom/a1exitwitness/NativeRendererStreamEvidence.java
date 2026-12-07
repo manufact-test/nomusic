@@ -3674,6 +3674,55 @@ final class NativeRendererStreamEvidence {
         return "MODE0_PREPARE_QUEUE_READONLY_ALREADY_ATTACHED_CURRENT_PERIOD_ONLY";
     }
 
+    /**
+     * A source-scoped CURRENT queue-holder reference, not a string ID and
+     * not a replacement entitlement. The original source must be from the
+     * SAME completed successful setter generation and its preparing Period
+     * must be the current SLOT_B holder with an unchanged PlaybackInfo
+     * PeriodID. Prefetch, unattached child, overlapping holders, Next,
+     * changed source, or a stale PeriodID all return null.
+     *
+     * This intentionally grants NO album/edition semantic ID, approved file,
+     * Factory installation or ALT. It may be combined only with independent
+     * issuer certification in a later first-open integration.
+     */
+    synchronized Object exactCurrentOriginalQueueHolderForPeriod(
+            Object originalPeriod,Object originalSource) {
+        if(poisoned || originalPeriod==null || originalSource==null
+                || liveQueueSlotHook<=0 || engineQueueField==null
+                || queueSlotBField==null || currentEnginePlaybackInfoField==null
+                || holderWrapperField==null || periodSourceField==null
+                || exactPeriodClass==null
+                || !exactPeriodClass.isInstance(originalPeriod)
+                || exactSelectedOriginalSetterForSource(originalSource)==null)
+            return null;
+        Object selectedEngine=null,selectedHolder=null;
+        for(LiveQueueLink link:liveQueueLinks) {
+            Object engine=link.engine.get(),holder=link.holder.get();
+            if(engine==null || holder==null
+                    || liveQueueSlotMatches(engine,holder)!=1)continue;
+            if(selectedHolder!=null
+                    && (engine!=selectedEngine || holder!=selectedHolder))
+                return null;
+            selectedEngine=engine;
+            selectedHolder=holder;
+        }
+        if(selectedEngine==null || selectedHolder==null
+                || !originalPeriodIdStillCurrent(selectedEngine,selectedHolder)
+                || !holderStillHasExactPeriod(
+                        selectedHolder,originalPeriod,originalSource))
+            return null;
+        // The metadata/queue can mutate concurrently with the lookup. Every
+        // reference must still be identical before exporting this holder.
+        if(liveQueueSlotMatches(selectedEngine,selectedHolder)!=1
+                || !originalPeriodIdStillCurrent(selectedEngine,selectedHolder)
+                || !holderStillHasExactPeriod(
+                        selectedHolder,originalPeriod,originalSource)
+                || exactSelectedOriginalSetterForSource(originalSource)==null)
+            return null;
+        return selectedHolder;
+    }
+
     synchronized void setEngineHolderStreamArrayField(Field field) {
         if(field==null || !field.getType().isArray())
             throw new IllegalArgumentException("Exact holder stream array required");
