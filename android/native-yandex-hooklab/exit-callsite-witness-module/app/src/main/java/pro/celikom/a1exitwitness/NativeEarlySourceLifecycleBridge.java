@@ -479,7 +479,9 @@ final class NativeEarlySourceLifecycleBridge
             Object originalSource,String track,String album,String edition,
             long originalDurationMs) {
         if(originalDurationMs<=0 || originalDurationMs>86_400_000
-                || originalPeriodPrepareSealed
+                || originalPeriodPrepareSealed || publisherTrackIdConflict
+                || originalPublisherTrackIdCandidate==null
+                || !originalPublisherTrackIdCandidate.equals(track)
                 || !isSuccessfulOriginalSource(generation,originalTrack,
                     originalAlbum,originalSource))return false;
         // Once certified, the native identity lifecycle may reject a second
