@@ -1,12 +1,17 @@
-# CELIKOM Android A1 — BETA108 same Child-call proof under CI (2026-12-07)
+# CELIKOM Android A1 — BETA108 private APK delivered, await HONOR 50 diagnostic (2026-12-07)
 
-## NEW BETA108 CHECKPOINT
+## VERIFIED BETA108 PRIVATE OWNER APK
 
-- Read `docs/android/A1-293-BETA107-HONOR50-BETA108-SAME-CHILD-CALL-PROOF-20261207.md` first. The user's HONOR 50 BETA107 diagnostic was received: **acoustic FAIL**; `CHILD_MEDIAITEM_IDENTITY_MISSING` / `MODE0_BIRTH_MEDIAITEM_NOT_PINNED` persist, `S08_RENDERER=MISSING`, `SOURCE_FIRST=NOT_CONNECTED`. Keep the private TXT outside Git.
-- BETA108 retains an exact `OriginalChildCallProof` **only across the same signed original Child callback** (including its unchanged `chain.proceed()`), checking exact item/descriptor/wrapper/Track/Album/source and current successful setter generation on return. No new hooks, no source admission/PCM/AudioTrack change and no latest-item fallback. `SOURCE_FIRST_BATCH_READ_ONLY=true`.
-- Current source, synthetic Java regression and build-marker alignment: at least commit `9607c8ca3a5b719932c9779ce7078a129373ca0f`. Renderer Java/JVM regression run #47875562127 **SUCCESS**; main JVM #47875562192 contract job **SUCCESS**; native ARM13 and Android #170 compile gates were still in progress at the time of this note.
-- No BETA108 signed owner APK was verified or delivered at the time of this checkpoint. The future asset name is `CELIKOM-A1-BETA108-HOST0-Y2025-HONOR50-20261207.apk`. Perform the existing A1-285 `[export-beta-audio]` gated owner-only DRAFT export **only if** JVM/native/owner signer are PASS, then verify actual release asset, SHA-256, source commit and DRAFT status before giving the owner a link.
-- Do not claim audible ALT from source tests. Preserve branch, #120/HOST0, signed owner UPDATE_EXISTING, original Yandex Player, and existing defenses. No Windows/main/payment/Chrome Store/public release changes.
+- **Current source/export-trigger HEAD:** `00ab75624d8e9075f3c79b3c0f8ecb5119be9e9a`. Documentation HEAD may be newer; branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+- **Native owner export GitHub Actions [#47875825550](https://github.com/manufact-test/nomusic/actions/runs/47875825550) SUCCESS**: JVM/fail-closed PASS, actual Android13 ARM64/ARMv7 publisher-first/clone test PASS, original owner signer verified unchanged. Separate renderer JVM [#47875562127](https://github.com/manufact-test/nomusic/actions/runs/47875562127) SUCCESS, Android #170 compile [#47875562402](https://github.com/manufact-test/nomusic/actions/runs/47875562402) SUCCESS.
+- **Unpublished private DRAFT ID `472653686`**: https://github.com/manufact-test/nomusic/releases/tag/untagged-bf58d1ce2d5f19a1196c
+- **Owner APK:** https://github.com/manufact-test/nomusic/releases/download/untagged-bf58d1ce2d5f19a1196c/CELIKOM-A1-BETA108-HOST0-Y2025-HONOR50-20261207.apk
+- Asset SHA-256 `3245919fe93f00859624e9c6f246628959055a77b9fb1d0ab8a2729f13e92386`; 71,811,052 bytes. Four DRAFT assets verified. `UPDATE_EXISTING` over BETA107; no uninstall or wipe.
+- **BETA107 owner diagnostic confirmed acoustic FAIL:** signed MP3 ALT read 29,379 times but `CHILD_MEDIAITEM_IDENTITY_MISSING` / `MODE0_BIRTH_MEDIAITEM_NOT_PINNED` persist after original Child return; `S08_RENDERER=MISSING`, `SOURCE_FIRST=NOT_CONNECTED`. Full diagnosis: `docs/android/A1-293-BETA107-HONOR50-BETA108-SAME-CHILD-CALL-PROOF-20261207.md`. Private TXT stays outside Git.
+- BETA108 narrowly carries **exact same signed original Child invocation proof** (item/descriptor/wrapper/Track/Album/source/setter generation) across unchanged original `chain.proceed()`, with exact generation recheck and fail closed. B108 diagnostic buckets `B108_CHILD_CALL_PROOF_PINNED/ACCEPTED/REJECTED` added. No new hooks, no audio source/routing/decoder/PCM admission changes. Keep `SOURCE_FIRST_BATCH_READ_ONLY=true`, #120/HOST0, one original Yandex Player, fixed owner signing.
+- Native verdict remains `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. **Acoustic replacement still UNPROVEN.**
+- **WAIT for owner to test BETA108 on HONOR 50 and send private TXT with audible result.** Until then no BETA109/build/code or docs changes. Once received compare B108 counters and original Child birth against S08/SOURCE_FIRST, active Renderer and preceding B107/B106.
+- No changes to Windows, main, payment, Chrome Store, public releases, repo visibility.
 
 ---
 
