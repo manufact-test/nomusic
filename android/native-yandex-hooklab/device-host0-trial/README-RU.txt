@@ -12,6 +12,8 @@
 ## Что добавлено BETA102
 **Никаких новых хуков и никаких маршрутизационных изменений.** После старого подтверждённого B100 same-ALT и успешного следующего оригинального setter для *тех же* Track/Album, но другого source, существующие attach и original started/non-EOS renderer-read callbacks только классифицируют exact current source через Java ==: `B102_FOLLOWUP_ATTACH_NEXT_SOURCE / OLD_ALT_SOURCE / OTHER_SOURCE / UNAVAILABLE`, `B102_FOLLOWUP_STARTED_NON_EOS_NEXT_SOURCE / OLD_ALT_SOURCE / OTHER_SOURCE / UNAVAILABLE`. Требуются exact owner engine, current PeriodID, holder stream membership и стабильные ссылки; Next/replay инвалидация. Эта диагностика НЕ меняет звук и не утверждает услышанный ALT.
 
+**Exact code HEAD for BETA102:** `f8b43fce57ef809fe89a94255d8c28ae66ee7560`. Этот коммит с маркером CI запускает только приватную DRAFT-поставку; фактическая APK создаётся лишь после успешного нативного ARM13, неизменной подписи и проверок. Публикация запрещена.
+
 ## Инструкция владельцу
 Установить поверх BETA101 с сохранением данных и прежним сертификатом. Открыть «Как в 2010-м» с 0:00, без перемотки/Next, послушать 20–30 секунд, отправить полный новый TXT и указать, какая песня звучала. Искать B102 группы вместе с B101_EMPTY, B99_NO_CURRENT_SLOT, S08 и SOURCE_FIRST. Контроль #120/HOST0, SOURCE_FIRST_BATCH_READ_ONLY=true, один оригинальный player, без public/Chrome/Windows/main/backend изменений.
 
