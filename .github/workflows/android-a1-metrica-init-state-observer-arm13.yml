@@ -106,6 +106,27 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      # Phone DRAFT export is NOT permitted while the real #120 mode0 hook
+      # deliberately passes NULL Selected/LiveSelection and therefore ALWAYS
+      # returns the original Ir8. Normal source/JVM tests remain enabled.
+      - name: Reject pointless owner APK export while source-first hook is staged-only
+        if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java').read_text()
+          staged=re.search(
+              r'choose\.invoke\(null,loader,\s*originalChild,derivedChildOf6,\s*null,null,null,null\)',
+              source,re.S)
+          if staged:
+              raise SystemExit('A1_PRIVATE_EXPORT_BLOCKED_SOURCE_FIRST_STAGED_NOOP')
+          if ('chooseAtOriginalChild' not in source
+                  and 'chooseDeferredVerifiedIssuerAtOriginalChild' not in source):
+              raise SystemExit('A1_PRIVATE_EXPORT_BLOCKED_NO_REAL_MODE0_FACTORY_HANDOFF')
+          print('A1_PRIVATE_EXPORT_SOURCE_FIRST_NO_OBVIOUS_NOOP')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
