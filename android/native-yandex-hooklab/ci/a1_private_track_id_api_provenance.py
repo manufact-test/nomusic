@@ -17,7 +17,9 @@ from pathlib import Path
 
 import lft2_class_inspection as trusted
 from audit_native_register_bridge import invoke_registers, move_object_registers
-from a1_trackid_cfg_track_alias import prove_original_track_receiver
+from a1_trackid_cfg_track_alias import (
+    prove_original_track_receiver, exact_written_register,
+)
 from trace_native_callers import uleb
 from trace_playaudio_boundary import _encoded_value
 
@@ -171,7 +173,7 @@ def same_exact_formal_track_receiver(dex, method, flags, off, ins, read_at, rece
         if move and move[0] == current:
             current=move[1]
             continue
-        if audit.written_register(op,words) == current:
+        if exact_written_register(op,words,audit) == current:
             return False
     return current in track_params
 
@@ -206,7 +208,7 @@ def trace_original_track_receiver(dex,method,flags,off,ins,read_at,receiver):
             return ("TRACK_RECEIVER_TYPED_METHOD_RESULT" if
                     callee[2].endswith(")"+TRACK) else
                     "TRACK_RECEIVER_OTHER_METHOD_RESULT")
-        if audit.written_register(op,words)==current:
+        if exact_written_register(op,words,audit)==current:
             return "TRACK_RECEIVER_UNKNOWN_WRITE"
     size,insize=dex.u16(off),dex.u16(off+2)
     if insize>size:
@@ -262,7 +264,7 @@ def local_track_id_origin(dex, method, flags, off, ins, call_at, reg):
             return "OTHER_METHOD_STRING_RESULT", None
         if op in (0x1a, 0x1b) and words[0] >> 8 == current:
             return "CONST_STRING_NOT_TRACK", None
-        if audit.written_register(op, words) == current:
+        if exact_written_register(op, words, audit) == current:
             return "UNTRACKED_REGISTER_WRITE", None
     return formal_source(dex,method,flags,off,current)
 
