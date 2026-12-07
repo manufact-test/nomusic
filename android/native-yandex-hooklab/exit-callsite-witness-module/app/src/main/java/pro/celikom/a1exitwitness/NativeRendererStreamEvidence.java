@@ -451,6 +451,15 @@ final class NativeRendererStreamEvidence {
     private int b103NextSlotOrPeriodOther,b103NextSlotOrPeriodUnavailable;
     private int b103NextDetachedBeforeStarted,b103NextReattachedDifferent;
     private int b103NextSupersededBeforeStarted;
+    // BETA104: only exact B103 NEXT_SOURCE not-STARTED samples; no hooks/admission.
+    private int b104NextState0,b104NextState1,b104NextStateOther;
+    private int b104NextPrestartMinus3,b104NextPrestartMinus5;
+    private int b104NextPrestartMinus4NonEos,b104NextPrestartMinus4Eos;
+    private int b104NextPrestartMinus4Unknown,b104NextPrestartOtherResult;
+    private int b104NextPrestartCurrentSlot,b104NextPrestartOtherSlot;
+    private int b104NextPrestartSlotUnavailable;
+    private int b104NextPrestartSourceNext,b104NextPrestartSourceOldAlt;
+    private int b104NextPrestartSourceOther,b104NextPrestartSourceUnavailable;
     interface B99ExactSourceInstance {
         Object exact(Object originalWrapper,Object originalPlayerSource);
     }
@@ -3479,6 +3488,7 @@ final class NativeRendererStreamEvidence {
         b103NextExactStreamCallbacks=inc(b103NextExactStreamCallbacks);
         if(state!=2) {
             b103NextNotStarted=inc(b103NextNotStarted);
+            observeB104NextPrestarted(stream,state,result,eos);
             return;
         }
         if(result!=-4) {
@@ -3508,6 +3518,87 @@ final class NativeRendererStreamEvidence {
                 || !originalPeriodIdStillCurrent(engine,holder)) {
             b103NextSlotOrPeriodOther=inc(b103NextSlotOrPeriodOther);
         } else b103NextCurrentSlot=inc(b103NextCurrentSlot);
+    }
+
+    /**
+     * BETA104: original callbacks only. Exact B103 NEXT_SOURCE renderer+stream
+     * has NOT STARTED; recheck current owner slot/PeriodID and period source.
+     * Never infer decoded bytes, S08 or PCM from this structural evidence.
+     */
+    private void observeB104NextPrestarted(Object stream,int state,
+            int result,Boolean eos) {
+        if(state==0)b104NextState0=inc(b104NextState0);
+        else if(state==1)b104NextState1=inc(b104NextState1);
+        else b104NextStateOther=inc(b104NextStateOther);
+        if(result==-3)b104NextPrestartMinus3=inc(b104NextPrestartMinus3);
+        else if(result==-5)b104NextPrestartMinus5=inc(b104NextPrestartMinus5);
+        else if(result==-4) {
+            if(eos==null)b104NextPrestartMinus4Unknown=
+                inc(b104NextPrestartMinus4Unknown);
+            else if(eos.booleanValue())b104NextPrestartMinus4Eos=
+                inc(b104NextPrestartMinus4Eos);
+            else b104NextPrestartMinus4NonEos=
+                inc(b104NextPrestartMinus4NonEos);
+        } else b104NextPrestartOtherResult=inc(b104NextPrestartOtherResult);
+        Object engine=b103NextEngine==null?null:b103NextEngine.get();
+        Object holder=b103NextHolder==null?null:b103NextHolder.get();
+        if(engine==null || holder==null) {
+            b104NextPrestartSlotUnavailable=inc(b104NextPrestartSlotUnavailable);
+            b104NextPrestartSourceUnavailable=inc(b104NextPrestartSourceUnavailable);
+            return;
+        }
+        int slot=liveQueueSlotMatches(engine,holder);
+        int member=holderArrayHasStream(holder,stream);
+        if(slot==0 || member==0) {
+            b104NextPrestartSlotUnavailable=inc(b104NextPrestartSlotUnavailable);
+            b104NextPrestartSourceUnavailable=inc(b104NextPrestartSourceUnavailable);
+            return;
+        }
+        if(slot!=1 || member!=1 || !originalPeriodIdStillCurrent(engine,holder)) {
+            b104NextPrestartOtherSlot=inc(b104NextPrestartOtherSlot);
+            b104NextPrestartSourceUnavailable=inc(b104NextPrestartSourceUnavailable);
+            return;
+        }
+        b104NextPrestartCurrentSlot=inc(b104NextPrestartCurrentSlot);
+        boolean exact=false;
+        Object actual=null,old=null,next=null;
+        try {
+            OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+            if(owner!=null && owner.setterGeneration==b103NextGeneration
+                    && b102FollowingGeneration==b103NextGeneration
+                    && owner.engine.get()==engine
+                    && b102AltSource!=null && b102NextSource!=null
+                    && originalPlayerEngineField!=null
+                    && holderWrapperField!=null && periodSourceField!=null
+                    && exactPeriodClass!=null) {
+                Object player=owner.player.get();
+                old=b102AltSource.get();next=b102NextSource.get();
+                if(player!=null && old!=null && next!=null && old!=next
+                        && owner.source.get()==next
+                        && originalPlayerEngineField.get(player)==engine) {
+                    Object nested=holderWrapperField.get(holder);
+                    Object period=nested;
+                    if(exactWrapperClass!=null && exactWrapperClass.isInstance(nested))
+                        period=wrapperPeriodField==null?null:wrapperPeriodField.get(nested);
+                    if(period!=null && exactPeriodClass.isInstance(period))
+                        actual=periodSourceField.get(period);
+                    if(actual!=null && holderStillHasExactPeriod(holder,period,actual)
+                            && originalPlayerEngineLink==owner
+                            && b103NextGeneration==earlySourceGeneration
+                            && originalPeriodIdStillCurrent(engine,holder)
+                            && holderArrayHasStream(holder,stream)==1
+                            && liveQueueSlotMatches(engine,holder)==1)
+                        exact=true;
+                }
+            }
+        } catch(Throwable ignored) {exact=false;}
+        if(!exact)b104NextPrestartSourceUnavailable=
+            inc(b104NextPrestartSourceUnavailable);
+        else if(actual==next)b104NextPrestartSourceNext=
+            inc(b104NextPrestartSourceNext);
+        else if(actual==old)b104NextPrestartSourceOldAlt=
+            inc(b104NextPrestartSourceOldAlt);
+        else b104NextPrestartSourceOther=inc(b104NextPrestartSourceOther);
     }
 
     synchronized void setLiveQueueSlotFields(Field engineField,Field slotField) {
@@ -4650,6 +4741,22 @@ final class NativeRendererStreamEvidence {
             line("B103_NEXT_DETACHED_BEFORE_STARTED",b103NextDetachedBeforeStarted),
             line("B103_NEXT_REATTACHED_DIFFERENT",b103NextReattachedDifferent),
             line("B103_NEXT_SUPERSEDED_BEFORE_STARTED",b103NextSupersededBeforeStarted),
+            line("B104_NEXT_STATE_0",b104NextState0),
+            line("B104_NEXT_STATE_1",b104NextState1),
+            line("B104_NEXT_STATE_OTHER",b104NextStateOther),
+            line("B104_NEXT_PRESTART_MINUS3",b104NextPrestartMinus3),
+            line("B104_NEXT_PRESTART_MINUS5",b104NextPrestartMinus5),
+            line("B104_NEXT_PRESTART_MINUS4_NON_EOS",b104NextPrestartMinus4NonEos),
+            line("B104_NEXT_PRESTART_MINUS4_EOS",b104NextPrestartMinus4Eos),
+            line("B104_NEXT_PRESTART_MINUS4_UNKNOWN",b104NextPrestartMinus4Unknown),
+            line("B104_NEXT_PRESTART_OTHER_RESULT",b104NextPrestartOtherResult),
+            line("B104_NEXT_PRESTART_CURRENT_SLOT",b104NextPrestartCurrentSlot),
+            line("B104_NEXT_PRESTART_OTHER_SLOT",b104NextPrestartOtherSlot),
+            line("B104_NEXT_PRESTART_SLOT_UNAVAILABLE",b104NextPrestartSlotUnavailable),
+            line("B104_NEXT_PRESTART_SOURCE_NEXT",b104NextPrestartSourceNext),
+            line("B104_NEXT_PRESTART_SOURCE_OLD_ALT",b104NextPrestartSourceOldAlt),
+            line("B104_NEXT_PRESTART_SOURCE_OTHER",b104NextPrestartSourceOther),
+            line("B104_NEXT_PRESTART_SOURCE_UNAVAILABLE",b104NextPrestartSourceUnavailable),
             line("B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT",prestartMinus3AltReadSameCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_ARMED_CURRENT",prestartMinus3AltArmedCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_DIFFERENT_CURRENT",prestartMinus3AltDifferentCurrentPeriod),

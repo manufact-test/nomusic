@@ -3095,6 +3095,25 @@ public final class NativeRendererStreamEvidenceTest {
         check(contains(e.exportLines(),
             "origin=B103_NEXT_NOT_STARTED;error=ONE"),
             "B103_ENABLED_READ_SEPARATE_FROM_STARTED");
+        check(contains(e.exportLines(),"origin=B104_NEXT_STATE_1;error=ONE"),
+            "B104_ENABLED_IS_NOT_STARTED");
+        check(contains(e.exportLines(),"origin=B104_NEXT_PRESTART_MINUS3;error=ONE"),
+            "B104_MINUS3_NOT_A_SAMPLE");
+        check(contains(e.exportLines(),"origin=B104_NEXT_PRESTART_CURRENT_SLOT;error=ONE"),
+            "B104_PRESTART_OWNER_SLOT_PERIOD_EXACT");
+        check(contains(e.exportLines(),"origin=B104_NEXT_PRESTART_SOURCE_NEXT;error=ONE"),
+            "B104_PRESTART_ORIGINAL_SOURCE_NEXT");
+        e.onRendererTypeStateRead(renderer,newStream,1,0,-4,Boolean.FALSE);
+        check(contains(e.exportLines(),"origin=B104_NEXT_STATE_0;error=ONE"),
+            "B104_STATE0_STILL_NOT_STARTED");
+        check(contains(e.exportLines(),
+            "origin=B104_NEXT_PRESTART_MINUS4_NON_EOS;error=ONE"),
+            "B104_NON_EOS_WITHOUT_STARTED_NOT_AUDIO");
+        newHolder.nested=new FakePeriod(source);
+        e.onRendererTypeStateRead(renderer,newStream,1,1,-3,null);
+        check(contains(e.exportLines(),"origin=B104_NEXT_PRESTART_SOURCE_OLD_ALT;error=ONE"),
+            "B104_OTHER_PERIOD_SOURCE_NOT_BORROWED");
+        newHolder.nested=new FakePeriod(second);
         check(contains(e.exportLines(),
             "origin=B103_NEXT_STARTED_NO_SAMPLE;error=ONE"),
             "B103_MINUS3_NOT_A_SAMPLE");
