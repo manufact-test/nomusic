@@ -1,0 +1,27 @@
+# A1-298 — DEX register decoder repair for AlbumId/TrackId provenance CFG
+
+Date: 2026-12-07. Continuation of A1-297/A1-296; same branch and #120 architecture. Static verifier correction only. No APK, no runtime source routing, no issuer value inference.
+
+## Concrete defect found
+
+The generic repository audit helper `audit.written_register()` treats DEX opcode `const/4` (format 11n) as if the entire high byte of its first code unit were a destination register. In 11n, the high byte is split into **vA destination nibble + independent literal nibble**. Example `0xb312` means write v3 with literal -5; the old helper reports v0xb3. That can produce `CFG_WRITE_REGISTER_INVALID` when vA+literal is outside the method register window, and in the Track alias walker it can fail to kill the real overwritten register. The prior signed run's aggregate nine invalids did not print opcode identities, so it is not yet proven all nine came from this one defect.
+
+## Changes
+
+1. `a1_albumid_cfg_formal_provenance.py`: exact 11n destination decoder; exact byte/nibble destination shapes retained for 22c/12x/23x/21c/22b; 0xfe/0xff method-handle/type destinations included. An impossible destination diagnostic now contains only its numeric opcode (`CFG_WRITE_REGISTER_INVALID_OPCODE_XX`) to distinguish any remaining decoder gaps without exposing vendor data.
+2. `a1_private_album_semantic_accessor_candidates.py`: all three backward provenance scans now use the same corrected exact DEX destination decoder rather than the generic helper.
+3. `a1_trackid_cfg_track_alias.py`: the Track formal must-alias CFG now uses exact DEX destinations too. This matters because the previous const/4 bug could leave a stale Track alias alive. Its wide-write set is corrected to the actual long/double destinations, including `aget-wide`, `iget-wide`, `sget-wide`, long/double conversion, arithmetic and 2addr operations. It no longer marks single-width operations or object move/16 as wide.
+4. Synthetic tests:
+   - `test_a1_albumid_cfg_formal_provenance.py`: const/4 literal nibble must not be interpreted as a register; writing the actual Album formal invalidates subsequent Album-field provenance.
+   - `test_a1_trackid_cfg_track_alias.py`: const/4 literal nibble kills the exact Track formal alias; `aget-wide` overwrites both vA and vA+1 and must kill an alias in the upper half.
+   - Existing branch-join, skipped-field, try/catch, wrong-type, switch and pre-existing fail-closed cases remain.
+
+## Verification state (do not overclaim)
+
+- The previous signed original audit [#47897099127](https://github.com/manufact-test/nomusic/actions/runs/47897099127) SUCCESS is **pre-fix evidence only**; its histogram `CFG_WRITE_REGISTER_INVALID=9` is unresolved.
+- New push-triggered runs [#47900346451](https://github.com/manufact-test/nomusic/actions/runs/47900346451) and [#47900360967](https://github.com/manufact-test/nomusic/actions/runs/47900360967) were created for the const/4 changes but remained queued at last inspection; an intermediate run [#47900274060](https://github.com/manufact-test/nomusic/actions/runs/47900274060) ended `startup_failure` before a job was created. The wide-alias regression and diagnostic suffix were committed after those queued SHAs; inspect a run on the latest branch HEAD before claiming they passed.
+- Current branch HEAD at document creation: `ef55c40d28fceeb0dcffd1950696e647897375b1`; later commits may advance it. The final HEAD must be fetched before continuing.
+
+## Next decision
+
+First obtain the signed audit with the exact current branch HEAD and inspect the finite `annotated_album_id_cfg_must_origin_not_current_selected` histogram. If invalid opcodes remain, fix only those exact DEX formats and add a synthetic regression. If a positive original Album formal/Track formal path emerges, it is still **not** selected-source proof: intersect it with the independently proven exact current source+Track+Album setter epoch, original PeriodID and SLOT_B. EditionId remains separately unproven. Do not generate BETA109 until production issuer proof, owner-signed file-store materialization and the real deferred Factory/Child hook are all connected. Preserve original-only fallback and `SOURCE_FIRST_BATCH_READ_ONLY=true`.
