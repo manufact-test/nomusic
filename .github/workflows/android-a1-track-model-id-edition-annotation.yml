@@ -6,6 +6,8 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_private_track_model_identity_annotation.py'
       - 'android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py'
       - 'android/native-yandex-hooklab/ci/test_a1_albumid_other_field_role.py'
+      - 'android/native-yandex-hooklab/ci/a1_albumid_cfg_formal_provenance.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_albumid_cfg_formal_provenance.py'
       - 'android/native-yandex-hooklab/ci/a1_private_fileinfo_identity_annotation.py'
       - 'android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py'
       - 'android/native-yandex-hooklab/ci/a1_private_uc2_dataspec_position_contract.py'
@@ -35,6 +37,8 @@ jobs:
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_track_model_identity_annotation.py
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py
           python3 -B android/native-yandex-hooklab/ci/test_a1_albumid_other_field_role.py
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_albumid_cfg_formal_provenance.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_albumid_cfg_formal_provenance.py
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
       - name: Fail-closed synthetic DEX CFG branch provenance regression
