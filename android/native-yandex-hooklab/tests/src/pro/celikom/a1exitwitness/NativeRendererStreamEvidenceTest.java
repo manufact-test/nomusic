@@ -3085,7 +3085,29 @@ public final class NativeRendererStreamEvidenceTest {
         check(e.observeOriginalPlayerEngineAfterSetter(player,second),
             "B102_NEW_SOURCE_OWNED_ENGINE_LINKED");
         nav41Attach(e,engine,newHolder,renderer,newStream);
+        e.onRendererTypeStateRead(new Object(),new Object(),1,2,-4,Boolean.FALSE);
+        e.onRendererTypeStateRead(renderer,newStream,1,1,-3,null);
+        e.onRendererTypeStateRead(renderer,newStream,1,2,-3,null);
+        e.onRendererTypeStateRead(renderer,newStream,1,2,-4,null);
+        check(contains(e.exportLines(),
+            "origin=B103_POST_SETTER_OTHER_RENDERER;error=ONE"),
+            "B103_OTHER_RENDERER_NOT_BORROWED_AS_CURRENT");
+        check(contains(e.exportLines(),
+            "origin=B103_NEXT_NOT_STARTED;error=ONE"),
+            "B103_ENABLED_READ_SEPARATE_FROM_STARTED");
+        check(contains(e.exportLines(),
+            "origin=B103_NEXT_STARTED_NO_SAMPLE;error=ONE"),
+            "B103_MINUS3_NOT_A_SAMPLE");
+        check(contains(e.exportLines(),
+            "origin=B103_NEXT_STARTED_EOS_UNKNOWN;error=ONE"),
+            "B103_EOS_UNKNOWN_NOT_A_NON_EOS_SAMPLE");
         e.onRendererTypeStateRead(renderer,newStream,1,2,-4,Boolean.FALSE);
+        check(contains(e.exportLines(),
+            "origin=B103_NEXT_STARTED_NON_EOS;error=ONE"),
+            "B103_EXACT_FOLLOWUP_CURRENT_SAMPLE_OBSERVED");
+        check(contains(e.exportLines(),
+            "origin=B103_NEXT_CURRENT_SLOT;error=ONE"),
+            "B103_EXACT_SAME_SLOT_PERIOD_MEMBERSHIP");
         check(contains(e.exportLines(),"origin=B102_FOLLOWUP_ATTACH_NEXT_SOURCE;error=ONE"),
             "B102_NEW_SOURCE_ATTACHED_AFTER_ALT_WITH_EXACT_PERIOD");
         check(contains(e.exportLines(),
@@ -3115,6 +3137,9 @@ public final class NativeRendererStreamEvidenceTest {
         check(contains(e.exportLines(),
             "origin=B102_FOLLOWUP_STARTED_NON_EOS_NEXT_SOURCE;error=ONE"),
             "B102_OLD_FOLLOWUP_REVOKED_ON_NEXT_SETTER");
+        check(contains(e.exportLines(),
+            "origin=B103_NEXT_EXACT_STREAM_CALLBACKS;error=FEW"),
+            "B103_OLD_RENDERER_COUNTER_NOT_PROMOTED_AFTER_NEW_SETTER");
     }
 
     // BETA98 -3 is a prestarted empty read, NEVER a decoded output sample.

@@ -435,6 +435,22 @@ final class NativeRendererStreamEvidence {
     private int b102FollowupAttachOtherSource,b102FollowupAttachUnavailable;
     private int b102FollowupStartedNonEosNextSource,b102FollowupStartedNonEosOldAltSource;
     private int b102FollowupStartedNonEosOtherSource,b102FollowupStartedNonEosUnavailable;
+    // BETA103: bounded callback census for the single verified B102
+    // NEXT_SOURCE renderer+SampleStream attach. All weak, source-epoch
+    // scoped, read-only; these are NOT decoder output credentials.
+    private WeakReference<Object> b103NextRenderer,b103NextStream;
+    private WeakReference<Object> b103NextEngine,b103NextHolder;
+    private long b103NextGeneration=-1;
+    private boolean b103SawStartedNonEos;
+    private int b103PostSetterReadBudget=0;
+    private int b103PostSetterAudioCallbacks,b103PostSetterOtherRenderer;
+    private int b103NextExactStreamCallbacks,b103NextNotAudio;
+    private int b103NextNotStarted,b103NextStartedNoSample;
+    private int b103NextStartedEosUnknown,b103NextStartedEosTrue;
+    private int b103NextStartedNonEos,b103NextCurrentSlot;
+    private int b103NextSlotOrPeriodOther,b103NextSlotOrPeriodUnavailable;
+    private int b103NextDetachedBeforeStarted,b103NextReattachedDifferent;
+    private int b103NextSupersededBeforeStarted;
     interface B99ExactSourceInstance {
         Object exact(Object originalWrapper,Object originalPlayerSource);
     }
@@ -670,11 +686,17 @@ final class NativeRendererStreamEvidence {
             && priorB101.source.get()!=null;
         int oldSlotB101=afterMatchedAlt
             ? classifyB101OldSlotBeforeSetter(oldOwnerB101,priorB101):0;
+        if(b103NextGeneration==earlySourceGeneration
+                && b103NextRenderer!=null && !b103SawStartedNonEos)
+            b103NextSupersededBeforeStarted=inc(b103NextSupersededBeforeStarted);
         // No later generation can borrow a prior source/renderer relation.
         b102PendingNextGeneration=-1;
         b102FollowingGeneration=-1;
         b102PendingAltSource=null;b102PendingNextSource=null;
         b102AltSource=null;b102NextSource=null;
+        b103NextGeneration=-1;b103NextRenderer=null;b103NextStream=null;
+        b103NextEngine=null;b103NextHolder=null;
+        b103SawStartedNonEos=false;b103PostSetterReadBudget=0;
         // Every selection attempt, even one without proof, invalidates prior
         // pending generations. No repeat/Next may inherit the old candidate.
         long generation=++earlySourceGeneration;
@@ -3433,6 +3455,61 @@ final class NativeRendererStreamEvidence {
         }
     }
 
+    /**
+     * BETA103: follow the exact NEXT_SOURCE attached renderer and stream in
+     * the existing sampled original read callback, including ENABLED / -3 /
+     * EOS unknown. Never turn this weak structural evidence into S08/PCM.
+     * Budget also counts OTHER renderer callbacks after the setter so a
+     * missing matching read can be distinguished from no reads at all.
+     */
+    private void observeB103NextAttachedRead(Object renderer,Object stream,
+            int trackType,int state,int result,Boolean eos) {
+        if(b103NextGeneration<=0 || b103NextGeneration!=earlySourceGeneration
+                || b103PostSetterReadBudget>=64)return;
+        b103PostSetterReadBudget++;
+        if(trackType!=1)return;
+        b103PostSetterAudioCallbacks=inc(b103PostSetterAudioCallbacks);
+        Object exactRenderer=b103NextRenderer==null?null:b103NextRenderer.get();
+        Object exactStream=b103NextStream==null?null:b103NextStream.get();
+        if(exactRenderer==null || exactStream==null
+                || exactRenderer!=renderer || exactStream!=stream) {
+            b103PostSetterOtherRenderer=inc(b103PostSetterOtherRenderer);
+            return;
+        }
+        b103NextExactStreamCallbacks=inc(b103NextExactStreamCallbacks);
+        if(state!=2) {
+            b103NextNotStarted=inc(b103NextNotStarted);
+            return;
+        }
+        if(result!=-4) {
+            b103NextStartedNoSample=inc(b103NextStartedNoSample);
+            return;
+        }
+        if(eos==null) {
+            b103NextStartedEosUnknown=inc(b103NextStartedEosUnknown);
+            return;
+        }
+        if(eos.booleanValue()) {
+            b103NextStartedEosTrue=inc(b103NextStartedEosTrue);
+            return;
+        }
+        b103NextStartedNonEos=inc(b103NextStartedNonEos);
+        b103SawStartedNonEos=true;
+        Object engine=b103NextEngine==null?null:b103NextEngine.get();
+        Object holder=b103NextHolder==null?null:b103NextHolder.get();
+        if(engine==null || holder==null) {
+            b103NextSlotOrPeriodUnavailable=inc(b103NextSlotOrPeriodUnavailable);
+            return;
+        }
+        int slot=liveQueueSlotMatches(engine,holder);
+        if(slot==0) {
+            b103NextSlotOrPeriodUnavailable=inc(b103NextSlotOrPeriodUnavailable);
+        } else if(slot<0 || holderArrayHasStream(holder,stream)!=1
+                || !originalPeriodIdStillCurrent(engine,holder)) {
+            b103NextSlotOrPeriodOther=inc(b103NextSlotOrPeriodOther);
+        } else b103NextCurrentSlot=inc(b103NextCurrentSlot);
+    }
+
     synchronized void setLiveQueueSlotFields(Field engineField,Field slotField) {
         if(engineField==null || slotField==null
                 || engineField.getType()!=slotField.getDeclaringClass())
@@ -3570,6 +3647,16 @@ final class NativeRendererStreamEvidence {
     }
 
     synchronized void onAttach(Object renderer,Object stream) {
+        if(b103NextGeneration==earlySourceGeneration
+                && b103NextRenderer!=null
+                && b103NextRenderer.get()==renderer
+                && b103NextStream!=null
+                && b103NextStream.get()!=stream
+                && !b103SawStartedNonEos) {
+            b103NextReattachedDifferent=inc(b103NextReattachedDifferent);
+            b103NextRenderer=null;b103NextStream=null;
+            b103NextEngine=null;b103NextHolder=null;
+        }
         Scope scope=inAttach.get();
         boolean strongScope=!poisoned && scope!=null && renderer!=null && stream!=null
             && scope.renderer==renderer && scope.holder!=null;
@@ -3623,8 +3710,19 @@ final class NativeRendererStreamEvidence {
                         if(liveQueueLinks.size()>=MAX_HANDLES)liveQueueLinks.remove(0);
                         liveQueueLinks.add(new LiveQueueLink(
                             engine.engine,engine.holder,renderer,stream));
+                        int beforeNext=b102FollowupAttachNextSource;
                         observeB102FollowingRenderer(
                             engine.engine,engine.holder,stream,false);
+                        if(b102FollowupAttachNextSource>beforeNext
+                                && b102FollowingGeneration==earlySourceGeneration) {
+                            b103NextRenderer=new WeakReference<>(renderer);
+                            b103NextStream=new WeakReference<>(stream);
+                            b103NextEngine=new WeakReference<>(engine.engine);
+                            b103NextHolder=new WeakReference<>(engine.holder);
+                            b103NextGeneration=earlySourceGeneration;
+                            b103PostSetterReadBudget=0;
+                            b103SawStartedNonEos=false;
+                        }
                     } else if(live<0) {
                         queueSlotAttachOther=inc(queueSlotAttachOther);
                     } else {
@@ -4043,6 +4141,8 @@ final class NativeRendererStreamEvidence {
     synchronized void onRendererTypeStateRead(Object renderer,Object stream,
             int trackType,int state,int originalResult,Boolean endOfStream) {
         if(poisoned || typeStateAccessHook<=0 || renderer==null || stream==null)return;
+        observeB103NextAttachedRead(renderer,stream,trackType,state,
+            originalResult,endOfStream);
         Object matchedHolder=null;
         for(Link link:engineHolderLinks) {
             if(link.renderer.get()==renderer && link.holder.get()!=null
@@ -4299,6 +4399,14 @@ final class NativeRendererStreamEvidence {
 
     synchronized void onDetach(Object renderer) {
         if(renderer==null)return;
+        if(b103NextGeneration==earlySourceGeneration
+                && b103NextRenderer!=null
+                && b103NextRenderer.get()==renderer
+                && !b103SawStartedNonEos) {
+            b103NextDetachedBeforeStarted=inc(b103NextDetachedBeforeStarted);
+            b103NextRenderer=null;b103NextStream=null;
+            b103NextEngine=null;b103NextHolder=null;
+        }
         removeRenderer(links,renderer);
         removeRenderer(unscopedLinks,renderer);
         removeRenderer(engineHolderLinks,renderer);
@@ -4528,6 +4636,20 @@ final class NativeRendererStreamEvidence {
             line("B102_FOLLOWUP_STARTED_NON_EOS_OLD_ALT_SOURCE",b102FollowupStartedNonEosOldAltSource),
             line("B102_FOLLOWUP_STARTED_NON_EOS_OTHER_SOURCE",b102FollowupStartedNonEosOtherSource),
             line("B102_FOLLOWUP_STARTED_NON_EOS_UNAVAILABLE",b102FollowupStartedNonEosUnavailable),
+            line("B103_POST_SETTER_AUDIO_CALLBACKS",b103PostSetterAudioCallbacks),
+            line("B103_POST_SETTER_OTHER_RENDERER",b103PostSetterOtherRenderer),
+            line("B103_NEXT_EXACT_STREAM_CALLBACKS",b103NextExactStreamCallbacks),
+            line("B103_NEXT_NOT_STARTED",b103NextNotStarted),
+            line("B103_NEXT_STARTED_NO_SAMPLE",b103NextStartedNoSample),
+            line("B103_NEXT_STARTED_EOS_UNKNOWN",b103NextStartedEosUnknown),
+            line("B103_NEXT_STARTED_EOS_TRUE",b103NextStartedEosTrue),
+            line("B103_NEXT_STARTED_NON_EOS",b103NextStartedNonEos),
+            line("B103_NEXT_CURRENT_SLOT",b103NextCurrentSlot),
+            line("B103_NEXT_SLOT_OR_PERIOD_OTHER",b103NextSlotOrPeriodOther),
+            line("B103_NEXT_SLOT_OR_PERIOD_UNAVAILABLE",b103NextSlotOrPeriodUnavailable),
+            line("B103_NEXT_DETACHED_BEFORE_STARTED",b103NextDetachedBeforeStarted),
+            line("B103_NEXT_REATTACHED_DIFFERENT",b103NextReattachedDifferent),
+            line("B103_NEXT_SUPERSEDED_BEFORE_STARTED",b103NextSupersededBeforeStarted),
             line("B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT",prestartMinus3AltReadSameCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_ARMED_CURRENT",prestartMinus3AltArmedCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_DIFFERENT_CURRENT",prestartMinus3AltDifferentCurrentPeriod),
