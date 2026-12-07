@@ -106,31 +106,31 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      # Phone DRAFT export is NOT permitted while the real #120 mode0 hook
-      # deliberately passes NULL Selected/LiveSelection and therefore ALWAYS
-      # returns the original Ir8. Normal source/JVM tests remain enabled.
+      # The live deferred Child/Factory hook is now connected, but no
+      # independently issued publisher Album/edition + owner file producer
+      # exists yet. Keep owner APK export BLOCKED, never claim acoustic GO.
       - name: Reject pointless owner APK export while source-first hook is staged-only
         if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
-          source=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java').read_text()
-          staged=re.search(
-              r'choose\.invoke\(null,loader,\s*originalChild,derivedChildOf6,\s*null,null,null,null\)',
-              source,re.S)
-          if staged:
-              raise SystemExit('A1_PRIVATE_EXPORT_BLOCKED_SOURCE_FIRST_STAGED_NOOP')
-          if ('chooseAtOriginalChild' not in source
-                  and 'chooseDeferredVerifiedIssuerAtOriginalChild' not in source):
-              raise SystemExit('A1_PRIVATE_EXPORT_BLOCKED_NO_REAL_MODE0_FACTORY_HANDOFF')
-          print('A1_PRIVATE_EXPORT_SOURCE_FIRST_NO_OBVIOUS_NOOP')
+          hook=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java').read_text()
+          bridge=Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/Native120LiveChildFactory120.java').read_text()
+          if ('Native120LiveChildFactory120.prepare(' not in hook
+                  or 'return liveMode0ReturnedChild;' not in hook
+                  or 'prepareDeferredVerifiedIssuerAtOriginalChild' not in bridge):
+              raise SystemExit('A1_PRIVATE_EXPORT_BLOCKED_LIVE_FACTORY_NOT_CONNECTED')
+          # A wired Factory is not proof of independently certified issuer,
+          # materialized owner file or active original Renderer/SampleStream.
+          raise SystemExit('A1_PRIVATE_EXPORT_BLOCKED_PENDING_ISSUER_OWNER_FILE_AND_RENDERER')
           PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - name: Verify live #120 Child-return/Factory fail-closed regression
+        run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_live_mode0_deferred_hook.py -v
       - name: Verify exact Retrofit proxy inheritance, annotations and classloader contract
         run: python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_issuer_proxy_contract.py -v
       - name: Verify owner diagnostic export and private delivery contract
