@@ -35,3 +35,7 @@ CONTAINER_ARM_ANDROID_TWO_CLEAN_BOOT_ATTEMPTS_FAILED owner_phone_touched=false v
 
 ## BETA100: состояние экспортного workflow
 Первая попытка #47809645827 (attempt 1) остановилась на загрузке изолированного Android 13 (код 129) до упаковки. Владелец отменил процедуру отдельных согласований; повторная попытка #47809645827 attempt 2 запущена для проверки нативного ARM13 и последующего приватного DRAFT. Завершение, подпись, SHA-256 и наличие APK проверять по результатам GitHub Actions, не предполагать PASS заранее.
+
+
+## Native ARM13 environment failures and recovery (2026-12-07)
+Owner DRAFT export Actions #47809645827 attempts 1,2,3 each failed **before Android guest boot** (`GUEST_EXITED_BEFORE_BOOT`, exit 129, all BETA100 APK delivery SKIPPED). Independent earlier source-only ARM13 run #47808853342 passed; thus native CI host/environment requires verification. The autonomous CI fix introduces bounded 3 clean boots and then explicitly ensures actual `/dev/binderfs/binder`, `hwbinder`, `vndbinder` character nodes via kernel `BINDER_CTL_ADD` when missing. Code `89522c2b`, `05ca1d20`. No changes to BETA100 audio routing/guards, owner signer, install mode or Yandex source. Owner cancelled one-time permission paperwork; A1-285 supersedes all historical permission restrictions for *private testing* only. Public publication remains prohibited.
