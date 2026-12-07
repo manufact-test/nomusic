@@ -289,6 +289,7 @@ final class NativeSourceBatchTrace {
         String sourceFirstOpenAttemptCurrentGate="MISSING";
         String sourceFirstOpenAttemptPublisherPeriodGate="MISSING";
         String sourceFirstOpenAttemptPublisherItemGate="MISSING";
+        String sourceFirstOpenAttemptUidChildRelation="MISSING";
         String sourceFirstOpenAttemptSpecGate="MISSING";
         String sourceFirstOpenAttemptArmGate="MISSING";
         String sourceFirstOpenOutcome="MISSING";
@@ -915,7 +916,8 @@ final class NativeSourceBatchTrace {
             Object track,Object album,Object source,Object dataSource,Object descriptor,
             Object outerFactory,Object nestedFactory,String nestedFactoryRelation,
             String factoryGate,String currentGate,String publisherPeriodGate,
-            String publisherItemGate,String specGate,String armGate) {
+            String publisherItemGate,String uidChildRelation,
+            String specGate,String armGate) {
         if(generation<0 || track==null || source==null || dataSource==null)
             return "FIRST_OPEN_ATTEMPT_TUPLE_INCOMPLETE";
         Frame f=sourceEpoch(track,album,source);
@@ -943,6 +945,7 @@ final class NativeSourceBatchTrace {
             f.sourceFirstOpenAttemptCurrentGate=diagnosticStatus(currentGate);
             f.sourceFirstOpenAttemptPublisherPeriodGate=diagnosticStatus(publisherPeriodGate);
             f.sourceFirstOpenAttemptPublisherItemGate=diagnosticStatus(publisherItemGate);
+            f.sourceFirstOpenAttemptUidChildRelation=diagnosticStatus(uidChildRelation);
             f.sourceFirstOpenAttemptSpecGate=diagnosticStatus(specGate);
             f.sourceFirstOpenAttemptArmGate=diagnosticStatus(armGate);
             f.sourceFirstOpenOutcome="PENDING";
@@ -2052,6 +2055,8 @@ final class NativeSourceBatchTrace {
                 f.sourceFirstOpenAttemptPublisherPeriodGate);
             epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_ITEM_GATE",
                 f.sourceFirstOpenAttemptPublisherItemGate);
+            epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_UID_CHILD_RELATION",
+                f.sourceFirstOpenAttemptUidChildRelation);
             epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_SPEC_GATE",
                 f.sourceFirstOpenAttemptSpecGate);
             epochLine(out,session,"SOURCE_FIRST_OPEN_ATTEMPT_ARM_GATE",

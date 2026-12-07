@@ -1866,6 +1866,120 @@ final class NativeRendererStreamEvidence {
         mode0ExactCurrentItemObserver=observer;
     }
 
+
+    /**
+     * Read-only exact first-open UID / Child comparison (BETA96).
+     * BETA95 saw a factory PeriodUID different from PlaybackInfo current UID.
+     * That can be true prefetch OR a parent Timeline / derived child UID.
+     * This classifier NEVER authorizes audio or changes selected PeriodID checks.
+     * It uses only pinned original publisher reflectors and the exact Child
+     * source observer; categories contain no UID, URL or media identifiers.
+     */
+    synchronized String classifyMode0CurrentUidChildAtFirstOpen(
+            Object originalPeriod,Object originalSource,Object dataSource) {
+        if(!"MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT".equals(
+                classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+                    originalPeriod,originalSource)))
+            return "UID_CHILD_NO_EXACT_PERIOD_MISMATCH";
+        PeriodIdEvidence proof=exactPeriodIdEvidence(originalPeriod,originalSource);
+        OriginalSetterLineage setter=exactOriginalSetterLineage;
+        OriginalPlayerEngineLink owner=originalPlayerEngineLink;
+        if(proof==null || proof.periodId==null || setter==null || owner==null
+                || owner.source.get()!=originalSource
+                || proof.setterGeneration!=setter.generation
+                || owner.setterGeneration!=setter.generation)
+            return "UID_CHILD_SOURCE_EPOCH_UNAVAILABLE";
+        Object player=owner.player.get(),engine=owner.engine.get();
+        if(player==null || engine==null
+                || currentPlaybackIdField==null || currentPeriodUidField==null
+                || selectedPlaybackTimelineField==null)
+            return "UID_CHILD_ENGINE_OR_FIELDS_UNAVAILABLE";
+        try {
+            if(originalPlayerEngineField.get(player)!=engine)
+                return "UID_CHILD_ENGINE_REBOUND";
+            Object info=currentEnginePlaybackInfoField.get(engine);
+            Object playerId=info==null?null:currentPlaybackIdField.get(info);
+            if(playerId==null)return "UID_CHILD_PLAYBACK_ID_MISSING";
+            Object factoryUid=currentPeriodUidField.get(proof.periodId);
+            Object playerUid=currentPeriodUidField.get(playerId);
+            Object timeline=selectedPlaybackTimelineField.get(info);
+            if(factoryUid==null || playerUid==null || timeline==null)
+                return "UID_CHILD_UID_OR_TIMELINE_MISSING";
+            if(factoryUid==playerUid)
+                return "UID_CHILD_UID_CHANGED_TO_SAME_REFERENCE";
+            String membership;
+            if(selectedPeriodIndexByUid==null)membership="NO_INDEX_METHOD";
+            else {
+                int f=timelinePeriodIndex(timeline,factoryUid);
+                int p=timelinePeriodIndex(timeline,playerUid);
+                membership=f<0 && p>=0?"FACTORY_ABSENT_PLAYER_PRESENT":
+                    f>=0 && p<0?"FACTORY_PRESENT_PLAYER_ABSENT":
+                    f<0?"BOTH_ABSENT":
+                    f!=p?"DIFFERENT_INDEX":"SAME_INDEX";
+            }
+            boolean intsSame=currentPeriodFirstIntField.getInt(proof.periodId)
+                    ==currentPeriodFirstIntField.getInt(playerId)
+                && currentPeriodSecondIntField.getInt(proof.periodId)
+                    ==currentPeriodSecondIntField.getInt(playerId);
+            String childStatus="NOT_OBSERVED";
+            if(selectedPeriodByUid!=null && selectedWindowByIndex!=null
+                    && selectedPeriodConstructor!=null
+                    && selectedWindowConstructor!=null
+                    && selectedPeriodWindowIndexField!=null
+                    && selectedWindowMediaItemField!=null) {
+                Object scratch=selectedPeriodConstructor.newInstance();
+                Object selectedPeriod=selectedPeriodByUid.invoke(timeline,playerUid,scratch);
+                if(selectedPeriod!=scratch)childStatus="PLAYER_UID_LOOKUP_FAILED";
+                else {
+                    int wi=selectedPeriodWindowIndexField.getInt(scratch);
+                    if(wi<0)childStatus="WINDOW_INDEX_INVALID";
+                    else {
+                        Object windowScratch=selectedWindowConstructor.newInstance();
+                        Object selectedWindow=selectedWindowByIndex.invoke(
+                            timeline,wi,windowScratch,0L);
+                        if(selectedWindow!=windowScratch)
+                            childStatus="WINDOW_LOOKUP_FAILED";
+                        else {
+                            Object currentItem=selectedWindowMediaItemField
+                                .get(windowScratch);
+                            if(currentItem==null)childStatus="CURRENT_ITEM_NULL";
+                            else if(mode0ExactCurrentItemObserver==null)
+                                childStatus="CHILD_OBSERVER_UNAVAILABLE";
+                            else {
+                                String verdict=mode0ExactCurrentItemObserver
+                                    .originalSelectedSourceItem(
+                                        originalSource,currentItem,dataSource);
+                                childStatus=
+                                    "MODE0_CURRENT_ITEM_EXACT_CHILD_FACTORY_SELECTED_OF6_NO_ISSUER_EDITION"
+                                        .equals(verdict)?"SAME_CHILD_REF":
+                                    "MODE0_CURRENT_ITEM_SELECTED_OF6_NOT_ORIGINAL_CHILD"
+                                        .equals(verdict)?"DIFFERENT_CHILD_REF":"CHILD_NOT_ATTESTED";
+                            }
+                        }
+                    }
+                }
+            }
+            // Reflection can execute vendor methods. Discard all positive
+            // observations if anything changed while examining it.
+            if(originalPlayerEngineField.get(player)!=engine
+                    || originalPlayerEngineLink!=owner
+                    || exactOriginalSetterLineage!=setter
+                    || currentEnginePlaybackInfoField.get(engine)!=info
+                    || currentPlaybackIdField.get(info)!=playerId
+                    || currentPeriodUidField.get(proof.periodId)!=factoryUid
+                    || currentPeriodUidField.get(playerId)!=playerUid
+                    || selectedPlaybackTimelineField.get(info)!=timeline
+                    || !"MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT".equals(
+                        classifyMode0FactoryPeriodIdAtSetterPlaybackBeforePrepare(
+                            originalPeriod,originalSource)))
+                return "UID_CHILD_CHANGED_DURING_OBSERVE";
+            return "UID_"+membership+(intsSame?"_INTS_SAME_":"_INTS_OTHER_")
+                +childStatus;
+        } catch(Throwable ignored) {
+            return "UID_CHILD_REFLECTION_UNAVAILABLE";
+        }
+    }
+
     synchronized String classifyMode0PublisherCurrentItemAtOriginalPrepare(
             Object originalPeriod,Object originalSource) {
         return classifyMode0PublisherCurrentItemAtOriginalPrepare(

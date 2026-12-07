@@ -1977,6 +1977,7 @@ public final class NativeSourceBatchTraceTest {
             "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED",
             "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT",
             "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD",
+            "UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_DIFFERENT_CHILD_REF",
             "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
         verify("RECORDED".equals(decision),"b94_first_open_attempt_attaches_to_exact_target_frame");
         String out=export(trace);
@@ -2004,6 +2005,8 @@ public final class NativeSourceBatchTraceTest {
             "b95_exact_publisher_period_veto_is_session_scoped");
         verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_ITEM_GATE;error=MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD"),
             "b95_current_timeline_item_veto_is_session_scoped");
+        verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_UID_CHILD_RELATION;error=UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_DIFFERENT_CHILD_REF"),
+            "b96_current_child_veto_attached_to_exact_first_open_frame");
         verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_SPEC_GATE;error=WHOLE_START"),
             "b94_uc2_gate_is_session_scoped");
         verify(out.contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_ARM_GATE;error=CURRENT_SOURCE_NOT_ATTESTED"),
@@ -2028,6 +2031,7 @@ public final class NativeSourceBatchTraceTest {
             "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED",
             "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT",
             "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD",
+            "UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_DIFFERENT_CHILD_REF",
             "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
         verify("MULTIPLE_DATASOURCES".equals(conflict),
             "b94_two_datasources_cannot_be_collapsed_into_one_first_open");
@@ -2046,6 +2050,7 @@ public final class NativeSourceBatchTraceTest {
             "MODE0_FIRST_OPEN_CURRENT_CHILD_OR_EPOCH_NOT_ATTESTED",
             "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT",
             "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD",
+            "UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_DIFFERENT_CHILD_REF",
             "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
         verify(export(returned).contains("SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_OUTCOME;error=PENDING"),
             "b95_before_terminal_original_open_must_be_pending");
@@ -2068,6 +2073,7 @@ public final class NativeSourceBatchTraceTest {
             factoryGate,"CURRENT_CHILD_NOT_ATTESTED",
             "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT",
             "MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD",
+            "UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_DIFFERENT_CHILD_REF",
             "WHOLE_START","CURRENT_SOURCE_NOT_ATTESTED");
         verify("NO_EXACT_SOURCE_FRAME".equals(noFrame),
             "b94_unrelated_source_cannot_be_attributed_to_target_frame");

@@ -5731,6 +5731,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             "MODE0_FIRST_OPEN_IDENTITY_PROBE_UNAVAILABLE";
                                         String firstOpenPublisherPeriodGate="PERIOD_UNAVAILABLE";
                                         String firstOpenPublisherItemGate="ITEM_UNAVAILABLE";
+                                        String firstOpenUidChildRelation="NOT_PROBED";
                                         try {
                                             long epoch=((Long)setter[0]).longValue();
                                             Object originalPeriod=NATIVE_EARLY_ADMISSION
@@ -5784,6 +5785,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             // Preserve raw rejection reason in exact
                                             // SESSION_1 before generic guard label.
                                             firstOpenPublisherItemGate=firstOpen;
+                                            if(originalPeriod!=null
+                                                    && "MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT"
+                                                        .equals(firstOpenPublisherPeriodGate))
+                                                firstOpenUidChildRelation=
+                                                    NATIVE_RENDERER_EVIDENCE
+                                                        .classifyMode0CurrentUidChildAtFirstOpen(
+                                                            originalPeriod,setter[1],
+                                                            chain.getThisObject());
                                             if(originalPeriod!=null
                                                     && exactOriginalNestedFactory
                                                     && "MODE0_EARLY_ITEM_EXACT_CHILD_REF_NO_ISSUER_EDITION"
@@ -5909,6 +5918,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                     factorySourceLink,firstOpen,
                                                     firstOpenPublisherPeriodGate,
                                                     firstOpenPublisherItemGate,
+                                                    firstOpenUidChildRelation,
                                                     firstOpenSpecGate,firstOpenArmGate);
                                             emitMode0Once(
                                                 "AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK",
