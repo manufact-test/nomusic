@@ -202,6 +202,9 @@ final class StageBAudioEvidence {
     private final AtomicLong childCoroutineItemAmbiguous = new AtomicLong();
     private final AtomicLong childCoroutineItemMissing = new AtomicLong();
     private final AtomicLong childCoroutineItemConflict = new AtomicLong();
+    private final AtomicLong childCallProofPinned = new AtomicLong();
+    private final AtomicLong childCallProofAccepted = new AtomicLong();
+    private final AtomicLong childCallProofRejected = new AtomicLong();
     private final AtomicLong exoOpenResults = new AtomicLong();
     private final AtomicLong exoPositiveReads = new AtomicLong();
     private final AtomicLong exoEndOfSource = new AtomicLong();
@@ -410,6 +413,26 @@ final class StageBAudioEvidence {
             this.descriptor=new WeakReference<>(descriptor);
         }
     }
+    /**
+     * BETA108: a strictly local proof held by ONE signed original Child hook
+     * invocation across chain.proceed(). No global promotion, no weak coroutine
+     * lookup after return, and no authority beyond this exact setter generation.
+     */
+    static final class OriginalChildCallProof {
+        final Object item,wrapper,track,albumOrToken,source,descriptor;
+        final long generation;
+        private OriginalChildCallProof(Object item,Object wrapper,Object track,
+                Object albumOrToken,Object source,Object descriptor,long generation) {
+            this.item=item;
+            this.wrapper=wrapper;
+            this.track=track;
+            this.albumOrToken=albumOrToken;
+            this.source=source;
+            this.descriptor=descriptor;
+            this.generation=generation;
+        }
+    }
+
     private static final class OriginalChildCoroutineCapture {
         final WeakReference<Object> coroutine,source;
         final ArrayList<OriginalChildMediaItemIdentity> childMediaItems=new ArrayList<>();
@@ -2134,6 +2157,45 @@ final class StageBAudioEvidence {
         return true;
     }
 
+    /**
+     * Called BEFORE the unchanged original Child invocation, only after the
+     * exact original setter/Album bridge returned SUCCESS. Carry this evidence
+     * as a local value across that same invocation, never in a global cache.
+     */
+    synchronized OriginalChildCallProof pinExactOriginalChildCallProof(
+            String verifiedBridge,Object item,Object descriptor,Object[] setter) {
+        if(!"EXACT_SUCCESSFUL_SETTER_ALBUM".equals(verifiedBridge)
+                || item==null || descriptor==null || setter==null
+                || setter.length!=5 || !(setter[4] instanceof Long))return null;
+        Object wrapper=setter[0],track=setter[1],album=setter[2],source=setter[3];
+        long epoch=((Long)setter[4]).longValue();
+        if(wrapper==null || track==null || album==null || source==null || epoch<0
+                || source!=exactOriginalChildCoroutineSource()
+                || !hasExactOriginalChildMediaItem(item,wrapper,descriptor,source)
+                || sourceBatchTrace==null
+                || !sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
+                    epoch,wrapper,track,album,source))
+            return null;
+        mark(childCallProofPinned);
+        return new OriginalChildCallProof(
+            item,wrapper,track,album,source,descriptor,epoch);
+    }
+
+    private boolean matchesExactOriginalChildCallProof(
+            Object item,Object wrapper,Object track,Object albumOrToken,
+            Object source,Object descriptor,long generation,
+            OriginalChildCallProof proof) {
+        if(proof==null)return false;
+        boolean exact=proof.item==item && proof.wrapper==wrapper
+            && proof.track==track && proof.albumOrToken==albumOrToken
+            && proof.source==source && proof.descriptor==descriptor
+            && proof.generation==generation && sourceBatchTrace!=null
+            && sourceBatchTrace.hasCurrentSuccessfulTupleInSetterGeneration(
+                generation,wrapper,track,albumOrToken,source);
+        mark(exact?childCallProofAccepted:childCallProofRejected);
+        return exact;
+    }
+
     synchronized boolean onOriginalChildCoroutineDescriptor(Object item,
             Object wrapper,Object descriptor) {
         Object[] creator=exactOriginalChildCoroutineCreator(item);
@@ -2263,6 +2325,12 @@ final class StageBAudioEvidence {
      */
     synchronized String classifyMode0OriginalSetterAtChild(
             Object item,Object descriptor,Object[] originalSetter) {
+        return classifyMode0OriginalSetterAtChild(item,descriptor,originalSetter,null);
+    }
+
+    synchronized String classifyMode0OriginalSetterAtChild(
+            Object item,Object descriptor,Object[] originalSetter,
+            OriginalChildCallProof invocationProof) {
         if(item==null || descriptor==null)return "CHILD_ITEM_DESCRIPTOR_MISSING";
         if(originalSetter==null || originalSetter.length!=5)
             return "ORIGINAL_SETTER_GENERATION_MISSING";
@@ -2290,7 +2358,9 @@ final class StageBAudioEvidence {
         // Creator token is allowed only as a token, not as the real Album.
         if(creator[2]!=wrapper && creator[2]!=realAlbum)
             return "CHILD_CREATOR_ALBUM_TOKEN_CONFLICT";
-        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
+        if(!matchesExactOriginalChildCallProof(item,wrapper,track,album,source,
+                descriptor,((Long)originalSetter[4]).longValue(),invocationProof)
+                && !hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
             return "CHILD_MEDIAITEM_IDENTITY_MISSING";
         NativeTrackSourceLink link=findByDescriptor(descriptor);
         if(link==null || link.playerSourceConflicted || link.wrapper==null
@@ -2668,6 +2738,14 @@ final class StageBAudioEvidence {
     synchronized String rememberOriginalMode0ChildForLaterCurrentRead(
             Object child,Object item,Object derivedChildItem,Object descriptor,
             Object exactOriginalFactory,Object[] setter) {
+        return rememberOriginalMode0ChildForLaterCurrentRead(
+            child,item,derivedChildItem,descriptor,exactOriginalFactory,setter,null);
+    }
+
+    synchronized String rememberOriginalMode0ChildForLaterCurrentRead(
+            Object child,Object item,Object derivedChildItem,Object descriptor,
+            Object exactOriginalFactory,Object[] setter,
+            OriginalChildCallProof invocationProof) {
         if(child==null || item==null || derivedChildItem==null
                 || descriptor==null || exactOriginalFactory==null
                 || setter==null || setter.length!=5
@@ -2726,7 +2804,9 @@ final class StageBAudioEvidence {
         // original Track/Album association is never accepted as pending.
         if(realAlbumPresent && linked!=null && !albumFlowExact)
             return "MODE0_BIRTH_REAL_ALBUM_WRAPPER_CONTINUITY_CONFLICT";
-        if(!hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
+        if(!matchesExactOriginalChildCallProof(item,wrapper,track,albumOrToken,
+                source,descriptor,epoch,invocationProof)
+                && !hasExactOriginalChildMediaItem(item,wrapper,descriptor,source))
             return "MODE0_BIRTH_MEDIAITEM_NOT_PINNED";
         NativeTrackSourceLink link=findByDescriptor(descriptor);
         if(link==null || link.playerSourceConflicted || link.wrapper==null
@@ -4716,6 +4796,9 @@ final class StageBAudioEvidence {
             event("ORIGINAL_CHILD_COROUTINE_ITEM_AMBIGUOUS",childCoroutineItemAmbiguous),
             event("ORIGINAL_CHILD_COROUTINE_ITEM_MISSING",childCoroutineItemMissing),
             event("ORIGINAL_CHILD_COROUTINE_ITEM_CONFLICT",childCoroutineItemConflict),
+            event("B108_CHILD_CALL_PROOF_PINNED",childCallProofPinned),
+            event("B108_CHILD_CALL_PROOF_ACCEPTED",childCallProofAccepted),
+            event("B108_CHILD_CALL_PROOF_REJECTED",childCallProofRejected),
             event("ORIGINAL_CHILD_SETTER_MATCH", originalChildSetterMatched),
             event("ORIGINAL_CHILD_SETTER_MISSING", originalChildSetterMissing),
             event("ORIGINAL_CHILD_SETTER_SOURCE_DIFFERENT",
