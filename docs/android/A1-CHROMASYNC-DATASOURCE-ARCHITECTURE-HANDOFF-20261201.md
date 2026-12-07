@@ -1,5 +1,9 @@
 # CELIKOM Android A1 — ChromaSync DataSource architecture handoff
 
+> **CURRENT EXECUTION RULE 2026-12-07 — A1-299:** ChromaSync remains the permanent competitor/reference for defect-by-defect implementation. Do not follow historical lower sections as a reason to continue independent #170/DEX exploration when a concrete equivalent competitor role exists. For systemic Child/Factory/DataSource/queue/first-open failures, compare the corresponding ChromaSync role after at most 1–2 meaningful own-side attempts (or immediately for architectural defects), reproduce in a focused fixture, then adapt behavior to exact #120 ABI. Broad sweeps remain prohibited. The precise current handoff and bounded next task are in [NEXT-CHAT.md](NEXT-CHAT.md) and [A1-299](A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md).
+> The detailed reverse-engineering evidence below remains valid historical reference. Use it as an active comparison source, not restart it from zero and not treat it as a permanently closed topic.
+
+
 > **АКТУАЛЬНЫЙ ПРИОРИТЕТ 04.12.2026 — #120 INTEGRATION, #170 ТОЛЬКО REFERENCE.** [План №204](A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md), [первое сообщение №205](A1-205-NEXT-CHAT-START-120-20261204.md) **заменяют все ниже расположенные “next steps #170” в этом историческом документе**. Использовать восстановленные ChromaSync Chain mode 0/1/2, собственные #170 identity/read/fallback regressions и точный verified #120.1gpr ABI. **Встроенный competitor origin.apk — отдельно подписанный сторонний clone**, а не издательский оригинал. BETA75 legacy host SIG level2 означает только ранее наблюдавшийся запуск, не готовую production архитектуру/аудио. Не переносить классы #170 напрямую в #120; не публиковать APK без HOST-0/19 proof gates.
 Дата обновления: 02.12.2026  
 Repository: `manufact-test/nomusic`  
