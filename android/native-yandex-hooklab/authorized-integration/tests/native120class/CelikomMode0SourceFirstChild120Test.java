@@ -478,7 +478,12 @@ public final class CelikomMode0SourceFirstChild120Test {
                             10,f.approved[0].sha256,"audio/mpeg",
                             System.currentTimeMillis()+100000L);
                     },
-                    ()->sourceCurrent[0],null,null);
+                    ()->sourceCurrent[0],
+                    (spec,selected,asset)->{
+                        UC2 request=(UC2)spec;
+                        return new NativeProxyDataSourceFactory.Range(
+                            request.position,request.length);
+                    },file->android.net.Uri.parse(file.toURI().toString()));
         yes(deferred!=null && deferred.child() instanceof Ir8
                 && deferred.child()!=f.child
                 && deferred.factory()!=f.originalFactory,
