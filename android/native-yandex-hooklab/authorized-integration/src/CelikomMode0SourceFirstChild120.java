@@ -34,6 +34,20 @@ public final class CelikomMode0SourceFirstChild120 {
      *
      * This is the existing #120 source-first path, not a second player.
      */
+    /**
+     * The host must provide INDEPENDENT issuer semantic identity and current
+     * queue evidence AT FIRST OPEN, not at the earlier Child callback.
+     * The exact rebuilt Child and its installed deferred Factory are supplied
+     * by this coordinator. Neither value can be guessed from the old donor.
+     *
+     * Returning null keeps the entire publisher original DataSource.
+     */
+    @FunctionalInterface
+    public interface VerifiedIssuerAtFirstOpen {
+        CelikomOriginalFB0Factory120.SourceBoundSelected resolve(
+                Object exactReturnedChild,Object exactReturnedFactory);
+    }
+
     public static Object chooseDeferredIdentityAtOriginalChild(
             ClassLoader originalHostLoader,Object originalChild,Object exactOf6,
             Object originalTrack,Object originalSource,long originalGeneration,
@@ -42,10 +56,40 @@ public final class CelikomMode0SourceFirstChild120 {
             Native120SourceFirstAdapter.LiveSelection liveSelection,
             Native120SourceFirstAdapter.LocalRangeMap ranges,
             NativeProxyDataSourceFactory.UriFactory uriFactory) {
+        return chooseDeferredIdentityInternal(originalHostLoader,originalChild,
+            exactOf6,originalTrack,originalSource,originalGeneration,
+            atFirstOpen,null,sameOriginalSource,liveSelection,ranges,uriFactory);
+    }
+
+    public static Object chooseDeferredVerifiedIssuerAtOriginalChild(
+            ClassLoader originalHostLoader,Object originalChild,Object exactOf6,
+            Object originalTrack,Object originalSource,long originalGeneration,
+            VerifiedIssuerAtFirstOpen verifiedIssuerAtOpen,
+            BooleanSupplier sameOriginalSource,
+            Native120SourceFirstAdapter.LiveSelection liveSelection,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) {
+        if(verifiedIssuerAtOpen==null)return originalChild;
+        return chooseDeferredIdentityInternal(originalHostLoader,originalChild,
+            exactOf6,originalTrack,originalSource,originalGeneration,
+            null,verifiedIssuerAtOpen,sameOriginalSource,liveSelection,
+            ranges,uriFactory);
+    }
+
+    private static Object chooseDeferredIdentityInternal(
+            ClassLoader originalHostLoader,Object originalChild,Object exactOf6,
+            Object originalTrack,Object originalSource,long originalGeneration,
+            Supplier<CelikomOriginalFB0Factory120.SourceBoundSelected> atFirstOpen,
+            VerifiedIssuerAtFirstOpen verifiedIssuerAtOpen,
+            BooleanSupplier sameOriginalSource,
+            Native120SourceFirstAdapter.LiveSelection liveSelection,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory) {
         if(originalChild==null)return null;
         if(originalHostLoader==null || exactOf6==null
                 || originalTrack==null || originalSource==null
-                || originalGeneration<0 || atFirstOpen==null
+                || originalGeneration<0
+                || (atFirstOpen==null && verifiedIssuerAtOpen==null)
                 || sameOriginalSource==null || liveSelection==null)
             return originalChild;
         try {
@@ -75,7 +119,19 @@ public final class CelikomMode0SourceFirstChild120 {
                     new java.util.concurrent.atomic.AtomicReference<>();
             CC2.a factory=CelikomOriginalFB0Factory120.prepareDeferredIdentity(
                     (CC2.a)original,originalTrack,originalSource,
-                    originalChild,originalGeneration,atFirstOpen,
+                    originalChild,originalGeneration,
+                    () -> {
+                        if(verifiedIssuerAtOpen==null)return atFirstOpen.get();
+                        Object selectedChild=returnedChild.get();
+                        Object installedFactory=returnedFactory.get();
+                        if(selectedChild==null || installedFactory==null)return null;
+                        try {
+                            return verifiedIssuerAtOpen.resolve(
+                                selectedChild,installedFactory);
+                        } catch(RuntimeException invalidIssuer) {
+                            return null; // original only, never backend guess
+                        }
+                    },
                     returnedChild::get,returnedFactory::get,
                     sameOriginalSource,liveSelection,verifiedRanges,verifiedUri);
             returnedFactory.set(factory);
