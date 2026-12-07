@@ -27,17 +27,20 @@ if [ "$arch" != "arm64" ]; then
   exit 2
 fi
 # A runner can intermittently start a container which immediately exits.
-# Retry ONCE in a CLEAN throwaway /data (no APK installed yet). Never
-# re-use the failed guest, downgrade signature checks or fake an Android pass.
+# Retry up to three times in a CLEAN throwaway /data (no APK installed yet).
+# A subset of GitHub-hosted ARM runners sporadically exits redroid init (129)
+# before any Android boot log; run a bounded clean retry, NEVER skip boot gate.
+# Re-used guest, downgraded signature checks or fake Android passes forbidden.
 # No publisher or user APK exists in this throwaway guest.
 boot=false
 used_second_attempt=false
 docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
-for boot_attempt in 1 2; do
-  if [ "$boot_attempt" -eq 2 ]; then
+for boot_attempt in 1 2 3; do
+  if [ "$boot_attempt" -ge 2 ]; then
     used_second_attempt=true
     docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
     sudo rm -rf -- "$RUNNER_TEMP/celikom-redroid-data"
+    sleep 5
   fi
   mkdir -p "$RUNNER_TEMP/celikom-redroid-data"
   ports=(-p 127.0.0.1:5555:5555)
@@ -54,7 +57,7 @@ for boot_attempt in 1 2; do
       "${ports[@]}" \
       --mount type=bind,source=/dev/binderfs,target=/dev/binderfs \
       --mount type=bind,source="$RUNNER_TEMP/celikom-redroid-data",target=/data \
-      "$image" androidboot.use_memfd=1 >/dev/null 2>"$runerr"; then
+      "$image" androidboot.use_memfd=1 androidboot.redroid_gpu_mode=guest >/dev/null 2>"$runerr"; then
     for attempt in $(seq 1 90); do
       if ! docker inspect celikom-native-arm-android13 \
           --format '{{.State.Running}}' 2>/dev/null | grep -q '^true$'; then
@@ -84,8 +87,16 @@ for boot_attempt in 1 2; do
   if [ "$boot" = true ]; then break; fi
   exit_code="$(docker inspect celikom-native-arm-android13 --format '{{.State.ExitCode}}' 2>/dev/null || true)"
   if ! [[ "$exit_code" =~ ^[0-9]{1,3}$ ]]; then exit_code=999; fi
+  # Fixed-cause telemetry only: no dmesg/docker raw vendor or user data.
   log_signal="ANDROID_BOOT_LOG_UNCLASSIFIED"
-  if docker logs --tail 120 celikom-native-arm-android13 2>&1 | grep -qiE 'binder|hwbinder|vndbinder'; then
+  oom_killed="$(docker inspect celikom-native-arm-android13 --format '{{.State.OOMKilled}}' 2>/dev/null || true)"
+  if [ "$oom_killed" = "true" ]; then
+    log_signal="ANDROID_BOOT_CONTAINER_OOM"
+  elif sudo dmesg --color=never 2>/dev/null | tail -n 120 | grep -qiE 'InitFatalReboot|apexd-bootstrap.*fail'; then
+    log_signal="ANDROID_BOOT_KERNEL_INIT_OR_APEX_SIGNAL"
+  elif sudo dmesg --color=never 2>/dev/null | tail -n 120 | grep -qiE 'binder.*(failed|denied)|binder.*transaction.*failed'; then
+    log_signal="ANDROID_BOOT_KERNEL_BINDER_SIGNAL"
+  elif docker logs --tail 120 celikom-native-arm-android13 2>&1 | grep -qiE 'binder|hwbinder|vndbinder'; then
     log_signal="ANDROID_BOOT_BINDER_SIGNAL"
   elif docker logs --tail 120 celikom-native-arm-android13 2>&1 | grep -qiE 'ashmem|memfd'; then
     log_signal="ANDROID_BOOT_MEMORY_SIGNAL"
@@ -98,7 +109,7 @@ for boot_attempt in 1 2; do
   docker rm -f celikom-native-arm-android13 >/dev/null 2>&1 || true
 done
 if [ "$boot" != "true" ]; then
-  echo '{"result":"CONTAINER_ARM_ANDROID_TWO_CLEAN_BOOT_ATTEMPTS_FAILED","owner_phone_touched":false,"vendor_apk_installed":false}'
+  echo '{"result":"CONTAINER_ARM_ANDROID_THREE_CLEAN_BOOT_ATTEMPTS_FAILED","owner_phone_touched":false,"vendor_apk_installed":false}'
   exit 2
 fi
 echo "{\"result\":\"NATIVE_ARM_ANDROID_BOOT_RETRY_STATUS\",\"second_clean_boot_attempt_used\":$used_second_attempt,\"vendor_apk_installed\":false}"
