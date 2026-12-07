@@ -25,3 +25,10 @@ The generic repository audit helper `audit.written_register()` treats DEX opcode
 ## Next decision
 
 First obtain the signed audit with the exact current branch HEAD and inspect the finite `annotated_album_id_cfg_must_origin_not_current_selected` histogram. If invalid opcodes remain, fix only those exact DEX formats and add a synthetic regression. If a positive original Album formal/Track formal path emerges, it is still **not** selected-source proof: intersect it with the independently proven exact current source+Track+Album setter epoch, original PeriodID and SLOT_B. EditionId remains separately unproven. Do not generate BETA109 until production issuer proof, owner-signed file-store materialization and the real deferred Factory/Child hook are all connected. Preserve original-only fallback and `SOURCE_FIRST_BATCH_READ_ONLY=true`.
+
+## Final follow-up on exact opcode shapes and test fixtures
+
+- Added the last nibble-destination forms `int-to-short (0x8f)` and `rem-double/2addr (0xcf)` to the exact decoder, with synthetic assertions.
+- Corrected the Track alias fixtures to encode the actual `iget-object` receiver v3 and pass receiver v3 to the proof; the tests now target the overwritten formal itself, not unrelated default v0. The `aget-wide` and `rem-double/2addr` fixtures both exercise upper-half invalidation.
+- Additional code/test commits after the initial A1-298 note: `933318d38be3aa5c05e9f62c46706e7168db67d7`, `c96ef9894865375787f25c823b5229cca3fd7e22`, `8096de37e4d2f04c5589ae686891ba3f04ebb7dd`, `70844485438172824b71c609e699e60848ba90c3`, `65948fb9e436a5070fa23277ce1268fad932bff5`, `adda7410ab72e13a8c08a36c35bdc1c71cc9e37d`.
+- Current branch HEAD: `adda7410ab72e13a8c08a36c35bdc1c71cc9e37d`. Latest visible signed-gate run [#47900883231](https://github.com/manufact-test/nomusic/actions/runs/47900883231) is queued for an earlier code SHA; [#47900687282](https://github.com/manufact-test/nomusic/actions/runs/47900687282) and [#47900679242](https://github.com/manufact-test/nomusic/actions/runs/47900679242) ended `startup_failure` before jobs. No completed CI yet covers the current HEAD or the final receiver-v3 fixture correction.
