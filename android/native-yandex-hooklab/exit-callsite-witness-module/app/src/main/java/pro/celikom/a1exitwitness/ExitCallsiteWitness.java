@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V98_Y2025_OWNER_PRESTART_MINUS3_ALT_SOURCE_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V99_Y2025_OWNER_ALT_READ_TIME_SOURCE_READONLY";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -94,7 +94,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA27 retains the exact descriptor until the first source touch.
-    private static final String BETA_BUILD = "A1_BETA98_2010_OWNER_PRESTART_MINUS3_ALT_SOURCE_READONLY_NATIVE_EXO_TRIAL_20261207";
+    private static final String BETA_BUILD = "A1_BETA99_2010_OWNER_ALT_READ_TIME_SOURCE_READONLY_NATIVE_EXO_TRIAL_20261207";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -3178,6 +3178,8 @@ public final class ExitCallsiteWitness extends XposedModule {
             // Read-only witness; never authorizes or changes audio routing.
             NATIVE_RENDERER_EVIDENCE.setAdmissionPeriodReadObserver(
                 NATIVE_EARLY_ADMISSION::observeArmedPeriodRead);
+            NATIVE_RENDERER_EVIDENCE.setB99ExactSourceInstance(
+                STAGE_B_AUDIO::linkedSourceInstanceForCreatorOrBeta);
             NATIVE_RENDERER_EVIDENCE.setAlternateSourceReadEvidence((wrapper,playerSource) -> {
                 Object dataSource=
                     STAGE_B_AUDIO.linkedSourceInstanceForCreatorOrBeta(wrapper,playerSource);
@@ -6056,9 +6058,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.ALT_READ_FAILURE);
                                     throw failure; // never mix original bytes
                                 } catch(Throwable ignored) { }
-                                if(alternate!=null && alternate>0)
+                                if(alternate!=null && alternate>0) {
                                     NativeTrackIdBetaPolicy.mark(
                                         NativeTrackIdBetaPolicy.Step.AUDIO_READ);
+                                    // Read-only, bounded object-identity probe at the
+                                    // positive ALT byte boundary, before ALT_CLOSE.
+                                    try { NATIVE_RENDERER_EVIDENCE
+                                        .onB99PositiveAlternateRead(chain.getThisObject()); }
+                                    catch(Throwable ignored) { }
+                                }
                                 else if(alternate!=null && alternate==-1)
                                     NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.ALT_EOF);
                                 Object result=alternate!=null

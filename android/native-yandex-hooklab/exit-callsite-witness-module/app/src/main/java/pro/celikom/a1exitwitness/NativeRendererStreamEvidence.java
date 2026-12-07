@@ -395,6 +395,22 @@ final class NativeRendererStreamEvidence {
     private int prestartMinus3AltSlotOrSourceChanged;
     private int prestartMinus3AltSourceUnlinked;
     private int prestartMinus3AltPeriodNotSelected;
+
+    // BETA99: bounded readonly snapshots at the positive ALT read boundary,
+    // before close(). These counters are never audio admission or S08.
+    private final java.util.concurrent.atomic.AtomicInteger b99ReadsSeen=
+        new java.util.concurrent.atomic.AtomicInteger();
+    private int b99ProbeSamples,b99NoCurrentSlot,b99AmbiguousSlot,b99PeriodMissing;
+    private int b99SelectedPeriodMissing,b99SourceUnlinked,b99DataSourceUnresolved;
+    private int b99SameCurrentDataSource,b99DifferentCurrentDataSource;
+    private int b99SlotOrPeriodChanged,b99ProbeUnavailable;
+    interface B99ExactSourceInstance {
+        Object exact(Object originalWrapper,Object originalPlayerSource);
+    }
+    private B99ExactSourceInstance b99ExactSourceInstance;
+    synchronized void setB99ExactSourceInstance(B99ExactSourceInstance witness) {
+        b99ExactSourceInstance=witness;
+    }
     // NAV34: ONLY after a strict live-original-source == scoped native
     // Player setter source, inspect the SAME tCa wrapper's Stage B album link.
     // Historical structural link; NEVER selected track, queue generation or PCM.
@@ -2752,6 +2768,92 @@ final class NativeRendererStreamEvidence {
             inc(liveRendererAlternateSourceEvidenceError);
     }
 
+
+    /**
+     * BETA99: compare the DataSource actually returning ALT bytes against the
+     * DataSource of the exactly selected source at this read callback. At most
+     * 15 geometric probes (1,2,4,...,16384 positive reads) on the hot path.
+     * Same identity here never proves a SampleStream/PCM/audio handoff.
+     */
+    void onB99PositiveAlternateRead(Object justReadDataSource) {
+        int n=b99ReadsSeen.incrementAndGet();
+        if(n<=0 || n>16384 || (n&(n-1))!=0)return;
+        synchronized(this) {
+            b99ProbeSamples=inc(b99ProbeSamples);
+            if(poisoned || justReadDataSource==null || liveQueueSlotHook<=0
+                    || holderWrapperField==null || periodSourceField==null
+                    || exactPeriodClass==null || b99ExactSourceInstance==null) {
+                b99ProbeUnavailable=inc(b99ProbeUnavailable);
+                return;
+            }
+            Object engine=null,holder=null;
+            for(LiveQueueLink live:liveQueueLinks) {
+                Object e=live.engine.get(),h=live.holder.get();
+                if(liveQueueSlotMatches(e,h)!=1)continue;
+                if(engine!=null && (engine!=e || holder!=h)) {
+                    b99AmbiguousSlot=inc(b99AmbiguousSlot);
+                    return;
+                }
+                engine=e;holder=h;
+            }
+            if(engine==null) {
+                b99NoCurrentSlot=inc(b99NoCurrentSlot);
+                return;
+            }
+            if(!originalPeriodIdStillCurrent(engine,holder)) {
+                b99PeriodMissing=inc(b99PeriodMissing);
+                return;
+            }
+            try {
+                Object nested=holderWrapperField.get(holder);
+                Object period=nested;
+                if(exactWrapperClass!=null && exactWrapperClass.isInstance(nested))
+                    period=wrapperPeriodField==null?null:wrapperPeriodField.get(nested);
+                if(period==null || !exactPeriodClass.isInstance(period)
+                        || otherReferenceRelation(otherSelectedLinks,holder,period)!=1
+                        || otherReferenceRelation(otherAttachedLinks,holder,period)!=1) {
+                    b99SelectedPeriodMissing=inc(b99SelectedPeriodMissing);
+                    return;
+                }
+                Object source=periodSourceField.get(period);
+                if(source==null || !holderStillHasExactPeriod(holder,period,source)) {
+                    b99SourceUnlinked=inc(b99SourceUnlinked);
+                    return;
+                }
+                Object wrapper=null;int matches=0;
+                for(PlayerSourceLink link:playerSources) {
+                    if(link.source.get()!=source)continue;
+                    Object candidate=link.wrapper.get();
+                    if(link.conflicted || candidate==null) {
+                        matches=2;break;
+                    }
+                    matches++;wrapper=candidate;
+                }
+                if(matches!=1) {
+                    b99SourceUnlinked=inc(b99SourceUnlinked);
+                    return;
+                }
+                Object linked=b99ExactSourceInstance.exact(wrapper,source);
+                // Discard positive AND negative assertions after Next/seek,
+                // renderer reattach or callback-induced period/source mutation.
+                if(liveQueueSlotMatches(engine,holder)!=1
+                        || !originalPeriodIdStillCurrent(engine,holder)
+                        || !holderStillHasExactPeriod(holder,period,source)
+                        || otherReferenceRelation(otherSelectedLinks,holder,period)!=1
+                        || otherReferenceRelation(otherAttachedLinks,holder,period)!=1) {
+                    b99SlotOrPeriodChanged=inc(b99SlotOrPeriodChanged);
+                    return;
+                }
+                if(linked==null)b99DataSourceUnresolved=inc(b99DataSourceUnresolved);
+                else if(linked==justReadDataSource)
+                    b99SameCurrentDataSource=inc(b99SameCurrentDataSource);
+                else b99DifferentCurrentDataSource=inc(b99DifferentCurrentDataSource);
+            } catch(Throwable ignored) {
+                b99ProbeUnavailable=inc(b99ProbeUnavailable);
+            }
+        }
+    }
+
     // BETA98 exact -3 read-only route status: no audio-sample promotion.
     private void observePrestartMinus3AlternateRoute(Object wrapper,Object source,
             Object engine,Object holder,boolean periodMatched) {
@@ -4073,6 +4175,17 @@ final class NativeRendererStreamEvidence {
             line("LIVE_RENDERER_ALT_SOURCE_DATASOURCE_UNRESOLVED_NO_PERIOD_ID",liveRendererAlternateSourceDataSourceUnresolvedNoPeriodId),
             line("LIVE_RENDERER_ALT_SOURCE_SLOT_OR_PERIOD_CHANGED",liveRendererAlternateSourceSlotOrPeriodChanged),
             line("LIVE_RENDERER_ALT_SOURCE_EVIDENCE_ERROR",liveRendererAlternateSourceEvidenceError),
+            line("B99_ALT_READ_PROBES",b99ProbeSamples),
+            line("B99_ALT_READ_NO_CURRENT_SLOT",b99NoCurrentSlot),
+            line("B99_ALT_READ_AMBIGUOUS_SLOT",b99AmbiguousSlot),
+            line("B99_ALT_READ_CURRENT_PERIOD_MISSING",b99PeriodMissing),
+            line("B99_ALT_READ_SELECTED_PERIOD_MISSING",b99SelectedPeriodMissing),
+            line("B99_ALT_READ_SOURCE_UNLINKED",b99SourceUnlinked),
+            line("B99_ALT_READ_DATASOURCE_UNRESOLVED",b99DataSourceUnresolved),
+            line("B99_ALT_READ_SAME_CURRENT_DATASOURCE",b99SameCurrentDataSource),
+            line("B99_ALT_READ_DIFFERENT_CURRENT_DATASOURCE",b99DifferentCurrentDataSource),
+            line("B99_ALT_READ_SLOT_OR_PERIOD_CHANGED",b99SlotOrPeriodChanged),
+            line("B99_ALT_READ_PROBE_UNAVAILABLE",b99ProbeUnavailable),
             line("B98_PRESTART_MINUS3_ALT_READ_SAME_CURRENT",prestartMinus3AltReadSameCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_ARMED_CURRENT",prestartMinus3AltArmedCurrentPeriod),
             line("B98_PRESTART_MINUS3_ALT_DIFFERENT_CURRENT",prestartMinus3AltDifferentCurrentPeriod),

@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA98 HOST0 prestarted -3 ALT source correlation read-only trial
+name: CELIKOM A1 BETA99 HOST0 positive ALT-read current source identity read-only trial
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -85,7 +85,7 @@ on:
 # 2026-12-07: BETA94 adds a read-only first-open attempt snapshot to the exact target source-batch frame and preserves the exact pre-open factory-chain veto reason. It never promotes S02/S07 or changes audio routing; no acoustic proof.
 # 2026-12-07: BETA95 adds exact first-open publisher current Period/Timeline proof and actual publisher open terminal status. Does not change audio/source gates. Owner export remains separate explicit opt-in.
 # 2026-12-07: BETA96 adds independent first-open UID membership and current original Child MediaItem relation in the exact target SESSION_1; no production gate or audio changes. Previous owner approval for BETA95 is consumed; BETA96 export needs NEW approval.
-# 2026-12-07: BETA98 is only a readonly -3 prestarted/current renderer ALT DataSource correlation after real BETA97 ALT OPEN/29,379 reads but NO audible swap. All admission/decoder gates unchanged, NO BETA98 APK export permission.
+# 2026-12-07: BETA99 adds bounded read-only current-SLOT_B/PeriodID/exact DataSource witness directly on positive ALT_READ after BETA98 HONOR50 no audible swap. All audio paths/gates unchanged. No export on source-only commit.
 # 2026-12-07: BETA97 conditionally admits ONLY a source-bound exact original child at first-open when platform android.util.Pair.second UID refers by == to the source-bound factory local PeriodUID, player parent UID is present in current Timeline, factory local UID is absent, period ints match, same current Child MediaItem and original holder-free source checks persist, owner signed trial/whole-zero/open protections unchanged. BETA97 APK export requires NEW explicit owner authorization; no token on code commits.
 # 2026-12-06: BETA85 keeps read-only and the original #120 HOST0; fixes lost out-of-allowlist issuer @Query trackId and rejects two different unknown IDs in one current setter epoch. JVM+native owner signer gate still required. Not audible ALT proof.
 # 2026-12-05: BETA82 proved direct Lo96 target stream reference identity, EOS unknown.
@@ -481,7 +481,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA98-HOST0-Y2025-HONOR50-20261207.apk"
+          apk="$bundle/CELIKOM-A1-BETA99-HOST0-Y2025-HONOR50-20261207.apk"
           test -s "$apk"
           cp android/native-yandex-hooklab/device-host0-trial/README-RU.txt "$bundle/README-RU.txt"
           sha256sum "$apk"
@@ -498,7 +498,7 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA98-HOST0-Y2025-HONOR50-20261207.apk"
+          apk="$bundle/CELIKOM-A1-BETA99-HOST0-Y2025-HONOR50-20261207.apk"
           test -f "$apk" && test ! -L "$apk"
           test -f "$bundle/README-RU.txt" && test ! -L "$bundle/README-RU.txt"
           # Existing private A1 drafts are delivery envelopes on main.
@@ -508,7 +508,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-BETA98-HOST0-Y2025-HONOR50-20261207.apk"
+          name = "CELIKOM-A1-BETA99-HOST0-Y2025-HONOR50-20261207.apk"
           apk = pathlib.Path(name)
           with apk.open("rb") as f:
               digest = hashlib.file_digest(f, "sha256").hexdigest()
@@ -546,7 +546,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-BETA98-HOST0-Y2025-HONOR50-20261207.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-BETA99-HOST0-Y2025-HONOR50-20261207.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]

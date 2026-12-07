@@ -2905,6 +2905,61 @@ public final class NativeRendererStreamEvidenceTest {
     }
 
 
+
+    private static void testB99PositiveAltReadCurrentSourceBeforeClose() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        Object uid=new Object(),wrapper=new Object(),renderer=new Object(),stream=new Object();
+        Object dataSource=new Object();
+        FakeSource source=new FakeSource();
+        Nav41Id id=new Nav41Id(uid,-1,5);
+        FakePeriod period=new FakePeriod(source);
+        Nav41Holder holder=new Nav41Holder(id,stream);
+        holder.nested=period;
+        Nav41Engine engine=new Nav41Engine(holder,id);
+        NativeRendererStreamEvidence.TrackPlayerScope p=e.enterTrackPlayerSource(wrapper);
+        try {e.onNativePlayerSourceSetter(source);}
+        finally {e.exitTrackPlayerSource(p);}
+        e.setPublisherMediaPeriodInterface(FakePublisherPeriodInterface.class);
+        e.onHookRegistration("HOLDER_SELECT_PHASE",true);
+        e.onExactHolderSelectPhase(holder,false);
+        e.onExactHolderSelectPhase(holder,true);
+        e.setB99ExactSourceInstance((w,s)->w==wrapper && s==source?dataSource:null);
+        nav41Attach(e,engine,holder,renderer,stream);
+        e.onB99PositiveAlternateRead(dataSource);
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_SAME_CURRENT_DATASOURCE;error=ONE"),
+            "B99_IDENTITY_SAME");
+        check(contains(e.exportLines(),"origin=LIVE_RENDERER_ALT_SOURCE_READ_SAME;error=NONE"),
+            "B99_READONLY_NEVER_S08_OR_AUDIO");
+        e.onB99PositiveAlternateRead(new Object());
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_DIFFERENT_CURRENT_DATASOURCE;error=ONE"),
+            "B99_DIFFERENT_DATA_SOURCE");
+        e.setB99ExactSourceInstance((w,s)->null);
+        e.onB99PositiveAlternateRead(dataSource); // 3: skipped
+        e.onB99PositiveAlternateRead(dataSource); // 4: sampled
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_DATASOURCE_UNRESOLVED;error=ONE"),
+            "B99_NULL_MUST_NOT_BE_DIFFERENT");
+        engine.queue.slotB=new Nav41Holder(id,stream);
+        for(int i=5;i<=8;i++)e.onB99PositiveAlternateRead(dataSource);
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_NO_CURRENT_SLOT;error=ONE"),
+            "B99_NEXT_REJECTS_STALE_SLOT");
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_SAME_CURRENT_DATASOURCE;error=ONE"),
+            "B99_NEXT_CANNOT_REUSE_SAME");
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_PROBES;error=FEW"),
+            "B99_GEOMETRIC_LIMITED_READ_SAMPLING");
+    }
+
+    private static void testB99ReadBeforeRendererAttachDoesNotGuess() {
+        NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
+        nav47Setup(e);
+        e.setB99ExactSourceInstance((w,s)->new Object());
+        e.onB99PositiveAlternateRead(new Object());
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_NO_CURRENT_SLOT;error=ONE"),
+            "B99_READ_BEFORE_RENDERER_IS_NOT_SELECTED");
+        check(contains(e.exportLines(),"origin=B99_ALT_READ_SAME_CURRENT_DATASOURCE;error=NONE"),
+            "B99_NO_SLOT_NO_FALSE_AUDIO_PROOF");
+    }
+
     // BETA98 -3 is a prestarted empty read, NEVER a decoded output sample.
     private static void testB98PrestartMinus3AlternateSourceReadOnly() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
@@ -5188,6 +5243,8 @@ public final class NativeRendererStreamEvidenceTest {
         testMode0StrictSelectedChildRequiresSameNonEosAttachedPeriod();
         testNav47DifferentRendererStreamCannotMatchPeriodAdapter();
         testNav47AdapterWithoutChildCannotPromote();
+        testB99PositiveAltReadCurrentSourceBeforeClose();
+        testB99ReadBeforeRendererAttachDoesNotGuess();
         testB98PrestartMinus3AlternateSourceReadOnly();
         testNav50AlternateSourceReadIsJoinedToLiveCurrentPeriod();
         testWrappedWh6IdentityGatesSameAlternateDataSourceAndRenderer();
