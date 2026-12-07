@@ -394,10 +394,20 @@ final class StageBAudioEvidence {
     }
     private final ArrayList<OriginalMediaSourceItemLink>
         originalMediaSourceItems = new ArrayList<>();
+    private static final int MAX_ORIGINAL_CHILD_MEDIAITEMS_PER_COROUTINE=16;
+    private static final class OriginalChildMediaItemIdentity {
+        final WeakReference<Object> item,wrapper,descriptor;
+        boolean conflicted;
+        OriginalChildMediaItemIdentity(Object item,Object wrapper,Object descriptor) {
+            this.item=new WeakReference<>(item);
+            this.wrapper=new WeakReference<>(wrapper);
+            this.descriptor=new WeakReference<>(descriptor);
+        }
+    }
     private static final class OriginalChildCoroutineCapture {
         final WeakReference<Object> coroutine,source;
-        WeakReference<Object> childItem,childWrapper,childDescriptor;
-        boolean conflict,childIdentityConflicted;
+        final ArrayList<OriginalChildMediaItemIdentity> childMediaItems=new ArrayList<>();
+        boolean conflict,childIdentitySaturated;
         OriginalChildCoroutineCapture(Object coroutine,Object source) {
             this.coroutine=new WeakReference<>(coroutine);
             this.source=new WeakReference<>(source);
@@ -2019,9 +2029,12 @@ final class StageBAudioEvidence {
 
     /**
      * Pin the exact derived MediaItem delivered by the active original Child
-     * callback. The original Source anchor may own a different parent item;
-     * identity is checked against this Child callback, never against that
-     * parent item. Weak refs and a single immutable identity tuple fail closed.
+     * callback. One coroutine can execute nested/sibling Child callbacks
+     * before an outer Child returns, so retain a bounded weak tuple per item:
+     * a sibling must not poison an already exact item. Reuse of one item by a
+     * different wrapper/descriptor, or one descriptor across different
+     * wrappers, remains fail-closed. The later Mode0 birth ledger still
+     * rejects multiple same-Track/Source child callbacks/births as ambiguous.
      */
     private boolean recordExactOriginalChildMediaItem(Object item,Object wrapper,
             Object descriptor,Object source) {
@@ -2029,21 +2042,37 @@ final class StageBAudioEvidence {
         if(stack==null || stack.isEmpty() || item==null || wrapper==null
                 || descriptor==null || source==null)return false;
         OriginalChildCoroutineCapture witness=stack.get(stack.size()-1);
-        if(witness==null || witness.conflict || witness.childIdentityConflicted
-                || witness.coroutine.get()==null || witness.source.get()!=source)return false;
-        if(witness.childItem==null && witness.childWrapper==null
-                && witness.childDescriptor==null) {
-            witness.childItem=new WeakReference<>(item);
-            witness.childWrapper=new WeakReference<>(wrapper);
-            witness.childDescriptor=new WeakReference<>(descriptor);
-            return true;
+        if(witness==null || witness.conflict || witness.coroutine.get()==null
+                || witness.source.get()!=source)return false;
+        for(int i=witness.childMediaItems.size()-1;i>=0;i--) {
+            OriginalChildMediaItemIdentity prior=witness.childMediaItems.get(i);
+            Object priorItem=prior.item.get(),priorWrapper=prior.wrapper.get(),
+                priorDescriptor=prior.descriptor.get();
+            if(priorItem==null && priorWrapper==null && priorDescriptor==null) {
+                witness.childMediaItems.remove(i);
+                continue;
+            }
+            if(priorItem==item) {
+                if(!prior.conflicted && priorWrapper==wrapper
+                        && priorDescriptor==descriptor)return true;
+                prior.conflicted=true;
+                return false;
+            }
+            // A shared descriptor may serve sibling MediaItems under the same
+            // exact wrapper/source. A descriptor crossing wrappers is not safe.
+            if(priorDescriptor==descriptor && priorWrapper!=wrapper) {
+                prior.conflicted=true;
+                return false;
+            }
         }
-        Object priorItem=witness.childItem==null?null:witness.childItem.get();
-        Object priorWrapper=witness.childWrapper==null?null:witness.childWrapper.get();
-        Object priorDescriptor=witness.childDescriptor==null?null:witness.childDescriptor.get();
-        if(priorItem==item && priorWrapper==wrapper && priorDescriptor==descriptor)return true;
-        witness.childIdentityConflicted=true;
-        return false;
+        if(witness.childIdentitySaturated
+                || witness.childMediaItems.size()>=MAX_ORIGINAL_CHILD_MEDIAITEMS_PER_COROUTINE) {
+            witness.childIdentitySaturated=true;
+            return false;
+        }
+        witness.childMediaItems.add(
+            new OriginalChildMediaItemIdentity(item,wrapper,descriptor));
+        return true;
     }
 
     private boolean hasExactOriginalChildMediaItem(Object item,Object wrapper,
@@ -2052,11 +2081,16 @@ final class StageBAudioEvidence {
         if(stack==null || stack.isEmpty() || item==null || wrapper==null
                 || descriptor==null || source==null)return false;
         OriginalChildCoroutineCapture witness=stack.get(stack.size()-1);
-        return witness!=null && !witness.conflict && !witness.childIdentityConflicted
-            && witness.coroutine.get()!=null && witness.source.get()==source
-            && witness.childItem!=null && witness.childItem.get()==item
-            && witness.childWrapper!=null && witness.childWrapper.get()==wrapper
-            && witness.childDescriptor!=null && witness.childDescriptor.get()==descriptor;
+        if(witness==null || witness.conflict || witness.coroutine.get()==null
+                || witness.source.get()!=source)return false;
+        int matches=0;
+        for(OriginalChildMediaItemIdentity child:witness.childMediaItems) {
+            if(child.item.get()!=item)continue;
+            if(child.conflicted || child.wrapper.get()!=wrapper
+                    || child.descriptor.get()!=descriptor)return false;
+            matches++;
+        }
+        return matches==1;
     }
 
     synchronized boolean onOriginalChildCoroutineDescriptor(Object item,

@@ -1874,7 +1874,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA105_2010_MODE1_CURRENT_SOURCE_IDENTITY_AND_DESCRIPTOR_LIFETIME_READONLY_NATIVE_EXO_TRIAL_20261207", hook)
+        self.assertIn("A1_BETA106_2010_CHILD_IDENTITY_PER_COROUTINE_READONLY_NATIVE_EXO_TRIAL_20261207", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
@@ -1999,7 +1999,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V105_Y2025_MODE1_CURRENT_SOURCE_IDENTITY_READONLY"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V106_Y2025_CHILD_IDENTITY_PER_COROUTINE_READONLY"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
@@ -2020,12 +2020,13 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("a1_private_player_period_current_target.py", workflow)
 
 
-    def test_beta105_mode1_current_source_identity_and_descriptor_pin_lifetime(self):
+    def test_beta106_nested_child_identity_and_mode1_descriptor_pin_lifetime(self):
         evidence = (SRC / "StageBAudioEvidence.java").read_text(encoding="utf-8")
         renderer = (SRC / "NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
         hook = HOOK.read_text(encoding="utf-8")
         normalized = " ".join(hook.split())
         compact = "".join(hook.split())
+        java_tests = (BASE / "tests/src/pro/celikom/a1exitwitness/NativeRendererStreamEvidenceTest.java").read_text(encoding="utf-8")
         touched = evidence.split("private void markSourceTouched(Object source)", 1)[1].split(
             "private void releaseFirstOpenDescriptorPinForSource", 1)[0]
         self.assertNotIn("firstOpenDescriptorPin=null", touched)
@@ -2035,6 +2036,12 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("currentPeriodSourceProbe.observe(", renderer)
         self.assertIn("setCurrentPeriodSourceProbe(source ->", normalized)
         self.assertIn("onOriginalMode1Return(original,mode0Of6.isInstance(original))", compact)
+        self.assertIn("MAX_ORIGINAL_CHILD_MEDIAITEMS_PER_COROUTINE", evidence)
+        self.assertIn("childMediaItems", evidence)
+        self.assertNotIn("childIdentityConflicted", evidence)
+        self.assertIn("testBETA106NestedChildIdentityDoesNotPoisonExactBirth();", java_tests)
+        self.assertIn("BETA106_SAME_DESCRIPTOR_MULTIPLE_BIRTHS_REJECTED", java_tests)
+        self.assertIn("CHILD_CALLBACKS_NOT_UNIQUE", java_tests)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', hook)
         self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
 

@@ -5269,6 +5269,91 @@ public final class NativeRendererStreamEvidenceTest {
         }
     }
 
+    private static void testBETA106NestedChildIdentityDoesNotPoisonExactBirth() {
+        StageBAudioEvidence stage=new StageBAudioEvidence();
+        NativeSourceBatchTrace trace=new NativeSourceBatchTrace();
+        stage.setSourceBatchTrace(trace);
+        Object owner=new Object(),configuration=new Object();
+        Object track=new Object(),album=new Object(),wrapper=new Object();
+        Object source=new Object(),sourceItem=new Object();
+        Object childItemA=new Object(),childItemB=new Object();
+        Object derivedItemA=new Object(),derivedItemB=new Object();
+        Object descriptor=new Object(),coroutine=new Object();
+        Object childA=new Object(),childB=new Object(),originalFactory=new Object();
+
+        stage.onNativeTrackAlbumConstructed(track,album);
+        stage.onNativeTrackFlowEmission(track);
+        stage.enterNativeTcaCreatorOwner(owner);
+        try {
+            stage.enterNativeTcaCreatorTrackScope(track,1);
+            try { stage.onNativeTrackWrapperCreated(wrapper); }
+            finally { stage.exitNativeTcaCreatorTrackScope(); }
+        } finally { stage.exitNativeTcaCreatorOwner(); }
+
+        trace.begin(601L);
+        trace.pending(601L,wrapper,track,album,source);
+        trace.identified(601L,"132465315");
+        trace.completed(601L,true);
+
+        stage.enterNativePlayerSourceSelection(wrapper,source);
+        try {
+            stage.onNativeExoDescriptorBuiltForCurrentWrapper(descriptor);
+            stage.onOriginalMediaSourceConstructed(
+                source,sourceItem,owner,configuration);
+        } finally { stage.exitNativePlayerSourceSelection(); }
+
+        stage.onOriginalChildCoroutineConstructed(coroutine,source,source);
+        stage.enterOriginalChildCoroutineResume(coroutine,source);
+        try {
+            check(stage.onOriginalChildCoroutineDescriptor(
+                childItemA,wrapper,descriptor,source),
+                "BETA106_OUTER_CHILD_DESCRIPTOR_PINNED");
+            check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(
+                stage.onOriginalChildSetterAlbumBridge(owner,configuration,
+                    childItemA,source,wrapper,track,album,descriptor,
+                    wrapper,track,album,source)),
+                "BETA106_OUTER_CHILD_ALBUM_BRIDGE_EXACT");
+
+            // The original Child call may re-enter the same coroutine and
+            // observe a sibling MediaItem with the same descriptor before
+            // the outer Child returns. It must not erase the outer tuple.
+            check(stage.onOriginalChildCoroutineDescriptor(
+                childItemB,wrapper,descriptor,source),
+                "BETA106_NESTED_SIBLING_RETAINED_SEPARATELY");
+            check("CHILD_CALLBACKS_NOT_UNIQUE".equals(
+                stage.onOriginalChildSetterAlbumBridge(owner,configuration,
+                    childItemA,source,wrapper,track,album,descriptor,
+                    wrapper,track,album,source)),
+                "BETA106_NESTED_SIBLING_STAYS_FAIL_CLOSED_AT_SOURCE_BATCH");
+            check("CHILD_MEDIAITEM_IDENTITY_MISMATCH".equals(
+                stage.onOriginalChildSetterAlbumBridge(owner,configuration,
+                    new Object(),source,wrapper,track,album,descriptor,
+                    wrapper,track,album,source)),
+                "BETA106_UNSEEN_CHILD_ITEM_REJECTED");
+
+            stage.onExoFactoryCreated(descriptor,originalFactory);
+            check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
+                stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                    childA,childItemA,derivedItemA,descriptor,originalFactory,
+                    new Object[]{wrapper,track,album,source,Long.valueOf(601L)})),
+                "BETA106_OUTER_CHILD_BIRTH_SURVIVES_NESTED_SIBLING");
+
+            // A second birth on the same descriptor is still ambiguous and
+            // must invalidate the generation rather than select either child.
+            check("MODE0_BIRTH_CHILD_DESCRIPTOR_REBOUND".equals(
+                stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                    childB,childItemB,derivedItemB,descriptor,originalFactory,
+                    new Object[]{wrapper,track,album,source,Long.valueOf(601L)})),
+                "BETA106_SAME_DESCRIPTOR_MULTIPLE_BIRTHS_REJECTED");
+            check("MODE0_CURRENT_ITEM_CHILD_LEDGER_CONFLICT".equals(
+                stage.classifyMode0OriginalChildAtCurrentTimelineItem(
+                    601L,track,album,source,derivedItemA)),
+                "BETA106_SIBLING_BIRTH_AMBIGUITY_STAYS_FAIL_CLOSED");
+        } finally {
+            stage.exitOriginalChildCoroutineResume();
+        }
+    }
+
     private interface FakeFactoryFieldContract {}
     private static final class FakeFactoryFieldImpl
             implements FakeFactoryFieldContract {}
@@ -5351,6 +5436,7 @@ public final class NativeRendererStreamEvidenceTest {
 
     public static void main(String[] args) throws java.io.IOException {
         testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
+        testBETA106NestedChildIdentityDoesNotPoisonExactBirth();
         testAttachmentAndRealReadAlias();
         testDetachesAndReattachmentAcrossNext();
         testUnscopedAndPoisonedStack();

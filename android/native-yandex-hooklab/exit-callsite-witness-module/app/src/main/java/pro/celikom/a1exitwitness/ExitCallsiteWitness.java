@@ -80,7 +80,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
     // Preserve NAV45 read-only witness baseline and CI assertions; the
     // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V105_Y2025_MODE1_CURRENT_SOURCE_IDENTITY_READONLY";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V106_Y2025_CHILD_IDENTITY_PER_COROUTINE_READONLY";
     // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
@@ -93,9 +93,10 @@ public final class ExitCallsiteWitness extends XposedModule {
     // requires that same object at first open and renderer lookup.
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
-    // BETA105 retains the descriptor through the exact pending/committed DataSource
-    // lifetime and observes the current active period's original MODE1 source identity.
-    private static final String BETA_BUILD = "A1_BETA105_2010_MODE1_CURRENT_SOURCE_IDENTITY_AND_DESCRIPTOR_LIFETIME_READONLY_NATIVE_EXO_TRIAL_20261207";
+    // BETA106 keeps bounded per-child weak identity tuples inside the existing
+    // coroutine scope; nested sibling callbacks cannot poison an exact child.
+    // Descriptor lifetime and MODE1 current-source observation remain read-only.
+    private static final String BETA_BUILD = "A1_BETA106_2010_CHILD_IDENTITY_PER_COROUTINE_READONLY_NATIVE_EXO_TRIAL_20261207";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or

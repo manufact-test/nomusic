@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA105 HOST0 owner SLOT_B mode1-current-source identity and descriptor-lifetime readonly trial
+name: CELIKOM A1 BETA106 HOST0 owner per-coroutine Child identity readonly trial
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -86,7 +86,8 @@ on:
 # 2026-12-07: BETA95 adds exact first-open publisher current Period/Timeline proof and actual publisher open terminal status. Does not change audio/source gates. Owner export remains separate explicit opt-in.
 # 2026-12-07: BETA96 adds independent first-open UID membership and current original Child MediaItem relation in the exact target SESSION_1; no production gate or audio changes. Private owner APK export uses the internal CI/DRAFT trigger; no repeated user approval under A1-285.
 # 2026-12-07: BETA104 extends the BETA103 64-call read-only NEXT_SOURCE renderer/stream census for NOT_STARTED: state 0/1, -3/-5/-4 EOS, current original SLOT_B/PeriodID and source NEXT/OLD/OTHER. No new hooks, routing/admission/PCM changes. Owner-only DRAFT after all gates.
-# 2026-12-07: BETA105 fixes first-open descriptor lifetime (retain through exact pending/committed DataSource close/failure) and adds bounded identity-only MODE1 return comparison at the existing strict current PeriodID/SLOT_B renderer read. SOURCE_FIRST_BATCH_READ_ONLY=true; no source/admission/codec/PCM/AudioTrack changes.
+# 2026-12-07: BETA105 fixed first-open descriptor lifetime and added bounded MODE1 current-source identity observation.
+# 2026-12-07: BETA106 keeps bounded per-child weak identity tuples inside the existing coroutine scope so nested sibling Child callbacks cannot poison an exact Child. Same-descriptor multiple births and multiple source-qualified Child callbacks remain fail-closed in the source-batch/Mode0 birth ledgers. No new hooks or source/admission/codec/PCM/AudioTrack changes.
 # 2026-12-07: BETA97 conditionally admits ONLY a source-bound exact original child at first-open when platform android.util.Pair.second UID refers by == to the source-bound factory local PeriodUID, player parent UID is present in current Timeline, factory local UID is absent, period ints match, same current Child MediaItem and original holder-free source checks persist, owner signed trial/whole-zero/open protections unchanged. Private trial exports run autonomously after CI; public release remains forbidden.
 # 2026-12-06: BETA85 keeps read-only and the original #120 HOST0; fixes lost out-of-allowlist issuer @Query trackId and rejects two different unknown IDs in one current setter epoch. JVM+native owner signer gate still required. Not audible ALT proof.
 # 2026-12-05: BETA82 proved direct Lo96 target stream reference identity, EOS unknown.
