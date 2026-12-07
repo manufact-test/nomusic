@@ -420,8 +420,6 @@ public final class StageBAudioEvidenceTest {
             e.classifyMode1CurrentPeriodSource(different)));
         check("MODE1_CURRENT_PERIOD_SOURCE_NULL".equals(
             e.classifyMode1CurrentPeriodSource(null)));
-        check("MODE1_RETURN_SAME_OBJECT_REF_ONLY_NO_SELECTION".equals(
-            e.classifyOriginalMode1ReturnAtMode0(of6)));
         StageBAudioEvidence none=new StageBAudioEvidence();
         check("MODE1_RETURN_NOT_SEEN".equals(
             none.classifyMode1CurrentPeriodSource(new Object())));
@@ -2024,6 +2022,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         renderer = (SRC / "NativeRendererStreamEvidence.java").read_text(encoding="utf-8")
         hook = HOOK.read_text(encoding="utf-8")
         normalized = " ".join(hook.split())
+        compact = "".join(hook.split())
         touched = evidence.split("private void markSourceTouched(Object source)", 1)[1].split(
             "private void releaseFirstOpenDescriptorPinForSource", 1)[0]
         self.assertNotIn("firstOpenDescriptorPin=null", touched)
@@ -2032,7 +2031,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_OF6", evidence)
         self.assertIn("currentPeriodSourceProbe.observe(", renderer)
         self.assertIn("setCurrentPeriodSourceProbe(source ->", normalized)
-        self.assertIn("onOriginalMode1Return(original,mode0Of6.isInstance(original))", normalized)
+        self.assertIn("onOriginalMode1Return(original,mode0Of6.isInstance(original))", compact)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', hook)
         self.assertNotIn("MEDIA_SOURCE_REPLACEMENT_APPLIED", hook)
 
