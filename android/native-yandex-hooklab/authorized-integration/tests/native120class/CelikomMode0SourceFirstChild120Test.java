@@ -163,6 +163,91 @@ public final class CelikomMode0SourceFirstChild120Test {
                     },file->android.net.Uri.parse(file.toURI().toString()));
     }
 
+    private static void verifiedIssuerReceivesExactReturnedChildFactoryAtOpen()
+            throws Throwable {
+        // The signed publisher selection must certify THIS returned Ir8 and
+        // installed CC2$a. The old donor references must never be accepted.
+        Method make=CC2.a.class.getMethod("for");
+        Method open=CC2.class.getMethod("if",UC2.class);
+        Method read=CC2.class.getMethod("read",byte[].class,int.class,int.class);
+        Method close=CC2.class.getMethod("close");
+        Fixture f=new Fixture();
+        final Object sourceIdentity=new Object();
+        final Object[] issuerChild={null},issuerFactory={null};
+        final boolean[] exactSetter={true};
+        f.current[0]=null;
+        f.approved[0]=null;
+        Object rebuilt=CelikomMode0SourceFirstChild120
+                .chooseDeferredVerifiedIssuerAtOriginalChild(
+                    Ir8.class.getClassLoader(),f.child,f.item,f.track,
+                    sourceIdentity,71L,(child,factory)->{
+                        issuerChild[0]=child;issuerFactory[0]=factory;
+                        Native120SourceFirstAdapter.Selected selected=f.current[0];
+                        return selected==null?null:
+                            new CelikomOriginalFB0Factory120.SourceBoundSelected(
+                                sourceIdentity,selected);
+                    },()->exactSetter[0],f.live,
+                    (originalSpec,selected,asset)->{
+                        UC2 spec=(UC2)originalSpec;
+                        return new NativeProxyDataSourceFactory.Range(
+                            spec.position,spec.length);
+                    },file->android.net.Uri.parse(file.toURI().toString()));
+        yes(rebuilt instanceof Ir8 && rebuilt!=f.child
+                && issuerChild[0]==null && issuerFactory[0]==null,
+                "no early issuer resolution at original child return");
+        Object installedFactory=((Ir8)rebuilt).factory;
+        Object data=make.invoke(installedFactory);
+        yes(f.originalCreates==0,
+                "one deferred real factory installed without opening original");
+        Native120SourceFirstAdapter.Selected selected=
+            new Native120SourceFirstAdapter.Selected(f.track,f.album,f.edition,
+                f.queue,rebuilt,installedFactory,71,"501","601","701");
+        f.current[0]=selected;
+        Native120SourceFirstAdapter.SignedAsset signed=f.expected==null?null:
+            new Native120SourceFirstAdapter.SignedAsset(
+                new NativeProxyDataSourceFactory.Binding(
+                    f.file,71,"501","601","701",
+                    ()->f.current[0]==selected && exactSetter[0]),
+                10,f.expected==null?"":f.approved[0]==null
+                    ?sha256(f.file):f.approved[0].sha256,
+                "audio/mpeg",System.currentTimeMillis()+100000L);
+        f.approved[0]=signed;
+        long len=(Long)open.invoke(data,new UC2(0,-1));
+        byte[] bytes=new byte[20];
+        int n=(Integer)read.invoke(data,bytes,0,bytes.length);
+        yes(issuerChild[0]==rebuilt && issuerFactory[0]==installedFactory,
+                "issuer resolver gets the exact returned Child and installed Factory");
+        yes(len==10 && n==10
+                && "ABCDEFGHIJ".equals(new String(bytes,0,n,StandardCharsets.UTF_8))
+                && f.originalCreates==0,
+                "first open admits only exactly certified original child and factory");
+        close.invoke(data);
+        Fixture none=new Fixture();
+        Object missing=CelikomMode0SourceFirstChild120
+            .chooseDeferredVerifiedIssuerAtOriginalChild(
+                Ir8.class.getClassLoader(),none.child,none.item,none.track,
+                new Object(),71L,(child,factory)->null,()->true,none.live,
+                (originalSpec,chosen,asset)->{
+                    UC2 spec=(UC2)originalSpec;
+                    return new NativeProxyDataSourceFactory.Range(
+                        spec.position,spec.length);
+                },file->android.net.Uri.parse(file.toURI().toString()));
+        Object fallback=make.invoke(((Ir8)missing).factory);
+        long oldLen=(Long)open.invoke(fallback,new UC2(0,-1));
+        int oldRead=(Integer)read.invoke(fallback,bytes,0,bytes.length);
+        yes(oldLen==15 && oldRead==15 && none.originalCreates==1,
+                "missing independent issuer returns untouched publisher bytes");
+        close.invoke(fallback);
+    }
+
+    private static String sha256(File f) throws Exception {
+        byte[] digest=MessageDigest.getInstance("SHA-256")
+                .digest(Files.readAllBytes(f.toPath()));
+        StringBuilder s=new StringBuilder(64);
+        for(byte b:digest)s.append(String.format("%02x",b&255));
+        return s.toString();
+    }
+
     private static void deferredIssuerAndQueueIdentityAtFirstOpen()
             throws Throwable {
         Method make=CC2.a.class.getMethod("for");
@@ -605,6 +690,7 @@ public final class CelikomMode0SourceFirstChild120Test {
         Files.deleteIfExists(ownerCache.toPath());
 
         deferredIssuerAndQueueIdentityAtFirstOpen();
+        verifiedIssuerReceivesExactReturnedChildFactoryAtOpen();
         System.out.println("NATIVE120_CHROMA_MODE0_FULL_SOURCE_FIRST_JVM="+checked);
     }
 }
