@@ -20,3 +20,17 @@ Verified on exact code commit:
 - Both Native attempt 1 runs had temporary `GUEST_EXITED_BEFORE_BOOT` (exit 129) on test Android guests, before installing vendor APK; reran **failed CI jobs only**, attempt 2 PASS, no code changes between attempts.
 
 **NEXT STEP/STOP:** owner must separately grant exactly ONE BETA98 private owner-only unpublished DRAFT APK export. Prior BETA97 authorization was consumed by run #47789533083, cannot be reused. No release without consent; no public publishing, no data wipe, no new signer or FRESH_INSTALL. If owner later approves and export gates PASS, install BETA98 over BETA97 on HONOR 50, play target from 0:00, send new TXT. ONLY real sound and active-stream evidence can confirm success.
+
+
+## Final update 2026-12-07: owner BETA98 private DRAFT export DELIVERED
+
+**This section supersedes the earlier "awaiting export authorization" STOP above.** User explicitly replied «делай» to the separate request for exactly ONE BETA98 APK export. Export approval was consumed by the single commit `a087e50c9faa319f48c5935d897f7de2dd4384de`, changing only `device-host0-trial/README-RU.txt` authorization and bearing `[export-beta-audio]`. BETA98 source code baseline `38c031da14729a3d3708ffd5ab22c2fe40933921` remains unchanged; source-to-export parent `a97cce302144290cb398fd3b018e4ba7fbf94bba` added only the handoff documents.
+
+- Exactly one approved workflow [#47796964966](https://github.com/manufact-test/nomusic/actions/runs/47796964966). Attempt 1: JVM PASS, Native guest initialization failed twice before publisher installation (`GUEST_EXITED_BEFORE_BOOT`, code 129). **No APK delivered**, delivery step SKIPPED.
+- Reran failed jobs **on the SAME workflow**, attempt 2: JVM PASS, native ARM13 publisher-first no-suppression 75s PASS, package + private DRAFT delivery PASS, secure cleanup PASS. Final run `completed/success`; no additional export commit/release.
+- Verified persistent owner signer: `owner_apk_signer_provenance=PERSISTENT_OWNER_SIGNER`, `owner_apk_signer_verified=true`; signer and installed cert SHA-256 `048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf`. Install mode `UPDATE_EXISTING`; `owner_apk_fresh_install_authorized=false`.
+- **GitHub release DRAFT** ID `472125110`, `draft=true`, `published_at=null`: https://github.com/manufact-test/nomusic/releases/tag/untagged-a9742bc62efaeccb12d6
+- APK: `CELIKOM-A1-BETA98-HOST0-Y2025-HONOR50-20261207.apk`; 71,802,860 bytes; SHA-256 `6b725287d8d27b7396a5de50fc85af6790f20d69cdceb18b3d514def96269db1`. Assets include `BUILD-PROVENANCE.json`, `SHA256SUMS.txt`, `README-RU.txt`.
+- Direct private APK: https://github.com/manufact-test/nomusic/releases/download/untagged-a9742bc62efaeccb12d6/CELIKOM-A1-BETA98-HOST0-Y2025-HONOR50-20261207.apk
+
+**CURRENT STEP: owner HONOR 50 BETA98 trial only.** Update in place over BETA97, DO NOT UNINSTALL / clear data, start «Как в 2010-м» at 0:00 without seeking, listen 20–30 seconds and supply BETA98 TXT. Check B98_PRESTART_MINUS3_ALT_* read-only current active-source status, plus real S08/current renderer, SOURCE_FIRST and AUDIO_OPEN/READ; maintain all fail-closed gates. **No claim of audible replacement until owner confirms.** BETA98's single export permission is CONSUMED. No further export (including another BETA98) or public release without new explicit approval.
