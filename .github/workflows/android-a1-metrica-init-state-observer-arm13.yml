@@ -535,8 +535,8 @@ jobs:
           # source. The actual Android source SHA is recorded in the receipt.
           gh release create "$tag" "$apk" README-RU.txt BUILD-PROVENANCE.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1 — private owner native Exo trial BETA98 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "Unpublished owner-only delivery envelope on main, not a source release. Actual Android build source: $GITHUB_SHA ($GITHUB_REF_NAME). See BUILD-PROVENANCE.json and SHA256SUMS.txt. BETA97 only conditionally maps an exact platform Pair.second child UID to the selected parent UID at first open; Timeline/Child/Factory/Period identity and audible ALT remain unproven until the owner TXT and handset listening confirm them. Do not publish."
+            --title "CELIKOM A1 — private owner native Exo trial BETA99 $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "Unpublished owner-only delivery envelope on main, not a source release. Actual Android build source: $GITHUB_SHA ($GITHUB_REF_NAME). See BUILD-PROVENANCE.json and SHA256SUMS.txt. BETA99 adds bounded read-only current-DataSource identity snapshots directly on positive ALT read callbacks. Source/renderer/PCM attribution and audible ALT remain unproven until HONOR 50 TXT and owner listening confirm them. Do not publish."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/celikom-a1-delivery-receipt.json"
           python3 - "$RUNNER_TEMP/celikom-a1-delivery-receipt.json" "$tag" "$bundle" <<'PY'
           import json, os, pathlib, sys
