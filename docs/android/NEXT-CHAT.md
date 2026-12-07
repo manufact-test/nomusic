@@ -1,3 +1,15 @@
+# CELIKOM Android A1 — BETA108 same Child-call proof under CI (2026-12-07)
+
+## NEW BETA108 CHECKPOINT
+
+- Read `docs/android/A1-293-BETA107-HONOR50-BETA108-SAME-CHILD-CALL-PROOF-20261207.md` first. The user's HONOR 50 BETA107 diagnostic was received: **acoustic FAIL**; `CHILD_MEDIAITEM_IDENTITY_MISSING` / `MODE0_BIRTH_MEDIAITEM_NOT_PINNED` persist, `S08_RENDERER=MISSING`, `SOURCE_FIRST=NOT_CONNECTED`. Keep the private TXT outside Git.
+- BETA108 retains an exact `OriginalChildCallProof` **only across the same signed original Child callback** (including its unchanged `chain.proceed()`), checking exact item/descriptor/wrapper/Track/Album/source and current successful setter generation on return. No new hooks, no source admission/PCM/AudioTrack change and no latest-item fallback. `SOURCE_FIRST_BATCH_READ_ONLY=true`.
+- Current source, synthetic Java regression and build-marker alignment: at least commit `9607c8ca3a5b719932c9779ce7078a129373ca0f`. Renderer Java/JVM regression run #47875562127 **SUCCESS**; main JVM #47875562192 contract job **SUCCESS**; native ARM13 and Android #170 compile gates were still in progress at the time of this note.
+- No BETA108 signed owner APK was verified or delivered at the time of this checkpoint. The future asset name is `CELIKOM-A1-BETA108-HOST0-Y2025-HONOR50-20261207.apk`. Perform the existing A1-285 `[export-beta-audio]` gated owner-only DRAFT export **only if** JVM/native/owner signer are PASS, then verify actual release asset, SHA-256, source commit and DRAFT status before giving the owner a link.
+- Do not claim audible ALT from source tests. Preserve branch, #120/HOST0, signed owner UPDATE_EXISTING, original Yandex Player, and existing defenses. No Windows/main/payment/Chrome Store/public release changes.
+
+---
+
 # CELIKOM Android A1 — BETA107 private APK delivered; await HONOR 50 diagnostic (2026-12-07)
 
 ## VERIFIED BETA107 PRIVATE OWNER APK — 2026-12-07
