@@ -70,7 +70,7 @@ class AliasCfgTests(unittest.TestCase):
         # misreads 0xb3 as a register; the bounded verifier must kill v3.
         ins=[
             (0,0x12,(0xb312,)),
-            (1,0x54,(0x54 | (1<<8) | (3<<12) | (3<<12),0)),
+            (1,0x54,(0x54 | (1<<8) | (3<<12),0)),
             (2,0x0e,(0x0e,))]
         self.assertEqual(check(ins,1,receiver=3),"CFG_ORIGINAL_TRACK_ALIAS_NOT_PROVEN")
 
