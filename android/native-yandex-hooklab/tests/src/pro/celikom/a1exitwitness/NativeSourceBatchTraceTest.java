@@ -2139,6 +2139,6 @@ public final class NativeSourceBatchTraceTest {
         testB70S08RejectsWrongFactoryChronology();
         testB70S08NeedsNestedFactoryAndPositiveRead();
         testB82DirectChildFactoryDescriptorChainWithoutBuilderReturn();
-        System.out.println("BETA95_FIRST_OPEN_PUBLISHER_PERIOD_AND_TRUE_OUTCOME_READONLY_PASS");
+        System.out.println("BETA96_FIRST_OPEN_UID_CHILD_RELATION_READONLY_PASS");
     }
 }

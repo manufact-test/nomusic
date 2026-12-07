@@ -1846,7 +1846,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA95_2010_OWNER_FIRST_OPEN_CURRENT_PERIOD_PROBE_REAL_OUTCOME_NATIVE_EXO_TRIAL_20261207", hook)
+        self.assertIn("A1_BETA96_2010_OWNER_UID_CHILD_FIRST_OPEN_READONLY_NATIVE_EXO_TRIAL_20261207", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)
@@ -1971,7 +1971,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V95_Y2025_ONE_OWNER_2010_FIRST_OPEN_CURRENT_PERIOD_PROBE_AND_REAL_OUTCOME"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V96_Y2025_ONE_OWNER_2010_UID_CHILD_FIRST_OPEN_READONLY_CORRELATION"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
@@ -2005,10 +2005,12 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("sourceBatchTrace.sourceScopedFirstOpenOutcome(", evidence)
         self.assertIn("MODE0_CHILD_FACTORY_SOURCE_CHAIN_REJECTED_", evidence)
         self.assertIn("onExoFirstOpenSourceDecision(", normalized)
-        self.assertIn("factorySourceLink,firstOpen, firstOpenPublisherPeriodGate, firstOpenPublisherItemGate, firstOpenSpecGate,firstOpenArmGate", normalized)
+        self.assertIn("factorySourceLink,firstOpen, firstOpenPublisherPeriodGate, firstOpenPublisherItemGate, firstOpenUidChildRelation, firstOpenSpecGate,firstOpenArmGate", normalized)
         self.assertIn("AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK", normalized)
         self.assertIn("SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_PERIOD_GATE", trace)
         self.assertIn("SOURCE_FIRST_OPEN_ATTEMPT_PUBLISHER_ITEM_GATE", trace)
+        self.assertIn("SOURCE_FIRST_OPEN_ATTEMPT_UID_CHILD_RELATION", trace)
+        self.assertIn("classifyMode0CurrentUidChildAtFirstOpen(", hook)
         attempt = evidence.split("    void onExoSourceInstanceOpenAttempt(Object source) {", 1)[1].split(
             "    void onExoSourceInstanceOpenFailure(Object source) {", 1)[0]
         failure = evidence.split("    void onExoSourceInstanceOpenFailure(Object source) {", 1)[1].split(

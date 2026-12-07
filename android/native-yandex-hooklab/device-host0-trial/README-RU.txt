@@ -1,8 +1,8 @@
-# CELIKOM Android A1 BETA95 — read-only диагностика первого open и CURRENT Period на HONOR 50
+# CELIKOM Android A1 BETA96 — read-only UID/Child-диагностика первого open на HONOR 50
 
-Установить **поверх BETA94** без удаления приложения и его данных. Это тот же #120/HOST0 и прежняя постоянная подпись владельца; другая подпись запрещена.
+Установить **поверх BETA95** без удаления приложения и его данных. Это тот же #120/HOST0 и прежняя постоянная подпись владельца; другая подпись запрещена.
 
-## Что изменилось в BETA95
+## Что изменилось в BETA96
 
 В полном TXT BETA92 было `CONTEXT_MISSING_111`, а события, созданные до появления Application context, терялись. Среди них отсутствовал результат `CURRENT_PERIOD_UID_INDEX`, поэтому нельзя было отличить недоступность Timeline-метода от несовпадения реальных индексов.
 
@@ -16,7 +16,7 @@ BETA95 сохраняет точные причины current-Period/current-ite
 
 ## Проверка на HONOR 50
 
-1. Установить APK поверх BETA94, не удаляя приложение и не очищая данные. Открыть CELIKOM и убедиться, что авторизация действует.
+1. Установить APK поверх BETA95, не удаляя приложение и не очищая данные. Открыть CELIKOM и убедиться, что авторизация действует.
 2. Выставить трек **«Как в 2010-м»** на 0:00 и запустить с самого начала. До появления звука не перематывать.
 3. Послушать первые 20–30 секунд и отметить, слышен ли альтернативный звук CELIKOM или оригинал Яндекса.
 4. Независимо от результата экспортировать полный TXT и отправить его для разбора. Не нужно многократно переключать треки или добивать приложение.
@@ -24,8 +24,8 @@ BETA95 сохраняет точные причины current-Period/current-ite
 
 ## Что должно быть в диагностике
 
-- `event=DIAGNOSTIC_BETA_BUILD;origin=A1_BETA95_2010_OWNER_FIRST_OPEN_CURRENT_PERIOD_PROBE_REAL_OUTCOME_NATIVE_EXO_TRIAL_20261207;error=ACTIVE`
-- `event=DIAGNOSTIC_BUILD;origin=NAV_V95_Y2025_ONE_OWNER_2010_FIRST_OPEN_CURRENT_PERIOD_PROBE_AND_REAL_OUTCOME;error=ACTIVE`
+- `event=DIAGNOSTIC_BETA_BUILD;origin=A1_BETA96_2010_OWNER_UID_CHILD_FIRST_OPEN_READONLY_NATIVE_EXO_TRIAL_20261207;error=ACTIVE`
+- `event=DIAGNOSTIC_BUILD;origin=NAV_V96_Y2025_ONE_OWNER_2010_UID_CHILD_FIRST_OPEN_READONLY_CORRELATION;error=ACTIVE`
 - `AUDIO_NATIVE_RENDERER_HOOK;origin=CURRENT_PERIOD_UID_INDEX;error=REGISTERED` либо `NO_HOOK`
 - `DIAGNOSTIC_EXPORT_QUALITY` с `CONTEXT_BUFFERED`, `CONTEXT_MISSING` и `CONTEXT_PENDING`
 - `AUDIO_CHROMA120_MODE0_FACTORY_PLAYER_CURRENT`
@@ -45,15 +45,21 @@ BETA95 сохраняет точные причины current-Period/current-ite
 - Остальные треки остаются ORIGINAL.
 - #120/HOST0, архитектура, DRM/подписи и постоянный owner signer не меняются. Новые подписи не создаются. Публичный релиз запрещён.
 
-**BETA95 не считается работающей подменой до реального ALT `AUDIO_OPEN/AUDIO_READ` в активном штатном плеере и подтверждения звука на HONOR 50.**
+**BETA96 не считается работающей подменой до реального ALT `AUDIO_OPEN/AUDIO_READ` в активном штатном плеере и подтверждения звука на HONOR 50.**
 
 
 ## Проверка исходников перед приватным экспортом
 
-- BETA95 должна пройти полный JVM + native ARM64/ARMv7 + publisher-first no-suppression 75s + persistent owner signer gate на одном и том же commit.
+- BETA96 должна пройти полный JVM + native ARM64/ARMv7 + publisher-first no-suppression 75s + persistent owner signer gate на одном и том же commit.
 - Точный source commit, workflow run, owner signer, APK SHA-256 и результат native gate фиксируются в `BUILD-PROVENANCE.json` и `SHA256SUMS.txt` при отдельном приватном экспорте.
-- Однократное разрешение BETA94 уже использовано. BETA95 не экспортировать без отдельного разрешения, только после полного CI PASS, прежняя owner-подпись, UPDATE_EXISTING, неопубликованный DRAFT. Публичный выпуск запрещён.
+- Разрешение на приватный экспорт BETA95 уже использовано. BETA96 без отдельного нового разрешения владельца **не экспортировать**. После полного CI PASS допускается только отдельно согласованный DRAFT, прежняя owner-подпись, UPDATE_EXISTING. Публичный выпуск запрещён.
 
 ## Приватный экспорт BETA95 (разрешён 2026-12-07)
 
 Владелец ответил «ок» на запрос отдельного разрешения на приватную сборку BETA95 после успешных исходных JVM и Native ARM13 проверок. Разрешён **однократный** owner-only APK-экспорт с прежней постоянной подписью и `UPDATE_EXISTING` без сброса данных. Только GitHub Release DRAFT, не публиковать, не отправлять в магазины, не включать `FRESH_INSTALL_AUTHORIZED`. Проверка звука и новой диагностики на HONOR 50 всё ещё необходима.
+
+## Что даст BETA96
+
+BETA95 доказала, что исходный `open()` возвращается успешно, но factory PeriodUID и PlaybackInfo CURRENT UID различаются. Прежняя отметка `MODE0_EARLY_ITEM_NO_CURRENT_FACTORY_PLAYER_PERIOD` — это пропуск проверки MediaItem из-за PeriodUID, а не доказательство другого текущего трека. Поэтому BETA96 добавляет в SESSION_1 поле `SOURCE_FIRST_OPEN_ATTEMPT_UID_CHILD_RELATION`. Оно проверяет наличие factory/current UID в точном publisher Timeline и **независимо** сравнивает выбранный Timeline Window MediaItem с точной ссылкой из original Child. Никаких изменений допуска подмены или аудиобайтов нет: совпадение MediaItem не разрешает ALT при несовпавшем PeriodID.
+
+**BETA96 исходники ещё не экспортированы в APK.** Однократное разрешение на BETA95 уже использовано. Для приватного экспорта BETA96 потребуется новое отдельное разрешение, после CI.
