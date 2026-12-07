@@ -22,6 +22,21 @@ SAFE_NO_WRITE = IF_BRANCHES|GOTOS|SWITCHES|TERMINATORS|set(
     list(range(0x6e,0x79))+[0x00,0x24,0x25,0x26,0x1d,0x1e,
                             0xfa,0xfb,0xfc,0xfd])
 
+# Signed Dalvik has distinct destination shapes. The pre-existing generic
+# audit helper masks most destinations to four bits and must not be used for
+# 23x/21c/22b destination-vAA opcodes with registers above v15.
+DESTINATION_8 = (set(range(0x2d,0x32)) | set(range(0x44,0x4b))
+                 | set(range(0x60,0x67)) | set(range(0x90,0xb0))
+                 | set(range(0xd8,0xe3)))
+def exact_written_register(op,words,audit):
+    if op in (0x20,0x21,0x23):
+        return (words[0]>>8)&15
+    if op in (0x24,0x25):
+        return None  # filled-new-array has ONLY an invoke-style result
+    if op in DESTINATION_8:
+        return (words[0]>>8)&255
+    return audit.written_register(op,words)
+
 def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
                               audit,move_object):
     if (arg_reg is None or call_index<0 or call_index>=len(ins)
@@ -84,17 +99,7 @@ def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
         elif op==0x1f: # check-cast retains the exact object
             pass
         else:
-            # These DEX 22c/12x array/invoke shapes are not uniform
-            # 11x destinations. The generic historical audit helper returns
-            # packed source+destination bits for 20/21/23 and a fictitious
-            # destination for 24/25 (filled-new-array). Never mistake those
-            # operands for an out-of-range register or a new ID producer.
-            if op in (0x20,0x21,0x23):
-                written=(words[0]>>8)&15
-            elif op in (0x24,0x25):
-                written=None
-            else:
-                written=audit.written_register(op,words)
+            written=exact_written_register(op,words,audit)
             if written is not None:
                 if written>=size:return "CFG_WRITE_REGISTER_INVALID"
                 tags[written]=""
