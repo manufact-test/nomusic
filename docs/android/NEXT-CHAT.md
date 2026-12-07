@@ -1,56 +1,44 @@
-# CELIKOM Android A1 — next chat handoff
+# CELIKOM Android A1 — current next-chat handoff
 
-## Current checkpoint
+## IMMEDIATE STATUS
 
-- Repository: `manufact-test/nomusic`
-- Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
-- BETA94 code checkpoint with full source/native CI success: `9f60bf8ac45072d11f3dc2df8bcebe535d88d25f`
-- Current branch HEAD is a docs-only descendant of the tested code checkpoint; fetch the branch head before starting. No source changes were made after `9f60bf8ac45072d11f3dc2df8bcebe535d88d25f`.
-- BETA93 HONOR 50 diagnostic has been received and analyzed. Do not wait for another BETA93 diagnostic.
-- BETA94 adds read-only correlation of the exact first DataSource open attempt to the target source-batch frame.
-- Full BETA94 CI passed, but the verdict is `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. No actual same-runtime audio substitution has been proven.
-- No BETA94 owner APK has been exported. The owner-only export gate was skipped; no public release was created.
+**The user has ALREADY authorized the owner-only BETA94 APK export, and it has ALREADY been triggered. Do not ask again and do not trigger a duplicate.**
+
+- Repo: `manufact-test/nomusic`
+- Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
+- BETA94 tested source commit: `9f60bf8ac45072d11f3dc2df8bcebe535d88d25f`
+- BETA94 export trigger commit: `2b878ce2668c86b004a1c2b055cc7064f1e2251f`
+- Active GitHub Actions run at handoff: [#47769448019](https://github.com/manufact-test/nomusic/actions/runs/47769448019)
+- Snapshot: JVM PASS; native ARM13 in progress; packaging/draft delivery not yet verified.
+- Current branch HEAD is a documentation-only descendant of the export trigger. Fetch HEAD live before making further changes.
+- Expected private asset: `CELIKOM-A1-BETA94-HOST0-Y2025-HONOR50-20261207.apk`
+- **First next action: check the CURRENT state of run #47769448019 and of the private DRAFT release.** It may already be finished.
 
 ## Mandatory reading
 
-1. `docs/android/A1-276-BETA93-DIAGNOSTIC-REVIEW-BETA94-FIRST-OPEN-CORRELATION-20261207.md`
-2. `docs/android/A1-275-NEXT-CHAT-BETA93-WAIT-FRESH-HONOR50-DIAGNOSTICS-20261207.md` — historical pre-diagnostic freeze; superseded by #276
-3. `docs/android/A1-273-BETA93-PRECONTEXT-DIAGNOSTIC-BUFFER-20261206.md`
-4. `docs/android/A1-270-BETA92-TIMELINE-PERIOD-UID-INDEX-FALLBACK-20261206.md`
-5. `docs/android/A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`
-6. `docs/android/A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md`
-7. `android/native-yandex-hooklab/device-host0-trial/README-RU.txt`
+1. `docs/android/A1-277-BETA94-OWNER-EXPORT-RUN-HANDOFF-20261207.md` **(latest, operational handoff)**
+2. `docs/android/A1-276-BETA93-DIAGNOSTIC-REVIEW-BETA94-FIRST-OPEN-CORRELATION-20261207.md`
+3. `docs/android/A1-275-NEXT-CHAT-BETA93-WAIT-FRESH-HONOR50-DIAGNOSTICS-20261207.md` (history only)
+4. `docs/android/A1-273-BETA93-PRECONTEXT-DIAGNOSTIC-BUFFER-20261206.md`
+5. `docs/android/A1-270-BETA92-TIMELINE-PERIOD-UID-INDEX-FALLBACK-20261206.md`
+6. `docs/android/A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`
+7. `docs/android/A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md`
+8. `android/native-yandex-hooklab/device-host0-trial/README-RU.txt`
 
-## What BETA93 proved
+## What to do next
 
-In target session `SESSION_1`, S01 and S03–S06 were SAME_SELECTION; S02, S07, and S08 remained MISSING. The selected Child/Factory descriptor references agreed, but Descriptor constructor Track/Album proof was UNRESOLVED and its Wrapper reference was DIFFERENT_REF. Nested Factory birth was exact, but nested Factory open and first-open source evidence were missing.
+- **SUCCESS:** Verify the actual BETA94 release is `draft=true`, unpublished, and has exactly APK + README + provenance + checksums. Confirm existing owner signer and no fresh install. Provide the *real* draft-release link and simple test instructions to the owner. Then **wait for NEW BETA94 HONOR 50 diagnostic TXT**.
+- **RUNNING:** Continue with this same run; do not retrigger.
+- **FAILED:** Inspect exact logs and fix the blocker narrowly; rerun gates only as justified. Never bypass owner signing, native ARM13, publisher-first 75s, or draft-only restrictions.
 
-Do not attribute global first-open counters or global live-period rejection counts to SESSION_1.
+## BETA93 evidence / BETA94 purpose
 
-## What BETA94 changed
+BETA93 target SESSION_1 had S01 and S03–S06 same selection, but S02, S07, S08 MISSING. Descriptor constructor Track/Album unresolved, constructor wrapper DIFFERENT_REF, exact nested Factory birth observed but no nested open confirmed. BETA94 adds read-only correlation of the FIRST DataSource open attempt to that exact target source-batch, with identity joins and precise veto reasons. It does NOT prove audible ALT.
 
-- Captures the first-open attempt only against an exact successful owner-target source frame.
-- Records DataSource, Descriptor, outer/nested Factory reference relationships, setter generation, current-frame status, gate reasons, and original open outcome.
-- Preserves the detailed `MODE0_PREOPEN_CHAIN_*` rejection reason.
-- Does not promote S02/S07, change audio routing, enable ALT, alter readData/offsets, or weaken guards.
-- Keeps `SOURCE_FIRST_BATCH_READ_ONLY=true`.
+Do not mix global counters and separate playback requests with target-session facts. Inspect `AUDIO_CHROMA120_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK` and `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_*` in the fresh BETA94 TXT. Original/ALT read events must be verified for the target session.
 
-## Next action
+## Unchanged constraints
 
-The code and CI checkpoint are ready for the next owner diagnostic, but the private BETA94 APK has **not** been exported. Obtain explicit owner-only approval before triggering the `[export-beta-audio]` opt-in. Keep the release unpublished and owner-only.
+Preserve approved #120/HOST0 architecture, A1-204 roadmap, current owner signer, `SOURCE_FIRST_BATCH_READ_ONLY=true`, publisher-first and fail-closed source identity, logical zero, no original/ALT mixing, no bypass of checks, no public release. CI passing ≠ real audio substitution.
 
-After approval and export:
-1. Install over existing BETA93 on HONOR 50 using UPDATE_EXISTING; never fresh-install.
-2. Play the target track from 0:00 and do not seek.
-3. Export the diagnostic and inspect `AUDIO_CHROMASYNC_MODE0_FIRST_OPEN_SOURCE_BATCH_LINK` and `SESSION_1_SOURCE_FIRST_OPEN_ATTEMPT_*`.
-4. Only then decide the next source-chain fix.
-
-## Frozen constraints
-
-- Direct continuation only; do not restart the project or redesign architecture.
-- Preserve the approved #120 / HOST0 architecture and #204 roadmap.
-- Keep publisher-first behavior and all fail-closed identity checks.
-- Never infer target-session evidence from global aggregates.
-- Do not enable alternate source routing or modify original DataSource/readData/byte offsets without exact source proof.
-- CI success is not acoustic proof. Do not call CELIKOM replacement working until the actual owner-device playback and diagnostic prove it.
-- Do not publish a public release or Chrome Web Store listing without separate approval.
+After private APK delivery, owner updates over BETA93 on HONOR 50 (NO uninstall/data clear), plays `Как в 2010-м` from 0:00 without seeking, listens 20–30 seconds and exports TXT. Do not ask to resend BETA92/BETA93 logs.
