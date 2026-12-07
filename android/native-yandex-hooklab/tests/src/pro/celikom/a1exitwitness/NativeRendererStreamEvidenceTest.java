@@ -5450,6 +5450,77 @@ public final class NativeRendererStreamEvidenceTest {
             "BETA107_DUPLICATE_SCOPE_AMBIGUITY_RECORDED");
     }
 
+    private static void testBETA108ExactChildCallProofSurvivesClosedCoroutine() {
+        Beta107Fixture f=new Beta107Fixture();
+        f.stage.onOriginalChildCoroutineConstructed(
+            f.outerCoroutine,f.source,f.source);
+        f.stage.enterOriginalChildCoroutineResume(f.outerCoroutine,f.source);
+        StageBAudioEvidence.OriginalChildCallProof proof;
+        Object[] setter={f.wrapper,f.track,f.album,f.source,Long.valueOf(701L)};
+        try {
+            check(f.stage.onOriginalChildCoroutineDescriptor(
+                f.childItem,f.wrapper,f.descriptor,f.source),
+                "BETA108_CHILD_PRE_RETURN_DESCRIPTOR_EXACT");
+            String bridge=f.stage.onOriginalChildSetterAlbumBridge(
+                f.owner,f.configuration,f.childItem,f.source,
+                f.wrapper,f.track,f.album,f.descriptor,
+                f.wrapper,f.track,f.album,f.source);
+            check("EXACT_SUCCESSFUL_SETTER_ALBUM".equals(bridge),
+                "BETA108_CHILD_PRE_RETURN_ALBUM_EXACT");
+            proof=f.stage.pinExactOriginalChildCallProof(
+                bridge,f.childItem,f.descriptor,setter);
+            check(proof!=null,"BETA108_EXACT_CHILD_INVOCATION_PROOF_PINNED");
+            check(f.stage.pinExactOriginalChildCallProof(
+                "CHILD_CALLBACKS_NOT_UNIQUE",f.childItem,f.descriptor,setter)==null,
+                "BETA108_NON_SUCCESSFUL_BRIDGE_CANNOT_MINT_PROOF");
+        } finally {f.stage.exitOriginalChildCoroutineResume();}
+
+        // A later original Child hook callback can see a different active
+        // coroutine, even when both carry the same verified Source.
+        f.stage.onOriginalChildCoroutineConstructed(
+            f.innerCoroutine,f.source,f.source);
+        f.stage.enterOriginalChildCoroutineResume(f.innerCoroutine,f.source);
+        try {
+            f.stage.onExoFactoryCreated(f.descriptor,f.originalFactory);
+            check("MODE0_BIRTH_MEDIAITEM_NOT_PINNED".equals(
+                f.stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                    f.child,f.childItem,f.derivedItem,f.descriptor,
+                    f.originalFactory,setter)),
+                "BETA108_WITHOUT_LOCAL_PROOF_ORIGINAL_GAP_REMAINS_FAIL_CLOSED");
+
+            // Same invocation, exact item/descriptor/source/Track/Album/
+            // generation: the pre-return proof is valid after chain.proceed.
+            check("MODE0_BIRTH_EXACT_ORIGINAL_SOURCE_ONLY".equals(
+                f.stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                    f.child,f.childItem,f.derivedItem,f.descriptor,
+                    f.originalFactory,setter,proof)),
+                "BETA108_EXACT_LOCAL_PROOF_RECOVERS_ORIGINAL_CHILD_BIRTH");
+
+            check("MODE0_BIRTH_MEDIAITEM_NOT_PINNED".equals(
+                f.stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                    new Object(),f.childItem,new Object(),new Object(),
+                    f.originalFactory,setter,proof)),
+                "BETA108_DIFFERENT_DESCRIPTOR_REJECTED");
+            Object[] nextEpoch={
+                f.wrapper,f.track,f.album,f.source,Long.valueOf(702L)};
+            check("MODE0_BIRTH_MEDIAITEM_NOT_PINNED".equals(
+                f.stage.rememberOriginalMode0ChildForLaterCurrentRead(
+                    new Object(),f.childItem,new Object(),f.descriptor,
+                    f.originalFactory,nextEpoch,proof)),
+                "BETA108_NEXT_EPOCH_CANNOT_REUSE_PREVIOUS_CALL_PROOF");
+        } finally {f.stage.exitOriginalChildCoroutineResume();}
+        String evidence=String.join("\n",f.stage.exportLines());
+        check(evidence.contains("origin=B108_CHILD_CALL_PROOF_PINNED;error=ONE"),
+            "BETA108_PRE_RETURN_PIN_RECORDED");
+        check(evidence.contains("origin=B108_CHILD_CALL_PROOF_ACCEPTED;error=ONE"),
+            "BETA108_POST_RETURN_MATCH_RECORDED");
+        check(evidence.contains("origin=B108_CHILD_CALL_PROOF_REJECTED;error=FEW"),
+            "BETA108_WRONG_DESCRIPTOR_EPOCH_REJECTED");
+        check(String.join("\n",f.trace.exportLines()).contains(
+            "SESSION_1_S08_RENDERER;error=MISSING"),
+            "BETA108_IDENTITY_PROOF_NEVER_PROMOTES_RENDERER");
+    }
+
     private interface FakeFactoryFieldContract {}
     private static final class FakeFactoryFieldImpl
             implements FakeFactoryFieldContract {}
@@ -5534,6 +5605,7 @@ public final class NativeRendererStreamEvidenceTest {
         testB74ExactChildSetterAlbumBridgeDirectAndFallbackPaths();
         testBETA106NestedChildIdentityDoesNotPoisonExactBirth();
         testBETA107NestedCoroutineScopeRetainsOuterChildIdentity();
+        testBETA108ExactChildCallProofSurvivesClosedCoroutine();
         testBETA107DuplicateActiveCoroutineChildIdentityRejected();
         testAttachmentAndRealReadAlias();
         testDetachesAndReattachmentAcrossNext();
