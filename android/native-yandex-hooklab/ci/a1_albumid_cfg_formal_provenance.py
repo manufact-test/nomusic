@@ -74,7 +74,6 @@ def must_original_album_field(dex,caller,flags,off,ins,call_index,arg_reg,
     states={0:tuple(start)}
     todo=deque([0])
     count=0
-    unknown_opcodes=set()
     while todo:
         i=todo.popleft()
         count+=1
@@ -220,6 +219,7 @@ def diagnose_original_album_argument(dex,caller,flags,off,ins,call_index,arg_reg
     album_values={"ALBUM_ID_FIELD_FROM_ALBUM","ALBUM_NUMERIC_FIELD_FROM_ALBUM",
                   "ALBUM_ID_STRING_CONVERSION"}
     track_values={"TRACK_ID_FIELD_FROM_TRACK"}
+    unknown_opcodes=set()
     while todo:
         i=todo.popleft()
         count+=1
