@@ -88,6 +88,7 @@ const4_then_read=[
 assert test(FakeDex(fields,3,1),"("+ALBUM+")V",
             const4_then_read,2,1)==(
     "CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED")
+assert exact_written_register(0x53,(0x53|(1<<8)|(3<<12),10),FakeAudit)==1
 assert exact_written_register(0xfe,(0xfe|(201<<8),0),FakeAudit)==201
 assert exact_written_register(0xff,(0xff|(199<<8),0),FakeAudit)==199
 assert exact_written_register(0x8f,(0x8f|(3<<8)|(1<<12),),FakeAudit)==3
@@ -122,7 +123,7 @@ assert track_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
 
 numeric_fields={**fields,10:(ALBUM,"private_numeric","J")}
 numeric_dex=FakeDex(numeric_fields,4,1)
-numeric=[(0,0x53,(0x53|(1<<8)|(2<<12),10)),invoke(2),ret(5)]
+numeric=[(0,0x53,(0x53|(1<<8)|(3<<12),10)),invoke(2),ret(5)]
 numeric_diag=diagnose(numeric_dex,"("+ALBUM+")V",numeric,1,1)
 assert numeric_diag["origin_categories"]==["ALBUM_NUMERIC_FIELD_FROM_ALBUM"]
 
