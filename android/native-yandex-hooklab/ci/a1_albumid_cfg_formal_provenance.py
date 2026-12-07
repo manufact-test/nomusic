@@ -29,8 +29,15 @@ DESTINATION_8 = (set(range(0x2d,0x32)) | set(range(0x44,0x4b))
                  | set(range(0x60,0x67)) | set(range(0x90,0xb0))
                  | set(range(0xd8,0xe3)))
 def exact_written_register(op,words,audit):
+    # 11n const/4 uses vA in the high nibble, NOT the whole high byte.
+    if op==0x12:
+        return (words[0]>>8)&15
+    # 22c/12x array/object operations use vA in a four-bit nibble.
     if op in (0x20,0x21,0x23):
         return (words[0]>>8)&15
+    # 21c const-method-handle/type have an eight-bit vAA destination.
+    if op in (0xfe,0xff):
+        return (words[0]>>8)&255
     if op in (0x24,0x25):
         return None  # filled-new-array has ONLY an invoke-style result
     if op in DESTINATION_8:
