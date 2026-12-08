@@ -5,34 +5,25 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Exact #120 Retrofit Response constructor selector, independent of Class identity. */
+/**
+ * Exact Retrofit Response class selector for the pinned #120 runtime.
+ *
+ * Retrofit's constructor ABI can differ across the host's bundled versions.
+ * Restrict by the exact Response class name, then inspect each constructor's
+ * arguments at runtime instead of assuming one library signature.
+ */
 public final class FckResponseConstructorContract {
     private FckResponseConstructorContract() {}
 
-    public static boolean matches(Constructor<?> candidate) {
-        if (candidate == null) return false;
-        Class<?>[] parameters = candidate.getParameterTypes();
-        String[] names = new String[parameters.length];
-        for (int i = 0; i < parameters.length; i++) names[i] = parameters[i].getName();
-        return matchesParameterTypeNames(names);
-    }
-
-    public static boolean matchesParameterTypeNames(String[] names) {
-        return names != null
-            && names.length == 3
-            && "okhttp3.Response".equals(names[0])
-            && Object.class.getName().equals(names[1])
-            && "okhttp3.ResponseBody".equals(names[2]);
+    public static boolean isResponseClass(Class<?> responseClass) {
+        return responseClass != null
+            && "retrofit2.Response".equals(responseClass.getName());
     }
 
     public static List<Constructor<?>> matchingConstructors(Class<?> responseClass) {
-        if (responseClass == null
-                || !"retrofit2.Response".equals(responseClass.getName()))
-            return Collections.emptyList();
+        if (!isResponseClass(responseClass)) return Collections.emptyList();
         List<Constructor<?>> matches = new ArrayList<>();
-        for (Constructor<?> candidate : responseClass.getDeclaredConstructors()) {
-            if (matches(candidate)) matches.add(candidate);
-        }
+        Collections.addAll(matches, responseClass.getDeclaredConstructors());
         return Collections.unmodifiableList(matches);
     }
 }
