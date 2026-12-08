@@ -56,6 +56,15 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 
 Подробности и sanitized JSON — в A1-304. Не повторять Window scan и не расширять его в общий DEX sweep.
 
+### A1-306 — exact Period-bound Selected identity
+
+- Найден конкретный разрыв: `CertifiedCurrentOriginalQueue` содержал точный Period и SLOT_B holder, но `Native120SourceFirstAdapter.Selected` сохранял только holder. Его `same()` мог повторно использовать прежний Selected при том же holder/item и другом Period.
+- Selected теперь требует и хранит exact Period object; `same()` сравнивает его по reference identity. Live Child provider передаёт `q.period`.
+- Owner network worker повторно получает CertifiedCurrentOriginalQueue, сверяет Selected.period/queueItem/editionObject с Period/holder/publisher receipt, проверяет MediaItem join и повторяет queue witness после него.
+- Regression: тот же Track/Album/holder/Child/Factory/generation/IDs, но другой Period object → ORIGINAL.
+- CI [#48067098834](https://github.com/manufact-test/nomusic/actions/runs/48067098834) — SUCCESS, exact ABI JVM 47 checks. CI [#48067451670](https://github.com/manufact-test/nomusic/actions/runs/48067451670) — SUCCESS on `bfe2459c`: class-backed JVM 31, staged Factory 37, range map 16, owner file store 47 checks; owned Android module compile SUCCESS.
+- Это закрывает именно Period identity edge. Это не issuer receipt, не реальный worker/file результат и не аудиоподмена. Подробности — A1-306.
+
 ### A1-305 — bounded signed queue metadata candidate
 
 - В [CI #48053967456](https://github.com/manufact-test/nomusic/actions/runs/48053967456) — **SUCCESS** на code SHA `9a7ebb729511de035063a594bf2fb8e91dfdfea2`.
