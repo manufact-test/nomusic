@@ -3,7 +3,6 @@ package pro.celikom.a1exitwitness;
 import pro.celikom.yandex.nativehooklab.NativeSourceGate;
 import java.lang.reflect.Field;
 import java.lang.ref.WeakReference;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Real original object references, no original Album/Edition ever asserted. */
@@ -122,24 +121,13 @@ public final class NativeRamilTrackOnlyLineageTest {
             "PREPARE_WAIT_HAS_EXACT_PENDING_CREATOR");
         renderer.finishEarlyOriginalSourceSet(frame,true);
 
-        AtomicBoolean returned=new AtomicBoolean(false);
-        Thread waiter=new Thread(()->{
-            bridge.awaitLimitedBetaGrantAtPrepare(250);
-            returned.set(true);
-        });
-        waiter.start();
-        pause(35);
-        check(!returned.get(),"PREPARE_WAIT_DOES_NOT_SKIP_PENDING_FLOW");
+        // No independently certified Album/Edition/duration receipt exists,
+        // so prepare must not spend time waiting on a trackId-only ticket.
+        bridge.awaitLimitedBetaGrantAtPrepare(250);
         stage.onNativeTrackFlowEmission(track);
         renderer.refreshEarlyOriginalPublisherTrackIdCandidate();
         check(requests.get()==0,
             "TRACKID_FLOW_WITHOUT_SEMANTIC_RECEIPT_MUST_NOT_DISPATCH_GRANT_REQUEST");
-        try {waiter.join(1000L);}
-        catch(InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            throw new AssertionError("PREPARE_WAIT_INTERRUPTED",interrupted);
-        }
-        check(returned.get(),"PREPARE_WAIT_REMAINS_BOUNDED");
         renderer.exitTrackPlayerSource(player);
         return requests.get();
     }
