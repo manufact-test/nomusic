@@ -11,6 +11,8 @@ on:
       - android/native-yandex-hooklab/ci/test_a1_private_track_album_serialization_source.py
       - android/native-yandex-hooklab/ci/a1_private_track_album_constructor_source.py
       - android/native-yandex-hooklab/ci/test_a1_private_track_album_constructor_source.py
+      - android/native-yandex-hooklab/ci/NativeTrackAlbumModelValueWitnessTest.java
+      - android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumModelValueWitness.java
       - .github/workflows/android-a1-track-metadata-api-source-audit.yml
   workflow_dispatch:
 
@@ -92,6 +94,18 @@ jobs:
           python3 -B android/native-yandex-hooklab/ci/test_a1_private_track_album_constructor_source.py
           python3 -B android/native-yandex-hooklab/ci/a1_private_track_album_constructor_source.py \
             --xapk "$RUNNER_TEMP/celikom-track-metadata-api/yandex-music-2025-10-4-120-1gpr.xapk"
+
+      - name: Test original Track and Album model value cross-witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/celikom-model-value-witness"
+          javac -d "$RUNNER_TEMP/celikom-model-value-witness" \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumFieldWitness.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumModelValueWitness.java \
+            android/native-yandex-hooklab/ci/NativeTrackAlbumModelValueWitnessTest.java
+          java -cp "$RUNNER_TEMP/celikom-model-value-witness" \
+            pro.celikom.a1exitwitness.NativeTrackAlbumModelValueWitnessTest
 
       - name: Securely remove the temporary signed research input
         if: always()
