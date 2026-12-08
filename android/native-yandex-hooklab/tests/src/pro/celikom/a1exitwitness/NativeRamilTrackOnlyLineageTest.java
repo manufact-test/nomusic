@@ -722,6 +722,9 @@ public final class NativeRamilTrackOnlyLineageTest {
         check(route.isArmed(dataSource)
                 && bridge.chosenSource()==NativeSourceGate.Choice.ALTERNATE,
             "READONLY_EXCEPTION_REMAINS_TRACK_SCOPED_AND_FIRST_OPEN_ONLY");
+        check(Long.valueOf(sound.length).equals(
+                route.openIfApproved(dataSource,0,-1L)),
+            "STRICT_OWNER_ROUTE_OPENS_ONLY_AFTER_RECEIPT");
         check(route.closeIfApproved(dataSource),
             "STRICT_OWNER_ROUTE_CLOSES_EXCLUSIVELY");
         bridge.stopForAuthenticatedOwner();
