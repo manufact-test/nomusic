@@ -4,8 +4,9 @@
 
 ## 1. Обязательно прочитать
 
-1. **Сначала** `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` — последний bounded signed audit Timeline Window, его точный отрицательный результат и CI.
-2. `A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md` — competitor-led результат, граница issuer producer и SEALED_MP3_READY gate.
+1. **Сначала** `A1-306-EXACT-PERIOD-BOUND-SELECTED-AND-TRACK-MODEL-CLOSURE-20261208.md` — exact Period/SLOT_B binding fix, regression и последние signed model findings.
+2. `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` — bounded signed audit Timeline Window, его точный отрицательный результат и CI.
+3. `A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md` — competitor-led результат, граница issuer producer и SEALED_MP3_READY gate.
 3. `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md`.
 4. `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md`.
 5. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md`.
@@ -18,8 +19,8 @@
 
 - GitHub: `manufact-test/nomusic`.
 - Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Последний code/test checkpoint: `9a7ebb729511de035063a594bf2fb8e91dfdfea2` (bounded signed queue metadata audit + regression).
-- После него менялись только handoff-документы A1-303/A1-304 и NEXT-CHAT; playback/production source не менялся. **Перед любыми изменениями обязательно получи актуальный live branch HEAD.** Не откатывай последующие commits.
+- Последний code/test checkpoint: `bfe2459c795e5aaa16a365516862a03ab4145a9b` (exact Period-bound Selected identity, owner-worker queue revalidation, explicit Period test fixtures).
+- После `9a7ebb7` были закрыты bounded queue parent/caller, `versionId` и Track/Album/FileInfo candidate passes, затем исправлена потеря exact Period identity в Selected. Playback architecture and product gates were not changed. **Перед любыми изменениями обязательно получи актуальный live branch HEAD.** Не откатывай последующие commits.
 - Commit `e05910a4c8b98de2e82c2ebb110849c2686cea0a` исправил устаревшие synthetic AlbumId CFG ожидания receiver-origin categories; signed issuer CI [#48051455103](https://github.com/manufact-test/nomusic/actions/runs/48051455103) — SUCCESS.
 
 ## 3. Что реально сделано
