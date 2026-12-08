@@ -53,6 +53,28 @@ class LiveMode0DeferredHook(unittest.TestCase):
         self.assertIn('return "SEALED_MP3_READY".equals(status);', witness)
         self.assertNotIn("offerAuthenticatedApprovedAudio(", owner[materialize:reject])
 
+    def test_finite_first_open_and_local_seek_are_bound_to_delivered_local_bytes(self):
+        adapter = (ROOT / "app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java").read_text()
+        range_map = (ROOT / "app/src/main/java/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMap.java").read_text()
+        proxy = (ROOT / "app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java").read_text()
+        factory = (ROOT / "authorized-integration/src/CelikomOriginalFB0Factory120.java").read_text()
+        local = (ROOT / "authorized-integration/src/CelikomLocalFB0DataSource120.java").read_text()
+
+        self.assertIn("map(Object originalDataSpec,", adapter)
+        self.assertIn("boolean localCoordinatesConfirmed", adapter)
+        self.assertIn("return new NativeProxyDataSourceFactory.Range(0,-1L);", range_map)
+        self.assertIn("original.position>signed.bytes", range_map)
+        self.assertIn("original.length>signed.bytes-original.position", range_map)
+        self.assertIn("ranges.map(originalSpec,expected,signed,false)", factory)
+        self.assertIn("ranges.map(spec,expected,signed,localCoordinatesConfirmed)", factory)
+        self.assertIn("localCoordinatesConfirmed=true;", factory)
+        self.assertIn("onPositiveReadDeliveredToHost()", proxy)
+        self.assertIn("if(count>0)ranges.onPositiveReadDeliveredToHost();", local)
+        self.assertLess(local.index("if(count>0)fire(BYTES,count);"),
+                        local.index("if(count>0)ranges.onPositiveReadDeliveredToHost();"))
+        self.assertIn("openedFile.seek(range.position)", proxy)
+        self.assertIn("AUTHORIZED_LOCAL_SOURCE_TOO_SHORT_FOR_DATASPEC", proxy)
+
     def test_no_download_on_audio_thread_or_unrelated_audio_path(self):
         self.assertIn("initializeFileStore(", self.hook)
         self.assertIn("At hook installation only", self.bridge)
