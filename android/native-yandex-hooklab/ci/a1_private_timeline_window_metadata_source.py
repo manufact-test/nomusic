@@ -215,8 +215,12 @@ def inspect(splits):
                                 raise ValueError("TIMELINE_WINDOW_POPULATOR_NO_BODY")
                             populator_defs.append((dex, method, flags, code_off))
 
-        if len(dexes) != 6 or len(window_defs) != 1 or len(populator_defs) != 1:
-            raise ValueError("TIMELINE_WINDOW_EXACT_SIGNED_TARGETS_NOT_UNIQUE")
+        if len(dexes) != 6:
+            raise ValueError("TIMELINE_WINDOW_SIGNED_DEX_COUNT_DRIFT")
+        if len(window_defs) != 1:
+            raise ValueError("TIMELINE_WINDOW_CLASS_DEFINITION_COUNT_" + str(len(window_defs)))
+        if len(populator_defs) != 1:
+            raise ValueError("TIMELINE_WINDOW_POPULATOR_DEFINITION_COUNT_" + str(len(populator_defs)))
 
         window_dex, superclass = window_defs[0]
         if superclass == "Ljava/lang/Object;":
