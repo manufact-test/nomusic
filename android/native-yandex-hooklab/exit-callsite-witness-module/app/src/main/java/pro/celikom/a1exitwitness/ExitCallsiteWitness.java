@@ -4384,7 +4384,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         String digest = trackIdDigest(id);
         if (digest == null) return;
         synchronized (recentFileInfoRequestTrackIds) {
-            recentFileInfoRequestTrackIds.put(digest, SystemClock.elapsedRealtime());
+            recentFileInfoRequestTrackIds.put(digest, android.os.SystemClock.elapsedRealtime());
             while (recentFileInfoRequestTrackIds.size() > 64) {
                 String first = recentFileInfoRequestTrackIds.keySet().iterator().next();
                 recentFileInfoRequestTrackIds.remove(first);
@@ -4398,7 +4398,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         synchronized (recentFileInfoRequestTrackIds) {
             Long seenAt = recentFileInfoRequestTrackIds.get(digest);
             return seenAt != null
-                && SystemClock.elapsedRealtime() - seenAt.longValue() <= 120000L;
+                && android.os.SystemClock.elapsedRealtime() - seenAt.longValue() <= 120000L;
         }
     }
 
