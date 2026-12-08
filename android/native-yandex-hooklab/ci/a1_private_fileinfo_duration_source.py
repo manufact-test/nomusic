@@ -27,6 +27,7 @@ MODELS = {
 }
 FILEINFO_DTO = MODELS["fileinfo_dto"]
 FILEINFO_AUX_4 = MODELS["fileinfo_aux_4"]
+# This is the verified auxiliary response DTO from the prior signed audit.
 DURATION_FIELD_LABELS = {
     "duration": "duration", "durationms": "duration_ms",
     "durationmillis": "duration_ms", "durationus": "duration_us",
