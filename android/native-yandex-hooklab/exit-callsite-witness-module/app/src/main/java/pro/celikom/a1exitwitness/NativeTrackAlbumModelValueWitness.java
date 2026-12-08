@@ -60,7 +60,6 @@ final class NativeTrackAlbumModelValueWitness {
                 || expectedDurationMs<=0 || expectedDurationMs>86_400_000L)
             return failure("EXPECTED_METADATA_INVALID",0,0,0);
 
-        final Field albumLink;
         try {
             NativeTrackAlbumFieldWitness.Result relation =
                 NativeTrackAlbumFieldWitness.findUniqueFinalField(
@@ -72,12 +71,9 @@ final class NativeTrackAlbumModelValueWitness {
                     relation.field,originalAlbum.getClass(),originalTrack)
                     !=originalAlbum)
                 return failure("ORIGINAL_ALBUM_LINK_MISMATCH",0,0,0);
-            albumLink=relation.field;
         } catch(Throwable unavailable) {
             return failure("ORIGINAL_ALBUM_LINK_UNAVAILABLE",0,0,0);
         }
-        if(albumLink==null)
-            return failure("ORIGINAL_ALBUM_LINK_UNAVAILABLE",0,0,0);
 
         TextMatch album=uniqueTextOrIntegralMatch(originalAlbum,expectedAlbumId);
         if(album.count!=1 || album.value==null)
@@ -88,7 +84,7 @@ final class NativeTrackAlbumModelValueWitness {
         // A signed grant may explicitly declare editionId == the exact
         // publisher @Query(trackId). In that case the original API argument
         // itself is the independent source; do not guess a second model field.
-        if(originalPublisherTrackIdIdMatches(originalPublisherTrackId,
+        if(originalPublisherTrackIdMatches(originalPublisherTrackId,
                 expectedEditionId)) {
             edition=new TextMatch(1,originalPublisherTrackId);
         } else {
