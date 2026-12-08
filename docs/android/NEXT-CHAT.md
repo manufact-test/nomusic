@@ -17,8 +17,8 @@
 
 - GitHub: `manufact-test/nomusic`.
 - Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Последний подтверждённый branch HEAD до A1-303 документационного checkpoint: `05bfc7df3d4e24bf0d052ec6676ff80952cad4cc`. Между пользовательским HEAD `8185a1f6` и ним добавлены bounded private audits и обязательная проверка SEALED_MP3_READY; не откатывать эти коммиты.
-- A1-303 — следующий docs checkpoint. **Всегда получай текущий live branch HEAD перед изменениями; не откатывай code/docs commits и не считай старый code HEAD текущим branch HEAD.**
+- Последний проверенный branch HEAD перед этой синхронизацией NEXT-CHAT: `1c4bb332b0b5a71a25b843943ffcc74c5be87a8f`. Между пользовательским HEAD `8185a1f6` и ним добавлены bounded private audits, SEALED_MP3_READY admission guard и актуальные handoff-документы; не откатывать эти коммиты.
+- A1-303 — текущий bounded checkpoint по publisher producer/competitor и SEALED_MP3_READY. **Всегда получай текущий live branch HEAD перед изменениями; не откатывай code/docs commits и не считай старый code HEAD текущим branch HEAD.**
 
 ## Что реально сделано
 
@@ -29,13 +29,13 @@
 - Worker-путь получения owner-approved MP3 теперь закодирован через существующий `NativeOwnerControlPlane` network executor и `Native120OwnerApprovedFileStore`. Он проверяет grant, owner session, generation, точный Child/Factory и current MediaItem. Это **не означает**, что worker уже отработал или файл реально запечатан.
 - Узкий подписанный аудит Of6 + шести непосредственных object types не нашёл semantic AlbumId/editionId/duration: 0 semantic annotations, 0 direct getter candidates, 0 named candidates, 0 Bundle key accesses. Это отрицательный результат только для Of6 и его одного hop, не доказательство отсутствия метаданных во всём приложении.
 
-Подробности и commits — в A1-302.
+Подробности и commits — в A1-302 и A1-303.
 
 ## CI и фактический статус продукта
 
-[CI #48014691211](https://github.com/manufact-test/nomusic/actions/runs/48014691211), SHA `850468b2`:
+Последний полный JVM + Native ARM13 run [#48024762380](https://github.com/manufact-test/nomusic/actions/runs/48024762380), audit SHA `7d84a91e`:
 
-- JVM job — SUCCESS; 4/4 новых static live-hook regression tests; `NativeRendererStreamEvidenceTest: PASS`.
+- JVM job — SUCCESS; в том числе `test_sealed_mp3_ready_is_hard_precondition_before_offer` — PASS.
 - Native Android 13 ARM job — SUCCESS; 75-second publisher-first/clone-second read-only test завершился.
 - Его точный verdict: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`; `stage_b_current_player_album_edition_attested=false`; `acoustic_product_proven=false`.
 - Owner handset не трогали; инструкции владельцу и private APK draft/export были SKIPPED. Никакого BETA109 и APK для владельца нет.
