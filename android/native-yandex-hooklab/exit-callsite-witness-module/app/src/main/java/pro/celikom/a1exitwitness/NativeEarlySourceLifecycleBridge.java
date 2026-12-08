@@ -608,8 +608,6 @@ final class NativeEarlySourceLifecycleBridge
             Object originalTrack,Object originalAlbum,Object originalSource,
             String exactPublisherTrackId,NativeGrantContract.Grant serverGrant,
             String allowedOrigin) {
-        NativeTrackIdBetaPolicy.mark(
-            NativeTrackIdBetaPolicy.Step.OWNER_OFFER_REJECTED);
         return false;
     }
 
