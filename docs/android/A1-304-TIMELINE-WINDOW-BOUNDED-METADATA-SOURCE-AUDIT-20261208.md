@@ -122,3 +122,30 @@ Last owner-device fact remains BETA108 / HONOR 50 audible FAIL: original track p
 - Do not touch Windows, `main`, backend, payment or Chrome Store.
 
 **Final verdict:** `TIMELINE_WINDOW_SCOPE_CLOSED_NEGATIVE`; all 8 synthetic tests and the signed audit passed on `d2663e69`. No original publisher receipt producer is established. Product remains NO-GO / ORIGINAL fallback; no APK, BETA109 or owner listening request.
+
+## 8. Follow-up A1-305 — bounded signed queue metadata candidate audit
+
+After the Timeline Window negative, one concrete schema candidate was checked without using the remote Ynison service, OAuth, a new permission, or a live device: exact whitelisted queue identity labels in all six DEX files of the same pinned publisher-signed #120 XAPK. The scan exports only aggregate counts and checks whether those candidate fields are directly read or type-linked by the already-known original Track/Album/Source/Child/Factory source roles.
+
+Files:
+- `android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py`
+- `android/native-yandex-hooklab/ci/test_a1_private_signed_ynison_queue_metadata.py`
+- the existing signed issuer workflow runs the test and audit against the exact pinned XAPK.
+
+CI [#48053967456](https://github.com/manufact-test/nomusic/actions/runs/48053967456) — **SUCCESS** on audit code SHA `9a7ebb729511de035063a594bf2fb8e91dfdfea2`. The scanner was complete: six DEX, zero skipped large classes, zero malformed source methods.
+
+Sanitized result:
+- 190 classes contain at least one allowlisted identity-label candidate;
+- exactly one class contains the `playableId + albumIdOptional` pair;
+- a `durationMs` field candidate exists somewhere in the signed DEX set;
+- **no `editionId` / `edition_id` field candidate exists**;
+- zero classes contain the complete `trackId + albumId + editionId + durationMs` set;
+- zero classes contain `playableId + albumIdOptional + editionId + durationMs`;
+- zero direct candidate-field reads and zero candidate-type links from every already-known Track creator/continuation/flow/model, player source setter, descriptor builder/continuation, MediaSource, Child Factory or Child item role;
+- no exact current Source generation or selected Period binding was established.
+
+Verdict: `SIGNED_QUEUE_IDENTITY_INCOMPLETE_OR_NOT_LINKED_TO_SOURCE`.
+
+**Interpretation:** the single queue metadata pair and the separate duration candidate are not a publisher receipt. The queue pair is not read or type-linked by the existing source roles, there is no editionId, and no same-generation Source binding exists. Do not feed these values to `onCertifiedOriginalSourceWithDuration`, do not add a queue hook, and do not treat this as a route to audio admission. The audit did not contact Ynison or use OAuth; the user's prior exclusion of live Ynison remains in force.
+
+This closes that specific signed queue-label candidate. Combined with A1-297, A1-303 and the exact Window audit above, there is still no evidenced production publisher producer. Product state is unchanged: `SOURCE_FIRST_BATCH_READ_ONLY=true`, ORIGINAL fallback, no BETA109, no owner APK, no audio code change.
