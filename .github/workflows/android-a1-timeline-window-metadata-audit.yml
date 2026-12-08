@@ -11,10 +11,10 @@ on:
       - .github/workflows/android-a1-timeline-window-metadata-audit.yml
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: a1-timeline-window-metadata-audit-\${{ github.ref }}
+  group: a1-timeline-window-metadata-audit-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -49,7 +49,7 @@ jobs:
       - name: Download and verify exact user-authorized publisher-signed original privately
         shell: bash
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
