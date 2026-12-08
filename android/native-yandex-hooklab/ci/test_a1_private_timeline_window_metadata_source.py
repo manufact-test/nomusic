@@ -5,7 +5,7 @@ import unittest
 from a1_private_timeline_window_metadata_source import (
     WINDOW, WINDOW_POPULATOR, DURATION_FIELD_LABELS,
     SEMANTIC_GETTER_LABELS, semantic_field_label, semantic_bundle_key,
-    semantic_getter_return_type_allowed, field_category,
+    semantic_getter_return_type_allowed, field_category, is_assignable_to,
 )
 
 
@@ -57,6 +57,14 @@ class TimelineWindowMetadataSourceTest(unittest.TestCase):
         self.assertTrue(semantic_getter_return_type_allowed("Ljava/lang/String;"))
         self.assertTrue(semantic_getter_return_type_allowed("J"))
         self.assertFalse(semantic_getter_return_type_allowed("Z"))
+
+    def test_exact_timeline_window_override_hierarchy_is_bounded(self):
+        relations = {
+            "LConcreteTimeline;": {"LIntermediateTimeline;"},
+            "LIntermediateTimeline;": {"LTva;"},
+        }
+        self.assertTrue(is_assignable_to("LConcreteTimeline;", "LTva;", relations))
+        self.assertFalse(is_assignable_to("LUnrelated;", "LTva;", relations))
 
 
 if __name__ == "__main__":
