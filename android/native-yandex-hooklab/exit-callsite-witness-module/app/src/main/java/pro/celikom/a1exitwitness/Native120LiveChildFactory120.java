@@ -24,13 +24,14 @@ final class Native120LiveChildFactory120 {
     private static final ArrayList<DeferredBinding> deferredBindings=new ArrayList<>();
 
     private static final class DeferredBinding {
-        final WeakReference<Object> source,track,album,deferred;
+        final WeakReference<Object> source,track,album,item,deferred;
         final long generation;
-        DeferredBinding(Object source,Object track,Object album,Object deferred,
-                long generation) {
+        DeferredBinding(Object source,Object track,Object album,Object item,
+                Object deferred,long generation) {
             this.source=new WeakReference<>(source);
             this.track=new WeakReference<>(track);
             this.album=new WeakReference<>(album);
+            this.item=new WeakReference<>(item);
             this.deferred=new WeakReference<>(deferred);
             this.generation=generation;
         }
@@ -124,7 +125,9 @@ final class Native120LiveChildFactory120 {
                             || q.period!=period || q.track!=track
                             || q.album!=album || q.source!=source
                             || q.generation!=epoch
-                            || !NativeTrackIdBetaPolicy.allows(q.publisher.trackId))
+                            || !NativeTrackIdBetaPolicy.allows(q.publisher.trackId)
+                            || !renderer.exactCurrentOriginalMediaItemForPeriod(
+                                period,source,derivedOf6))
                         return null;
                     // The independently certified original publisher receipt is
                     // the identity of this edition; no server placeholder.
@@ -168,7 +171,8 @@ final class Native120LiveChildFactory120 {
                 for(int i=deferredBindings.size()-1;i>=0;i--) {
                     DeferredBinding prior=deferredBindings.get(i);
                     if(prior.source.get()==null || prior.track.get()==null
-                            || prior.album.get()==null || prior.deferred.get()==null
+                            || prior.album.get()==null || prior.item.get()==null
+                            || prior.deferred.get()==null
                             || prior.generation!=epoch || prior.source.get()!=source) {
                         deferredBindings.remove(i);
                         stale=true;
@@ -176,7 +180,7 @@ final class Native120LiveChildFactory120 {
                 }
                 if(deferredBindings.size()>=16)deferredBindings.remove(0);
                 deferredBindings.add(new DeferredBinding(
-                    source,track,album,result,epoch));
+                    source,track,album,derivedOf6,result,epoch));
             }
             if(stale)invalidateStoreOnly();
             return result(returned,"DEFERRED_LIVE_CHILD_FACTORY_INSTALLED_ORIGINAL_UNTIL_ISSUER_FILE");
@@ -244,6 +248,8 @@ final class Native120LiveChildFactory120 {
                             || binding.source.get()!=originalSource
                             || binding.track.get()!=originalTrack
                             || binding.album.get()!=originalAlbum)continue;
+                    Object item=binding.item.get();
+                    if(item==null)continue;
                     Object deferred=binding.deferred.get();
                     if(deferred==null)continue;
                     Object live=deferred.getClass().getMethod(
@@ -257,6 +263,11 @@ final class Native120LiveChildFactory120 {
                         continue;
                     }
                     if(!selectedType.isInstance(selected))continue;
+                    Object currentPeriod=early.originalPeriodCandidateForFactoryFirstOpen(
+                        generation,originalTrack,originalAlbum,originalSource);
+                    if(currentPeriod==null
+                            || !renderer.exactCurrentOriginalMediaItemForPeriod(
+                                currentPeriod,originalSource,item))continue;
                     Class<?> selectedClass=selected.getClass();
                     Object child=deferred.getClass().getMethod("child").invoke(deferred);
                     Object factory=deferred.getClass().getMethod("factory").invoke(deferred);
