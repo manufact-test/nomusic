@@ -132,19 +132,19 @@ def extractor_argument_shape(dex, method_index):
 
 def _exact_extractor_source_register(code: bytes, pc: int, opcode: int):
     """Dalvik 35c/3rc instance receiver + ONE MediaDataSource argument."""
-    if opcode==0x6e:  # invoke-virtual {C,D}
-        return code[pc+4]>>4 if code[pc+1]>>4==2 else None
+    if opcode==0x6e:  # invoke-virtual {C,D,...}
+        return code[pc+4]>>4 if code[pc+1]>>4>=2 else None
     if opcode==0x74:  # invoke-virtual/range {vCCCC .. vNNNN}
-        return struct.unpack_from("<H",code,pc+4)[0]+1 if code[pc+1]==2 else None
+        return struct.unpack_from("<H",code,pc+4)[0]+1 if code[pc+1]>=2 else None
     return None
 
 
 def _exact_extractor_receiver_register(code: bytes, pc: int, opcode: int):
     """Exactly the receiver in invoke-virtual {receiver, MediaDataSource}."""
     if opcode==0x6e:
-        return code[pc+4]&15 if code[pc+1]>>4==2 else None
+        return code[pc+4]&15 if code[pc+1]>>4>=2 else None
     if opcode==0x74:
-        return struct.unpack_from("<H",code,pc+4)[0] if code[pc+1]==2 else None
+        return struct.unpack_from("<H",code,pc+4)[0] if code[pc+1]>=2 else None
     return None
 
 
@@ -341,6 +341,67 @@ def semantic_name_label(name: str) -> str:
             label=label[len(prefix):]
             break
     return label if label in SEMANTIC_NAME_LABELS else ""
+
+
+def _source_role_category(owner: str) -> str:
+    if owner in SOURCE_ROLE_OWNERS:return SOURCE_ROLE_OWNERS[owner]
+    if owner.startswith(("Lru/yandex/","Lcom/yandex/")):return "OTHER_YANDEX"
+    return "OTHER_PACKAGE"
+
+
+def exact_extractor_caller_parameter_type_categories(dex, method_index: int):
+    try:
+        _owner,_name,proto=dex.method_signature(method_index)
+        count,offset=struct.unpack_from("<II",dex.data,72)
+        if proto>=count or offset+count*12>len(dex.data):return {"UNREADABLE_PROTO":1}
+        params_off=struct.unpack_from("<I",dex.data,offset+proto*12+8)[0]
+        if params_off==0:return {}
+        if params_off+4>len(dex.data):return {"UNREADABLE_PROTO":1}
+        n=struct.unpack_from("<I",dex.data,params_off)[0]
+        if n>24 or params_off+4+n*2>len(dex.data):return {"UNREADABLE_PROTO":1}
+        cats=Counter()
+        for i in range(n):
+            type_index=struct.unpack_from("<H",dex.data,params_off+4+i*2)[0]
+            cats[publisher_audio_type_category(dex.type(type_index))]+=1
+        return dict(sorted(cats.items()))
+    except (AttributeError,IndexError,ValueError,struct.error,DexError):
+        return {"UNREADABLE_PROTO":1}
+
+
+def summarize_extractor_source_callsite_rows(rows) -> dict:
+    callsites=[]
+    for row in rows[:8]:
+        method_steps=sorted(set(row["same_method_steps"]))[:20]
+        class_steps=sorted(set(row.get("same_class_steps",())))[:20]
+        method_roles=sorted(set(row["same_method_roles"]))[:20]
+        class_roles=sorted(set(row.get("same_class_roles",())))[:20]
+        callsites.append({
+            "overload_category":row["overload"],
+            "source_argument_origin_category":row["argument_origin"],
+            "extractor_receiver_origin_category":row["receiver_origin"],
+            "caller_parameter_type_categories":row["caller_parameter_categories"],
+            "caller_return_type_category":row["return_shape"],
+            "same_method_public_steps":method_steps,
+            "same_class_public_steps":class_steps,
+            "same_method_public_roles":method_roles,
+            "same_class_public_roles":class_roles,
+            "same_method_reads_samples":"READ_SAMPLE_DATA" in method_steps,
+            "same_class_reads_samples":"READ_SAMPLE_DATA" in class_steps,
+            "same_method_has_codec_or_audio_output":(
+                "ANDROID_MEDIA_CODEC_INPUT" in method_roles
+                or "ANDROID_AUDIO_TRACK_OUTPUT" in method_roles),
+            "same_class_has_codec_or_audio_output":(
+                "ANDROID_MEDIA_CODEC_INPUT" in class_roles
+                or "ANDROID_AUDIO_TRACK_OUTPUT" in class_roles),
+        })
+    return {
+        "exact_setdatasource_callsite_count_bounded":min(len(rows),8),
+        "overload_categories":sorted({row["overload"] for row in rows[:8]}),
+        "callsites":callsites,
+        "real_player_execution_proven":False,
+        "same_original_track_album_source_setter_generation_proven":False,
+        "publisher_semantic_receipt_proven":False,
+    }
 
 
 def _invoke_registers(code: bytes, pc: int, opcode: int):
@@ -733,7 +794,7 @@ def classify_private_extractor_sink_lifecycle(rows: list[dict]) -> dict:
         "private_symbols_disclosed":False,
     }
 
-def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_rows=None):
+def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_rows=None, extractor_source_rows=None):
     """Actual DEX invoke instructions; never logs direct caller identities.
 
     A code path present in DEX is NOT proof that Android executed it.
@@ -746,10 +807,13 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
     same_body=0
     # These maps exist only in the ephemeral analysis process.
     lifecycle_by_owner={}
+    roles_by_owner={}
     exact_sink_methods=[]
+    row_start=len(extractor_source_rows) if extractor_source_rows is not None else 0
     for _index, code in dex.code_methods():
         body_roles=set()
         framework_steps=[]
+        extractor_sink_indexes=[]
         found_exact_media_sink=False
         try:
             instructions=decode_instructions(code)
@@ -774,6 +838,8 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                 if role=="ANDROID_MEDIA_EXTRACTOR_SOURCE":
                     shape=extractor_argument_shape(dex,method_index)
                     overloads[shape]+=1
+                    if shape in ("MEDIA_DATA_SOURCE","FILE_DESCRIPTOR","FD_OFFSET_LENGTH"):
+                        extractor_sink_indexes.append((index,shape))
                     if shape=="MEDIA_DATA_SOURCE":
                         found_exact_media_sink=True
                         if private_sink_rows is not None:
@@ -783,9 +849,30 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                             private_sink_rows.append((
                                 dex.method(_index)[0],
                                 _exact_extractor_register_origin(dex,code,instructions,index)))
-        if framework_steps and sink_lifecycle_rows is not None:
-            caller_owner=dex.method(_index)[0] # never serialized
+        caller_owner=dex.method(_index)[0] # private key, never serialized
+        if framework_steps:
             lifecycle_by_owner.setdefault(caller_owner,set()).update(framework_steps)
+        if body_roles:
+            roles_by_owner.setdefault(caller_owner,set()).update(body_roles)
+        if extractor_source_rows is not None:
+            for sink_index,shape in extractor_sink_indexes:
+                argument_origin=_exact_extractor_register_origin(
+                    dex,code,instructions,sink_index)
+                receiver_origin=_exact_extractor_register_origin(
+                    dex,code,instructions,sink_index,receiver=True)
+                extractor_source_rows.append({
+                    "_owner":caller_owner,
+                    "overload":shape,
+                    "argument_origin":(
+                        "DIRECT_NEW_OBJECT" if argument_origin[0]=="NEW_INSTANCE"
+                        else argument_origin[0]),
+                    "receiver_origin":exact_extractor_receiver_category(receiver_origin),
+                    "caller_parameter_categories":exact_extractor_caller_parameter_type_categories(
+                        dex,_index),
+                    "return_shape":exact_extractor_caller_return_shape(dex,_index),
+                    "same_method_steps":tuple(framework_steps),
+                    "same_method_roles":tuple(sorted(body_roles)),
+                })
         if found_exact_media_sink and sink_lifecycle_rows is not None:
             if len(exact_sink_methods)>=4:
                 raise DexError("EXACT_EXTRACTOR_LIFECYCLE_BOUND")
@@ -811,6 +898,11 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
             "ANDROID_AUDIO_TRACK_OUTPUT" in body_roles or
             "ANDROID_MEDIA_CODEC_INPUT" in body_roles):
             same_body+=1
+    if extractor_source_rows is not None:
+        for row in extractor_source_rows[row_start:]:
+            owner=row.pop("_owner")
+            row["same_class_steps"]=tuple(lifecycle_by_owner.get(owner,()))
+            row["same_class_roles"]=tuple(sorted(roles_by_owner.get(owner,())))
     if sink_lifecycle_rows is not None:
         for owner,steps,shape,parameter_shape,returns_object,receiver_category in exact_sink_methods:
             if len(sink_lifecycle_rows)>=4:
@@ -940,6 +1032,7 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
         getsize=set()
         exact_sink_rows=[]
         exact_sink_lifecycle=[]
+        all_extractor_source_rows=[]
         try:
             exact_media_source_lineage=inspect_exact_media_extractor_source_lineage(parts)
         except Exception as lineage_error:
@@ -1013,6 +1106,8 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
         "exact_media_extractor_source_lifecycle_audit":classify_private_extractor_sink_lifecycle(
             exact_sink_lifecycle),
         "exact_media_extractor_source_lineage":exact_media_source_lineage,
+        "exact_extractor_source_callsite_audit":summarize_extractor_source_callsite_rows(
+            all_extractor_source_rows),
         "actual_current_track_binding_proven":False,
         "source_before_decoder_execution_proven":False,
         "native_audio_playback_proven":False,
