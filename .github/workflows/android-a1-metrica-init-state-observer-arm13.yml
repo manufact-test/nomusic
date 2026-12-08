@@ -54,6 +54,8 @@ on:
       - 'android/native-yandex-hooklab/ci/test_a1_private_request_context_metadata_provenance.py'
       - 'android/native-yandex-hooklab/ci/a1_private_original_track_duration_source.py'
       - 'android/native-yandex-hooklab/ci/test_a1_private_original_track_duration_source.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_fileinfo_duration_source.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_fileinfo_duration_source.py'
       - 'android/native-yandex-hooklab/ci/a1_private_original_child_item_field_witness.py'
       - 'android/native-yandex-hooklab/ci/test_lca9_tca_birth_origin.py'
       - 'android/native-yandex-hooklab/device-audio-trial/**'
@@ -465,6 +467,10 @@ jobs:
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_original_track_duration_source.py
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_private_original_track_duration_source.py -v
           python3 -B android/native-yandex-hooklab/ci/a1_private_original_track_duration_source.py \
+            --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_fileinfo_duration_source.py
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_private_fileinfo_duration_source.py -v
+          python3 -B android/native-yandex-hooklab/ci/a1_private_fileinfo_duration_source.py \
             --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
           child_target="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PrivateOriginalChildSourceTarget.java"
           test ! -e "$child_target"
