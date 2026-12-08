@@ -46,7 +46,7 @@ SOURCE_ROLE_OWNERS = {
     "LiLb;": "ORIGINAL_MEDIA_ITEM_SOURCE",
 }
 TRACK_ID_LABELS = {"trackid", "trackids", "track_id", "track_ids", "track-id", "track-ids"}
-MAX_ANNOTATED_METHODS = 4096
+MAX_ANNOTATED_METHODS = 12000
 MAX_ANNOTATIONS_PER_SET = 64
 MAX_ANNOTATION_ELEMENTS = 64
 MAX_TRACK_ENDPOINTS = 128
@@ -144,9 +144,9 @@ def method_annotation_sets(dex):
         base = dex.class_offset + class_index * 32
         owner = dex.descriptor(dex.u32(base))
         class_flags = dex.u32(base + 4)
-        # Retrofit service interfaces live in the signed Yandex remote API
-        # namespace. Exclude app models, UI and unrelated annotation-heavy code.
-        if not (class_flags & 0x0200) or "/remote/" not in owner.lower():
+        # Inspect interface declarations only. The endpoint may be outside
+        # the known remote package, so the exact path filter below is the scope.
+        if not (class_flags & 0x0200):
             continue
         directory = dex.u32(base + 20)
         if not directory:
