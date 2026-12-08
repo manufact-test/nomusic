@@ -112,22 +112,34 @@ def diagnose(dex,signature,ins,index,arg,caller=("LX;","run",None),flags=0x8,rel
         dex,method,flags,100,ins,index,arg,FakeAudit,
         move_object_registers,"OTHER_CALLER",None,relations)
 
+
+def assert_album_field_origin(diagnostic, category, receiver_tag):
+    expected=sorted([
+        category,
+        "ALBUM_FIELD_RECEIVER_TAG_"+receiver_tag,
+    ])
+    assert diagnostic["origin_categories"]==expected
+
+
 # Safe may-origin output must distinguish a real Album field from an
 # unproven field without exporting the private field name or value.
 direct_diag=diagnose(album,"("+ALBUM+")V",simple,1,1)
-assert direct_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
+assert_album_field_origin(
+    direct_diag,"ALBUM_ID_FIELD_FROM_ALBUM","ALBUM_FORMAL_0")
 assert direct_diag["formal_counts"]["album"]==1
 assert direct_diag["boundary_reason"] is None
 
 track_album=[iget(2,3,7,0),iget(1,2,8,2),invoke(4),ret(7)]
 track_diag=diagnose(track,"("+TRACK+")V",track_album,2,1)
-assert track_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
+assert_album_field_origin(
+    track_diag,"ALBUM_ID_FIELD_FROM_ALBUM","ALBUM_OBJECT_FROM_TRACK")
 
 numeric_fields={**fields,10:(ALBUM,"private_numeric","J")}
 numeric_dex=FakeDex(numeric_fields,4,1)
 numeric=[(0,0x53,(0x53|(1<<8)|(3<<12),10)),invoke(2),ret(5)]
 numeric_diag=diagnose(numeric_dex,"("+ALBUM+")V",numeric,1,1)
-assert numeric_diag["origin_categories"]==["ALBUM_NUMERIC_FIELD_FROM_ALBUM"]
+assert_album_field_origin(
+    numeric_diag,"ALBUM_NUMERIC_FIELD_FROM_ALBUM","ALBUM_FORMAL_0")
 
 # One branch reads the Album field; the other supplies a constant. The
 # explanation must expose both possible origins, never collapse to proof.
@@ -141,8 +153,11 @@ branch_paths=[
     (9,0x0e,(0x0e,))
 ]
 branch_diag=diagnose(branch_dex,"("+ALBUM+")V",branch_paths,4,1)
-assert branch_diag["origin_categories"]==[
-    "ALBUM_ID_FIELD_FROM_ALBUM","CONSTANT_STRING"]
+assert branch_diag["origin_categories"]==sorted([
+    "ALBUM_FIELD_RECEIVER_TAG_ALBUM_FORMAL_0",
+    "ALBUM_ID_FIELD_FROM_ALBUM",
+    "CONSTANT_STRING",
+])
 
 try_diag=diagnose(FakeDex(fields,3,1,tries=1),
                   "("+ALBUM+")V",simple,1,1)
@@ -154,7 +169,8 @@ assert try_diag["boundary_reason"]=="TRY_CATCH_HANDLER_PRESENT"
 # not erase an unrelated live Album formal from the CFG state.
 side_effect=[iget(1,2,8,0),(2,0x5b,(0x5b|(1<<8)|(2<<12),0)),invoke(4),ret(7)]
 side_diag=diagnose(album,"("+ALBUM+")V",side_effect,2,1)
-assert side_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
+assert_album_field_origin(
+    side_diag,"ALBUM_ID_FIELD_FROM_ALBUM","ALBUM_FORMAL_0")
 side_must=test(album,"("+ALBUM+")V",side_effect,2,1)
 assert side_must=="CFG_ALBUM_FIELD_FROM_FORMAL_NOT_CURRENT_SOURCE"
 
@@ -171,7 +187,8 @@ mixed_album=FakeDex(fields,4,2)
 mixed_ins=[iget(1,3,8,0),invoke(2),ret(5)]
 mixed_diag=diagnose(
     mixed_album,"(Ljava/lang/String;"+ALBUM+")V",mixed_ins,1,1)
-assert mixed_diag["origin_categories"]==["ALBUM_ID_FIELD_FROM_ALBUM"]
+assert_album_field_origin(
+    mixed_diag,"ALBUM_ID_FIELD_FROM_ALBUM","ALBUM_FORMAL_1")
 assert try_diag["try_item_count"]==1
 
 
