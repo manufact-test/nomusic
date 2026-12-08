@@ -220,7 +220,6 @@ final class Native120LiveChildFactory120 {
                 || !early.isSuccessfulOriginalSource(generation,originalTrack,
                     originalAlbum,originalSource))
             return false;
-        final ArrayList<Object[]> matches=new ArrayList<>();
         final ArrayList<DeferredBinding> snapshot;
         synchronized(Native120LiveChildFactory120.class) {
             snapshot=new ArrayList<>(deferredBindings);
@@ -232,33 +231,56 @@ final class Native120LiveChildFactory120 {
             Class<?> liveType=Class.forName(
                 "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$LiveSelection",
                 false,linked);
-            for(DeferredBinding binding:snapshot) {
-                if(binding.generation!=generation
-                        || binding.source.get()!=originalSource
-                        || binding.track.get()!=originalTrack
-                        || binding.album.get()!=originalAlbum)continue;
-                Object deferred=binding.deferred.get();
-                if(deferred==null)continue;
-                Object live=deferred.getClass().getMethod(
-                    "downloadLiveSelection").invoke(deferred);
-                if(live==null || !liveType.isInstance(live))continue;
-                Object selected=liveType.getMethod("current").invoke(live);
-                if(selected==null || !selectedType.isInstance(selected))continue;
-                Class<?> selectedClass=selected.getClass();
-                Object child=deferred.getClass().getMethod("child").invoke(deferred);
-                Object factory=deferred.getClass().getMethod("factory").invoke(deferred);
-                if(selectedClass.getField("track").get(selected)!=originalTrack
-                        || selectedClass.getField("album").get(selected)!=originalAlbum
-                        || selectedClass.getField("child").get(selected)!=child
-                        || selectedClass.getField("factory").get(selected)!=factory
-                        || selectedClass.getField("generation").getLong(selected)!=generation
-                        || !trackId.equals(selectedClass.getField("trackId").get(selected))
-                        || !albumId.equals(selectedClass.getField("albumId").get(selected))
-                        || !editionId.equals(selectedClass.getField("editionId").get(selected)))
-                    continue;
-                matches.add(new Object[]{selected,live});
+            Object[] chosen=null;
+            boolean firstOpenWon=false;
+            // The grant may arrive before the publisher seals its current
+            // PeriodID. Wait briefly on this network worker only; first-open
+            // or Next cancels the wait and permanently keeps ORIGINAL.
+            for(int attempt=0;attempt<40 && chosen==null;attempt++) {
+                ArrayList<Object[]> matches=new ArrayList<>();
+                firstOpenWon=false;
+                for(DeferredBinding binding:snapshot) {
+                    if(binding.generation!=generation
+                            || binding.source.get()!=originalSource
+                            || binding.track.get()!=originalTrack
+                            || binding.album.get()!=originalAlbum)continue;
+                    Object deferred=binding.deferred.get();
+                    if(deferred==null)continue;
+                    Object live=deferred.getClass().getMethod(
+                        "downloadLiveSelection").invoke(deferred);
+                    if(live==null || !liveType.isInstance(live))continue;
+                    Object selected=liveType.getMethod("current").invoke(live);
+                    if(selected==null) {
+                        Object opened=deferred.getClass().getMethod(
+                            "firstOpenAttempted").invoke(deferred);
+                        firstOpenWon|=Boolean.TRUE.equals(opened);
+                        continue;
+                    }
+                    if(!selectedType.isInstance(selected))continue;
+                    Class<?> selectedClass=selected.getClass();
+                    Object child=deferred.getClass().getMethod("child").invoke(deferred);
+                    Object factory=deferred.getClass().getMethod("factory").invoke(deferred);
+                    if(selectedClass.getField("track").get(selected)!=originalTrack
+                            || selectedClass.getField("album").get(selected)!=originalAlbum
+                            || selectedClass.getField("child").get(selected)!=child
+                            || selectedClass.getField("factory").get(selected)!=factory
+                            || selectedClass.getField("generation").getLong(selected)!=generation
+                            || !trackId.equals(selectedClass.getField("trackId").get(selected))
+                            || !albumId.equals(selectedClass.getField("albumId").get(selected))
+                            || !editionId.equals(selectedClass.getField("editionId").get(selected)))
+                        continue;
+                    matches.add(new Object[]{selected,live});
+                }
+                if(matches.size()>1 || firstOpenWon)return false;
+                if(matches.size()==1)chosen=matches.get(0);
+                else {
+                    if(early.generation()!=generation
+                            || !early.isSuccessfulOriginalSource(generation,
+                                originalTrack,originalAlbum,originalSource))return false;
+                    if(attempt<39)Thread.sleep(50L);
+                }
             }
-            if(matches.size()!=1 || early.generation()!=generation
+            if(chosen==null || early.generation()!=generation
                     || !early.isSuccessfulOriginalSource(generation,originalTrack,
                         originalAlbum,originalSource))return false;
             Class<?> grantType=Class.forName(
@@ -271,10 +293,12 @@ final class Native120LiveChildFactory120 {
                         approved,entitled,audioUrl,expiresAtMs,mimeType);
             Method download=store.getClass().getMethod("download",selectedType,
                 liveType,grantType,long.class,String.class);
-            Object[] match=matches.get(0);
-            Object outcome=download.invoke(store,match[0],match[1],
+            Object outcome=download.invoke(store,chosen[0],chosen[1],
                 grant,originalDurationMs,ownerSessionId);
             return Boolean.TRUE.equals(outcome);
+        } catch(InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
         } catch(Throwable unavailable) {
             return false;
         }
