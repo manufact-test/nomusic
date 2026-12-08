@@ -26,4 +26,13 @@ public final class FckResponseConstructorContract {
         Collections.addAll(matches, responseClass.getDeclaredConstructors());
         return Collections.unmodifiableList(matches);
     }
+    /** Original-success provenance only: no grant, payload or codec rewrite. */
+    public static boolean eligibleForCurrentSourceRecheck(String trackId,
+            boolean samePublisherRequest, int originalHttpCode, String dtoCategory) {
+        return samePublisherRequest
+            && trackId != null && trackId.matches("[1-9][0-9]{0,19}")
+            && originalHttpCode >= 200 && originalHttpCode < 300
+            && ("GET_FILE_INFO_DTO".equals(dtoCategory)
+                || "FILE_INFO_DTO".equals(dtoCategory));
+    }
 }

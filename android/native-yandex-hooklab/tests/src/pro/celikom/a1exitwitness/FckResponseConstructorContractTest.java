@@ -24,6 +24,19 @@ public final class FckResponseConstructorContractTest {
             "UNRELATED_CLASS_REJECTED");
         check(!FckResponseConstructorContract.isResponseClass(null),
             "NULL_CLASS_REJECTED");
+
+        check(FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
+            "123456", true, 200, "GET_FILE_INFO_DTO"), "MATCHING_SUCCESS_RECHECK");
+        check(FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
+            "123456", true, 206, "FILE_INFO_DTO"), "FILEINFO_DTO_RECHECK");
+        check(!FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
+            "123456", false, 200, "GET_FILE_INFO_DTO"), "UNMATCHED_REQUEST_REJECTED");
+        check(!FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
+            "123456", true, 403, "GET_FILE_INFO_DTO"), "SERVER_ERROR_REJECTED");
+        check(!FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
+            "123456", true, 200, "BODY_OTHER"), "UNRECOGNIZED_DTO_REJECTED");
+        check(!FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
+            "0", true, 200, "FILE_INFO_DTO"), "NONPOSITIVE_ID_REJECTED");
         System.out.println("FCK_RESPONSE_ALL_DECLARED_CONSTRUCTORS_SELECTED_PASS");
     }
 }

@@ -139,6 +139,12 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("isOkHttpResponse(argument)", method)
         self.assertIn("parameterTypes.length", method)
         self.assertIn('emit("AUDIO_FCK_REQUEST", "FILE_INFO_API",', code)
+        self.assertIn('eligibleForCurrentSourceRecheck(', method)
+        self.assertIn('onConfirmedOriginalFileInfoResponse(', method)
+        self.assertIn('originalResponseHttpCode(rawResponse)', method)
+        self.assertIn('emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",', method)
+        self.assertNotIn('chain.setArg(', method)
+        self.assertNotIn('chain.setResult(', method)
 
 
 if __name__ == "__main__":

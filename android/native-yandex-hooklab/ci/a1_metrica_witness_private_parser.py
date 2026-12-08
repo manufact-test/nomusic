@@ -37,6 +37,7 @@ EVENTS={"ARMED","HI2_EXCEPTION","METRICA_EXCEPTION","APP_CONTEXT","LOADEDAPK_RES
         "AUDIO_NATIVE_TRACK_RESUME_HOOK","AUDIO_NATIVE_MAIN_RESUME_HOOK",
         "AUDIO_ISSUER_PROXY_HOOK","AUDIO_FCK_RESPONSE_HOOK","AUDIO_FCK_REQUEST",
         "AUDIO_FCK_RESPONSE","AUDIO_FCK_RESPONSE_TRACK",
+        "AUDIO_FCK_RESPONSE_JOIN",
         "AUDIO_NATIVE_TRACK_WRAPPER_HOOK","AUDIO_NATIVE_TCA_CREATOR_HOOK","AUDIO_NATIVE_MAIN_CONTINUATION_HOOK",
         "AUDIO_NATIVE_MAIN_SOURCE_HOOK","AUDIO_NATIVE_RENDERER_HOOK",
         "AUDIO_ORIGINAL_MEDIAITEM_HOOK","AUDIO_CHROMA120_MODE1_HOOK",
@@ -160,7 +161,8 @@ ERRORS={"EXC_UNKNOWN","EXC_SIGN_AND_AUTH","EXC_SIGNATURE","EXC_AUTH",
          "BEFORE_ONCREATE","DURING_ONCREATE","AFTER_ONCREATE",
          "AMBIGUOUS_CONSTRUCTOR","GET_FILE_INFO_DTO","FILE_INFO_DTO",
          "BODY_NULL","BODY_OTHER","TRACK_ID_ABSENT",
-         "REQUEST_TRACKID_MATCH","REQUEST_TRACKID_UNSEEN"}
+         "REQUEST_TRACKID_MATCH","REQUEST_TRACKID_UNSEEN",
+         "JOINED_CURRENT_SOURCE","NO_CURRENT_SOURCE","RESPONSE_NOT_ELIGIBLE"}
 # The owner already embeds all of these inside ONE Android13 runtime.
 # These are registration claims only; playback still requires later evidence.
 HOST0_EXACT_CHAIN_MODES=(
@@ -273,7 +275,7 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
         if event=="AUDIO_FCK_REQUEST" and len(fck_request_events)<64:
             fck_request_events.append((event,origin,error))
         if event in ("AUDIO_FCK_RESPONSE_HOOK","AUDIO_FCK_RESPONSE",
-                      "AUDIO_FCK_RESPONSE_TRACK") and len(fck_response_events)<64:
+                      "AUDIO_FCK_RESPONSE_TRACK","AUDIO_FCK_RESPONSE_JOIN") and len(fck_response_events)<64:
             fck_response_events.append((event,origin,error))
         if (event in ("AUDIO_FILEINFO_HOOK","AUDIO_DOWNLOADINFO_HOOK",
                       "AUDIO_EXO_FACTORY_HOOK","AUDIO_EXO_OPEN_HOOK",
@@ -488,6 +490,15 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
             for event,_,error in fck_response_events),
         "fck_response_trackid_absent_count":sum(
             event=="AUDIO_FCK_RESPONSE_TRACK" and error=="TRACK_ID_ABSENT"
+            for event,_,error in fck_response_events),
+        "fck_response_joined_current_source_count":sum(
+            event=="AUDIO_FCK_RESPONSE_JOIN" and error=="JOINED_CURRENT_SOURCE"
+            for event,_,error in fck_response_events),
+        "fck_response_join_no_current_source_count":sum(
+            event=="AUDIO_FCK_RESPONSE_JOIN" and error=="NO_CURRENT_SOURCE"
+            for event,_,error in fck_response_events),
+        "fck_response_join_ineligible_count":sum(
+            event=="AUDIO_FCK_RESPONSE_JOIN" and error=="RESPONSE_NOT_ELIGIBLE"
             for event,_,error in fck_response_events),
         "stage_b_registered_hooks_are_not_audio_replacement":True,
         "stage_b_current_player_album_edition_attested":False,

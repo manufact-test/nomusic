@@ -4407,14 +4407,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                     .intercept(chain -> {
                         try {
                             String rawText = null;
+                            Object rawResponse = null;
                             Object body = null;
                             boolean bodySlotSeen = false;
                             for (int i = 0; i < parameterTypes.length; i++) {
                                 Object argument = chain.getArg(i);
                                 if (argument != null && isOkHttpResponse(argument)) {
                                     String candidateText = String.valueOf(argument);
-                                    if (candidateText.contains("file-info"))
+                                    if (candidateText.contains("file-info")) {
                                         rawText = candidateText;
+                                        rawResponse = argument;
+                                    }
                                 }
                                 if (argument != null && isFileInfoDto(argument.getClass())) {
                                     body = argument;
@@ -4437,11 +4440,25 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     String bodyCategory = bodySlotSeen
                                         ? responseBodyCategory(body) : "BODY_OTHER";
                                     emit("AUDIO_FCK_RESPONSE", "FILEINFO_DTO", bodyCategory);
+                                    boolean recent = trackId != null
+                                        && hasRecentFileInfoRequestTrackId(trackId);
                                     emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
                                         trackId == null ? "TRACK_ID_ABSENT"
-                                            : hasRecentFileInfoRequestTrackId(trackId)
-                                                ? "REQUEST_TRACKID_MATCH"
+                                            : recent ? "REQUEST_TRACKID_MATCH"
                                                 : "REQUEST_TRACKID_UNSEEN");
+                                    // No network mutation: only renew the proven
+                                    // original selected-source issuer join.
+                                    boolean eligible = FckResponseConstructorContract
+                                        .eligibleForCurrentSourceRecheck(
+                                            trackId, recent,
+                                            originalResponseHttpCode(rawResponse),
+                                            bodyCategory);
+                                    boolean joined = eligible
+                                        && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
+                                    emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",
+                                        joined ? "JOINED_CURRENT_SOURCE"
+                                            : eligible ? "NO_CURRENT_SOURCE"
+                                                : "RESPONSE_NOT_ELIGIBLE");
                                 }
                             }
                         } catch (Throwable ignored) {
@@ -4510,6 +4527,16 @@ public final class ExitCallsiteWitness extends XposedModule {
             return out.toString();
         } catch (Throwable unavailable) {
             return null;
+        }
+    }
+
+    private static int originalResponseHttpCode(Object response) {
+        if (!isOkHttpResponse(response)) return -1;
+        try {
+            Object value = response.getClass().getMethod("code").invoke(response);
+            return value instanceof Number ? ((Number) value).intValue() : -1;
+        } catch (Throwable unavailable) {
+            return -1;
         }
     }
 

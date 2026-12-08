@@ -860,8 +860,9 @@ final class StageBAudioEvidence {
     // Reconcile on this existing API event, requiring original creator/Flow,
     // real Album Java identity, exact current setter and original player source.
     // This ONLY upgrades privacy-safe read-only evidence; never owner grant.
-    private void reconcileLateIssuerForSelectedSource(String issuerId) {
-        if(sourceBatchTrace==null || issuerId==null)return;
+    private boolean reconcileLateIssuerForSelectedSource(String issuerId) {
+        if(sourceBatchTrace==null || issuerId==null)return false;
+        boolean joined=false;
         for(WrapperBirth birth:wrapperBirths) {
             if(birth.conflicted || !issuerId.equals(birth.originalConstructorKey)
                     || !issuerTicketMatchesCreator(birth))continue;
@@ -880,10 +881,23 @@ final class StageBAudioEvidence {
             Object source=link.playerSource.get();
             if(source==null || !sourceBatchTrace.hasCurrentOriginalSetterForIndependentAlbum(
                     wrapper,track,album,source))continue;
-            if(noteExactIssuerTicketAtSelectedSource(wrapper,track,album,issuerId))
+            if(noteExactIssuerTicketAtSelectedSource(wrapper,track,album,issuerId)) {
                 NativeTrackIdBetaPolicy.mark(
                     NativeTrackIdBetaPolicy.Step.ISSUER_ASYNC_CREATOR_BOUND);
+                joined=true;
+            }
         }
+        return joined;
+    }
+
+    /**
+     * A genuine 2xx FileInfo response matched to its own issuer invocation
+     * only rechecks existing original creator/selected-source identity.
+     * It does not mint a new ticket or authorize alternate audio.
+     */
+    synchronized boolean onConfirmedOriginalFileInfoResponse(String issuerId) {
+        return NativeGrantContract.isExactTrackId(issuerId)
+            && reconcileLateIssuerForSelectedSource(issuerId);
     }
 
     // Read-only, selected-source-scoped issuer provenance. The API's
