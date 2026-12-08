@@ -42,8 +42,8 @@ SOURCE_ROLE_OWNERS = {
 Y_MARKERS = ("Lru/yandex/", "Lcom/yandex/")
 BRANCHES = set(range(0x28, 0x3e)) | {0x2b, 0x2c, 0xfa, 0xfb, 0xfc, 0xfd}
 EXITS = {0x0e, 0x0f, 0x10, 0x11, 0x27}
-MAX_METHODS = 40000
-MAX_CONSTRUCTOR_CALLS = 512
+MAX_METHODS = 120000
+MAX_CONSTRUCTOR_CALLS = 2048
 MAX_LABELS_PER_CALLSITE = 64
 
 
@@ -238,8 +238,8 @@ def inspect_dexes(dexes):
         field_labels = field_labels_for_dex(dex)
         for caller, access_flags, code_offset in audit.method_definitions_with_flags(dex):
             owner = caller[0]
-            if not owner.startswith(Y_MARKERS) and owner not in SOURCE_ROLE_OWNERS:
-                continue
+            # Exact direct constructor target only; inspect every package so
+            # generated adapters outside Yandex namespaces are not missed.
             method_count += 1
             if method_count > MAX_METHODS:
                 raise ValueError("TRACK_ALBUM_CONSTRUCTOR_METHOD_BOUND")
@@ -257,7 +257,9 @@ def inspect_dexes(dexes):
                             raise ValueError("TRACK_ALBUM_CONSTRUCTOR_CALL_BOUND")
                         totals[model]["callsite_count"] += 1
                         caller_methods[model].add(caller)
-                        role = SOURCE_ROLE_OWNERS.get(owner, "OTHER_YANDEX")
+                        role = SOURCE_ROLE_OWNERS.get(
+                            owner, "OTHER_YANDEX" if owner.startswith(Y_MARKERS)
+                            else "OTHER_PACKAGE")
                         role_counts[model][role] += 1
                         formal_types = audit.parse_types(target[2])
                         register_types = audit.expand_invoke_register_types(
