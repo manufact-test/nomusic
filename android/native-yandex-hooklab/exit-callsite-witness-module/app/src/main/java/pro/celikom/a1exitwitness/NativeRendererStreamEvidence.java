@@ -3723,6 +3723,101 @@ final class NativeRendererStreamEvidence {
         return selectedHolder;
     }
 
+    /**
+     * Exact original Child Of6 -> current Timeline Window MediaItem -> source
+     * MediaItem identity join, on the same live SLOT_B holder and PeriodID.
+     * This is a read-only identity gate, not Album/edition/issuer evidence.
+     */
+    synchronized boolean exactCurrentOriginalMediaItemForPeriod(
+            Object originalPeriod,Object originalSource,Object expectedItem) {
+        if(poisoned || originalPeriod==null || originalSource==null
+                || expectedItem==null || selectedItemSourceHook<=0
+                || selectedPlaybackTimelineField==null
+                || selectedPeriodWindowIndexField==null
+                || selectedWindowMediaItemField==null
+                || selectedSourceMediaItemField==null
+                || selectedPeriodByUid==null || selectedWindowByIndex==null
+                || selectedPeriodConstructor==null || selectedWindowConstructor==null
+                || currentEnginePlaybackInfoField==null
+                || currentPlaybackIdField==null || currentHolderInfoField==null
+                || currentHolderIdField==null || currentPeriodUidField==null
+                || currentPeriodFirstIntField==null || currentPeriodSecondIntField==null
+                || liveQueueSlotHook<=0 || holderWrapperField==null
+                || periodSourceField==null || exactPeriodClass==null
+                || !exactPeriodClass.isInstance(originalPeriod))
+            return false;
+        Object[] setter=exactSelectedOriginalSetterForSource(originalSource);
+        if(setter==null || setter.length!=5 || setter[3]!=originalSource
+                || !(setter[4] instanceof Long))return false;
+        Object engine=null,holder=null;
+        for(LiveQueueLink link:liveQueueLinks) {
+            Object candidateEngine=link.engine.get(),candidateHolder=link.holder.get();
+            if(candidateEngine==null || candidateHolder==null
+                    || liveQueueSlotMatches(candidateEngine,candidateHolder)!=1)
+                continue;
+            if(engine!=null && (engine!=candidateEngine || holder!=candidateHolder))
+                return false;
+            engine=candidateEngine;
+            holder=candidateHolder;
+        }
+        if(engine==null || holder==null
+                || !originalPeriodIdStillCurrent(engine,holder)
+                || !holderStillHasExactPeriod(holder,originalPeriod,originalSource))
+            return false;
+        try {
+            Object info=currentEnginePlaybackInfoField.get(engine);
+            Object holderInfo=currentHolderInfoField.get(holder);
+            if(info==null || holderInfo==null)return false;
+            Object playbackId=currentPlaybackIdField.get(info);
+            Object holderId=currentHolderIdField.get(holderInfo);
+            if(playbackId==null || holderId==null)return false;
+            Object uid=currentPeriodUidField.get(playbackId);
+            int first=currentPeriodFirstIntField.getInt(playbackId);
+            int second=currentPeriodSecondIntField.getInt(playbackId);
+            if(uid==null || uid!=currentPeriodUidField.get(holderId)
+                    || first!=currentPeriodFirstIntField.getInt(holderId)
+                    || second!=currentPeriodSecondIntField.getInt(holderId))
+                return false;
+            Object timeline=selectedPlaybackTimelineField.get(info);
+            if(timeline==null)return false;
+            Object periodScratch=selectedPeriodConstructor.newInstance();
+            Object period=selectedPeriodByUid.invoke(timeline,uid,periodScratch);
+            if(period!=periodScratch)return false;
+            int windowIndex=selectedPeriodWindowIndexField.getInt(periodScratch);
+            if(windowIndex<0)return false;
+            Object windowScratch=selectedWindowConstructor.newInstance();
+            Object window=selectedWindowByIndex.invoke(
+                timeline,windowIndex,windowScratch,0L);
+            if(window!=windowScratch)return false;
+            Object timelineItem=selectedWindowMediaItemField.get(windowScratch);
+            Object sourceItem=selectedSourceMediaItemField.get(originalSource);
+            if(timelineItem!=expectedItem || sourceItem!=expectedItem)return false;
+            // Re-read every identity-bearing edge after the Timeline lookup.
+            Object[] currentSetter=exactSelectedOriginalSetterForSource(originalSource);
+            return currentSetter!=null && currentSetter.length==5
+                && currentSetter[0]==setter[0] && currentSetter[1]==setter[1]
+                && currentSetter[2]==setter[2] && currentSetter[3]==setter[3]
+                && currentSetter[4] instanceof Long
+                && ((Long)currentSetter[4]).longValue()
+                    ==((Long)setter[4]).longValue()
+                && currentEnginePlaybackInfoField.get(engine)==info
+                && currentPlaybackIdField.get(info)==playbackId
+                && currentHolderInfoField.get(holder)==holderInfo
+                && currentHolderIdField.get(holderInfo)==holderId
+                && selectedPlaybackTimelineField.get(info)==timeline
+                && currentPeriodUidField.get(playbackId)==uid
+                && currentPeriodUidField.get(holderId)==uid
+                && currentPeriodFirstIntField.getInt(playbackId)==first
+                && currentPeriodSecondIntField.getInt(playbackId)==second
+                && selectedSourceMediaItemField.get(originalSource)==sourceItem
+                && liveQueueSlotMatches(engine,holder)==1
+                && originalPeriodIdStillCurrent(engine,holder)
+                && holderStillHasExactPeriod(holder,originalPeriod,originalSource);
+        } catch(Throwable ignored) {
+            return false;
+        }
+    }
+
     synchronized void setEngineHolderStreamArrayField(Field field) {
         if(field==null || !field.getType().isArray())
             throw new IllegalArgumentException("Exact holder stream array required");
