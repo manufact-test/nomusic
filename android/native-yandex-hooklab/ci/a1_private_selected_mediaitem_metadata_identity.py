@@ -86,7 +86,7 @@ def inspect(splits):
         for apk in splits:
             with zipfile.ZipFile(apk) as archive:
                 for member in archive.infolist():
-                    if not re.fullmatch(r"classes[0-9]*\\.dex", member.filename):
+                    if not re.fullmatch(r"classes[0-9]*\.dex", member.filename):
                         continue
                     dex = audit.Dex(archive.read(member.filename))
                     dexes.append(dex)
