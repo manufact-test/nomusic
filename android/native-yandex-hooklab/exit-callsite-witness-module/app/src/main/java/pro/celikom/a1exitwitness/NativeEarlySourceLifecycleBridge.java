@@ -11,15 +11,15 @@ import java.util.function.LongSupplier;
 /**
  * The original publisher Player source setter -> existing CELIKOM lifecycle.
  *
- * This bridge records only exact original Java reference identity, never
- * trackId/albumId/editionId, URLs, media bytes, account data or filenames.
- * Crucially it does not infer semantic IDs from a Track or a MediaItem.
+ * This bridge keeps exact original Java reference lineage and only retains
+ * semantic IDs in memory after an original publisher TrackId plus a unique
+ * same-object Track/Album value cross-witness. It never logs or persists raw
+ * IDs, titles, URLs, media bytes, account data or filenames.
  *
- * Strict exact Track+Album+Edition admission remains disabled. The
- * owner-consented limited BETA path may request a signed trackId-only grant
- * for its allowlisted original Track/source lineage; it does not prove the
- * selected renderer period or edition. The original player remains the only
- * player and the original source setter/period lifecycle remains authoritative.
+ * The owner-consented trackId-only grant is an expected-value comparator
+ * only. Audio still requires the existing full certified-source grant,
+ * exact selected Period/Child/Factory and first-open admission. The original
+ * player and source setter/period lifecycle remain authoritative.
  */
 final class NativeEarlySourceLifecycleBridge
         implements NativeRendererStreamEvidence.EarlyOriginalSourceObserver,
@@ -643,51 +643,18 @@ final class NativeEarlySourceLifecycleBridge
     }
 
     /**
-     * Explicit owner-consented two-song trackId-only BETA. Never infer an
-     * original Album/Edition or duration from the server; the strict native
-     * source/track reference and original issuer Retrofit trackId MUST match.
-     * The signed CELIKOM server duration/album placeholders are scope tags
-     * inside the existing admission gate, never publisher identity evidence.
+     * Retired trackId-only admission path. A signed trial grant can no longer
+     * arm audio directly; it must pass the original-model cross-witness and
+     * the existing full certified-source grant path first.
      */
+    @Deprecated
     synchronized boolean offerLimitedBetaSignedAudio(long generation,
             Object originalTrack,Object originalAlbum,Object originalSource,
             String exactPublisherTrackId,NativeGrantContract.Grant serverGrant,
             String allowedOrigin) {
-        if(sourceBatchReadOnly && !authorizedOneOwner2010(exactPublisherTrackId))
-            return false;
-        if(!lifecycle.isEnabled() || publisherTrackIdConflict
-                || originalPeriodPrepareSealed || originalPeriodRef!=null
-                || pendingApprovedAudio!=null
-                || !isSuccessfulOriginalSource(generation,originalTrack,
-                    originalAlbum,originalSource)
-                || originalPublisherTrackIdCandidate==null
-                || !originalPublisherTrackIdCandidate.equals(exactPublisherTrackId))
-            return false;
-        long now=unixClock.getAsLong();
-        NativeGrantContract.Grant scoped=NativeTrackIdBetaPolicy.signedTrialGrant(
-            exactPublisherTrackId,serverGrant,allowedOrigin,now);
-        if(scoped==null || !"audio/mpeg".equals(scoped.mimeType))
-            return false;
-        long elapsed=elapsedClock.getAsLong();
-        if(!lifecycle.certifyNativeIdentity(lifecycleGeneration,scoped.trackId,
-                scoped.albumId,scoped.editionId,elapsed)
-                || !lifecycle.observeFileInfo(lifecycleGeneration,scoped.trackId,
-                    scoped.albumId,scoped.editionId))
-            return false;
-        NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
-            scoped.trackId,scoped.albumId,scoped.editionId,
-            true,true,true,true,true,true);
-        if(lifecycle.offerValidated(lifecycleGeneration,candidate,scoped,
-                allowedOrigin,scoped.durationMs,elapsed,now)
-                !=NativePrePrepareAdmission.Offer.ACCEPTED_PENDING)
-            return false;
-        pendingApprovedAudio=new PendingApprovedAudio(
-            scoped.trackId,scoped.albumId,scoped.editionId,allowedOrigin,
-            scoped.durationMs,scoped);
-        ownerPcmGrantGeneration=generation;
-        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.GRANT_ADMITTED);
-        notifyAll(); // bounded Exo pre-prepare beta wait only
-        return true;
+        NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.ORIGINAL_MODEL_METADATA_REJECTED);
+        return false;
     }
 
     /** Optional bounded grace window on the native Exo worker, never UI thread. */
@@ -742,13 +709,26 @@ final class NativeEarlySourceLifecycleBridge
             Object originalSource,NativeSourceGate.Candidate candidate,
             NativeGrantContract.Grant grant,String allowedOrigin,
             long originalDurationMs) {
-        if(sourceBatchReadOnly)return false; // diagnostic must never issue an alternate
         if(!isSuccessfulOriginalSource(generation,originalTrack,
                 originalAlbum,originalSource)
+                || candidate==null || grant==null
                 || originalPublisherTrackIdCandidate==null
-                || candidate==null
-                || !originalPublisherTrackIdCandidate.equals(candidate.track)
                 || pendingApprovedAudio!=null)
+            return false;
+        CertifiedPublisherSource receipt=certifiedPublisherForExactSource(
+            generation,originalTrack,originalAlbum,originalSource);
+        if(receipt==null || !receipt.trackId.equals(candidate.track)
+                || !receipt.albumId.equals(candidate.album)
+                || !receipt.editionId.equals(candidate.edition)
+                || receipt.durationMs!=originalDurationMs
+                || !receipt.trackId.equals(grant.trackId)
+                || !receipt.albumId.equals(grant.albumId)
+                || !receipt.editionId.equals(grant.editionId)
+                || receipt.durationMs!=grant.durationMs)
+            return false;
+        // READ_ONLY remains the default. The one-owner trial is the sole
+        // exception and now requires the same strict original-model receipt.
+        if(sourceBatchReadOnly && !authorizedOneOwner2010(candidate.track))
             return false;
         if(lifecycle.offerValidated(lifecycleGeneration,candidate,grant,
                 allowedOrigin,originalDurationMs,
