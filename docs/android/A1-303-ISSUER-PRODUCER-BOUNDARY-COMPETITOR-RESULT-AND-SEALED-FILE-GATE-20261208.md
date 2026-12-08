@@ -88,3 +88,14 @@ This closes only the exact Window + one-hop + exact population-method scope. Com
 The bounded signed queue metadata audit recorded in A1-304 section 8 completed in [CI #48053967456](https://github.com/manufact-test/nomusic/actions/runs/48053967456) — SUCCESS. Across the six exact signed DEX files it found one class with a `playableId + albumIdOptional` pair and a separate `durationMs` candidate, but **no editionId candidate**, no complete identity tuple, and zero direct field reads/type links from the existing original Track/Album/Source/Child/Factory roles. No current Source generation or selected Period binding was established.
 
 This does not create a new publisher source path. Do not use the queue pair or the unbound duration candidate as a receipt. The scan was static only; no live Ynison request, OAuth, extra permission, APK, or playback change was used. The existing stop condition remains: preserve ORIGINAL fallback and `SOURCE_FIRST_BATCH_READ_ONLY=true`; resume only if concrete original publisher source evidence for the full receipt appears.
+
+## 8. A1-305 final queue-pair and versionId follow-up
+
+The exact signed queue metadata candidate discovered after A1-304 has now been traced one hop through its defined field types, sole incoming field owner, and all direct callers.
+
+- [CI #48058747542](https://github.com/manufact-test/nomusic/actions/runs/48058747542) — SUCCESS. The single `playableId + albumIdOptional` class and its only parent have no TrackId/AlbumId/editionId/durationMs/versionId tuple. Seven direct caller classes have no source-role links and no Media3 MediaItem/MediaMetadata link.
+- [CI #48059540737](https://github.com/manufact-test/nomusic/actions/runs/48059540737) — SUCCESS. The signed DEX string pool contains `versionId`, but zero classes contain a `versionId` field/serialization candidate; zero complete track/album/version/duration or playable/album/version/duration classes exist; all known original source roles have zero versionId reads/type links.
+
+This closes the queue-pair candidate and the only whitelisted versionId alternative in this exact signed build. Do not map `playableId` to TrackId, `albumIdOptional` to a current-source AlbumId, or the bare `versionId` string-pool token to editionId. None is bound to the exact current MediaItem/SLOT_B/source setter generation.
+
+No playback code changed; no live Ynison request, OAuth, token, new permission, APK or owner-device run was used. Keep ORIGINAL fallback and `SOURCE_FIRST_BATCH_READ_ONLY=true`.
