@@ -101,7 +101,7 @@ public final class CelikomOriginalFB0Factory120Test {
         final Publisher publisher=new Publisher();
         final CC2.a original=publisher.factory();
         final Object track=new Object(),album=new Object(),edition=new Object(),
-                     queue=new Object(),child=new Object();
+                     queue=new Object(),period=new Object(),child=new Object();
         final File file;
         final Native120SourceFirstAdapter.Selected expected;
         final Native120SourceFirstAdapter.Selected[] current=new Native120SourceFirstAdapter.Selected[1];
@@ -120,7 +120,7 @@ public final class CelikomOriginalFB0Factory120Test {
             file.deleteOnExit();
             Files.write(file.toPath(),"ABCDEFGHIJ".getBytes(StandardCharsets.UTF_8));
             expected=new Native120SourceFirstAdapter.Selected(
-                    track,album,edition,queue,child,original,42,
+                    track,album,edition,queue,period,child,original,42,
                     "track-id","album-id","edition-id");
             current[0]=expected;
             allow(hash(file),System.currentTimeMillis()+100000L);
@@ -155,7 +155,7 @@ public final class CelikomOriginalFB0Factory120Test {
         }
         Native120SourceFirstAdapter.Selected wrongAlbum() {
             return new Native120SourceFirstAdapter.Selected(
-                    track,new Object(),edition,queue,child,original,42,
+                    track,new Object(),edition,queue,period,child,original,42,
                     "track-id","album-id","edition-id");
         }
     }
