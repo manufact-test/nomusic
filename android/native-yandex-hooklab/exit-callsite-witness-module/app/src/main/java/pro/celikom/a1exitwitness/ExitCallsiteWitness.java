@@ -4232,6 +4232,22 @@ public final class ExitCallsiteWitness extends XposedModule {
         final Method concrete;
         try {
             handler = java.lang.reflect.Proxy.getInvocationHandler(originalProxy);
+            if ("com.yandex.music.shared.player.content.remote.fileinfo.FileInfoApi"
+                    .equals(issuerApi.getName())) {
+                ClassLoader handlerLoader = handler.getClass().getClassLoader();
+                installFckFileInfoResponseWitness(handlerLoader);
+                if (!fckResponseConstructorHookReady) {
+                    ClassLoader returnLoader = publisherMethod.getReturnType().getClassLoader();
+                    if (returnLoader != handlerLoader)
+                        installFckFileInfoResponseWitness(returnLoader);
+                }
+                if (!fckResponseConstructorHookReady
+                        && issuerApi.getClassLoader() != handlerLoader)
+                    installFckFileInfoResponseWitness(issuerApi.getClassLoader());
+                if (!fckResponseConstructorHookReady
+                        && requestedProxyLoader != handlerLoader)
+                    installFckFileInfoResponseWitness(requestedProxyLoader);
+            }
             concrete = handler.getClass().getMethod("invoke",
                 Object.class, Method.class, Object[].class);
             if (java.lang.reflect.Modifier.isStatic(concrete.getModifiers())
@@ -4326,55 +4342,62 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void installFckFileInfoResponseWitness(ClassLoader loader) {
         if (loader == null || fckResponseConstructorHookReady
                 || !PACKAGE.equals(Application.getProcessName())) return;
+        final Class<?> response;
         try {
-            // Resolve Retrofit through the pinned host loader, then match the
-            // constructor's binary type names. Do not separately resolve
-            // okhttp3 classes: split/child loaders can return equivalent
-            // binary types with different Class identities.
-            Class<?> response = Class.forName("retrofit2.Response", false, loader);
-            List<Constructor<?>> candidates =
-                FckResponseConstructorContract.matchingConstructors(response);
-            if (candidates.isEmpty()) {
-                emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "NO_HOOK");
-                return;
-            }
-            for (Constructor<?> candidate : candidates) {
-                try {
-                    candidate.setAccessible(true);
-                    hook(candidate).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                        .intercept(chain -> {
-                            try {
-                                Object raw = chain.getArg(0);
-                                Object body = chain.getArg(1);
-                                String rawText = raw == null ? "" : raw.toString();
-                                if (rawText.contains("file-info")) {
-                                    int count = fckFileInfoResponseEvents.incrementAndGet();
-                                    if (count <= 32) {
-                                        String trackId = responseTrackId(rawText);
-                                        String bodyCategory = responseBodyCategory(body);
-                                        emit("AUDIO_FCK_RESPONSE", "FILEINFO_DTO", bodyCategory);
-                                        emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
-                                            trackId == null ? "TRACK_ID_ABSENT"
-                                                : hasRecentFileInfoRequestTrackId(trackId)
-                                                    ? "REQUEST_TRACKID_MATCH"
-                                                    : "REQUEST_TRACKID_UNSEEN");
-                                    }
-                                }
-                            } catch (Throwable ignored) {
-                                // Read-only witness must never affect Retrofit's constructor.
-                            }
-                            return chain.proceed();
-                        });
-                    fckResponseConstructorHookReady = true;
-                } catch (Throwable ignored) {
-                    // A failed overload does not prevent another exact overload
-                    // from being registered. No vendor exception is suppressed.
-                }
-            }
-            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE",
-                fckResponseConstructorHookReady ? "REGISTERED" : "NO_HOOK");
+            // The Retrofit proxy's own loader is preferred. The context loader
+            // can be an outer/split loader and may not resolve Retrofit classes.
+            response = Class.forName("retrofit2.Response", false, loader);
+        } catch (ClassNotFoundException missing) {
+            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "RESPONSE_CLASS_MISSING");
+            return;
         } catch (Throwable unavailable) {
-            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "NO_HOOK");
+            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "CLASS_LOOKUP_FAILED");
+            return;
+        }
+        List<Constructor<?>> candidates =
+            FckResponseConstructorContract.matchingConstructors(response);
+        if (candidates.isEmpty()) {
+            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "NO_MATCHING_CONSTRUCTOR");
+            return;
+        }
+        boolean registered = false;
+        for (Constructor<?> candidate : candidates) {
+            try {
+                candidate.setAccessible(true);
+                hook(candidate).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        try {
+                            Object raw = chain.getArg(0);
+                            Object body = chain.getArg(1);
+                            String rawText = raw == null ? "" : raw.toString();
+                            if (rawText.contains("file-info")) {
+                                int count = fckFileInfoResponseEvents.incrementAndGet();
+                                if (count <= 32) {
+                                    String trackId = responseTrackId(rawText);
+                                    String bodyCategory = responseBodyCategory(body);
+                                    emit("AUDIO_FCK_RESPONSE", "FILEINFO_DTO", bodyCategory);
+                                    emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
+                                        trackId == null ? "TRACK_ID_ABSENT"
+                                            : hasRecentFileInfoRequestTrackId(trackId)
+                                                ? "REQUEST_TRACKID_MATCH"
+                                                : "REQUEST_TRACKID_UNSEEN");
+                                }
+                            }
+                        } catch (Throwable ignored) {
+                            // Read-only witness must never affect Retrofit's constructor.
+                        }
+                        return chain.proceed();
+                    });
+                registered = true;
+            } catch (Throwable ignored) {
+                // A failed overload does not prevent another exact overload from registering.
+            }
+        }
+        if (registered) {
+            fckResponseConstructorHookReady = true;
+            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "REGISTERED");
+        } else {
+            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "HOOK_REGISTRATION_FAILED");
         }
     }
 

@@ -121,6 +121,12 @@ class IssuerProxyContractTest(unittest.TestCase):
         end = code.index("private void rememberFileInfoRequestTrackId(", start)
         method = code[start:end]
         self.assertIn("FckResponseConstructorContract.matchingConstructors(response)", method)
+        proxy_start = code.index("private synchronized void hookConcretePublisherTrackIdProxy(")
+        proxy_end = code.index("private synchronized void installFckFileInfoResponseWitness(", proxy_start)
+        proxy = code[proxy_start:proxy_end]
+        self.assertIn("handler.getClass().getClassLoader()", proxy)
+        self.assertIn("publisherMethod.getReturnType().getClassLoader()", proxy)
+        self.assertIn("installFckFileInfoResponseWitness(issuerApi.getClassLoader())", proxy)
         self.assertIn('Class.forName("retrofit2.Response", false, loader)', method)
         self.assertNotIn('Class.forName("okhttp3.Response"', method)
         self.assertNotIn('Class.forName("okhttp3.ResponseBody"', method)

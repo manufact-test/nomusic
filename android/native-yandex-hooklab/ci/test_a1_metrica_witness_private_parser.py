@@ -922,6 +922,17 @@ class ReadOnlyMetricaWitnessTest(unittest.TestCase):
         self.assertEqual(r["stage_b_pinned_source_registration"]["AUDIO_EXO_FACTORY_HOOK"],"NO_HOOK")
         self.assertEqual(r["stage_b_pinned_source_registration"]["AUDIO_EXO_OPEN_HOOK"],"NOT_SEEN")
 
+    def test_fck_response_hook_failure_reason_is_bounded_and_pid_scoped(self):
+        prefix=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")*260
+        rows=(
+            log(431,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_RESPONSE;error=NO_MATCHING_CONSTRUCTOR;thread=MAIN")
+            +log(432,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_RESPONSE;error=HOOK_REGISTRATION_FAILED;thread=MAIN")
+        )
+        got=scoped_metrica_witness(EXIT,prefix+rows)
+        self.assertEqual(got["fck_response_hook_status"],"NO_HOOK")
+        self.assertEqual(got["fck_response_hook_failure_reasons"],["NO_MATCHING_CONSTRUCTOR"])
+        self.assertEqual(got["fck_file_info_response_count"],0)
+
     def test_fck_response_boundary_witness_is_pid_scoped_and_not_audio_proof(self):
         prefix=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")*260
         rows=(

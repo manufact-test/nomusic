@@ -445,8 +445,13 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
         "fck_response_hook_status":(
             "REGISTERED" if ("AUDIO_FCK_RESPONSE_HOOK","RETROFIT_RESPONSE","REGISTERED")
                 in fck_response_events else
-            "NO_HOOK" if ("AUDIO_FCK_RESPONSE_HOOK","RETROFIT_RESPONSE","NO_HOOK")
-                in fck_response_events else "NOT_SEEN"),
+            "NO_HOOK" if any(
+                event=="AUDIO_FCK_RESPONSE_HOOK" and origin=="RETROFIT_RESPONSE"
+                for event,origin,_ in fck_response_events) else "NOT_SEEN"),
+        "fck_response_hook_failure_reasons":sorted({
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_RESPONSE_HOOK" and origin=="RETROFIT_RESPONSE"
+                and error not in ("REGISTERED","NO_HOOK")}),
         "fck_file_info_response_count":sum(
             event=="AUDIO_FCK_RESPONSE" for event,_,_ in fck_response_events),
         "fck_file_info_response_body_categories":sorted({
