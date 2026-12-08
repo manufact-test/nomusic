@@ -43,6 +43,26 @@ class LiveMode0DeferredHook(unittest.TestCase):
         self.assertNotIn("Pcm", self.bridge)
         self.assertNotIn("PCM", self.bridge)
 
+    def test_signed_file_materializes_only_on_owner_worker_and_current_sid(self):
+        owner = (ROOT / "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java").read_text()
+        witness = (ROOT / "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java").read_text()
+        store = (ROOT / "app/src/main/java/pro/celikom/yandex/nativehooklab/Native120OwnerApprovedFileStore.java").read_text()
+        self.assertIn("network.execute(()->", owner)
+        self.assertIn('request("auth/sessions",null,access(owner))', owner)
+        self.assertIn("currentOwnerSessionId(owner)", owner)
+        self.assertIn("materializeNative120OwnerApprovedFile(", owner)
+        self.assertIn("downloadApprovedFile(", self.bridge)
+        self.assertIn('getMethod("download"', self.bridge)
+        self.assertIn("downloadLiveSelection", self.bridge)
+        self.assertIn("firstOpenAttempted", self.bridge)
+        self.assertIn("Thread.sleep(50L)", self.bridge)
+        self.assertIn("DownloadReadyListener", store)
+        self.assertIn("onDownloadReady()", store)
+        self.assertIn("Native120LiveChildFactory120.invalidate()", owner)
+        self.assertIn("NATIVE_EARLY_ADMISSION,NATIVE_RENDERER_EVIDENCE", witness)
+        self.assertNotIn(".download(", self.hook)
+
+
 
 if __name__ == "__main__":
     unittest.main()
