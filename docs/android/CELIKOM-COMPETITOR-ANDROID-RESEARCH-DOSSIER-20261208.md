@@ -408,3 +408,75 @@ F_ckCensor **не создаёт свой DataSource, MediaSource, ExoPlayer и�
 - `Meta` дополнительно читает `durationMs` из replacement storage: из object-записей `tracks` и object-записей `trackIds`. Это replacement metadata, а не оригинальная publisher duration.
 
 Для CELIKOM это означает: нельзя брать длительность или album association из F_ckCensor replacement database и объявлять их исходными данными издателя Яндекса. Даже сам конкурент разделяет аудио URL mapping и metadata overlay, а их приоритеты могут отличаться.
+
+
+## 5. CELIKOM GPL boundary — source audit (2026-12-08)
+
+This section records a technical source audit, not a legal opinion.
+
+### 5.1. Current CELIKOM Xposed module dependency
+
+Inspected:
+- `android/native-yandex-hooklab/app/build.gradle.kts`
+- `android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeHookEntry.java`
+- `android/native-yandex-hooklab/app/src/main/resources/META-INF/xposed/module.prop`
+- `android/native-yandex-hooklab/app/src/main/resources/META-INF/xposed/scope.list`
+
+Verified facts:
+- The inspected CELIKOM module declares only `compileOnly("io.github.libxposed:api:102.0.0")`.
+- The upstream `libxposed/api` project identifies its API license as Apache-2.0.
+- Because this dependency is `compileOnly`, it is a compile-time API dependency, not a runtime library packaged by this module.
+- The module is an Xposed module scoped to `ru.yandex.music`, loaded into the Yandex process. The inspected entrypoint uses LibXposed hooks.
+- The inspected module is explicitly described in source as a read-only research observer; it does not mutate playback or audio source.
+- The inspected source/build file does not declare a dependency on F_ckCensor or on F_ckCensor's GPL module.
+
+Conclusion limited to this inspected module: **the LibXposed API dependency itself does not impose GPL on CELIKOM; it is Apache-2.0.** The fact that a module runs in the Yandex process does not by itself make that CELIKOM module GPL. Other copyright/licensing questions about the relationship with the proprietary host application are outside this GPL dependency finding.
+
+### 5.2. LSPatch use found in the current repository
+
+Inspected:
+- `android/native-yandex-hooklab/clone_lspatch_loader_zero.py`
+- `docs/android/ANDROID-A1-2025-ORIGINAL-INPUT-LSPATCH2-NATIVE-75S-PASS-20261112.md`
+- `docs/android/ANDROID-A1-2025-LSPATCH2-NAMESPACED-COEXIST-NATIVE-RESULT-20261112.md`
+
+Verified facts:
+- The research scripts pin LSPatch v1.2-487 and verify its JAR SHA-256.
+- The LSPatch upstream project declares GPL-3.0.
+- The generated research wrapper is checked for embedded `assets/lspatch/loader.dex`, `assets/lspatch/origin.apk`, config and native `liblspatch.so` resources.
+- The research workflow uses LSPatch in disposable GitHub Actions Android guests. The referenced handoff explicitly says no owner handset, user login, audio substitution, public release or consumer delivery was performed.
+- The script itself marks its output `consumer_release: false`; its module embedding is an optional lab witness path.
+- Therefore, the inspected evidence proves LSPatch is used in research APK construction and that its runtime pieces are embedded in those research wrappers. It does **not** prove that the current consumer CELIKOM release APK is distributed with LSPatch, nor that the current A1 owner APK has been released.
+
+### 5.3. F_ckCensor module is a separate GPL component
+
+- The F_ckCensor Android repository declares GPL-3.0.
+- Its module build uses `compileOnly("de.robv.android.xposed:api:82")`; this is distinct from CELIKOM's inspected LibXposed API 102 dependency.
+- The module's Xposed entrypoint is loaded into the Yandex Music process and hooks Yandex methods.
+- If CELIKOM adopts or modifies this module, that creates an additional GPL/source-compliance question. Do not assume it is covered merely by publishing LSPatch sources.
+- The GNU GPL FAQ treats plugin/host combinations as fact-specific and says intimate in-process linking and shared data structures can constitute one combined program. This is an important issue to send to counsel, not a final determination that every Xposed module necessarily changes the license of every host.
+
+### 5.4. What this means for the planned manual source-export folder
+
+The owner's preferred workflow is **not a repository mirror and not a two-GitHub automated connection**.
+
+Proposed workflow:
+1. Keep the existing CELIKOM monorepo as the sole development source of truth.
+2. Keep the monorepo private at the planned release stage, after the existing ADR-0002 backup, credential, CI and secret checks.
+3. At an explicitly approved release checkpoint, prepare a versioned staging directory inside the private repository, e.g. `compliance-export/android/<release-version>/`.
+4. That directory must contain the complete legally required Corresponding Source for the actual GPL-covered distributed components, exact source revisions, required build/install scripts, license texts, copyright notices and a manifest of APK/component hashes. It must not include unrelated private CELIKOM source, secrets, credentials, production data or Yandex proprietary APK payloads unless a separate legal basis requires/permits them.
+5. The owner manually copies/uploads that frozen directory to a separate public repository. No cross-repository automation, token, mirror or second working copy is required.
+6. For every later distributed Android release, regenerate a new versioned export from the exact release commit. Never manually maintain a second editable source tree.
+7. Before each export, perform a scope review: the required Corresponding Source may be larger than one module if the distributed GPL component is modified or combined with other code. A folder containing only a convenient subset is not sufficient if GPLv3 requires more.
+
+This is a workable **operational** workflow. It does not by itself settle whether CELIKOM's proprietary module is a separate work or part of a GPL-covered combined work. That classification must be resolved before commercial Android distribution.
+
+### 5.5. Required legal review questions
+
+Counsel should receive the exact source tree, build scripts and final APK composition and answer:
+- Does the distributed LSPatch loader/runtime combine with the patched Yandex APK as a GPL-covered combined work, and what Corresponding Source is required for our distribution model?
+- Is CELIKOM's Xposed module, which runs in the Yandex process through LibXposed API 102 (Apache-2.0 compileOnly), a separate work or part of a combined work with any GPL component we distribute?
+- If the F_ckCensor GPL module is adopted, does its in-process Xposed integration with the proprietary Yandex host create a license incompatibility or require permission/exception from relevant copyright holders?
+- Exactly which source files, generated resources, build scripts and installation information must be included in the public export for each shipped APK?
+- Can the browser extension, backend, website and admin application remain proprietary and outside that Corresponding Source based on the actual process/API boundaries?
+
+No release/legal clearance is implied by this source audit.
