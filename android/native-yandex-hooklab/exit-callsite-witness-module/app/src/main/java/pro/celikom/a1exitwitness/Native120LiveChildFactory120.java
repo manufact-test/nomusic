@@ -10,6 +10,7 @@ import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
+import pro.celikom.yandex.nativehooklab.NativeGrantContract;
 
 /**
  * Live #120 mode-0 Child return -> exact host-linked class-backed deferred
@@ -162,8 +163,8 @@ final class Native120LiveChildFactory120 {
                     || Native120Mode0Ir8ChildBridge.originalFactoryOfExactChild(
                         originalLoader,returned,derivedOf6)!=factory)
                 return result(originalChild,"DEFERRED_RETURNED_FACTORY_UNPROVEN");
+            boolean stale=false;
             synchronized(Native120LiveChildFactory120.class) {
-                boolean stale=false;
                 for(int i=deferredBindings.size()-1;i>=0;i--) {
                     DeferredBinding prior=deferredBindings.get(i);
                     if(prior.source.get()==null || prior.track.get()==null
@@ -176,11 +177,8 @@ final class Native120LiveChildFactory120 {
                 if(deferredBindings.size()>=16)deferredBindings.remove(0);
                 deferredBindings.add(new DeferredBinding(
                     source,track,album,result,epoch));
-                if(stale) {
-                    // Invalidate outside this monitor below; live callbacks
-                    // never hold the source lifecycle lock while taking store lock.
-                }
             }
+            if(stale)invalidateStoreOnly();
             return result(returned,"DEFERRED_LIVE_CHILD_FACTORY_INSTALLED_ORIGINAL_UNTIL_ISSUER_FILE");
         } catch(Throwable unavailable) {
             return result(originalChild,"DEFERRED_HOST_LINKED_ABI_UNAVAILABLE");
@@ -282,15 +280,19 @@ final class Native120LiveChildFactory120 {
         }
     }
 
+    private static void invalidateStoreOnly() {
+        Object store=ownerStore;
+        if(store!=null)try {
+            store.getClass().getMethod("invalidate").invoke(store);
+        } catch(Throwable ignored) { }
+    }
+
     /** Owner Stop invalidates the only retained signed local asset. */
     static void invalidate() {
         synchronized(Native120LiveChildFactory120.class) {
             deferredBindings.clear();
         }
-        Object store=ownerStore;
-        if(store!=null)try {
-            store.getClass().getMethod("invalidate").invoke(store);
-        } catch(Throwable ignored) { }
+        invalidateStoreOnly();
     }
 
     private static Object[] result(Object child,String status) {
