@@ -109,8 +109,8 @@ Last owner-device fact remains BETA108 / HONOR 50 audible FAIL: original track p
 ## 6. Next action
 
 1. The exact Window path is closed as a bounded negative result. Do not repeat this scan, broaden it into a general DEX census, or infer semantics from arbitrary numeric/object fields.
-2. Continue only through a concrete, already-evidenced original publisher API/callsite that can independently provide semantic AlbumId + editionId and original duration for the exact same original Track/Album/Source/setter generation, alongside publisher TrackId. A candidate is not a receipt.
-3. A1-299's ChromaSync publisher-receipt comparison is already closed as `NO_EQUIVALENT_FOUND`; do not repeat it.
+2. A1-297 and A1-303 have not established any concrete original publisher API/callsite that provides the missing semantic AlbumId + editionId + original duration for the exact same Track/Album/Source/setter generation. Do not continue adjacent-object scans or invent a source. Resume only if genuinely new original publisher source evidence appears; a candidate is not a receipt.
+3. A1-299's ChromaSync publisher-receipt comparison is already closed as `NO_EQUIVALENT_FOUND`; do not repeat it. Preserve ORIGINAL fallback and product NO-GO until new evidence exists.
 
 ## 7. Required invariants
 
