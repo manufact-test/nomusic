@@ -104,7 +104,7 @@ final class NativeTrackAlbumModelValueWitness {
             album.count,edition.count,duration.count);
     }
 
-    private static boolean originalPublisherTrackIdIdMatches(
+    private static boolean originalPublisherTrackIdMatches(
             String originalTrackId,String expectedEditionId) {
         return originalTrackId!=null
             && originalTrackId.matches("[1-9][0-9]{0,23}")
