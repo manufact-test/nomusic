@@ -38,7 +38,8 @@ jobs:
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py
           python3 -B android/native-yandex-hooklab/ci/test_a1_albumid_other_field_role.py
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_albumid_cfg_formal_provenance.py
-          python3 -B android/native-yandex-hooklab/ci/test_a1_albumid_cfg_formal_provenance.py
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_timeline_window_metadata_source.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_private_timeline_window_metadata_source.py
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
       - name: Fail-closed synthetic DEX CFG branch provenance regression
@@ -63,6 +64,17 @@ jobs:
           f="$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
           test "$(stat -c %s "$f")" = 45961661
           test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+      - name: Inspect exact original current Timeline Window metadata source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_private_timeline_window_metadata_source.py \
+            --xapk "$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: Run existing AlbumId CFG synthetic regression after independent Window audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/test_a1_albumid_cfg_formal_provenance.py
       - name: Decide semantic TrackID AlbumID edition provenance without any live hook
         shell: bash
         run: |
