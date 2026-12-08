@@ -669,8 +669,9 @@ final class NativeEarlySourceLifecycleBridge
                 || (!publisherTrackIdCandidatePending
                     && !NativeTrackIdBetaPolicy.allows(originalPublisherTrackIdCandidate)))
             return;
-        // Owner-only allowlisted first-prepare grace: the original network
-        // preflight + signed MPEG Range check can outlast the former 450ms.
+        // Owner-only allowlisted first-prepare grace for the FULL certified
+        // source grant. The trackId-only trial response is only a model-value
+        // comparator and cannot set pendingApprovedAudio by itself.
         // Still worker-only, capped and always fail-open to original audio.
         // A waiter belongs to the selection that entered it. A later
         // successful setter must not make an older prepare wait for its grant.
@@ -700,9 +701,10 @@ final class NativeEarlySourceLifecycleBridge
     }
 
     /**
-     * ONLY after the separate CELIKOM authenticated resolve and real audio
-     * compatibility/range checks. No request or credentials are handled here.
-     * Accepted means PENDING, not audible source issuance.
+     * ONLY after the separate CELIKOM authenticated resolve, original-model
+     * receipt and real audio compatibility/range checks. No request or
+     * credentials are handled here. Accepted means PENDING, not audible source
+     * issuance.
      */
     synchronized boolean offerAuthenticatedApprovedAudio(
             long generation,Object originalTrack,Object originalAlbum,
