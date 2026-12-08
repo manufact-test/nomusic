@@ -149,10 +149,6 @@ def inspect(splits):
                     nparams = dex.u32(annotation_off + 12)
                     if max(nfields, nmethods, nparams) > MAX_ANNOTATIONS:
                         raise ValueError("FILEINFO_DURATION_ANNOTATION_BOUND")
-                    local_fields = {
-                        field_idx for _owner, _name, _type in fields
-                        for field_idx in ()
-                    }
                     # The exact field annotation directory is read by field ID,
                     # and the helper only returns whitelisted semantic labels.
                     for index in range(nfields):
