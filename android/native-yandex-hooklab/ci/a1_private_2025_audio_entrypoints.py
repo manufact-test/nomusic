@@ -885,7 +885,20 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
         getsize=set()
         exact_sink_rows=[]
         exact_sink_lifecycle=[]
-        exact_media_source_lineage=inspect_exact_media_extractor_source_lineage(parts)
+        try:
+            exact_media_source_lineage=inspect_exact_media_extractor_source_lineage(parts)
+        except Exception as lineage_error:
+            import traceback
+            frames=traceback.extract_tb(lineage_error.__traceback__)[-6:]
+            exact_media_source_lineage={
+                "verdict":"EXACT_MEDIA_EXTRACTOR_SOURCE_LINEAGE_INCOMPLETE",
+                "reason_class":type(lineage_error).__name__,
+                "trace_frames":[{"file":Path(frame.filename).name,
+                                 "line":frame.lineno,"function":frame.name}
+                                for frame in frames],
+                "same_original_track_album_source_setter_generation_proven":False,
+                "publisher_semantic_receipt_proven":False,
+            }
         for apk in parts:
             with zipfile.ZipFile(apk) as archive:
                 if archive.testzip() is not None:
