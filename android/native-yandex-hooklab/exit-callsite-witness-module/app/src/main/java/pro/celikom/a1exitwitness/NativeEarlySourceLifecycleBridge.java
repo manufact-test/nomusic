@@ -724,7 +724,7 @@ final class NativeEarlySourceLifecycleBridge
                 || !receipt.trackId.equals(grant.trackId)
                 || !receipt.albumId.equals(grant.albumId)
                 || !receipt.editionId.equals(grant.editionId)
-                || receipt.durationMs!=grant.durationMs)
+                || Math.abs(receipt.durationMs-grant.durationMs)>2_000L)
             return false;
         // READ_ONLY remains the default. The one-owner trial is the sole
         // exception and now requires the same strict original-model receipt.
