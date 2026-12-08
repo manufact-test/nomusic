@@ -7695,6 +7695,22 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
+    /** Network-worker bridge into the existing class-backed #120 file store. */
+    static boolean materializeNative120OwnerApprovedFile(long generation,
+            Object originalTrack,Object originalAlbum,Object originalSource,
+            String originalTrackId,String originalAlbumId,
+            String originalEditionId,long originalDurationMs,
+            pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant,
+            String ownerSessionId) {
+        if(grant==null)return false;
+        return Native120LiveChildFactory120.downloadApprovedFile(
+            generation,originalTrack,originalAlbum,originalSource,
+            originalTrackId,originalAlbumId,originalEditionId,originalDurationMs,
+            grant.version,grant.approved,grant.entitled,grant.audioUrl,
+            grant.expiresAtMs,grant.mimeType,ownerSessionId,
+            NATIVE_EARLY_ADMISSION,NATIVE_RENDERER_EVIDENCE);
+    }
+
     /** Explicit owner-only activation in the CELIKOM clone, not stock Yandex. */
     private synchronized NativeOwnerControlPlane ownerControl(Context context) {
         if(nativeOwnerControl==null) {
