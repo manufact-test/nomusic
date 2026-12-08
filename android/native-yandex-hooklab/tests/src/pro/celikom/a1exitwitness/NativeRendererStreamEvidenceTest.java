@@ -2215,15 +2215,19 @@ public final class NativeRendererStreamEvidenceTest {
     private static void testExactCurrentQueueHolderRequiresOriginalSetterAndPeriod() {
         NativeRendererStreamEvidence e=new NativeRendererStreamEvidence();
         nav47Setup(e);
+        nav44SetupItem(e);
         Object uid=new Object(),renderer=new Object(),wrapper=new Object(),
             track=new Object(),album=new Object();
         FakeSource source=new FakeSource();
+        FakeMediaItem childItem=new FakeMediaItem("ID_NOT_PROOF");
+        source.item=childItem;
         FakePeriod period=new FakePeriod(source);
         FakeStreamAdapter stream=new FakeStreamAdapter(new FakeChildStream());
         Nav41Id id=new Nav41Id(uid,-1,5);
         Nav41Holder holder=new Nav41Holder(id,stream);
         holder.nested=period;
         Nav41Engine engine=new Nav41Engine(holder,id);
+        engine.playback.timeline=new ItemTimeline(uid,childItem);
 
         check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==null,
             "SOURCE_FIRST_CURRENT_QUEUE_UNATTACHED_CANNOT_AUTHORIZE");
@@ -2243,6 +2247,22 @@ public final class NativeRendererStreamEvidenceTest {
         } finally {e.exitTrackPlayerSource(setter);}
         check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==holder,
             "SOURCE_FIRST_EXACT_SETTER_SAME_PERIOD_ID_LIVE_SLOT_SELECTED");
+        check(e.exactCurrentOriginalMediaItemForPeriod(
+            period,source,childItem),
+            "SOURCE_FIRST_CHILD_OF6_EQUALS_CURRENT_TIMELINE_AND_SOURCE_MEDIAITEM");
+        check(!e.exactCurrentOriginalMediaItemForPeriod(
+            period,source,new FakeMediaItem("OTHER_NOT_PROOF")),
+            "SOURCE_FIRST_OTHER_CHILD_MEDIAITEM_REJECTED");
+        engine.playback.timeline=new ItemTimeline(uid,new FakeMediaItem("NEXT_ITEM"));
+        check(!e.exactCurrentOriginalMediaItemForPeriod(
+            period,source,childItem),
+            "SOURCE_FIRST_CURRENT_TIMELINE_NEXT_ITEM_REJECTED");
+        engine.playback.timeline=new ItemTimeline(uid,childItem);
+        source.item=new FakeMediaItem("SOURCE_REBOUND");
+        check(!e.exactCurrentOriginalMediaItemForPeriod(
+            period,source,childItem),
+            "SOURCE_FIRST_SOURCE_MEDIAITEM_REBOUND_REJECTED");
+        source.item=childItem;
 
         NativeEarlySourceLifecycleBridge early=
             new NativeEarlySourceLifecycleBridge(()->100L);
