@@ -49,6 +49,7 @@ on:
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/NativeIssuerCodecPreferenceTest.java'
       - 'android/native-yandex-hooklab/ci/a1_private_exo_factory_shape.py'
       - 'android/native-yandex-hooklab/ci/a1_private_current_mediaitem_source_target.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_selected_mediaitem_metadata_identity.py'
       - 'android/native-yandex-hooklab/ci/a1_private_original_child_item_field_witness.py'
       - 'android/native-yandex-hooklab/ci/test_lca9_tca_birth_origin.py'
       - 'android/native-yandex-hooklab/device-audio-trial/**'
@@ -448,6 +449,11 @@ jobs:
             --private-java "$item_target"
           test -s "$item_target"
           grep -q "ITEM_LOGICAL_ID" "$item_target"
+          # Bounded next question after the signed Track/Album negative:
+          # does exact current Of6 or one directly-held metadata object carry
+          # explicit publisher AlbumId/editionId/duration semantics?
+          python3 -B android/native-yandex-hooklab/ci/a1_private_selected_mediaitem_metadata_identity.py \
+            --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
           child_target="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PrivateOriginalChildSourceTarget.java"
           test ! -e "$child_target"
           python3 -B android/native-yandex-hooklab/ci/a1_private_original_child_item_field_witness.py \
