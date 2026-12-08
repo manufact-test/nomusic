@@ -19,7 +19,7 @@
 - GitHub: `manufact-test/nomusic`.
 - Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
 - Последний code/test checkpoint: `d2663e693309e675716b5840040e8f0007adc786`.
-- Последний проверенный branch HEAD после документационных обновлений: `16f960e90fa3d16f7c89cf75b7fdf873d4c0f74a`.
+- Последний проверенный branch HEAD перед этим handoff refresh: `c079b0aa78dbc9aa9284b5c3d8b95883a5e4f0de`.
 - После code/test checkpoint менялись только audit handoff-документы A1-299/A1-303/A1-304 и NEXT-CHAT; playback source не менялся. **Перед любыми изменениями обязательно получи актуальный live branch HEAD.** Не откатывай последующие commits.
 
 ## 3. Что реально сделано
