@@ -3,7 +3,7 @@
 Date: 2026-12-08  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Latest implementation checkpoint: `cb802b2d3972e523a68663bc9e5d5e373da72f88`
+Latest implementation checkpoint: `6b5ffec6737a359b6021b6c675e7b19c3808876a`
 
 ## 1. Purpose
 
@@ -24,13 +24,17 @@ Parser and regressions:
 - `android/native-yandex-hooklab/ci/test_a1_metrica_witness_private_parser.py`
 - `android/native-yandex-hooklab/ci/test_a1_issuer_proxy_contract.py`
 
-### 2.1 Exact constructor matching
+### 2.1 Runtime constructor compatibility
 
-The independent contract selects the three-argument constructor whose binary parameter names are exactly:
+The first runtime pass resolved the exact `retrofit2.Response` class but found no constructor matching the assumed three-argument ABI. The failure was `NO_MATCHING_CONSTRUCTOR`, not a ClassLoader lookup failure.
 
-`retrofit2.Response(okhttp3.Response, java.lang.Object, okhttp3.ResponseBody)`
+The corrected contract now:
+- accepts only the exact binary class name `retrofit2.Response`;
+- returns every declared constructor of that exact class, without assuming the bundled Retrofit constructor signature;
+- registers an API-102 hook for each declared constructor;
+- inspects runtime arguments for the actual OkHttp Response, the `file-info` URL marker and the DTO argument.
 
-This avoids relying on cross-classloader `Class` object identity for the OkHttp parameter classes. It rejects wrong arity, wrong raw-response type, wrong body type and unrelated classes.
+This is an independently authored, class-scoped equivalent of the competitor's response-constructor boundary. It does not import competitor code and does not mutate the Response.
 
 ### 2.2 Exact #120 scope
 
@@ -57,12 +61,13 @@ The hook reports a finite reason category for class lookup or constructor regist
 ### 2.4 Read-only response witness
 
 For a matching `file-info` response, the witness:
-- classifies the response body into a bounded DTO category;
+- identifies the raw OkHttp Response among the actual constructor arguments;
+- classifies the DTO body into a bounded category;
 - extracts the response Track ID only for comparison with the request-side observation;
 - compares that ID with a recent Track ID observed at the exact original FileInfoApi invocation boundary;
 - emits only finite categories and counts.
 
-Request IDs are retained as SHA-256 digests in a bounded in-memory map (maximum 64 entries, 120-second window). Raw IDs, URLs, response content, account data and credentials are not logged or persisted.
+The request-side witness now also emits a bounded FileInfoApi invocation count and whether a numeric Track ID was retained. Request IDs remain SHA-256 digests in a bounded in-memory map (maximum 64 entries, 120-second window). Raw IDs, URLs, response content, account data and credentials are not logged or persisted.
 
 The hook always calls `chain.proceed()` exactly once. It does not mutate the Response, DTO, URL, codec, key, server status or audio source. No cache/SQLite/SQL operation is performed.
 
@@ -91,34 +96,46 @@ This was a parser/test vocabulary defect. The ARM13 runtime stage was not reache
 
 The separate renderer observer JVM regression passed (`48162680890`), and the #170 read-only module compile passed (`48162680751`).
 
-### 4.2 Corrected run pair
+### 4.2 Strict-constructor run pair — completed
 
-After the allowlist fix in `cb802b2d3972e523a68663bc9e5d5e373da72f88`, GitHub started:
+The runs from the original handoff are complete:
 
-- `48164013523` — host0 publisher-first ARM13. JVM contract job `147823861321` completed SUCCESS; ARM13 job `147824080755` was IN PROGRESS at the last status check.
-- `48164013566` — disposable clone-alone ARM13. ARM13 job `147823861056` was IN PROGRESS at the last status check.
+- `48164013523` — SUCCESS; JVM job `147823861321` SUCCESS; ARM13 job `147824080755` SUCCESS.
+- `48164013566` — SUCCESS; ARM13 job `147823861056` SUCCESS.
 
-At the last status check, the corrected runs had passed the parser/contract gates and were progressing through private #120 XAPK/observer preparation. They had not yet supplied a final ARM13 runtime verdict. Re-check the actual run/job status and final logs before drawing conclusions.
+Their runtime summaries showed `fck_response_hook_status=NO_HOOK`, failure reason `NO_MATCHING_CONSTRUCTOR`, and zero FileInfo responses. The assumed standard three-argument constructor shape did not match the #120 runtime ABI.
 
-The current push did not include `[export-beta-audio]` and no workflow-dispatch export was requested. Owner APK packaging and draft-release steps must remain skipped. No BETA109 has been created and no owner handset has been used.
+### 4.3 All-constructor API-102 runtime pair — completed
+
+The contract was changed to hook every declared constructor of the exact `retrofit2.Response` class and inspect actual constructor arguments. The request-side FileInfoApi witness also gained a bounded invocation count.
+
+- Clone-alone ARM13: run `48167345553`, job `147835656481` — SUCCESS.
+- HOST0 publisher-first ARM13: run `48167581938`; JVM job `147836510647` — SUCCESS; ARM13 job `147836835999` — SUCCESS.
+
+Both corrected runtime summaries show:
+- `fck_response_hook_status=REGISTERED`;
+- `fck_response_hook_failure_reasons=[]`;
+- `fck_file_info_request_count=0`;
+- `fck_file_info_response_count=0`;
+- no DTO body categories and no Track-ID match/unseen/absent events.
+
+This proves that our API-102 Response hook registers in the disposable #120 Android 13 process in both clone-alone and publisher-first HOST0 arrangements. It does **not** prove an actual FileInfoApi request, Retrofit response, DTO, Track-ID correlation or audio replacement.
+
+The current ARM13 harness deliberately performs no login and no audio playback. Its main-screen lifecycle pass does not trigger a FileInfoApi request. This is why the request/response counters remain zero; it is not evidence that the registered hook failed.
+
+An intermediate run `48167345558` failed only because a static regression still expected the old constructor-test marker. The assertion was corrected in `6b5ffec6737a359b6021b6c675e7b19c3808876a`; the latest JVM and ARM13 runs above pass.
+
+No `[export-beta-audio]` marker or workflow-dispatch export was used. No BETA109, owner APK or owner-device test was created.
 
 ## 5. Exact next steps
 
-1. Poll runs `48164013523` and `48164013566` to completion. Do not start duplicate runs while they are active.
-2. Read the bounded parser output from the completed job logs. Capture these fields:
-   - `fck_response_hook_status`;
-   - `fck_response_hook_failure_reasons`;
-   - `fck_file_info_response_count`;
-   - `fck_file_info_response_body_categories`;
-   - `fck_response_request_trackid_match_count`;
-   - `fck_response_request_trackid_unseen_count`;
-   - `fck_response_trackid_absent_count`.
-3. If status is `NO_HOOK`, use the exact failure reason and loader origin to correct the precise failed step. Do not repeat the old context-loader approach or broaden hooks speculatively.
-4. If status is `REGISTERED` but response count is zero, establish whether the test window actually triggered FileInfoApi/get-file-info; trace the exact #120 request path in the disposable clone.
-5. If a response is observed, verify DTO category and request/response Track-ID correlation. Then continue the experiment toward an isolated response rewrite that supplies the approved local file through CELIKOM's existing authorized local DataSource.
-6. Preserve the original player/renderer. Do not create a second player.
-7. If the response rewrite requires the competitor's Cipher passthrough/sentinel-key behavior, stop at that exact dependency. Do not implement Cipher bypass. Report the concrete data/decoder dependency and investigate whether the existing authorized DataSource can provide the bytes without it.
-8. Do not call the direction closed merely because a first hook attempt failed. Continue through exact failure correction and a real isolated playback experiment, within the stated safety and architecture constraints.
+1. Do not rerun the completed constructor-registration workflows. The exact Response class and all-constructor API-102 hook are now proven to register in the disposable #120 Android 13 process.
+2. The remaining immediate gap is the absence of a real FileInfoApi invocation. The current CI harness deliberately performs no login and no audio playback; its main-screen lifecycle test does not trigger get-file-info. Do not treat zero request/response counts as a hook-registration failure.
+3. Establish a minimal, genuine, authorized playback-driven FileInfoApi request in a disposable test session. Do not synthesize a Response, fabricate a DTO, bypass authorization or convert server errors into success. If a real request cannot be triggered without an authenticated session, record that exact prerequisite rather than weakening the test.
+4. Once a real invocation appears, verify that the request Track ID is captured, then observe the actual Retrofit response, DTO category and response Track ID. A match still does not prove current selected Track/Album/Edition/MediaItem/Period/SLOT_B/Source/Generation identity.
+5. Only after a real response is observed, implement a minimal isolated DTO rewrite experiment that routes the approved local file through the existing CELIKOM authorized DataSource. Preserve all existing gates and the original renderer.
+6. If the only way to make the response rewrite audible depends on the competitor's Cipher passthrough/sentinel-key behavior, stop at that exact dependency. Do not implement Cipher bypass, DRM/auth bypass, synthetic success, or cache/SQL mutation.
+7. No BETA109, owner APK export or owner-device testing until the real authorized path reaches the original renderer and the required evidence exists.
 
 ## 6. Hard invariants
 
