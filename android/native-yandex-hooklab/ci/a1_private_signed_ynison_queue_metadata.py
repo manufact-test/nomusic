@@ -17,7 +17,7 @@ import zipfile
 from pathlib import Path
 
 import lft2_class_inspection as trusted
-from trace_native_callers import uleb
+from trace_native_callers import uleb, method_definitions, invoked_method_indexes
 from trace_playaudio_boundary import _encoded_value
 
 audit = trusted.audit
@@ -50,6 +50,55 @@ MAX_FIELDS = 4096
 MAX_ANNOTATIONS = 24
 MAX_CLASSES = 100000
 MAX_METHODS_PER_CLASS = 100000
+QUEUE_PAIR_LABELS = {"playableid", "albumidoptional"}
+PRIMITIVE_TYPES = {"Z", "B", "C", "S", "I", "J", "F", "D"}
+BOXED_NUMERIC_TYPES = {
+    "Ljava/lang/Long;", "Ljava/lang/Integer;", "Ljava/lang/Short;",
+    "Ljava/lang/Byte;", "Ljava/lang/Double;", "Ljava/lang/Float;",
+}
+
+
+def object_descriptor(value):
+    while isinstance(value, str) and value.startswith("["):
+        value = value[1:]
+    return value if isinstance(value, str) and value.startswith("L") and value.endswith(";") else None
+
+
+def descriptor_category(value):
+    if value == "Ljava/lang/String;":
+        return "string"
+    if value in BOXED_NUMERIC_TYPES:
+        return "boxed_numeric"
+    if value in PRIMITIVE_TYPES:
+        return "primitive"
+    if isinstance(value, str) and value.startswith("["):
+        return "array"
+    if object_descriptor(value):
+        return "object"
+    return "unknown"
+
+
+def class_category(desc):
+    for owner, role in SOURCE_ROLES.items():
+        if desc == owner:
+            return role
+    if desc.startswith("Lru/yandex/music/data/"):
+        return "YANDEX_MUSIC_DATA"
+    if desc.startswith(("Lru/yandex/music/shared/player/", "Lcom/yandex/music/shared/player/")):
+        return "YANDEX_MUSIC_PLAYER"
+    if desc.startswith(("Lretrofit2/", "Lokhttp3/", "Lokio/", "Lcom/squareup/")):
+        return "NETWORK_LIBRARY"
+    if desc.startswith(("Landroidx/media3/", "Lcom/google/android/exoplayer2/")):
+        return "MEDIA3"
+    if desc.startswith(("Landroid/", "Ljava/", "Ljavax/", "Lkotlin/")):
+        return "PLATFORM"
+    if desc.startswith(("Lru/yandex/music/", "Lcom/yandex/music/")):
+        return "YANDEX_MUSIC_OTHER"
+    return "OTHER"
+
+
+def add_count(mapping, key):
+    mapping[key] = mapping.get(key, 0) + 1
 
 
 def canonical_label(value):
@@ -131,6 +180,8 @@ def scan_dex(dex):
     if dex.class_count > MAX_CLASSES:
         raise ValueError("QUEUE_IDENTITY_DEX_CLASS_LIMIT")
     class_labels = {}
+    class_fields = {}
+    class_field_labels = {}
     candidate_fields = {}
     methods_by_role = {role: [] for role in set(SOURCE_ROLES.values())}
     label_strings = set()
@@ -154,9 +205,12 @@ def scan_dex(dex):
         if fields is None:
             skipped_large_classes += 1
             continue
+        class_fields[desc] = fields
         labels = set()
+        per_field_labels = {}
         local_fields = {idx for idx, _, _ in fields}
         annotation_off = dex.u32(base + 20)
+        annotation_labels = {}
         if annotation_off:
             nf = dex.u32(annotation_off + 4)
             nm = dex.u32(annotation_off + 8)
@@ -166,34 +220,121 @@ def scan_dex(dex):
             for j in range(nf):
                 field_idx = dex.u32(annotation_off + 16 + j * 8)
                 set_off = dex.u32(annotation_off + 20 + j * 8)
-                if field_idx not in local_fields:
-                    continue
-                labels.update(field_annotation_labels(dex, set_off))
+                if field_idx in local_fields:
+                    annotation_labels[field_idx] = field_annotation_labels(dex, set_off)
         for field_idx, name, _typ in fields:
+            field_labels = set(annotation_labels.get(field_idx, set()))
             label = canonical_label(name)
             if label:
-                labels.add(label)
-                candidate_fields.setdefault(field_idx, set()).add(label)
+                field_labels.add(label)
+            if field_labels:
+                per_field_labels[field_idx] = field_labels
+                labels.update(field_labels)
+                candidate_fields.setdefault(field_idx, set()).update(field_labels)
         if labels:
             class_labels[desc] = labels
-            # Map only field indices that have a whitelisted semantic label.
-            for field_idx, name, _typ in fields:
-                field_labels = set()
-                label = canonical_label(name)
-                if label:
-                    field_labels.add(label)
-                if annotation_off:
-                    nf = dex.u32(annotation_off + 4)
-                    for j in range(nf):
-                        if dex.u32(annotation_off + 16 + j * 8) == field_idx:
-                            field_labels.update(field_annotation_labels(
-                                dex, dex.u32(annotation_off + 20 + j * 8)))
-                            break
-                if field_labels:
-                    candidate_fields.setdefault(field_idx, set()).update(field_labels)
+            class_field_labels[desc] = per_field_labels
 
         if role:
             methods_by_role[role].extend(methods)
+
+    # Resolve the single concrete queue-pair class only. This follows its
+    # immediate declared field types and direct references; it is not a DEX census.
+    pair_descs = [
+        desc for desc, labels in class_labels.items()
+        if QUEUE_PAIR_LABELS <= labels
+    ]
+    queue_pair_details = []
+    for pair_desc in pair_descs:
+        fields = class_fields.get(pair_desc, [])
+        field_type_categories = {}
+        one_hop_types = set()
+        pair_field_ids = set()
+        for field_idx, _name, field_type in fields:
+            pair_field_ids.add(field_idx)
+            add_count(field_type_categories, descriptor_category(field_type))
+            nested = object_descriptor(field_type)
+            if nested and nested != pair_desc:
+                one_hop_types.add(nested)
+        one_hop_labels = set()
+        one_hop_candidate_types = 0
+        for nested in one_hop_types:
+            nested_labels = class_labels.get(nested, set())
+            if nested_labels:
+                one_hop_candidate_types += 1
+                one_hop_labels.update(nested_labels)
+        pair_method_ids = set()
+        pair_method_ref_count = 0
+        pair_constructor_ref_count = 0
+        signature_link_categories = {}
+        for method_idx in range(dex.method_count):
+            owner, method_name, signature = dex.method(method_idx)
+            if owner == pair_desc:
+                pair_method_ids.add(method_idx)
+                pair_method_ref_count += 1
+                if method_name == "<init>":
+                    pair_constructor_ref_count += 1
+            if pair_desc in signature:
+                add_count(signature_link_categories, class_category(owner))
+        incoming_field_type_categories = {}
+        for owner, owner_fields in class_fields.items():
+            for _field_idx, _field_name, field_type in owner_fields:
+                if object_descriptor(field_type) == pair_desc:
+                    add_count(incoming_field_type_categories, class_category(owner))
+        callsite_categories = {}
+        field_read_categories = {}
+        field_write_categories = {}
+        caller_method_count = 0
+        direct_callsite_count = 0
+        direct_field_read_count = 0
+        direct_field_write_count = 0
+        scan_anomalies = 0
+        for caller_idx, code_off in method_definitions(dex):
+            caller_owner = dex.method(caller_idx)[0]
+            category = class_category(caller_owner)
+            saw_reference = False
+            try:
+                for target_idx, _pc, _opcode in invoked_method_indexes(dex, code_off):
+                    if target_idx in pair_method_ids:
+                        direct_callsite_count += 1
+                        add_count(callsite_categories, category)
+                        saw_reference = True
+                for _pc, op, words in audit.instructions(dex, code_off):
+                    if not (0x52 <= op <= 0x5f):
+                        continue
+                    if words[1] not in pair_field_ids:
+                        continue
+                    if 0x52 <= op <= 0x58:
+                        direct_field_read_count += 1
+                        add_count(field_read_categories, category)
+                    else:
+                        direct_field_write_count += 1
+                        add_count(field_write_categories, category)
+                    saw_reference = True
+            except Exception:
+                scan_anomalies += 1
+            if saw_reference:
+                caller_method_count += 1
+        pair_labels = class_labels.get(pair_desc, set())
+        queue_pair_details.append({
+            "field_type_categories": field_type_categories,
+            "one_hop_defined_type_count": sum(1 for x in one_hop_types if x in class_fields),
+            "one_hop_identity_candidate_type_count": one_hop_candidate_types,
+            "pair_label_presence": {label: label in pair_labels for label in sorted(LABELS)},
+            "one_hop_label_presence": {label: label in one_hop_labels for label in sorted(LABELS)},
+            "method_ref_count": pair_method_ref_count,
+            "constructor_ref_count": pair_constructor_ref_count,
+            "incoming_field_type_categories": incoming_field_type_categories,
+            "incoming_signature_link_categories": signature_link_categories,
+            "direct_callsite_count": direct_callsite_count,
+            "direct_callsite_categories": callsite_categories,
+            "direct_field_read_count": direct_field_read_count,
+            "direct_field_read_categories": field_read_categories,
+            "direct_field_write_count": direct_field_write_count,
+            "direct_field_write_categories": field_write_categories,
+            "distinct_caller_method_count": caller_method_count,
+            "reference_scan_anomalies": scan_anomalies,
+        })
 
     # Count direct field reads and method-signature links from exact existing
     # source roles to any class with whitelisted publisher identity fields.
@@ -235,6 +376,7 @@ def scan_dex(dex):
     return {
         "candidate_class_count": len(class_labels),
         "queue_track_album_pair_class_count": queue_pair_classes,
+        "queue_pair_details": queue_pair_details,
         "track_album_edition_duration_class_count": complete_receipt_classes,
         "playable_album_edition_duration_class_count": playable_receipt_classes,
         "label_string_presence": {label: label in label_strings for label in sorted(LABELS)},
@@ -253,6 +395,7 @@ def scan(splits):
     total = {
         "candidate_class_count": 0,
         "queue_track_album_pair_class_count": 0,
+        "queue_pair_details": [],
         "track_album_edition_duration_class_count": 0,
         "playable_album_edition_duration_class_count": 0,
         "label_string_presence": {label: False for label in sorted(LABELS)},
@@ -277,6 +420,7 @@ def scan(splits):
                             "track_album_edition_duration_class_count",
                             "playable_album_edition_duration_class_count"):
                     total[key] += result[key]
+                total["queue_pair_details"].extend(result["queue_pair_details"])
                 for label, present in result["label_string_presence"].items():
                     total["label_string_presence"][label] |= present
                 for role, count in result["source_role_field_read_counts"].items():
