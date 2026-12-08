@@ -71,7 +71,7 @@ If no such source is evidenced, preserve ORIGINAL and record the precise no-go. 
 
 ## 6. Follow-up after A1-303 — exact Timeline Window scope (A1-304)
 
-A1-304 extends the bounded publisher-provenance search to the exact current Timeline Window object and its concrete population overrides. The signed #120 audit completed successfully in [CI #48045458651](https://github.com/manufact-test/nomusic/actions/runs/48045458651) and returned:
+A1-304 extends the bounded publisher-provenance search to the exact current Timeline Window object and its concrete population overrides. The final strict signed #120 audit completed successfully in [CI #48045676686](https://github.com/manufact-test/nomusic/actions/runs/48045676686) on code SHA `d2663e69` and returned:
 
 - one exact `Tva$d` Window definition, 32 fields and one directly held object type;
 - one abstract `Tva.final(int, Tva$d, long): Tva$d` contract and 13 concrete implementations with the exact descriptor;
@@ -79,4 +79,6 @@ A1-304 extends the bounded publisher-provenance search to the exact current Time
 - zero direct Track/Album model-call edges from the exact population implementations/helpers;
 - verdict: `NO_EXPLICIT_SEMANTIC_ID_OR_DURATION_IN_EXACT_TIMELINE_WINDOW_PATH`.
 
-This closes only the exact Window + one-hop + exact population-method scope. It does not justify a general DEX sweep and does not change the A1-303 product NO-GO. See `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` for the sanitized result, regression corrections and current next action.
+All 8 synthetic contract tests, exact signed XAPK verification, scan and cleanup passed. The companion existing issuer CFG workflow [#48045677275](https://github.com/manufact-test/nomusic/actions/runs/48045677275) ran the Window scan successfully and then failed in the separate pre-existing synthetic AlbumId CFG assertion at line 118; this is unrelated to the successful isolated Window audit.
+
+This closes only the exact Window + one-hop + exact population-method scope. Combined with A1-297 and A1-303, no concrete, already-evidenced original publisher source remains for the required semantic AlbumId + editionId + original duration receipt. Do not start another adjacent-object or general DEX scan. Preserve ORIGINAL fallback until genuinely new original publisher source evidence appears. See `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` for the sanitized result and final stop condition.
