@@ -115,9 +115,9 @@ public final class Native120SourceFirstAdapterTest {
         final Publisher publisher=new Publisher();
         final CC2.a original=publisher.factory();
         final Object track=new Object(),album=new Object(),edition=new Object(),
-                     queue=new Object(),child=new Object();
+                     queue=new Object(),period=new Object(),child=new Object();
         final Native120SourceFirstAdapter.Selected expected=new Native120SourceFirstAdapter.Selected(
-                track,album,edition,queue,child,original,42L,"track-real",
+                track,album,edition,queue,period,child,original,42L,"track-real",
                 "album-real","edition-real");
         final Native120SourceFirstAdapter.Selected[] current={expected};
         final Native120SourceFirstAdapter.SignedAsset[] grant={null};
@@ -161,7 +161,7 @@ public final class Native120SourceFirstAdapterTest {
         }
         Native120SourceFirstAdapter.Selected altered(Object albumRef) {
             return new Native120SourceFirstAdapter.Selected(
-                track,albumRef,edition,queue,child,original,42L,
+                track,albumRef,edition,queue,period,child,original,42L,
                 "track-real","album-real","edition-real");
         }
     }
@@ -229,7 +229,7 @@ public final class Native120SourceFirstAdapterTest {
         Fixture wrongEdition=new Fixture();
         wrongEdition.current[0]=new Native120SourceFirstAdapter.Selected(
                 wrongEdition.track,wrongEdition.album,new Object(),wrongEdition.queue,
-                wrongEdition.child,wrongEdition.original,42L,
+                wrongEdition.period,wrongEdition.child,wrongEdition.original,42L,
                 "track-real","album-real","edition-real");
         Object wrongEditionSource=wrongEdition.source();
         yes(wrongEdition.playback(wrongEditionSource,new UC2(0,-1,true)).startsWith("original"),
@@ -239,7 +239,7 @@ public final class Native120SourceFirstAdapterTest {
         Fixture prefetch=new Fixture();
         prefetch.current[0]=new Native120SourceFirstAdapter.Selected(
                 prefetch.track,prefetch.album,prefetch.edition,prefetch.queue,
-                new Object(),prefetch.original,42L,
+                prefetch.period,new Object(),prefetch.original,42L,
                 "track-real","album-real","edition-real");
         Object prefetchSource=prefetch.source();
         yes(prefetch.playback(prefetchSource,new UC2(0,-1,true)).startsWith("original"),
@@ -363,7 +363,7 @@ public final class Native120SourceFirstAdapterTest {
         Fixture wrongQueue=new Fixture();
         wrongQueue.current[0]=new Native120SourceFirstAdapter.Selected(
                 wrongQueue.track,wrongQueue.album,wrongQueue.edition,
-                new Object(),wrongQueue.child,wrongQueue.original,42L,
+                new Object(),wrongQueue.period,wrongQueue.child,wrongQueue.original,42L,
                 "track-real","album-real","edition-real");
         Object neighbor=wrongQueue.source();
         yes(wrongQueue.playback(neighbor,new UC2(0,-1,true)).startsWith("original"),
@@ -373,13 +373,24 @@ public final class Native120SourceFirstAdapterTest {
         Fixture wrongTrack=new Fixture();
         wrongTrack.current[0]=new Native120SourceFirstAdapter.Selected(
                 new Object(),wrongTrack.album,wrongTrack.edition,
-                wrongTrack.queue,wrongTrack.child,wrongTrack.original,42L,
+                wrongTrack.queue,wrongTrack.period,wrongTrack.child,wrongTrack.original,42L,
                 "track-real","album-real","edition-real");
         Object wrongTrackSource=wrongTrack.source();
         yes(wrongTrack.playback(wrongTrackSource,new UC2(0,-1,true))
                 .startsWith("original"),
                 "same semantic track ID with different Track object is not proof");
         invoke(CLOSE,wrongTrackSource);
+
+        Fixture wrongPeriod=new Fixture();
+        wrongPeriod.current[0]=new Native120SourceFirstAdapter.Selected(
+                wrongPeriod.track,wrongPeriod.album,wrongPeriod.edition,
+                wrongPeriod.queue,new Object(),wrongPeriod.child,
+                wrongPeriod.original,42L,"track-real","album-real","edition-real");
+        Object wrongPeriodSource=wrongPeriod.source();
+        yes(wrongPeriod.playback(wrongPeriodSource,new UC2(0,-1,true))
+                .startsWith("original"),
+                "same holder and MediaItem with a different Period cannot borrow the prior selection");
+        invoke(CLOSE,wrongPeriodSource);
 
         Fixture requireTransfer=new Fixture();
         boolean dummyBridgeRejected=false;
@@ -397,7 +408,7 @@ public final class Native120SourceFirstAdapterTest {
         try {
             new Native120SourceFirstAdapter.Selected(requireTransfer.track,
                     requireTransfer.album,requireTransfer.edition,
-                    requireTransfer.queue,requireTransfer.child,
+                    requireTransfer.queue,requireTransfer.period,requireTransfer.child,
                     requireTransfer.original,42L,"track-real",
                     "album-real","edition\rwrong");
         } catch(IllegalArgumentException denied) {controlIdRejected=true;}
