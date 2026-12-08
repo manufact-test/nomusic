@@ -4,26 +4,37 @@
 
 ## 1. Обязательно прочитать
 
-1. **Сначала** `A1-306-EXACT-PERIOD-BOUND-SELECTED-AND-TRACK-MODEL-CLOSURE-20261208.md` — exact Period/SLOT_B binding fix, regression и последние signed model findings.
-2. `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` — bounded signed audit Timeline Window, его точный отрицательный результат и CI.
-3. `A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md` — competitor-led результат, граница issuer producer и SEALED_MP3_READY gate.
-4. `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md`.
-5. `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md`.
-6. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md`.
-7. `A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный способ работы с системными дефектами и ChromaSync.
-8. A1-294, A1-295, A1-296, A1-297 и A1-298.
-9. `A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`.
-10. `A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md` и `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`.
+1. **Сначала** `A1-307-EXACT-2025-MEDIAPLAYER-SETDATA-SOURCE-CALLSITE-AUDIT-20261208.md` — новый exact signed MediaPlayer source/prepare/start callsite и единственный разрешённый следующий шаг по URI producer.
+2. `A1-306-EXACT-PERIOD-BOUND-SELECTED-AND-TRACK-MODEL-CLOSURE-20261208.md` — exact Period/SLOT_B binding fix, regression и signed model findings.
+3. `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` — bounded signed audit Timeline Window и его отрицательный результат.
+4. `A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md` — competitor-led результат, граница issuer producer и SEALED_MP3_READY gate.
+5. `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md`.
+6. `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md`.
+7. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md`.
+8. `A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный способ работы с системными дефектами и ChromaSync.
+9. A1-294, A1-295, A1-296, A1-297 и A1-298.
+10. `A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`.
+11. `A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md` и `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`.
 
 ## 2. Репозиторий и точка сохранения
 
 - GitHub: `manufact-test/nomusic`.
 - Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Последний code/test checkpoint: `bfe2459c795e5aaa16a365516862a03ab4145a9b` (exact Period-bound Selected identity, owner-worker queue revalidation, explicit Period test fixtures).
-- После `9a7ebb7` были закрыты bounded queue parent/caller, `versionId` и Track/Album/FileInfo candidate passes, затем исправлена потеря exact Period identity в Selected. Playback architecture and product gates were not changed. **Перед любыми изменениями обязательно получи актуальный live branch HEAD.** Не откатывай последующие commits.
+- Последний подтверждённый code/test checkpoint: `d16f50486256a99d0bfdd4075907b9e8fe0a8e9e` — только read-only audit/test изменения A1-307; 27 synthetic tests и signed workflow #48107967066 SUCCESS. Playback code/architecture не менялись.
+- Документ A1-307 создан после этого checkpoint; затем обновляется этот handoff. **Перед любыми изменениями обязательно получи актуальный live branch HEAD** (не считай code/test checkpoint текущим HEAD документации). Не откатывай последующие commits.
 - Commit `e05910a4c8b98de2e82c2ebb110849c2686cea0a` исправил устаревшие synthetic AlbumId CFG ожидания receiver-origin categories; signed issuer CI [#48051455103](https://github.com/manufact-test/nomusic/actions/runs/48051455103) — SUCCESS.
 
 ## 3. Что реально сделано
+
+### A1-307 — exact signed 2025 MediaPlayer source/prepare callsite
+
+- Read-only audit: `android/native-yandex-hooklab/ci/a1_private_2025_audio_entrypoints.py` и synthetic tests. Точный pinned 2025.10.4 signed XAPK: 6 DEX, 16 verified splits; 254 355 code bodies decoded, 0 undecoded.
+- CI [#48107967066](https://github.com/manufact-test/nomusic/actions/runs/48107967066) — **SUCCESS**, 27 synthetic tests PASS, signed input verification, scan и ephemeral cleanup PASS.
+- Найден ровно один `MediaPlayer.setDataSource(Context, Uri)` callsite. Тот же метод вызывает `prepare` и `start` (также `reset`/`seekTo`). Receiver — instance-object field; Uri argument — `INVOKE_RETURN_OBJECT`; у caller один generic `OTHER_OBJECT` formal parameter и generic object return. В этом же методе нет прямого MediaCodec/AudioTrack API вызова.
+- Это новый конкретный original-publisher API/callsite lead, но не доказательство, что он относится к выбранному музыкальному Track, исходному #120 player или текущему setter generation. URI producer пока неизвестен; semantic receipt не найден.
+- MediaExtractor: 3 exact `setDataSource` callsites; один `MediaDataSource` создан напрямую, constructor принимает generic object, source class имеет generic object field и readAt/getSize bodies; прямых Track/Album model calls и semantic label candidates нет. Direct incoming caller count exact sink-configurator — 0.
+- Media3/legacy ExoPlayer DataSource/Player references в этом signed build не найдены. API references MediaCodec/AudioTrack сами по себе не доказывают выбранный renderer или реальный playback.
+- **Единственный следующий шаг:** проследить только invoke-return-object, который даёт Uri в этом одном MediaPlayer setter callsite; определить return/formal parameter categories и проверить только exact producer body на прямые Track/Album calls или явные whitelisted semantic annotations. При необходимости — максимум один direct incoming caller edge. Без рекурсивного обхода и общего DEX sweep. Полный результат и границы — A1-307.
 
 ### Live Child / Factory / current identity
 
@@ -84,7 +95,7 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 
 Текущий exact object join теперь дополнительно удерживает сам Period: current MediaItem/SLOT_B → original Track/Album/Source → Child/Factory/Selected/DataSource проверяются в одном setter generation, а Selected не может пережить смену Period при том же holder/item.
 
-На текущих доказательствах **по-прежнему нет concrete publisher-origin producer**, который передаёт semantic AlbumId + editionId + original duration для того же original Track/Album/Source/setter generation. Queue pair `playableId + albumIdOptional`, отдельный duration candidate и bare `versionId` не связаны с этими source roles; Track/Album model/API/DTO pass также не дал receipt.
+На текущих доказательствах **по-прежнему нет concrete publisher-origin producer**, который передаёт semantic AlbumId + editionId + original duration для того же original Track/Album/Source/setter generation. Queue pair `playableId + albumIdOptional`, отдельный duration candidate и bare `versionId` не связаны с этими source roles; Track/Album model/API/DTO pass также не дал receipt. Новый MediaPlayer callsite из A1-307 — только потенциальный путь к URI: его exact producer ещё не проверен и он не является receipt.
 
 Закрытые области:
 - Of6 + one-hop metadata (A1-302);
@@ -93,7 +104,7 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 - signed queue metadata allowlist scan (A1-305): one `playableId + albumIdOptional` class, no editionId, no complete tuple, no direct source-role reads/type links;
 - signed AlbumId API provenance (A1-297): 9 paths remain `CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED`, 1 `CFG_UNSUPPORTED_BOUNDARY`; direct other-object field is not source-bound; no independent edition candidate.
 
-**Не продолжай соседние сканы и не придумывай producer.** Period/SLOT_B/MediaItem object join теперь исправлен и проверен. Не повторяй закрытые Window, Of6, queue, Track/Album model, FileInfo/DownloadInfo и AlbumId CFG passes. Следующий шаг — только работа с genuinely new, exact original Yandex API/callsite evidence, если оно появится, для недостающих semantic AlbumId + editionId + original duration на том же Track/Album/Source/setter generation. Не добавлять permissions, не создавать отдельный аккаунт, не экспортировать cookies/tokens/секреты и не менять авторизацию/защиты. Не выводи identity/duration из title, URI, server grant, local queue, Child/Of6 layout, arbitrary numeric field или ChromaSync.
+**Не продолжай соседние сканы и не придумывай producer.** Period/SLOT_B/MediaItem object join исправлен и проверен. Не повторяй закрытые Window, Of6, queue, Track/Album model, FileInfo/DownloadInfo и AlbumId CFG passes. A1-307 уже нашёл один новый exact MediaPlayer source/prepare/start callsite. Следующий шаг ограничен его единственным invoke-return-object Uri producer и, при необходимости, одним direct incoming caller edge — см. A1-307. Не расширяй область, не делай общий DEX sweep и не переходи к другим MediaPlayer/MediaExtractor путям. Не добавлять permissions, не создавать отдельный аккаунт, не экспортировать cookies/tokens/секреты и не менять авторизацию/защиты. Не выводи identity/duration из title, URI, server grant, local queue, Child/Of6 layout, arbitrary numeric field или ChromaSync.
 
 До появления такого источника сохраняй ORIGINAL fallback, `SOURCE_FIRST_BATCH_READ_ONLY=true` и продуктовый NO-GO. Не используй trackId-only BETA, не создавай BETA109, не собирай owner APK и не проси повторное прослушивание.
 
@@ -103,6 +114,7 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 
 - Последний полноценный JVM + Native ARM13 run, зафиксированный A1-303: [#48024762380](https://github.com/manufact-test/nomusic/actions/runs/48024762380) — оба job SUCCESS, но verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, `stage_b_current_player_album_edition_attested=false`, `acoustic_product_proven=false`.
 - Последние отдельные signed source/model audits: [#48053967456](https://github.com/manufact-test/nomusic/actions/runs/48053967456), [#48059540737](https://github.com/manufact-test/nomusic/actions/runs/48059540737), [#48064001277](https://github.com/manufact-test/nomusic/actions/runs/48064001277) — SUCCESS, но complete semantic receipt не найден.
+- A1-307 exact signed 2025 MediaPlayer/MediaExtractor API callsite audit: [#48107967066](https://github.com/manufact-test/nomusic/actions/runs/48107967066) — SUCCESS, 27 synthetic tests PASS; найден один MediaPlayer Context+Uri setter с prepare/start в том же методе, но URI producer и semantic receipt не доказаны.
 - Предыдущий synthetic CFG expectation repair: [#48051455103](https://github.com/manufact-test/nomusic/actions/runs/48051455103) — SUCCESS.
 - Последний owner-device факт: **BETA108 / HONOR 50 — audible FAIL**; играет оригинал, `SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`. 29 379 producer reads не были чтением выбранного Renderer.
 - Owner handset не трогали после этого. BETA109 и owner APK нет.
