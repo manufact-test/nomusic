@@ -381,6 +381,39 @@ class AudioEntryPointSafetyTests(unittest.TestCase):
             self.assertNotIn(value,publisher_audio_type_category(
                 "Lvendor/private/Hidden;"))
 
+    def test_file_descriptor_extractor_overloads_trace_first_source_argument(self):
+        from a1_private_2025_audio_entrypoints import (
+            _exact_extractor_source_register,_exact_extractor_receiver_register)
+        # 35c invoke-virtual {v0,v1,v2,v3}, FileDescriptor + offset + length.
+        code=bytes([0x6e,0x44,0x01,0x00,0x10,0x32])
+        self.assertEqual(_exact_extractor_receiver_register(code,0,0x6e),0)
+        self.assertEqual(_exact_extractor_source_register(code,0,0x6e),1)
+        # 3rc invoke-virtual/range {v8..v11}.
+        ranged=bytes([0x74,0x04,0x01,0x00,0x08,0x00])
+        self.assertEqual(_exact_extractor_receiver_register(ranged,0,0x74),8)
+        self.assertEqual(_exact_extractor_source_register(ranged,0,0x74),9)
+
+    def test_exact_extractor_source_callsite_summary_is_finite(self):
+        from a1_private_2025_audio_entrypoints import summarize_extractor_source_callsite_rows
+        got=summarize_extractor_source_callsite_rows([{
+            "overload":"FD_OFFSET_LENGTH",
+            "argument_origin":"INVOKE_RETURN_OBJECT",
+            "receiver_origin":"PARAMETER_OR_CAPTURE_UNRESOLVED",
+            "caller_parameter_categories":{"TRACK_OBJECT":1},
+            "return_shape":"RETURNS_VOID",
+            "same_method_steps":("SET_SOURCE","READ_SAMPLE_DATA"),
+            "same_method_roles":("ANDROID_MEDIA_EXTRACTOR_SOURCE","ANDROID_MEDIA_CODEC_INPUT"),
+            "same_class_steps":("SET_SOURCE",),
+            "same_class_roles":(),
+        }])
+        self.assertEqual(got["exact_setdatasource_callsite_count_bounded"],1)
+        self.assertEqual(got["callsites"][0]["overload_category"],"FD_OFFSET_LENGTH")
+        self.assertTrue(got["callsites"][0]["same_method_reads_samples"])
+        self.assertTrue(got["callsites"][0]["same_method_has_codec_or_audio_output"])
+        self.assertFalse(got["real_player_execution_proven"])
+        self.assertFalse(got["publisher_semantic_receipt_proven"])
+        self.assertNotIn("private",str(got))
+
     def test_exact_constructor_invoke_registers_35c_and_range(self):
         from a1_private_2025_audio_entrypoints import _invoke_registers
         # invoke-direct {v0,v1}, method@1
