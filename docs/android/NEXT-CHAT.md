@@ -20,6 +20,8 @@ Continue the F_ckCensor-led experiment. We are deliberately testing the competit
 
 The actual product goal remains audible substitution of one approved local audio file in the original Yandex player. A registered hook alone is not product success.
 
+The constructor-registration phase is complete. The immediate next task is to obtain a genuine, authorized playback-driven FileInfoApi invocation in a disposable #120 session. The current CI harness performs no login and no audio playback, so it produces zero FileInfoApi requests and zero Retrofit responses. Do not fake this missing runtime event.
+
 ## Current implementation state
 
 - The independent API-102 Response-constructor witness is in `android/native-yandex-hooklab/exit-callsite-witness-module/...`, principally `ExitCallsiteWitness.java` and `FckResponseConstructorContract.java`.
@@ -29,7 +31,7 @@ The actual product goal remains audible substitution of one approved local audio
 - The constructor callback scans its actual arguments for the OkHttp Response whose representation contains `file-info`, identifies the DTO argument by its runtime type, and compares response Track ID with the exact FileInfoApi invocation's Track ID.
 - A bounded `AUDIO_FCK_REQUEST` witness now records FileInfoApi invocation count and whether a numeric Track ID was retained. Raw IDs remain only as SHA-256 digests (64 entries, 120-second window); raw URLs and response data are never logged.
 - The constructor is always continued unchanged exactly once. No Response/DTO/URL/codec/key/status mutation is implemented yet.
-- Parser failure categories are now allowlisted. The previous false `NOT_SEEN` test failure was fixed in `cb802b2d3972e523a68663bc9e5d5e373da72f88`.
+- Parser failure categories and the new bounded FileInfoApi request event are allowlisted and covered by JVM/Python regressions. The previous false `NOT_SEEN` test failure was fixed in `cb802b2d3972e523a68663bc9e5d5e373da72f88`.
 
 ## Latest CI state — 2026-12-09
 
