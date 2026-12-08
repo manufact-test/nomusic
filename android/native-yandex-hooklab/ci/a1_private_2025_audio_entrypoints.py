@@ -407,8 +407,8 @@ def _register_origin_category(dex, audit, method, flags: int,
         if written==register:
             return "OTHER_REGISTER_WRITE"
 
-    registers_size=struct.unpack_from("<H",code,0)[0]
-    incoming_words=struct.unpack_from("<H",code,2)[0]
+    registers_size=dex.u16(code_off)
+    incoming_words=dex.u16(code_off+2)
     if incoming_words>registers_size:return "PARAMETER_WINDOW_INVALID"
     cursor=registers_size-incoming_words
     if not flags&0x8:
@@ -571,6 +571,43 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
                             label=semantic_name_label(field[1])
                             if label:reader_labels["ALBUM_FIELD_"+label]+=1
 
+    # Exactly one direct incoming hop to the sink caller. This is a
+    # targeted callsite lookup, not recursive caller/callee expansion.
+    incoming_count=0
+    incoming_roles=Counter()
+    incoming_formals=Counter()
+    incoming_expected=Counter()
+    incoming_origins=Counter()
+    incoming_over_bound=False
+    expected_register_types=audit.expand_invoke_register_types(
+        method[0],audit.parse_types(method[2]),bool(flags&0x8))
+    for scan_dex in dexes:
+        for caller,caller_flags,caller_off in audit.method_definitions_with_flags(scan_dex):
+            body=_dex_code_bytes(scan_dex,caller_off)
+            try:body_instructions=decode_instructions(body)
+            except FlowDecodeError:continue
+            for call_index,(pc,op,_) in enumerate(body_instructions):
+                if op not in INVOKE_METHOD:continue
+                called=struct.unpack_from("<H",body,pc+2)[0]
+                if called>=scan_dex.method_count:continue
+                if scan_dex.method(called)!=method:continue
+                incoming_count+=1
+                if incoming_count>8:
+                    incoming_over_bound=True
+                    break
+                incoming_roles[_source_role_category(caller[0])]+=1
+                for typ in audit.parse_types(caller[2]):
+                    incoming_formals[publisher_audio_type_category(typ)]+=1
+                registers=_invoke_registers(body,pc,op)
+                for register,expected_type in zip(registers,expected_register_types):
+                    if expected_type is None:continue
+                    incoming_expected[publisher_audio_type_category(expected_type)]+=1
+                    incoming_origins[_register_origin_category(
+                        scan_dex,audit,caller,caller_flags,caller_off,
+                        body,body_instructions,call_index,register)] += 1
+            if incoming_over_bound:break
+        if incoming_over_bound:break
+
     has_track_album=(
         caller_categories.get("TRACK_OBJECT",0)>0
         or caller_categories.get("ALBUM_OBJECT",0)>0
@@ -600,6 +637,12 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
         "source_reader_direct_track_model_calls":reader_track,
         "source_reader_direct_album_model_calls":reader_album,
         "source_reader_track_album_method_label_candidates":dict(sorted(reader_labels.items())),
+        "direct_incoming_sink_caller_callsite_count":min(incoming_count,8),
+        "direct_incoming_caller_role_categories":dict(sorted(incoming_roles.items())),
+        "direct_incoming_caller_formal_parameter_categories":dict(sorted(incoming_formals.items())),
+        "direct_incoming_expected_argument_categories":dict(sorted(incoming_expected.items())),
+        "direct_incoming_actual_argument_origin_categories":dict(sorted(incoming_origins.items())),
+        "direct_incoming_scan_over_bound":incoming_over_bound,
         "track_or_album_candidate_present":has_track_album,
         "same_original_track_album_source_setter_generation_proven":False,
         "publisher_semantic_receipt_proven":False,
