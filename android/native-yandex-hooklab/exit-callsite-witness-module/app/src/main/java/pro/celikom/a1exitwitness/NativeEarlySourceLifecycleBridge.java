@@ -543,7 +543,7 @@ final class NativeEarlySourceLifecycleBridge
      * Fail closed on absent/late proof. Network is asynchronous and cannot
      * upgrade a period once actual publisher prepare has begun.
      */
-    private synchronized boolean onCertifiedOriginalSourceWithDuration(
+    synchronized boolean onCertifiedOriginalSourceWithDuration(
             long generation,Object originalTrack,Object originalAlbum,
             Object originalSource,String track,String album,String edition,
             long originalDurationMs) {
