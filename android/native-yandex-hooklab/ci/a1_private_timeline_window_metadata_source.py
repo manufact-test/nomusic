@@ -137,6 +137,53 @@ def class_superclass(dex, owner):
     return found[0] if found else None
 
 
+def all_method_definitions_with_flags(dex):
+    """Include abstract declarations for the one exact Timeline contract."""
+    for class_index in range(dex.class_count):
+        base = dex.class_offset + class_index * 32
+        owner = dex.descriptor(dex.u32(base))
+        data_off = dex.u32(base + 24)
+        if not data_off:
+            continue
+        static_fields, pos = audit.uleb(dex, data_off)
+        instance_fields, pos = audit.uleb(dex, pos)
+        direct_methods, pos = audit.uleb(dex, pos)
+        virtual_methods, pos = audit.uleb(dex, pos)
+        if max(static_fields, instance_fields, direct_methods, virtual_methods) > 100000:
+            raise ValueError("TIMELINE_WINDOW_CLASS_DATA_BOUND")
+        for count in (static_fields, instance_fields):
+            previous = 0
+            for _ in range(count):
+                delta, pos = audit.uleb(dex, pos)
+                previous += delta
+                _, pos = audit.uleb(dex, pos)
+        for count in (direct_methods, virtual_methods):
+            previous = 0
+            for _ in range(count):
+                delta, pos = audit.uleb(dex, pos)
+                previous += delta
+                flags, pos = audit.uleb(dex, pos)
+                code_off, pos = audit.uleb(dex, pos)
+                method = dex.method(previous)
+                if method[0] != owner:
+                    raise ValueError("TIMELINE_WINDOW_METHOD_OWNER_DRIFT")
+                yield method, flags, code_off
+
+
+def is_assignable_to(owner, target, relations, seen=None):
+    if owner == target:
+        return True
+    if seen is None:
+        seen = set()
+    if owner in seen or len(seen) >= 16:
+        return False
+    seen.add(owner)
+    return any(
+        is_assignable_to(parent, target, relations, seen)
+        for parent in relations.get(owner, ())
+    )
+
+
 def immediate_const_string(dex, instructions, call_index, key_register):
     if call_index <= 0:
         return None
@@ -200,7 +247,7 @@ def inspect(splits):
     try:
         dexes = []
         window_defs = []
-        populator_defs = []
+        relations = {}
         for apk in splits:
             with zipfile.ZipFile(apk) as archive:
                 for member in archive.infolist():
@@ -210,23 +257,38 @@ def inspect(splits):
                         raise ValueError("TIMELINE_WINDOW_DEX_LIMIT")
                     dex = audit.Dex(archive.read(member.filename))
                     dexes.append(dex)
+                    relations.update(semantics.class_relations_for_dex(dex))
                     if class_superclass(dex, WINDOW) is not None or any(
                         dex.descriptor(dex.u32(dex.class_offset + i * 32)) == WINDOW
                         for i in range(dex.class_count)
                     ):
                         window_defs.append((dex, class_superclass(dex, WINDOW)))
-                    for method, flags, code_off in audit.method_definitions_with_flags(dex):
-                        if method == WINDOW_POPULATOR:
-                            if not code_off:
-                                raise ValueError("TIMELINE_WINDOW_POPULATOR_NO_BODY")
-                            populator_defs.append((dex, method, flags, code_off))
 
         if len(dexes) != 6:
             raise ValueError("TIMELINE_WINDOW_SIGNED_DEX_COUNT_DRIFT")
         if len(window_defs) != 1:
             raise ValueError("TIMELINE_WINDOW_CLASS_DEFINITION_COUNT_" + str(len(window_defs)))
-        if len(populator_defs) != 1:
-            raise ValueError("TIMELINE_WINDOW_POPULATOR_DEFINITION_COUNT_" + str(len(populator_defs)))
+
+        populator_declarations = []
+        populator_implementations = []
+        signature_prefix = "(ILTva$d;J)"
+        for dex in dexes:
+            for method, flags, code_off in all_method_definitions_with_flags(dex):
+                if method == WINDOW_POPULATOR:
+                    populator_declarations.append((dex, method, flags, code_off))
+                if (method[1] == "final" and method[2].startswith(signature_prefix)
+                        and code_off and is_assignable_to(
+                            method[0], TIMELINE, relations)):
+                    populator_implementations.append((dex, method, flags, code_off))
+        if len(populator_declarations) != 1:
+            raise ValueError(
+                "TIMELINE_WINDOW_POPULATOR_DECLARATION_COUNT_"
+                + str(len(populator_declarations))
+            )
+        if not populator_implementations:
+            raise ValueError("TIMELINE_WINDOW_NO_CONCRETE_POPULATOR_IMPLEMENTATION")
+        if len(populator_implementations) > 16:
+            raise ValueError("TIMELINE_WINDOW_POPULATOR_IMPLEMENTATION_BOUND")
 
         window_dex, superclass = window_defs[0]
         if superclass == "Ljava/lang/Object;":
@@ -306,31 +368,32 @@ def inspect(splits):
 
         bundle_calls = inspect_bundle_key_calls(dexes, inspected_owners)
 
-        populator_dex, _method, _flags, populator_off = populator_defs[0]
         write_categories = {}
         write_semantics = {}
         direct_model_calls = {"track_model": 0, "album_model": 0}
         window_helper_methods = set()
-        for _pc, opcode, words in audit.instructions(populator_dex, populator_off):
-            if 0x59 <= opcode <= 0x5F:
-                field_owner, field_name, field_type = audit.field_id(
-                    populator_dex, words[1]
-                )
-                if field_owner in ({WINDOW} | set(one_hop_shapes)):
-                    bump(write_categories, field_category(field_type))
-                    label = semantic_field_label(field_name)
-                    if label:
-                        bump(write_semantics, label)
-            if opcode in audit.INVOKES:
-                callee = populator_dex.method(words[1])
-                if callee[0] == WINDOW:
-                    window_helper_methods.add(callee)
-                if callee[0] == TRACK:
-                    direct_model_calls["track_model"] += 1
-                elif callee[0] == ALBUM:
-                    direct_model_calls["album_model"] += 1
-                if len(window_helper_methods) > MAX_POPULATOR_HELPERS:
-                    raise ValueError("TIMELINE_WINDOW_POPULATOR_HELPER_BOUND")
+        write_owners = {WINDOW, superclass} | set(one_hop_shapes)
+        for populator_dex, _method, _flags, populator_off in populator_implementations:
+            for _pc, opcode, words in audit.instructions(populator_dex, populator_off):
+                if 0x59 <= opcode <= 0x5F:
+                    field_owner, field_name, field_type = audit.field_id(
+                        populator_dex, words[1]
+                    )
+                    if field_owner in write_owners:
+                        bump(write_categories, field_category(field_type))
+                        label = semantic_field_label(field_name)
+                        if label:
+                            bump(write_semantics, label)
+                if opcode in audit.INVOKES:
+                    callee = populator_dex.method(words[1])
+                    if callee[0] in (WINDOW, superclass):
+                        window_helper_methods.add(callee)
+                    if callee[0] == TRACK:
+                        direct_model_calls["track_model"] += 1
+                    elif callee[0] == ALBUM:
+                        direct_model_calls["album_model"] += 1
+                    if len(window_helper_methods) > MAX_POPULATOR_HELPERS:
+                        raise ValueError("TIMELINE_WINDOW_POPULATOR_HELPER_BOUND")
 
         helper_write_categories = {}
         helper_model_calls = {"track_model": 0, "album_model": 0}
@@ -346,7 +409,7 @@ def inspect(splits):
             for _pc, opcode, words in audit.instructions(dex, code_off):
                 if 0x59 <= opcode <= 0x5F:
                     field_owner, _field_name, field_type = audit.field_id(dex, words[1])
-                    if field_owner == WINDOW:
+                    if field_owner in write_owners:
                         bump(helper_write_categories, field_category(field_type))
                 elif opcode in audit.INVOKES:
                     callee = dex.method(words[1])
@@ -392,7 +455,8 @@ def inspect(splits):
             "timeline_window_named_identity_field_candidate_count": named_identity_fields,
             "timeline_window_explicit_getter_candidates": dict(sorted(getter_candidates.items())),
             "timeline_window_bundle_semantic_key_calls": bundle_calls,
-            "exact_window_populator_definition_count": len(populator_defs),
+            "exact_window_populator_declaration_count": len(populator_declarations),
+            "exact_window_populator_concrete_implementation_count": len(populator_implementations),
             "exact_window_populator_direct_field_write_categories": dict(
                 sorted(write_categories.items())
             ),
