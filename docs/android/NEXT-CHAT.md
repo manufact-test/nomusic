@@ -7,7 +7,8 @@ The current branch tip is this documentation handoff, committed after that code 
 
 ## Read first
 
-1. `docs/android/A1-309-MODE0-FINITE-FIRSTOPEN-LOCAL-SEEK-MAPPING-20261208.md`
+1. `docs/android/A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`
+2. `docs/android/A1-309-MODE0-FINITE-FIRSTOPEN-LOCAL-SEEK-MAPPING-20261208.md`
 2. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`
 3. `docs/android/A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md`
 4. `docs/android/A1-308-EXACT-MEDIAPLAYER-URI-PRODUCER-NEGATIVE-RESULT-20261208.md`
@@ -16,6 +17,8 @@ The current branch tip is this documentation handoff, committed after that code 
 
 ## Verified current state
 
+- F_ckCensor's exact #120 Retrofit response-constructor strategy has been compared with CELIKOM. LibXposed API 102 can hook constructors, but the competitor's audio mutation depends on a prohibited Cipher pass-through and its TrackId is not bound to CELIKOM's exact selected Track/Album/edition/source generation. No response mutation, error rescue, cache/SQL patch or counter-only observer was added. See A1-310.
+- ARM13 runs `48131574511` and `48132026693` have now completed SUCCESS; their verdict remains `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. No owner APK was published and the owner handset was untouched.
 - The live #120 mode-0 Child → class-backed Factory → DataSource → local-file path was compared with the retained ChromaSync 3.0.1 implementation.
 - The concrete finite-first-open and local-seek mismatch is fixed in code commit `dae06e602f2ffd7cf6be6314dfd26d18f076506e`.
 - Focused JVM and packaged Android module compile gates passed; exact run IDs are in A1-309.
@@ -45,6 +48,8 @@ The current selected-source provider fails closed without that receipt. ChromaSy
 
 
 ## Supplementary competitor reference — F_ckCensor Android
+
+Compatibility result: `A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`. Keep the F_ckCensor response hook as a research reference only; do not port its Cipher pass-through, synthetic error rescue or SQLite mutation.
 
 Before any F_ckCensor-specific module work, read:
 - `docs/android/A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md`
