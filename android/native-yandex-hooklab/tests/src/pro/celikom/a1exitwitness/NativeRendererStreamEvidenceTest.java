@@ -5013,9 +5013,9 @@ public final class NativeRendererStreamEvidenceTest {
         bridge.pending(1,track,album,originalSource);
         bridge.originalPublisherTrackIdCandidate(1,"42884423");
         bridge.completed(1,true);
-        check(bridge.onSourceBoundPublisherFileInfo(
-            1,track,album,originalSource,"42884423","41","main"),
-            "ORIGINAL_TRACK_AND_PUBLISHER_FILEINFO_TRIPLE_CERTIFIED");
+        check(bridge.onCertifiedOriginalSourceWithDuration(
+            1,track,album,originalSource,"42884423","41","main",180000),
+            "ORIGINAL_MODEL_RECEIPT_CERTIFIED_BEFORE_STRICT_GRANT_OFFER");
         String signedUrl="https://audio.example/api/v1/audio/42?token="
             +"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             +"&expires="+(expire/1000)+"&sid=8";
