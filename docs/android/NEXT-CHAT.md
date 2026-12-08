@@ -2,61 +2,76 @@
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Latest code checkpoint (source/test changes): `fe16fdc4ec191901c608d241198b0fbd07556adb`  
-The current branch tip is this documentation handoff, committed after that code checkpoint.
+Latest implementation checkpoint: `cb802b2d3972e523a68663bc9e5d5e373da72f88`  
+Current branch tip is the documentation handoff commit following that implementation checkpoint. Always fetch the live HEAD before editing; do not reset or discard later commits.
 
 ## Read first
 
-1. `docs/android/A1-311-FCKCENSOR-RETROFIT-RESPONSE-API102-RUNTIME-WITNESS-20261208.md`
-2. `docs/android/A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`
-3. `docs/android/A1-309-MODE0-FINITE-FIRSTOPEN-LOCAL-SEEK-MAPPING-20261208.md`
-4. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`
-5. `docs/android/A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md`
-6. `docs/android/A1-308-EXACT-MEDIAPLAYER-URI-PRODUCER-NEGATIVE-RESULT-20261208.md`
-7. `docs/android/A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md`
-8. `docs/android/A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`
+1. `docs/android/A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md`
+2. `docs/android/A1-311-FCKCENSOR-RETROFIT-RESPONSE-API102-RUNTIME-WITNESS-20261208.md`
+3. `docs/android/A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`
+4. `docs/android/A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md`
+5. `docs/android/CELIKOM-COMPETITOR-ANDROID-RESEARCH-DOSSIER-20261208.md` (sections 5–7)
+6. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`
 
-## Verified current state
+## Current objective
 
-- A1-310 is a static compatibility review, not runtime closure. A1-311 adds an independently authored API-102 hook for the exact #120 `retrofit2.Response(okhttp3.Response,Object,okhttp3.ResponseBody)` constructor in the existing disposable-clone witness. Module compilation and JVM/parser tests pass; final ARM13 runtime evidence is pending. The hook is read-only and compares a response TrackId only with a recent request-side TrackId; it does not prove current selected-source identity or audio replacement. Cipher passthrough, synthetic error rescue and cache/SQL mutation remain prohibited.
-- ARM13 runs `48131574511` and `48132026693` have now completed SUCCESS; their verdict remains `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. No owner APK was published and the owner handset was untouched.
-- The live #120 mode-0 Child → class-backed Factory → DataSource → local-file path was compared with the retained ChromaSync 3.0.1 implementation.
-- The concrete finite-first-open and local-seek mismatch is fixed in code commit `dae06e602f2ffd7cf6be6314dfd26d18f076506e`.
-- Focused JVM and packaged Android module compile gates passed; exact run IDs are in A1-309.
-- No owner APK was exported or published. The owner acoustic path is not accepted.
+Continue the F_ckCensor-led experiment. We are deliberately testing the competitor's **Retrofit get-file-info response-boundary approach** in our own LibXposed API-102 module. Do not prematurely close this direction because the first hook attempt failed. The immediate task is to finish the current disposable #120 ARM13 runs, obtain a runtime witness for the Response constructor, and then continue toward a minimal isolated replacement experiment that feeds the existing authorized local DataSource.
 
-## The only remaining product blocker
+The actual product goal remains audible substitution of one approved local audio file in the original Yandex player. A registered hook alone is not product success.
 
-A production publisher-side producer is still missing for the complete original receipt:
+## Current implementation state
 
-- original publisher Track ID;
-- semantic Album ID;
-- edition ID;
-- original duration;
-- all tied to the same exact original Track, Album, Player Source and generation.
+- The independent API-102 Response-constructor witness is in `android/native-yandex-hooklab/exit-callsite-witness-module/...`, principally `ExitCallsiteWitness.java` and `FckResponseConstructorContract.java`.
+- It selects the exact `retrofit2.Response(okhttp3.Response, Object, okhttp3.ResponseBody)` constructor by binary parameter type names, avoiding cross-classloader `Class` identity assumptions.
+- It is armed only for the disposable Yandex #120 host with package versionCode `24025542` in the main process.
+- Loader resolution now tries the exact `FileInfoApi` interface loader, its `retrofit2.Call` return-type loader, the concrete Retrofit invocation-handler loader, the exact API method return loader, and the proxy loader.
+- The hook observes only `file-info` responses, categorizes the DTO body and compares response Track ID with a recent request-side Track ID. Request IDs are held only as bounded in-memory SHA-256 digests (64 entries, 120-second window).
+- The constructor is always continued unchanged exactly once. No Response/DTO/URL/codec/key/status mutation is implemented yet.
+- Parser failure categories are now allowlisted. The previous false `NOT_SEEN` test failure was fixed in `cb802b2d3972e523a68663bc9e5d5e373da72f88`.
 
-The current selected-source provider fails closed without that receipt. ChromaSync's queue/file mapping does not provide these Yandex-specific publisher fields. Do not invent them or treat server album/edition data as original publisher proof.
+## Latest CI state at handoff
 
-## Work rules
+The parser/contract correction is committed. Current runs:
 
-- Continue from the current live HEAD. Never reset to an older checkpoint or discard existing changes.
-- Work competitor-led: inspect the exact ChromaSync node, port the smallest corresponding behavior into the existing architecture, then run the focused tests. If a real defect remains, return to the competitor instead of inventing another design.
-- Do not repeat the completed mode-0/Factory/DataSource comparison or the finite-first-open/seek fix.
-- Do not weaken identity, source, generation, signed-grant, sealed-file or receipt gates.
-- Do not start a broad DEX/MediaPlayer/MediaExtractor metadata audit. Do not create diagnostic APKs or BETA109 until the publisher receipt producer and source admission are real.
-- No progress reports to the owner; continue implementation and testing, and return only when there is a concrete result or the single precise blocker.
+- Host0 publisher-first ARM13 run: `48164013523`; JVM job `147823861321` = SUCCESS; ARM13 job `147824080755` = IN PROGRESS.
+- Disposable clone-alone ARM13 run: `48164013566`; ARM13 job `147823861056` = IN PROGRESS.
+- At the last status check, both ARM13 jobs had passed the earlier source/build/test gates and were still working through private #120 XAPK / own observer preparation. Poll the existing runs; do not assume they have completed and do not start duplicate runs unnecessarily.
 
+Previous attempt `643757388b6f1938239e01aabdd2bddb62ece8a8` triggered runs `48162680911` and `48162680903`. Both ARM13 jobs stopped at the parser regression: the new failure codes were absent from the parser's `ERRORS` allowlist, so the event was discarded and the test saw `NOT_SEEN` instead of `NO_HOOK`. This was a parser/test defect, **not** a runtime NO_HOOK result. The corrected allowlist is in the current checkpoint. The #170 read-only module compile and renderer JVM regression from that attempt passed.
 
-## Supplementary competitor reference — F_ckCensor Android
+The current push did not contain `[export-beta-audio]` and did not request workflow-dispatch export. Owner-phone APK packaging/draft-release steps must remain skipped. Do not create BETA109 or export an owner APK.
 
-Compatibility result: `A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`. Keep the F_ckCensor response hook as a research reference only; do not port its Cipher pass-through, synthetic error rescue or SQLite mutation.
+## Exact next actions
 
-Before any further F_ckCensor-specific work, read:
-- `docs/android/A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md`
-- `docs/android/CELIKOM-COMPETITOR-ANDROID-RESEARCH-DOSSIER-20261208.md` sections 5–7.
+1. Poll runs `48164013523` and `48164013566` to completion. Inspect the final job logs and the privacy-safe parser output fields:
+   - `fck_response_hook_status`
+   - `fck_response_hook_failure_reasons`
+   - `fck_file_info_response_count`
+   - `fck_file_info_response_body_categories`
+   - `fck_response_request_trackid_match_count`
+   - `fck_response_request_trackid_unseen_count`
+   - `fck_response_trackid_absent_count`
+2. Distinguish hook registration from an actual `file-info` response event. If no hook registered, use the exact failure reason and loader provenance to correct the implementation; do not make broad speculative loader changes.
+3. If the hook registers but no response event appears, trace the actual #120 FileInfoApi call path in the disposable clone and determine whether the selected request is made during the test window.
+4. If a response is observed, confirm its body category and request/response Track-ID correlation. This correlation alone does not prove current selected Track/Album/Edition/MediaItem/Period/SLOT_B/Generation identity.
+5. Continue toward a small isolated response-rewrite experiment only after the real boundary and DTO are observed. Try to feed the already-authorized local file through the existing CELIKOM DataSource path; do not replace the original player or create a parallel player.
+6. If the only way to make the competitor's response rewrite audible depends on its Cipher passthrough/sentinel-key behavior, stop at that exact dependency. Do not implement Cipher bypass or DRM/auth bypass; report the concrete technical dependency, not a generic NO-GO.
 
-The exact #120 response-boundary experiment is NOT closed. The API-102 Response-constructor witness is now implemented in `ExitCallsiteWitness`; read A1-311 and finish the disposable #120 clone runtime runs before changing the code. Then test whether a response can feed the existing signed local DataSource without weakening any current gate. Do not port the competitor's legacy API82 module directly, Cipher passthrough, synthetic error rescue or cache/SQL changes. F_ckCensor remains the behavioral reference; A1-299 and the existing Child → Factory → DataSource architecture remain authoritative.
+## Non-negotiable invariants
 
-## Deferred post-mobile legal/source-copy gate — do not execute yet
+- No GPL source copying or translation from F_ckCensor.
+- No competitor LSPatch wrapper, re-signing or package-replacement workflow.
+- No Cipher passthrough, DRM/auth bypass, synthetic success for server errors, SQLite/cache mutation or SQL rewrite.
+- Preserve exact Track/Album/MediaItem/Period/SLOT_B/Source/Generation identity.
+- Preserve `SOURCE_FIRST_BATCH_READ_ONLY`, signed grant, `SEALED_MP3_READY`, DataSpec range/seek/EOF/close behavior, stale-generation fencing, Next and ORIGINAL fallback.
+- Do not weaken existing gates to make a test appear green.
+- No BETA109, no owner APK and no owner handset test until a real authorized source path is proven in the original renderer.
 
-After the owner confirms a fully working Android replacement in the original Yandex player, freeze the exact release APK/component manifest and reopen `docs/android/A1-POST-MOBILE-GPL-REVIEW-AND-MANUAL-SOURCE-COPY-GATE.md` **before any public release or distribution**. The chosen workflow is one static, versioned folder copied manually by the owner to a separate GitHub repository. No mirror, no sync, no second working copy. This is a future release-preparation gate, not a current technical task or reason to stop A1 development.
+## Working method
+
+Continue competitor-led and implementation-first:
+
+**Inspect the working competitor behavior → identify the exact corresponding #120 boundary → implement our own smallest API-102 equivalent → run the disposable clone → inspect the actual failure/output → iterate.**
+
+Do not repeat the already completed static compatibility report as a substitute for testing. Do not send progress reports instead of doing the work. Return to the user only with a concrete runtime result or one precisely evidenced blocker.

@@ -3,7 +3,7 @@
 Date: 2026-12-08  
 Repository: `manufact-test/nomusic`  
 Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Last code/test checkpoint recorded by the current handoff: `fe16fdc4ec191901c608d241198b0fbd07556adb`  
+Latest API-102 Response witness checkpoint: `cb802b2d3972e523a68663bc9e5d5e373da72f88`  
 Branch HEAD before this documentation update: `014c7aac6e78242de7ed220103590d305fc73710`
 
 **Purpose:** give the CELIKOM lead developer one bounded, source-linked description of the newly inspected F_ckCensor Android implementation and the proposed technical experiment for CELIKOM's own module. This is a research/task handoff, not a claim that the new approach works in CELIKOM.
@@ -179,3 +179,26 @@ See `A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`.
 The original F_ckCensor module is built against legacy Xposed API 82, whereas CELIKOM uses LibXposed API 102; direct module drop-in is unproven. The exact #120 Retrofit `Response` constructor hook is now independently implemented in the API-102 `ExitCallsiteWitness` lab module, paired with the existing request-side `FileInfoApi` / `DownloadInfoApi` witness. Module compilation and JVM/parser tests passed; the disposable #120 clone runtime result remains pending. See A1-311. The Cipher passthrough, synthetic error rescue and SQLite mutations remain prohibited and are not adopted.
 
 The existing #120 Child → class-backed Factory → local `fB0` DataSource route remains unchanged. Do not close the F_ckCensor response route until the bounded runtime experiment above is completed. Product status remains NO-GO until a safe end-to-end route and selected Renderer consumption are proven.
+
+
+## 7. Current execution checkpoint — A1-312 (2026-12-08)
+
+The original proposal above has now been implemented as a read-only API-102 experiment. The current implementation and handoff are in `A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md`.
+
+Latest implementation checkpoint: `cb802b2d3972e523a68663bc9e5d5e373da72f88`.
+
+Key refinement since the first attempt:
+- The Response constructor is selected by exact binary parameter type names, not cross-loader `Class` identity.
+- Hook registration is attempted only for the pinned disposable #120 host, versionCode `24025542`.
+- Loader provenance is taken from the exact `FileInfoApi` interface, `retrofit2.Call` return type, concrete Retrofit handler, API method return type and proxy loader.
+- The parser now accepts the finite reason codes for lookup/registration failures. The previous false `NOT_SEEN` regression was fixed.
+
+Current runs after the parser correction:
+- `48164013523` — host0 publisher-first ARM13; JVM job `147823861321` SUCCESS, ARM13 job `147824080755` IN PROGRESS at last check.
+- `48164013566` — disposable clone-alone ARM13; job `147823861056` IN PROGRESS at last check.
+
+The preceding runs `48162680911` and `48162680903` failed at the parser regression before reaching the ARM13 runtime test. Do not interpret them as a negative result for the Response hook.
+
+The current push did not request diagnostic APK export. No owner APK, BETA109 or owner-handset test is authorized. Poll the two active runs and continue from their actual runtime evidence.
+
+All original exclusions remain in force: no GPL copying, no LSPatch wrapper/re-signing, no Cipher passthrough, no synthetic error rescue, no cache/SQL mutation, and no weakening of CELIKOM identity/source/generation/signed-grant/sealed-file gates.

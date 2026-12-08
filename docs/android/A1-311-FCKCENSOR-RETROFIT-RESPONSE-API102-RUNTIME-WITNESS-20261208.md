@@ -53,3 +53,19 @@ The experiment is a read-only runtime witness. It is not a response mutation and
 ## Next step
 
 Finish the disposable #120 clone runs. If the exact constructor registers, determine whether a real `file-info` response is observed and whether its body category and request-TrackId correlation match the expected #120 contract. Then assess a separately authored bridge to the existing signed local DataSource without weakening any CELIKOM gate. Do not treat a registration-only result or a recent TrackId match as a working replacement.
+
+
+---
+
+## A1-312 follow-up — later implementation and corrected runtime status (2026-12-08)
+
+This section supersedes the earlier "Verification so far" and "Next step" status above. The original A1-311 implementation was iterated after its first ARM13 attempt returned `NO_HOOK`.
+
+- `c3911bb9de3df21beddc8ef2e8d61b9af0dcc916`: added an independently authored exact Response constructor selector using binary parameter type names; initial runtime attempt still did not register the hook.
+- `7042d40fd1cb307e632157c2d18ac5f2aac56c97`: added loader-provenance attempts from the concrete Retrofit proxy/handler and method types.
+- `643757388b6f1938239e01aabdd2bddb62ece8a8`: pinned the experiment to the exact disposable #120 host (versionCode `24025542`), added `FileInfoApi` and `retrofit2.Call` loader resolution, and reason-coded hook failures.
+- `cb802b2d3972e523a68663bc9e5d5e373da72f88`: fixed the parser allowlist so `RESPONSE_CLASS_MISSING`, `CLASS_LOOKUP_FAILED`, `NO_MATCHING_CONSTRUCTOR` and `HOOK_REGISTRATION_FAILED` are retained rather than discarded. This corrected a failing test that had reported `NOT_SEEN` instead of `NO_HOOK`.
+
+The failed runs `48162680911` and `48162680903` did **not** produce a valid negative runtime result: both stopped at the parser regression before the ARM13 test stage. The new runs `48164013523` (host0 publisher-first) and `48164013566` (clone-alone) were started from the corrected checkpoint. At the time of this addendum, their ARM13 jobs were still in progress; poll them and inspect the final bounded output before claiming hook registration or response observation.
+
+The API-102 hook remains read-only: it continues the original constructor exactly once and does not mutate response data. Hook registration or request/response Track-ID correlation is not proof of selected-source identity and is not audio replacement. Read A1-312 for the current implementation details and next actions.
