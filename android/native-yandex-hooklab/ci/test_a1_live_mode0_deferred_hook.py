@@ -67,6 +67,9 @@ class LiveMode0DeferredHook(unittest.TestCase):
         self.assertIn("onDownloadReady()", store)
         self.assertIn("Native120LiveChildFactory120.invalidate()", owner)
         self.assertIn("NATIVE_EARLY_ADMISSION,NATIVE_RENDERER_EVIDENCE", witness)
+        self.assertIn('emit("AUDIO_MODE0_OWNER_FILE_STORE","WORKER",status)', witness)
+        self.assertIn("SEALED_MP3_READY", self.bridge)
+        self.assertIn("CURRENT_OWNER_SESSION_ID_MISSING", self.bridge)
         self.assertNotIn(".download(", self.hook)
 
 
