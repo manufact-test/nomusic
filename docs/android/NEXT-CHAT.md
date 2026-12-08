@@ -17,7 +17,7 @@ The current branch tip is this documentation handoff, committed after that code 
 
 ## Verified current state
 
-- F_ckCensor's exact #120 Retrofit response-constructor strategy has been compared with CELIKOM. LibXposed API 102 supports constructor hooks, but the exact #120 `retrofit2.Response` constructor has not been runtime-hooked. The competitor's audio mutation depends on a prohibited Cipher pass-through and its TrackId is not bound to CELIKOM's exact selected Track/Album/edition/source generation. No response mutation, error rescue, cache/SQL patch or counter-only observer was added. See A1-310.
+- A1-310 is a static compatibility review, not runtime closure. F_ckCensor's original module targets legacy Xposed API 82; CELIKOM uses LibXposed API 102. The #120 `retrofit2.Response` constructor still needs an independently authored API-102 runtime witness in the disposable clone. The existing #120 request-side `FileInfoApi`/`DownloadInfoApi` TrackId witness is already present. Cipher passthrough, synthetic error rescue and cache/SQL mutation remain prohibited. See A1-310.
 - ARM13 runs `48131574511` and `48132026693` have now completed SUCCESS; their verdict remains `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. No owner APK was published and the owner handset was untouched.
 - The live #120 mode-0 Child → class-backed Factory → DataSource → local-file path was compared with the retained ChromaSync 3.0.1 implementation.
 - The concrete finite-first-open and local-seek mismatch is fixed in code commit `dae06e602f2ffd7cf6be6314dfd26d18f076506e`.
@@ -54,7 +54,7 @@ Before any further F_ckCensor-specific work, read:
 - `docs/android/A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md`
 - `docs/android/CELIKOM-COMPETITOR-ANDROID-RESEARCH-DOSSIER-20261208.md` sections 5–7.
 
-The exact #120 response-boundary compatibility result is closed in A1-310. Do not repeat that audit, add a counter-only Retrofit observer, or port response mutation, Cipher pass-through, synthetic error rescue or cache/SQL changes. F_ckCensor remains a behavioral reference only. The mandatory A1-299 execution contract and the existing Child → Factory → DataSource architecture remain authoritative.
+The exact #120 response-boundary experiment is NOT closed. Implement the API-102 Response-constructor witness in the existing #120 disposable clone, correlate its file-info TrackId/body with the request-side witness, then test whether it can feed the existing signed local DataSource without weakening any current gate. Do not port the competitor's legacy API82 module directly, Cipher passthrough, synthetic error rescue or cache/SQL changes. F_ckCensor remains the behavioral reference; A1-299 and the existing Child → Factory → DataSource architecture remain authoritative.
 
 ## Deferred post-mobile legal/source-copy gate — do not execute yet
 

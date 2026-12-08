@@ -8,7 +8,7 @@ Latest code/test checkpoint remains: `fe16fdc4ec191901c608d241198b0fbd07556adb`
 
 ## Decision
 
-**LibXposed API 102 exposes constructor hooks, so a response-constructor observer is technically feasible in principle. The exact #120 `retrofit2.Response` constructor has not yet been runtime-hooked on device. More importantly, F_ckCensor's audio-replacement contract is not compatible with the current CELIKOM A1 restrictions. Do not port the response mutation, Cipher pass-through, error rescue or cache/SQL changes.**
+**The previous conclusion was premature: the exact #120 response-constructor route has NOT been runtime-tested, so it must not be closed as incompatible. F_ckCensor's original module is a legacy Xposed API 82 module, while CELIKOM uses LibXposed API 102; direct drop-in compatibility is unproven and the module cannot be assumed to load unchanged. The central `retrofit2.Response` interception behavior can still be independently reimplemented with API 102 and must be tested in the existing disposable #120 clone. Do not port the competitor's Cipher pass-through, error rescue or cache/SQL mutations.**
 
 No product code was changed, no APK was built/exported, and no owner device was touched. This is a bounded compatibility result, not an audio-success claim.
 
@@ -54,10 +54,11 @@ The FileInfo/DownloadInfo API evidence does **not** provide the complete CELIKOM
 - LibXposed API 102 supports constructor hooks; the existing `NativeHookEntry` already hooks exact host constructors through `hook(constructor)`. The hook primitive itself is not the blocker. The exact #120 `retrofit2.Response` constructor has not yet been resolved and exercised by a live #120 hook.
 - The live `HookSpec` is pinned to Yandex `2026.10.3 #170gpr`, version code `24026531`; it does not admit #120.
 - Current `NativeHookEntry` hooks the #170 `sw7.y0(FileInfoDto, boolean)` / `sw7.z0(OldGetFileInfoDto, boolean)` conversion methods after the original call and records counts only.
-- It has no `retrofit2.Response` hook and does not read or mutate request URLs or DTO fields.
+- The separate #120 `ExitCallsiteWitness` already has an API-102 request-side witness: it hooks `Proxy.newProxyInstance` and the exact publisher Retrofit `InvocationHandler.invoke` for `FileInfoApi` / `DownloadInfoApi`, observing the annotated `trackId` argument without changing it.
+- The #120 response-constructor boundary is still absent. This is the next experiment: independently hook the exact `retrofit2.Response(okhttp3.Response, Object, okhttp3.ResponseBody)` constructor in the disposable #120 clone, record only file-info response/body categories, and compare the response URL's Track ID with the existing request-side witness. No product mutation until this identity and local-DataSource join is proven.
 - Debug and release both retain `ALLOW_SOURCE_MUTATION=false`.
 
-Therefore a read-only #120 Retrofit observer could be built as a separate, exact-version experiment, but it would prove only that a file-info response occurred. It would not by itself authorize an alternate source.
+Therefore the Response boundary remains an OPEN experiment, not a closed NO-GO. A read-only runtime witness is the first gate; after it passes, test whether the same response can be safely connected to the existing signed local DataSource path without Cipher bypass and with the full selected Track/Album/MediaItem/Period/SLOT_B/Generation checks.
 
 ### TrackId → selected Track / generation
 
@@ -96,7 +97,9 @@ Final bounded verdict:
 
 - `LIBXPOSED_API102_CONSTRUCTOR_HOOK_AVAILABLE=true`
 - `EXACT_2025_#120_RETROFIT_RESPONSE_CONSTRUCTOR_RUNTIME_VERIFIED=false`
-- `FCK_FILEINFO_RESPONSE_MUTATION_COMPATIBLE_WITH_CURRENT_A1=false`
+- `FCK_ORIGINAL_MODULE_DIRECTLY_COMPATIBLE_WITH_LIBXPOSED_API102=false` (legacy API 82; direct loading not proven)
+- `FCK_RESPONSE_CONSTRUCTOR_RUNTIME_TESTED_ON_2025_#120=false` (OPEN, next experiment)
+- `FCK_FULL_PLAINTEXT_MP3_CIPHER_PASSTHROUGH_ALLOWED=false`
 - `REQUEST_TRACKID_BOUND_TO_CURRENT_SELECTED_TRACK_AND_GENERATION=false`
 - `PLAINTEXT_MP3_RESPONSE_PATH_WITHOUT_CIPHER_BYPASS_PROVEN=false`
 - `ERROR_RESCUE_AND_SQL_CACHE_PATCH_ADOPTED=false`
@@ -106,6 +109,4 @@ Final bounded verdict:
 
 ## 6. Next action
 
-Do not add a counter-only Retrofit observer or another diagnostic APK as a substitute for the missing producer. Keep F_ckCensor as a behavioral reference for the network-response boundary, not as the CELIKOM audio path.
-
-Continue the existing #120 source-first route only when concrete original-publisher evidence supplies TrackId + semantic AlbumId + editionId + original duration for the same exact Track/Album/Source/setter generation. Then preserve the signed grant, `SEALED_MP3_READY`, first-open, seek/Next and original Renderer gates. No BETA109 or owner APK until the complete route is reachable and the original Renderer consumes the alternate bytes.
+Next action: implement the exact #120 Retrofit `Response` constructor witness in the existing API-102 `ExitCallsiteWitness` lab module and run it only in the disposable #120 clone. It must observe actual `file-info` responses and the body DTO shape, then compare the response Track ID with the existing annotated request-side Track ID witness. Do not stop at compile-only registration or a counter that never fires. After runtime evidence, test a separately authored bridge to the existing signed local DataSource while preserving all current identity/generation/grant/SEALED/ORIGINAL gates. No Cipher passthrough, error rescue, cache/SQL mutation, BETA109 or owner APK. If the bridge cannot be proven, document the exact missing link.
