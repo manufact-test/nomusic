@@ -78,8 +78,8 @@ public final class NativeTrackIdBetaTrialTest {
         bridge.pending(1,track,album,source);
         bridge.originalPublisherTrackIdCandidate(1,trackId);
         bridge.completed(1,true);
-        check(trialCallbacks.get()==1,
-            "ONE_EXACT_SOURCE_MAY_REQUEST_TRACKID_ONLY_DIAGNOSTIC_TICKET");
+        check(trialCallbacks.get()==0,
+            "TRACKID_ONLY_WITHOUT_PUBLISHER_RECEIPT_MUST_NOT_REQUEST_OR_ADMIT");
         check(bridge.chosenSource()==NativeSourceGate.Choice.ORIGINAL,
             "TRIAL_TICKET_NEVER_CHANGES_ORIGINAL_AUDIO");
         bridge.beforeOriginalPeriodPrepare(1,track,album,source,period,null);
