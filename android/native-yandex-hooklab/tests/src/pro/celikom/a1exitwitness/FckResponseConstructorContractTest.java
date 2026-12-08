@@ -9,26 +9,21 @@ public final class FckResponseConstructorContractTest {
     }
 
     public static void main(String[] args) throws Exception {
-        List<Constructor<?>> matches =
+        Constructor<?>[] declared = retrofit2.Response.class.getDeclaredConstructors();
+        List<Constructor<?>> candidates =
             FckResponseConstructorContract.matchingConstructors(retrofit2.Response.class);
-        check(matches.size() == 1, "EXACT_RESPONSE_CONSTRUCTOR_SELECTED");
-        check(FckResponseConstructorContract.matches(matches.get(0)),
-            "REFLECTED_CONSTRUCTOR_MATCHES");
-
-        check(FckResponseConstructorContract.matchesParameterTypeNames(new String[] {
-            "okhttp3.Response", "java.lang.Object", "okhttp3.ResponseBody"
-        }), "BINARY_NAMES_MATCH_WITHOUT_CLASS_IDENTITY");
-        check(!FckResponseConstructorContract.matchesParameterTypeNames(new String[] {
-            "java.lang.String", "java.lang.Object", "okhttp3.ResponseBody"
-        }), "WRONG_RAW_RESPONSE_TYPE_REJECTED");
-        check(!FckResponseConstructorContract.matchesParameterTypeNames(new String[] {
-            "okhttp3.Response", "java.lang.String", "okhttp3.ResponseBody"
-        }), "WRONG_BODY_TYPE_REJECTED");
-        check(!FckResponseConstructorContract.matchesParameterTypeNames(new String[] {
-            "okhttp3.Response", "java.lang.Object"
-        }), "WRONG_ARITY_REJECTED");
+        check(declared.length > 0, "RETROFIT_RESPONSE_HAS_DECLARED_CONSTRUCTORS");
+        check(candidates.size() == declared.length,
+            "ALL_DECLARED_RESPONSE_CONSTRUCTORS_SELECTED");
+        for (Constructor<?> candidate : declared) {
+            check(candidates.contains(candidate), "DECLARED_CONSTRUCTOR_INCLUDED");
+            check(candidate.getDeclaringClass() == retrofit2.Response.class,
+                "EXACT_RESPONSE_DECLARING_CLASS");
+        }
         check(FckResponseConstructorContract.matchingConstructors(String.class).isEmpty(),
             "UNRELATED_CLASS_REJECTED");
-        System.out.println("FCK_RESPONSE_CONSTRUCTOR_BINARY_NAME_MATCH_PASS");
+        check(!FckResponseConstructorContract.isResponseClass(null),
+            "NULL_CLASS_REJECTED");
+        System.out.println("FCK_RESPONSE_ALL_DECLARED_CONSTRUCTORS_SELECTED_PASS");
     }
 }
