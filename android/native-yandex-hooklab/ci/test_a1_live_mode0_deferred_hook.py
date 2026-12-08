@@ -50,6 +50,8 @@ class LiveMode0DeferredHook(unittest.TestCase):
         self.assertIn("network.execute(()->", owner)
         self.assertIn('request("auth/sessions",null,access(owner))', owner)
         self.assertIn("currentOwnerSessionId(owner)", owner)
+        self.assertIn("ownerSessionId=currentOwnerSessionId(g)", owner)
+        self.assertIn("ownerSessionId=null", owner)
         self.assertIn("materializeNative120OwnerApprovedFile(", owner)
         self.assertIn("downloadApprovedFile(", self.bridge)
         self.assertIn('getMethod("download"', self.bridge)
