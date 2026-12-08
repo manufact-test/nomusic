@@ -294,6 +294,307 @@ def exact_extractor_caller_return_shape(dex, method_index: int) -> str:
         return "UNREADABLE_PROTO"
 
 
+TRACK_MODEL = "Lru/yandex/music/data/audio/o;"
+ALBUM_MODEL = "Lru/yandex/music/data/audio/Album;"
+SOURCE_ROLE_OWNERS = {
+    "LGp0;": "TRACK_CREATOR",
+    "LFp0;": "TRACK_CONTINUATION",
+    "LDp0;": "TRACK_FLOW",
+    "LcA9;": "PLAYER_SOURCE_SETTER",
+    "LRAa;": "DESCRIPTOR_CONTINUATION",
+    "Lcom/yandex/music/shared/player/download2/o;": "DESCRIPTOR_BUILDER",
+    TRACK_MODEL: "TRACK_MODEL",
+    ALBUM_MODEL: "ALBUM_MODEL",
+    "LiLb;": "MEDIA_SOURCE",
+    "LlLb;": "CHILD_FACTORY",
+    "LOf6;": "CHILD_ITEM",
+}
+SEMANTIC_NAME_LABELS = {
+    "id", "trackid", "realid", "albumid", "editionid", "duration",
+    "durationms", "durationmillis", "length", "lengthms",
+    "durationseconds", "versionid",
+}
+
+
+def publisher_audio_type_category(desc: str) -> str:
+    if desc==TRACK_MODEL:return "TRACK_OBJECT"
+    if desc==ALBUM_MODEL:return "ALBUM_OBJECT"
+    if desc=="Landroid/media/MediaExtractor;":return "MEDIA_EXTRACTOR"
+    if desc=="Landroid/media/MediaDataSource;":return "MEDIA_DATA_SOURCE"
+    if desc=="Landroid/media/MediaFormat;":return "MEDIA_FORMAT"
+    if desc=="Ljava/lang/String;":return "STRING"
+    if desc=="Ljava/io/FileDescriptor;":return "FILE_DESCRIPTOR"
+    if desc=="Landroid/net/Uri;":return "URI"
+    if desc=="Landroid/content/Context;":return "CONTEXT"
+    if desc in ("I","J","S","B","C","D","F"):return "NUMERIC"
+    if desc=="V":return "VOID"
+    if desc.startswith(("Lru/yandex/","Lcom/yandex/")):return "YANDEX_OBJECT"
+    if desc.startswith(("L","[")):return "OTHER_OBJECT"
+    return "OTHER_PRIMITIVE"
+
+
+def semantic_name_label(name: str) -> str:
+    label=re.sub(r"[^a-z0-9]","",name.lower())
+    for prefix in ("get","is","has"):
+        if label.startswith(prefix):
+            label=label[len(prefix):]
+            break
+    return label if label in SEMANTIC_NAME_LABELS else ""
+
+
+def _invoke_registers(code: bytes, pc: int, opcode: int):
+    # 35c: {C,D,E,F,G}; 3rc: {vCCCC .. vNNNN}.
+    if 0x6e<=opcode<=0x72:
+        count=code[pc+1]>>4
+        packed=struct.unpack_from("<H",code,pc+4)[0]
+        regs=[packed&15,(packed>>4)&15,(packed>>8)&15,(packed>>12)&15,
+              code[pc+1]&15]
+        return regs[:count]
+    if 0x74<=opcode<=0x78:
+        count=code[pc+1]
+        first=struct.unpack_from("<H",code,pc+6)[0]
+        return list(range(first,first+count))
+    return []
+
+
+def _dex_code_bytes(dex, code_off: int) -> bytes:
+    if code_off<0 or code_off+16>len(dex.data):
+        raise DexError("AUDIO_CODE_HEADER_BOUND")
+    units=struct.unpack_from("<I",dex.data,code_off+12)[0]
+    if units>200000 or code_off+16+units*2>len(dex.data):
+        raise DexError("AUDIO_CODE_BODY_BOUND")
+    return dex.data[code_off+16:code_off+16+units*2]
+
+
+def _register_origin_category(dex, audit, method, flags: int,
+                              code_off: int, code: bytes, instructions,
+                              call_index: int, register: int) -> str:
+    """Straight-line backslice; no control-flow or object-identity inference."""
+    for j in range(call_index-1,-1,-1):
+        p,op,words=instructions[j]
+        if op in (0x0e,0x0f,0x10,0x11,0x27,0x28,0x29,0x2a,0x2b,0x2c) or 0x32<=op<=0x3d:
+            return "FLOW_BOUNDARY_UNRESOLVED"
+        if op in (0x07,0x08,0x09):
+            move=audit.move_object_registers(op,words)
+            if move is not None:
+                dest,source=move
+                if dest==register:register=source
+            continue
+        if op==0x22 and code[p+1]==register:
+            type_index=struct.unpack_from("<H",code,p+2)[0]
+            return "NEW_"+publisher_audio_type_category(dex.descriptor(type_index))
+        if op==0x0c and code[p+1]==register:
+            if j>0 and instructions[j-1][1] in audit.INVOKES:
+                called=instructions[j-1][2][1]
+                target=dex.method(called)
+                return "METHOD_RETURN_"+publisher_audio_type_category(
+                    target[2][target[2].find(")")+1:])
+            return "UNLINKED_RESULT"
+        if op==0x54 and (code[p+1]&15)==register:
+            field=audit.field_id(dex,struct.unpack_from("<H",code,p+2)[0])
+            return "INSTANCE_FIELD_"+publisher_audio_type_category(field[2])
+        if op==0x62 and code[p+1]==register:
+            field=audit.field_id(dex,struct.unpack_from("<H",code,p+2)[0])
+            return "STATIC_FIELD_"+publisher_audio_type_category(field[2])
+        if op==0x46 and code[p+1]==register:
+            return "ARRAY_OBJECT_ELEMENT"
+        if op==0x12 and (code[p+1]&15)==register:
+            return "LITERAL_OR_NULL"
+        written=audit.written_register(op,words)
+        if written==register:
+            return "OTHER_REGISTER_WRITE"
+
+    registers_size=struct.unpack_from("<H",code,0)[0]
+    incoming_words=struct.unpack_from("<H",code,2)[0]
+    if incoming_words>registers_size:return "PARAMETER_WINDOW_INVALID"
+    cursor=registers_size-incoming_words
+    if not flags&0x8:
+        if register==cursor:return "METHOD_PARAMETER_THIS"
+        cursor+=1
+    for typ in audit.parse_types(method[2]):
+        if register==cursor:
+            return "METHOD_PARAMETER_"+publisher_audio_type_category(typ)
+        cursor+=2 if typ in ("J","D") else 1
+    return "PARAMETER_OR_CAPTURE_UNRESOLVED"
+
+
+class _DexTypeAdapter:
+    """Bridge the small .type interface used by the exact register backslice."""
+    def __init__(self,dex):
+        self._dex=dex
+    def type(self,index):
+        return self._dex.descriptor(index)
+
+
+def inspect_exact_media_extractor_source_lineage(parts) -> dict:
+    """Inspect only the exact signed MediaExtractor(MediaDataSource) sink and its source class."""
+    import lft2_class_inspection as trusted
+    audit=trusted.audit
+    dexes=[]
+    for apk in parts:
+        with zipfile.ZipFile(apk) as archive:
+            for info in archive.infolist():
+                if not re.fullmatch(r"classes[0-9]*\\.dex",info.filename):
+                    continue
+                if not 100<=info.file_size<=120*1024*1024:
+                    raise DexError("AUDIO_LINEAGE_DEX_SIZE_BOUND")
+                dexes.append(audit.Dex(archive.read(info)))
+                if len(dexes)>32:
+                    raise DexError("AUDIO_LINEAGE_DEX_COUNT_BOUND")
+
+    sinks=[]
+    for dex in dexes:
+        for method,flags,code_off in audit.method_definitions_with_flags(dex):
+            code=_dex_code_bytes(dex,code_off)
+            try:instructions=decode_instructions(code)
+            except FlowDecodeError:continue
+            for index,(pc,op,_) in enumerate(instructions):
+                if op not in INVOKE_METHOD:continue
+                called=struct.unpack_from("<H",code,pc+2)[0]
+                if called>=dex.method_count:raise DexError("AUDIO_SINK_METHOD_BOUND")
+                target=dex.method(called)
+                if target[0]!="Landroid/media/MediaExtractor;" or target[1]!="setDataSource":
+                    continue
+                if audit.parse_types(target[2])!=["Landroid/media/MediaDataSource;"]:
+                    continue
+                origin,allocation_register=_exact_extractor_register_origin_details(
+                    _DexTypeAdapter(dex),code,instructions,index)
+                sinks.append((dex,method,flags,code_off,code,instructions,index,
+                              origin,allocation_register))
+    if len(sinks)!=1:
+        return {
+            "exact_sink_count":min(len(sinks),4),
+            "sink_caller_parameter_categories":{},
+            "source_argument_origin_category":"AMBIGUOUS_OR_MISSING",
+            "source_constructor_callsite_count":0,
+            "source_constructor_parameter_categories":{},
+            "source_constructor_argument_origin_categories":{},
+            "source_class_definition_count":0,
+            "source_class_declared_field_type_categories":{},
+            "source_class_declared_field_semantic_name_candidates":{},
+            "source_class_readat_method_bodies":0,
+            "source_class_getsize_method_bodies":0,
+            "source_reader_direct_track_model_calls":0,
+            "source_reader_direct_album_model_calls":0,
+            "source_reader_track_album_method_label_candidates":{},
+            "same_original_track_album_source_setter_generation_proven":False,
+            "publisher_semantic_receipt_proven":False,
+            "verdict":"EXACT_MEDIA_EXTRACTOR_SOURCE_LINEAGE_AMBIGUOUS",
+        }
+
+    dex,method,flags,code_off,code,instructions,sink_index,origin,allocation_register=sinks[0]
+    caller_categories=Counter(
+        publisher_audio_type_category(x) for x in audit.parse_types(method[2]))
+    source_type=origin[1] if origin[0]=="NEW_INSTANCE" else None
+    constructor_calls=[]
+    if source_type is not None and allocation_register is not None:
+        for index,(pc,op,_) in enumerate(instructions):
+            if op not in (0x70,0x76):continue
+            called=struct.unpack_from("<H",code,pc+2)[0]
+            if called>=dex.method_count:continue
+            target=dex.method(called)
+            if target[0]!=source_type or target[1]!="<init>":continue
+            regs=_invoke_registers(code,pc,op)
+            if regs and regs[0]==allocation_register:
+                constructor_calls.append((target,index,regs))
+
+    ctor_categories=Counter()
+    ctor_origins=Counter()
+    if len(constructor_calls)==1:
+        constructor,constructor_at,constructor_regs=constructor_calls[0]
+        ctor_categories.update(
+            publisher_audio_type_category(x) for x in audit.parse_types(constructor[2]))
+        for register in constructor_regs[1:]:
+            ctor_origins[_register_origin_category(
+                dex,audit,method,flags,code_off,code,instructions,
+                constructor_at,register)] += 1
+
+    source_definitions=0
+    source_field_categories=Counter()
+    source_field_labels=Counter()
+    reader_readat=reader_getsize=reader_track=reader_album=0
+    reader_labels=Counter()
+    if source_type is not None:
+        for scan_dex in dexes:
+            for class_index in range(scan_dex.class_count):
+                base=scan_dex.class_offset+class_index*32
+                if scan_dex.descriptor(scan_dex.u32(base))==source_type:
+                    source_definitions+=1
+            fields=audit.declared_fields_for_owner(scan_dex,source_type)
+            for _owner,name,typ in fields:
+                source_field_categories[publisher_audio_type_category(typ)]+=1
+                label=semantic_name_label(name)
+                if label:source_field_labels[label]+=1
+            for source_method,source_flags,source_off in audit.method_definitions_with_flags(scan_dex):
+                if source_method[0]!=source_type or source_method[1] not in ("readAt","getSize"):
+                    continue
+                if source_method[1]=="readAt":reader_readat+=1
+                else:reader_getsize+=1
+                body=_dex_code_bytes(scan_dex,source_off)
+                try:body_instructions=decode_instructions(body)
+                except FlowDecodeError:continue
+                for pc,op,_ in body_instructions:
+                    if op in INVOKE_METHOD:
+                        called=struct.unpack_from("<H",body,pc+2)[0]
+                        if called>=scan_dex.method_count:continue
+                        target=scan_dex.method(called)
+                        if target[0]==TRACK_MODEL:
+                            reader_track+=1
+                            label=semantic_name_label(target[1])
+                            if label:reader_labels["TRACK_"+label]+=1
+                        elif target[0]==ALBUM_MODEL:
+                            reader_album+=1
+                            label=semantic_name_label(target[1])
+                            if label:reader_labels["ALBUM_"+label]+=1
+                    elif op in tuple(range(0x52,0x59))+tuple(range(0x60,0x67)):
+                        field_index=struct.unpack_from("<H",body,pc+2)[0]
+                        field=audit.field_id(scan_dex,field_index)
+                        if field[0]==TRACK_MODEL:
+                            label=semantic_name_label(field[1])
+                            if label:reader_labels["TRACK_FIELD_"+label]+=1
+                        elif field[0]==ALBUM_MODEL:
+                            label=semantic_name_label(field[1])
+                            if label:reader_labels["ALBUM_FIELD_"+label]+=1
+
+    has_track_album=(
+        caller_categories.get("TRACK_OBJECT",0)>0
+        or caller_categories.get("ALBUM_OBJECT",0)>0
+        or ctor_categories.get("TRACK_OBJECT",0)>0
+        or ctor_categories.get("ALBUM_OBJECT",0)>0
+        or source_field_categories.get("TRACK_OBJECT",0)>0
+        or source_field_categories.get("ALBUM_OBJECT",0)>0
+        or reader_track>0 or reader_album>0
+        or any("TRACK_" in k or "ALBUM_" in k for k in reader_labels)
+    )
+    return {
+        "exact_sink_count":1,
+        "sink_caller_role_category":SOURCE_ROLE_OWNERS.get(method[0],
+            "OTHER_YANDEX" if method[0].startswith(("Lru/yandex/","Lcom/yandex/"))
+            else "OTHER_PACKAGE"),
+        "sink_caller_parameter_categories":dict(sorted(caller_categories.items())),
+        "source_argument_origin_category":(
+            "DIRECT_NEW_MEDIA_DATA_SOURCE" if origin[0]=="NEW_INSTANCE" else origin[0]),
+        "source_constructor_callsite_count":len(constructor_calls),
+        "source_constructor_parameter_categories":dict(sorted(ctor_categories.items())),
+        "source_constructor_argument_origin_categories":dict(sorted(ctor_origins.items())),
+        "source_class_definition_count":source_definitions,
+        "source_class_declared_field_type_categories":dict(sorted(source_field_categories.items())),
+        "source_class_declared_field_semantic_name_candidates":dict(sorted(source_field_labels.items())),
+        "source_class_readat_method_bodies":reader_readat,
+        "source_class_getsize_method_bodies":reader_getsize,
+        "source_reader_direct_track_model_calls":reader_track,
+        "source_reader_direct_album_model_calls":reader_album,
+        "source_reader_track_album_method_label_candidates":dict(sorted(reader_labels.items())),
+        "track_or_album_candidate_present":has_track_album,
+        "same_original_track_album_source_setter_generation_proven":False,
+        "publisher_semantic_receipt_proven":False,
+        "verdict":(
+            "EXACT_MEDIA_EXTRACTOR_PATH_HAS_TRACK_OR_ALBUM_CANDIDATE_NO_RECEIPT"
+            if has_track_album else
+            "EXACT_MEDIA_EXTRACTOR_PATH_NOT_DIRECTLY_LINKED_TO_TRACK_ALBUM"),
+    }
+
+
 # Exact public Android framework method names only. These are STATIC DEX
 # invocations, not proof of music playback, same extractor instance or even
 # an executed branch. No private symbols or argument values are exported.
@@ -569,6 +870,7 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
         getsize=set()
         exact_sink_rows=[]
         exact_sink_lifecycle=[]
+        exact_media_source_lineage=inspect_exact_media_extractor_source_lineage(parts)
         for apk in parts:
             with zipfile.ZipFile(apk) as archive:
                 if archive.testzip() is not None:
@@ -627,6 +929,7 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
             exact_sink_rows,supers,readat,getsize),
         "exact_media_extractor_source_lifecycle_audit":classify_private_extractor_sink_lifecycle(
             exact_sink_lifecycle),
+        "exact_media_extractor_source_lineage":exact_media_source_lineage,
         "actual_current_track_binding_proven":False,
         "source_before_decoder_execution_proven":False,
         "native_audio_playback_proven":False,
