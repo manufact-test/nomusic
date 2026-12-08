@@ -427,6 +427,14 @@ class _DexTypeAdapter:
         return self._dex.descriptor(index)
 
 
+class _DexTypeAdapter:
+    """Expose the exact .type accessor expected by the local register backslice."""
+    def __init__(self,dex):
+        self._dex=dex
+    def type(self,index):
+        return self._dex.descriptor(index)
+
+
 def inspect_exact_media_extractor_source_lineage(parts) -> dict:
     """Inspect only the exact signed MediaExtractor(MediaDataSource) sink and its source class."""
     import lft2_class_inspection as trusted
