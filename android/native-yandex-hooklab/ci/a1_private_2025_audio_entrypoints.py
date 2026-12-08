@@ -148,54 +148,55 @@ def _exact_extractor_receiver_register(code: bytes, pc: int, opcode: int):
     return None
 
 
-def _exact_extractor_register_origin(dex, code: bytes, instructions,
-                                     index: int, *, receiver: bool=False):
-    """Conservative straight-line local backslice, with private class kept in memory.
-
-    Never resolve through unknown branches, external calls, objects, registers,
-    fields, track identity or decoder state. Source is only a static clue.
-    """
+def _exact_extractor_register_origin_details(dex, code: bytes, instructions,
+                                             index: int, *, receiver: bool=False):
+    """Return a finite origin and exact allocation register when present."""
     pc,opcode,_=instructions[index]
     register=(_exact_extractor_receiver_register(code,pc,opcode) if receiver
               else _exact_extractor_source_register(code,pc,opcode))
     if register is None:
-        return ("ARGUMENT_SHAPE_UNRESOLVED",None)
+        return ("ARGUMENT_SHAPE_UNRESOLVED",None),None
     for j in range(index-1,max(-1,index-81),-1):
         p,op,_=instructions[j]
-        # A branch or exception edge prevents a reliable straight-line claim.
         if op in (0x0e,0x0f,0x10,0x11,0x27,0x28,0x29,0x2a,
                   0x2b,0x2c) or 0x32<=op<=0x3d:
-            return ("FLOW_BOUNDARY_UNRESOLVED",None)
-        if op==0x07:  # move-object vA,vB
+            return ("FLOW_BOUNDARY_UNRESOLVED",None),None
+        if op==0x07:
             if code[p+1]&15==register:
                 register=code[p+1]>>4
             continue
-        if op==0x08:  # move-object/from16 vAA,vBBBB
+        if op==0x08:
             if code[p+1]==register:
                 register=struct.unpack_from("<H",code,p+2)[0]
             continue
-        if op==0x09:  # move-object/16 vAAAA,vBBBB
+        if op==0x09:
             if struct.unpack_from("<H",code,p+2)[0]==register:
                 register=struct.unpack_from("<H",code,p+4)[0]
             continue
-        if op==0x22 and code[p+1]==register:  # new-instance vAA,type@BBBB
-            return ("NEW_INSTANCE",dex.type(struct.unpack_from("<H",code,p+2)[0]))
-        if op==0x0c and code[p+1]==register:  # move-result-object
+        if op==0x22 and code[p+1]==register:
+            return ("NEW_INSTANCE",dex.type(struct.unpack_from("<H",code,p+2)[0])),register
+        if op==0x0c and code[p+1]==register:
             if j>0 and instructions[j-1][1] in INVOKE_METHOD:
-                return ("INVOKE_RETURN_OBJECT",None)
-            return ("UNLINKED_RESULT",None)
-        if op==0x54 and code[p+1]&15==register:  # iget-object
-            return ("INSTANCE_OBJECT_FIELD",None)
-        if op==0x62 and code[p+1]==register:  # sget-object
-            return ("STATIC_OBJECT_FIELD",None)
-        if op==0x46 and code[p+1]==register:  # aget-object
-            return ("ARRAY_OBJECT_ELEMENT",None)
+                return ("INVOKE_RETURN_OBJECT",None),None
+            return ("UNLINKED_RESULT",None),None
+        if op==0x54 and code[p+1]&15==register:
+            return ("INSTANCE_OBJECT_FIELD",None),None
+        if op==0x62 and code[p+1]==register:
+            return ("STATIC_OBJECT_FIELD",None),None
+        if op==0x46 and code[p+1]==register:
+            return ("ARRAY_OBJECT_ELEMENT",None),None
         if op==0x12 and code[p+1]&15==register:
-            return ("LITERAL_OR_NULL",None)
-        if op in (0x13,0x14,0x15,0x16,0x17,0x18,0x19,0x1a,0x1b,
-                  0x23) and code[p+1]==register:
-            return ("OTHER_REGISTER_WRITE",None)
-    return ("PARAMETER_OR_CAPTURE_UNRESOLVED",None)
+            return ("LITERAL_OR_NULL",None),None
+        if op in (0x13,0x14,0x15,0x16,0x17,0x18,0x19,0x1a,0x1b,0x23) and code[p+1]==register:
+            return ("OTHER_REGISTER_WRITE",None),None
+    return ("PARAMETER_OR_CAPTURE_UNRESOLVED",None),None
+
+
+def _exact_extractor_register_origin(dex, code: bytes, instructions,
+                                     index: int, *, receiver: bool=False):
+    """Conservative straight-line backslice; raw private class remains in memory."""
+    return _exact_extractor_register_origin_details(
+        dex,code,instructions,index,receiver=receiver)[0]
 
 
 def classify_private_extractor_sink_rows(rows, superclasses, readat, getsize):
@@ -434,7 +435,7 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
     for apk in parts:
         with zipfile.ZipFile(apk) as archive:
             for info in archive.infolist():
-                if not re.fullmatch(r"classes[0-9]*\\.dex",info.filename):
+                if not re.fullmatch(r"classes[0-9]*\.dex",info.filename):
                     continue
                 if not 100<=info.file_size<=120*1024*1024:
                     raise DexError("AUDIO_LINEAGE_DEX_SIZE_BOUND")
