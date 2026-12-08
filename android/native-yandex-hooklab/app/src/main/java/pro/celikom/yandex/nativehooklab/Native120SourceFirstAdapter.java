@@ -40,23 +40,24 @@ public final class Native120SourceFirstAdapter {
     }
 
     public static final class Selected {
-        public final Object track, album, editionObject, queueItem, child, factory;
+        public final Object track, album, editionObject, queueItem, period, child, factory;
         public final long generation;
         public final String trackId, albumId, editionId;
 
         public Selected(Object track, Object album, Object editionObject,
-                Object queueItem, Object child, Object factory, long generation,
-                String trackId, String albumId, String editionId) {
+                Object queueItem, Object period, Object child, Object factory,
+                long generation, String trackId, String albumId, String editionId) {
             if (track == null || album == null || editionObject == null
-                    || queueItem == null || child == null || factory == null
-                    || generation < 0 || !valid(trackId) || !valid(albumId)
-                    || !valid(editionId)) {
+                    || queueItem == null || period == null || child == null
+                    || factory == null || generation < 0 || !valid(trackId)
+                    || !valid(albumId) || !valid(editionId)) {
                 throw new IllegalArgumentException("NATIVE120_EXACT_SELECTION_REQUIRED");
             }
             this.track=track;
             this.album=album;
             this.editionObject=editionObject;
             this.queueItem=queueItem;
+            this.period=period;
             this.child=child;
             this.factory=factory;
             this.generation=generation;
@@ -69,8 +70,8 @@ public final class Native120SourceFirstAdapter {
             return other!=null && generation==other.generation
                     && track==other.track && album==other.album
                     && editionObject==other.editionObject
-                    && queueItem==other.queueItem && child==other.child
-                    && factory==other.factory
+                    && queueItem==other.queueItem && period==other.period
+                    && child==other.child && factory==other.factory
                     && trackId.equals(other.trackId)
                     && albumId.equals(other.albumId)
                     && editionId.equals(other.editionId);
