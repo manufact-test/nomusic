@@ -367,6 +367,35 @@ def _source_role_category(owner: str) -> str:
     return "OTHER_PACKAGE"
 
 
+def semantic_identifier_category(name: str) -> str:
+    """Map only explicit allowlisted identity/duration labels to safe enums."""
+    label = semantic_name_label(name)
+    return {
+        "trackid": "TRACK_ID",
+        "realid": "REAL_ID",
+        "albumid": "ALBUM_ID",
+        "editionid": "EDITION_ID",
+        "versionid": "VERSION_ID",
+        "duration": "DURATION",
+        "durationms": "DURATION",
+        "durationmillis": "DURATION",
+        "length": "DURATION",
+        "lengthms": "DURATION",
+        "durationseconds": "DURATION",
+        "id": "GENERIC_ID",
+    }.get(label, "")
+
+
+def semantic_identifier_categories_in_text(value: str):
+    """Inspect text only for allowlisted key tokens; never return source text."""
+    result = []
+    for token in re.split(r"[^A-Za-z0-9]+", value):
+        category = semantic_identifier_category(token)
+        if category:
+            result.append(category)
+    return result
+
+
 def media_player_source_argument_shape(dex, method_index: int) -> str:
     _owner,_name,proto=dex.method_signature(method_index)
     count,offset=struct.unpack_from("<II",dex.data,72)
@@ -398,6 +427,49 @@ def media_player_source_register(code: bytes, pc: int, opcode: int,
     if shape in ("CONTEXT_URI","CONTEXT_URI_HEADERS"):
         return registers[2] if len(registers)>=3 else None
     return registers[1]
+
+
+def exact_media_player_uri_producer_call(code: bytes, instructions, index: int,
+                                         register: int | None):
+    """Resolve only the invoke immediately producing the exact Uri argument.
+
+    Returns (method_ref_index, invoke_pc, invoke_opcode), or None. It follows
+    move-object aliases and check-cast only; branches and other writes fail closed.
+    """
+    if register is None:
+        return None
+    import lft2_class_inspection as trusted
+    audit = trusted.audit
+    for j in range(index - 1, max(-1, index - 81), -1):
+        pc, op, units = instructions[j]
+        if op in (0x0e, 0x0f, 0x10, 0x11, 0x27, 0x28, 0x29, 0x2a,
+                  0x2b, 0x2c) or 0x32 <= op <= 0x3d:
+            return None
+        if op == 0x07:
+            if code[pc + 1] & 15 == register:
+                register = code[pc + 1] >> 4
+            continue
+        if op == 0x08:
+            if code[pc + 1] == register:
+                register = struct.unpack_from("<H", code, pc + 2)[0]
+            continue
+        if op == 0x09:
+            if struct.unpack_from("<H", code, pc + 2)[0] == register:
+                register = struct.unpack_from("<H", code, pc + 4)[0]
+            continue
+        if op == 0x1f:  # check-cast preserves the object register
+            continue
+        if op == 0x0c and code[pc + 1] == register:
+            if j <= 0:
+                return None
+            invoke_pc, invoke_op, _ = instructions[j - 1]
+            if invoke_op not in INVOKE_METHOD or not 0x6e <= invoke_op <= 0x78:
+                return None
+            return struct.unpack_from("<H", code, invoke_pc + 2)[0], invoke_pc, invoke_op
+        words = struct.unpack_from("<" + "H" * units, code, pc)
+        if audit.written_register(op, words) == register:
+            return None
+    return None
 
 
 def summarize_media_player_callsite_rows(rows) -> dict:
@@ -915,6 +987,10 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
     exact_sink_methods=[]
     row_start=len(extractor_source_rows) if extractor_source_rows is not None else 0
     media_row_start=len(media_player_rows) if media_player_rows is not None else 0
+    media_audit_dex=None
+    if media_player_rows is not None:
+        import lft2_class_inspection as trusted
+        media_audit_dex=trusted.audit.Dex(dex.data)
     for _index, code in dex.code_methods():
         body_roles=set()
         framework_steps=[]
@@ -994,16 +1070,28 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                 receiver_origin=_exact_extractor_register_origin(
                     dex,code,instructions,media_index,receiver=True)
                 source_origin=("NO_SOURCE_ARGUMENT",None)
+                producer_call=None
+                producer_key=None
                 if role=="ANDROID_MEDIA_PLAYER_SOURCE":
                     source_register=media_player_source_register(
                         code,pc,opcode,shape)
                     if source_register is not None:
-                        # Reuse the exact straight-line backslice from a synthetic
-                        # instruction view with the selected source register.
                         source_origin=_exact_register_origin_for_register(
                             dex,code,instructions,media_index,source_register)
+                        if source_origin[0]=="INVOKE_RETURN_OBJECT":
+                            producer_call=exact_media_player_uri_producer_call(
+                                code,instructions,media_index,source_register)
+                            if producer_call is not None:
+                                producer_index=producer_call[0]
+                                if media_audit_dex is not None and producer_index < media_audit_dex.method_count:
+                                    producer_key=media_audit_dex.method(producer_index)
                 media_player_rows.append({
                     "_owner":caller_owner,
+                    "_caller_key":(media_audit_dex.method(_index)
+                                   if media_audit_dex is not None else None),
+                    "_uri_producer_key":producer_key,
+                    "_producer_invoke_pc":(producer_call[1] if producer_call else None),
+                    "_producer_invoke_opcode":(producer_call[2] if producer_call else None),
                     "api_role":role,
                     "source_shape":shape,
                     "source_origin":(
@@ -1150,6 +1238,238 @@ def make_ephemeral_mediadatasource_targets(path: Path, superclasses, readat, get
         out.write(lines)
     return len(candidates)
 
+
+def _inspect_exact_publisher_method_body(dex, method, flags: int, code_off: int) -> dict:
+    """Inspect one exact resolved method body; export only finite categories."""
+    import lft2_class_inspection as trusted
+    audit = trusted.audit
+    params = audit.parse_types(method[2])
+    return_type = method[2].split(")", 1)[1]
+    formal_categories = Counter(publisher_audio_type_category(x) for x in params)
+    has_model_parameter = any(
+        publisher_audio_type_category(x) in ("TRACK_OBJECT", "ALBUM_OBJECT")
+        for x in params
+    )
+    owner_track = method[0] == TRACK_MODEL
+    owner_album = method[0] == ALBUM_MODEL
+    semantic = Counter()
+    if owner_track:
+        semantic["DECLARED_ON_TRACK_MODEL"] += 1
+    if owner_album:
+        semantic["DECLARED_ON_ALBUM_MODEL"] += 1
+    declared_name = semantic_identifier_category(method[1])
+    if declared_name:
+        semantic["DECLARED_METHOD_" + declared_name] += 1
+    track_calls = 0
+    album_calls = 0
+    track_fields = 0
+    album_fields = 0
+    try:
+        code = _dex_code_bytes(dex, code_off)
+        instructions = decode_instructions(code)
+    except FlowDecodeError:
+        return {
+            "body_decoded": False,
+            "formal_parameter_type_categories": dict(sorted(formal_categories.items())),
+            "return_type_category": publisher_audio_type_category(return_type),
+            "direct_track_model_calls": 0,
+            "direct_album_model_calls": 0,
+            "direct_track_album_field_references": 0,
+            "semantic_identifier_candidate_categories": dict(sorted(semantic.items())),
+            "has_track_album_candidate": has_model_parameter or owner_track or owner_album,
+            "has_semantic_identifier_candidate": bool(semantic),
+            "has_direct_track_album_or_semantic_candidate": (
+                has_model_parameter or owner_track or owner_album or bool(semantic)),
+        }
+    for pc, op, _ in instructions:
+        if op in INVOKE_METHOD:
+            called = struct.unpack_from("<H", code, pc + 2)[0]
+            if called >= dex.method_count:
+                raise DexError("URI_PRODUCER_METHOD_REF_BOUND")
+            target = dex.method(called)
+            if target[0] == TRACK_MODEL:
+                track_calls += 1
+            elif target[0] == ALBUM_MODEL:
+                album_calls += 1
+            category = semantic_identifier_category(target[1])
+            if category:
+                semantic["CALLED_METHOD_" + category] += 1
+        elif op in tuple(range(0x52, 0x59)) + tuple(range(0x60, 0x67)):
+            field_index = struct.unpack_from("<H", code, pc + 2)[0]
+            owner, name, _field_type = audit.field_id(dex, field_index)
+            if owner == TRACK_MODEL:
+                track_fields += 1
+            elif owner == ALBUM_MODEL:
+                album_fields += 1
+            category = semantic_identifier_category(name)
+            if category:
+                semantic["FIELD_" + category] += 1
+        elif op in (0x1a, 0x1b):
+            if op == 0x1a:
+                string_index = struct.unpack_from("<H", code, pc + 2)[0]
+            else:
+                string_index = struct.unpack_from("<I", code, pc + 2)[0]
+            if string_index < dex.string_count:
+                for category in semantic_identifier_categories_in_text(dex.string(string_index)):
+                    semantic["STRING_" + category] += 1
+    has_track = has_model_parameter or owner_track or track_calls > 0 or track_fields > 0
+    has_album = owner_album or album_calls > 0 or album_fields > 0
+    has_semantic = bool(semantic)
+    return {
+        "body_decoded": True,
+        "formal_parameter_type_categories": dict(sorted(formal_categories.items())),
+        "return_type_category": publisher_audio_type_category(return_type),
+        "direct_track_model_calls": min(track_calls, 999),
+        "direct_album_model_calls": min(album_calls, 999),
+        "direct_track_album_field_references": min(track_fields + album_fields, 999),
+        "semantic_identifier_candidate_categories": dict(sorted(semantic.items())),
+        "has_track_album_candidate": has_track or has_album,
+        "has_semantic_identifier_candidate": has_semantic,
+        "has_direct_track_album_or_semantic_candidate": has_track or has_album or has_semantic,
+    }
+
+
+def inspect_exact_media_player_uri_producer(dexes, media_player_rows) -> dict:
+    """Resolve and inspect only the exact Uri producer and its known direct caller.
+
+    No recursive traversal or search for unrelated incoming callers is performed.
+    """
+    import lft2_class_inspection as trusted
+    audit = trusted.audit
+    source_rows = [r for r in media_player_rows
+                   if r.get("api_role") == "ANDROID_MEDIA_PLAYER_SOURCE"]
+    base = {
+        "exact_source_setter_callsite_count": min(len(source_rows), 8),
+        "uri_producer_return_type_category": "UNRESOLVED",
+        "uri_producer_formal_parameter_type_categories": {},
+        "uri_producer_definition_count": 0,
+        "uri_producer_body_inspected": False,
+        "uri_producer_body_direct_track_model_calls": 0,
+        "uri_producer_body_direct_album_model_calls": 0,
+        "uri_producer_body_direct_track_album_field_references": 0,
+        "uri_producer_body_semantic_identifier_candidate_categories": {},
+        "known_direct_incoming_caller_body_inspected": False,
+        "known_direct_incoming_caller_formal_parameter_type_categories": {},
+        "known_direct_incoming_caller_direct_track_model_calls": 0,
+        "known_direct_incoming_caller_direct_album_model_calls": 0,
+        "known_direct_incoming_caller_direct_track_album_field_references": 0,
+        "known_direct_incoming_caller_semantic_identifier_candidate_categories": {},
+        "producer_actual_argument_expected_type_categories": {},
+        "producer_actual_argument_origin_categories": {},
+        "producer_actual_argument_expected_origin_pairs": {},
+        "additional_incoming_callers_scanned": False,
+        "same_original_track_album_source_setter_generation_proven": False,
+        "publisher_semantic_receipt_proven": False,
+    }
+    if len(source_rows) != 1:
+        base["verdict"] = "EXACT_MEDIA_PLAYER_SOURCE_SETTER_NOT_UNIQUE"
+        return base
+    row = source_rows[0]
+    producer_key = row.get("_uri_producer_key")
+    caller_key = row.get("_caller_key")
+    if producer_key is None:
+        base["verdict"] = "EXACT_URI_PRODUCER_INVOKE_RETURN_TARGET_UNRESOLVED"
+        return base
+    try:
+        params = audit.parse_types(producer_key[2])
+        return_type = producer_key[2].split(")", 1)[1]
+    except Exception:
+        base["verdict"] = "EXACT_URI_PRODUCER_SIGNATURE_UNREADABLE"
+        return base
+    base["uri_producer_return_type_category"] = publisher_audio_type_category(return_type)
+    base["uri_producer_formal_parameter_type_categories"] = dict(sorted(
+        Counter(publisher_audio_type_category(x) for x in params).items()))
+    targets = {producer_key}
+    if caller_key is not None:
+        targets.add(caller_key)
+    definitions = {key: [] for key in targets}
+    for dex in dexes:
+        for method, flags, code_off in audit.method_definitions_with_flags(dex):
+            if method in definitions:
+                definitions[method].append((dex, method, flags, code_off))
+    producer_defs = definitions.get(producer_key, [])
+    base["uri_producer_definition_count"] = min(len(producer_defs), 8)
+    if len(producer_defs) != 1:
+        base["verdict"] = (
+            "EXACT_URI_PRODUCER_DEFINITION_MISSING"
+            if not producer_defs else "EXACT_URI_PRODUCER_DEFINITION_AMBIGUOUS")
+        return base
+    producer_dex, producer_method, producer_flags, producer_off = producer_defs[0]
+    producer_body = _inspect_exact_publisher_method_body(
+        producer_dex, producer_method, producer_flags, producer_off)
+    base["uri_producer_body_inspected"] = producer_body["body_decoded"]
+    base["uri_producer_body_direct_track_model_calls"] = producer_body["direct_track_model_calls"]
+    base["uri_producer_body_direct_album_model_calls"] = producer_body["direct_album_model_calls"]
+    base["uri_producer_body_direct_track_album_field_references"] = producer_body["direct_track_album_field_references"]
+    base["uri_producer_body_semantic_identifier_candidate_categories"] = producer_body["semantic_identifier_candidate_categories"]
+
+    caller_body = None
+    needs_one_hop = not (
+        producer_body["has_track_album_candidate"]
+        and producer_body["has_semantic_identifier_candidate"]
+    )
+    if needs_one_hop and caller_key is not None:
+        caller_defs = definitions.get(caller_key, [])
+        if len(caller_defs) == 1:
+            caller_dex, caller_method, caller_flags, caller_off = caller_defs[0]
+            caller_body = _inspect_exact_publisher_method_body(
+                caller_dex, caller_method, caller_flags, caller_off)
+            base["known_direct_incoming_caller_body_inspected"] = caller_body["body_decoded"]
+            base["known_direct_incoming_caller_formal_parameter_type_categories"] = caller_body["formal_parameter_type_categories"]
+            base["known_direct_incoming_caller_direct_track_model_calls"] = caller_body["direct_track_model_calls"]
+            base["known_direct_incoming_caller_direct_album_model_calls"] = caller_body["direct_album_model_calls"]
+            base["known_direct_incoming_caller_direct_track_album_field_references"] = caller_body["direct_track_album_field_references"]
+            base["known_direct_incoming_caller_semantic_identifier_candidate_categories"] = caller_body["semantic_identifier_candidate_categories"]
+
+            caller_code = _dex_code_bytes(caller_dex, caller_off)
+            caller_instructions = decode_instructions(caller_code)
+            producer_pc = row.get("_producer_invoke_pc")
+            producer_opcode = row.get("_producer_invoke_opcode")
+            call_index = next((i for i, (pc, op, _size) in enumerate(caller_instructions)
+                               if pc == producer_pc and op == producer_opcode), None)
+            if call_index is not None:
+                pc, op, _size = caller_instructions[call_index]
+                called = struct.unpack_from("<H", caller_code, pc + 2)[0]
+                if called < caller_dex.method_count and caller_dex.method(called) == producer_key:
+                    registers = _invoke_registers(caller_code, pc, op)
+                    expected_register_types = audit.expand_invoke_register_types(
+                        producer_key[0], params, bool(producer_flags & 0x8))
+                    expected_categories = Counter()
+                    origin_categories = Counter()
+                    expected_origin_pairs = Counter()
+                    if len(registers) == len(expected_register_types):
+                        for register, expected_type in zip(registers, expected_register_types):
+                            if expected_type is None:
+                                continue
+                            expected_category = publisher_audio_type_category(expected_type)
+                            origin = _register_origin_category(
+                                caller_dex, audit, caller_method, caller_flags,
+                                caller_off, caller_code, caller_instructions,
+                                call_index, register)
+                            expected_categories[expected_category] += 1
+                            origin_categories[origin] += 1
+                            expected_origin_pairs[expected_category + "__" + origin] += 1
+                    base["producer_actual_argument_expected_type_categories"] = dict(sorted(expected_categories.items()))
+                    base["producer_actual_argument_origin_categories"] = dict(sorted(origin_categories.items()))
+                    base["producer_actual_argument_expected_origin_pairs"] = dict(sorted(expected_origin_pairs.items()))
+
+    caller_has_candidate = bool(
+        caller_body and caller_body["has_direct_track_album_or_semantic_candidate"])
+    actual_origins = base["producer_actual_argument_origin_categories"]
+    actual_has_model_origin = any(
+        "TRACK_OBJECT" in key or "ALBUM_OBJECT" in key for key in actual_origins)
+    candidate = (
+        producer_body["has_direct_track_album_or_semantic_candidate"]
+        or caller_has_candidate or actual_has_model_origin
+    )
+    base["track_or_album_or_semantic_candidate_present"] = bool(candidate)
+    base["verdict"] = (
+        "EXACT_URI_PRODUCER_HAS_TRACK_ALBUM_OR_SEMANTIC_CANDIDATE_NO_RECEIPT"
+        if candidate else
+        "EXACT_URI_PRODUCER_AND_KNOWN_CALLER_NO_TRACK_ALBUM_SEMANTIC_LINK"
+    )
+    return base
+
 def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
     if (os.getenv("GITHUB_ACTIONS")!="true"
         or os.getenv("GITHUB_REPOSITORY")!="manufact-test/nomusic"
@@ -1187,6 +1507,8 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
         exact_sink_lifecycle=[]
         all_extractor_source_rows=[]
         all_media_player_rows=[]
+        import lft2_class_inspection as trusted
+        signed_audit_dexes=[]
         try:
             exact_media_source_lineage=inspect_exact_media_extractor_source_lineage(parts)
         except Exception as lineage_error:
@@ -1210,7 +1532,9 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
                         continue
                     if not 100<=info.file_size<=120*1024*1024:
                         raise RuntimeError("PUBLISHER_DEX_BOUND")
-                    d=Dex(archive.read(info))
+                    raw_dex=archive.read(info)
+                    d=Dex(raw_dex)
+                    signed_audit_dexes.append(trusted.audit.Dex(raw_dex))
                     dex_count+=1
                     if dex_count>32:
                         raise RuntimeError("PUBLISHER_DEX_COUNT_EXCEEDED")
@@ -1238,6 +1562,8 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
                         combined["CALL_"+role]+=n
         if dex_count==0:
             raise RuntimeError("PUBLISHER_DEX_MISSING")
+        exact_media_player_uri_producer=inspect_exact_media_player_uri_producer(
+            signed_audit_dexes,all_media_player_rows)
         ephemeral_count=(make_ephemeral_mediadatasource_targets(
             private_java,supers,readat,getsize) if private_java is not None else 0)
     return {
@@ -1266,6 +1592,7 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
             all_extractor_source_rows),
         "exact_media_player_callsite_audit":summarize_media_player_callsite_rows(
             all_media_player_rows),
+        "exact_media_player_uri_producer_audit":exact_media_player_uri_producer,
         "actual_current_track_binding_proven":False,
         "source_before_decoder_execution_proven":False,
         "native_audio_playback_proven":False,

@@ -506,5 +506,56 @@ class AudioEntryPointSafetyTests(unittest.TestCase):
         self.assertEqual(origin,("NEW_INSTANCE","Lprivate/Source;"))
         self.assertEqual(allocation_register,2)
 
+
+    def test_exact_uri_producer_call_follows_move_result_and_object_alias(self):
+        from a1_private_2025_audio_entrypoints import exact_media_player_uri_producer_call
+        from a1_private_dex_flow import decode_instructions
+        # invoke-static {v0}, method@7; move-result-object v1; move-object v3,v1;
+        # MediaPlayer.setDataSource(Context, Uri) receives v3 as its Uri argument.
+        code=bytes([
+            0x71,0x10,0x07,0x00,0x00,0x00,
+            0x0c,0x01,
+            0x07,0x13,
+            0x6e,0x30,0x01,0x00,0x02,0x03
+        ])
+        instructions=decode_instructions(code)
+        got=exact_media_player_uri_producer_call(code,instructions,3,3)
+        self.assertEqual(got,(7,0,0x71))
+        self.assertNotIn("private",str(got))
+
+    def test_exact_uri_producer_call_stops_at_control_flow_or_parameter_origin(self):
+        from a1_private_2025_audio_entrypoints import exact_media_player_uri_producer_call
+        from a1_private_dex_flow import decode_instructions
+        # A branch between the result and the setter invalidates the straight-line proof.
+        branched=bytes([
+            0x71,0x10,0x07,0x00,0x00,0x00,
+            0x0c,0x01,
+            0x38,0x01,0x01,0x00,
+            0x6e,0x30,0x01,0x00,0x02,0x01
+        ])
+        self.assertIsNone(exact_media_player_uri_producer_call(
+            branched,decode_instructions(branched),3,1))
+        # A method parameter is not promoted to a producer call.
+        direct=bytes([0x6e,0x30,0x01,0x00,0x02,0x01])
+        self.assertIsNone(exact_media_player_uri_producer_call(
+            direct,decode_instructions(direct),0,1))
+
+    def test_semantic_identifier_categories_are_allowlisted_and_safe(self):
+        from a1_private_2025_audio_entrypoints import (
+            semantic_identifier_category,semantic_identifier_categories_in_text)
+        self.assertEqual(semantic_identifier_category("trackId"),"TRACK_ID")
+        self.assertEqual(semantic_identifier_category("album_id"),"ALBUM_ID")
+        self.assertEqual(semantic_identifier_category("editionId"),"EDITION_ID")
+        self.assertEqual(semantic_identifier_category("durationMs"),"DURATION")
+        self.assertEqual(semantic_identifier_category("versionId"),"VERSION_ID")
+        self.assertEqual(semantic_identifier_category("id"),"GENERIC_ID")
+        self.assertEqual(semantic_identifier_category("displayName"),"")
+        self.assertEqual(
+            semantic_identifier_categories_in_text("content://x/item?track_id=7&editionId=2"),
+            ["TRACK_ID","EDITION_ID"])
+        self.assertNotIn("content://",str(semantic_identifier_categories_in_text(
+            "content://x/item?track_id=7&editionId=2")))
+
+
 if __name__=="__main__":
     unittest.main()
