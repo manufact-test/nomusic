@@ -246,7 +246,7 @@ def parse_signed_archive(xapk: Path):
                 for member in archive.infolist():
                     if not re.fullmatch(r"classes[0-9]*\.dex", member.filename):
                         continue
-                    if member.file_size > trusted.DEX_MAX:
+                    if member.file_size > audit.DEX_MAX:
                         raise ValueError("TRACK_METADATA_DEX_SIZE_LIMIT")
                     dexes.append(audit.Dex(archive.read(member.filename)))
         if len(bases) != 1 or trusted.sha256_file(bases[0]) != trusted.PINNED_BASE_APK_SHA256:
