@@ -74,10 +74,10 @@ public final class Native120OwnerApprovedFileStoreTest {
         final File dir;
         final AtomicLong now=new AtomicLong(System.currentTimeMillis());
         final Object track=new Object(),album=new Object(),edition=new Object(),
-                queue=new Object(),child=new Object(),factory=new Object();
+                queue=new Object(),period=new Object(),child=new Object(),factory=new Object();
         final Native120SourceFirstAdapter.Selected selected=
                 new Native120SourceFirstAdapter.Selected(
-                    track,album,edition,queue,child,factory,71,
+                    track,album,edition,queue,period,child,factory,71,
                     TRACK,ALBUM,EDITION);
         final Native120SourceFirstAdapter.Selected[] current={selected};
         final Native120SourceFirstAdapter.LiveSelection live=
@@ -158,7 +158,7 @@ public final class Native120OwnerApprovedFileStoreTest {
                     "second grant does not overwrite already selected source");
             Native120SourceFirstAdapter.Selected wrongSource=
                     new Native120SourceFirstAdapter.Selected(
-                        f.track,f.album,f.edition,new Object(),f.child,
+                        f.track,f.album,f.edition,new Object(),f.period,f.child,
                         f.factory,71,TRACK,ALBUM,EDITION);
             yes(f.live.verifiedSignedAsset(wrongSource)==null
                     && deferred.verifiedSignedAsset(wrongSource)==null,
@@ -198,7 +198,7 @@ public final class Native120OwnerApprovedFileStoreTest {
                     "rejected issuer and owner grants never touch transport");
             Native120SourceFirstAdapter.Selected forged=
                     new Native120SourceFirstAdapter.Selected(
-                        f.track,f.album,f.edition,f.queue,f.child,f.factory,71,
+                        f.track,f.album,f.edition,f.queue,f.period,f.child,f.factory,71,
                         TRACK,"BETA_ALBUM","BETA_EDITION");
             f.current[0]=forged;
             yes(!f.store.download(forged,f.live,v,180000L,SID),
@@ -254,7 +254,7 @@ public final class Native120OwnerApprovedFileStoreTest {
             Native120SourceFirstAdapter.Selected other=
                     new Native120SourceFirstAdapter.Selected(
                         new Object(),new Object(),new Object(),new Object(),
-                        new Object(),new Object(),72,TRACK,ALBUM,EDITION);
+                        new Object(),new Object(),new Object(),72,TRACK,ALBUM,EDITION);
             f.next.onFirstRead=()->f.current[0]=other;
             yes(!f.download(valid()) && f.files()==0,
                     "Next while streaming signed file cannot publish old bytes");
