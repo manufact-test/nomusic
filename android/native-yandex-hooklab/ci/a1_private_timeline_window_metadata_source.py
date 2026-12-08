@@ -184,6 +184,15 @@ def is_assignable_to(owner, target, relations, seen=None):
     )
 
 
+def is_exact_window_populator_implementation(method, relations):
+    owner, name, signature = method
+    return (
+        name == WINDOW_POPULATOR[1]
+        and signature == WINDOW_POPULATOR[2]
+        and is_assignable_to(owner, TIMELINE, relations)
+    )
+
+
 def immediate_const_string(dex, instructions, call_index, key_register):
     if call_index <= 0:
         return None
@@ -271,14 +280,14 @@ def inspect(splits):
 
         populator_declarations = []
         populator_implementations = []
-        signature_prefix = "(ILTva$d;J)"
         for dex in dexes:
             for method, flags, code_off in all_method_definitions_with_flags(dex):
                 if method == WINDOW_POPULATOR:
                     populator_declarations.append((dex, method, flags, code_off))
-                if (method[1] == "final" and method[2].startswith(signature_prefix)
-                        and code_off and is_assignable_to(
-                            method[0], TIMELINE, relations)):
+                if (method[1] == WINDOW_POPULATOR[1]
+                        and method[2] == WINDOW_POPULATOR[2]
+                        and code_off and is_exact_window_populator_implementation(
+                            method, relations)):
                     populator_implementations.append((dex, method, flags, code_off))
         if len(populator_declarations) != 1:
             raise ValueError(
