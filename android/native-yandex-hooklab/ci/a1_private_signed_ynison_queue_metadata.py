@@ -457,7 +457,14 @@ def scan_dex(dex):
     # source roles to any class with whitelisted publisher identity fields.
     source_field_reads = {role: 0 for role in methods_by_role}
     source_type_links = {role: 0 for role in methods_by_role}
+    source_version_field_reads = {role: 0 for role in methods_by_role}
+    source_version_type_links = {role: 0 for role in methods_by_role}
     candidate_owners = set(class_labels)
+    version_owners = {desc for desc, labels in class_labels.items() if "versionid" in labels}
+    version_field_ids = {
+        field_idx for field_idx, labels in candidate_fields.items()
+        if "versionid" in labels
+    }
     for role, methods in methods_by_role.items():
         for owner, name, signature, _flags, code_off in methods:
             try:
@@ -465,6 +472,8 @@ def scan_dex(dex):
                 ret = signature.rsplit(")", 1)[-1]
                 if any(t in candidate_owners for t in params) or ret in candidate_owners:
                     source_type_links[role] += 1
+                if any(t in version_owners for t in params) or ret in version_owners:
+                    source_version_type_links[role] += 1
             except Exception:
                 malformed_source_methods += 1
             if not code_off:
@@ -474,6 +483,8 @@ def scan_dex(dex):
                 for _pc, op, words in ins:
                     if 0x52 <= op <= 0x58 and words[1] in candidate_fields:
                         source_field_reads[role] += 1
+                    if 0x52 <= op <= 0x58 and words[1] in version_field_ids:
+                        source_version_field_reads[role] += 1
             except Exception:
                 malformed_source_methods += 1
 
@@ -490,12 +501,32 @@ def scan_dex(dex):
         1 for labels in class_labels.values()
         if {"playableid", "albumidoptional", "editionid", "durationms"} <= labels
     )
+    version_duration_classes = sum(
+        1 for labels in class_labels.values()
+        if {"versionid", "durationms"} <= labels
+    )
+    track_album_version_duration_classes = sum(
+        1 for labels in class_labels.values()
+        if {"trackid", "albumid", "versionid", "durationms"} <= labels
+    )
+    playable_album_version_duration_classes = sum(
+        1 for labels in class_labels.values()
+        if {"playableid", "albumidoptional", "versionid", "durationms"} <= labels
+    )
     return {
         "candidate_class_count": len(class_labels),
         "queue_track_album_pair_class_count": queue_pair_classes,
         "queue_pair_details": queue_pair_details,
         "track_album_edition_duration_class_count": complete_receipt_classes,
         "playable_album_edition_duration_class_count": playable_receipt_classes,
+        "version_id_candidate_class_count": len(version_owners),
+        "version_id_duration_class_count": version_duration_classes,
+        "track_album_version_duration_class_count": track_album_version_duration_classes,
+        "playable_album_version_duration_class_count": playable_album_version_duration_classes,
+        "version_id_source_role_field_read_counts": source_version_field_reads,
+        "version_id_source_role_type_link_counts": source_version_type_links,
+        "version_id_source_role_reads_any_candidate_field": any(source_version_field_reads.values()),
+        "version_id_source_role_links_any_candidate_type": any(source_version_type_links.values()),
         "label_string_presence": {label: label in label_strings for label in sorted(LABELS)},
         "source_role_field_read_counts": source_field_reads,
         "source_role_type_link_counts": source_type_links,
@@ -515,6 +546,14 @@ def scan(splits):
         "queue_pair_details": [],
         "track_album_edition_duration_class_count": 0,
         "playable_album_edition_duration_class_count": 0,
+        "version_id_candidate_class_count": 0,
+        "version_id_duration_class_count": 0,
+        "track_album_version_duration_class_count": 0,
+        "playable_album_version_duration_class_count": 0,
+        "version_id_source_role_field_read_counts": {role: 0 for role in set(SOURCE_ROLES.values())},
+        "version_id_source_role_type_link_counts": {role: 0 for role in set(SOURCE_ROLES.values())},
+        "version_id_source_role_reads_any_candidate_field": False,
+        "version_id_source_role_links_any_candidate_type": False,
         "label_string_presence": {label: False for label in sorted(LABELS)},
         "source_role_field_read_counts": {role: 0 for role in set(SOURCE_ROLES.values())},
         "source_role_type_link_counts": {role: 0 for role in set(SOURCE_ROLES.values())},
@@ -535,7 +574,10 @@ def scan(splits):
                 result = scan_dex(audit.Dex(z.read(item.filename)))
                 for key in ("candidate_class_count", "queue_track_album_pair_class_count",
                             "track_album_edition_duration_class_count",
-                            "playable_album_edition_duration_class_count"):
+                            "playable_album_edition_duration_class_count",
+                            "version_id_candidate_class_count", "version_id_duration_class_count",
+                            "track_album_version_duration_class_count",
+                            "playable_album_version_duration_class_count"):
                     total[key] += result[key]
                 total["queue_pair_details"].extend(result["queue_pair_details"])
                 for label, present in result["label_string_presence"].items():
@@ -544,9 +586,15 @@ def scan(splits):
                     total["source_role_field_read_counts"][role] += count
                 for role, count in result["source_role_type_link_counts"].items():
                     total["source_role_type_link_counts"][role] += count
+                for role, count in result["version_id_source_role_field_read_counts"].items():
+                    total["version_id_source_role_field_read_counts"][role] += count
+                for role, count in result["version_id_source_role_type_link_counts"].items():
+                    total["version_id_source_role_type_link_counts"][role] += count
                 for key in ("any_edition_field_candidate", "any_duration_field_candidate",
                             "source_role_reads_any_candidate_field",
-                            "source_role_links_any_candidate_type"):
+                            "source_role_links_any_candidate_type",
+                            "version_id_source_role_reads_any_candidate_field",
+                            "version_id_source_role_links_any_candidate_type"):
                     total[key] |= result[key]
                 total["skipped_large_classes"] += result["skipped_large_classes"]
                 total["malformed_source_methods"] += result["malformed_source_methods"]
