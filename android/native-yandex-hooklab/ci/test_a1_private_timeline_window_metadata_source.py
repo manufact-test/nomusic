@@ -2,7 +2,7 @@ import unittest
 
 from a1_private_timeline_window_metadata_source import (
     WINDOW, WINDOW_POPULATOR, DURATION_FIELD_LABELS,
-    DURATION_GETTER_LABELS, semantic_field_label, semantic_bundle_key,
+    SEMANTIC_GETTER_LABELS, semantic_field_label, semantic_bundle_key,
     field_category,
 )
 
@@ -44,9 +44,12 @@ class TimelineWindowMetadataSourceTest(unittest.TestCase):
         self.assertEqual("object", field_category("Lx/y/Unknown;"))
 
     def test_getter_allowlist_is_explicit(self):
-        self.assertIn("getDurationUs", DURATION_GETTER_LABELS)
+        self.assertIn("getDurationUs", SEMANTIC_GETTER_LABELS)
+        self.assertIn("getAlbumId", SEMANTIC_GETTER_LABELS)
+        self.assertIn("getEditionId", SEMANTIC_GETTER_LABELS)
+        self.assertIn("getTrackId", SEMANTIC_GETTER_LABELS)
         self.assertIn("durationus", DURATION_FIELD_LABELS)
-        self.assertNotIn("getValue", DURATION_GETTER_LABELS)
+        self.assertNotIn("getValue", SEMANTIC_GETTER_LABELS)
 
 
 if __name__ == "__main__":
