@@ -45,9 +45,16 @@ PUBLIC_METHODS = {
     "LEGACY_EXOPLAYER_PLAYER": {
         ("Lcom/google/android/exoplayer2/ExoPlayer;", "prepare"),
         ("Lcom/google/android/exoplayer2/Player;", "prepare")},
+    "ANDROID_MEDIA_PLAYER_SOURCE": {
+        ("Landroid/media/MediaPlayer;", "setDataSource")},
     "ANDROID_MEDIA_PLAYER_PREPARE": {
         ("Landroid/media/MediaPlayer;", "prepare"),
         ("Landroid/media/MediaPlayer;", "prepareAsync")},
+    "ANDROID_MEDIA_PLAYER_OUTPUT": {
+        ("Landroid/media/MediaPlayer;", "start"),
+        ("Landroid/media/MediaPlayer;", "pause"),
+        ("Landroid/media/MediaPlayer;", "stop"),
+        ("Landroid/media/MediaPlayer;", "release")},
     "ANDROID_MEDIA_EXTRACTOR_SOURCE": {
         ("Landroid/media/MediaExtractor;", "setDataSource")},
     "ANDROID_AUDIO_TRACK_OUTPUT": {
@@ -747,11 +754,26 @@ METADATA_RETRIEVER_STEPS = {
     "extractMetadata": "EXTRACT_METADATA",
     "getEmbeddedPicture": "GET_EMBEDDED_PICTURE",
 }
+MEDIA_PLAYER_LIFECYCLE_STEPS = {
+    "setDataSource":"SET_SOURCE",
+    "prepare":"PREPARE",
+    "prepareAsync":"PREPARE_ASYNC",
+    "start":"START",
+    "pause":"PAUSE",
+    "stop":"STOP",
+    "release":"RELEASE",
+    "reset":"RESET",
+    "seekTo":"SEEK_TO",
+}
+
+
 def public_extractor_lifecycle_role(owner: str, name: str) -> str | None:
     if owner=="Landroid/media/MediaExtractor;":
         return EXTRACTOR_LIFECYCLE_STEPS.get(name)
     if owner=="Landroid/media/MediaMetadataRetriever;":
         return METADATA_RETRIEVER_STEPS.get(name)
+    if owner=="Landroid/media/MediaPlayer;":
+        return MEDIA_PLAYER_LIFECYCLE_STEPS.get(name)
     return None
 
 
