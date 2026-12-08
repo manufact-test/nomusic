@@ -278,3 +278,18 @@ F_ckCensor **не создаёт свой DataSource, MediaSource, ExoPlayer и�
 - создавать BETA109 или owner APK.
 
 Для главного разработчика это **альтернативный конкурентный механизм для оценки**, а не готовый патч и не основание объявлять текущий A1 blocker закрытым.
+
+
+## 1.11. Разрешение конфликтов в `list_v2.json` и источник duration
+
+По `ReplacementList.parse` и `Meta.parse` установлено:
+
+- `ReplacementList.COMPAT_VERSION = 2.0.0`. Источник с `supportedVersions`, который не удовлетворяет хотя бы одному constraint, пропускается; отсутствующий constraint считается совместимым.
+- Для аудио URL сначала собираются `tracksStorages`. Storage-группы более позднего source вставляются в начало общего списка, поэтому совместимый source, расположенный позже в JSON, получает более высокий приоритет.
+- Внутри одного storage явная запись `tracks[trackId]` проверяется раньше `trackIds`. Уже найденный Track ID повторно не перезаписывается: первый подходящий URL выигрывает.
+- `tracks` поддерживает прямой URL либо значение/объект, которое разрешается через `urlTemplate`; объект может добавить query-параметр `v`. `trackIds` поддерживает строковые/числовые IDs и объект `{id, v}`.
+- URL без схемы нормализуется в HTTPS.
+- В отличие от аудио URL priority, `Meta.parse` объединяет tracks/albums/artists через `mergeFirst` в исходном порядке sources: первая запись metadata для ID выигрывает. Следовательно, при конфликтующих источниках порядок приоритета аудио URL и metadata может различаться.
+- `Meta` дополнительно читает `durationMs` из replacement storage: из object-записей `tracks` и object-записей `trackIds`. Это replacement metadata, а не оригинальная publisher duration.
+
+Для CELIKOM это означает: нельзя брать длительность или album association из F_ckCensor replacement database и объявлять их исходными данными издателя Яндекса. Даже сам конкурент разделяет аудио URL mapping и metadata overlay, а их приоритеты могут отличаться.
