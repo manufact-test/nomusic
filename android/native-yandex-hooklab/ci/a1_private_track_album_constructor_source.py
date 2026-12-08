@@ -239,6 +239,11 @@ def inspect_dexes(dexes):
 
     for dex in dexes:
         field_labels = field_labels_for_dex(dex)
+        class_bases = {
+            dex.descriptor(dex.u32(dex.class_offset + class_index * 32)):
+                dex.class_offset + class_index * 32
+            for class_index in range(dex.class_count)
+        }
         for caller, access_flags, code_offset in audit.method_definitions_with_flags(dex):
             owner = caller[0]
             # Exact model producers plus known serializer implementations.
@@ -256,35 +261,6 @@ def inspect_dexes(dexes):
                 continue
             instructions = list(audit.instructions(dex, code_offset))
             origins = initial_parameter_origins(dex, code_offset, caller, access_flags)
-            caller_param_types = audit.parse_types(caller[2])
-            caller_param_categories = Counter(type_category(value) for value in caller_param_types)
-            class_bases = {
-                dex.descriptor(dex.u32(dex.class_offset + class_index * 32)):
-                    dex.class_offset + class_index * 32
-                for class_index in range(dex.class_count)
-            }
-            caller_model_labels = set()
-            for parameter_type in caller_param_types:
-                if not parameter_type.startswith("L"):
-                    continue
-                class_base = class_bases.get(parameter_type)
-                if class_base is None:
-                    continue
-                class_fields, _class_methods = read_class_data(
-                    dex, parameter_type, dex.u32(class_base + 24), False)
-                if class_fields is None:
-                    continue
-                for field_index, field_name, _field_type in class_fields:
-                    direct_label = normalize_label(field_name)
-                    if direct_label in PUBLISHER_LABELS:
-                        caller_model_labels.add(direct_label)
-                    caller_model_labels.update(field_labels.get(field_index, set()))
-            caller_model_label_categories = Counter()
-            if caller_model_labels:
-                if QUEUE_PAIR_LABELS <= caller_model_labels:
-                    caller_model_label_categories["QUEUE_PAIR_MODEL"] += 1
-                for label in caller_model_labels:
-                    caller_model_label_categories[label] += 1
             for index, (_pc, op, words) in enumerate(instructions):
                 if op in audit.INVOKES:
                     target = dex.method(words[1])
@@ -299,6 +275,31 @@ def inspect_dexes(dexes):
                             owner, "OTHER_YANDEX" if owner.startswith(Y_MARKERS)
                             else "OTHER_PACKAGE")
                         role_counts[model][role] += 1
+                        caller_param_types = audit.parse_types(caller[2])
+                        caller_param_categories = Counter(
+                            type_category(value) for value in caller_param_types)
+                        caller_model_labels = set()
+                        for parameter_type in caller_param_types:
+                            if not parameter_type.startswith("L"):
+                                continue
+                            class_base = class_bases.get(parameter_type)
+                            if class_base is None:
+                                continue
+                            class_fields, _class_methods = read_class_data(
+                                dex, parameter_type, dex.u32(class_base + 24), False)
+                            if class_fields is None:
+                                continue
+                            for field_index, field_name, _field_type in class_fields:
+                                direct_label = normalize_label(field_name)
+                                if direct_label in PUBLISHER_LABELS:
+                                    caller_model_labels.add(direct_label)
+                                caller_model_labels.update(field_labels.get(field_index, set()))
+                        caller_model_label_categories = Counter()
+                        if caller_model_labels:
+                            if QUEUE_PAIR_LABELS <= caller_model_labels:
+                                caller_model_label_categories["QUEUE_PAIR_MODEL"] += 1
+                            for label in caller_model_labels:
+                                caller_model_label_categories[label] += 1
                         formal_types = audit.parse_types(target[2])
                         register_types = audit.expand_invoke_register_types(
                             target[0], formal_types, False)
