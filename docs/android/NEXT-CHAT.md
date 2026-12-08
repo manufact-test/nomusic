@@ -71,8 +71,14 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 - Шесть DEX exact signed #120 проверены только по allowlist identity labels. Найден ровно один class candidate с `playableId + albumIdOptional`; `durationMs` candidate есть отдельно; **editionId candidate отсутствует**.
 - Ноль классов с полным `trackId + albumId + editionId + durationMs` или `playableId + albumIdOptional + editionId + durationMs`.
 - Ноль direct field reads и type links из уже известных Track creator/continuation/flow/model, player source setter, descriptor builder/continuation, MediaSource, Child Factory/Item. Нет binding к current Source generation или selected Period.
-- Это не production receipt. Не использовать queue pair или не связанный duration candidate; не добавлять queue hook. Аудит был статическим: **live Ynison, OAuth, новый token и дополнительные разрешения не использовались**. Пользовательское ограничение на live Ynison сохраняется.
+- Это не production receipt. Не использовать queue pair или не связанный duration candidate; не добавлять queue hook. Аудит был статическим: live Ynison/OAuth/new token/additional permissions не использовались и не требовались.
 - Подробности — A1-304 section 8. `SOURCE_FIRST_BATCH_READ_ONLY=true`, ORIGINAL fallback, продуктовый NO-GO.
+
+### Latest signed Track/Album model candidate — negative
+
+- Signed issuer CI [#48064001277](https://github.com/manufact-test/nomusic/actions/runs/48064001277) и companion [#48063955397](https://github.com/manufact-test/nomusic/actions/runs/48063955397) — SUCCESS.
+- Track и Album model definitions найдены, но numeric field/getter candidates не имеют whitelisted semantic annotations/getter shapes для TrackId/AlbumId/editionId/original duration. AlbumId API CFG: 9 `CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED`, 1 `CFG_UNSUPPORTED_BOUNDARY`; edition/selected-source proof отсутствует. FileInfo/DownloadInfo DTO audit не нашёл identity annotation candidate beyond known TrackId route.
+- Verdicts: `WHITELISTED_SIGNED_ACCESSOR_CANDIDATES_ONLY`, `NO_FILEINFO_IDENTITY_ANNOTATION_CANDIDATE`. Это не producer; не повторять этот scan и не выводить семантику из произвольных числовых полей.
 
 ## 4. Текущая граница и дальнейшее действие
 
