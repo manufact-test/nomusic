@@ -971,7 +971,7 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                 roles_by_owner.setdefault(caller_owner,set()).update(body_roles)
             if extractor_source_rows is not None:
                 for sink_index,shape in extractor_sink_indexes:
-                        argument_origin=_exact_extractor_register_origin(
+                    argument_origin=_exact_extractor_register_origin(
                         dex,code,instructions,sink_index)
                     receiver_origin=_exact_extractor_register_origin(
                         dex,code,instructions,sink_index,receiver=True)
