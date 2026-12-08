@@ -9,6 +9,8 @@ on:
       - android/native-yandex-hooklab/ci/test_a1_private_track_metadata_api_candidate.py
       - android/native-yandex-hooklab/ci/a1_private_track_album_serialization_source.py
       - android/native-yandex-hooklab/ci/test_a1_private_track_album_serialization_source.py
+      - android/native-yandex-hooklab/ci/a1_private_track_album_constructor_source.py
+      - android/native-yandex-hooklab/ci/test_a1_private_track_album_constructor_source.py
       - .github/workflows/android-a1-track-metadata-api-source-audit.yml
   workflow_dispatch:
 
@@ -80,6 +82,15 @@ jobs:
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_track_album_serialization_source.py
           python3 -B android/native-yandex-hooklab/ci/test_a1_private_track_album_serialization_source.py
           python3 -B android/native-yandex-hooklab/ci/a1_private_track_album_serialization_source.py \
+            --xapk "$RUNNER_TEMP/celikom-track-metadata-api/yandex-music-2025-10-4-120-1gpr.xapk"
+
+      - name: Inspect direct constructors of exact Track and Album models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_track_album_constructor_source.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_private_track_album_constructor_source.py
+          python3 -B android/native-yandex-hooklab/ci/a1_private_track_album_constructor_source.py \
             --xapk "$RUNNER_TEMP/celikom-track-metadata-api/yandex-music-2025-10-4-120-1gpr.xapk"
 
       - name: Securely remove the temporary signed research input
