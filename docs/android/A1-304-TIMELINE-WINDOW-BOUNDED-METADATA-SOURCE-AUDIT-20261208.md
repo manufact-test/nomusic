@@ -146,7 +146,7 @@ Sanitized result:
 
 Verdict: `SIGNED_QUEUE_IDENTITY_INCOMPLETE_OR_NOT_LINKED_TO_SOURCE`.
 
-**Interpretation:** the single queue metadata pair and the separate duration candidate are not a publisher receipt. The queue pair is not read or type-linked by the existing source roles, there is no editionId, and no same-generation Source binding exists. Do not feed these values to `onCertifiedOriginalSourceWithDuration`, do not add a queue hook, and do not treat this as a route to audio admission. The audit did not contact Ynison or use OAuth; the user's prior exclusion of live Ynison remains in force.
+**Interpretation:** the single queue metadata pair and the separate duration candidate are not a publisher receipt. The queue pair is not read or type-linked by the existing source roles, there is no editionId, and no same-generation Source binding exists. Do not feed these values to `onCertifiedOriginalSourceWithDuration`, do not add a queue hook, and do not treat this as a route to audio admission. The audit did not contact Ynison or use OAuth; no live request was required for this bounded static pass.
 
 This closes that specific signed queue-label candidate. Combined with A1-297, A1-303 and the exact Window audit above, there is still no evidenced production publisher producer. Product state is unchanged: `SOURCE_FIRST_BATCH_READ_ONLY=true`, ORIGINAL fallback, no BETA109, no owner APK, no audio code change.
 
