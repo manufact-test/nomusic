@@ -8,7 +8,7 @@ Latest code/test checkpoint remains: `fe16fdc4ec191901c608d241198b0fbd07556adb`
 
 ## Decision
 
-**The Retrofit response-constructor hook is technically implementable with LibXposed API 102, but F_ckCensor's audio-replacement contract is not compatible with the current CELIKOM A1 restrictions. Do not port the response mutation, Cipher pass-through, error rescue or cache/SQL changes.**
+**LibXposed API 102 exposes constructor hooks, so a response-constructor observer is technically feasible in principle. The exact #120 `retrofit2.Response` constructor has not yet been runtime-hooked on device. More importantly, F_ckCensor's audio-replacement contract is not compatible with the current CELIKOM A1 restrictions. Do not port the response mutation, Cipher pass-through, error rescue or cache/SQL changes.**
 
 No product code was changed, no APK was built/exported, and no owner device was touched. This is a bounded compatibility result, not an audio-success claim.
 

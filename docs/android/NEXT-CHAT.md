@@ -17,7 +17,7 @@ The current branch tip is this documentation handoff, committed after that code 
 
 ## Verified current state
 
-- F_ckCensor's exact #120 Retrofit response-constructor strategy has been compared with CELIKOM. LibXposed API 102 can hook constructors, but the competitor's audio mutation depends on a prohibited Cipher pass-through and its TrackId is not bound to CELIKOM's exact selected Track/Album/edition/source generation. No response mutation, error rescue, cache/SQL patch or counter-only observer was added. See A1-310.
+- F_ckCensor's exact #120 Retrofit response-constructor strategy has been compared with CELIKOM. LibXposed API 102 supports constructor hooks, but the exact #120 `retrofit2.Response` constructor has not been runtime-hooked. The competitor's audio mutation depends on a prohibited Cipher pass-through and its TrackId is not bound to CELIKOM's exact selected Track/Album/edition/source generation. No response mutation, error rescue, cache/SQL patch or counter-only observer was added. See A1-310.
 - ARM13 runs `48131574511` and `48132026693` have now completed SUCCESS; their verdict remains `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`. No owner APK was published and the owner handset was untouched.
 - The live #120 mode-0 Child → class-backed Factory → DataSource → local-file path was compared with the retained ChromaSync 3.0.1 implementation.
 - The concrete finite-first-open and local-seek mismatch is fixed in code commit `dae06e602f2ffd7cf6be6314dfd26d18f076506e`.

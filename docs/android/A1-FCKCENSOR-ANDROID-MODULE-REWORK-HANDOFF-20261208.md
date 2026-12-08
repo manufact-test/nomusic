@@ -176,6 +176,6 @@ Do not return with another broad audit or a report in place of the experiment. I
 
 See `A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`.
 
-The #120 Retrofit `Response` constructor boundary is technically hookable through LibXposed API 102, but a read-only observer would not close the selected-source identity gap. F_ckCensor's actual plaintext-MP3 route depends on its sentinel-key Cipher pass-through; its error rescue changes server errors to success; its cache and SQL mutations are specific to its response-rewrite path. None is adopted in CELIKOM.
+LibXposed API 102 supports constructor hooks, so a #120 Retrofit `Response` observer is feasible in principle; the exact #120 constructor has not been runtime-hooked. A read-only observer would not close the selected-source identity gap. F_ckCensor's actual plaintext-MP3 route depends on its sentinel-key Cipher pass-through; its error rescue changes server errors to success; its cache and SQL mutations are specific to its response-rewrite path. None is adopted in CELIKOM.
 
 The existing #120 Child → class-backed Factory → local `fB0` DataSource route remains unchanged. Product status remains NO-GO until the complete original publisher receipt and selected Renderer consumption are proven.
