@@ -142,6 +142,14 @@ def inspect(splits):
                             if field_label in DURATION_FIELD_LABELS.values():
                                 bump(direct_getters[label], field_label)
 
+        # Second pass is intentional: source-role callsites may appear in an
+        # earlier DEX method table than the Track/Album getter definitions.
+        all_duration_getters = {
+            method for candidates in getter_methods.values() for method in candidates
+        }
+        for dex in splits:
+            for method, _flags, code_off in audit.method_definitions_with_flags(dex):
+                owner = method[0]
                 role = SOURCE_ROLES.get(owner)
                 if role is None or not code_off:
                     continue
@@ -154,9 +162,8 @@ def inspect(splits):
                             duration_field_reads_by_role[role] += 1
                     if opcode in audit.INVOKES:
                         callee = dex.method(words[1])
-                        for model_label, candidates in getter_methods.items():
-                            if callee in candidates:
-                                duration_getter_calls_by_role[role] += 1
+                        if callee in all_duration_getters:
+                            duration_getter_calls_by_role[role] += 1
 
         if dex_count != 6 or any(len(model_defs[label]) != 1 for label in MODELS):
             raise ValueError("ORIGINAL_TRACK_ALBUM_EXACT_SIX_DEX_TWO_MODELS")
