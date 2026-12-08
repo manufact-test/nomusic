@@ -156,11 +156,13 @@ def _exact_extractor_receiver_register(code: bytes, pc: int, opcode: int):
 
 
 def _exact_extractor_register_origin_details(dex, code: bytes, instructions,
-                                             index: int, *, receiver: bool=False):
+                                             index: int, *, receiver: bool=False,
+                                             register_override: int | None=None):
     """Return a finite origin and exact allocation register when present."""
     pc,opcode,_=instructions[index]
-    register=(_exact_extractor_receiver_register(code,pc,opcode) if receiver
-              else _exact_extractor_source_register(code,pc,opcode))
+    register=(register_override if register_override is not None else
+              (_exact_extractor_receiver_register(code,pc,opcode) if receiver
+               else _exact_extractor_source_register(code,pc,opcode)))
     if register is None:
         return ("ARGUMENT_SHAPE_UNRESOLVED",None),None
     for j in range(index-1,max(-1,index-81),-1):
@@ -200,10 +202,19 @@ def _exact_extractor_register_origin_details(dex, code: bytes, instructions,
 
 
 def _exact_extractor_register_origin(dex, code: bytes, instructions,
-                                     index: int, *, receiver: bool=False):
+                                     index: int, *, receiver: bool=False,
+                                     register_override: int | None=None):
     """Conservative straight-line backslice; raw private class remains in memory."""
     return _exact_extractor_register_origin_details(
-        dex,code,instructions,index,receiver=receiver)[0]
+        dex,code,instructions,index,receiver=receiver,
+        register_override=register_override)[0]
+
+
+def _exact_register_origin_for_register(dex, code: bytes, instructions,
+                                        index: int, register: int):
+    """Trace one already-decoded invoke argument register without changing its identity."""
+    return _exact_extractor_register_origin_details(
+        dex,code,instructions,index,register_override=register)[0]
 
 
 def classify_private_extractor_sink_rows(rows, superclasses, readat, getsize):
@@ -937,19 +948,20 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                         extractor_sink_indexes.append((index,shape))
                     if shape=="MEDIA_DATA_SOURCE":
                         found_exact_media_sink=True
-                if role in ("ANDROID_MEDIA_PLAYER_SOURCE",
-                             "ANDROID_MEDIA_PLAYER_PREPARE",
-                             "ANDROID_MEDIA_PLAYER_OUTPUT"):
-                    shape=(media_player_source_argument_shape(dex,method_index)
-                           if role=="ANDROID_MEDIA_PLAYER_SOURCE" else "NO_ARGUMENTS")
-                    media_player_indexes.append((index,role,shape))
                         if private_sink_rows is not None:
                             # Keep all supplier types private in-run, never report names.
                             if len(private_sink_rows)>=4:
                                 raise DexError("EXACT_EXTRACTOR_SINK_BOUND")
                             private_sink_rows.append((
                                 dex.method(_index)[0],
-                                _exact_extractor_register_origin(dex,code,instructions,index)))
+                                _exact_extractor_register_origin(
+                                    dex,code,instructions,index)))
+                if role in ("ANDROID_MEDIA_PLAYER_SOURCE",
+                             "ANDROID_MEDIA_PLAYER_PREPARE",
+                             "ANDROID_MEDIA_PLAYER_OUTPUT"):
+                    shape=(media_player_source_argument_shape(dex,method_index)
+                           if role=="ANDROID_MEDIA_PLAYER_SOURCE" else "NO_ARGUMENTS")
+                    media_player_indexes.append((index,role,shape))
         caller_owner=None
         if extractor_source_rows is not None or media_player_rows is not None:
             caller_owner=dex.method(_index)[0] # private key, never serialized
@@ -957,24 +969,25 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                 lifecycle_by_owner.setdefault(caller_owner,set()).update(framework_steps)
             if body_roles:
                 roles_by_owner.setdefault(caller_owner,set()).update(body_roles)
-            for sink_index,shape in extractor_sink_indexes:
-                argument_origin=_exact_extractor_register_origin(
-                    dex,code,instructions,sink_index)
-                receiver_origin=_exact_extractor_register_origin(
-                    dex,code,instructions,sink_index,receiver=True)
-                extractor_source_rows.append({
-                    "_owner":caller_owner,
-                    "overload":shape,
-                    "argument_origin":(
-                        "DIRECT_NEW_OBJECT" if argument_origin[0]=="NEW_INSTANCE"
-                        else argument_origin[0]),
-                    "receiver_origin":exact_extractor_receiver_category(receiver_origin),
-                    "caller_parameter_categories":exact_extractor_caller_parameter_type_categories(
-                        dex,_index),
-                    "return_shape":exact_extractor_caller_return_shape(dex,_index),
-                    "same_method_steps":tuple(framework_steps),
-                    "same_method_roles":tuple(sorted(body_roles)),
-                })
+            if extractor_source_rows is not None:
+                for sink_index,shape in extractor_sink_indexes:
+                        argument_origin=_exact_extractor_register_origin(
+                        dex,code,instructions,sink_index)
+                    receiver_origin=_exact_extractor_register_origin(
+                        dex,code,instructions,sink_index,receiver=True)
+                    extractor_source_rows.append({
+                        "_owner":caller_owner,
+                        "overload":shape,
+                        "argument_origin":(
+                            "DIRECT_NEW_OBJECT" if argument_origin[0]=="NEW_INSTANCE"
+                            else argument_origin[0]),
+                        "receiver_origin":exact_extractor_receiver_category(receiver_origin),
+                        "caller_parameter_categories":exact_extractor_caller_parameter_type_categories(
+                            dex,_index),
+                        "return_shape":exact_extractor_caller_return_shape(dex,_index),
+                        "same_method_steps":tuple(framework_steps),
+                        "same_method_roles":tuple(sorted(body_roles)),
+                    })
         if media_player_rows is not None:
             for media_index,role,shape in media_player_indexes:
                 pc,opcode,_=instructions[media_index]
