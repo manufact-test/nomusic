@@ -149,9 +149,9 @@ def _exact_extractor_source_register(code: bytes, pc: int, opcode: int):
 def _exact_extractor_receiver_register(code: bytes, pc: int, opcode: int):
     """Exactly the receiver in invoke-virtual {receiver, MediaDataSource}."""
     if opcode==0x6e:
-        return code[pc+4]&15 if code[pc+1]>>4>=2 else None
+        return code[pc+4]&15 if code[pc+1]>>4>=1 else None
     if opcode==0x74:
-        return struct.unpack_from("<H",code,pc+4)[0] if code[pc+1]>=2 else None
+        return struct.unpack_from("<H",code,pc+4)[0] if code[pc+1]>=1 else None
     return None
 
 
@@ -354,6 +354,77 @@ def _source_role_category(owner: str) -> str:
     if owner in SOURCE_ROLE_OWNERS:return SOURCE_ROLE_OWNERS[owner]
     if owner.startswith(("Lru/yandex/","Lcom/yandex/")):return "OTHER_YANDEX"
     return "OTHER_PACKAGE"
+
+
+def media_player_source_argument_shape(dex, method_index: int) -> str:
+    _owner,_name,proto=dex.method_signature(method_index)
+    count,offset=struct.unpack_from("<II",dex.data,72)
+    if proto>=count or offset+count*12>len(dex.data):return "UNREADABLE_SHAPE"
+    params_off=struct.unpack_from("<I",dex.data,offset+proto*12+8)[0]
+    if params_off==0:return "NO_ARGUMENTS"
+    if params_off+4>len(dex.data):return "UNREADABLE_SHAPE"
+    n=struct.unpack_from("<I",dex.data,params_off)[0]
+    if n>24 or params_off+4+n*2>len(dex.data):return "UNREADABLE_SHAPE"
+    params=[dex.type(struct.unpack_from("<H",dex.data,params_off+4+i*2)[0])
+            for i in range(n)]
+    if params==["Ljava/lang/String;"]:return "STRING"
+    if params==["Ljava/io/FileDescriptor;"]:return "FILE_DESCRIPTOR"
+    if params==["Ljava/io/FileDescriptor;","J","J"]:return "FD_OFFSET_LENGTH"
+    if params==["Landroid/net/Uri;"]:return "URI"
+    if params==["Landroid/content/Context;","Landroid/net/Uri;"]:return "CONTEXT_URI"
+    if params==["Landroid/content/Context;","Landroid/net/Uri;","Ljava/util/Map;"]:
+        return "CONTEXT_URI_HEADERS"
+    if params==["Landroid/content/res/AssetFileDescriptor;"]:
+        return "ASSET_FILE_DESCRIPTOR"
+    return "OTHER_PUBLIC_SHAPE"
+
+
+def media_player_source_register(code: bytes, pc: int, opcode: int,
+                                 shape: str):
+    registers=_invoke_registers(code,pc,opcode)
+    if len(registers)<2:return None
+    # Context+Uri overload: MediaPlayer receiver, Context, Uri.
+    if shape in ("CONTEXT_URI","CONTEXT_URI_HEADERS"):
+        return registers[2] if len(registers)>=3 else None
+    return registers[1]
+
+
+def summarize_media_player_callsite_rows(rows) -> dict:
+    callsites=[]
+    for row in rows[:16]:
+        method_steps=sorted(set(row["same_method_steps"]))[:24]
+        class_steps=sorted(set(row.get("same_class_steps",())))[:24]
+        method_roles=sorted(set(row["same_method_roles"]))[:24]
+        class_roles=sorted(set(row.get("same_class_roles",())))[:24]
+        callsites.append({
+            "api_role":row["api_role"],
+            "source_overload_category":row["source_shape"],
+            "source_argument_origin_category":row["source_origin"],
+            "receiver_origin_category":row["receiver_origin"],
+            "caller_parameter_type_categories":row["caller_parameter_categories"],
+            "caller_return_type_category":row["return_shape"],
+            "same_method_public_steps":method_steps,
+            "same_class_public_steps":class_steps,
+            "same_method_public_roles":method_roles,
+            "same_class_public_roles":class_roles,
+            "same_method_has_source_and_prepare":(
+                "SET_SOURCE" in method_steps and "PREPARE" in method_steps),
+            "same_method_has_start": "START" in method_steps,
+            "same_method_has_codec_or_audio_output":(
+                "ANDROID_MEDIA_CODEC_INPUT" in method_roles
+                or "ANDROID_AUDIO_TRACK_OUTPUT" in method_roles),
+            "same_class_has_codec_or_audio_output":(
+                "ANDROID_MEDIA_CODEC_INPUT" in class_roles
+                or "ANDROID_AUDIO_TRACK_OUTPUT" in class_roles),
+        })
+    return {
+        "exact_media_player_callsite_count_bounded":min(len(rows),16),
+        "api_role_categories":sorted({row["api_role"] for row in rows[:16]}),
+        "callsites":callsites,
+        "real_player_execution_proven":False,
+        "same_original_track_album_source_setter_generation_proven":False,
+        "publisher_semantic_receipt_proven":False,
+    }
 
 
 def exact_extractor_caller_parameter_type_categories(dex, method_index: int):
@@ -816,7 +887,7 @@ def classify_private_extractor_sink_lifecycle(rows: list[dict]) -> dict:
         "private_symbols_disclosed":False,
     }
 
-def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_rows=None, extractor_source_rows=None):
+def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_rows=None, extractor_source_rows=None, media_player_rows=None):
     """Actual DEX invoke instructions; never logs direct caller identities.
 
     A code path present in DEX is NOT proof that Android executed it.
@@ -832,10 +903,12 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
     roles_by_owner={}
     exact_sink_methods=[]
     row_start=len(extractor_source_rows) if extractor_source_rows is not None else 0
+    media_row_start=len(media_player_rows) if media_player_rows is not None else 0
     for _index, code in dex.code_methods():
         body_roles=set()
         framework_steps=[]
         extractor_sink_indexes=[]
+        media_player_indexes=[]
         found_exact_media_sink=False
         try:
             instructions=decode_instructions(code)
@@ -864,6 +937,12 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                         extractor_sink_indexes.append((index,shape))
                     if shape=="MEDIA_DATA_SOURCE":
                         found_exact_media_sink=True
+                if role in ("ANDROID_MEDIA_PLAYER_SOURCE",
+                             "ANDROID_MEDIA_PLAYER_PREPARE",
+                             "ANDROID_MEDIA_PLAYER_OUTPUT"):
+                    shape=(media_player_source_argument_shape(dex,method_index)
+                           if role=="ANDROID_MEDIA_PLAYER_SOURCE" else "NO_ARGUMENTS")
+                    media_player_indexes.append((index,role,shape))
                         if private_sink_rows is not None:
                             # Keep all supplier types private in-run, never report names.
                             if len(private_sink_rows)>=4:
@@ -872,7 +951,7 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                                 dex.method(_index)[0],
                                 _exact_extractor_register_origin(dex,code,instructions,index)))
         caller_owner=None
-        if extractor_source_rows is not None:
+        if extractor_source_rows is not None or media_player_rows is not None:
             caller_owner=dex.method(_index)[0] # private key, never serialized
             if framework_steps:
                 lifecycle_by_owner.setdefault(caller_owner,set()).update(framework_steps)
@@ -890,6 +969,36 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                         "DIRECT_NEW_OBJECT" if argument_origin[0]=="NEW_INSTANCE"
                         else argument_origin[0]),
                     "receiver_origin":exact_extractor_receiver_category(receiver_origin),
+                    "caller_parameter_categories":exact_extractor_caller_parameter_type_categories(
+                        dex,_index),
+                    "return_shape":exact_extractor_caller_return_shape(dex,_index),
+                    "same_method_steps":tuple(framework_steps),
+                    "same_method_roles":tuple(sorted(body_roles)),
+                })
+        if media_player_rows is not None:
+            for media_index,role,shape in media_player_indexes:
+                pc,opcode,_=instructions[media_index]
+                receiver_origin=_exact_extractor_register_origin(
+                    dex,code,instructions,media_index,receiver=True)
+                source_origin=("NO_SOURCE_ARGUMENT",None)
+                if role=="ANDROID_MEDIA_PLAYER_SOURCE":
+                    source_register=media_player_source_register(
+                        code,pc,opcode,shape)
+                    if source_register is not None:
+                        # Reuse the exact straight-line backslice from a synthetic
+                        # instruction view with the selected source register.
+                        source_origin=_exact_register_origin_for_register(
+                            dex,code,instructions,media_index,source_register)
+                media_player_rows.append({
+                    "_owner":caller_owner,
+                    "api_role":role,
+                    "source_shape":shape,
+                    "source_origin":(
+                        "DIRECT_NEW_OBJECT" if source_origin[0]=="NEW_INSTANCE"
+                        else source_origin[0]),
+                    "receiver_origin":(
+                        "DIRECT_NEW_OBJECT" if receiver_origin[0]=="NEW_INSTANCE"
+                        else receiver_origin[0]),
                     "caller_parameter_categories":exact_extractor_caller_parameter_type_categories(
                         dex,_index),
                     "return_shape":exact_extractor_caller_return_shape(dex,_index),
@@ -926,6 +1035,11 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
             same_body+=1
     if extractor_source_rows is not None:
         for row in extractor_source_rows[row_start:]:
+            owner=row.pop("_owner")
+            row["same_class_steps"]=tuple(lifecycle_by_owner.get(owner,()))
+            row["same_class_roles"]=tuple(sorted(roles_by_owner.get(owner,())))
+    if media_player_rows is not None:
+        for row in media_player_rows[media_row_start:]:
             owner=row.pop("_owner")
             row["same_class_steps"]=tuple(lifecycle_by_owner.get(owner,()))
             row["same_class_roles"]=tuple(sorted(roles_by_owner.get(owner,())))
@@ -1059,6 +1173,7 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
         exact_sink_rows=[]
         exact_sink_lifecycle=[]
         all_extractor_source_rows=[]
+        all_media_player_rows=[]
         try:
             exact_media_source_lineage=inspect_exact_media_extractor_source_lineage(parts)
         except Exception as lineage_error:
@@ -1098,7 +1213,9 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
                     for key,value in row["public_api_references"].items(): combined[key]+=value
                     for key,value in row["public_api_defined_bodies"].items(): combined["DEFINED_"+key]+=value
                     historical.update((o,n) for o,n in methods if (o,n) in HISTORICAL)
-                    direct=count_direct_public_invocations(d,exact_sink_rows,exact_sink_lifecycle,all_extractor_source_rows)
+                    direct=count_direct_public_invocations(
+                        d,exact_sink_rows,exact_sink_lifecycle,
+                        all_extractor_source_rows,all_media_player_rows)
                     total_decoded+=direct["decoded_code_bodies_bounded"]
                     total_undecoded+=direct["undecoded_code_bodies_bounded"]
                     shared_bodies+=direct["extractor_and_renderer_invoked_same_method_bodies_bounded"]
@@ -1134,6 +1251,8 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
         "exact_media_extractor_source_lineage":exact_media_source_lineage,
         "exact_extractor_source_callsite_audit":summarize_extractor_source_callsite_rows(
             all_extractor_source_rows),
+        "exact_media_player_callsite_audit":summarize_media_player_callsite_rows(
+            all_media_player_rows),
         "actual_current_track_binding_proven":False,
         "source_before_decoder_execution_proven":False,
         "native_audio_playback_proven":False,
