@@ -24,6 +24,9 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/build.gradle.kts'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumFieldWitness.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumModelValueWitness.java'
+      - 'android/native-yandex-hooklab/ci/NativeTrackAlbumModelValueWitnessTest.java'
+      - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java'
       - 'android/native-yandex-hooklab/authorized-integration/tests/native120class/NativeTrackAlbumFieldWitnessTest.java'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoFactoryProductWitness.java'
       - 'android/native-yandex-hooklab/ci/test_a1_stage_b_audio_evidence.py'
@@ -73,6 +76,8 @@ jobs:
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeRendererStreamEvidence.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumFieldWitness.java \
+            android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeTrackAlbumModelValueWitness.java \
+            android/native-yandex-hooklab/ci/NativeTrackAlbumModelValueWitnessTest.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoFactoryProductWitness.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoAlternateByteRoute.java \
             android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeIssuerCodecPreference.java \
@@ -101,6 +106,7 @@ jobs:
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeDeferredFactoryIdentityTest
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeTrackIdBetaTrialTest
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeRamilTrackOnlyLineageTest
+          java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeTrackAlbumModelValueWitnessTest
           javac -encoding UTF-8 --release 17 -cp "$RUNNER_TEMP/a1-native-renderer-observer" -d "$RUNNER_TEMP/a1-native-renderer-observer" \
             android/native-yandex-hooklab/authorized-integration/tests/native120class/NativeTrackAlbumFieldWitnessTest.java
           java -cp "$RUNNER_TEMP/a1-native-renderer-observer" pro.celikom.a1exitwitness.NativeTrackAlbumFieldWitnessTest
