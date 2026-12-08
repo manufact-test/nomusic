@@ -81,6 +81,7 @@ A request/response Track-ID match proves only that the same Track ID appeared at
 | `7042d40fd1cb307e632157c2d18ac5f2aac56c97` | Added loader-provenance attempts from the exact Retrofit proxy/handler path |
 | `643757388b6f1938239e01aabdd2bddb62ece8a8` | Pinned the #120 disposable host and added FileInfoApi/Call loader resolution plus reason-coded failures |
 | `cb802b2d3972e523a68663bc9e5d5e373da72f88` | Added the new bounded failure categories to the parser's accepted error vocabulary |
+| `38ff63e23315f3060869a3c5f06bc0b79bd7c62e`–`6b5ffec6737a359b6021b6c675e7b19c3808876a` | Replaced the assumed three-argument constructor selector with exact-class/all-declared-constructor hooks; added runtime argument scanning, bounded FileInfoApi request/Track-ID evidence, parser fields and regressions |
 
 ## 4. CI evidence and current status
 
