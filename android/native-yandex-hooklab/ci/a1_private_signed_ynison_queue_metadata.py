@@ -46,6 +46,13 @@ SOURCE_ROLES = {
     "LlLb;": "CHILD_FACTORY",
     "LOf6;": "CHILD_ITEM",
 }
+MEDIA_ITEM_TYPES = {
+    "Landroidx/media3/common/MediaItem;": "MEDIA_ITEM",
+    "Landroidx/media3/common/MediaItem$Builder;": "MEDIA_ITEM_BUILDER",
+    "Landroidx/media3/common/MediaMetadata;": "MEDIA_METADATA",
+    "Landroidx/media3/common/MediaMetadata$Builder;": "MEDIA_METADATA_BUILDER",
+    "Landroidx/media3/common/MediaItem$LocalConfiguration;": "MEDIA_ITEM_LOCAL_CONFIGURATION",
+}
 MAX_FIELDS = 4096
 MAX_ANNOTATIONS = 24
 MAX_CLASSES = 100000
@@ -325,6 +332,7 @@ def scan_dex(dex):
         direct_field_read_count = 0
         direct_field_write_count = 0
         scan_anomalies = 0
+        related_caller_owners = set()
         for caller_idx, code_off in method_definitions(dex):
             caller_owner = dex.method(caller_idx)[0]
             category = class_category(caller_owner)
@@ -362,6 +370,54 @@ def scan_dex(dex):
                 scan_anomalies += 1
             if saw_reference:
                 caller_method_count += 1
+                related_caller_owners.add(caller_owner)
+
+        related_label_class_counts = {}
+        related_source_field_type_links = {}
+        related_mediaitem_field_type_links = {}
+        related_source_signature_links = {}
+        related_mediaitem_signature_links = {}
+        related_source_callsite_categories = {}
+        related_mediaitem_callsite_categories = {}
+        for related_owner in related_caller_owners:
+            related_labels = class_labels.get(related_owner, set())
+            for label in related_labels:
+                add_count(related_label_class_counts, label)
+            for _field_idx, _field_name, field_type in class_fields.get(related_owner, []):
+                nested = object_descriptor(field_type)
+                source_role = SOURCE_ROLES.get(nested)
+                media_role = MEDIA_ITEM_TYPES.get(nested)
+                if source_role:
+                    add_count(related_source_field_type_links, source_role)
+                if media_role:
+                    add_count(related_mediaitem_field_type_links, media_role)
+        for method_idx in range(dex.method_count):
+            owner, _method_name, signature = dex.method(method_idx)
+            if owner not in related_caller_owners:
+                continue
+            for source_type, role in SOURCE_ROLES.items():
+                if source_type in signature:
+                    add_count(related_source_signature_links, role)
+            for media_type, role in MEDIA_ITEM_TYPES.items():
+                if media_type in signature:
+                    add_count(related_mediaitem_signature_links, role)
+        if related_caller_owners:
+            for caller_idx, code_off in method_definitions(dex):
+                caller_owner = dex.method(caller_idx)[0]
+                if caller_owner not in related_caller_owners:
+                    continue
+                try:
+                    for target_idx, _pc, _opcode in invoked_method_indexes(dex, code_off):
+                        target_owner = dex.method(target_idx)[0]
+                        source_role = SOURCE_ROLES.get(target_owner)
+                        media_role = MEDIA_ITEM_TYPES.get(target_owner)
+                        if source_role:
+                            add_count(related_source_callsite_categories, source_role)
+                        if media_role:
+                            add_count(related_mediaitem_callsite_categories, media_role)
+                except Exception:
+                    scan_anomalies += 1
+
         pair_labels = class_labels.get(pair_desc, set())
         queue_pair_details.append({
             "field_type_categories": field_type_categories,
@@ -386,6 +442,14 @@ def scan_dex(dex):
             "parent_direct_field_read_count": parent_direct_field_read_count,
             "parent_direct_field_write_count": parent_direct_field_write_count,
             "parent_source_callsite_categories": parent_source_callsite_categories,
+            "related_caller_class_count": len(related_caller_owners),
+            "related_caller_label_class_counts": related_label_class_counts,
+            "related_caller_source_field_type_links": related_source_field_type_links,
+            "related_caller_mediaitem_field_type_links": related_mediaitem_field_type_links,
+            "related_caller_source_signature_links": related_source_signature_links,
+            "related_caller_mediaitem_signature_links": related_mediaitem_signature_links,
+            "related_caller_source_callsite_categories": related_source_callsite_categories,
+            "related_caller_mediaitem_callsite_categories": related_mediaitem_callsite_categories,
             "reference_scan_anomalies": scan_anomalies,
         })
 
