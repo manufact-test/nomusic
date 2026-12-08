@@ -22,6 +22,13 @@ class IssuerProxyContractTest(unittest.TestCase):
             TESTS / "ObfuscatedPublisherApis.java",
             TESTS / "pro/celikom/a1exitwitness/PublisherTrackIdProxyContractTest.java",
         ]
+        sources.extend([
+            MODULE / "FckResponseConstructorContract.java",
+            TESTS / "okhttp3/Response.java",
+            TESTS / "okhttp3/ResponseBody.java",
+            TESTS / "retrofit2/Response.java",
+            TESTS / "pro/celikom/a1exitwitness/FckResponseConstructorContractTest.java",
+        ])
         with tempfile.TemporaryDirectory(prefix="celikom-issuer-proxy-jvm-") as tmp:
             subprocess.run(
                 ["javac", "--release", "17", "-d", tmp, *map(str, sources)],
@@ -36,6 +43,13 @@ class IssuerProxyContractTest(unittest.TestCase):
                 "ISSUER_PROXY_INHERITED_DECLARED_ANNOTATION_CLASSLOADER_PASS",
                 result.stdout,
             )
+            response_contract = subprocess.run(
+                ["java", "-cp", tmp,
+                 "pro.celikom.a1exitwitness.FckResponseConstructorContractTest"],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertIn("FCK_RESPONSE_CONSTRUCTOR_BINARY_NAME_MATCH_PASS",
+                          response_contract.stdout)
 
     def test_android_resolve_matches_extension_audio_format_contract(self):
         owner = (MODULE / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
@@ -100,6 +114,20 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("recordProxyShape(", policy)
         self.assertIn("proxyShapeSummary()", policy)
         self.assertIn("NativeTrackIdBetaPolicy.proxyShapeSummary()", code)
+
+    def test_fck_response_hook_resolves_constructor_without_cross_loader_class_identity(self):
+        code = HOOK.read_text(encoding="utf-8")
+        start = code.index("private synchronized void installFckFileInfoResponseWitness(")
+        end = code.index("private void rememberFileInfoRequestTrackId(", start)
+        method = code[start:end]
+        self.assertIn("FckResponseConstructorContract.matchingConstructors(response)", method)
+        self.assertIn('Class.forName("retrofit2.Response", false, loader)', method)
+        self.assertNotIn('Class.forName("okhttp3.Response"', method)
+        self.assertNotIn('Class.forName("okhttp3.ResponseBody"', method)
+        self.assertIn("hook(candidate).setExceptionMode", method)
+        self.assertIn('rawText.contains("file-info")', method)
+        self.assertEqual(method.count("chain.proceed()"), 1)
+        self.assertIn('emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE",', method)
 
 
 if __name__ == "__main__":

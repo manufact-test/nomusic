@@ -4327,52 +4327,52 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (loader == null || fckResponseConstructorHookReady
                 || !PACKAGE.equals(Application.getProcessName())) return;
         try {
+            // Resolve Retrofit through the pinned host loader, then match the
+            // constructor's binary type names. Do not separately resolve
+            // okhttp3 classes: split/child loaders can return equivalent
+            // binary types with different Class identities.
             Class<?> response = Class.forName("retrofit2.Response", false, loader);
-            Class<?> rawResponse = Class.forName("okhttp3.Response", false, loader);
-            Class<?> errorBody = Class.forName("okhttp3.ResponseBody", false, loader);
-            Constructor<?> exact = null;
-            for (Constructor<?> candidate : response.getDeclaredConstructors()) {
-                Class<?>[] p = candidate.getParameterTypes();
-                if (p.length != 3 || p[0] != rawResponse || p[2] != errorBody)
-                    continue;
-                if (exact != null) {
-                    emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE",
-                        "AMBIGUOUS_CONSTRUCTOR");
-                    return;
-                }
-                exact = candidate;
-            }
-            if (exact == null) {
+            List<Constructor<?>> candidates =
+                FckResponseConstructorContract.matchingConstructors(response);
+            if (candidates.isEmpty()) {
                 emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "NO_HOOK");
                 return;
             }
-            exact.setAccessible(true);
-            hook(exact).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                .intercept(chain -> {
-                    try {
-                        Object raw = chain.getArg(0);
-                        Object body = chain.getArg(1);
-                        String rawText = raw == null ? "" : raw.toString();
-                        if (rawText.contains("file-info")) {
-                            int count = fckFileInfoResponseEvents.incrementAndGet();
-                            if (count <= 32) {
-                                String trackId = responseTrackId(rawText);
-                                String bodyCategory = responseBodyCategory(body);
-                                emit("AUDIO_FCK_RESPONSE", "FILEINFO_DTO", bodyCategory);
-                                emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
-                                    trackId == null ? "TRACK_ID_ABSENT"
-                                        : hasRecentFileInfoRequestTrackId(trackId)
-                                            ? "REQUEST_TRACKID_MATCH"
-                                            : "REQUEST_TRACKID_UNSEEN");
+            for (Constructor<?> candidate : candidates) {
+                try {
+                    candidate.setAccessible(true);
+                    hook(candidate).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            try {
+                                Object raw = chain.getArg(0);
+                                Object body = chain.getArg(1);
+                                String rawText = raw == null ? "" : raw.toString();
+                                if (rawText.contains("file-info")) {
+                                    int count = fckFileInfoResponseEvents.incrementAndGet();
+                                    if (count <= 32) {
+                                        String trackId = responseTrackId(rawText);
+                                        String bodyCategory = responseBodyCategory(body);
+                                        emit("AUDIO_FCK_RESPONSE", "FILEINFO_DTO", bodyCategory);
+                                        emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
+                                            trackId == null ? "TRACK_ID_ABSENT"
+                                                : hasRecentFileInfoRequestTrackId(trackId)
+                                                    ? "REQUEST_TRACKID_MATCH"
+                                                    : "REQUEST_TRACKID_UNSEEN");
+                                    }
+                                }
+                            } catch (Throwable ignored) {
+                                // Read-only witness must never affect Retrofit's constructor.
                             }
-                        }
-                    } catch (Throwable ignored) {
-                        // Read-only witness must never affect Retrofit's constructor.
-                    }
-                    return chain.proceed();
-                });
-            fckResponseConstructorHookReady = true;
-            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "REGISTERED");
+                            return chain.proceed();
+                        });
+                    fckResponseConstructorHookReady = true;
+                } catch (Throwable ignored) {
+                    // A failed overload does not prevent another exact overload
+                    // from being registered. No vendor exception is suppressed.
+                }
+            }
+            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE",
+                fckResponseConstructorHookReady ? "REGISTERED" : "NO_HOOK");
         } catch (Throwable unavailable) {
             emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "NO_HOOK");
         }
