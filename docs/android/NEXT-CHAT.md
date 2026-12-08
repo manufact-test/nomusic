@@ -9,11 +9,11 @@ The current branch tip is this documentation handoff, committed after that code 
 
 1. `docs/android/A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`
 2. `docs/android/A1-309-MODE0-FINITE-FIRSTOPEN-LOCAL-SEEK-MAPPING-20261208.md`
-2. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`
-3. `docs/android/A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md`
-4. `docs/android/A1-308-EXACT-MEDIAPLAYER-URI-PRODUCER-NEGATIVE-RESULT-20261208.md`
-5. `docs/android/A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md`
-6. `docs/android/A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`
+3. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`
+4. `docs/android/A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md`
+5. `docs/android/A1-308-EXACT-MEDIAPLAYER-URI-PRODUCER-NEGATIVE-RESULT-20261208.md`
+6. `docs/android/A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md`
+7. `docs/android/A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`
 
 ## Verified current state
 
@@ -22,7 +22,6 @@ The current branch tip is this documentation handoff, committed after that code 
 - The live #120 mode-0 Child → class-backed Factory → DataSource → local-file path was compared with the retained ChromaSync 3.0.1 implementation.
 - The concrete finite-first-open and local-seek mismatch is fixed in code commit `dae06e602f2ffd7cf6be6314dfd26d18f076506e`.
 - Focused JVM and packaged Android module compile gates passed; exact run IDs are in A1-309.
-- ARM13 smoke runs `48131574511` and `48132026693` were still in progress at the time this handoff was written. Check their status before repeating them.
 - No owner APK was exported or published. The owner acoustic path is not accepted.
 
 ## The only remaining product blocker
@@ -51,11 +50,11 @@ The current selected-source provider fails closed without that receipt. ChromaSy
 
 Compatibility result: `A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`. Keep the F_ckCensor response hook as a research reference only; do not port its Cipher pass-through, synthetic error rescue or SQLite mutation.
 
-Before any F_ckCensor-specific module work, read:
+Before any further F_ckCensor-specific work, read:
 - `docs/android/A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md`
 - `docs/android/CELIKOM-COMPETITOR-ANDROID-RESEARCH-DOSSIER-20261208.md` sections 5–7.
 
-This is a supplementary competitor path, not a replacement for the mandatory A1-299 execution contract. Evaluate the exact #120 Retrofit/file-info response boundary and whether it can be connected to the existing authorized local-file/DataSource route while preserving every identity, publisher receipt, signed grant, sealed-file, ORIGINAL fallback, Next, seek and selected-Renderer gate. Start with a read-only witness; do not copy F_ckCensor GPL code or its LSPatch wrapper. Do not implement its sentinel-key/Cipher pass-through path under the current A1 restrictions. Do not broaden into metadata/account features or cache/SQL mutation without a demonstrated defect and focused regression.
+The exact #120 response-boundary compatibility result is closed in A1-310. Do not repeat that audit, add a counter-only Retrofit observer, or port response mutation, Cipher pass-through, synthetic error rescue or cache/SQL changes. F_ckCensor remains a behavioral reference only. The mandatory A1-299 execution contract and the existing Child → Factory → DataSource architecture remain authoritative.
 
 ## Deferred post-mobile legal/source-copy gate — do not execute yet
 
