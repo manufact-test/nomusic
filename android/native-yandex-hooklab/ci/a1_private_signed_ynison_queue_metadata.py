@@ -889,7 +889,11 @@ def scan(splits):
         else "SIGNED_QUEUE_IDENTITY_INCOMPLETE_OR_NOT_LINKED_TO_SOURCE"
     )
     total.update({
-        "scan_incomplete": bool(total["skipped_large_classes"] or total["malformed_source_methods"]),
+        "scan_incomplete": bool(
+            total["skipped_large_classes"] or total["malformed_source_methods"]
+            or total["queue_schema_consumer_scan_incomplete"]
+            or total["queue_schema_consumer_scan_anomalies"]
+        ),
         "exact_original_source_generation_binding_proven": False,
         "current_selected_period_binding_proven": False,
         "runtime_publisher_receipt_proven": False,
