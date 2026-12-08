@@ -71,6 +71,74 @@ def semantic_counts(rows):
     return out
 
 
+def semantic_bundle_key(key):
+    normalized = re.sub(r"[_-]", "", key.lower())
+    if normalized == "albumid":
+        return "album_id"
+    if normalized == "editionid":
+        return "edition_id"
+    if normalized in ("duration", "durationms", "durationmillis",
+                      "length", "lengthms", "durationseconds"):
+        return "duration"
+    if normalized == "trackid":
+        return "track_id"
+    return None
+
+
+def immediate_const_string(dex, instructions, call_index, key_register):
+    if call_index <= 0:
+        return None
+    _pc, op, words = instructions[call_index - 1]
+    if op == 0x1a:
+        dest = (words[0] >> 8) & 0xff
+        string_index = words[1]
+    elif op == 0x1b:
+        dest = (words[0] >> 8) & 0xff
+        string_index = words[1] | (words[2] << 16)
+    else:
+        return None
+    if dest != key_register:
+        return None
+    return dex.string(string_index)
+
+
+def inspect_bundle_key_calls(dexes, owners):
+    counts = {
+        "album_id_write": 0, "album_id_read": 0,
+        "edition_id_write": 0, "edition_id_read": 0,
+        "duration_write": 0, "duration_read": 0,
+        "track_id_write": 0, "track_id_read": 0,
+    }
+    for dex in dexes:
+        for method, _flags, code_off in audit.method_definitions_with_flags(dex):
+            owner, _name, _proto = method
+            if owner not in owners or not code_off:
+                continue
+            ins = list(audit.instructions(dex, code_off))
+            for index, (_pc, op, words) in enumerate(ins):
+                if not (0x6e <= op <= 0x72 or 0x74 <= op <= 0x78):
+                    continue
+                callee = dex.method(words[1])
+                if callee[0] not in ("Landroid/os/Bundle;",
+                                     "Landroid/os/PersistableBundle;"):
+                    continue
+                args = audit.invoke_registers(op, words)
+                if len(args) < 2:
+                    continue
+                key = immediate_const_string(dex, ins, index, args[1])
+                if key is None:
+                    continue
+                label = semantic_bundle_key(key)
+                if label is None:
+                    continue
+                operation = "write" if callee[1].startswith("put") else (
+                    "read" if callee[1].startswith("get") else None)
+                if operation is None:
+                    continue
+                bump(counts, label + "_" + operation)
+    return counts
+
+
 def inspect(splits):
     old_labels = semantics.SEMANTIC_LABELS
     old_fields = semantics.FIELD_LABELS
@@ -164,6 +232,8 @@ def inspect(splits):
                         raise ValueError("NAV45_ONE_HOP_DUPLICATE_ANNOTATION_DRIFT")
                     one_hop_annotation_shapes[owner] = row_shape
         one_hop_definitions.update(one_hop_shapes)
+        bundle_key_calls = inspect_bundle_key_calls(
+            dexes, {ITEM} | set(one_hop_shapes))
         for shape in one_hop_shapes.values():
             for field_name, field_type in shape:
                 bump(one_hop_type_counts, category(field_type))
@@ -200,6 +270,7 @@ def inspect(splits):
             "one_hop_defined_type_count": len(one_hop_definitions),
             "one_hop_field_type_categories": dict(sorted(one_hop_type_counts.items())),
             "one_hop_signed_semantic_annotations": semantic_counts(one_hop_annotations),
+            "one_hop_bundle_semantic_key_calls": bundle_key_calls,
             "direct_getter_candidates": dict(sorted(direct_getter_counts.items())),
             "named_identity_field_candidate_count": named_identity_fields,
             "raw_names_values_or_media_exported": False,
@@ -209,6 +280,7 @@ def inspect(splits):
                     & {"albumid", "editionid", "duration", "duration_ms",
                        "duration_seconds"})
                    or direct_getter_counts or named_identity_fields
+                   or any(bundle_key_calls.values())
                 else "NO_SEMANTIC_ALBUM_EDITION_DURATION_IN_OF6_OR_ONE_HOP"
             ),
         }
