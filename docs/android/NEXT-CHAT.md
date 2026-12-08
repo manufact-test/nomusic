@@ -54,24 +54,26 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 
 Подробности и sanitized JSON — в A1-304. Не повторять Window scan и не расширять его в общий DEX sweep.
 
-## 4. Следующая конкретная задача
+## 4. Текущая граница и дальнейшее действие
 
-Продолжить поиск **только реального publisher-origin producer** для semantic AlbumId + editionId + original duration, связанного с тем же оригинальным Track/Album/Source/setter generation и существующим publisher TrackId.
+На текущих доказательствах **не осталось конкретного, уже найденного publisher-origin callsite**, который можно безопасно подключить для недостающего semantic AlbumId + editionId + original duration на том же оригинальном Track/Album/Source/setter generation.
 
-Начинай с уже изученных оригинальных #120 Track/Album setter, source и request-provenance callsites. Перед новой проверкой сформулируй один конкретный вопрос и точный callsite/контракт, который должен на него ответить. Не обходи уже закрытые области: Of6 + one-hop (A1-302), exact request context, known Track/Album duration roles, FileInfo/DownloadInfo DTOs (A1-303), exact Timeline Window (A1-304).
+Закрытые области:
+- Of6 + one-hop metadata (A1-302);
+- exact source request context, known Track/Album duration roles, FileInfo/DownloadInfo DTOs (A1-303);
+- exact signed Timeline Window `Tva$d`, its one-hop and all 13 exact concrete population implementations (A1-304);
+- signed AlbumId API provenance (A1-297): 9 paths remain `CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED`, 1 `CFG_UNSUPPORTED_BOUNDARY`; direct other-object field is not source-bound; no independent edition candidate.
 
-Не выводи identity/duration из title, URI, server grant, local queue, Child/Of6 layout, arbitrary numeric field или ChromaSync. Если concrete publisher source не подтверждён, сохраняй ORIGINAL и фиксируй точный no-go. Не делай общий DEX census и не производи больше 1–2 содержательных own-only попыток без competitor comparison для системного дефекта.
+**Не продолжай соседние сканы и не придумывай producer.** Следующий кодовый шаг допустим только при появлении новой конкретной оригинальной Yandex API/callsite/source evidence, которая независимо выдаёт нужные значения и связывает их с тем же текущим source generation. Не выводи identity/duration из title, URI, server grant, local queue, Child/Of6 layout, arbitrary numeric field или ChromaSync.
 
-После получения реального receipt доказывать последовательно:
-1. receipt выдан оригинальным publisher до sealing original Period prepare;
-2. receipt относится к тому же current PeriodID/SLOT_B и exact Child Of6/Timeline/Source MediaItem;
-3. authenticated owner worker получает единственный актуальный LiveSelection до first-open и реально запечатывает MP3;
-4. установленная Factory доходит до DataSource и локальных байтов с точным DataSpec/range/listener/seek/EOF/close и полным ORIGINAL fallback на Next/ошибке;
-5. тот же Period/SampleStream доходит до исходного Renderer/decoder; только прослушивание владельцем подтверждает аудиоподмену.
+До появления такого источника сохраняй ORIGINAL fallback, `SOURCE_FIRST_BATCH_READ_ONLY=true` и продуктовый NO-GO. Не используй trackId-only BETA, не создавай BETA109, не собирай owner APK и не проси повторное прослушивание.
+
+После появления реального receipt продолжать строго по A1-204/A1-299: issuer receipt → exact PeriodID/SLOT_B/MediaItem join → sealed owner file → existing class-backed Factory/DataSource → same original Renderer → owner listening acceptance.
 
 ## 5. CI и фактический статус продукта
 
 - Последний полноценный JVM + Native ARM13 run, зафиксированный A1-303: [#48024762380](https://github.com/manufact-test/nomusic/actions/runs/48024762380) — оба job SUCCESS, но verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, `stage_b_current_player_album_edition_attested=false`, `acoustic_product_proven=false`.
+- Последний отдельный signed source audit: [#48045676686](https://github.com/manufact-test/nomusic/actions/runs/48045676686) — SUCCESS; Timeline Window negative, 8/8 synthetic tests PASS.
 - Последний owner-device факт: **BETA108 / HONOR 50 — audible FAIL**; играет оригинал, `SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`. 29 379 producer reads не были чтением выбранного Renderer.
 - Owner handset не трогали после этого. BETA109 и owner APK нет.
 
