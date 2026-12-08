@@ -278,7 +278,7 @@ def inspect_dexes(dexes):
                         caller_param_types = audit.parse_types(caller[2])
                         caller_param_categories = Counter(
                             type_category(value) for value in caller_param_types)
-                        caller_model_labels = set()
+                        caller_model_label_categories = Counter()
                         for parameter_type in caller_param_types:
                             if not parameter_type.startswith("L"):
                                 continue
@@ -289,16 +289,15 @@ def inspect_dexes(dexes):
                                 dex, parameter_type, dex.u32(class_base + 24), False)
                             if class_fields is None:
                                 continue
+                            parameter_labels = set()
                             for field_index, field_name, _field_type in class_fields:
                                 direct_label = normalize_label(field_name)
                                 if direct_label in PUBLISHER_LABELS:
-                                    caller_model_labels.add(direct_label)
-                                caller_model_labels.update(field_labels.get(field_index, set()))
-                        caller_model_label_categories = Counter()
-                        if caller_model_labels:
-                            if QUEUE_PAIR_LABELS <= caller_model_labels:
+                                    parameter_labels.add(direct_label)
+                                parameter_labels.update(field_labels.get(field_index, set()))
+                            if QUEUE_PAIR_LABELS <= parameter_labels:
                                 caller_model_label_categories["QUEUE_PAIR_MODEL"] += 1
-                            for label in caller_model_labels:
+                            for label in parameter_labels:
                                 caller_model_label_categories[label] += 1
                         formal_types = audit.parse_types(target[2])
                         register_types = audit.expand_invoke_register_types(
