@@ -108,7 +108,7 @@ final class Native120LiveChildFactory120 {
                 false,linked);
             Constructor<?> selectedConstructor=selectedType.getConstructor(
                 Object.class,Object.class,Object.class,Object.class,
-                Object.class,Object.class,long.class,String.class,
+                Object.class,Object.class,Object.class,long.class,String.class,
                 String.class,String.class);
             // Recompute the independent issuer + original current PeriodID/SLOT_B
             // witness on EVERY call. A stale Child, queue or Next never inherits it.
@@ -133,7 +133,7 @@ final class Native120LiveChildFactory120 {
                     // The independently certified original publisher receipt is
                     // the identity of this edition; no server placeholder.
                     return selectedConstructor.newInstance(
-                        track,album,q.publisher,q.holder,child,factory,epoch,
+                        track,album,q.publisher,q.holder,q.period,child,factory,epoch,
                         q.publisher.trackId,q.publisher.albumId,q.publisher.editionId);
                 } catch(Throwable unavailable) {
                     return null;
@@ -267,14 +267,33 @@ final class Native120LiveChildFactory120 {
                     if(!selectedType.isInstance(selected))continue;
                     Object currentPeriod=early.originalPeriodCandidateForFactoryFirstOpen(
                         generation,originalTrack,originalAlbum,originalSource);
-                    if(currentPeriod==null
-                            || !renderer.exactCurrentOriginalMediaItemForPeriod(
-                                currentPeriod,originalSource,item))continue;
+                    if(currentPeriod==null)continue;
+                    NativeEarlySourceLifecycleBridge.CertifiedCurrentOriginalQueue
+                        queue=early.certifiedCurrentQueueAtFirstOpen(generation,
+                            originalTrack,originalAlbum,originalSource,currentPeriod,renderer);
+                    if(queue==null || queue.period!=currentPeriod
+                            || queue.track!=originalTrack || queue.album!=originalAlbum
+                            || queue.source!=originalSource || queue.generation!=generation)
+                        continue;
+                    if(!renderer.exactCurrentOriginalMediaItemForPeriod(
+                            currentPeriod,originalSource,item))continue;
+                    // Re-read the same Period/SLOT_B after the MediaItem join.
+                    // A same-holder/same-item repeat must not inherit a prior
+                    // Selected merely because Track/Album/Factory refs match.
+                    NativeEarlySourceLifecycleBridge.CertifiedCurrentOriginalQueue
+                        stableQueue=early.certifiedCurrentQueueAtFirstOpen(generation,
+                            originalTrack,originalAlbum,originalSource,currentPeriod,renderer);
+                    if(stableQueue==null || stableQueue.period!=queue.period
+                            || stableQueue.holder!=queue.holder
+                            || stableQueue.publisher!=queue.publisher)continue;
                     Class<?> selectedClass=selected.getClass();
                     Object child=deferred.getClass().getMethod("child").invoke(deferred);
                     Object factory=deferred.getClass().getMethod("factory").invoke(deferred);
                     if(selectedClass.getField("track").get(selected)!=originalTrack
                             || selectedClass.getField("album").get(selected)!=originalAlbum
+                            || selectedClass.getField("editionObject").get(selected)!=queue.publisher
+                            || selectedClass.getField("queueItem").get(selected)!=queue.holder
+                            || selectedClass.getField("period").get(selected)!=queue.period
                             || selectedClass.getField("child").get(selected)!=child
                             || selectedClass.getField("factory").get(selected)!=factory
                             || selectedClass.getField("generation").getLong(selected)!=generation
