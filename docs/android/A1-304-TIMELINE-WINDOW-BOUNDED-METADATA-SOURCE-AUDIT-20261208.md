@@ -122,4 +122,4 @@ Last owner-device fact remains BETA108 / HONOR 50 audible FAIL: original track p
 - No BETA109, owner APK, listening request or public release until the complete live chain is proven.
 - Do not touch Windows, \`main\`, backend, payment or Chrome Store.
 
-**Current verdict at handoff:** exact Timeline Window audit passed and returned a bounded negative result; latest exact-descriptor test run #48045676686 is pending. Product remains NO-GO / ORIGINAL fallback.
+**Current verdict at handoff:** exact Timeline Window audit and all 8 synthetic tests passed on `d2663e69`; the bounded Window path is negative. Product remains NO-GO / ORIGINAL fallback.
