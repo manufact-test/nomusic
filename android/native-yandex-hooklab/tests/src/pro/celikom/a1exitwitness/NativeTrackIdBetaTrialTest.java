@@ -19,6 +19,29 @@ public final class NativeTrackIdBetaTrialTest {
         return new NativeGrantContract.Grant(track,null,null,180000,2,
             approved,entitled,url,expiry,"audio/mpeg");
     }
+    private static NativeGrantContract.Grant fullGrant(String track,String album,
+            String edition,long duration,long expiry) {
+        final String url="https://audio.example/api/v1/audio/42?token="
+            +"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            +"&expires="+expiry/1000+"&sid=8";
+        return new NativeGrantContract.Grant(track,album,edition,duration,2,
+            true,true,url,expiry,"audio/mpeg");
+    }
+    private static final class ModelAlbum {
+        final String id;
+        final String title;
+        ModelAlbum(String id) { this.id=id;this.title="fixture"; }
+    }
+    private static final class ModelTrack {
+        final ModelAlbum album;
+        final String trackId;
+        final String editionId;
+        final long durationMs;
+        ModelTrack(ModelAlbum album,String trackId,String editionId,long durationMs) {
+            this.album=album;this.trackId=trackId;
+            this.editionId=editionId;this.durationMs=durationMs;
+        }
+    }
     private static final String RASKOL="42884423";
     private static final String LESHA="39949113";
     private static void allowlistAndSignedGrant() {
@@ -56,31 +79,58 @@ public final class NativeTrackIdBetaTrialTest {
         NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute();
         NativeEarlySourceLifecycleBridge bridge=new NativeEarlySourceLifecycleBridge(
             ()->1000L,route,()->NOW);
-        Object track=new Object(),album=new Object(),source=new Object();
+        ModelAlbum album=new ModelAlbum(NativeTrackIdBetaPolicy.BETA_ALBUM);
+        ModelTrack track=new ModelTrack(album,trackId,
+            NativeTrackIdBetaPolicy.BETA_EDITION,180000L);
+        Object source=new Object();
         Object period=new Object(),dataSource=new Object();
-        AtomicInteger callbacks=new AtomicInteger();
+        AtomicInteger trialCallbacks=new AtomicInteger();
+        AtomicInteger certifiedRequests=new AtomicInteger();
+
+        bridge.setAuthenticatedSourceGrantRequester(
+            (gen,originalTrack,originalAlbum,originalSource,originalTrackId,
+                    originalAlbumId,originalEditionId,originalDurationMs)->{
+                certifiedRequests.incrementAndGet();
+                check(gen==1 && originalTrack==track && originalAlbum==album
+                    && originalSource==source && originalTrackId.equals(trackId)
+                    && originalAlbumId.equals(NativeTrackIdBetaPolicy.BETA_ALBUM)
+                    && originalEditionId.equals(NativeTrackIdBetaPolicy.BETA_EDITION)
+                    && originalDurationMs==180000L,
+                    "FULL_GRANT_REQUEST_USES_VALUES_READ_FROM_EXACT_ORIGINAL_MODELS");
+                NativeGrantContract.Grant full=fullGrant(originalTrackId,
+                    originalAlbumId,originalEditionId,originalDurationMs,NOW+300000);
+                NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
+                    originalTrackId,originalAlbumId,originalEditionId,
+                    true,true,true,true,true,true);
+                check(bridge.offerAuthenticatedApprovedAudio(
+                    gen,originalTrack,originalAlbum,originalSource,candidate,
+                    full,"https://audio.example",originalDurationMs),
+                    "FULL_CERTIFIED_GRANT_QUEUED_AFTER_MODEL_RECEIPT");
+            });
+
         bridge.setLimitedBetaGrantRequester((gen,t,a,s,originalId)->{
-            callbacks.incrementAndGet();
+            trialCallbacks.incrementAndGet();
             check(gen==1 && t==track && a==album && s==source
-                && originalId.equals(trackId),"ONLY_SAME_PUBLISHER_LINEAGE_CAN_BETA");
-            check(!bridge.offerLimitedBetaSignedAudio(gen,track,album,new Object(),
+                && originalId.equals(trackId),
+                "ONLY_SAME_PUBLISHER_LINEAGE_CAN_REQUEST_MODEL_COMPARATOR");
+            NativeGrantContract.Grant expected=NativeTrackIdBetaPolicy.signedTrialGrant(
                 originalId,grant(trackId,true,true,NOW+300000),
-                "https://audio.example"),"WRONG_ORIGINAL_SOURCE_REJECTED");
-            check(!bridge.offerLimitedBetaSignedAudio(gen,track,album,source,
-                originalId,grant("1234567",true,true,NOW+300000),
-                "https://audio.example"),"WRONG_SIGNED_ID_REJECTED");
-            check(bridge.offerLimitedBetaSignedAudio(gen,track,album,source,
-                originalId,grant(trackId,true,true,NOW+300000),
-                "https://audio.example"),"SIGNED_BETA_SCOPED_PENDING");
+                "https://audio.example",NOW);
+            check(expected!=null,"SIGNED_TRIAL_GRANT_IS_ONLY_EXPECTED_VALUE_INPUT");
+            check(bridge.certifyOriginalModelFromSignedTrialGrant(
+                gen,track,album,source,originalId,expected),
+                "UNIQUE_ORIGINAL_MODEL_VALUES_MINT_STRICT_RECEIPT");
         });
+
         bridge.startForAuthenticatedOwner();
         bridge.invalidated(1);
         bridge.pending(1,track,album,source);
         bridge.originalPublisherTrackIdCandidate(1,trackId);
         bridge.completed(1,true);
-        check(callbacks.get()==1,"APPROVED_BETA_REQUEST_ON_TRUE_SETTER");
+        check(trialCallbacks.get()==1 && certifiedRequests.get()==1,
+            "ORIGINAL_MODEL_CROSS_WITNESS_REQUESTS_FULL_GRANT_ONCE");
         check(bridge.chosenSource()==NativeSourceGate.Choice.ORIGINAL,
-            "PENDING_DOES_NOT_CLAIM_AUDIO");
+            "PENDING_STRICT_GRANT_DOES_NOT_CLAIM_AUDIO");
         bridge.beforeOriginalPeriodPrepare(1,track,album,source,period,null);
         check(bridge.chosenSource()==NativeSourceGate.Choice.ORIGINAL,
             "POST_PREPARE_NOT_YET_EXO_ARMED");
@@ -91,7 +141,7 @@ public final class NativeTrackIdBetaTrialTest {
             "ALTERNATE_ONLY_AFTER_REAL_EXO_SOURCE_ARM");
         check(!bridge.offerLimitedBetaSignedAudio(1,track,album,source,
             trackId,grant(trackId,true,true,NOW+300000),
-            "https://audio.example"),"LATE_BETA_NEVER_UPGRADES_PREPARED_SONG");
+            "https://audio.example"),"LEGACY_TRACKID_ONLY_PATH_REMAINS_RETIRED");
         bridge.invalidated(2);
         check(!route.isArmed(dataSource),"MYWAVE_NEXT_REVOKES_STALE_BYTES");
         check(bridge.chosenSource()==NativeSourceGate.Choice.ORIGINAL,
