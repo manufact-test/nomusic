@@ -1,40 +1,71 @@
-# A1-301 continuation addendum — 2026-12-08
+# CELIKOM Android A1 — актуальная передача работы (2026-12-08)
 
-**Read `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md` before A1-300.** On this same working branch, code commits `bf3ff4a` and `67d3434` changed the actual signed #120 mode-0 `ExitCallsiteWitness` return from the unconditionally original/null coordinator to a gated `Native120LiveChildFactory120.prepare(...)` that returns the rebuilt Child when exact original setter/proof/host ABI hold. Its selected provider consults independent publisher receipt + same current PeriodID/SLOT_B + original generation; the asset provider consults only a sealed `Native120OwnerApprovedFileStore`. No issuer receipt or download worker is produced by these commits: default actual ALT admission remains closed, no acoustic proof. Source-only regression `0effe391`; CI export gate `386b6a4` explicitly blocks any private BETA until issuer/owner-file/original-renderer proof. `SOURCE_FIRST_BATCH_READ_ONLY=true`; no BETA109, no APK published.
+**Это прямое продолжение. Не начинай проект заново, не меняй архитектуру и не пересобирай старые гипотезы.**
 
-Compilation of the connected module: [#47930598189](https://github.com/manufact-test/nomusic/actions/runs/47930598189) **SUCCESS**. New three static regression tests: [#47930822200](https://github.com/manufact-test/nomusic/actions/runs/47930822200) JVM job **SUCCESS**. Its native Android13 job was pending at initial note; **check final**. Existing old #47927887388 both source JVM/compile SUCCESS. **Next**: do not expand beyond independent original publisher AlbumId+edition+duration proof and worker-only current signed file materialization; retain exact return/source/queue/Next/first-open fallback and explicit export block until actual original renderer proof. See A1-301 for bounded execution details.
+## Обязательно прочитать
 
----
+1. **Сначала** `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md` — актуальное состояние после последних правок и CI.
+2. `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md` — как live Child-return/Factory был подключён; читать как предыдущий checkpoint, актуальные дополнения — в A1-302.
+3. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md` — историческая исходная fixture-задача; его утверждение, что live hook ещё не подключён, уже устарело.
+4. `A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный способ работы с системными дефектами и ChromaSync.
+5. A1-294, A1-295, A1-296, A1-297 и A1-298.
+6. `A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`.
+7. `A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md` и `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`.
 
-# CELIKOM Android A1 — current handoff (2026-12-08)
+## Репозиторий и точка сохранения
 
-**READ FIRST:**
-1. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md` — code changes, JVM verification and the still-missing production connection.
-2. `A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — mandatory competitor-led defect closure; always use ChromaSync for the relevant systematic failure, not open-ended self-invention.
-3. `A1-294-BETA108-HONOR50-FAIL-REAL-FACTORY-SOURCE-FIRST-GAP-20261207.md`; `A1-295-BETA108-FAIL-FIRSTOPEN-CERTIFIED-ISSUER-BRIDGE-20261207.md`; `A1-296-SOURCE-FIRST-EXACT-ISSUER-CURRENT-PERIOD-QUEUE-JOIN-20261207.md`.
-4. `A1-297-SIGNED-ALBUMID-ANNOTATED-CALLSITE-CFG-PROVENANCE-20261207.md` and `A1-298-DEX-REGISTER-DECODER-CONST4-WIDE-ALIAS-REPAIR-20261207.md`; then `A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`.
-5. `A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md` and `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md` for focused reference behavior.
+- GitHub: `manufact-test/nomusic`.
+- Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+- Последний подтверждённый **code HEAD до документационных коммитов**: `850468b2dfef1ba14b12e45df1b2ba4074c9460c`.
+- После обновления handoff-документов ветка получила дополнительные docs-only коммиты. **Сначала получи текущий live branch HEAD и проверь его diff; не откатывай документационные коммиты и не считай старый code HEAD текущим branch HEAD.**
 
-## Repository and checkpoint
+## Что реально сделано
 
-- Repo: `manufact-test/nomusic`.
-- Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Last code HEAD before this documentation commit: `afeaf7027c01a1797cf2460dd3352a064efc2035`. Fetch the **live branch ref** before editing.
-- Commits `896e879`, `79e50fd`, `b832106`, `afeaf702` introduce and correct **isolated deferred #120 Factory/Child fixture support**. This does not mean a live source substitution.
-- `class-backed-120-signed-shape` **JVM job SUCCESS** in [run 47927887388](https://github.com/manufact-test/nomusic/actions/runs/47927887388). Check the companion `native120-owned-module-compile-only` job's final status.
+- Live signed #120 mode-0 Child hook больше не вызывает старый четырёх-null coordinator. Он проходит через `Native120LiveChildFactory120.prepare(...)` и возвращает rebuilt Child только если исходный Child/Factory, invocation-scoped proof, exact setter tuple и generation проходят проверки. При любом сомнении — ORIGINAL.
+- `DeferredBinding` связан с точным Child Of6, Track, Album, Source и generation.
+- Добавлен строгий join: **Child Of6 == текущий Timeline MediaItem == MediaItem исходного Source**, плюс исходный setter generation, PeriodID UID и обе integer-компоненты, тот же live SLOT_B holder. Timeline перечитывается после первого сравнения, чтобы поймать Next/изменение во время проверки.
+- Signed same-call Child proof обязан ссылаться на тот же `derivedOf6`, который пришёл в live hook.
+- Worker-путь получения owner-approved MP3 теперь закодирован через существующий `NativeOwnerControlPlane` network executor и `Native120OwnerApprovedFileStore`. Он проверяет grant, owner session, generation, точный Child/Factory и current MediaItem. Это **не означает**, что worker уже отработал или файл реально запечатан.
+- Узкий подписанный аудит Of6 + шести непосредственных object types не нашёл semantic AlbumId/editionId/duration: 0 semantic annotations, 0 direct getter candidates, 0 named candidates, 0 Bundle key accesses. Это отрицательный результат только для Of6 и его одного hop, не доказательство отсутствия метаданных во всём приложении.
 
-## Product reality — do not confuse fixtures with phone audio
+Подробности и commits — в A1-302.
 
-- **BETA108 / HONOR 50: audible ALT FAIL**, source `NOT_CONNECTED`, renderer `MISSING`. A separate producer logged 29,379 ALT reads but the original AAC played.
-- **Production `ExitCallsiteWitness` live Child hook STILL invokes `chooseAtOriginalChild(...,null,null,null,null)` and returns `originalChild`.** No code in this handoff changes that hook. A larger tool-side patch attempt was not committed.
-- Source-only `DeferredResult` now supports current selection, exact returned Child/Factory, first-open and sealed owner-file readiness on synthetic fixture. It still lacks actual publisher issuer/queue verification, real signed file materialization and live replacement.
-- Publisher-semantic `AlbumId` and `editionId` are NOT independently certified. ChromaSync queue/object linkage is not issuer proof.
-- No BETA109, no release, no owner test APK and no request for another listening attempt.
+## CI и фактический статус продукта
 
-## Immediate next bounded work
+[CI #48014691211](https://github.com/manufact-test/nomusic/actions/runs/48014691211), SHA `850468b2`:
 
-**Install a real deferred Factory into the exact live #120 Child return and return the rebuilt Child**, preserving the original signed host ABI and fail-closed checks. Feed the pre-existing source/Track/generation + current PeriodID/SLOT_B/queue evidence into an issuer-certified `Selected`, then materialize a signed owner file asynchronously through the existing file store. Re-check the current source identity after every Next; test missing issuer/file, stale child/factory/queue and original fallback. If any gate is unproven, keep the full original audio and document the specific missing proof. Follow A1-299's narrow ChromaSync-first loop.
+- JVM job — SUCCESS; 4/4 новых static live-hook regression tests; `NativeRendererStreamEvidenceTest: PASS`.
+- Native Android 13 ARM job — SUCCESS; 75-second publisher-first/clone-second read-only test завершился.
+- Его точный verdict: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`; `stage_b_current_player_album_edition_attested=false`; `acoustic_product_proven=false`.
+- Owner handset не трогали; инструкции владельцу и private APK draft/export были SKIPPED. Никакого BETA109 и APK для владельца нет.
 
-Keep **one original Yandex #120/HOST0 player**, owner signer, `UPDATE_EXISTING`, `SOURCE_FIRST_BATCH_READ_ONLY=true`. No PCM/AudioTrack, bypasses, public APK or work on Windows/main/backend/payment/Chrome Store. Do not restart architecture or repeat broad scans.
+**Главный блокер:** в проверенном live hook/owner-control пути не найден production caller, который передаёт в `NativeEarlySourceLifecycleBridge.onCertifiedOriginalSourceWithDuration(...)` независимый publisher-certified original `TrackId + AlbumId + editionId + duration`. Поэтому valid `CertifiedPublisherSource` receipt не возникает, `Selected` не подтверждён, worker не имеет доказанной текущей выдачи файла. Успешная сборка/ARM13 проверка не доказывает аудио.
 
-**Continue with source changes and tests — not more preliminary reports.**
+Последний факт с настоящего телефона остаётся прежним: **BETA108 / HONOR 50 — audible FAIL**, играет оригинал, `SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`; 29 379 producer reads не были чтением выбранного Renderer.
+
+## Следующая конкретная задача
+
+Найти и подключить **реальный publisher-origin producer** для `onCertifiedOriginalSourceWithDuration`, который доказывает оригинальные TrackId, semantic AlbumId, editionId и original duration на тех же исходных Track/Album/Source/generation.
+
+Начинай с уже изученных #120 original Track/Album setter, source и request-provenance callsites. Задавай один точный вопрос за проход. Не выводи идентификаторы из title, URI, server grant, local queue, Child/Of6 layout или ChromaSync. NAV45 уже ограничил область: в самом Of6 и его непосредственном графе эти поля не найдены.
+
+После подключения receipt последовательно доказать:
+1. receipt получен от оригинального publisher и до sealing original Period prepare;
+2. receipt пересекается с тем же текущим PeriodID/SLOT_B и exact Child Of6/Timeline/Source MediaItem;
+3. owner worker получает единственный актуальный LiveSelection до first-open и реально запечатывает MP3 через существующий file store;
+4. установленная Factory доходит до DataSource и локальных байтов с корректными DataSpec/range/listener/seek/EOF/close и полным ORIGINAL fallback на Next/ошибке;
+5. тот же Period/SampleStream доходит до исходного Renderer/decoder; только фактическое прослушивание владельцем подтверждает аудиоподмену.
+
+Для системной ошибки сразу используй адресное сравнение с соответствующей ролью ChromaSync по A1-299. Не более 1–2 содержательных попыток без конкурента. Никаких общих DEX sweeps и бесконечных отчётов.
+
+## Жёсткие ограничения
+
+- Один оригинальный Yandex #120/HOST0; существующая class-backed цепочка Child → Factory → DataSource.
+- `SOURCE_FIRST_BATCH_READ_ONLY=true` до полного доказательства контракта.
+- Сохранить owner signer и `UPDATE_EXISTING`.
+- Не переходить на PCM/AudioTrack, второй player/decoder, signature/auth/DRM/Play Protect обходы.
+- Не создавать BETA109, не собирать и не отдавать owner APK до реального issuer receipt + sealed file + selected original Renderer proof.
+- Не трогать Windows, `main`, backend, оплату и Chrome Store.
+- Не запрашивать у владельца повторное прослушивание, пока live route не доказан.
+
+**Продолжай работу с текущего live HEAD. Не начинай заново и не объявляй NO-GO решённым из-за зелёного CI.**
