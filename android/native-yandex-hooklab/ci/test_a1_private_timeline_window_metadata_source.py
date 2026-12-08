@@ -6,6 +6,7 @@ from a1_private_timeline_window_metadata_source import (
     WINDOW, WINDOW_POPULATOR, DURATION_FIELD_LABELS,
     SEMANTIC_GETTER_LABELS, semantic_field_label, semantic_bundle_key,
     semantic_getter_return_type_allowed, field_category, is_assignable_to,
+    is_exact_window_populator_implementation,
 )
 
 
@@ -65,6 +66,21 @@ class TimelineWindowMetadataSourceTest(unittest.TestCase):
         }
         self.assertTrue(is_assignable_to("LConcreteTimeline;", "LTva;", relations))
         self.assertFalse(is_assignable_to("LUnrelated;", "LTva;", relations))
+
+    def test_concrete_override_requires_exact_method_descriptor(self):
+        relations = {"LConcreteTimeline;": {"LTva;"}}
+        self.assertTrue(is_exact_window_populator_implementation(
+            ("LConcreteTimeline;", "final", "(ILTva$d;J)LTva$d;"), relations
+        ))
+        self.assertFalse(is_exact_window_populator_implementation(
+            ("LConcreteTimeline;", "final", "(ILTva$d;J)Ljava/lang/Object;"), relations
+        ))
+        self.assertFalse(is_exact_window_populator_implementation(
+            ("LConcreteTimeline;", "other", "(ILTva$d;J)LTva$d;"), relations
+        ))
+        self.assertFalse(is_exact_window_populator_implementation(
+            ("LUnrelated;", "final", "(ILTva$d;J)LTva$d;"), relations
+        ))
 
 
 if __name__ == "__main__":
