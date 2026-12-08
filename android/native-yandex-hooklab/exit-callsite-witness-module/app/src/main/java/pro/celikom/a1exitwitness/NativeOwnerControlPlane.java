@@ -38,6 +38,7 @@ final class NativeOwnerControlPlane {
     private final AtomicLong epoch=new AtomicLong();
     private final AtomicLong latestPrefetch=new AtomicLong();
     private volatile boolean enabled;
+    private volatile String ownerSessionId;
     private static final class WarmGrant {
         final long owner,atMs;
         final String track;
@@ -213,6 +214,10 @@ final class NativeOwnerControlPlane {
             JSONObject entitlement=activated.optJSONObject("entitlement");
             if(entitlement==null || !entitlement.optBoolean("allowed"))
                 return "not_entitled";
+            // Cache only the numeric ID of the exact session that authenticated
+            // this access token. Refresh keeps the same session row; Stop clears it.
+            try { ownerSessionId=currentOwnerSessionId(g); }
+            catch(Exception unavailable) { ownerSessionId=null; }
             // The owner lifecycle is activated only after a current authorized
             // server response, never merely because a token was saved locally.
             main.post(()->{
@@ -230,6 +235,7 @@ final class NativeOwnerControlPlane {
         epoch.incrementAndGet();
         warmGrant=null;
         warmingId=null;
+        ownerSessionId=null;
         latestPrefetch.incrementAndGet();
         enabled=false;
         bridge.stopForAuthenticatedOwner();
@@ -390,12 +396,13 @@ final class NativeOwnerControlPlane {
                 // The exact current owner session ID is independently fetched
                 // from the authenticated sessions endpoint; do not copy sid
                 // out of the signed audio URL and thereby validate itself.
-                String ownerSessionId=currentOwnerSessionId(owner);
-                if(ownerSessionId!=null) {
+                String currentSid=ownerSessionId;
+                if(currentSid==null)currentSid=currentOwnerSessionId(owner);
+                if(currentSid!=null) {
                     ExitCallsiteWitness.materializeNative120OwnerApprovedFile(
                         generation,originalTrack,originalAlbum,originalSource,
                         originalTrackId,originalAlbumId,originalEditionId,
-                        originalDurationMs,grant,ownerSessionId);
+                        originalDurationMs,grant,currentSid);
                 }
                 NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
                     originalTrackId,originalAlbumId,originalEditionId,
