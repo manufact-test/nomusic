@@ -389,7 +389,7 @@ def semantic_identifier_category(name: str) -> str:
 def semantic_identifier_categories_in_text(value: str):
     """Inspect text only for allowlisted key tokens; never return source text."""
     result = []
-    for token in re.split(r"[^A-Za-z0-9]+", value):
+    for token in re.split(r"[^A-Za-z0-9_]+", value):
         category = semantic_identifier_category(token)
         if category:
             result.append(category)
