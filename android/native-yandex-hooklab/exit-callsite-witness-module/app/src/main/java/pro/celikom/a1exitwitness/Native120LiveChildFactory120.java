@@ -2,6 +2,8 @@ package pro.celikom.a1exitwitness;
 
 import android.content.Context;
 import java.io.File;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.function.BiFunction;
@@ -18,6 +20,20 @@ import java.util.function.LongSupplier;
 final class Native120LiveChildFactory120 {
     private static volatile Object ownerStore;
     private static volatile ClassLoader storeLoader;
+    private static final ArrayList<DeferredBinding> deferredBindings=new ArrayList<>();
+
+    private static final class DeferredBinding {
+        final WeakReference<Object> source,track,album,deferred;
+        final long generation;
+        DeferredBinding(Object source,Object track,Object album,Object deferred,
+                long generation) {
+            this.source=new WeakReference<>(source);
+            this.track=new WeakReference<>(track);
+            this.album=new WeakReference<>(album);
+            this.deferred=new WeakReference<>(deferred);
+            this.generation=generation;
+        }
+    }
     private Native120LiveChildFactory120() {}
 
     /** At hook installation only, never on a DataSource/read/decoder callback. */
@@ -146,10 +162,135 @@ final class Native120LiveChildFactory120 {
                     || Native120Mode0Ir8ChildBridge.originalFactoryOfExactChild(
                         originalLoader,returned,derivedOf6)!=factory)
                 return result(originalChild,"DEFERRED_RETURNED_FACTORY_UNPROVEN");
+            synchronized(Native120LiveChildFactory120.class) {
+                boolean stale=false;
+                for(int i=deferredBindings.size()-1;i>=0;i--) {
+                    DeferredBinding prior=deferredBindings.get(i);
+                    if(prior.source.get()==null || prior.track.get()==null
+                            || prior.album.get()==null || prior.deferred.get()==null
+                            || prior.generation!=epoch || prior.source.get()!=source) {
+                        deferredBindings.remove(i);
+                        stale=true;
+                    }
+                }
+                if(deferredBindings.size()>=16)deferredBindings.remove(0);
+                deferredBindings.add(new DeferredBinding(
+                    source,track,album,result,epoch));
+                if(stale) {
+                    // Invalidate outside this monitor below; live callbacks
+                    // never hold the source lifecycle lock while taking store lock.
+                }
+            }
             return result(returned,"DEFERRED_LIVE_CHILD_FACTORY_INSTALLED_ORIGINAL_UNTIL_ISSUER_FILE");
         } catch(Throwable unavailable) {
             return result(originalChild,"DEFERRED_HOST_LINKED_ABI_UNAVAILABLE");
         }
+    }
+
+    /**
+     * Called only by NativeOwnerControlPlane's existing network executor.
+     * Resolves one unique live DeferredResult and materializes its complete MP3
+     * through the existing owner file store. No work is done on Child/Factory/
+     * DataSource/read callbacks. Any ambiguity or Next leaves ORIGINAL intact.
+     */
+    static boolean downloadApprovedFile(long generation,Object originalTrack,
+            Object originalAlbum,Object originalSource,String trackId,
+            String albumId,String editionId,long originalDurationMs,
+            long grantVersion,boolean approved,boolean entitled,String audioUrl,
+            long expiresAtMs,String mimeType,String ownerSessionId,
+            NativeEarlySourceLifecycleBridge early,
+            NativeRendererStreamEvidence renderer) {
+        ClassLoader linked=storeLoader;
+        Object store=ownerStore;
+        if(linked==null || store==null || early==null || renderer==null
+                || originalTrack==null || originalAlbum==null || originalSource==null
+                || generation<0 || early.generation()!=generation
+                || !NativeGrantContract.isExactTrackId(trackId)
+                || albumId==null || albumId.isEmpty()
+                || editionId==null || editionId.isEmpty()
+                || originalDurationMs<=0 || grantVersion<=0
+                || audioUrl==null || expiresAtMs<=0
+                || !"audio/mpeg".equals(mimeType)
+                || ownerSessionId==null
+                || !ownerSessionId.matches("[1-9][0-9]{0,17}"))
+            return false;
+        Object[] setter=renderer.exactOriginalSetterGenerationAtMode0(originalSource);
+        if(setter==null || setter.length!=5 || setter[0]==null
+                || setter[1]!=originalTrack || setter[2]!=originalAlbum
+                || setter[3]!=originalSource || !(setter[4] instanceof Long)
+                || ((Long)setter[4]).longValue()!=generation
+                || !early.isSuccessfulOriginalSource(generation,originalTrack,
+                    originalAlbum,originalSource))
+            return false;
+        final ArrayList<Object[]> matches=new ArrayList<>();
+        final ArrayList<DeferredBinding> snapshot;
+        synchronized(Native120LiveChildFactory120.class) {
+            snapshot=new ArrayList<>(deferredBindings);
+        }
+        try {
+            Class<?> selectedType=Class.forName(
+                "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$Selected",
+                false,linked);
+            Class<?> liveType=Class.forName(
+                "pro.celikom.yandex.nativehooklab.Native120SourceFirstAdapter$LiveSelection",
+                false,linked);
+            for(DeferredBinding binding:snapshot) {
+                if(binding.generation!=generation
+                        || binding.source.get()!=originalSource
+                        || binding.track.get()!=originalTrack
+                        || binding.album.get()!=originalAlbum)continue;
+                Object deferred=binding.deferred.get();
+                if(deferred==null)continue;
+                Object live=deferred.getClass().getMethod(
+                    "downloadLiveSelection").invoke(deferred);
+                if(live==null || !liveType.isInstance(live))continue;
+                Object selected=liveType.getMethod("current").invoke(live);
+                if(selected==null || !selectedType.isInstance(selected))continue;
+                Class<?> selectedClass=selected.getClass();
+                Object child=deferred.getClass().getMethod("child").invoke(deferred);
+                Object factory=deferred.getClass().getMethod("factory").invoke(deferred);
+                if(selectedClass.getField("track").get(selected)!=originalTrack
+                        || selectedClass.getField("album").get(selected)!=originalAlbum
+                        || selectedClass.getField("child").get(selected)!=child
+                        || selectedClass.getField("factory").get(selected)!=factory
+                        || selectedClass.getField("generation").getLong(selected)!=generation
+                        || !trackId.equals(selectedClass.getField("trackId").get(selected))
+                        || !albumId.equals(selectedClass.getField("albumId").get(selected))
+                        || !editionId.equals(selectedClass.getField("editionId").get(selected)))
+                    continue;
+                matches.add(new Object[]{selected,live});
+            }
+            if(matches.size()!=1 || early.generation()!=generation
+                    || !early.isSuccessfulOriginalSource(generation,originalTrack,
+                        originalAlbum,originalSource))return false;
+            Class<?> grantType=Class.forName(
+                "pro.celikom.yandex.nativehooklab.NativeGrantContract",
+                false,linked);
+            Object grant=grantType.getConstructor(String.class,String.class,
+                    String.class,long.class,long.class,boolean.class,boolean.class,
+                    String.class,long.class,String.class).newInstance(
+                        trackId,albumId,editionId,originalDurationMs,grantVersion,
+                        approved,entitled,audioUrl,expiresAtMs,mimeType);
+            Method download=store.getClass().getMethod("download",selectedType,
+                liveType,grantType,long.class,String.class);
+            Object[] match=matches.get(0);
+            Object outcome=download.invoke(store,match[0],match[1],
+                grant,originalDurationMs,ownerSessionId);
+            return Boolean.TRUE.equals(outcome);
+        } catch(Throwable unavailable) {
+            return false;
+        }
+    }
+
+    /** Owner Stop invalidates the only retained signed local asset. */
+    static void invalidate() {
+        synchronized(Native120LiveChildFactory120.class) {
+            deferredBindings.clear();
+        }
+        Object store=ownerStore;
+        if(store!=null)try {
+            store.getClass().getMethod("invalidate").invoke(store);
+        } catch(Throwable ignored) { }
     }
 
     private static Object[] result(Object child,String status) {
