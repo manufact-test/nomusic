@@ -10,11 +10,12 @@ class FileInfoDurationSourceTest(unittest.TestCase):
     def test_scope_is_exact_known_response_models(self):
         self.assertEqual(set(MODELS), {
             "fileinfo_result_wrapper", "fileinfo_dto",
-            "downloadinfo_dto", "fileinfo_aux",
+            "downloadinfo_dto", "fileinfo_aux_4",
         })
         self.assertIn("GetFileInfoDto", MODELS["fileinfo_result_wrapper"])
         self.assertIn("FileInfoDto", MODELS["fileinfo_dto"])
         self.assertIn("DownloadInfoDto", MODELS["downloadinfo_dto"])
+        self.assertEqual("Lsw7;", MODELS["fileinfo_aux_4"])
 
     def test_explicit_duration_fields_only(self):
         self.assertEqual("duration_ms", duration_field_label("durationMs"))

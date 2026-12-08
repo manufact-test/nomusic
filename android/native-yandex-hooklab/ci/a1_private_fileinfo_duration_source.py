@@ -23,9 +23,10 @@ MODELS = {
     "fileinfo_result_wrapper": "Lcom/yandex/music/shared/player/content/remote/fileinfo/GetFileInfoDto;",
     "fileinfo_dto": "Lcom/yandex/music/shared/player/content/remote/fileinfo/FileInfoDto;",
     "downloadinfo_dto": "Lcom/yandex/music/shared/player/content/remote/downloadinfo/DownloadInfoDto;",
-    "fileinfo_aux": "Leed;",
+    "fileinfo_aux_4": "Lsw7;",
 }
 FILEINFO_DTO = MODELS["fileinfo_dto"]
+FILEINFO_AUX_4 = MODELS["fileinfo_aux_4"]
 DURATION_FIELD_LABELS = {
     "duration": "duration", "durationms": "duration_ms",
     "durationmillis": "duration_ms", "durationus": "duration_us",
@@ -113,6 +114,7 @@ def inspect(splits):
             for label in MODELS
         }
         wrapper_fileinfo_field_count = 0
+        wrapper_fileinfo_aux_4_field_count = 0
         dex_count = 0
 
         for dex in splits:
@@ -141,6 +143,8 @@ def inspect(splits):
                         bump(row["named_duration_fields"], semantic)
                     if label == "fileinfo_result_wrapper" and field_type == FILEINFO_DTO:
                         wrapper_fileinfo_field_count += 1
+                    if label == "fileinfo_result_wrapper" and field_type == FILEINFO_AUX_4:
+                        wrapper_fileinfo_aux_4_field_count += 1
 
                 annotation_off = dex.u32(base + 20)
                 if annotation_off:
@@ -213,6 +217,8 @@ def inspect(splits):
             "models": rows,
             "fileinfo_result_wrapper_fileinfo_dto_field_count":
                 wrapper_fileinfo_field_count,
+            "fileinfo_result_wrapper_fileinfo_aux_4_field_count":
+                wrapper_fileinfo_aux_4_field_count,
             "semantic_duration_candidate_present": semantic_candidate,
             "raw_vendor_names_values_urls_or_media_exported": False,
             "verdict": (
