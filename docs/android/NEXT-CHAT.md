@@ -20,7 +20,7 @@ Continue the F_ckCensor-led experiment. We are deliberately testing the competit
 
 The actual product goal remains audible substitution of one approved local audio file in the original Yandex player. A registered hook alone is not product success.
 
-The constructor-registration phase is complete. The immediate next task is to obtain a genuine, authorized playback-driven FileInfoApi invocation in a disposable #120 session. The current CI harness performs no login and no audio playback, so it produces zero FileInfoApi requests and zero Retrofit responses. Do not fake this missing runtime event.
+The current CI harness performs no login and no audio playback, so it produces zero FileInfoApi requests and zero Retrofit responses. Do not fake this missing runtime event.
 
 ## Current implementation state
 
