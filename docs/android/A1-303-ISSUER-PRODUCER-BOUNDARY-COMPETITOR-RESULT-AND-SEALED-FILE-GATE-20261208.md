@@ -67,3 +67,16 @@ Do not repeat the ChromaSync queue/file comparison, the Of6/one-hop audit, the e
 The remaining gate is a real publisher-origin AlbumId + editionId producer, plus independently sourced original duration, bound to the exact same original Track/Album/Source/setter generation and the existing publisher TrackId. A new attempt is justified only by a concrete original publisher API/callsite that can provide those values for that exact source; do not promote a prefetch, constructor key, title, URI, local queue record, grant response or arbitrary numeric field.
 
 If no such source is evidenced, preserve ORIGINAL and record the precise no-go. Do not remove `SOURCE_FIRST_BATCH_READ_ONLY=true`, do not create BETA109, do not build/export an owner APK, and do not touch Windows, `main`, backend, payment or Chrome Store.
+
+
+## 6. Follow-up after A1-303 — exact Timeline Window scope (A1-304)
+
+A1-304 extends the bounded publisher-provenance search to the exact current Timeline Window object and its concrete population overrides. The signed #120 audit completed successfully in [CI #48045458651](https://github.com/manufact-test/nomusic/actions/runs/48045458651) and returned:
+
+- one exact `Tva$d` Window definition, 32 fields and one directly held object type;
+- one abstract `Tva.final(int, Tva$d, long): Tva$d` contract and 13 concrete implementations with the exact descriptor;
+- zero explicit signed semantic annotations, named identity candidates, direct semantic getters or semantic Bundle-key reads/writes;
+- zero direct Track/Album model-call edges from the exact population implementations/helpers;
+- verdict: `NO_EXPLICIT_SEMANTIC_ID_OR_DURATION_IN_EXACT_TIMELINE_WINDOW_PATH`.
+
+This closes only the exact Window + one-hop + exact population-method scope. It does not justify a general DEX sweep and does not change the A1-303 product NO-GO. See `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` for the sanitized result, regression corrections and current next action.
