@@ -203,6 +203,7 @@ def build_origin_map(dex, method, access_flags, code_offset, instructions, end_i
                 type_category(field[2]),
                 tuple(sorted(labels)),
                 type_category(field[0]),
+                field[0],
             )
             continue
         if op in (0x1a, 0x1b):
@@ -308,6 +309,7 @@ def inspect_dexes(dexes):
                         site_origin_counts = Counter()
                         site_field_owner_categories = Counter()
                         site_field_labels = Counter()
+                        site_field_owner_model_labels = Counter()
                         site_method_labels = Counter()
                         site_formal_types = Counter()
                         for register, formal_type in zip(registers, register_types):
@@ -334,6 +336,21 @@ def inspect_dexes(dexes):
                                     site_field_labels[label] += 1
                                 source_field_owner_categories[model][origin[3]] += 1
                                 site_field_owner_categories[origin[3]] += 1
+                                owner_base = class_bases.get(origin[4])
+                                if owner_base is not None:
+                                    owner_fields, _owner_methods = read_class_data(
+                                        dex, origin[4], dex.u32(owner_base + 24), False)
+                                    owner_labels = set()
+                                    if owner_fields is not None:
+                                        for owner_field_index, owner_field_name, _owner_field_type in owner_fields:
+                                            direct_owner_label = normalize_label(owner_field_name)
+                                            if direct_owner_label in PUBLISHER_LABELS:
+                                                owner_labels.add(direct_owner_label)
+                                            owner_labels.update(field_labels.get(owner_field_index, set()))
+                                    if QUEUE_PAIR_LABELS <= owner_labels:
+                                        site_field_owner_model_labels["QUEUE_PAIR_MODEL"] += 1
+                                    for owner_label in owner_labels:
+                                        site_field_owner_model_labels[owner_label] += 1
                         if owner != target[0]:
                             external_callsite_summaries[model].append({
                                 "caller_role": role,
@@ -342,6 +359,7 @@ def inspect_dexes(dexes):
                                 "constructor_argument_formal_type_categories": dict(sorted(site_formal_types.items())),
                                 "constructor_argument_origin_categories": dict(sorted(site_origin_counts.items())),
                                 "constructor_argument_field_owner_categories": dict(sorted(site_field_owner_categories.items())),
+                                "constructor_argument_field_owner_model_label_categories": dict(sorted(site_field_owner_model_labels.items())),
                                 "constructor_argument_publisher_field_label_categories": dict(sorted(site_field_labels.items())),
                                 "constructor_argument_method_return_label_categories": dict(sorted(site_method_labels.items())),
                             })
@@ -381,6 +399,7 @@ def inspect_dexes(dexes):
                         type_category(field[2]),
                         tuple(sorted(labels)),
                         type_category(field[0]),
+                        field[0],
                     )
                     continue
                 if op in (0x1a, 0x1b):
