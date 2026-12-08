@@ -34,8 +34,9 @@ public final class NativeDeferredExoArmTest {
         bridge.pending(1,track,album,source);
         bridge.originalPublisherTrackIdCandidate(1,trackId);
         bridge.completed(1,true);
-        check(bridge.onSourceBoundPublisherFileInfo(1,track,album,source,
-            trackId,albumId,edition),"ORIGINAL_SOURCE_TRIPLE_CERTIFIED");
+        check(bridge.onCertifiedOriginalSourceWithDuration(
+            1,track,album,source,trackId,albumId,edition,180000),
+            "ORIGINAL_MODEL_RECEIPT_CERTIFIED");
         check(bridge.offerAuthenticatedApprovedAudio(1,track,album,source,
             candidate,grant,"https://audio.example",180000),
             "AUTHORIZED_GRANT_READY_BEFORE_ORIGINAL_PREPARE");
@@ -80,8 +81,9 @@ public final class NativeDeferredExoArmTest {
         ambiguous.pending(1,track,album,source);
         ambiguous.originalPublisherTrackIdCandidate(1,trackId);
         ambiguous.completed(1,true);
-        check(ambiguous.onSourceBoundPublisherFileInfo(1,track,album,source,
-            trackId,albumId,edition),"AMBIGUOUS_FIXTURE_ID_CERTIFIED");
+        check(ambiguous.onCertifiedOriginalSourceWithDuration(
+            1,track,album,source,trackId,albumId,edition,180000),
+            "AMBIGUOUS_FIXTURE_MODEL_RECEIPT_CERTIFIED");
         check(ambiguous.offerAuthenticatedApprovedAudio(1,track,album,source,
             candidate,grant,"https://audio.example",180000),
             "AMBIGUOUS_FIXTURE_GRANT_PENDING");
