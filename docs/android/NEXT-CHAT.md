@@ -82,9 +82,9 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 
 ## 4. Текущая граница и дальнейшее действие
 
-На текущих доказательствах **не осталось конкретного publisher-origin callsite**, который можно безопасно подключить для недостающего semantic AlbumId + editionId + original duration на том же оригинальном Track/Album/Source/setter generation.
+Текущий exact object join теперь дополнительно удерживает сам Period: current MediaItem/SLOT_B → original Track/Album/Source → Child/Factory/Selected/DataSource проверяются в одном setter generation, а Selected не может пережить смену Period при том же holder/item.
 
-Дополнительная bounded проверка signed queue metadata закрыла единственную найденную пару `playableId + albumIdOptional`: у неё нет editionId и нет прямой связи с известными original source roles. Отдельный duration candidate также не привязан к ним. Это не готовый producer.
+На текущих доказательствах **по-прежнему нет concrete publisher-origin producer**, который передаёт semantic AlbumId + editionId + original duration для того же original Track/Album/Source/setter generation. Queue pair `playableId + albumIdOptional`, отдельный duration candidate и bare `versionId` не связаны с этими source roles; Track/Album model/API/DTO pass также не дал receipt.
 
 Закрытые области:
 - Of6 + one-hop metadata (A1-302);
@@ -93,7 +93,7 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 - signed queue metadata allowlist scan (A1-305): one `playableId + albumIdOptional` class, no editionId, no complete tuple, no direct source-role reads/type links;
 - signed AlbumId API provenance (A1-297): 9 paths remain `CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED`, 1 `CFG_UNSUPPORTED_BOUNDARY`; direct other-object field is not source-bound; no independent edition candidate.
 
-**Не продолжай соседние сканы и не придумывай producer.** Следующий кодовый шаг — вернуться к первому незакрытому join из A1-299/A1-204: exact current MediaItem/SLOT_B → original Track/Album/Source → Child/Factory/DataSource в одном generation. Затем использовать только конкретную исходную Yandex API/callsite evidence для недостающих семантических полей. В найденных пользовательских сообщениях нет явного запрета на Ynison/OAuth/Yandex API как таковые; это ограничение было ошибочно приписано пользователю в предыдущей передаче. При этом не добавлять новые permissions, не создавать отдельный аккаунт, не экспортировать cookies/tokens/секреты и не менять авторизацию/защиты. Сначала исследовать существующие signed API/model/source paths; никакой live request не нужен для статического этапа. Не выводи identity/duration из title, URI, server grant, local queue, Child/Of6 layout, arbitrary numeric field или ChromaSync.
+**Не продолжай соседние сканы и не придумывай producer.** Period/SLOT_B/MediaItem object join теперь исправлен и проверен. Не повторяй закрытые Window, Of6, queue, Track/Album model, FileInfo/DownloadInfo и AlbumId CFG passes. Следующий шаг — только работа с genuinely new, exact original Yandex API/callsite evidence, если оно появится, для недостающих semantic AlbumId + editionId + original duration на том же Track/Album/Source/setter generation. Не добавлять permissions, не создавать отдельный аккаунт, не экспортировать cookies/tokens/секреты и не менять авторизацию/защиты. Не выводи identity/duration из title, URI, server grant, local queue, Child/Of6 layout, arbitrary numeric field или ChromaSync.
 
 До появления такого источника сохраняй ORIGINAL fallback, `SOURCE_FIRST_BATCH_READ_ONLY=true` и продуктовый NO-GO. Не используй trackId-only BETA, не создавай BETA109, не собирай owner APK и не проси повторное прослушивание.
 
@@ -102,7 +102,7 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 ## 5. CI и фактический статус продукта
 
 - Последний полноценный JVM + Native ARM13 run, зафиксированный A1-303: [#48024762380](https://github.com/manufact-test/nomusic/actions/runs/48024762380) — оба job SUCCESS, но verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, `stage_b_current_player_album_edition_attested=false`, `acoustic_product_proven=false`.
-- Последний отдельный signed source audit: [#48053967456](https://github.com/manufact-test/nomusic/actions/runs/48053967456) — SUCCESS; queue metadata audit negative for complete receipt; all existing signed issuer steps and synthetic gates passed.
+- Последние отдельные signed source/model audits: [#48053967456](https://github.com/manufact-test/nomusic/actions/runs/48053967456), [#48059540737](https://github.com/manufact-test/nomusic/actions/runs/48059540737), [#48064001277](https://github.com/manufact-test/nomusic/actions/runs/48064001277) — SUCCESS, но complete semantic receipt не найден.
 - Предыдущий synthetic CFG expectation repair: [#48051455103](https://github.com/manufact-test/nomusic/actions/runs/48051455103) — SUCCESS.
 - Последний owner-device факт: **BETA108 / HONOR 50 — audible FAIL**; играет оригинал, `SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`. 29 379 producer reads не были чтением выбранного Renderer.
 - Owner handset не трогали после этого. BETA109 и owner APK нет.
