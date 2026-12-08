@@ -143,6 +143,11 @@ def method_annotation_sets(dex):
     for class_index in range(dex.class_count):
         base = dex.class_offset + class_index * 32
         owner = dex.descriptor(dex.u32(base))
+        class_flags = dex.u32(base + 4)
+        # Retrofit service interfaces live in the signed Yandex remote API
+        # namespace. Exclude app models, UI and unrelated annotation-heavy code.
+        if not (class_flags & 0x0200) or "/remote/" not in owner.lower():
+            continue
         directory = dex.u32(base + 20)
         if not directory:
             continue
