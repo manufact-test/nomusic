@@ -19,6 +19,23 @@ public final class NativeRamilTrackOnlyLineageTest {
         }
     }
 
+    private static final class OwnerAlbumModel {
+        final String id;
+        final String title;
+        OwnerAlbumModel(String id) { this.id=id;this.title="fixture"; }
+    }
+    private static final class OwnerTrackModel {
+        final OwnerAlbumModel album;
+        final String trackId;
+        final String editionId;
+        final long durationMs;
+        OwnerTrackModel(OwnerAlbumModel album,String trackId,
+                String editionId,long durationMs) {
+            this.album=album;this.trackId=trackId;
+            this.editionId=editionId;this.durationMs=durationMs;
+        }
+    }
+
     private static void check(boolean ok,String message) {
         if(!ok)throw new AssertionError(message);
     }
@@ -598,25 +615,54 @@ public final class NativeRamilTrackOnlyLineageTest {
         single.enableSourceBatchReadOnly();
         single.enableOneOwner2010NativeExoTrial();
         single.startForAuthenticatedOwner();
-        Object wrapper=new Object(),track=new Object(),source=new Object();
+        Object wrapper=new Object(),source=new Object();
+        OwnerAlbumModel album=new OwnerAlbumModel(
+            NativeTrackIdBetaPolicy.BETA_ALBUM);
+        OwnerTrackModel track=new OwnerTrackModel(album,id,
+            NativeTrackIdBetaPolicy.BETA_EDITION,180000L);
         Object originalDataSource=new Object(),originalPeriod=new Object();
         java.util.concurrent.atomic.AtomicInteger requests=
                 new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger fullGrantRequests=
+                new java.util.concurrent.atomic.AtomicInteger();
+        single.setAuthenticatedSourceGrantRequester(
+            (generation,t,a,s,trackId,albumId,editionId,durationMs)->{
+                fullGrantRequests.incrementAndGet();
+                check(generation==101 && t==track && a==album && s==source
+                        && id.equals(trackId)
+                        && NativeTrackIdBetaPolicy.BETA_ALBUM.equals(albumId)
+                        && NativeTrackIdBetaPolicy.BETA_EDITION.equals(editionId)
+                        && durationMs==180000L,
+                        "FULL_CERTIFIED_REQUEST_USES_EXACT_ORIGINAL_MODEL_VALUES");
+                pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant full=
+                    new pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant(
+                        trackId,albumId,editionId,durationMs,2,true,true,url,
+                        expires,"audio/mpeg");
+                NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
+                    trackId,albumId,editionId,true,true,true,true,true,true);
+                check(single.offerAuthenticatedApprovedAudio(
+                    generation,t,a,s,candidate,full,origin,durationMs),
+                    "FULL_CERTIFIED_GRANT_QUEUED_ONLY_AFTER_MODEL_RECEIPT");
+            });
         single.setLimitedBetaGrantRequester((generation,t,a,s,trackId)->{
-            check(generation==101 && t==track && a==wrapper && s==source
+            check(generation==101 && t==track && a==album && s==source
                     && id.equals(trackId),
                     "ONLY_EXACT_CURRENT_SETTER_REQUESTS_SIGNED_OWNER_2010");
             requests.incrementAndGet();
-            check(single.offerLimitedBetaSignedAudio(
-                    generation,t,a,s,trackId,server,origin),
-                    "SIGNED_OWNER_GRANT_CAN_ENTER_ONLY_2010_PENDING");
+            pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant expected=
+                NativeTrackIdBetaPolicy.signedTrialGrant(
+                    trackId,server,origin,now);
+            check(expected!=null
+                    && single.certifyOriginalModelFromSignedTrialGrant(
+                        generation,t,a,s,trackId,expected),
+                    "SIGNED_TRIAL_GRANT_ONLY_CROSS_CHECKS_ORIGINAL_MODEL");
         });
         single.invalidated(101);
-        single.pending(101,wrapper,track,wrapper,source);
+        single.pending(101,wrapper,track,album,source);
         single.originalPublisherTrackIdCandidate(101,id);
         single.completed(101,true);
-        check(requests.get()==1,
-                "ONE_VERIFIED_OWNER_SOURCE_SIGNED_REQUEST");
+        check(requests.get()==1 && fullGrantRequests.get()==1,
+                "ONE_MODEL_CROSS_WITNESS_AND_ONE_FULL_CERTIFIED_REQUEST");
         // Even when the original pre-prepare observes a fresh source,
         // trial must defer to selected publisher current first-open gate.
         single.beforeOriginalPeriodPrepare(
