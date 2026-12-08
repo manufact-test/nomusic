@@ -365,5 +365,44 @@ class AudioEntryPointSafetyTests(unittest.TestCase):
         self.assertEqual(got["public_api_defined_bodies"]["MEDIA3_DATA_SOURCE_OPEN"],2)
         self.assertFalse(got["active_current_track_or_decoder_binding_proven"])
 
+    def test_exact_source_lineage_categories_are_finite_and_redacted(self):
+        from a1_private_2025_audio_entrypoints import (
+            publisher_audio_type_category, semantic_name_label)
+        self.assertEqual(publisher_audio_type_category(
+            "Lru/yandex/music/data/audio/o;"),"TRACK_OBJECT")
+        self.assertEqual(publisher_audio_type_category(
+            "Lru/yandex/music/data/audio/Album;"),"ALBUM_OBJECT")
+        self.assertEqual(publisher_audio_type_category(
+            "Lvendor/private/Hidden;"),"OTHER_OBJECT")
+        self.assertEqual(semantic_name_label("getEditionId"),"editionid")
+        self.assertEqual(semantic_name_label("durationMillis"),"durationmillis")
+        self.assertEqual(semantic_name_label("privateSecret"),"")
+        for value in ("vendor","private","Hidden","Lru/yandex"):
+            self.assertNotIn(value,publisher_audio_type_category(
+                "Lvendor/private/Hidden;"))
+
+    def test_exact_constructor_invoke_registers_35c_and_range(self):
+        from a1_private_2025_audio_entrypoints import _invoke_registers
+        # invoke-direct {v0,v1}, method@1
+        invoke_35c=bytes([0x70,0x20,0x01,0x00,0x10,0x00])
+        self.assertEqual(_invoke_registers(invoke_35c,0,0x70),[0,1])
+        # invoke-direct/range {v4 .. v5}, method@1
+        invoke_range=bytes([0x76,0x02,0x01,0x00,0x04,0x00])
+        self.assertEqual(_invoke_registers(invoke_range,0,0x76),[4,5])
+
+    def test_exact_source_origin_returns_original_allocation_register(self):
+        from a1_private_2025_audio_entrypoints import (
+            _exact_extractor_register_origin_details)
+        from a1_private_dex_flow import decode_instructions
+        class Fake:
+            def type(self,index): return "Lprivate/Source;"
+        # new-instance v2; move-object v1,v2; setDataSource({v0,v1})
+        code=bytes([0x22,0x02,0x07,0x00,0x07,0x21,
+                    0x74,0x02,0x00,0x00,0x00,0x00,0x0e,0x00])
+        origin,allocation_register=_exact_extractor_register_origin_details(
+            Fake(),code,decode_instructions(code),2)
+        self.assertEqual(origin,("NEW_INSTANCE","Lprivate/Source;"))
+        self.assertEqual(allocation_register,2)
+
 if __name__=="__main__":
     unittest.main()
