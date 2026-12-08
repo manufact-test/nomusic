@@ -92,6 +92,12 @@ def semantic_bundle_key(key: str):
     return semantic_field_label(key)
 
 
+def semantic_getter_return_type_allowed(desc: str) -> bool:
+    # IDs may be publisher String values; duration fields may be numeric.
+    # Do not silently drop String AlbumId/EditionId/TrackId getters.
+    return desc in (semantics.ID_TYPES | DURATION_TYPES)
+
+
 def field_category(desc: str) -> str:
     if desc == "Ljava/lang/String;":
         return "string"
@@ -292,7 +298,7 @@ def inspect(splits):
                 if label is None:
                     continue
                 result_type = proto[2:]
-                if result_type not in DURATION_TYPES:
+                if not semantic_getter_return_type_allowed(result_type):
                     continue
                 direct = semantics.direct_getter_field(dex, code_off, owner, result_type)
                 if direct is not None:
