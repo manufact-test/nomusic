@@ -33,6 +33,11 @@ DURATION_FIELD_NAMES = {
     "duration", "durationms", "durationmillis", "length", "lengthms",
     "durationseconds",
 }
+DURATION_FIELD_LABELS = {
+    "duration": "duration", "durationms": "duration_ms",
+    "durationmillis": "duration_ms", "length": "duration",
+    "lengthms": "duration_ms", "durationseconds": "duration_seconds",
+}
 
 
 def category(desc: str) -> str:
@@ -69,8 +74,10 @@ def semantic_counts(rows):
 def inspect(splits):
     old_labels = semantics.SEMANTIC_LABELS
     old_fields = semantics.FIELD_LABELS
+    old_types = semantics.ID_TYPES
     semantics.SEMANTIC_LABELS = {**old_labels, **DURATION_LABELS}
-    semantics.FIELD_LABELS = {**old_fields, **DURATION_LABELS}
+    semantics.FIELD_LABELS = {**old_fields, **DURATION_FIELD_LABELS}
+    semantics.ID_TYPES = old_types | {"D", "F"}
     try:
         dexes = []
         of6_dexes = []
@@ -160,8 +167,9 @@ def inspect(splits):
             "raw_names_values_or_media_exported": False,
             "verdict": (
                 "CANDIDATE_REQUIRES_RUNTIME_SOURCE_JOIN"
-                if any(k in of6_annotations + one_hop_annotations
-                       for k in ("albumid", "editionid", "duration", "duration_ms"))
+                if ({row["label"] for row in of6_annotations + one_hop_annotations}
+                    & {"albumid", "editionid", "duration", "duration_ms",
+                       "duration_seconds"})
                    or direct_getter_counts or named_identity_fields
                 else "NO_SEMANTIC_ALBUM_EDITION_DURATION_IN_OF6_OR_ONE_HOP"
             ),
@@ -169,6 +177,7 @@ def inspect(splits):
     finally:
         semantics.SEMANTIC_LABELS = old_labels
         semantics.FIELD_LABELS = old_fields
+        semantics.ID_TYPES = old_types
 
 
 def run(xapk: Path):
