@@ -480,3 +480,24 @@ Counsel should receive the exact source tree, build scripts and final APK compos
 - Can the browser extension, backend, website and admin application remain proprietary and outside that Corresponding Source based on the actual process/API boundaries?
 
 No release/legal clearance is implied by this source audit.
+
+
+## 6. F_ckCensor Android — source-level behavioral findings (2026-12-08)
+
+Inspected public source revision: [fcensor-data/F_ckCensorAndroid @ 9125d098abd2a050e64e85f972a600ff22499184](https://github.com/fcensor-data/F_ckCensorAndroid/commit/9125d098abd2a050e64e85f972a600ff22499184). The owner-supplied APK and this source revision have not been proven byte-for-byte/build-for-build identical.
+
+The Android module's main audio strategy is a **Retrofit file-info response rewrite**: it identifies a matching `file-info` request, resolves a replacement by Track ID, and rewrites the response DTO's source URL/codec/key/bitrate before Yandex consumes it. The module pairs this with a special `Cipher` pass-through hook. It separately contains:
+- an error-response rescue path that supplies a synthetic file-info JSON body for mapped tracks when the server returns an error;
+- a Gson `JsonReader` interception layer for metadata JSON (tracks/albums/artists/search/artist profiles/likes);
+- stale `tracks_cache` / `tracks_cache_mirror` cleanup;
+- a narrowly matched `INSERT OR ABORT` → `INSERT OR REPLACE` cache insertion adjustment.
+
+The separate Android wrapper runs LSPatch, embeds the module and re-signs Yandex APK splits; this is not the CELIKOM module target.
+
+CELIKOM's current LibXposed API 102 module is still a read-only observer with `ALLOW_SOURCE_MUTATION=false`; it does not currently implement those F_ckCensor response, cipher, metadata or cache mutations. The detailed exact-source links, evidence limits, current CELIKOM file inventory, experiment sequence and explicit exclusions are in [A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md](A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md).
+
+**Important boundary:** F_ckCensor's repository is GPL-3.0. No GPL source, code, identifiers, magic-key constant, implementation or LSPatch wrapper is to be copied into CELIKOM. The response-boundary idea is a research reference only. The Cipher pass-through path conflicts with the current A1 restriction against weakening DRM/authentication boundaries; do not implement it without a separate explicit decision. Preserve all A1 identity, publisher receipt, signed-grant, sealed-file, ORIGINAL fallback, Next, seek and selected-Renderer requirements.
+
+## 7. Deferred legal/source-copy checkpoint
+
+The owner explicitly chose **no mirror and no automated synchronization**. After the Android version is fully working and owner-accepted, and before any public release/distribution, reopen [A1-POST-MOBILE-GPL-REVIEW-AND-MANUAL-SOURCE-COPY-GATE.md](A1-POST-MOBILE-GPL-REVIEW-AND-MANUAL-SOURCE-COPY-GATE.md). At that time review the exact final APK/component composition, settle the legal obligations, and only then prepare a versioned static folder for the owner to copy manually into a separate GitHub repository. Do not publish or create that repository now.
