@@ -317,6 +317,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean fckResponsePinnedHost;
     private final java.util.concurrent.atomic.AtomicInteger fckFileInfoResponseEvents =
         new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.LinkedHashMap<String,Long> recentFileInfoRequestTrackIds =
         new java.util.LinkedHashMap<>();
     private boolean nativeTrackContinuationResumeHookReady;
@@ -4298,9 +4300,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             NativeTrackIdBetaPolicy.Step.ISSUER_HANDLER_ARGS_PRESENT);
                                         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
                                             values[known.trackArgumentIndex]);
-                                        if (known.originalFileInfoApi)
-                                            rememberFileInfoRequestTrackId(
-                                                values[known.trackArgumentIndex]);
+                                        if (known.originalFileInfoApi) {
+                                            boolean trackIdRecorded =
+                                                rememberFileInfoRequestTrackId(
+                                                    values[known.trackArgumentIndex]);
+                                            int requestCount =
+                                                fckFileInfoRequestEvents.incrementAndGet();
+                                            if (requestCount <= 32)
+                                                emit("AUDIO_FCK_REQUEST", "FILE_INFO_API",
+                                                    trackIdRecorded ? "TRACK_ID_RECORDED"
+                                                        : "TRACK_ID_UNAVAILABLE");
+                                        }
                                         // BETA34: preserve the original publisher codec request.
                                         // BETA32's request-only MP3 override did not produce an observed
                                         // MPEG decoder configuration in the fresh phone TXT, and the
@@ -4392,17 +4402,40 @@ public final class ExitCallsiteWitness extends XposedModule {
         for (Constructor<?> candidate : candidates) {
             try {
                 candidate.setAccessible(true);
+                final Class<?>[] parameterTypes = candidate.getParameterTypes();
                 hook(candidate).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         try {
-                            Object raw = chain.getArg(0);
-                            Object body = chain.getArg(1);
-                            String rawText = raw == null ? "" : raw.toString();
-                            if (rawText.contains("file-info")) {
+                            String rawText = null;
+                            Object body = null;
+                            boolean bodySlotSeen = false;
+                            for (int i = 0; i < parameterTypes.length; i++) {
+                                Object argument = chain.getArg(i);
+                                if (argument != null && isOkHttpResponse(argument)) {
+                                    String candidateText = String.valueOf(argument);
+                                    if (candidateText.contains("file-info"))
+                                        rawText = candidateText;
+                                }
+                                if (argument != null && isFileInfoDto(argument.getClass())) {
+                                    body = argument;
+                                    bodySlotSeen = true;
+                                } else if (parameterTypes[i] == Object.class) {
+                                    if (argument == null) {
+                                        body = null;
+                                        bodySlotSeen = true;
+                                    } else if (!isOkHttpResponse(argument)
+                                            && !isOkHttpResponseBody(argument)) {
+                                        body = argument;
+                                        bodySlotSeen = true;
+                                    }
+                                }
+                            }
+                            if (rawText != null) {
                                 int count = fckFileInfoResponseEvents.incrementAndGet();
                                 if (count <= 32) {
                                     String trackId = responseTrackId(rawText);
-                                    String bodyCategory = responseBodyCategory(body);
+                                    String bodyCategory = bodySlotSeen
+                                        ? responseBodyCategory(body) : "BODY_OTHER";
                                     emit("AUDIO_FCK_RESPONSE", "FILEINFO_DTO", bodyCategory);
                                     emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
                                         trackId == null ? "TRACK_ID_ABSENT"
@@ -4418,7 +4451,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     });
                 registered = true;
             } catch (Throwable ignored) {
-                // A failed overload does not prevent another exact overload from registering.
+                // A failed constructor does not prevent another declared constructor from registering.
             }
         }
         if (registered) {
@@ -4429,11 +4462,11 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
-    private void rememberFileInfoRequestTrackId(Object value) {
+    private boolean rememberFileInfoRequestTrackId(Object value) {
         String id = numericTrackId(value);
-        if (id == null) return;
+        if (id == null) return false;
         String digest = trackIdDigest(id);
-        if (digest == null) return;
+        if (digest == null) return false;
         synchronized (recentFileInfoRequestTrackIds) {
             recentFileInfoRequestTrackIds.put(digest, android.os.SystemClock.elapsedRealtime());
             while (recentFileInfoRequestTrackIds.size() > 64) {
@@ -4441,6 +4474,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 recentFileInfoRequestTrackIds.remove(first);
             }
         }
+        return true;
     }
 
     private boolean hasRecentFileInfoRequestTrackId(String id) {
@@ -4477,6 +4511,29 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch (Throwable unavailable) {
             return null;
         }
+    }
+
+    private static boolean isOkHttpResponse(Object value) {
+        if (value == null) return false;
+        for (Class<?> type = value.getClass(); type != null; type = type.getSuperclass())
+            if ("okhttp3.Response".equals(type.getName())) return true;
+        return false;
+    }
+
+    private static boolean isOkHttpResponseBody(Object value) {
+        if (value == null) return false;
+        for (Class<?> type = value.getClass(); type != null; type = type.getSuperclass())
+            if ("okhttp3.ResponseBody".equals(type.getName())) return true;
+        return false;
+    }
+
+    private static boolean isFileInfoDto(Class<?> type) {
+        if (type == null) return false;
+        String name = type.getName();
+        return "com.yandex.music.shared.player.content.remote.fileinfo.GetFileInfoDto"
+                .equals(name)
+            || "com.yandex.music.shared.player.content.remote.fileinfo.FileInfoDto"
+                .equals(name);
     }
 
     private static String responseBodyCategory(Object body) {
