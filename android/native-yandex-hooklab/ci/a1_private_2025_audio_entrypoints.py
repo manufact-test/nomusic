@@ -874,6 +874,9 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                     "same_method_steps":tuple(framework_steps),
                     "same_method_roles":tuple(sorted(body_roles)),
                 })
+        elif framework_steps and sink_lifecycle_rows is not None:
+            caller_owner=dex.method(_index)[0] # private key, never serialized
+            lifecycle_by_owner.setdefault(caller_owner,set()).update(framework_steps)
         if found_exact_media_sink and sink_lifecycle_rows is not None:
             if len(exact_sink_methods)>=4:
                 raise DexError("EXACT_EXTRACTOR_LIFECYCLE_BOUND")
