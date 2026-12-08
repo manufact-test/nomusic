@@ -58,7 +58,7 @@ LABELS = {
     "lengthms", "lengthus",
 }
 MAX_MODEL_ADAPTER_CLASSES = 64
-MAX_METHODS = 60000
+MAX_METHODS = 40000
 MAX_CLASS_STRINGS = 512
 DEX_CONST_STRING = 0x1a
 DEX_CONST_STRING_JUMBO = 0x1b
@@ -118,12 +118,16 @@ def inspect_dexes(dexes):
     method_count = 0
     for dex_index, dex in enumerate(dexes):
         for method, _flags, code_offset in audit.method_definitions_with_flags(dex):
+            owner = method[0]
+            # Exact publisher model/adapter namespace only. Generated adapters
+            # for these two models live with Yandex's original data classes.
+            if not owner.startswith(("Lru/yandex/", "Lcom/yandex/")):
+                continue
             method_count += 1
             if method_count > MAX_METHODS:
                 raise ValueError("TRACK_ALBUM_SERIALIZER_METHOD_BOUND")
             if not code_offset:
                 continue
-            owner = method[0]
             row = classes.setdefault(owner, {
                 "json_api_ref_count": 0,
                 "model_constructor_calls": {"track": 0, "album": 0},
@@ -178,7 +182,7 @@ def inspect_dexes(dexes):
     direct_callers = {target: set() for target in serializer_targets}
     for dex in dexes:
         for caller, _flags, code_offset in audit.method_definitions_with_flags(dex):
-            if not code_offset:
+            if caller[0] not in SOURCE_ROLE_OWNERS or not code_offset:
                 continue
             for _pc, opcode, words in audit.instructions(dex, code_offset):
                 if opcode not in audit.INVOKES:
