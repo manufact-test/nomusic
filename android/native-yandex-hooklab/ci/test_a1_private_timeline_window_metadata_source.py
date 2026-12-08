@@ -1,5 +1,7 @@
 import unittest
 
+# Regression scope: exact signed Timeline Window only; never infer semantics from numeric types.
+
 from a1_private_timeline_window_metadata_source import (
     WINDOW, WINDOW_POPULATOR, DURATION_FIELD_LABELS,
     SEMANTIC_GETTER_LABELS, semantic_field_label, semantic_bundle_key,
