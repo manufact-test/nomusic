@@ -58,6 +58,27 @@ MAX_ANNOTATIONS = 24
 MAX_CLASSES = 100000
 MAX_METHODS_PER_CLASS = 100000
 QUEUE_PAIR_LABELS = {"playableid", "albumidoptional"}
+QUEUE_STRUCTURE_LABELS = {
+    "playabletype", "trackinfo", "tracksourcekey", "batchidoptional",
+    "currentplayableindex", "playablelist", "playerqueue", "playerstate",
+    "status", "progressms", "tracksources", "phonotekasource",
+    "entityoptions", "wavequeue", "liveplayableindex", "entityid",
+    "entitytype", "navigationidoptional", "playbackactionidoptional",
+    "shuffleoptional", "fromoptional", "initialentityoptional",
+    "recommendedplayablelist", "artistid", "playlistid",
+}
+SCHEMA_ROLE_LABELS = {
+    "PLAYABLE": {"playableid", "albumidoptional"},
+    "TRACK_INFO": {"tracksourcekey"},
+    "PLAYER_QUEUE": {"currentplayableindex", "playablelist"},
+    "PLAYER_STATE": {"playerqueue", "status"},
+    "PLAYING_STATUS": {"durationms", "progressms"},
+    "QUEUE_WRAPPER": {"wavequeue"},
+    "WAVE_QUEUE": {"liveplayableindex", "entityoptions"},
+    "ENTITY_OPTIONS": {"tracksources"},
+    "TRACK_SOURCE_ENTRY": {"phonotekasource"},
+    "PHONOTEKA_SOURCE": {"albumid", "artistid", "playlistid"},
+}
 PRIMITIVE_TYPES = {"Z", "B", "C", "S", "I", "J", "F", "D"}
 BOXED_NUMERIC_TYPES = {
     "Ljava/lang/Long;", "Ljava/lang/Integer;", "Ljava/lang/Short;",
@@ -108,14 +129,18 @@ def add_count(mapping, key):
     mapping[key] = mapping.get(key, 0) + 1
 
 
-def canonical_label(value):
+def canonical_label(value, allowed=LABELS):
     if not isinstance(value, str):
         return None
     normal = re.sub(r"[_-]", "", value.lower())
-    return normal if normal in LABELS else None
+    return normal if normal in allowed else None
 
 
-def field_annotation_labels(dex, set_offset):
+def canonical_queue_label(value):
+    return canonical_label(value, QUEUE_STRUCTURE_LABELS)
+
+
+def field_annotation_labels(dex, set_offset, allowed=LABELS):
     if not set_offset:
         return set()
     count = dex.u32(set_offset)
@@ -136,10 +161,77 @@ def field_annotation_labels(dex, set_offset):
             key_idx, pos = uleb(dex, pos)
             value, pos = _encoded_value(dex, pos)
             if is_serialized and dex.string(key_idx) in ("value", "name"):
-                label = canonical_label(value)
+                label = canonical_label(value, allowed)
                 if label:
                     labels.add(label)
     return labels
+
+
+def encoded_value_strings(dex, offset, depth=0):
+    if depth > 10:
+        raise ValueError("QUEUE_SIGNATURE_VALUE_DEPTH")
+    dex.bounds(offset, 1)
+    code = dex.data[offset]
+    offset += 1
+    value_type, arg = code & 31, code >> 5
+    width = arg + 1
+    if value_type in (0x00, 0x02, 0x03, 0x04, 0x06, 0x10, 0x11,
+                      0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b):
+        dex.bounds(offset, width)
+        value = int.from_bytes(dex.data[offset:offset + width], "little")
+        offset += width
+        return ([dex.string(value)] if value_type == 0x17 else []), offset
+    if value_type in (0x1e, 0x1f):
+        return [], offset
+    if value_type == 0x1c:
+        size, offset = uleb(dex, offset)
+        if size > 512:
+            raise ValueError("QUEUE_SIGNATURE_ARRAY_LIMIT")
+        values = []
+        for _ in range(size):
+            nested, offset = encoded_value_strings(dex, offset, depth + 1)
+            values.extend(nested)
+        return values, offset
+    if value_type == 0x1d:
+        _type_idx, offset = uleb(dex, offset)
+        size, offset = uleb(dex, offset)
+        if size > 128:
+            raise ValueError("QUEUE_SIGNATURE_ANNOTATION_LIMIT")
+        values = []
+        for _ in range(size):
+            _key_idx, offset = uleb(dex, offset)
+            nested, offset = encoded_value_strings(dex, offset, depth + 1)
+            values.extend(nested)
+        return values, offset
+    raise ValueError("QUEUE_SIGNATURE_VALUE_TYPE")
+
+
+def field_signature_descriptors(dex, set_offset):
+    if not set_offset:
+        return set()
+    count = dex.u32(set_offset)
+    if count > MAX_ANNOTATIONS:
+        raise ValueError("QUEUE_SIGNATURE_ANNOTATION_SET_LIMIT")
+    descriptors = set()
+    for i in range(count):
+        off = dex.u32(set_offset + 4 + i * 4)
+        if not off:
+            continue
+        dex.bounds(off, 2)
+        annotation_type_idx, pos = uleb(dex, off + 1)
+        is_signature = dex.descriptor(annotation_type_idx) == "Ldalvik/annotation/Signature;"
+        pairs, pos = uleb(dex, pos)
+        if pairs > MAX_ANNOTATIONS:
+            raise ValueError("QUEUE_SIGNATURE_PAIR_LIMIT")
+        for _ in range(pairs):
+            key_idx, pos = uleb(dex, pos)
+            if is_signature and dex.string(key_idx) == "value":
+                values, pos = encoded_value_strings(dex, pos)
+                joined = "".join(values)
+                descriptors.update(re.findall(r"L[^;<>]+;", joined))
+            else:
+                _value, pos = _encoded_value(dex, pos)
+    return descriptors
 
 
 def read_class_data(dex, desc, class_data_off, include_methods):
@@ -189,9 +281,12 @@ def scan_dex(dex):
     class_labels = {}
     class_fields = {}
     class_field_labels = {}
+    class_queue_labels = {}
+    class_field_signature_descs = {}
     candidate_fields = {}
     methods_by_role = {role: [] for role in set(SOURCE_ROLES.values())}
     label_strings = set()
+    queue_label_strings = set()
     skipped_large_classes = 0
     malformed_source_methods = 0
 
@@ -202,6 +297,12 @@ def scan_dex(dex):
             label = None
         if label:
             label_strings.add(label)
+        try:
+            queue_label = canonical_queue_label(dex.string(i))
+        except Exception:
+            queue_label = None
+        if queue_label:
+            queue_label_strings.add(queue_label)
 
     for i in range(dex.class_count):
         base = dex.class_offset + i * 32
@@ -218,6 +319,8 @@ def scan_dex(dex):
         local_fields = {idx for idx, _, _ in fields}
         annotation_off = dex.u32(base + 20)
         annotation_labels = {}
+        annotation_queue_labels = {}
+        annotation_signature_descs = {}
         if annotation_off:
             nf = dex.u32(annotation_off + 4)
             nm = dex.u32(annotation_off + 8)
@@ -229,6 +332,13 @@ def scan_dex(dex):
                 set_off = dex.u32(annotation_off + 20 + j * 8)
                 if field_idx in local_fields:
                     annotation_labels[field_idx] = field_annotation_labels(dex, set_off)
+                    annotation_queue_labels[field_idx] = field_annotation_labels(
+                        dex, set_off, QUEUE_STRUCTURE_LABELS)
+                    annotation_signature_descs[field_idx] = field_signature_descriptors(
+                        dex, set_off)
+        queue_labels = set()
+        per_field_queue_labels = {}
+        per_field_signature_descs = {}
         for field_idx, name, _typ in fields:
             field_labels = set(annotation_labels.get(field_idx, set()))
             label = canonical_label(name)
@@ -238,9 +348,23 @@ def scan_dex(dex):
                 per_field_labels[field_idx] = field_labels
                 labels.update(field_labels)
                 candidate_fields.setdefault(field_idx, set()).update(field_labels)
+            queue_field_labels = set(annotation_queue_labels.get(field_idx, set()))
+            queue_name_label = canonical_queue_label(name)
+            if queue_name_label:
+                queue_field_labels.add(queue_name_label)
+            if queue_field_labels:
+                per_field_queue_labels[field_idx] = queue_field_labels
+                queue_labels.update(queue_field_labels)
+            signature_descs = annotation_signature_descs.get(field_idx, set())
+            if signature_descs:
+                per_field_signature_descs[field_idx] = signature_descs
         if labels:
             class_labels[desc] = labels
             class_field_labels[desc] = per_field_labels
+        if queue_labels:
+            class_queue_labels[desc] = queue_labels
+        if per_field_signature_descs:
+            class_field_signature_descs[desc] = per_field_signature_descs
 
         if role:
             methods_by_role[role].extend(methods)
@@ -489,6 +613,36 @@ def scan_dex(dex):
                 malformed_source_methods += 1
 
     all_labels = set().union(*class_labels.values()) if class_labels else set()
+    def combined_labels(desc):
+        return class_labels.get(desc, set()) | class_queue_labels.get(desc, set())
+    schema_role_descs = {
+        role: {
+            desc for desc in set(class_labels) | set(class_queue_labels)
+            if required <= combined_labels(desc)
+        }
+        for role, required in SCHEMA_ROLE_LABELS.items()
+    }
+    schema_role_type_links = {}
+    link_specs = (
+        ("PLAYER_STATE_TO_PLAYER_QUEUE", "PLAYER_STATE", "PLAYER_QUEUE"),
+        ("PLAYER_STATE_TO_PLAYING_STATUS", "PLAYER_STATE", "PLAYING_STATUS"),
+        ("PLAYER_QUEUE_TO_PLAYABLE", "PLAYER_QUEUE", "PLAYABLE"),
+        ("PLAYABLE_TO_TRACK_INFO", "PLAYABLE", "TRACK_INFO"),
+        ("QUEUE_WRAPPER_TO_WAVE_QUEUE", "QUEUE_WRAPPER", "WAVE_QUEUE"),
+        ("WAVE_QUEUE_TO_ENTITY_OPTIONS", "WAVE_QUEUE", "ENTITY_OPTIONS"),
+        ("ENTITY_OPTIONS_TO_TRACK_SOURCE_ENTRY", "ENTITY_OPTIONS", "TRACK_SOURCE_ENTRY"),
+        ("TRACK_SOURCE_ENTRY_TO_PHONOTEKA_SOURCE", "TRACK_SOURCE_ENTRY", "PHONOTEKA_SOURCE"),
+    )
+    for link_name, source_role, target_role in link_specs:
+        targets = schema_role_descs[target_role]
+        count = 0
+        for source_desc in schema_role_descs[source_role]:
+            for field_idx, _field_name, field_type in class_fields.get(source_desc, []):
+                direct_type = object_descriptor(field_type)
+                generic_types = class_field_signature_descs.get(source_desc, {}).get(field_idx, set())
+                if direct_type in targets or targets.intersection(generic_types):
+                    count += 1
+        schema_role_type_links[link_name] = count
     queue_pair_classes = sum(
         1 for labels in class_labels.values()
         if {"playableid", "albumidoptional"} <= labels
@@ -517,6 +671,13 @@ def scan_dex(dex):
         "candidate_class_count": len(class_labels),
         "queue_track_album_pair_class_count": queue_pair_classes,
         "queue_pair_details": queue_pair_details,
+        "queue_label_string_presence": {
+            label: label in queue_label_strings for label in sorted(QUEUE_STRUCTURE_LABELS)
+        },
+        "queue_schema_role_class_counts": {
+            role: len(descs) for role, descs in schema_role_descs.items()
+        },
+        "queue_schema_role_type_link_counts": schema_role_type_links,
         "track_album_edition_duration_class_count": complete_receipt_classes,
         "playable_album_edition_duration_class_count": playable_receipt_classes,
         "version_id_candidate_class_count": len(version_owners),
@@ -544,6 +705,10 @@ def scan(splits):
         "candidate_class_count": 0,
         "queue_track_album_pair_class_count": 0,
         "queue_pair_details": [],
+        "queue_label_string_presence": {label: False for label in sorted(QUEUE_STRUCTURE_LABELS)},
+        "queue_schema_role_class_counts": {role: 0 for role in SCHEMA_ROLE_LABELS},
+        "queue_schema_role_type_link_counts": {},
+
         "track_album_edition_duration_class_count": 0,
         "playable_album_edition_duration_class_count": 0,
         "version_id_candidate_class_count": 0,
@@ -580,6 +745,14 @@ def scan(splits):
                             "playable_album_version_duration_class_count"):
                     total[key] += result[key]
                 total["queue_pair_details"].extend(result["queue_pair_details"])
+                total["queue_schema_role_type_link_counts"] = {
+                    key: total["queue_schema_role_type_link_counts"].get(key, 0) + value
+                    for key, value in result["queue_schema_role_type_link_counts"].items()
+                }
+                for label, present in result["queue_label_string_presence"].items():
+                    total["queue_label_string_presence"][label] |= present
+                for role, count in result["queue_schema_role_class_counts"].items():
+                    total["queue_schema_role_class_counts"][role] += count
                 for label, present in result["label_string_presence"].items():
                     total["label_string_presence"][label] |= present
                 for role, count in result["source_role_field_read_counts"].items():
