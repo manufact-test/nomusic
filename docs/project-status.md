@@ -1,3 +1,11 @@
+## Mandatory post-mobile legal/source-copy reminder — DEFERRED
+
+When CELIKOM Android is fully working and owner-accepted in the original Yandex player, and **before any public release or distribution**, reopen [the post-mobile GPL review and manual source-copy gate](android/A1-POST-MOBILE-GPL-REVIEW-AND-MANUAL-SOURCE-COPY-GATE.md). Review the exact final APK/component composition and determine the applicable source obligations before preparing any public source package.
+
+Owner's chosen workflow: keep this repository as the sole development source of truth; do **not** create a mirror or automated sync. After the legal scope is settled, prepare a static, versioned folder and let the owner manually copy it into a separate GitHub repository. **Do not create that public repository or publish the folder now.** This is a mandatory future release-preparation reminder, not a current development blocker.
+
+---
+
 ## 2026-11-02 — Android 0.3.85 owner accepts seeking; intro/join and Yandex crossfade remain open
 
 **Current owner verdict:** 0.3.85 / versionCode 86 on HONOR has smooth ordinary in-song finger seeking, including after Next; the owner reports no seek lag in the latest listening retest. Song beginnings/new-track joins are much better than 0.3.84 but still audibly imperfect and vary by track. Do **not** mark the audio work complete. Owner's rough progress estimate: ~70% (subjective estimate, not an engineering metric).
