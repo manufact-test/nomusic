@@ -1,5 +1,7 @@
 # A1-301 — live #120 mode-0 Child-return / deferred Factory hookup (source + CI gate)
 
+> **Historical checkpoint superseded by A1-302 (2026-12-08).** Since this snapshot, the exact Child Of6 → current Timeline/Source MediaItem join and same-invocation proof-item check were added; the owner worker path now calls the existing file store on the network executor with finite fail-closed outcomes; and the bounded signed Of6/one-hop metadata audit returned no semantic AlbumId/editionId/duration candidates. Latest CI #48014691211 completed JVM + native ARM13 successfully but explicitly returned `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; no owner APK. Read [A1-302](A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md) for the current state and next task. The publisher-certified `TrackId+AlbumId+editionId+duration` producer is still missing, so the worker is coded but not proven reached with a valid receipt; no sealed MP3 or selected audio proof.
+
 Date: 2026-12-08. Repo `manufact-test/nomusic`.
 Branch `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
 Direct continuation of A1-300, governed by A1-299 and roadmap A1-204.
