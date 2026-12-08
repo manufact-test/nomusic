@@ -19,23 +19,6 @@ public final class NativeRamilTrackOnlyLineageTest {
         }
     }
 
-    private static final class OwnerAlbumModel {
-        final String id;
-        final String title;
-        OwnerAlbumModel(String id) { this.id=id;this.title="fixture"; }
-    }
-    private static final class OwnerTrackModel {
-        final OwnerAlbumModel album;
-        final String trackId;
-        final String editionId;
-        final long durationMs;
-        OwnerTrackModel(OwnerAlbumModel album,String trackId,
-                String editionId,long durationMs) {
-            this.album=album;this.trackId=trackId;
-            this.editionId=editionId;this.durationMs=durationMs;
-        }
-    }
-
     private static void check(boolean ok,String message) {
         if(!ok)throw new AssertionError(message);
     }
@@ -580,6 +563,10 @@ public final class NativeRamilTrackOnlyLineageTest {
      * owner catalog token (NOT publisher AlbumId/edition), while the real
      * first-open host separately checks original current Timeline/Factory.
      */
+    /**
+     * The owner-consented trackId-only ticket is not publisher Album/Edition
+     * evidence and must never arm the native Exo route.
+     */
     private static void oneOwner2010DeferredNativeExo() throws Exception {
         final String id=NativeTrackIdBetaPolicy.TATEM_2010;
         final long now=1795160000000L,expires=now+300000L;
@@ -589,25 +576,10 @@ public final class NativeRamilTrackOnlyLineageTest {
         pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant server=
                 new pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant(
                     id,null,null,180000L,2,true,true,url,expires,"audio/mpeg");
-        final byte[] sound="CELIKOM-OWNER-2010"
-                .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute(
-            (signed,mime)->new NativeExoAlternateByteRoute.Cursor() {
-                int position;
-                public long open(long start) throws java.io.IOException {
-                    check(start>=0 && start<sound.length,
-                            "SINGLE_2010_FIRST_OPEN_OFFSET_VALID");
-                    position=(int)start;
-                    return sound.length-start;
-                }
-                public int read(byte[] out,int offset,int len) {
-                    if(position==sound.length)return -1;
-                    int count=Math.min(len,sound.length-position);
-                    System.arraycopy(sound,position,out,offset,count);
-                    position+=count;
-                    return count;
-                }
-                public void close() { }
+            (signed,mime)->{
+                throw new AssertionError(
+                    "TRACKID_ONLY_OWNER_TICKET_MUST_NEVER_OPEN_ALT_CURSOR");
             });
         NativeEarlySourceLifecycleBridge single=
                 new NativeEarlySourceLifecycleBridge(
@@ -615,77 +587,40 @@ public final class NativeRamilTrackOnlyLineageTest {
         single.enableSourceBatchReadOnly();
         single.enableOneOwner2010NativeExoTrial();
         single.startForAuthenticatedOwner();
-        Object wrapper=new Object(),source=new Object();
-        OwnerAlbumModel album=new OwnerAlbumModel(
-            NativeTrackIdBetaPolicy.BETA_ALBUM);
-        OwnerTrackModel track=new OwnerTrackModel(album,id,
-            NativeTrackIdBetaPolicy.BETA_EDITION,180000L);
+        Object wrapper=new Object(),track=new Object(),source=new Object();
         Object originalDataSource=new Object(),originalPeriod=new Object();
         java.util.concurrent.atomic.AtomicInteger requests=
                 new java.util.concurrent.atomic.AtomicInteger();
-        java.util.concurrent.atomic.AtomicInteger fullGrantRequests=
-                new java.util.concurrent.atomic.AtomicInteger();
-        single.setAuthenticatedSourceGrantRequester(
-            (generation,t,a,s,trackId,albumId,editionId,durationMs)->{
-                fullGrantRequests.incrementAndGet();
-                check(generation==101 && t==track && a==album && s==source
-                        && id.equals(trackId)
-                        && NativeTrackIdBetaPolicy.BETA_ALBUM.equals(albumId)
-                        && NativeTrackIdBetaPolicy.BETA_EDITION.equals(editionId)
-                        && durationMs==180000L,
-                        "FULL_CERTIFIED_REQUEST_USES_EXACT_ORIGINAL_MODEL_VALUES");
-                pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant full=
-                    new pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant(
-                        trackId,albumId,editionId,durationMs,2,true,true,url,
-                        expires,"audio/mpeg");
-                NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
-                    trackId,albumId,editionId,true,true,true,true,true,true);
-                check(single.offerAuthenticatedApprovedAudio(
-                    generation,t,a,s,candidate,full,origin,durationMs),
-                    "FULL_CERTIFIED_GRANT_QUEUED_ONLY_AFTER_MODEL_RECEIPT");
-            });
         single.setLimitedBetaGrantRequester((generation,t,a,s,trackId)->{
-            check(generation==101 && t==track && a==album && s==source
+            check(generation==101 && t==track && a==wrapper && s==source
                     && id.equals(trackId),
                     "ONLY_EXACT_CURRENT_SETTER_REQUESTS_SIGNED_OWNER_2010");
             requests.incrementAndGet();
-            pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant expected=
-                NativeTrackIdBetaPolicy.signedTrialGrant(
-                    trackId,server,origin,now);
-            check(expected!=null
-                    && single.certifyOriginalModelFromSignedTrialGrant(
-                        generation,t,a,s,trackId,expected),
-                    "SIGNED_TRIAL_GRANT_ONLY_CROSS_CHECKS_ORIGINAL_MODEL");
+            check(!single.offerLimitedBetaSignedAudio(
+                    generation,t,a,s,trackId,server,origin),
+                    "SIGNED_TRACKID_ONLY_OWNER_GRANT_CANNOT_MINT_PUBLISHER_RECEIPT");
         });
         single.invalidated(101);
-        single.pending(101,wrapper,track,album,source);
+        single.pending(101,wrapper,track,wrapper,source);
         single.originalPublisherTrackIdCandidate(101,id);
         single.completed(101,true);
-        check(requests.get()==1 && fullGrantRequests.get()==1,
-                "ONE_MODEL_CROSS_WITNESS_AND_ONE_FULL_CERTIFIED_REQUEST");
-        // Even when the original pre-prepare observes a fresh source,
-        // trial must defer to selected publisher current first-open gate.
+        check(requests.get()==1,
+                "ONE_VERIFIED_OWNER_SOURCE_SIGNED_REQUEST");
         single.beforeOriginalPeriodPrepare(
                 101,track,wrapper,source,originalPeriod,originalDataSource);
         check(single.wasPrePrepareOriginalSourceInstance(
                     101,originalPeriod,originalDataSource),
                 "ONE_ORIGINAL_PREPREPARE_PRODUCT_STILL_PRESENT");
         check(route.readStatusForSource(originalDataSource)!=2,
-                "SIGNED_OWNER_2010_NEVER_ARMS_AT_PREPARE_OR_PREFETCH");
-        check(single.armDeferredOriginalDataSource(
-                101,track,wrapper,source,originalDataSource),
-                "VERIFIED_SAME_CURRENT_FIRST_OPEN_CAN_ARM_ONE_2010");
-        check(Long.valueOf(sound.length).equals(
-                    route.openIfApproved(originalDataSource,0,-1L)),
-                "ONE_NATIVE_EXO_DATASOURCE_OPENS_APPROVED_ENCODED_OWNER_FILE");
-        byte[] bytes=new byte[sound.length];
-        int n=route.readIfApproved(
-                originalDataSource,bytes,0,bytes.length);
-        check(n==sound.length
-                    && java.util.Arrays.equals(bytes,sound),
-                "SAME_ORIGINAL_NATIVE_EXO_READS_ONLY_APPROVED_OWNER_BYTES");
-        check(route.closeIfApproved(originalDataSource),
-                "ONE_OWNER_SOURCE_HAS_EXCLUSIVE_ALT_CLOSE");
+                "SIGNED_OWNER_TICKET_NEVER_ARMS_AT_PREPARE_OR_PREFETCH");
+        check(!single.armDeferredOriginalDataSource(
+                    101,track,wrapper,source,originalDataSource),
+                "NO_PUBLISHER_ALBUM_EDITION_RECEIPT_NO_FIRST_OPEN_ARM");
+        check(!route.isArmed(originalDataSource)
+                    && route.openIfApproved(originalDataSource,0,-1L)==null,
+                "ORIGINAL_EXO_SOURCE_REMAINS_UNMODIFIED");
+        check(single.chosenSource()==NativeSourceGate.Choice.ORIGINAL,
+                "OWNER_TRACKID_TICKET_PRESERVES_ORIGINAL_FALLBACK");
 
         // A separate publisher track cannot borrow the one-song trial.
         NativeExoAlternateByteRoute unrelatedRoute=
@@ -709,7 +644,7 @@ public final class NativeRamilTrackOnlyLineageTest {
                 201,NativeTrackIdBetaPolicy.RAMIL_AU);
         other.completed(201,true);
         check(wrongRequests.get()==0 && other.chosenSource()==
-                pro.celikom.yandex.nativehooklab.NativeSourceGate.Choice.ORIGINAL,
+                NativeSourceGate.Choice.ORIGINAL,
                 "UNRELATED_RAMIL_AND_ALL_OTHER_SONGS_REMAIN_ORIGINAL_READONLY");
         other.stopForAuthenticatedOwner();
         single.stopForAuthenticatedOwner();
