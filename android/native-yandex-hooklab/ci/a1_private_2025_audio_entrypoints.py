@@ -849,12 +849,13 @@ def count_direct_public_invocations(dex, private_sink_rows=None, sink_lifecycle_
                             private_sink_rows.append((
                                 dex.method(_index)[0],
                                 _exact_extractor_register_origin(dex,code,instructions,index)))
-        caller_owner=dex.method(_index)[0] # private key, never serialized
-        if framework_steps:
-            lifecycle_by_owner.setdefault(caller_owner,set()).update(framework_steps)
-        if body_roles:
-            roles_by_owner.setdefault(caller_owner,set()).update(body_roles)
+        caller_owner=None
         if extractor_source_rows is not None:
+            caller_owner=dex.method(_index)[0] # private key, never serialized
+            if framework_steps:
+                lifecycle_by_owner.setdefault(caller_owner,set()).update(framework_steps)
+            if body_roles:
+                roles_by_owner.setdefault(caller_owner,set()).update(body_roles)
             for sink_index,shape in extractor_sink_indexes:
                 argument_origin=_exact_extractor_register_origin(
                     dex,code,instructions,sink_index)
