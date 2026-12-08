@@ -492,6 +492,50 @@ final class NativeEarlySourceLifecycleBridge
     }
 
     /**
+     * The signed owner trial grant is ONLY an expected-value comparator here.
+     * AlbumId, editionId and duration are accepted only when each value is
+     * independently found exactly once on the same original Yandex model
+     * objects already bound to this successful source setter generation.
+     * No audio is admitted by this method; it only mints the original-model
+     * receipt and starts the existing full certified-source grant request.
+     */
+    synchronized boolean certifyOriginalModelFromSignedTrialGrant(
+            long generation,Object originalTrack,Object originalAlbum,
+            Object originalSource,String exactPublisherTrackId,
+            pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant signedTrialGrant) {
+        if(signedTrialGrant==null
+                || !NativeGrantContract.isExactTrackId(exactPublisherTrackId)
+                || !exactPublisherTrackId.equals(signedTrialGrant.trackId)
+                || !isSuccessfulOriginalSource(generation,originalTrack,
+                    originalAlbum,originalSource)
+                || originalPublisherTrackIdCandidate==null
+                || !originalPublisherTrackIdCandidate.equals(exactPublisherTrackId)
+                || publisherTrackIdConflict || originalPeriodPrepareSealed
+                || originalPeriodRef!=null || authenticatedRequester==null) {
+            NativeTrackIdBetaPolicy.mark(
+                NativeTrackIdBetaPolicy.Step.ORIGINAL_MODEL_METADATA_REJECTED);
+            return false;
+        }
+        NativeTrackAlbumModelValueWitness.Result model =
+            NativeTrackAlbumModelValueWitness.match(
+                originalTrack,originalAlbum,exactPublisherTrackId,
+                signedTrialGrant.albumId,signedTrialGrant.editionId,
+                signedTrialGrant.durationMs);
+        if(!model.matched()) {
+            NativeTrackIdBetaPolicy.mark(
+                NativeTrackIdBetaPolicy.Step.ORIGINAL_MODEL_METADATA_REJECTED);
+            return false;
+        }
+        boolean certified=onCertifiedOriginalSourceWithDuration(
+            generation,originalTrack,originalAlbum,originalSource,
+            exactPublisherTrackId,model.albumId,model.editionId,model.durationMs);
+        NativeTrackIdBetaPolicy.mark(certified
+            ?NativeTrackIdBetaPolicy.Step.ORIGINAL_MODEL_METADATA_MATCHED
+            :NativeTrackIdBetaPolicy.Step.ORIGINAL_MODEL_METADATA_REJECTED);
+        return certified;
+    }
+
+    /**
      * Full original same-source identity AND separately proven original duration.
      * No caller may supply its duration or edition from CELIKOM's server reply.
      * Fail closed on absent/late proof. Network is asynchronous and cannot
