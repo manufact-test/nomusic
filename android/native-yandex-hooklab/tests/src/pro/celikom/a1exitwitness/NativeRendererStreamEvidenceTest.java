@@ -2247,9 +2247,10 @@ public final class NativeRendererStreamEvidenceTest {
         } finally {e.exitTrackPlayerSource(setter);}
         check(e.exactCurrentOriginalQueueHolderForPeriod(period,source)==holder,
             "SOURCE_FIRST_EXACT_SETTER_SAME_PERIOD_ID_LIVE_SLOT_SELECTED");
-        check(e.exactCurrentOriginalMediaItemForPeriod(
-            period,source,childItem),
-            "SOURCE_FIRST_CHILD_OF6_EQUALS_CURRENT_TIMELINE_AND_SOURCE_MEDIAITEM");
+        String exactItemStatus=e.exactCurrentOriginalMediaItemStatus(
+            period,source,childItem);
+        check("MATCH".equals(exactItemStatus),
+            "SOURCE_FIRST_CHILD_OF6_EQUALS_CURRENT_TIMELINE_AND_SOURCE_MEDIAITEM:"+exactItemStatus);
         check(!e.exactCurrentOriginalMediaItemForPeriod(
             period,source,new FakeMediaItem("OTHER_NOT_PROOF")),
             "SOURCE_FIRST_OTHER_CHILD_MEDIAITEM_REJECTED");
