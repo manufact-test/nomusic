@@ -202,6 +202,88 @@ public final class CelikomOriginalFB0Factory120Test {
                     "init","start","bytes:3","end")),
                 "publisher's genuine fB0 helper event pairs balanced on seek/close");
 
+        // The real #120 first open can carry a positive publisher length.
+        // That length belongs to the original encoding, so the complete signed
+        // local MP3 must be exposed; after its first positive read is delivered
+        // through fB0, subsequent seeks use the local MP3 byte coordinates.
+        Fixture finiteFirstOpen=new Fixture();
+        List<Boolean> coordinateModes=new ArrayList<>();
+        Native120SourceFirstAdapter.LocalRangeMap finiteMap=
+                new Native120SourceFirstAdapter.LocalRangeMap() {
+                    @Override public NativeProxyDataSourceFactory.Range map(
+                            Object spec,Native120SourceFirstAdapter.Selected selected,
+                            Native120SourceFirstAdapter.SignedAsset signed)
+                            throws IOException {
+                        return map(spec,selected,signed,false);
+                    }
+                    @Override public NativeProxyDataSourceFactory.Range map(
+                            Object spec,Native120SourceFirstAdapter.Selected selected,
+                            Native120SourceFirstAdapter.SignedAsset signed,
+                            boolean localCoordinatesConfirmed) throws IOException {
+                        coordinateModes.add(localCoordinatesConfirmed);
+                        UC2 request=(UC2)spec;
+                        if(!localCoordinatesConfirmed) {
+                            if(request.position!=0
+                                    || (request.length!=-1 && request.length<=0))
+                                throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+                            return new NativeProxyDataSourceFactory.Range(0,-1);
+                        }
+                        return new NativeProxyDataSourceFactory.Range(
+                                request.position,request.length);
+                    }
+                };
+        Object finiteSource=finiteFirstOpen.source(finiteFirstOpen.prepareWith(finiteMap));
+        yes("ABCDEFGHIJ".equals(
+                finiteFirstOpen.playback(finiteSource,new UC2(0,1))),
+                "positive publisher first-open length does not truncate the signed MP3");
+        yes(coordinateModes.equals(List.of(false)),
+                "first local open uses publisher-origin coordinates");
+        yes("DEFG".equals(
+                finiteFirstOpen.playback(finiteSource,new UC2(3,4))),
+                "post-read seek uses local MP3 coordinates");
+        yes(coordinateModes.equals(List.of(false,true)),
+                "local coordinates are enabled only after positive bytes reach original host");
+        invoke(CC2.class.getMethod("close"),finiteSource);
+
+        // A seek before any positive local byte reaches the host still carries
+        // publisher coordinates and must fail closed, even after open returned.
+        Fixture preReadSeek=new Fixture();
+        List<Boolean> preReadModes=new ArrayList<>();
+        Native120SourceFirstAdapter.LocalRangeMap preReadMap=
+                new Native120SourceFirstAdapter.LocalRangeMap() {
+                    @Override public NativeProxyDataSourceFactory.Range map(
+                            Object spec,Native120SourceFirstAdapter.Selected selected,
+                            Native120SourceFirstAdapter.SignedAsset signed)
+                            throws IOException {
+                        return map(spec,selected,signed,false);
+                    }
+                    @Override public NativeProxyDataSourceFactory.Range map(
+                            Object spec,Native120SourceFirstAdapter.Selected selected,
+                            Native120SourceFirstAdapter.SignedAsset signed,
+                            boolean localCoordinatesConfirmed) throws IOException {
+                        preReadModes.add(localCoordinatesConfirmed);
+                        UC2 request=(UC2)spec;
+                        if(!localCoordinatesConfirmed) {
+                            if(request.position!=0
+                                    || (request.length!=-1 && request.length<=0))
+                                throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+                            return new NativeProxyDataSourceFactory.Range(0,-1);
+                        }
+                        return new NativeProxyDataSourceFactory.Range(
+                                request.position,request.length);
+                    }
+                };
+        Object preReadSource=preReadSeek.source(preReadSeek.prepareWith(preReadMap));
+        invoke(OPEN,preReadSource,new UC2(0,1));
+        boolean preReadSeekRejected=false;
+        try {invoke(OPEN,preReadSource,new UC2(3,4));}
+        catch(IOException expected) {preReadSeekRejected=true;}
+        yes(preReadSeekRejected && preReadModes.equals(List.of(false,false)),
+                "nonzero seek before positive host read remains publisher-origin and is rejected");
+        yes(preReadSeek.publisher.creates==0,
+                "pre-read seek rejection never switches to original after local commit");
+        invoke(CC2.class.getMethod("close"),preReadSource);
+
         Fixture late=new Fixture();
         late.approved[0]=null;
         Object pending=late.source(late.prepare());

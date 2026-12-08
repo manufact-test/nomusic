@@ -33,6 +33,10 @@ public final class NativeProxyDataSourceFactory implements InvocationHandler {
 
     public interface DataSpecRangeReader {
         Range read(Object dataSpec) throws IOException;
+
+        /** Called only after positive local bytes survive the real fB0 callbacks
+         * and are about to be returned to the original host. */
+        default void onPositiveReadDeliveredToHost() { }
     }
 
     public interface UriFactory {

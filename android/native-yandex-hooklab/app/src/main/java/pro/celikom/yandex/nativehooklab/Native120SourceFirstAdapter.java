@@ -37,6 +37,18 @@ public final class Native120SourceFirstAdapter {
     public interface LocalRangeMap {
         NativeProxyDataSourceFactory.Range map(Object originalDataSpec,
                 Selected exactCurrent, SignedAsset approved) throws IOException;
+
+        /**
+         * Before any local bytes reach the original host, DataSpec coordinates
+         * still describe the publisher resource. After the same class-backed
+         * source has delivered positive local bytes, later coordinates are
+         * derived from the local extractor's seek map.
+         */
+        default NativeProxyDataSourceFactory.Range map(Object originalDataSpec,
+                Selected exactCurrent, SignedAsset approved,
+                boolean localCoordinatesConfirmed) throws IOException {
+            return map(originalDataSpec,exactCurrent,approved);
+        }
     }
 
     public static final class Selected {

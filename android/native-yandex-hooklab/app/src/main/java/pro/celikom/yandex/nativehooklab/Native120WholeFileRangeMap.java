@@ -3,15 +3,18 @@ package pro.celikom.yandex.nativehooklab;
 import java.io.IOException;
 
 /**
- * Strict #120 UC2 -> LOCAL whole-file range mapping for a future approved
- * single-source owner trial. This is a mapper, NOT a hook, identity resolver,
- * grant issuer, or evidence that alternative audio is installed.
+ * Strict #120 UC2 -> local-file mapping for the class-backed source-first path.
  *
- * The publisher's encoded-byte offsets belong to a DIFFERENT recording.
- * Reusing them as positions in a local MP3 would produce incorrect seeks or
- * mix byte streams. Only an original zero-offset, unbounded, whole-resource
- * open can safely map to local offset zero WITHOUT an independently proven
- * time-to-local-byte mapping. Seeks / finite network chunks are rejected.
+ * Before the first positive local read reaches the original host, only a
+ * zero-offset, byte-zero request can select the complete signed MP3. A
+ * positive publisher length describes the ORIGINAL encoding, not the distinct
+ * local MP3, so it must not truncate that file.
+ *
+ * Once this exact DataSource has delivered positive local bytes through the
+ * publisher fB0 callbacks, the extractor's subsequent DataSpec positions and
+ * lengths are local-file coordinates. They may be mapped directly, but remain
+ * bounded by the signed file size. Nonzero URI-position offsets are always
+ * rejected by NativeDataSpecRangeReader.
  *
  * The caller must still pass independently verified current publisher
  * Track/Album/edition+queue and the approved signed local file. No alternate
@@ -49,15 +52,44 @@ public final class Native120WholeFileRangeMap
             Object exactOriginalDataSpec,
             Native120SourceFirstAdapter.Selected selected,
             Native120SourceFirstAdapter.SignedAsset signed) throws IOException {
+        return map(exactOriginalDataSpec,selected,signed,false);
+    }
+
+    @Override public NativeProxyDataSourceFactory.Range map(
+            Object exactOriginalDataSpec,
+            Native120SourceFirstAdapter.Selected selected,
+            Native120SourceFirstAdapter.SignedAsset signed,
+            boolean localCoordinatesConfirmed) throws IOException {
         // The real #120 class-backed factory rechecks selection before/after
         // this call; repeat the file guard to reject a swapped/expired asset.
         if(selected==null || signed==null
                 || !"audio/mpeg".equals(signed.mime)
                 || !Native120SourceFirstAdapter.approvedSignedAsset(signed,selected))
             throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
-        NativeProxyDataSourceFactory.Range original=originalUc2.read(exactOriginalDataSpec);
-        if(original.position!=0 || original.length!=-1L)
+
+        NativeProxyDataSourceFactory.Range original=
+                originalUc2.read(exactOriginalDataSpec);
+        if(original.position<0 || original.length < -1L)
             throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
-        return new NativeProxyDataSourceFactory.Range(0,-1L);
+
+        if(!localCoordinatesConfirmed) {
+            // The first request belongs to the publisher's different encoding.
+            // Ignore its positive finite length and expose the complete signed
+            // local resource. A nonzero/invalid first offset cannot be mapped.
+            if(original.position!=0
+                    || (original.length!=-1L && original.length<=0))
+                throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+            return new NativeProxyDataSourceFactory.Range(0,-1L);
+        }
+
+        // A positive local read has reached the original host. Subsequent
+        // ranges now come from the local MP3 extractor/SeekMap, not publisher
+        // byte offsets. Preserve exact range semantics and reject overrun.
+        if(original.position>signed.bytes
+                || (original.length!=-1L
+                    && original.length>signed.bytes-original.position))
+            throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+        return new NativeProxyDataSourceFactory.Range(
+                original.position,original.length);
     }
 }

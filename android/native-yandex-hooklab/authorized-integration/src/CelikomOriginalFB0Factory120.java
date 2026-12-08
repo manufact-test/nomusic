@@ -240,7 +240,7 @@ public final class CelikomOriginalFB0Factory120 {
             return original(exactOriginalFactory);
         final NativeProxyDataSourceFactory.Range first;
         try {
-            first=ranges.map(originalSpec,expected,signed);
+            first=ranges.map(originalSpec,expected,signed,false);
         } catch(IOException | RuntimeException unsupported) {
             // No ALT was chosen. Incorrect original byte positions,
             // Source/queue changes or a stale mapper preserve ORIGINAL.
@@ -252,21 +252,29 @@ public final class CelikomOriginalFB0Factory120 {
             return original(exactOriginalFactory);
 
         final Object pinnedSpec=originalSpec;
-        final boolean[] firstRead={true};
-        NativeProxyDataSourceFactory.DataSpecRangeReader pinnedRange=spec -> {
-            if(firstRead[0]) {
-                firstRead[0]=false;
-                if(spec!=pinnedSpec)
+        NativeProxyDataSourceFactory.DataSpecRangeReader pinnedRange=
+                new NativeProxyDataSourceFactory.DataSpecRangeReader() {
+            private boolean firstRead=true;
+            private boolean localCoordinatesConfirmed;
+            @Override public synchronized NativeProxyDataSourceFactory.Range read(
+                    Object spec) throws IOException {
+                if(firstRead) {
+                    firstRead=false;
+                    if(spec!=pinnedSpec)
+                        throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
+                    return first;
+                }
+                if(!stillSame(expected,current) || !approved(signed,expected))
+                    throw new IOException("NATIVE120_SIGNED_SOURCE_SUPERSEDED");
+                NativeProxyDataSourceFactory.Range next=
+                        ranges.map(spec,expected,signed,localCoordinatesConfirmed);
+                if(next==null || !validRange(next,signed.bytes))
                     throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
-                return first;
+                return next;
             }
-            if(!stillSame(expected,current) || !approved(signed,expected))
-                throw new IOException("NATIVE120_SIGNED_SOURCE_SUPERSEDED");
-            NativeProxyDataSourceFactory.Range next=
-                    ranges.map(spec,expected,signed);
-            if(next==null || !validRange(next,signed.bytes))
-                throw new NativeProxyDataSourceFactory.IncompatibleLocalDataSpec();
-            return next;
+            @Override public synchronized void onPositiveReadDeliveredToHost() {
+                localCoordinatesConfirmed=true;
+            }
         };
         NativeProxyDataSourceFactory.Binding b=signed.binding;
         NativeProxyDataSourceFactory.Binding currentBinding=

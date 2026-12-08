@@ -46,6 +46,15 @@ public final class Native120WholeFileRangeMapTest {
         catch(IOException expected) {denied=true;}
         yes(denied,name);
     }
+    private static void rejectsAfterLocalRead(Native120WholeFileRangeMap map,
+            Object request,Native120SourceFirstAdapter.Selected selected,
+            Native120SourceFirstAdapter.SignedAsset signed,String name)
+            throws Exception {
+        boolean denied=false;
+        try {map.map(request,selected,signed,true);}
+        catch(IOException expected) {denied=true;}
+        yes(denied,name);
+    }
     private static String hash(File file) throws Exception {
         byte[] raw=MessageDigest.getInstance("SHA-256").digest(
                 Files.readAllBytes(file.toPath()));
@@ -80,18 +89,41 @@ public final class Native120WholeFileRangeMapTest {
                 spec(0,0,-1),selected,signed);
         yes(full.position==0 && full.length==-1,
                 "exact original unbounded whole-file request maps to local file zero");
+        NativeProxyDataSourceFactory.Range finiteFirst=map.map(
+                spec(0,0,1),selected,signed);
+        yes(finiteFirst.position==0 && finiteFirst.length==-1,
+                "positive publisher length cannot truncate the distinct signed MP3");
         rejects(map,spec(1,0,-1),selected,signed,
                 "original URI-position-offset must not index another MP3");
         rejects(map,spec(0,1,-1),selected,signed,
                 "publisher seek bytes cannot become local MP3 byte offset");
-        rejects(map,spec(0,0,9),selected,signed,
-                "finite original network chunk is not full local recording");
         rejects(map,spec(0,0,0),selected,signed,
                 "zero-length original chunk cannot select local audio");
         rejects(map,spec(0,-1,-1),selected,signed,
                 "negative publisher position rejected");
         rejects(map,spec(0,0,-2),selected,signed,
                 "invalid publisher length rejected");
+
+        NativeProxyDataSourceFactory.Range localSeek=map.map(
+                spec(0,3,4),selected,signed,true);
+        yes(localSeek.position==3 && localSeek.length==4,
+                "after positive local bytes reach host, seek uses local MP3 coordinates");
+        NativeProxyDataSourceFactory.Range localTail=map.map(
+                spec(0,8,-1),selected,signed,true);
+        yes(localTail.position==8 && localTail.length==-1,
+                "local open-ended seek reads exact suffix to EOF");
+        NativeProxyDataSourceFactory.Range localEmpty=map.map(
+                spec(0,10,0),selected,signed,true);
+        yes(localEmpty.position==10 && localEmpty.length==0,
+                "zero-length local range at EOF preserves DataSpec semantics");
+        rejectsAfterLocalRead(map,spec(0,9,2),selected,signed,
+                "local finite range beyond signed EOF is rejected");
+        rejectsAfterLocalRead(map,spec(0,11,-1),selected,signed,
+                "local position after signed EOF is rejected");
+        rejectsAfterLocalRead(map,spec(1,3,4),selected,signed,
+                "nonzero URI-position-offset remains rejected after local commit");
+        rejectsAfterLocalRead(map,spec(0,3,-2),selected,signed,
+                "invalid local negative length remains rejected");
         rejects(map,new Object(),selected,signed,
                 "foreign DataSpec cannot select local file");
         rejects(map,spec(0,0,-1),null,signed,

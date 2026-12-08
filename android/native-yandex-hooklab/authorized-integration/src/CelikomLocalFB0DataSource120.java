@@ -51,6 +51,7 @@ public final class CelikomLocalFB0DataSource120 extends fB0 {
     }
 
     private final NativeProxyDataSourceFactory.Binding binding;
+    private final NativeProxyDataSourceFactory.DataSpecRangeReader ranges;
     private final CC2 local;
     private boolean opened,started,inOpen,inRead;
     private long epoch;
@@ -64,6 +65,7 @@ public final class CelikomLocalFB0DataSource120 extends fB0 {
                 || ranges==null || uriFactory==null)
             throw new IllegalArgumentException("NATIVE120_VERIFIED_LOCAL_REQUIRED");
         binding=verifiedBinding;
+        this.ranges=ranges;
         Object factory=NativeProxyDataSourceFactory.create(
                 CC2.a.class.getClassLoader(),CC2.a.class,CC2.class,UC2.class,
                 () -> binding.isCurrent()?binding:null,
@@ -179,6 +181,7 @@ public final class CelikomLocalFB0DataSource120 extends fB0 {
             if(count>0)fire(BYTES,count);
             check(reading);
             if(!opened)throw new IOException("NATIVE120_READ_CANCELLED");
+            if(count>0)ranges.onPositiveReadDeliveredToHost();
             return count;
         } catch(Throwable failure) {
             if(epoch==reading) {
