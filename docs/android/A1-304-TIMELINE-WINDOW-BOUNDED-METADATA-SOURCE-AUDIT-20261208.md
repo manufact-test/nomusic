@@ -149,3 +149,38 @@ Verdict: `SIGNED_QUEUE_IDENTITY_INCOMPLETE_OR_NOT_LINKED_TO_SOURCE`.
 **Interpretation:** the single queue metadata pair and the separate duration candidate are not a publisher receipt. The queue pair is not read or type-linked by the existing source roles, there is no editionId, and no same-generation Source binding exists. Do not feed these values to `onCertifiedOriginalSourceWithDuration`, do not add a queue hook, and do not treat this as a route to audio admission. The audit did not contact Ynison or use OAuth; the user's prior exclusion of live Ynison remains in force.
 
 This closes that specific signed queue-label candidate. Combined with A1-297, A1-303 and the exact Window audit above, there is still no evidenced production publisher producer. Product state is unchanged: `SOURCE_FIRST_BATCH_READ_ONLY=true`, ORIGINAL fallback, no BETA109, no owner APK, no audio code change.
+
+## 9. A1-305 follow-up — exact queue-pair parent/caller and versionId closure
+
+The first A1-305 pass found one signed class carrying the explicit `playableId + albumIdOptional` field pair. Two further strictly bounded checks were run against that exact class and its direct references; no general DEX expansion was made.
+
+### Exact pair, one-hop, parent and direct callers
+
+CI [#48058747542](https://github.com/manufact-test/nomusic/actions/runs/48058747542) — **SUCCESS** on scanner SHA `04ffecee3215bd808c6fd9588a3f7efa6f48f892`.
+
+Sanitized result:
+- the pair class has 7 object, 13 primitive and 3 String fields;
+- its two directly held defined object types contain no whitelisted identity labels;
+- exactly one class has a field typed as the pair class; that parent contains only the same `playableId + albumIdOptional` semantic labels, no `trackId`, `albumId`, `editionId`, `durationMs` or `versionId`;
+- the parent has no field-type or method-signature link to any already-known original Track/Album/Source/Child/Factory role and no callsite into those roles;
+- the pair's 7 direct caller classes contain no additional identity labels beyond the same pair; no source-role field/signature/callsite links and no Media3 `MediaItem` / `MediaMetadata` field, signature or callsite links were found;
+- zero scan anomalies; no raw vendor names or values were exported.
+
+This is not a current Timeline MediaItem mapping and not a publisher receipt. The pair is not source-generation-bound.
+
+### Explicit versionId candidate check
+
+CI [#48059540737](https://github.com/manufact-test/nomusic/actions/runs/48059540737) — **SUCCESS** on scanner SHA `01ff79747eac95a9e4f11a991641e6766c9eabe5`.
+
+The signed DEX string pool contains the token `versionId`, but there are **zero classes with a field/serialization candidate named `versionId`**, zero `versionId + durationMs` classes, zero `trackId + albumId + versionId + durationMs` classes, and zero `playableId + albumIdOptional + versionId + durationMs` classes. All known original Track/Album/Source/Child/Factory roles have zero reads of a `versionId` field and zero method-signature links to a `versionId` class.
+
+Therefore `versionId` is not an evidenced substitute for the missing `editionId` in this signed build.
+
+### Final A1-305 result
+
+The signed queue-pair candidate is closed:
+`SIGNED_QUEUE_IDENTITY_INCOMPLETE_OR_NOT_LINKED_TO_SOURCE`.
+
+Combined with A1-297, A1-303 and the exact Window audit in A1-304, this still provides no concrete production producer for publisher-semantic AlbumId + editionId + original duration on the exact current original Track/Album/Source/setter generation. Do not connect this queue pair, the unrelated duration candidate, or the bare `versionId` string-pool token to the receipt bridge.
+
+No live Ynison request, OAuth, new token, permission change, APK build, owner-device run or playback modification was performed. Product remains ORIGINAL fallback / NO-GO, with `SOURCE_FIRST_BATCH_READ_ONLY=true`.
