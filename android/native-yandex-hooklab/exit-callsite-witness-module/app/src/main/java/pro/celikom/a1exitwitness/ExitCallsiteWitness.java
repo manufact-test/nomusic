@@ -7703,12 +7703,14 @@ public final class ExitCallsiteWitness extends XposedModule {
             pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant,
             String ownerSessionId) {
         if(grant==null)return false;
-        return Native120LiveChildFactory120.downloadApprovedFile(
+        String status=Native120LiveChildFactory120.downloadApprovedFile(
             generation,originalTrack,originalAlbum,originalSource,
             originalTrackId,originalAlbumId,originalEditionId,originalDurationMs,
             grant.version,grant.approved,grant.entitled,grant.audioUrl,
             grant.expiresAtMs,grant.mimeType,ownerSessionId,
             NATIVE_EARLY_ADMISSION,NATIVE_RENDERER_EVIDENCE);
+        emit("AUDIO_MODE0_OWNER_FILE_STORE","WORKER",status);
+        return "SEALED_MP3_READY".equals(status);
     }
 
     /** Explicit owner-only activation in the CELIKOM clone, not stock Yandex. */
