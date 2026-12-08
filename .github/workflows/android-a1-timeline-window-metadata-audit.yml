@@ -11,7 +11,7 @@ on:
       - .github/workflows/android-a1-timeline-window-metadata-audit.yml
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: a1-timeline-window-metadata-audit-${{ github.ref }}
@@ -52,14 +52,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' \
-            | grep -qx 442137464
+          release_json="$(gh api "repos/$GITHUB_REPOSITORY/releases/442137464")"
+          printf '%s' "$release_json" | jq -e '.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test"' >/dev/null
+          echo 'PRIVATE_DRAFT_RELEASE_METADATA_VERIFIED'
           mkdir -p "$RUNNER_TEMP/celikom-timeline-window-audit"
           gh release download a1-yandex-2025-gpr-private-test \
             --repo "$GITHUB_REPOSITORY" \
             --pattern yandex-music-2025-10-4-120-1gpr.xapk \
             --dir "$RUNNER_TEMP/celikom-timeline-window-audit" --clobber >/dev/null
+          echo 'PRIVATE_SIGNED_XAPK_DOWNLOAD_COMPLETE'
           f="$RUNNER_TEMP/celikom-timeline-window-audit/yandex-music-2025-10-4-120-1gpr.xapk"
           test "$(stat -c %s "$f")" = 45961661
           test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
