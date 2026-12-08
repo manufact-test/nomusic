@@ -1,17 +1,17 @@
 # A1-308 — exact MediaPlayer Uri producer audit: bounded negative
 
-Date: 2026-12-08. Repository: \`manufact-test/nomusic\`.
-Branch: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`.
-Code/test checkpoint: \`86bfacc3d2f1cdf658a1a96501186a8f34b85f53\`.
+Date: 2026-12-08. Repository: `manufact-test/nomusic`.
+Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+Code/test checkpoint: `86bfacc3d2f1cdf658a1a96501186a8f34b85f53`.
 Final isolated signed workflow: [#48112461265](https://github.com/manufact-test/nomusic/actions/runs/48112461265) — **SUCCESS**.
 
-This is the narrowly scoped continuation explicitly permitted by A1-307. It follows only the invoke-return-object supplying the Uri argument to the one exact signed-2025 \`MediaPlayer.setDataSource(Context, Uri)\` callsite. It does not broaden into other MediaPlayer/MediaExtractor paths, a recursive call graph, or a general DEX investigation.
+This is the narrowly scoped continuation explicitly permitted by A1-307. It follows only the invoke-return-object supplying the Uri argument to the one exact signed-2025 `MediaPlayer.setDataSource(Context, Uri)` callsite. It does not broaden into other MediaPlayer/MediaExtractor paths, a recursive call graph, or a general DEX investigation.
 
 ## 1. Implementation and safety boundary
 
 Updated only:
-- \`android/native-yandex-hooklab/ci/a1_private_2025_audio_entrypoints.py\`
-- \`android/native-yandex-hooklab/ci/test_a1_private_2025_audio_entrypoints.py\`
+- `android/native-yandex-hooklab/ci/a1_private_2025_audio_entrypoints.py`
+- `android/native-yandex-hooklab/ci/test_a1_private_2025_audio_entrypoints.py`
 
 The audit:
 - resolves the exact invoke immediately producing the setter's Uri argument, following only straight-line move-object aliases and check-cast;
@@ -123,11 +123,11 @@ Unchanged:
 - one original Yandex #120/HOST0 player;
 - existing Child → Factory → DataSource architecture;
 - exact Period/SLOT_B/MediaItem identity gates;
-- \`SOURCE_FIRST_BATCH_READ_ONLY=true\`;
+- `SOURCE_FIRST_BATCH_READ_ONLY=true`;
 - ORIGINAL fallback;
 - no BETA109;
 - no owner APK build or delivery;
 - no repeat listening request;
 - product remains NO-GO until a complete publisher semantic receipt, sealed owner file and selected original Renderer chain are proven.
 
-**Final verdict:** \`EXACT_URI_PRODUCER_AND_KNOWN_CALLER_NO_TRACK_ALBUM_SEMANTIC_LINK\`. The new MediaPlayer path does not close the issuer producer blocker.
+**Final verdict:** `EXACT_URI_PRODUCER_AND_KNOWN_CALLER_NO_TRACK_ALBUM_SEMANTIC_LINK`. The new MediaPlayer path does not close the issuer producer blocker.

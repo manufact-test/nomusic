@@ -7,15 +7,15 @@
 1. **Сначала** `A1-308-EXACT-MEDIAPLAYER-URI-PRODUCER-NEGATIVE-RESULT-20261208.md` — exact URI producer и единственный известный direct caller проверены; доказанной связи с Track/Album и semantic identifiers нет.
 2. `A1-307-EXACT-2025-MEDIAPLAYER-SETDATA-SOURCE-CALLSITE-AUDIT-20261208.md` — исходный exact signed MediaPlayer source/prepare/start callsite.
 3. `A1-306-EXACT-PERIOD-BOUND-SELECTED-AND-TRACK-MODEL-CLOSURE-20261208.md` — exact Period/SLOT_B binding fix, regression и signed model findings.
-3. `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` — bounded signed audit Timeline Window и его отрицательный результат.
-4. `A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md` — competitor-led результат, граница issuer producer и SEALED_MP3_READY gate.
-5. `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md`.
-6. `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md`.
-7. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md`.
-8. `A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный способ работы с системными дефектами и ChromaSync.
-9. A1-294, A1-295, A1-296, A1-297 и A1-298.
-10. `A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`.
-11. `A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md` и `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`.
+4. `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` — bounded signed audit Timeline Window и его отрицательный результат.
+5. `A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md` — competitor-led результат, граница issuer producer и SEALED_MP3_READY gate.
+6. `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md`.
+7. `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md`.
+8. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md`.
+9. `A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный способ работы с системными дефектами и ChromaSync.
+10. A1-294, A1-295, A1-296, A1-297 и A1-298.
+11. `A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`.
+12. `A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md` и `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`.
 
 ## 2. Репозиторий и точка сохранения
 
@@ -29,17 +29,17 @@
 
 ### A1-308 — exact MediaPlayer Uri producer: bounded negative
 
-- Изменены только \`android/native-yandex-hooklab/ci/a1_private_2025_audio_entrypoints.py\` и synthetic tests. Точный invoke-return-object, передающий значение в Uri slot единственного \`MediaPlayer.setDataSource(Context, Uri)\`, разрешён до одного конкретного producer method; его private имя/descriptor остались внутри CI.
-- Producer declared return category: \`OTHER_OBJECT\` (не Uri); formal parameter categories: \`OTHER_OBJECT: 2\`. Ровно одно тело найдено и декодировано.
+- Изменены только `android/native-yandex-hooklab/ci/a1_private_2025_audio_entrypoints.py` и synthetic tests. Точный invoke-return-object, передающий значение в Uri slot единственного `MediaPlayer.setDataSource(Context, Uri)`, разрешён до одного конкретного producer method; его private имя/descriptor остались внутри CI.
+- Producer declared return category: `OTHER_OBJECT` (не Uri); formal parameter categories: `OTHER_OBJECT: 2`. Ровно одно тело найдено и декодировано.
 - В producer body: 0 прямых вызовов оригинального Track model, 0 Album model, 0 Track/Album field references, 0 whitelisted semantic identifier candidates.
-- Проверен только известный direct incoming caller, из которого результат producer попадает в Uri argument. Его formal parameter category — \`OTHER_OBJECT: 1\`; в теле 0 прямых Track/Album calls, 0 Track/Album field references, 0 semantic identifier candidates.
-- На точном producer invoke обнаружены два actual object arguments: один \`NEW_OTHER_OBJECT\`, второй \`FLOW_BOUNDARY_UNRESOLVED\`. Неопределённый origin не превращается в Track/Album evidence; он оставлен явно unresolved.
+- Проверен только известный direct incoming caller, из которого результат producer попадает в Uri argument. Его formal parameter category — `OTHER_OBJECT: 1`; в теле 0 прямых Track/Album calls, 0 Track/Album field references, 0 semantic identifier candidates.
+- На точном producer invoke обнаружены два actual object arguments: один `NEW_OTHER_OBJECT`, второй `FLOW_BOUNDARY_UNRESOLVED`. Неопределённый origin не превращается в Track/Album evidence; он оставлен явно unresolved.
 - Другие incoming callers не сканировались; рекурсивный обход и общий DEX sweep не выполнялись.
-- Итоговый verdict: \`EXACT_URI_PRODUCER_AND_KNOWN_CALLER_NO_TRACK_ALBUM_SEMANTIC_LINK\`. Это bounded negative: доказанной связи с original Track/Album и semantic AlbumId/editionId/duration нет. Не утверждать, что неизвестный flow-origin математически исключает такую связь; данных для неё нет.
+- Итоговый verdict: `EXACT_URI_PRODUCER_AND_KNOWN_CALLER_NO_TRACK_ALBUM_SEMANTIC_LINK`. Это bounded negative: доказанной связи с original Track/Album и semantic AlbumId/editionId/duration нет. Не утверждать, что неизвестный flow-origin математически исключает такую связь; данных для неё нет.
 - CI [#48112461265](https://github.com/manufact-test/nomusic/actions/runs/48112461265) — **SUCCESS**, 30 synthetic tests PASS; exact pinned publisher input/signature verification PASS; 6 DEX, 254,355 decoded bodies, 0 undecoded; ephemeral cleanup PASS.
-- \`publisher_semantic_receipt_proven=false\`, \`same_original_track_album_source_setter_generation_proven=false\`. Playback architecture, permissions, authorization, DRM, APK и owner device не затрагивались.
+- `publisher_semantic_receipt_proven=false`, `same_original_track_album_source_setter_generation_proven=false`. Playback architecture, permissions, authorization, DRM, APK и owner device не затрагивались.
 
-**A1-308 закрывает единственный разрешённый follow-up из A1-307.** Не переходить на другие MediaPlayer/MediaExtractor пути и не расширять аудит без нового конкретного publisher-origin основания. Сохранять ORIGINAL fallback и \`SOURCE_FIRST_BATCH_READ_ONLY=true\`.
+**A1-308 закрывает единственный разрешённый follow-up из A1-307.** Не переходить на другие MediaPlayer/MediaExtractor пути и не расширять аудит без нового конкретного publisher-origin основания. Сохранять ORIGINAL fallback и `SOURCE_FIRST_BATCH_READ_ONLY=true`.
 
 ### A1-307 — exact signed 2025 MediaPlayer source/prepare callsite
 
