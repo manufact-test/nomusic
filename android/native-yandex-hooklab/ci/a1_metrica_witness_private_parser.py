@@ -35,7 +35,7 @@ EVENTS={"ARMED","HI2_EXCEPTION","METRICA_EXCEPTION","APP_CONTEXT","LOADEDAPK_RES
         "AUDIO_NATIVE_TRACK_FLOW_HOOK","AUDIO_NATIVE_TRACK_REQUEST_HOOK",
         "AUDIO_NATIVE_TRACK_CONTINUATION_HOOK",
         "AUDIO_NATIVE_TRACK_RESUME_HOOK","AUDIO_NATIVE_MAIN_RESUME_HOOK",
-        "AUDIO_ISSUER_PROXY_HOOK","AUDIO_FCK_RESPONSE_HOOK",
+        "AUDIO_ISSUER_PROXY_HOOK","AUDIO_FCK_RESPONSE_HOOK","AUDIO_FCK_REQUEST",
         "AUDIO_FCK_RESPONSE","AUDIO_FCK_RESPONSE_TRACK",
         "AUDIO_NATIVE_TRACK_WRAPPER_HOOK","AUDIO_NATIVE_TCA_CREATOR_HOOK","AUDIO_NATIVE_MAIN_CONTINUATION_HOOK",
         "AUDIO_NATIVE_MAIN_SOURCE_HOOK","AUDIO_NATIVE_RENDERER_HOOK",
@@ -84,7 +84,7 @@ ORIGINS={"METRICA_SDK","MUSIC_APP","NO_METRICA_FRAME",
           "OTHER_TARGET","UNKNOWN_TARGET",
           "PUSH_MODERN","PUSH_LEGACY","PUSH_HELPER","PUSH_GUARD","PUSH_FATAL","PUSH_NEAR_GUARD","PUSH_SERVICE","PUSH_PROVIDER",
           "MEDIA_DATA_SOURCE","MEDIA_EXTRACTOR",
-           "FILEINFO_DTO","DOWNLOADINFO_DTO","RETROFIT_RESPONSE",
+           "FILEINFO_DTO","DOWNLOADINFO_DTO","RETROFIT_RESPONSE","FILE_INFO_API",
             "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER","EXO_FACTORY","EXO_DATASOURCE","EXO_DESCRIPTOR",
            "TRACK_ALBUM","TRACK_ALBUM_COPY","TRACK_FLOW","TRACK_REQUEST","TRACK_CONTINUATION","TRACK_WRAPPER","TRACK_CREATOR",
            "TRACK_CONTINUATION_RESUME","MAIN_CONTINUATION_RESUME","ISSUER_TRACKID_PROXY",
@@ -119,6 +119,7 @@ ERRORS={"EXC_UNKNOWN","EXC_SIGN_AND_AUTH","EXC_SIGNATURE","EXC_AUTH",
         "REGISTERED","NO_HOOK","NONE",
         "RESPONSE_CLASS_MISSING","CLASS_LOOKUP_FAILED",
         "NO_MATCHING_CONSTRUCTOR","HOOK_REGISTRATION_FAILED",
+        "TRACK_ID_RECORDED","TRACK_ID_UNAVAILABLE",
         "CASE_0","CASE_1","CASE_2",
         "CASE_3","CASE_4","CASE_5","CASE_6","CASE_7","CASE_OTHER",
         "CASE_UNKNOWN","MATCH_TRUE","MATCH_FALSE",
@@ -224,6 +225,7 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
     extractor_events=[] # one bounded source-to-Android-extractor observation
     audio_source_hooks=[] # independently capped finite registrations
     fck_response_events=[] # exact #120 Retrofit response boundary, independent cap
+    fck_request_events=[] # exact #120 FileInfoApi invocation, independent cap
     mode0_hooks={} # last bounded true original hook registrations, not 250-event prefix
     chain_hooks={} # original Chroma mode0/1/2 exact signed roles
     for line in logcat.splitlines()[-25000:]:
@@ -268,6 +270,8 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
             media_extractor_identity_links.append(error)
         if event in ("MEDIA_EXTRACTOR_HOOK","MEDIA_EXTRACTOR_SOURCE","MEDIA_EXTRACTOR_CALL") and origin=="MEDIA_EXTRACTOR" and len(extractor_events)<32:
             extractor_events.append((event,error))
+        if event=="AUDIO_FCK_REQUEST" and len(fck_request_events)<64:
+            fck_request_events.append((event,origin,error))
         if event in ("AUDIO_FCK_RESPONSE_HOOK","AUDIO_FCK_RESPONSE",
                       "AUDIO_FCK_RESPONSE_TRACK") and len(fck_response_events)<64:
             fck_response_events.append((event,origin,error))
@@ -465,6 +469,12 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                 "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
                 "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER"
             } and error not in ("REGISTERED","NO_HOOK")}),
+        "fck_file_info_request_count":sum(
+            event=="AUDIO_FCK_REQUEST" for event,_,_ in fck_request_events),
+        "fck_file_info_request_trackid_recorded_count":sum(
+            error=="TRACK_ID_RECORDED" for _,_,error in fck_request_events),
+        "fck_file_info_request_trackid_unavailable_count":sum(
+            error=="TRACK_ID_UNAVAILABLE" for _,_,error in fck_request_events),
         "fck_file_info_response_count":sum(
             event=="AUDIO_FCK_RESPONSE" for event,_,_ in fck_response_events),
         "fck_file_info_response_body_categories":sorted({
