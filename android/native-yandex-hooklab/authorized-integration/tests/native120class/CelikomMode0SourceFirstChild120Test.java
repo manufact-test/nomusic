@@ -75,7 +75,7 @@ public final class CelikomMode0SourceFirstChild120Test {
         final Ir8 child=new Ir8(item,originalFactory,new lC2(),new PF3(),
                 new NP5(),12,new Sr4());
         final Object track=new Object(),album=new Object(),edition=new Object(),
-                queue=new Object();
+                queue=new Object(),period=new Object();
         final File file;
         final Native120SourceFirstAdapter.Selected expected;
         final Native120SourceFirstAdapter.Selected[] current=new Native120SourceFirstAdapter.Selected[1];
@@ -95,7 +95,7 @@ public final class CelikomMode0SourceFirstChild120Test {
             file.deleteOnExit();
             Files.write(file.toPath(),"ABCDEFGHIJ".getBytes(StandardCharsets.UTF_8));
             expected=new Native120SourceFirstAdapter.Selected(
-                track,album,edition,queue,child,originalFactory,71,
+                track,album,edition,queue,period,child,originalFactory,71,
                 "501","601","701");
             current[0]=expected;
             NativeProxyDataSourceFactory.Binding binding=
@@ -118,7 +118,7 @@ public final class CelikomMode0SourceFirstChild120Test {
         }
         Native120SourceFirstAdapter.Selected wrongAlbum(){
             return new Native120SourceFirstAdapter.Selected(
-                track,new Object(),edition,queue,child,originalFactory,71,
+                track,new Object(),edition,queue,period,child,originalFactory,71,
                 "501","601","701");
         }
     }
@@ -201,7 +201,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                 "one deferred real factory installed without opening original");
         Native120SourceFirstAdapter.Selected selected=
             new Native120SourceFirstAdapter.Selected(f.track,f.album,f.edition,
-                f.queue,rebuilt,installedFactory,71,"501","601","701");
+                f.queue,f.period,rebuilt,installedFactory,71,"501","601","701");
         f.current[0]=selected;
         Native120SourceFirstAdapter.SignedAsset signed=f.expected==null?null:
             new Native120SourceFirstAdapter.SignedAsset(
@@ -302,7 +302,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                 "staging never probes signed grant or opens another player");
         selectedAtOpen[0]=new Native120SourceFirstAdapter.Selected(
                 arriving.track,arriving.album,arriving.edition,
-                arriving.queue,staged,((Ir8)staged).factory,71,
+                arriving.queue,arriving.period,staged,((Ir8)staged).factory,71,
                 "501","601","701");
         arriving.current[0]=selectedAtOpen[0];
         arriving.approved[0]=new Native120SourceFirstAdapter.SignedAsset(
@@ -355,8 +355,8 @@ public final class CelikomMode0SourceFirstChild120Test {
         later[0]=new CelikomOriginalFB0Factory120.SourceBoundSelected(
                 sourceRef,new Native120SourceFirstAdapter.Selected(
                     beforeProof.track,beforeProof.album,beforeProof.edition,
-                    beforeProof.queue,prepared,((Ir8)prepared).factory,
-                    71,"501","601","701"));
+                    beforeProof.queue,beforeProof.period,prepared,
+                    ((Ir8)prepared).factory,71,"501","601","701"));
         // The entire current Selected and its signed asset can appear after
         // first open. Original must stay pinned across the next open.
         beforeProof.current[0]=later[0].selected;
@@ -410,7 +410,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                             factorySource,staleFactory[0]));
         staleFactory[0]=new Native120SourceFirstAdapter.Selected(
                 obsoleteFactory.track,obsoleteFactory.album,
-                obsoleteFactory.edition,obsoleteFactory.queue,
+                obsoleteFactory.edition,obsoleteFactory.queue,obsoleteFactory.period,
                 newChild,obsoleteFactory.originalFactory,71,"501","601","701");
         obsoleteFactory.current[0]=staleFactory[0];
         Object factoryMiss=make.invoke(((Ir8)newChild).factory);
@@ -434,8 +434,8 @@ public final class CelikomMode0SourceFirstChild120Test {
                             liveOriginalSource,otherTrack[0]));
         otherTrack[0]=new Native120SourceFirstAdapter.Selected(
                 new Object(),missingMetadata.album,missingMetadata.edition,
-                missingMetadata.queue,guarded,((Ir8)guarded).factory,
-                71,"501","601","701");
+                missingMetadata.queue,missingMetadata.period,guarded,
+                ((Ir8)guarded).factory,71,"501","601","701");
         missingMetadata.current[0]=otherTrack[0];
         Object isolated=make.invoke(((Ir8)guarded).factory);
         open.invoke(isolated,new UC2(0,-1));
@@ -467,7 +467,7 @@ public final class CelikomMode0SourceFirstChild120Test {
                 CelikomMode0SourceFirstChild120.prepareDeferredVerifiedIssuerAtOriginalChild(
                     Ir8.class.getClassLoader(),f.child,f.item,f.track,sourceIdentity,71L,
                     (child,factory)->new Native120SourceFirstAdapter.Selected(
-                        f.track,f.album,f.edition,f.queue,child,factory,71,
+                        f.track,f.album,f.edition,f.queue,f.period,child,factory,71,
                         "501","601","701"),
                     selected->{
                         f.current[0]=selected;
