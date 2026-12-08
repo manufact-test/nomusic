@@ -35,7 +35,8 @@ EVENTS={"ARMED","HI2_EXCEPTION","METRICA_EXCEPTION","APP_CONTEXT","LOADEDAPK_RES
         "AUDIO_NATIVE_TRACK_FLOW_HOOK","AUDIO_NATIVE_TRACK_REQUEST_HOOK",
         "AUDIO_NATIVE_TRACK_CONTINUATION_HOOK",
         "AUDIO_NATIVE_TRACK_RESUME_HOOK","AUDIO_NATIVE_MAIN_RESUME_HOOK",
-        "AUDIO_ISSUER_PROXY_HOOK",
+        "AUDIO_ISSUER_PROXY_HOOK","AUDIO_FCK_RESPONSE_HOOK",
+        "AUDIO_FCK_RESPONSE","AUDIO_FCK_RESPONSE_TRACK",
         "AUDIO_NATIVE_TRACK_WRAPPER_HOOK","AUDIO_NATIVE_TCA_CREATOR_HOOK","AUDIO_NATIVE_MAIN_CONTINUATION_HOOK",
         "AUDIO_NATIVE_MAIN_SOURCE_HOOK","AUDIO_NATIVE_RENDERER_HOOK",
         "AUDIO_ORIGINAL_MEDIAITEM_HOOK","AUDIO_CHROMA120_MODE1_HOOK",
@@ -83,7 +84,7 @@ ORIGINS={"METRICA_SDK","MUSIC_APP","NO_METRICA_FRAME",
           "OTHER_TARGET","UNKNOWN_TARGET",
           "PUSH_MODERN","PUSH_LEGACY","PUSH_HELPER","PUSH_GUARD","PUSH_FATAL","PUSH_NEAR_GUARD","PUSH_SERVICE","PUSH_PROVIDER",
           "MEDIA_DATA_SOURCE","MEDIA_EXTRACTOR",
-           "FILEINFO_DTO","DOWNLOADINFO_DTO","EXO_FACTORY","EXO_DATASOURCE","EXO_DESCRIPTOR",
+           "FILEINFO_DTO","DOWNLOADINFO_DTO","RETROFIT_RESPONSE","EXO_FACTORY","EXO_DATASOURCE","EXO_DESCRIPTOR",
            "TRACK_ALBUM","TRACK_ALBUM_COPY","TRACK_FLOW","TRACK_REQUEST","TRACK_CONTINUATION","TRACK_WRAPPER","TRACK_CREATOR",
            "TRACK_CONTINUATION_RESUME","MAIN_CONTINUATION_RESUME","ISSUER_TRACKID_PROXY",
            "MAIN_CONTINUATION","MAIN_SOURCE",
@@ -151,7 +152,10 @@ ERRORS={"EXC_UNKNOWN","EXC_SIGN_AND_AUTH","EXC_SIGNATURE","EXC_AUTH",
          "PUSH_CORE","PUSH_OTHER","PUSH_METHOD_NONE","PUSH_METHOD_INIT",
          "PUSH_METHOD_ACTIVATE","PUSH_METHOD_OBFUSCATED_A",
          "PUSH_METHOD_OBFUSCATED_L","PUSH_METHOD_OTHER",
-         "BEFORE_ONCREATE","DURING_ONCREATE","AFTER_ONCREATE"}
+         "BEFORE_ONCREATE","DURING_ONCREATE","AFTER_ONCREATE",
+         "AMBIGUOUS_CONSTRUCTOR","GET_FILE_INFO_DTO","FILE_INFO_DTO",
+         "BODY_NULL","BODY_OTHER","TRACK_ID_ABSENT",
+         "REQUEST_TRACKID_MATCH","REQUEST_TRACKID_UNSEEN"}
 # The owner already embeds all of these inside ONE Android13 runtime.
 # These are registration claims only; playback still requires later evidence.
 HOST0_EXACT_CHAIN_MODES=(
@@ -215,6 +219,7 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
     media_extractor_identity_links=[] # first 8 exact Java object identity matches
     extractor_events=[] # one bounded source-to-Android-extractor observation
     audio_source_hooks=[] # independently capped finite registrations
+    fck_response_events=[] # exact #120 Retrofit response boundary, independent cap
     mode0_hooks={} # last bounded true original hook registrations, not 250-event prefix
     chain_hooks={} # original Chroma mode0/1/2 exact signed roles
     for line in logcat.splitlines()[-25000:]:
@@ -259,6 +264,9 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
             media_extractor_identity_links.append(error)
         if event in ("MEDIA_EXTRACTOR_HOOK","MEDIA_EXTRACTOR_SOURCE","MEDIA_EXTRACTOR_CALL") and origin=="MEDIA_EXTRACTOR" and len(extractor_events)<32:
             extractor_events.append((event,error))
+        if event in ("AUDIO_FCK_RESPONSE_HOOK","AUDIO_FCK_RESPONSE",
+                      "AUDIO_FCK_RESPONSE_TRACK") and len(fck_response_events)<64:
+            fck_response_events.append((event,origin,error))
         if (event in ("AUDIO_FILEINFO_HOOK","AUDIO_DOWNLOADINFO_HOOK",
                       "AUDIO_EXO_FACTORY_HOOK","AUDIO_EXO_OPEN_HOOK",
                       "AUDIO_EXO_READ_HOOK","AUDIO_EXO_DESCRIPTOR_HOOK",
@@ -434,6 +442,25 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                 ("AUDIO_ISSUER_PROXY_HOOK","ISSUER_TRACKID_PROXY"),
                 ("AUDIO_NATIVE_MAIN_SOURCE_HOOK","MAIN_SOURCE"))
         },
+        "fck_response_hook_status":(
+            "REGISTERED" if ("AUDIO_FCK_RESPONSE_HOOK","RETROFIT_RESPONSE","REGISTERED")
+                in fck_response_events else
+            "NO_HOOK" if ("AUDIO_FCK_RESPONSE_HOOK","RETROFIT_RESPONSE","NO_HOOK")
+                in fck_response_events else "NOT_SEEN"),
+        "fck_file_info_response_count":sum(
+            event=="AUDIO_FCK_RESPONSE" for event,_,_ in fck_response_events),
+        "fck_file_info_response_body_categories":sorted({
+            error for event,_,error in fck_response_events
+            if event=="AUDIO_FCK_RESPONSE"}),
+        "fck_response_request_trackid_match_count":sum(
+            event=="AUDIO_FCK_RESPONSE_TRACK" and error=="REQUEST_TRACKID_MATCH"
+            for event,_,error in fck_response_events),
+        "fck_response_request_trackid_unseen_count":sum(
+            event=="AUDIO_FCK_RESPONSE_TRACK" and error=="REQUEST_TRACKID_UNSEEN"
+            for event,_,error in fck_response_events),
+        "fck_response_trackid_absent_count":sum(
+            event=="AUDIO_FCK_RESPONSE_TRACK" and error=="TRACK_ID_ABSENT"
+            for event,_,error in fck_response_events),
         "stage_b_registered_hooks_are_not_audio_replacement":True,
         "stage_b_current_player_album_edition_attested":False,
         "sdk_exception_throw_sites":sorted({x[2] for x in throw_sites}),
