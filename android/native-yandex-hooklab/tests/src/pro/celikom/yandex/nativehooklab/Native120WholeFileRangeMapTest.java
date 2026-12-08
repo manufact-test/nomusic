@@ -63,10 +63,10 @@ public final class Native120WholeFileRangeMapTest {
         file.deleteOnExit();
         Files.write(file.toPath(),"1234567890".getBytes(StandardCharsets.US_ASCII));
         Object track=new Object(),album=new Object(),edition=new Object(),
-                queue=new Object(),child=new Object(),factory=new Object();
+                queue=new Object(),period=new Object(),child=new Object(),factory=new Object();
         Native120SourceFirstAdapter.Selected selected=
                 new Native120SourceFirstAdapter.Selected(
-                    track,album,edition,queue,child,factory,32,
+                    track,album,edition,queue,period,child,factory,32,
                     "42884423","41","edition-one");
         final boolean[] current={true};
         NativeProxyDataSourceFactory.Binding b=
@@ -105,13 +105,13 @@ public final class Native120WholeFileRangeMapTest {
                 "owner-only MP3 map does not silently select MP4");
         Native120SourceFirstAdapter.Selected otherEdition=
                 new Native120SourceFirstAdapter.Selected(
-                    track,album,new Object(),queue,child,factory,32,
+                    track,album,new Object(),queue,period,child,factory,32,
                     "42884423","41","different-edition");
         rejects(map,spec(0,0,-1),otherEdition,signed,
                 "same track and Album Java ref but different edition cannot borrow asset");
         Native120SourceFirstAdapter.Selected nextGeneration=
                 new Native120SourceFirstAdapter.Selected(
-                    track,album,edition,queue,child,factory,33,
+                    track,album,edition,queue,period,child,factory,33,
                     "42884423","41","edition-one");
         rejects(map,spec(0,0,-1),nextGeneration,signed,
                 "stale source generation cannot borrow current file");
