@@ -80,8 +80,7 @@ def inspect(splits):
     semantics.ID_TYPES = old_types | {"D", "F"}
     try:
         dexes = []
-        of6_dexes = []
-        of6_fields = []
+        of6_definitions = []
         one_hop_types = set()
         for apk in splits:
             with zipfile.ZipFile(apk) as archive:
@@ -95,22 +94,38 @@ def inspect(splits):
                         owner = dex.descriptor(dex.u32(base))
                         if owner != ITEM:
                             continue
-                        of6_dexes.append(dex)
                         fields = audit.declared_fields_for_owner(dex, ITEM)
                         if len(fields) > MAX_ITEM_FIELDS:
                             raise ValueError("NAV45_OF6_FIELD_BOUND")
-                        of6_fields.extend(fields)
-                        for field_owner, field_name, field_type in fields:
-                            if field_owner != ITEM:
-                                raise ValueError("NAV45_OF6_FIELD_OWNER_DRIFT")
-                            if field_type.startswith("L") and field_type not in (
-                                    "Ljava/lang/String;", "Ljava/lang/Object;"):
-                                one_hop_types.add(field_type)
-        if len(of6_dexes) != 1 or not of6_fields:
-            raise ValueError("NAV45_EXACT_OF6_CLASS_NOT_UNIQUE")
+                        if any(field_owner != ITEM
+                               for field_owner, _name, _type in fields):
+                            raise ValueError("NAV45_OF6_FIELD_OWNER_DRIFT")
+                        shape = tuple(sorted((name, field_type)
+                            for _owner, name, field_type in fields))
+                        of6_definitions.append((dex, shape))
+        if not of6_definitions:
+            raise ValueError("NAV45_EXACT_OF6_CLASS_MISSING")
+        unique_of6_shapes = {shape for _dex, shape in of6_definitions}
+        if len(unique_of6_shapes) != 1:
+            raise ValueError("NAV45_OF6_DUPLICATE_SHAPE_DRIFT")
+        of6_fields = [(ITEM, name, field_type)
+            for name, field_type in next(iter(unique_of6_shapes))]
+        of6_dexes = [dex for dex, _shape in of6_definitions]
+        for _owner, _name, field_type in of6_fields:
+            if field_type.startswith("L") and field_type not in (
+                    "Ljava/lang/String;", "Ljava/lang/Object;"):
+                one_hop_types.add(field_type)
         if len(one_hop_types) > MAX_ONE_HOP_TYPES:
             raise ValueError("NAV45_OF6_ONE_HOP_TYPE_BOUND")
 
+        of6_annotation_shapes = []
+        for dex in of6_dexes:
+            rows = semantics.signed_model_field_semantic_annotations(dex, ITEM)
+            of6_annotation_shapes.append(tuple(sorted(
+                (row["label"], row["type"], row["annotation_kind"])
+                for row in rows)))
+        if len(set(of6_annotation_shapes)) != 1:
+            raise ValueError("NAV45_OF6_DUPLICATE_ANNOTATION_DRIFT")
         of6_annotations = semantics.signed_model_field_semantic_annotations(
             of6_dexes[0], ITEM)
         one_hop_annotations = []
@@ -125,20 +140,42 @@ def inspect(splits):
                 named_identity_fields += 1
 
         direct_getter_counts = {}
+        one_hop_shapes = {}
+        one_hop_annotation_shapes = {}
         for dex in dexes:
             for owner in one_hop_types:
                 declared = audit.declared_fields_for_owner(dex, owner)
                 if declared:
-                    one_hop_definitions.add(owner)
-                    for field_owner, field_name, field_type in declared:
-                        if field_owner != owner:
-                            raise ValueError("NAV45_ONE_HOP_FIELD_OWNER_DRIFT")
+                    if len(declared) > 256:
+                        raise ValueError("NAV45_ONE_HOP_FIELD_BOUND")
+                    if any(field_owner != owner
+                           for field_owner, _name, _type in declared):
+                        raise ValueError("NAV45_ONE_HOP_FIELD_OWNER_DRIFT")
+                    shape = tuple(sorted((name, field_type)
+                        for _owner, name, field_type in declared))
+                    if owner in one_hop_shapes and one_hop_shapes[owner] != shape:
+                        raise ValueError("NAV45_ONE_HOP_DUPLICATE_SHAPE_DRIFT")
+                    one_hop_shapes[owner] = shape
+                    for _name, field_type in shape:
                         bump(one_hop_type_counts, category(field_type))
+                    for field_name, _field_type in shape:
                         normalized = re.sub(r"[_-]", "", field_name.lower())
                         if normalized in DURATION_FIELD_NAMES | {"albumid", "editionid"}:
                             named_identity_fields += 1
+                    rows = semantics.signed_model_field_semantic_annotations(dex, owner)
+                    row_shape = tuple(sorted(
+                        (row["label"], row["type"], row["annotation_kind"])
+                        for row in rows))
+                    if owner in one_hop_annotation_shapes and one_hop_annotation_shapes[owner] != row_shape:
+                        raise ValueError("NAV45_ONE_HOP_DUPLICATE_ANNOTATION_DRIFT")
+                    one_hop_annotation_shapes[owner] = row_shape
+        one_hop_definitions.update(one_hop_shapes)
+        for owner in one_hop_shapes:
+            for dex in dexes:
+                if audit.declared_fields_for_owner(dex, owner):
                     one_hop_annotations.extend(
                         semantics.signed_model_field_semantic_annotations(dex, owner))
+                    break
             for method, _flags, code_off in audit.method_definitions_with_flags(dex):
                 owner, _name, proto = method
                 if owner != ITEM and owner not in one_hop_types:
@@ -154,7 +191,8 @@ def inspect(splits):
                         bump(direct_getter_counts, str(label))
 
         return {
-            "of6_definition_count": len(of6_dexes),
+            "of6_definition_count": len(of6_definitions),
+            "of6_unique_shape_count": len(unique_of6_shapes),
             "of6_instance_field_count": len(of6_fields),
             "of6_field_type_categories": dict(sorted(of6_type_counts.items())),
             "of6_signed_semantic_annotations": semantic_counts(of6_annotations),
