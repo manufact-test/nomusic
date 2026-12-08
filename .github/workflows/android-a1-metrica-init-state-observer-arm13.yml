@@ -30,6 +30,7 @@ on:
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeExoFactoryProductWitness.java'
       - 'android/native-yandex-hooklab/tests/src/NativeExoFactoryProductWitnessTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_issuer_proxy_contract.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_live_mode0_deferred_hook.py'
       - 'android/native-yandex-hooklab/tests/src/pro/celikom/a1exitwitness/PublisherTrackIdProxyContractTest.java'
       - 'android/native-yandex-hooklab/tests/src/retrofit2/http/**'
       - 'android/native-yandex-hooklab/tests/src/Vz8.java'
