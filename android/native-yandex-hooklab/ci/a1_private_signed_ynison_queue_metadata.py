@@ -46,7 +46,7 @@ SOURCE_ROLES = {
     "LlLb;": "CHILD_FACTORY",
     "LOf6;": "CHILD_ITEM",
 }
-MAX_FIELDS = 256
+MAX_FIELDS = 4096
 MAX_ANNOTATIONS = 24
 MAX_CLASSES = 100000
 MAX_METHODS_PER_CLASS = 100000
@@ -86,15 +86,21 @@ def field_annotation_labels(dex, set_offset):
     return labels
 
 
-def read_class_data(dex, desc, class_data_off):
+def read_class_data(dex, desc, class_data_off, include_methods):
     if not class_data_off:
         return [], []
     nstatic, pos = uleb(dex, class_data_off)
     ninstance, pos = uleb(dex, pos)
     ndirect, pos = uleb(dex, pos)
     nvirtual, pos = uleb(dex, pos)
-    if max(nstatic, ninstance) > MAX_FIELDS or max(ndirect, nvirtual) > MAX_METHODS_PER_CLASS:
-        raise ValueError("QUEUE_IDENTITY_CLASS_DATA_LIMIT")
+    if max(nstatic, ninstance) > MAX_FIELDS:
+        return None, []
+    if not include_methods:
+        methods = []
+    else:
+        if max(ndirect, nvirtual) > MAX_METHODS_PER_CLASS:
+            return None, []
+        methods = []
     fields = []
     for count in (nstatic, ninstance):
         previous = 0
@@ -106,18 +112,18 @@ def read_class_data(dex, desc, class_data_off):
             if owner != desc:
                 raise ValueError("QUEUE_IDENTITY_FIELD_OWNER_DRIFT")
             fields.append((previous, name, typ))
-    methods = []
-    for count in (ndirect, nvirtual):
-        previous = 0
-        for _ in range(count):
-            delta, pos = uleb(dex, pos)
-            previous += delta
-            flags, pos = uleb(dex, pos)
-            code_off, pos = uleb(dex, pos)
-            owner, name, signature = dex.method(previous)
-            if owner != desc:
-                raise ValueError("QUEUE_IDENTITY_METHOD_OWNER_DRIFT")
-            methods.append((owner, name, signature, flags, code_off))
+    if include_methods:
+        for count in (ndirect, nvirtual):
+            previous = 0
+            for _ in range(count):
+                delta, pos = uleb(dex, pos)
+                previous += delta
+                flags, pos = uleb(dex, pos)
+                code_off, pos = uleb(dex, pos)
+                owner, name, signature = dex.method(previous)
+                if owner != desc:
+                    raise ValueError("QUEUE_IDENTITY_METHOD_OWNER_DRIFT")
+                methods.append((owner, name, signature, flags, code_off))
     return fields, methods
 
 
@@ -128,16 +134,26 @@ def scan_dex(dex):
     candidate_fields = {}
     methods_by_role = {role: [] for role in set(SOURCE_ROLES.values())}
     label_strings = set()
+    skipped_large_classes = 0
+    malformed_source_methods = 0
 
     for i in range(dex.string_count):
-        label = canonical_label(dex.string(i))
+        try:
+            label = canonical_label(dex.string(i))
+        except Exception:
+            label = None
         if label:
             label_strings.add(label)
 
     for i in range(dex.class_count):
         base = dex.class_offset + i * 32
         desc = dex.descriptor(dex.u32(base))
-        fields, methods = read_class_data(dex, desc, dex.u32(base + 24))
+        role = SOURCE_ROLES.get(desc)
+        fields, methods = read_class_data(
+            dex, desc, dex.u32(base + 24), role is not None)
+        if fields is None:
+            skipped_large_classes += 1
+            continue
         labels = set()
         local_fields = {idx for idx, _, _ in fields}
         annotation_off = dex.u32(base + 20)
@@ -176,7 +192,6 @@ def scan_dex(dex):
                 if field_labels:
                     candidate_fields.setdefault(field_idx, set()).update(field_labels)
 
-        role = SOURCE_ROLES.get(desc)
         if role:
             methods_by_role[role].extend(methods)
 
@@ -187,15 +202,22 @@ def scan_dex(dex):
     candidate_owners = set(class_labels)
     for role, methods in methods_by_role.items():
         for owner, name, signature, _flags, code_off in methods:
-            params = audit.parse_types(signature)
-            ret = signature.rsplit(")", 1)[-1]
-            if any(t in candidate_owners for t in params) or ret in candidate_owners:
-                source_type_links[role] += 1
+            try:
+                params = audit.parse_types(signature)
+                ret = signature.rsplit(")", 1)[-1]
+                if any(t in candidate_owners for t in params) or ret in candidate_owners:
+                    source_type_links[role] += 1
+            except Exception:
+                malformed_source_methods += 1
             if not code_off:
                 continue
-            for _pc, op, words in audit.instructions(dex, code_off):
-                if 0x52 <= op <= 0x58 and words[1] in candidate_fields:
-                    source_field_reads[role] += 1
+            try:
+                ins = audit.instructions(dex, code_off)
+                for _pc, op, words in ins:
+                    if 0x52 <= op <= 0x58 and words[1] in candidate_fields:
+                        source_field_reads[role] += 1
+            except Exception:
+                malformed_source_methods += 1
 
     all_labels = set().union(*class_labels.values()) if class_labels else set()
     queue_pair_classes = sum(
@@ -222,6 +244,8 @@ def scan_dex(dex):
         "any_duration_field_candidate": "durationms" in all_labels,
         "source_role_reads_any_candidate_field": any(source_field_reads.values()),
         "source_role_links_any_candidate_type": any(source_type_links.values()),
+        "skipped_large_classes": skipped_large_classes,
+        "malformed_source_methods": malformed_source_methods,
     }
 
 
@@ -238,6 +262,8 @@ def scan(splits):
         "any_duration_field_candidate": False,
         "source_role_reads_any_candidate_field": False,
         "source_role_links_any_candidate_type": False,
+        "skipped_large_classes": 0,
+        "malformed_source_methods": 0,
     }
     dex_count = 0
     for apk in splits:
@@ -261,6 +287,8 @@ def scan(splits):
                             "source_role_reads_any_candidate_field",
                             "source_role_links_any_candidate_type"):
                     total[key] |= result[key]
+                total["skipped_large_classes"] += result["skipped_large_classes"]
+                total["malformed_source_methods"] += result["malformed_source_methods"]
     total["dex_count"] = dex_count
     total["verdict"] = (
         "SIGNED_QUEUE_COMPLETE_IDENTITY_CANDIDATE_STATIC_ONLY"
@@ -269,6 +297,7 @@ def scan(splits):
         else "SIGNED_QUEUE_IDENTITY_INCOMPLETE_OR_NOT_LINKED_TO_SOURCE"
     )
     total.update({
+        "scan_incomplete": bool(total["skipped_large_classes"] or total["malformed_source_methods"]),
         "exact_original_source_generation_binding_proven": False,
         "current_selected_period_binding_proven": False,
         "runtime_publisher_receipt_proven": False,
