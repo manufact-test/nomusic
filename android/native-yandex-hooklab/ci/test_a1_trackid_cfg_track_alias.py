@@ -3,6 +3,7 @@
 import unittest
 
 # Existing exact Track alias regression; unchanged behavior.
+# Retained as the trigger for the signed private issuer audit workflow.
 from a1_trackid_cfg_track_alias import prove_original_track_receiver, WIDE_WRITERS
 
 TRACK="Lru/yandex/music/data/audio/o;"
