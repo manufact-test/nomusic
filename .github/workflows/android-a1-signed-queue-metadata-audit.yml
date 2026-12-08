@@ -1,0 +1,75 @@
+name: CELIKOM A1 signed publisher queue identity metadata audit
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py
+      - android/native-yandex-hooklab/ci/test_a1_private_signed_ynison_queue_metadata.py
+      - .github/workflows/android-a1-signed-queue-metadata-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-queue-metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify bounded scanner and allowlist regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_private_signed_ynison_queue_metadata.py
+
+      - name: Install publisher signature verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+
+      - name: Download exact pinned publisher-signed original privately
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' \
+            | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-signed-queue-audit"
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/celikom-signed-queue-audit" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-signed-queue-audit/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Inspect bounded publisher queue identity fields and exact source-role links
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py \
+            --xapk "$RUNNER_TEMP/celikom-signed-queue-audit/yandex-music-2025-10-4-120-1gpr.xapk"
+
+      - name: Remove pinned publisher research input
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/celikom-signed-queue-audit"
+          test ! -d android/native-yandex-hooklab/release
+          test ! -d android/native-yandex-hooklab/patched
+          echo 'SIGNED_QUEUE_METADATA_AUDIT_ONLY_NO_APK_EXPORT_NO_AUDIO_CHANGE'
