@@ -73,6 +73,21 @@ public final class NativeTrackAlbumModelValueWitnessTest {
         check("edition-2010".equals(matched.editionId),"edition value must come from model");
         check(matched.durationMs==213000L,"duration must come from model");
 
+        Track toleratedDuration=new Track(album,"track-2010","edition-2010",214000L);
+        NativeTrackAlbumModelValueWitness.Result tolerated =
+            NativeTrackAlbumModelValueWitness.match(
+                toleratedDuration,album,"track-2010","album-2010",
+                "edition-2010",213000L);
+        check(tolerated.matched(),"native two-second duration tolerance must be honored");
+        check(tolerated.durationMs==214000L,
+            "cross-witness must return original model duration, not grant duration");
+
+        Track rejectedDuration=new Track(album,"track-2010","edition-2010",216000L);
+        check(!NativeTrackAlbumModelValueWitness.match(
+            rejectedDuration,album,"track-2010","album-2010",
+            "edition-2010",213000L).matched(),
+            "duration outside native tolerance must fail closed");
+
         AlbumWithDuplicateId duplicateAlbum=new AlbumWithDuplicateId("album-2010");
         TrackWithDuplicateAlbum duplicateAlbumTrack=new TrackWithDuplicateAlbum(
             duplicateAlbum,"track-2010","edition-2010",213000L);
