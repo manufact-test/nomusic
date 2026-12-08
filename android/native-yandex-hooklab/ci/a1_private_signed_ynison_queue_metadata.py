@@ -277,13 +277,49 @@ def scan_dex(dex):
             if pair_desc in signature:
                 add_count(signature_link_categories, class_category(owner))
         incoming_field_type_categories = {}
+        incoming_field_owners = set()
         for owner, owner_fields in class_fields.items():
             for _field_idx, _field_name, field_type in owner_fields:
                 if object_descriptor(field_type) == pair_desc:
+                    incoming_field_owners.add(owner)
                     add_count(incoming_field_type_categories, class_category(owner))
+        parent_details = []
+        for parent in incoming_field_owners:
+            parent_fields = class_fields.get(parent, [])
+            parent_type_categories = {}
+            parent_source_field_types = {}
+            for _field_idx, _field_name, field_type in parent_fields:
+                add_count(parent_type_categories, descriptor_category(field_type))
+                nested = object_descriptor(field_type)
+                role = SOURCE_ROLES.get(nested)
+                if role:
+                    add_count(parent_source_field_types, role)
+            parent_signature_source_types = {}
+            for method_idx in range(dex.method_count):
+                owner, _method_name, signature = dex.method(method_idx)
+                if owner != parent:
+                    continue
+                for source_type, role in SOURCE_ROLES.items():
+                    if source_type in signature:
+                        add_count(parent_signature_source_types, role)
+            parent_labels = class_labels.get(parent, set())
+            parent_details.append({
+                "class_category": class_category(parent),
+                "field_type_categories": parent_type_categories,
+                "field_label_presence": {
+                    label: label in parent_labels for label in sorted(LABELS)
+                },
+                "source_role_field_type_links": parent_source_field_types,
+                "source_role_signature_links": parent_signature_source_types,
+                "direct_pair_field_owner": True,
+            })
         callsite_categories = {}
         field_read_categories = {}
         field_write_categories = {}
+        parent_source_callsite_categories = {}
+        parent_direct_callsite_count = 0
+        parent_direct_field_read_count = 0
+        parent_direct_field_write_count = 0
         caller_method_count = 0
         direct_callsite_count = 0
         direct_field_read_count = 0
@@ -292,13 +328,20 @@ def scan_dex(dex):
         for caller_idx, code_off in method_definitions(dex):
             caller_owner = dex.method(caller_idx)[0]
             category = class_category(caller_owner)
+            is_parent = caller_owner in incoming_field_owners
             saw_reference = False
             try:
                 for target_idx, _pc, _opcode in invoked_method_indexes(dex, code_off):
+                    target_owner = dex.method(target_idx)[0]
                     if target_idx in pair_method_ids:
                         direct_callsite_count += 1
                         add_count(callsite_categories, category)
                         saw_reference = True
+                        if is_parent:
+                            parent_direct_callsite_count += 1
+                    target_role = SOURCE_ROLES.get(target_owner)
+                    if is_parent and target_role:
+                        add_count(parent_source_callsite_categories, target_role)
                 for _pc, op, words in audit.instructions(dex, code_off):
                     if not (0x52 <= op <= 0x5f):
                         continue
@@ -307,9 +350,13 @@ def scan_dex(dex):
                     if 0x52 <= op <= 0x58:
                         direct_field_read_count += 1
                         add_count(field_read_categories, category)
+                        if is_parent:
+                            parent_direct_field_read_count += 1
                     else:
                         direct_field_write_count += 1
                         add_count(field_write_categories, category)
+                        if is_parent:
+                            parent_direct_field_write_count += 1
                     saw_reference = True
             except Exception:
                 scan_anomalies += 1
@@ -325,6 +372,8 @@ def scan_dex(dex):
             "method_ref_count": pair_method_ref_count,
             "constructor_ref_count": pair_constructor_ref_count,
             "incoming_field_type_categories": incoming_field_type_categories,
+            "incoming_field_owner_count": len(incoming_field_owners),
+            "incoming_field_owner_details": parent_details,
             "incoming_signature_link_categories": signature_link_categories,
             "direct_callsite_count": direct_callsite_count,
             "direct_callsite_categories": callsite_categories,
@@ -333,6 +382,10 @@ def scan_dex(dex):
             "direct_field_write_count": direct_field_write_count,
             "direct_field_write_categories": field_write_categories,
             "distinct_caller_method_count": caller_method_count,
+            "parent_direct_callsite_count": parent_direct_callsite_count,
+            "parent_direct_field_read_count": parent_direct_field_read_count,
+            "parent_direct_field_write_count": parent_direct_field_write_count,
+            "parent_source_callsite_categories": parent_source_callsite_categories,
             "reference_scan_anomalies": scan_anomalies,
         })
 
