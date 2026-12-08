@@ -150,7 +150,8 @@ final class NativeTrackAlbumModelValueWitness {
                 Object raw=field.get(target);
                 if(!(raw instanceof Number))continue;
                 long value=((Number)raw).longValue();
-                if(value==expected) {
+                if(value>0 && value<=86_400_000L
+                        && Math.abs(value-expected)<=2_000L) {
                     matches++;
                     matched=value;
                 }
