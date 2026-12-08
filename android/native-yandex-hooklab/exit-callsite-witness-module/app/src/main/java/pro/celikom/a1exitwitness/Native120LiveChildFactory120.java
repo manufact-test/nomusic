@@ -195,7 +195,7 @@ final class Native120LiveChildFactory120 {
      * through the existing owner file store. No work is done on Child/Factory/
      * DataSource/read callbacks. Any ambiguity or Next leaves ORIGINAL intact.
      */
-    static boolean downloadApprovedFile(long generation,Object originalTrack,
+    static String downloadApprovedFile(long generation,Object originalTrack,
             Object originalAlbum,Object originalSource,String trackId,
             String albumId,String editionId,long originalDurationMs,
             long grantVersion,boolean approved,boolean entitled,String audioUrl,
@@ -212,10 +212,11 @@ final class Native120LiveChildFactory120 {
                 || editionId==null || editionId.isEmpty()
                 || originalDurationMs<=0 || grantVersion<=0
                 || audioUrl==null || expiresAtMs<=0
-                || !"audio/mpeg".equals(mimeType)
-                || ownerSessionId==null
+                || !"audio/mpeg".equals(mimeType))
+            return "OWNER_STORE_OR_SIGNED_GRANT_NOT_READY";
+        if(ownerSessionId==null
                 || !ownerSessionId.matches("[1-9][0-9]{0,17}"))
-            return false;
+            return "CURRENT_OWNER_SESSION_ID_MISSING";
         Object[] setter=renderer.exactOriginalSetterGenerationAtMode0(originalSource);
         if(setter==null || setter.length!=5 || setter[0]==null
                 || setter[1]!=originalTrack || setter[2]!=originalAlbum
@@ -223,7 +224,7 @@ final class Native120LiveChildFactory120 {
                 || ((Long)setter[4]).longValue()!=generation
                 || !early.isSuccessfulOriginalSource(generation,originalTrack,
                     originalAlbum,originalSource))
-            return false;
+            return "ORIGINAL_SOURCE_GENERATION_NOT_CURRENT";
         final ArrayList<DeferredBinding> snapshot;
         synchronized(Native120LiveChildFactory120.class) {
             snapshot=new ArrayList<>(deferredBindings);
@@ -282,18 +283,22 @@ final class Native120LiveChildFactory120 {
                         continue;
                     matches.add(new Object[]{selected,live});
                 }
-                if(matches.size()>1 || firstOpenWon)return false;
+                if(matches.size()>1)return "AMBIGUOUS_CURRENT_CHILD_FACTORY";
+                if(firstOpenWon)return "FIRST_OPEN_BEAT_FILE_READY";
                 if(matches.size()==1)chosen=matches.get(0);
                 else {
                     if(early.generation()!=generation
                             || !early.isSuccessfulOriginalSource(generation,
-                                originalTrack,originalAlbum,originalSource))return false;
+                                originalTrack,originalAlbum,originalSource))
+                        return "NEXT_OR_SOURCE_GENERATION_CHANGED";
                     if(attempt<39)Thread.sleep(50L);
                 }
             }
-            if(chosen==null || early.generation()!=generation
+            if(chosen==null)return "NO_UNIQUE_CURRENT_CHILD_MEDIAITEM_BEFORE_FIRST_OPEN";
+            if(early.generation()!=generation
                     || !early.isSuccessfulOriginalSource(generation,originalTrack,
-                        originalAlbum,originalSource))return false;
+                        originalAlbum,originalSource))
+                return "NEXT_OR_SOURCE_GENERATION_CHANGED";
             Class<?> grantType=Class.forName(
                 "pro.celikom.yandex.nativehooklab.NativeGrantContract",
                 false,linked);
@@ -306,12 +311,13 @@ final class Native120LiveChildFactory120 {
                 liveType,grantType,long.class,String.class);
             Object outcome=download.invoke(store,chosen[0],chosen[1],
                 grant,originalDurationMs,ownerSessionId);
-            return Boolean.TRUE.equals(outcome);
+            return Boolean.TRUE.equals(outcome)
+                ?"SEALED_MP3_READY":"FILE_STORE_REJECTED_OR_CANCELLED";
         } catch(InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            return false;
+            return "WORKER_INTERRUPTED";
         } catch(Throwable unavailable) {
-            return false;
+            return "REFLECTION_OR_FILE_STORE_FAILURE";
         }
     }
 
