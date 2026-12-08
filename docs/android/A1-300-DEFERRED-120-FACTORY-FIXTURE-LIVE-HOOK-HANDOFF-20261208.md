@@ -1,5 +1,7 @@
 # A1-300 — deferred #120 Child/Factory bridge fixture and explicit live-hook handoff
 
+> **Historical snapshot superseded.** At this checkpoint the live hook was still disconnected. A1-301 later wired the live #120 mode-0 Child-return/Factory path; A1-302 then added exact current MediaItem identity gating, owner-worker status handling and the bounded signed metadata audit. Do not follow the old instruction below to connect the live hook as if it were still pending. Current state and next task: [A1-302](A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md).
+
 Date: 2026-12-08. Repository: `manufact-test/nomusic`.
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
 Pre-documentation code HEAD: `afeaf7027c01a1797cf2460dd3352a064efc2035`. **Fetch the current branch HEAD before edits.**
