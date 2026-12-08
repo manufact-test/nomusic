@@ -310,6 +310,14 @@ public final class ExitCallsiteWitness extends XposedModule {
     private boolean nativeTrackContinuationHookReady;
     private boolean nativeTrackWrapperHookReady;
     private boolean issuerTrackIdProxyHookReady;
+    // A1-311: independent LibXposed API-102 witness for F_ckCensor's #120
+    // Retrofit Response boundary. It observes only; never rewrites response,
+    // error status, URL, codec, key, cache or Cipher behavior.
+    private boolean fckResponseConstructorHookReady;
+    private final java.util.concurrent.atomic.AtomicInteger fckFileInfoResponseEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.LinkedHashMap<String,Long> recentFileInfoRequestTrackIds =
+        new java.util.LinkedHashMap<>();
     private boolean nativeTrackContinuationResumeHookReady;
     private boolean nativeMainContinuationResumeHookReady;
     private final java.util.HashSet<Method> issuerTrackIdProxyMethods =
@@ -2566,6 +2574,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 if (earlyLoader != null) {
                                     cloneAppClassLoader = earlyLoader;
                                     installPublisherTrackIdProxyWitness(earlyLoader);
+                                    if (isPinned2025Host((Context) earlyContext))
+                                        installFckFileInfoResponseWitness(earlyLoader);
                                 }
                             }
                         }
@@ -2595,6 +2605,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     // Explicit proof that the old #120 host, not #170,
                                     // armed its 2025 read-only observer route.
                                     emit("DIAGNOSTIC_HOST", "Y2025_PINNED", "ARMED");
+                                    installFckFileInfoResponseWitness(loader);
                                     installPrivateMetricaProviderQueryWitness();
                                     installPrivateMetricaServiceWitness();
                                     installExactPrefixWitness(loader);
@@ -4267,6 +4278,9 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             NativeTrackIdBetaPolicy.Step.ISSUER_HANDLER_ARGS_PRESENT);
                                         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
                                             values[known.trackArgumentIndex]);
+                                        if (known.originalFileInfoApi)
+                                            rememberFileInfoRequestTrackId(
+                                                values[known.trackArgumentIndex]);
                                         // BETA34: preserve the original publisher codec request.
                                         // BETA32's request-only MP3 override did not produce an observed
                                         // MPEG decoder configuration in the fresh phone TXT, and the
@@ -4300,6 +4314,128 @@ public final class ExitCallsiteWitness extends XposedModule {
             issuerTrackIdProxyMethods.remove(concrete);
             issuerTrackProxyLinks.remove(link);
         }
+    }
+
+    /**
+     * Independent API-102 experiment for the exact F_ckCensor #120 response
+     * boundary. The original module uses legacy Xposed API 82; this witness
+     * does NOT load or copy that module. It hooks only the exact Retrofit
+     * Response(okhttp3.Response,Object,okhttp3.ResponseBody) constructor in
+     * the pinned disposable #120 clone and always proceeds unchanged.
+     */
+    private synchronized void installFckFileInfoResponseWitness(ClassLoader loader) {
+        if (loader == null || fckResponseConstructorHookReady
+                || !PACKAGE.equals(Application.getProcessName())) return;
+        try {
+            Class<?> response = Class.forName("retrofit2.Response", false, loader);
+            Class<?> rawResponse = Class.forName("okhttp3.Response", false, loader);
+            Class<?> errorBody = Class.forName("okhttp3.ResponseBody", false, loader);
+            Constructor<?> exact = null;
+            for (Constructor<?> candidate : response.getDeclaredConstructors()) {
+                Class<?>[] p = candidate.getParameterTypes();
+                if (p.length != 3 || p[0] != rawResponse || p[2] != errorBody)
+                    continue;
+                if (exact != null) {
+                    emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE",
+                        "AMBIGUOUS_CONSTRUCTOR");
+                    return;
+                }
+                exact = candidate;
+            }
+            if (exact == null) {
+                emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "NO_HOOK");
+                return;
+            }
+            exact.setAccessible(true);
+            hook(exact).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(chain -> {
+                    try {
+                        Object raw = chain.getArg(0);
+                        Object body = chain.getArg(1);
+                        String rawText = raw == null ? "" : raw.toString();
+                        if (rawText.contains("file-info")) {
+                            int count = fckFileInfoResponseEvents.incrementAndGet();
+                            if (count <= 32) {
+                                String trackId = responseTrackId(rawText);
+                                String bodyCategory = responseBodyCategory(body);
+                                emit("AUDIO_FCK_RESPONSE", "FILEINFO_DTO", bodyCategory);
+                                emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
+                                    trackId == null ? "TRACK_ID_ABSENT"
+                                        : hasRecentFileInfoRequestTrackId(trackId)
+                                            ? "REQUEST_TRACKID_MATCH"
+                                            : "REQUEST_TRACKID_UNSEEN");
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                        // Read-only witness must never affect Retrofit's constructor.
+                    }
+                    return chain.proceed();
+                });
+            fckResponseConstructorHookReady = true;
+            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "REGISTERED");
+        } catch (Throwable unavailable) {
+            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "NO_HOOK");
+        }
+    }
+
+    private void rememberFileInfoRequestTrackId(Object value) {
+        String id = numericTrackId(value);
+        if (id == null) return;
+        String digest = trackIdDigest(id);
+        if (digest == null) return;
+        synchronized (recentFileInfoRequestTrackIds) {
+            recentFileInfoRequestTrackIds.put(digest, SystemClock.elapsedRealtime());
+            while (recentFileInfoRequestTrackIds.size() > 64) {
+                String first = recentFileInfoRequestTrackIds.keySet().iterator().next();
+                recentFileInfoRequestTrackIds.remove(first);
+            }
+        }
+    }
+
+    private boolean hasRecentFileInfoRequestTrackId(String id) {
+        String digest = trackIdDigest(id);
+        if (digest == null) return false;
+        synchronized (recentFileInfoRequestTrackIds) {
+            Long seenAt = recentFileInfoRequestTrackIds.get(digest);
+            return seenAt != null
+                && SystemClock.elapsedRealtime() - seenAt.longValue() <= 120000L;
+        }
+    }
+
+    private static String numericTrackId(Object value) {
+        if (!(value instanceof String) && !(value instanceof Number)) return null;
+        String id = String.valueOf(value);
+        return id.matches("[0-9]{1,20}") ? id : null;
+    }
+
+    private static String responseTrackId(String rawResponse) {
+        if (rawResponse == null) return null;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+            .compile("[?&]trackId=([0-9]{1,20})").matcher(rawResponse);
+        return matcher.find() ? matcher.group(1) : null;
+    }
+
+    private static String trackIdDigest(String id) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder out = new StringBuilder(64);
+            for (byte value : digest) out.append(String.format(
+                java.util.Locale.ROOT, "%02x", value & 0xff));
+            return out.toString();
+        } catch (Throwable unavailable) {
+            return null;
+        }
+    }
+
+    private static String responseBodyCategory(Object body) {
+        if (body == null) return "BODY_NULL";
+        String name = body.getClass().getName();
+        if ("com.yandex.music.shared.player.content.remote.fileinfo.GetFileInfoDto"
+                .equals(name)) return "GET_FILE_INFO_DTO";
+        if ("com.yandex.music.shared.player.content.remote.fileinfo.FileInfoDto"
+                .equals(name)) return "FILE_INFO_DTO";
+        return "BODY_OTHER";
     }
 
     private synchronized void installPublisherTrackIdProxyWitness(ClassLoader loader) {
