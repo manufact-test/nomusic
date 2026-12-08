@@ -165,7 +165,7 @@ def scan(splits):
     for apk in splits:
         with zipfile.ZipFile(apk) as z:
             for item in z.infolist():
-                if not re.fullmatch(r"classes\\d*\\.dex", item.filename):
+                if not re.fullmatch(r"classes\d*\.dex", item.filename):
                     continue
                 dex_count += 1
                 dex = audit.Dex(z.read(item.filename))
@@ -234,25 +234,21 @@ def scan(splits):
         + album["one_hop_version_field_name_string_count"]
         + album["one_hop_version_annotation_string_count"]
     ) > 0
+    track_version_direct = (
+        track["direct"]["version_field_name_string_count"]
+        + track["direct"]["version_annotation_string_count"]
+    ) > 0
+    track_version_one_hop = (
+        track["one_hop_version_field_name_string_count"]
+        + track["one_hop_version_annotation_string_count"]
+    ) > 0
     return {
         "dex_count": dex_count,
         "models": model_results,
         "track_version_string_candidate_present": track_version_candidate,
         "album_version_string_candidate_present": album_version_candidate,
-        "track_version_field_directly_on_track": (
-            track["direct"]["version_field_name_string_count"]
-            + track["direct"]["version_annotation_string_count"]
-        ) > 0,
-        "track_version_only_in_one_hop": (
-            not track["track_version_field_directly_on_track"]
-            if "track_version_field_directly_on_track" in track
-            else (
-                track["one_hop_version_field_name_string_count"]
-                + track["one_hop_version_annotation_string_count"] > 0
-                and track["direct"]["version_field_name_string_count"]
-                + track["direct"]["version_annotation_string_count"] == 0
-            )
-        ),
+        "track_version_field_directly_on_track": track_version_direct,
+        "track_version_only_in_one_hop": track_version_one_hop and not track_version_direct,
         "publisher_edition_id_equivalence_proven": False,
         "current_track_source_binding_proven_by_this_scan": False,
         "raw_field_names_or_values_exported": False,
