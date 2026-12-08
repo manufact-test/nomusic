@@ -85,7 +85,11 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertNotIn("issuerApi.getDeclaredMethods()", selection)
 
         intercept_start = selection.index("hook(concrete).setExceptionMode")
-        intercept = selection[intercept_start:]
+        intercept_end = selection.index(
+            "private synchronized void installFckFileInfoResponseWitness",
+            intercept_start,
+        )
+        intercept = selection[intercept_start:intercept_end]
         self.assertEqual(intercept.count("chain.proceed()"), 1)
         self.assertIn(
             "return chain.proceed(); // original Retrofit handler ONCE",
