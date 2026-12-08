@@ -61,6 +61,18 @@ on:
       - 'android/native-yandex-hooklab/device-audio-trial/**'
       - 'android/native-yandex-hooklab/ci/owner_2025_lspatch2_resigned_native_arm13.py'
       - 'android/native-yandex-hooklab/exit-callsite-witness-module/**'
+      # The mode-0 Child -> class-backed Factory -> local DataSource path
+      # is part of the same ARM13 smoke gate, not only the module hook source.
+      - 'android/native-yandex-hooklab/authorized-integration/src/CelikomLocalFB0DataSource120.java'
+      - 'android/native-yandex-hooklab/authorized-integration/src/CelikomOriginalFB0Factory120.java'
+      - 'android/native-yandex-hooklab/authorized-integration/src/CelikomMode0SourceFirstChild120.java'
+      - 'android/native-yandex-hooklab/authorized-integration/tests/native120class/**'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120SourceFirstAdapter.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMap.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeProxyDataSourceFactory.java'
+      - 'android/native-yandex-hooklab/app/src/main/java/pro/celikom/yandex/nativehooklab/NativeDeferredDataSourceFactory.java'
+      - 'android/native-yandex-hooklab/tests/src/pro/celikom/yandex/nativehooklab/Native120WholeFileRangeMapTest.java'
+      - 'android/native-yandex-hooklab/ci/test_a1_live_mode0_deferred_hook.py'
       - 'android/native-yandex-hooklab/ci/test_native_clone_java_rootcause_triage.py'
       - '.github/workflows/android-a1-metrica-init-state-observer-arm13.yml'
       - '.github/workflows/android-a1-native-renderer-observer-jvm.yml'
