@@ -1,5 +1,6 @@
 # CELIKOM Android A1 — Next Chat
 
+> **CURRENT STATE / OWNER DECISION 2026-12-09 — A1-313 SUPERSEDES THE PREVIOUS PHONE-TEST BAN.** The owner explicitly authorized a private in-place BETA109 trial on his already authenticated HONOR 50 with the EXISTING main Yandex Music account. **Do not request a new Yandex ID, disposable authenticated CI account, CI secrets, a login reset, device wipe, uninstall or re-authentication.** Use only UPDATE_EXISTING with the pinned persistent signer; never touch the original publisher app or its account/data. The owner will test the APK, listen and provide a private diagnostic TXT. The old instruction below to avoid any owner APK before proven playback is superseded for this explicit guarded owner trial; acoustic replacement is still NOT VERIFIED. Full checkpoint: [A1-313](A1-313-HONOR50-BETA109-FCK-RESPONSE-PHONE-TRIAL-20261209.md). Code SHA `c9913c9a823f5c2d9a333938d4ec96fc66b09acf`, Actions run `48178392306` SUCCESS, BETA109 owner-only unpublished DRAFT release ID `474436700`. Release: https://github.com/manufact-test/nomusic/releases/tag/untagged-3905eec84660bcfa1140 .\n\n
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
 Latest implementation checkpoint: `6b5ffec6737a359b6021b6c675e7b19c3808876a`  
