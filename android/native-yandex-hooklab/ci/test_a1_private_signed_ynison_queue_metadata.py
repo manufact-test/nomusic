@@ -57,7 +57,7 @@ class SignedQueueIdentityLabelTests(unittest.TestCase):
     def test_reference_categories_do_not_export_obfuscated_names(self):
         self.assertEqual(
             class_category("Lru/yandex/music/data/audio/Album;"),
-            "YANDEX_MUSIC_DATA",
+            "ALBUM_MODEL",
         )
         self.assertEqual(
             class_category("Landroidx/media3/exoplayer/h;"),
