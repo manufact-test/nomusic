@@ -372,7 +372,8 @@ def _register_origin_category(dex, audit, method, flags: int,
                               call_index: int, register: int) -> str:
     """Straight-line backslice; no control-flow or object-identity inference."""
     for j in range(call_index-1,-1,-1):
-        p,op,words=instructions[j]
+        p,op,units=instructions[j]
+        words=struct.unpack_from("<"+"H"*units,code,p)
         if op in (0x0e,0x0f,0x10,0x11,0x27,0x28,0x29,0x2a,0x2b,0x2c) or 0x32<=op<=0x3d:
             return "FLOW_BOUNDARY_UNRESOLVED"
         if op in (0x07,0x08,0x09):
@@ -385,8 +386,9 @@ def _register_origin_category(dex, audit, method, flags: int,
             type_index=struct.unpack_from("<H",code,p+2)[0]
             return "NEW_"+publisher_audio_type_category(dex.descriptor(type_index))
         if op==0x0c and code[p+1]==register:
-            if j>0 and instructions[j-1][1] in audit.INVOKES:
-                called=instructions[j-1][2][1]
+            if j>0 and instructions[j-1][1] in INVOKE_METHOD:
+                previous_pc=instructions[j-1][0]
+                called=struct.unpack_from("<H",code,previous_pc+2)[0]
                 target=dex.method(called)
                 return "METHOD_RETURN_"+publisher_audio_type_category(
                     target[2][target[2].find(")")+1:])
