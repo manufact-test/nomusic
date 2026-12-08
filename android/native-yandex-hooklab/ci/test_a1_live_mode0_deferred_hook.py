@@ -32,6 +32,8 @@ class LiveMode0DeferredHook(unittest.TestCase):
         self.assertIn("timelineItem!=expectedItem", renderer)
         self.assertIn("sourceItem!=expectedItem", renderer)
         self.assertIn("signedProof.generation!=epoch", self.bridge)
+        self.assertIn("signedProof.item!=derivedOf6", self.bridge)
+        self.assertIn("signedProof.descriptor==null", self.bridge)
         self.assertIn("NativeTrackIdBetaPolicy.allows(q.publisher.trackId)", self.bridge)
         self.assertIn("q.holder==null", self.bridge)
         self.assertIn("q.publisher==null", self.bridge)
