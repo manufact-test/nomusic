@@ -120,19 +120,134 @@ f1883e17e5b78494c3a6a4dc788ee114fb233d44
 
 Это ценный независимый пример работающего по замыслу автора подхода к подмене внутри клиента Яндекс Музыки. Наиболее полезны точки перехвата `file-info`, структурное изменение DTO, invalidation кеша и обработка ошибок. Однако он не закрывает доказанную в A1-303/A1-304/A1-308/A1-309 нехватку оригинального publisher receipt и не является готовым drop-in решением для существующей архитектуры CELIKOM.
 
-## 2. ChromaSync — отдельный APK (параллельное исследование, ожидается)
+## 2. ChromaSync Clone 3.0.1 — дополнительный комплект артефактов и предварительный статический разбор (2026-12-08)
 
-**Ответственный чат:** параллельный чат, которому пользователь передаст другой APK ChromaSync.
+**Статус:** артефакты сохранены и инвентаризированы. Это дополнение к уже существующему исследованию ChromaSync Clone 3.0.1 и crosswalk A1-309, а не новая версия ChromaSync и не повторное исследование Factory/DataSource. Runtime-проверка не выполнялась.
 
-Пока не заполнено. Исследователь должен:
-- зафиксировать имя, версию, размер и SHA-256 полученного APK;
-- извлечь и перечислить embedded APK, DEX, LSPatch/LSPosed модули, origin.apk и ресурсы;
-- найти package/version и точный embedded source revision, если он присутствует;
-- проверить публичные репозитории, релизы и commit history разработчика;
-- сравнить найденную реализацию с уже описанным F_ckCensor, не повторяя его анализ;
-- отдельно отметить точные узлы, которые подтверждают/опровергают ChromaSync 3.0.1 crosswalk A1;
-- не делать вывод о runtime success без логов/реального теста;
-- добавить результаты сюда, не меняя раздел 1.
+### 2.1. Полученные файлы и контрольные суммы
+
+| Файл | Размер, байт | SHA-256 | Что подтверждено |
+|---|---:|---|---|
+| `ChromaSync-Clone-3.0.1 (2).apk` | 102,572,843 | `4e6edb1c471f6b3715ae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1638b53d` | Тот же бинарный Clone 3.0.1, который уже указан в crosswalk A1-309 |
+| `Patcher.apk` | 11,679,545 | `b6cd06074bfe5b9c356c0cf0589f21ff5d39cb51d09d4e03434367a66131c7b8` | Отдельный ChromaSync Patcher на базе LSPatch |
+| `ChromaSync-Module-3.0.1-stable.apk` | 854,850 | `0f271dc1df200de2dc2a4a6b3f8ca4522a48a44c915b53647154961d394dd45b` | Отдельная stable-сборка Xposed-модуля |
+| `Яндекс Музыка.apk` | 59,498,960 | `6864ff32556e938a2aef9081dfb448861e6d9d8367a1797ce003fb132cced4f2` | Отдельный оригинальный host APK Яндекс Музыки |
+
+### 2.2. ChromaSync Clone и встроенные APK
+
+**Подтверждено содержимым APK:**
+
+- Package клона: `app.chromasync.yamclone`.
+- Version name: `2025.10.4 #120.1rur`; versionCode: `24025548`; minSdk 28; targetSdk 35.
+- В `assets/lspatch/origin.apk` находится оригинальный host APK Яндекс Музыки:
+  - размер: 59,511,238 байт;
+  - SHA-256: `d54e58c6b7720a2d161758f41ce8d3c08d7d5cc6e9587b3976383ee2f829905b`;
+  - package: `ru.yandex.music`;
+  - version name: `2025.10.4 #120.1rur`;
+  - versionCode: `24025542`.
+- В `assets/lspatch/modules/app.mywave.injector.apk` находится модуль:
+  - размер: 854,840 байт;
+  - SHA-256 самого embedded APK: `171c8c70f87be4036d676f396f619c47f657ff887336d9b8ed968b438f0d8586`;
+  - package: `app.mywave.injector`;
+  - version: `3.0.1`, versionCode `52`;
+  - Xposed entrypoint: `app.mywave.injector.MainHook`;
+  - minApiVersion 100, targetApiVersion 102;
+  - embedded scope: `app.chromasync.yamclone`;
+  - `staticScope=true`, `autoHotReload=true`.
+- Основной APK Clone содержит `META-INF/version-control-info.textproto` со значением `NO_SUPPORTED_VCS_FOUND`: точный Git commit основного Clone APK из этого поля не извлекается.
+- В `assets/lspatch/config.json` подтверждены: `useManager=false`, `chromasyncUpdateTarget=FULL_APK`, `injectDex=false`, `sigBypassLevel=2`, LSPatch API code 102 / version 1.2 / versionCode 494 / core `canary-3106`, а также модульный update channel `chromasync-clone-v1` с stable/beta feed URL и embedded module versionCode 52. Это статическая конфигурация APK, а не проверка runtime-поведения updater.
+- В Clone присутствуют LSPatch loader/metaloader и native LSPatch libraries для arm64-v8a, armeabi-v7a, x86 и x86_64.
+
+### 2.3. Отдельный ChromaSync Module 3.0.1 stable — важное отличие от embedded-варианта
+
+**Подтверждено AndroidManifest.xml и Xposed metadata:**
+
+- Package: `app.mywave.injector`.
+- Version: `3.0.1`, versionCode `52`.
+- Xposed entrypoint: `app.mywave.injector.MainHook`.
+- Scope отдельного stable APK: `ru.yandex.music`.
+- Встроенный в Clone модуль той же версии 3.0.1/versionCode 52 имеет scope `app.chromasync.yamclone`.
+
+Следовательно, два модуля настроены на разные host package: standalone stable — на оригинальный package Яндекс Музыки, embedded — на переименованный package Clone. Это подтверждённое отличие конфигурации; само по себе оно не доказывает различие аудиомеханизма.
+
+**Побайтовое сравнение модулей:**
+
+- Standalone module APK: 854,850 байт, SHA-256 `0f271dc1…d394dd45b`.
+- Embedded module APK: 854,840 байт, SHA-256 `171c8c70…0f8586`.
+- Standalone `classes.dex`: 1,715,368 байт, SHA-256 `860ae406bb166b9a8e21e332cc427e945ebfc09e0c28cbad31702d8c2b19c0e8`.
+- Embedded `classes.dex`: 1,716,616 байт, SHA-256 `b9acd81ee27fd24358fb312fcc6a7498d9cf2aedd2279420b2cae2c536fc5530`.
+- DEX не идентичны. При этом набор из 1,013 class descriptors совпадает полностью: классы с одинаковыми именами присутствуют в обеих сборках.
+- В string table есть небольшие отличия, включая дополнительные `addDataScheme` и `getSchemeSpecificPart` в standalone-варианте, отсутствие там `myUid`, а также несколько изменённых/добавленных строковых констант. Это подтверждает разные DEX-сборки, но без сопоставления методов пока нельзя заключить, как именно изменилось поведение.
+- В обоих module APK `META-INF/version-control-info.textproto` сообщает `NO_VALID_GIT_FOUND`; точный Git commit модуля не установлен.
+
+**Практический вывод:** standalone stable module — отдельный ценный артефакт для сравнения с embedded module. При возвращении к исследованию первым делом сопоставить изменившиеся методы и выяснить, связано ли это только с host scope/интеграцией или также с реализацией аудиоподмены.
+
+### 2.4. Отдельный Patcher.apk
+
+**Подтверждено AndroidManifest.xml и содержимым APK:**
+
+- Package: `org.lsposed.lspatch`.
+- Version name: `1.2`, versionCode `488`; minSdk 28; targetSdk 36.
+- Application class: `org.lsposed.lspatch.LSPApplication`.
+- DEX: `classes.dex` — 4,563,520 байт, SHA-256 `9afa4d53f19cdd5122c04462f7318984ccf95993b3b839ca016ff3e15f5e3df0`.
+- В APK есть `assets/lspatch/loader.dex` (3,646,112 байт, SHA-256 `7096a61d45440652b5c7bde87e0ed3d074b041b69456a49971d78c5928d8bbb6`), `metaloader.dex` (12,020 байт, SHA-256 `6af8e8c959a1837099ea10974f87bf7847648a3c9cef18a9362ff83a83aa0c54`) и native LSPatch libraries для четырёх ABI.
+- В `META-INF/version-control-info.textproto` присутствует Git revision `44d31996da319b64a9136a2e86295a778dbba233`. Репозиторий/remote, которому принадлежит этот commit, по одному VCI не установлен; не следует автоматически считать его commit upstream LSPatch.
+- В APK нет embedded `origin.apk` и нет embedded `app.mywave.injector.apk`.
+- Строки DEX прямо указывают на специализированные ограничения/настройки Patcher: поддержка target package `ru.yandex.music`, local mode с `useManager=true`, dynamic local module loading, embedded modules disabled, отсутствие direct dex injection, автоматическая активация scope `ru.yandex.music → app.mywave.injector`, а также проверки golden profile на permission `com.yandex.permission.READ_CREDENTIALS`, `resources.arsc` и signature bypass level 2. Это статические строковые свидетельства наличия соответствующих проверок/сообщений, а не доказательство успешного прохождения каждого этапа на устройстве.
+
+### 2.5. Отдельный оригинальный Яндекс APK и точная связь с embedded host
+
+**Подтверждено AndroidManifest.xml и сравнением DEX:**
+
+- Package: `ru.yandex.music`.
+- Version name: `2025.10.4 #120.1rur`; versionCode `24025542`; minSdk 24; targetSdk 35.
+- Размер: 59,498,960 байт; SHA-256 APK: `6864ff32556e938a2aef9081dfb448861e6d9d8367a1797ce003fb132cced4f2`.
+- APK содержит шесть DEX.
+- Все шесть DEX побайтно совпадают с соответствующими DEX из `assets/lspatch/origin.apk` внутри Clone:
+  - `classes.dex`: `a8d076afae218325906e07acd5e14161dc96fefc90feddf203d1cc63e1f199b6`;
+  - `classes2.dex`: `3a08ab4f138ffc5425486707de8c43c35adb06693f709cba0a6c3186e79b1da9`;
+  - `classes3.dex`: `12465d4738102e8cb3e44840379511a2aa0d6fdfa7d5e8ab9c786aa0fbf0befe`;
+  - `classes4.dex`: `d9d589c3e77b82a097d5dd84a1151748eed67b3232f8e4a79da99432c20d8efb`;
+  - `classes5.dex`: `56b213e30efa04bdd83679e0d1207cf60767df901a646473f0274a00146f0961`;
+  - `classes6.dex`: `3ef722f0a91cfa7c88f39978ffe64b3b12e272e990cecb45f8320b246425e775`.
+
+Итак, предоставленный отдельный Яндекс APK — точный DEX-level host reference для embedded origin Clone. При этом сами APK целиком различаются по размеру и SHA, что ожидаемо для separately packaged/signed artifacts; утверждение об идентичности относится именно к шести DEX.
+
+### 2.6. Новые интересные точки внутри Module DEX
+
+В обоих вариантах модуля подтверждены следующие class descriptors в package `app.mywave.injector.coreapi`:
+
+- `CoreAudioMaterializationV4`;
+- `ProtectedRemoteReplacementServiceV3`;
+- `ProtectedRemoteReplacementServiceV4`;
+- `ProtectedRemoteMatchObserverV1`;
+- `ProtectedCoreEntrypointV2`, `V3`, `V4`, `V5`;
+- `ProtectedCoreHostV1`, `V2`, `V3`, `V4`, `V5`;
+- `ProtectedLocalPolicyServiceV5`.
+
+**Что это подтверждает:** в DEX есть отдельный набор versioned core API/bridge типов для materialization, remote replacement, match observation, entrypoint/host и local policy.
+
+**Чего это пока не подтверждает:** наличие конкретной реализации за каждым интерфейсом, фактический вызов во время воспроизведения, получение publisher Track/Album/edition receipt, точный способ открытия/чтения файла и слышимый результат. Названия классов — ориентиры для следующего анализа, а не доказательство работающей цепочки.
+
+### 2.7. Первичная оценка пользы для CELIKOM A1
+
+1. **Наиболее перспективно:** восстановить связь `MainHook` → `ProtectedCoreEntrypoint`/`ProtectedCoreHost` → `ProtectedRemoteReplacementService` → `CoreAudioMaterializationV4`. Это может показать, как ChromaSync отделяет публичный hook/host bridge от защищённой реализации выбора и материализации аудио.
+2. **Standalone vs embedded module:** различие scope (оригинальный Яндекс vs renamed Clone) и DEX при совпадающем наборе class descriptors даёт возможность выявить host-specific adaptation и функциональные изменения между двумя поставками одной версии.
+3. **Patcher:** его отдельная сборка и статические настройки могут прояснить реальную схему dynamic local module loading и обновления модулей, но это отдельная ветка от audio materialization.
+4. **Original host:** отдельный APK подтверждён как точное DEX-соответствие embedded origin и может использоваться как локальный reference при дальнейшей статической сверке.
+
+**Граница для CELIKOM:** ни одна из этих находок пока не закрывает отсутствующий в A1 production publisher receipt (original Track ID + semantic Album ID + edition ID + original duration на одном exact Track/Album/Source/Generation). Не переносить имена API или предположительные значения в CELIKOM и не менять продуктовую архитектуру.
+
+### 2.8. Что сделать при возобновлении исследования
+
+- Декомпилировать оба module DEX и сделать method-level diff, начиная с методов/классов, затронутых различиями string table.
+- Восстановить интерфейсы и implementors для `CoreAudioMaterializationV4`, `ProtectedRemoteReplacementServiceV3/V4`, `ProtectedRemoteMatchObserverV1`, `ProtectedCoreEntrypointV2–V5`, `ProtectedCoreHostV1–V5` и `ProtectedLocalPolicyServiceV5`.
+- Проследить от `MainHook` конкретные call sites и жизненный цикл protected bridge; установить, где выбирается remote replacement и где создаётся/материализуется аудиофайл.
+- Сопоставить host-specific scope и настройки standalone/embedded module, не смешивая два APK.
+- Найти публичный исходный репозиторий/релизы и проверить принадлежность Patcher revision `44d31996…`; пока provenance commit не установлен.
+- Сверить новые факты с crosswalk A1-309, не повторяя уже закрытые конечные Factory/DataSource/first-open/seek выводы без нового конкретного расхождения.
+
+**Ограничения текущего checkpoint:** анализ статический; APK не устанавливались и не запускались; audio playback, сетевые ответы, protected-service runtime bindings и фактическое потребление байтов оригинальным Renderer не проверялись. Продуктовый код CELIKOM не изменялся, APK CELIKOM не собирались.
 
 ## 3. Сводка для главного разработчика CELIKOM A1
 
