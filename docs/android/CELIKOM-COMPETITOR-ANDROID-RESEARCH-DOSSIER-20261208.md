@@ -167,3 +167,114 @@ F_ckCensor добавляет альтернативный исследоват�
 - [A1-304 bounded Timeline Window audit](A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md)
 - [A1-308 exact MediaPlayer URI producer audit](A1-308-EXACT-MEDIAPLAYER-URI-PRODUCER-NEGATIVE-RESULT-20261208.md)
 - [A1-309 Child/Factory/DataSource first-open and seek parity](A1-309-MODE0-FINITE-FIRSTOPEN-LOCAL-SEEK-MAPPING-20261208.md)
+
+
+## 1.7. Углублённая цепочка аудиоподмены — точные границы каждого hook
+
+Ниже — реконструкция по исходникам revision `f1883e17e5b78494c3a6a4dc788ee114fb233d44`, а не результат runtime-трассировки.
+
+### A. Успешный `file-info` ответ
+
+1. `Hook.handleLoadPackage` ограничивает основной модуль package `ru.yandex.music`. В служебных процессах устанавливаются только Accounts/Crash hooks; аудио и сеть устанавливаются только в основном процессе.
+2. `hookFileInfo` находит `retrofit2.Response` и перехватывает его трёхпараметрические конструкторы.
+3. Из `String.valueOf(rawResponse)` извлекается URL запроса. Regex `[?&]trackId=(\\d+)` получает Track ID.
+4. `ReplacementList.urlFor(trackId)` возвращает прямой HTTPS URL замены. Если его нет — ответ не трогается.
+5. `FileInfoPatcher.patch(body, url)` работает с уже преобразованным Retrofit/Gson объектом ответа. Поиск идёт по объектному графу максимум на четыре уровня в глубину, с защитой от циклов по identity.
+6. DTO распознаётся структурно, без имени обфусцированного класса: должен существовать непустой List, все элементы которого — HTTP(S) строки, и строковое поле codec из allowlist.
+7. Найденный объект переписывается на месте:
+   - все URL-list поля такого вида становятся singleton list с replacement URL;
+   - строковые поля, начинающиеся на `http`, получают replacement URL;
+   - известный codec становится `mp3`;
+   - пустая строка либо 32-символьная hex-строка в строковом поле становится `MAGIC_KEY`;
+   - boxed Integer поля со значениями 0/64/128/192/256/320 становятся 320.
+8. Если хотя бы один URL-list переписан, пишется лог замены и увеличивается play metric.
+
+### B. Что происходит с байтами после ответа
+
+F_ckCensor **не создаёт свой DataSource, MediaSource, ExoPlayer или decoder**. Он подсовывает replacement URL в ответ штатного `file-info`, после чего Яндекс продолжает собственную сетевую загрузку и playback pipeline.
+
+Для обычного MP3, который не зашифрован по схеме Яндекса, модуль использует маркерный ключ:
+- `MAGIC_KEY` — 32 hex-символа;
+- при `Cipher.init(..., Key, ...)` модуль проверяет закодированные байты ключа в двух представлениях: hex-decoded bytes и raw UTF-8 bytes;
+- соответствующий объект `Cipher` помечается в synchronized `WeakHashMap`;
+- `Cipher.update(...)` и `Cipher.doFinal(...)` с аргументами перехватываются и вместо криптографической операции возвращают/копируют входные байты;
+- поддержаны byte-array overloads и `ByteBuffer → ByteBuffer`.
+
+Это не «декодер MP3 конкурента». Это попытка сохранить штатную цепочку Яндекса, сделав только её decrypt-stage прозрачным для конкретного sentinel key.
+
+**Ограничение по исходнику:** overload `Cipher.doFinal()` без аргументов не перехватывается, поскольку hook ставится только на методы с числом параметров больше нуля. По одному исходнику нельзя заключить, что это ломает реальный путь: неизвестно, использует ли конкретная версия ЯМ этот overload для завершения такого потока. Это конкретный вопрос для runtime/DEX-проверки, а не доказанный дефект.
+
+### C. Серверный отказ для удалённого трека
+
+Успешный `file-info` и ошибка `file-info` обрабатываются разными точками:
+
+1. `ErrorRescue` находит класс OkHttp Response через первый параметр конструктора `retrofit2.Response`.
+2. В конструкторах OkHttp Response hook ищет объект Request по `toString()`, извлекает URL и сохраняет его в ThreadLocal `lastUrl`.
+3. Если статус не 2xx и URL содержит `file-info`, из URL извлекается Track ID. При наличии replacement в списке модуль меняет HTTP status на 200 и кладёт синтетический JSON в ThreadLocal `pending`.
+4. `JsonHook` перехватывает конструктор Gson `JsonReader(Reader)`. Он забирает `pending`, закрывает исходный Reader и передаёт Gson новый `StringReader` с синтетическим ответом.
+5. Синтетический объект содержит `trackId`, `realId`, `quality=nq`, `codec=mp3`, `bitrate=320`, `transport=encraw`, sentinel key, replacement URL, `urls`, `gain=false`. Для совместимости с разными формами ответа одни и те же поля помещаются в корень, `result.downloadInfo`, `result.fileInfo`, `downloadInfo` и `fileInfo`.
+6. Gson проигнорирует лишние поля и заполнит ожидаемую DTO-структуру.
+
+`JsonHook` также патчит metadata API: читает JSON до Gson, пропускает `StringReader` и внутренние Gson readers, ограничивает полное чтение телом до 8 MiB, а для больших тел сохраняет уже прочитанный префикс вместе с остатком исходного Reader. Поэтому metadata patcher — отдельная подсистема, не обязательная часть самого URL audio redirect.
+
+### D. Кеш и повторный запрос
+
+Последовательность в основном процессе до продолжения `Application.onCreate`:
+1. `ReplacementList.start(cacheDir, callback)` синхронно читает локальный `fkc_list_v2.json`, если он есть, и сразу применяет карту замен.
+2. Затем запускает daemon thread, который скачивает свежий `list_v2.json` и повторяет синхронизацию каждые 10 минут.
+3. `Hook` вызывает `CacheCleaner.clean(ctx)` до продолжения `Application.onCreate`, то есть по замыслу автора — до того, как ЯМ откроет собственные DB.
+4. После сетевого обновления списка callback повторяет очистку.
+
+`CacheCleaner`:
+- ищет DB `userDb_<numeric uid>`;
+- удаляет строки из `tracks_cache` для track IDs с заменой, если сохранённый URI не содержит одновременно sentinel key и точный текущий replacement URL;
+- сохраняет уже актуальную replacement-запись;
+- удаляет соответствующие track IDs из `tracks_cache_mirror` в `ymusic.sqlite_<uid>`;
+- учитывает наличие/отсутствие колонки `cache_type`.
+
+Это именно удаление DB-записей; в просмотренном коде нет прямого удаления самих файлов из файловой системы.
+
+Отдельно `CacheInsertFix` меняет SQL-префикс `INSERT OR ABORT INTO `tracks_cache`` на `INSERT OR REPLACE INTO `tracks_cache`` в конструкторах `io.requery.android.database.sqlite.SQLiteProgram`. Это общий hook для совпадающего SQL, а не условие только для конкретных Track IDs. Автор объясняет его устранением падения на UNIQUE constraint при повторной вставке cache row. Следовательно, это глобальное изменение семантики вставки в эту таблицу; его побочные эффекты на обычные треки исходниками не тестируются.
+
+## 1.8. Что статический разбор не доказывает
+
+- Нет runtime trace на устройстве: не подтверждены фактический вызов каждого hook, реальная DTO-структура текущей ЯМ, успешное скачивание MP3 и его слышимое воспроизведение.
+- В репозитории на revision `f1883` нет отдельного test tree; проверенные исходники не сопровождаются видимыми unit/instrumentation тестами для FileInfoPatcher, Cipher bypass или cache hooks.
+- Структурный поиск FileInfo DTO зависит от конкретных типов: непустой `List<String HTTP URLs>` и строковый codec. Если ЯМ поменяет форму DTO, hook может не найти объект.
+- Переписывание строковых HTTP полей и boxed Integer полей основано на значениях/форме, а не на именах полей. Теоретически оно может затронуть и другие поля того же DTO с похожими значениями; исходники не показывают allowlist по именам.
+- `FileInfoPatcher` ограничен глубиной 4 и не обходит произвольные Map/массивы/контейнеры. Это осознанный ограничитель обхода, но возможная точка несовместимости с изменившейся DTO.
+- `ErrorRescue` и `JsonHook` связаны ThreadLocal состоянием. Исходник не содержит отдельного runtime regression test на параллельные/перемежающиеся ответы и converter execution.
+- `CacheInsertFix` меняет INSERT OR ABORT для всей таблицы `tracks_cache`, не только для replacement IDs.
+- Успешная подмена URL и прозрачный Cipher ещё не доказывают, что любой replacement MP3 совместим с конкретной версией ЯМ по HTTP headers, redirects, range requests, content length и stream lifecycle.
+
+## 1.9. Уточнение provenance APK и source revision
+
+После сверки APK и истории Android-репозитория зафиксировано:
+- release asset v2.4.0 опубликован 2026-12-04; GitHub release API указывает точный SHA-256 APK `418de2e1…cbd0be0`, совпадающий с локальным файлом;
+- standalone module APK и `assets/module.apk` внутри installer APK побайтно совпадают: SHA-256 `fb911edc…5781389`;
+- `META-INF/version-control-info.textproto` в installer APK и module APK содержит revision `f1883e17e5b78494c3a6a4dc788ee114fb233d44`;
+- следующий commit `9125d098abd2a050e64e85f972a600ff22499184` является прямым потомком `f1883e17`. Он поднимает app version с 0.1.3 до 0.1.4 и module version с 0.1.2 до 0.1.3, а также меняет installer UI/theme compatibility для Android 9–10; module Java sources в этом commit не меняются.
+
+**Аккуратная формулировка provenance:** встроенный module APK указывает source revision f1883, и все исследованные Java-файлы совпадают с Git blobs этого commit. APK package versions соответствуют последующему version-bump commit 9125. Сам по себе VCI не доказывает побайтную воспроизводимость всей сборки из одного чистого commit; reproducible rebuild + binary comparison отдельно не выполнялись.
+
+## 1.10. Передача главному разработчику CELIKOM — полезное и непереносимое
+
+| Находка | Что может дать CELIKOM | Граница |
+|---|---|---|
+| Track ID берётся из фактического URL `file-info` запроса | Конкретный пример получения server-side track selector непосредственно из запроса штатного плеера | Это только Track ID; нет semantic AlbumId + editionId + original duration + same-generation receipt |
+| Структурный поиск FileInfo DTO | Идея находить обфусцированный DTO по устойчивому набору типов/полей | Не является доказательством producer receipt и может сломаться при изменении DTO |
+| URL redirect в уже разобранном Retrofit Response | Альтернативная точка интеграции выше штатного player network path | Не эквивалент CELIKOM Child → Factory → DataSource → sealed local file; потребует отдельного архитектурного решения |
+| Sentinel key + Cipher passthrough | Демонстрирует, как автор сохраняет оригинальный decrypt pipeline для незашифрованного MP3 | Это другой audio contract; не переносить в A1 без отдельного разрешения и полной проверки |
+| Cache invalidation по Track ID и точному replacement URL | Показывает, что cache invalidation — часть аудиоподмены, а не необязательная уборка | DB names/schema и SQLite hook специфичны для этой версии ЯМ; INSERT OR REPLACE глобален |
+| Synthetic file-info при серверном отказе | Демонстрирует recovery path для недоступного/удалённого Track ID | Не доказывает publisher Album/edition/duration provenance и не должно использоваться для выдумывания receipt |
+
+**Главное архитектурное наблюдение:** F_ckCensor обходит необходимость в локальном selected-source receipt не потому, что нашёл AlbumId/editionId/duration, а потому что использует другой контракт: реальный `trackId` из `file-info` запроса → replacement URL → штатный Yandex network/decrypt/player pipeline. Это отдельная архитектурная ветка исследования, не исправление текущего A1 publisher-receipt gate.
+
+По действующему A1-299/NEXT-CHAT это не разрешает:
+- менять текущую архитектуру;
+- отключать `SOURCE_FIRST_BATCH_READ_ONLY=true`;
+- подменять или выдумывать publisher receipt;
+- обходить sealed-file, identity, generation или ORIGINAL fallback gates;
+- создавать BETA109 или owner APK.
+
+Для главного разработчика это **альтернативный конкурентный механизм для оценки**, а не готовый патч и не основание объявлять текущий A1 blocker закрытым.
