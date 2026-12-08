@@ -925,8 +925,8 @@ class ReadOnlyMetricaWitnessTest(unittest.TestCase):
     def test_fck_response_hook_failure_reason_is_bounded_and_pid_scoped(self):
         prefix=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")*260
         rows=(
-            log(431,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_RESPONSE;error=NO_MATCHING_CONSTRUCTOR;thread=MAIN")
-            +log(432,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_RESPONSE;error=HOOK_REGISTRATION_FAILED;thread=MAIN")
+            log(431,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_CALL_LOADER;error=NO_MATCHING_CONSTRUCTOR;thread=MAIN")
+            +log(432,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_CALL_LOADER;error=HOOK_REGISTRATION_FAILED;thread=MAIN")
         )
         got=scoped_metrica_witness(EXIT,prefix+rows)
         self.assertEqual(got["fck_response_hook_status"],"NO_HOOK")
@@ -936,7 +936,7 @@ class ReadOnlyMetricaWitnessTest(unittest.TestCase):
     def test_fck_response_boundary_witness_is_pid_scoped_and_not_audio_proof(self):
         prefix=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")*260
         rows=(
-            log(431,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_RESPONSE;error=REGISTERED;thread=MAIN")
+            log(431,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_CALL_LOADER;error=REGISTERED;thread=MAIN")
             +log(431,"event=AUDIO_FCK_RESPONSE;origin=FILEINFO_DTO;error=GET_FILE_INFO_DTO;thread=OTHER")
             +log(431,"event=AUDIO_FCK_RESPONSE_TRACK;origin=RETROFIT_RESPONSE;error=REQUEST_TRACKID_MATCH;thread=OTHER")
             +log(431,"event=AUDIO_FCK_RESPONSE;origin=FILEINFO_DTO;error=BODY_NULL;thread=OTHER")

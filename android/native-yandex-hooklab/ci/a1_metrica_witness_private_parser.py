@@ -84,7 +84,8 @@ ORIGINS={"METRICA_SDK","MUSIC_APP","NO_METRICA_FRAME",
           "OTHER_TARGET","UNKNOWN_TARGET",
           "PUSH_MODERN","PUSH_LEGACY","PUSH_HELPER","PUSH_GUARD","PUSH_FATAL","PUSH_NEAR_GUARD","PUSH_SERVICE","PUSH_PROVIDER",
           "MEDIA_DATA_SOURCE","MEDIA_EXTRACTOR",
-           "FILEINFO_DTO","DOWNLOADINFO_DTO","RETROFIT_RESPONSE","EXO_FACTORY","EXO_DATASOURCE","EXO_DESCRIPTOR",
+           "FILEINFO_DTO","DOWNLOADINFO_DTO","RETROFIT_RESPONSE",
+            "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER","EXO_FACTORY","EXO_DATASOURCE","EXO_DESCRIPTOR",
            "TRACK_ALBUM","TRACK_ALBUM_COPY","TRACK_FLOW","TRACK_REQUEST","TRACK_CONTINUATION","TRACK_WRAPPER","TRACK_CREATOR",
            "TRACK_CONTINUATION_RESUME","MAIN_CONTINUATION_RESUME","ISSUER_TRACKID_PROXY",
            "MAIN_CONTINUATION","MAIN_SOURCE",
@@ -443,15 +444,24 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                 ("AUDIO_NATIVE_MAIN_SOURCE_HOOK","MAIN_SOURCE"))
         },
         "fck_response_hook_status":(
-            "REGISTERED" if ("AUDIO_FCK_RESPONSE_HOOK","RETROFIT_RESPONSE","REGISTERED")
-                in fck_response_events else
+            "REGISTERED" if any(
+                event=="AUDIO_FCK_RESPONSE_HOOK" and origin in {
+                    "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
+                    "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER"
+                } and error=="REGISTERED"
+                for event,origin,error in fck_response_events) else
             "NO_HOOK" if any(
-                event=="AUDIO_FCK_RESPONSE_HOOK" and origin=="RETROFIT_RESPONSE"
+                event=="AUDIO_FCK_RESPONSE_HOOK" and origin in {
+                    "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
+                    "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER"
+                }
                 for event,origin,_ in fck_response_events) else "NOT_SEEN"),
         "fck_response_hook_failure_reasons":sorted({
             error for event,origin,error in fck_response_events
-            if event=="AUDIO_FCK_RESPONSE_HOOK" and origin=="RETROFIT_RESPONSE"
-                and error not in ("REGISTERED","NO_HOOK")}),
+            if event=="AUDIO_FCK_RESPONSE_HOOK" and origin in {
+                "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
+                "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER"
+            } and error not in ("REGISTERED","NO_HOOK")}),
         "fck_file_info_response_count":sum(
             event=="AUDIO_FCK_RESPONSE" for event,_,_ in fck_response_events),
         "fck_file_info_response_body_categories":sorted({

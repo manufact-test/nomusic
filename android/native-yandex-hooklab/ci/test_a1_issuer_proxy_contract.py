@@ -124,16 +124,18 @@ class IssuerProxyContractTest(unittest.TestCase):
         proxy_start = code.index("private synchronized void hookConcretePublisherTrackIdProxy(")
         proxy_end = code.index("private synchronized void installFckFileInfoResponseWitness(", proxy_start)
         proxy = code[proxy_start:proxy_end]
-        self.assertIn("handler.getClass().getClassLoader()", proxy)
-        self.assertIn("publisherMethod.getReturnType().getClassLoader()", proxy)
-        self.assertIn("installFckFileInfoResponseWitness(issuerApi.getClassLoader())", proxy)
+        self.assertIn('installFckFileInfoResponseWitness(handlerLoader, "RETROFIT_HANDLER_LOADER")', proxy)
+        self.assertIn('publisherMethod.getReturnType().getClassLoader()', proxy)
+        self.assertIn('installFckFileInfoResponseWitness(issuerApi.getClassLoader(), "RETROFIT_API_LOADER")', proxy)
+        self.assertIn("installFckFileInfoResponseWitnessFromApi(loader)", code)
+        self.assertIn('returnType.getName()', code)
         self.assertIn('Class.forName("retrofit2.Response", false, loader)', method)
         self.assertNotIn('Class.forName("okhttp3.Response"', method)
         self.assertNotIn('Class.forName("okhttp3.ResponseBody"', method)
         self.assertIn("hook(candidate).setExceptionMode", method)
         self.assertIn('rawText.contains("file-info")', method)
         self.assertEqual(method.count("chain.proceed()"), 1)
-        self.assertIn('emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE",', method)
+        self.assertIn('emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin,', method)
 
 
 if __name__ == "__main__":

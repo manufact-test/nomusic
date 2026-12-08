@@ -314,6 +314,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Retrofit Response boundary. It observes only; never rewrites response,
     // error status, URL, codec, key, cache or Cipher behavior.
     private boolean fckResponseConstructorHookReady;
+    private boolean fckResponsePinnedHost;
     private final java.util.concurrent.atomic.AtomicInteger fckFileInfoResponseEvents =
         new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.LinkedHashMap<String,Long> recentFileInfoRequestTrackIds =
@@ -2574,8 +2575,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                                 if (earlyLoader != null) {
                                     cloneAppClassLoader = earlyLoader;
                                     installPublisherTrackIdProxyWitness(earlyLoader);
-                                    if (isPinned2025Host((Context) earlyContext))
-                                        installFckFileInfoResponseWitness(earlyLoader);
+                                    if (isPinned2025Host((Context) earlyContext)) {
+                                        fckResponsePinnedHost = true;
+                                        installFckFileInfoResponseWitnessFromApi(earlyLoader);
+                                    }
                                 }
                             }
                         }
@@ -2605,7 +2608,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                     // Explicit proof that the old #120 host, not #170,
                                     // armed its 2025 read-only observer route.
                                     emit("DIAGNOSTIC_HOST", "Y2025_PINNED", "ARMED");
-                                    installFckFileInfoResponseWitness(loader);
+                                    fckResponsePinnedHost = true;
+                                    installFckFileInfoResponseWitnessFromApi(loader);
                                     installPrivateMetricaProviderQueryWitness();
                                     installPrivateMetricaServiceWitness();
                                     installExactPrefixWitness(loader);
@@ -4235,18 +4239,18 @@ public final class ExitCallsiteWitness extends XposedModule {
             if ("com.yandex.music.shared.player.content.remote.fileinfo.FileInfoApi"
                     .equals(issuerApi.getName())) {
                 ClassLoader handlerLoader = handler.getClass().getClassLoader();
-                installFckFileInfoResponseWitness(handlerLoader);
+                installFckFileInfoResponseWitness(handlerLoader, "RETROFIT_HANDLER_LOADER");
                 if (!fckResponseConstructorHookReady) {
                     ClassLoader returnLoader = publisherMethod.getReturnType().getClassLoader();
                     if (returnLoader != handlerLoader)
-                        installFckFileInfoResponseWitness(returnLoader);
+                        installFckFileInfoResponseWitness(returnLoader, "RETROFIT_CALL_LOADER");
                 }
                 if (!fckResponseConstructorHookReady
                         && issuerApi.getClassLoader() != handlerLoader)
-                    installFckFileInfoResponseWitness(issuerApi.getClassLoader());
+                    installFckFileInfoResponseWitness(issuerApi.getClassLoader(), "RETROFIT_API_LOADER");
                 if (!fckResponseConstructorHookReady
                         && requestedProxyLoader != handlerLoader)
-                    installFckFileInfoResponseWitness(requestedProxyLoader);
+                    installFckFileInfoResponseWitness(requestedProxyLoader, "RETROFIT_PROXY_LOADER");
             }
             concrete = handler.getClass().getMethod("invoke",
                 Object.class, Method.class, Object[].class);
@@ -4339,8 +4343,32 @@ public final class ExitCallsiteWitness extends XposedModule {
      * Response(okhttp3.Response,Object,okhttp3.ResponseBody) constructor in
      * the pinned disposable #120 clone and always proceeds unchanged.
      */
-    private synchronized void installFckFileInfoResponseWitness(ClassLoader loader) {
-        if (loader == null || fckResponseConstructorHookReady
+    private synchronized void installFckFileInfoResponseWitnessFromApi(ClassLoader appLoader) {
+        if (appLoader == null || !fckResponsePinnedHost
+                || !PACKAGE.equals(Application.getProcessName())) return;
+        try {
+            Class<?> fileApi = Class.forName(
+                "com.yandex.music.shared.player.content.remote.fileinfo.FileInfoApi",
+                false, appLoader);
+            installFckFileInfoResponseWitness(
+                fileApi.getClassLoader(), "RETROFIT_API_LOADER");
+            if (fckResponseConstructorHookReady) return;
+            for (Method method : fileApi.getDeclaredMethods()) {
+                Class<?> returnType = method.getReturnType();
+                if ("retrofit2.Call".equals(returnType.getName())) {
+                    installFckFileInfoResponseWitness(
+                        returnType.getClassLoader(), "RETROFIT_CALL_LOADER");
+                    if (fckResponseConstructorHookReady) return;
+                }
+            }
+        } catch (Throwable unavailable) {
+            // The after-attach retry and exact Retrofit proxy loader remain available.
+        }
+    }
+
+    private synchronized void installFckFileInfoResponseWitness(
+            ClassLoader loader, String loaderOrigin) {
+        if (loader == null || fckResponseConstructorHookReady || !fckResponsePinnedHost
                 || !PACKAGE.equals(Application.getProcessName())) return;
         final Class<?> response;
         try {
@@ -4348,16 +4376,16 @@ public final class ExitCallsiteWitness extends XposedModule {
             // can be an outer/split loader and may not resolve Retrofit classes.
             response = Class.forName("retrofit2.Response", false, loader);
         } catch (ClassNotFoundException missing) {
-            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "RESPONSE_CLASS_MISSING");
+            emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "RESPONSE_CLASS_MISSING");
             return;
         } catch (Throwable unavailable) {
-            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "CLASS_LOOKUP_FAILED");
+            emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "CLASS_LOOKUP_FAILED");
             return;
         }
         List<Constructor<?>> candidates =
             FckResponseConstructorContract.matchingConstructors(response);
         if (candidates.isEmpty()) {
-            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "NO_MATCHING_CONSTRUCTOR");
+            emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "NO_MATCHING_CONSTRUCTOR");
             return;
         }
         boolean registered = false;
@@ -4395,9 +4423,9 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
         if (registered) {
             fckResponseConstructorHookReady = true;
-            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "REGISTERED");
+            emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "REGISTERED");
         } else {
-            emit("AUDIO_FCK_RESPONSE_HOOK", "RETROFIT_RESPONSE", "HOOK_REGISTRATION_FAILED");
+            emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "HOOK_REGISTRATION_FAILED");
         }
     }
 
