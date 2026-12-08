@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -B android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py \\
+          python3 -B android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py \
             --xapk "$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Inspect exact original current Timeline Window metadata source
         shell: bash
