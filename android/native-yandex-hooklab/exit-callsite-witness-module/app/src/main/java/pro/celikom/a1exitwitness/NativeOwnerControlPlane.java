@@ -397,13 +397,13 @@ final class NativeOwnerControlPlane {
                 // from the authenticated sessions endpoint; do not copy sid
                 // out of the signed audio URL and thereby validate itself.
                 String currentSid=ownerSessionId;
-                if(currentSid==null)currentSid=currentOwnerSessionId(owner);
-                if(currentSid!=null) {
-                    ExitCallsiteWitness.materializeNative120OwnerApprovedFile(
-                        generation,originalTrack,originalAlbum,originalSource,
-                        originalTrackId,originalAlbumId,originalEditionId,
-                        originalDurationMs,grant,currentSid);
-                }
+                if(currentSid==null)try {
+                    currentSid=currentOwnerSessionId(owner);
+                } catch(Exception unavailable) { currentSid=null; }
+                ExitCallsiteWitness.materializeNative120OwnerApprovedFile(
+                    generation,originalTrack,originalAlbum,originalSource,
+                    originalTrackId,originalAlbumId,originalEditionId,
+                    originalDurationMs,grant,currentSid);
                 NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
                     originalTrackId,originalAlbumId,originalEditionId,
                     true,true,true,true,true,true);
