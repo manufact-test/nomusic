@@ -959,9 +959,14 @@ def main():
     try:
         print(json.dumps(scan_publisher(args.xapk,args.private_java),sort_keys=True))
     except Exception as err:
-        # Deliberately do not disclose private exception text or paths.
+        # Deliberately do not disclose private exception text, symbols or paths.
+        import traceback
+        frames=traceback.extract_tb(err.__traceback__)[-8:]
+        trace=[{"file":Path(frame.filename).name,"line":frame.lineno,
+                "function":frame.name} for frame in frames]
         print(json.dumps({"verdict":"PUBLISHER_AUDIO_API_INVENTORY_INCOMPLETE",
                           "reason_class":type(err).__name__,
+                          "trace_frames":trace,
                           "native_audio_playback_proven":False},sort_keys=True))
         return 2
     return 0
