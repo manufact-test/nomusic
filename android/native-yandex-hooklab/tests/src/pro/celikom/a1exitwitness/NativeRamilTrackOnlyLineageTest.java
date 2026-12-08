@@ -593,8 +593,8 @@ public final class NativeRamilTrackOnlyLineageTest {
         single.pending(101,wrapper,track,wrapper,source);
         single.originalPublisherTrackIdCandidate(101,id);
         single.completed(101,true);
-        check(requests.get()==1,
-                "ONE_VERIFIED_OWNER_SOURCE_SIGNED_REQUEST");
+        check(requests.get()==0,
+                "OWNER_TRACKID_ONLY_WITHOUT_PUBLISHER_RECEIPT_NEVER_REQUESTS_TICKET");
         single.beforeOriginalPeriodPrepare(
                 101,track,wrapper,source,originalPeriod,originalDataSource);
         check(single.wasPrePrepareOriginalSourceInstance(
