@@ -66,7 +66,8 @@ final class Native120LiveChildFactory120 {
             NativeRendererStreamEvidence renderer) {
         if(originalLoader==null || linked==null || originalChild==null
                 || derivedOf6==null || setter==null || setter.length!=5
-                || signedProof==null || !(setter[4] instanceof Long)
+                || signedProof==null || signedProof.item!=derivedOf6
+                || signedProof.descriptor==null || !(setter[4] instanceof Long)
                 || setter[0]==null || setter[1]==null || setter[2]==null
                 || setter[3]==null || early==null || renderer==null)
             return result(originalChild,"DEFERRED_CURRENT_SETTER_OR_PROOF_MISSING");
