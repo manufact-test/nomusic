@@ -4,8 +4,9 @@
 
 ## 1. Обязательно прочитать
 
-1. **Сначала** `A1-307-EXACT-2025-MEDIAPLAYER-SETDATA-SOURCE-CALLSITE-AUDIT-20261208.md` — новый exact signed MediaPlayer source/prepare/start callsite и единственный разрешённый следующий шаг по URI producer.
-2. `A1-306-EXACT-PERIOD-BOUND-SELECTED-AND-TRACK-MODEL-CLOSURE-20261208.md` — exact Period/SLOT_B binding fix, regression и signed model findings.
+1. **Сначала** `A1-308-EXACT-MEDIAPLAYER-URI-PRODUCER-NEGATIVE-RESULT-20261208.md` — exact URI producer и единственный известный direct caller проверены; доказанной связи с Track/Album и semantic identifiers нет.
+2. `A1-307-EXACT-2025-MEDIAPLAYER-SETDATA-SOURCE-CALLSITE-AUDIT-20261208.md` — исходный exact signed MediaPlayer source/prepare/start callsite.
+3. `A1-306-EXACT-PERIOD-BOUND-SELECTED-AND-TRACK-MODEL-CLOSURE-20261208.md` — exact Period/SLOT_B binding fix, regression и signed model findings.
 3. `A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md` — bounded signed audit Timeline Window и его отрицательный результат.
 4. `A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md` — competitor-led результат, граница issuer producer и SEALED_MP3_READY gate.
 5. `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md`.
@@ -20,11 +21,25 @@
 
 - GitHub: `manufact-test/nomusic`.
 - Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Последний подтверждённый code/test checkpoint: `d16f50486256a99d0bfdd4075907b9e8fe0a8e9e` — только read-only audit/test изменения A1-307; 27 synthetic tests и signed workflow #48107967066 SUCCESS. Playback code/architecture не менялись.
-- Документ A1-307 создан после этого checkpoint; затем обновляется этот handoff. **Перед любыми изменениями обязательно получи актуальный live branch HEAD** (не считай code/test checkpoint текущим HEAD документации). Не откатывай последующие commits.
+- Последний подтверждённый code/test checkpoint: `86bfacc3d2f1cdf658a1a96501186a8f34b85f53` — A1-308 exact URI producer audit, 30 synthetic tests и signed workflow #48112461265 SUCCESS. Изменения только в read-only CI audit/tests; playback code/architecture не менялись.
+- После code/test checkpoint создан A1-308 report и обновлён этот handoff. **Перед любыми изменениями обязательно получи актуальный live branch HEAD** (не считай code/test checkpoint текущим HEAD документации). Не откатывай последующие commits.
 - Commit `e05910a4c8b98de2e82c2ebb110849c2686cea0a` исправил устаревшие synthetic AlbumId CFG ожидания receiver-origin categories; signed issuer CI [#48051455103](https://github.com/manufact-test/nomusic/actions/runs/48051455103) — SUCCESS.
 
 ## 3. Что реально сделано
+
+### A1-308 — exact MediaPlayer Uri producer: bounded negative
+
+- Изменены только \`android/native-yandex-hooklab/ci/a1_private_2025_audio_entrypoints.py\` и synthetic tests. Точный invoke-return-object, передающий значение в Uri slot единственного \`MediaPlayer.setDataSource(Context, Uri)\`, разрешён до одного конкретного producer method; его private имя/descriptor остались внутри CI.
+- Producer declared return category: \`OTHER_OBJECT\` (не Uri); formal parameter categories: \`OTHER_OBJECT: 2\`. Ровно одно тело найдено и декодировано.
+- В producer body: 0 прямых вызовов оригинального Track model, 0 Album model, 0 Track/Album field references, 0 whitelisted semantic identifier candidates.
+- Проверен только известный direct incoming caller, из которого результат producer попадает в Uri argument. Его formal parameter category — \`OTHER_OBJECT: 1\`; в теле 0 прямых Track/Album calls, 0 Track/Album field references, 0 semantic identifier candidates.
+- На точном producer invoke обнаружены два actual object arguments: один \`NEW_OTHER_OBJECT\`, второй \`FLOW_BOUNDARY_UNRESOLVED\`. Неопределённый origin не превращается в Track/Album evidence; он оставлен явно unresolved.
+- Другие incoming callers не сканировались; рекурсивный обход и общий DEX sweep не выполнялись.
+- Итоговый verdict: \`EXACT_URI_PRODUCER_AND_KNOWN_CALLER_NO_TRACK_ALBUM_SEMANTIC_LINK\`. Это bounded negative: доказанной связи с original Track/Album и semantic AlbumId/editionId/duration нет. Не утверждать, что неизвестный flow-origin математически исключает такую связь; данных для неё нет.
+- CI [#48112461265](https://github.com/manufact-test/nomusic/actions/runs/48112461265) — **SUCCESS**, 30 synthetic tests PASS; exact pinned publisher input/signature verification PASS; 6 DEX, 254,355 decoded bodies, 0 undecoded; ephemeral cleanup PASS.
+- \`publisher_semantic_receipt_proven=false\`, \`same_original_track_album_source_setter_generation_proven=false\`. Playback architecture, permissions, authorization, DRM, APK и owner device не затрагивались.
+
+**A1-308 закрывает единственный разрешённый follow-up из A1-307.** Не переходить на другие MediaPlayer/MediaExtractor пути и не расширять аудит без нового конкретного publisher-origin основания. Сохранять ORIGINAL fallback и \`SOURCE_FIRST_BATCH_READ_ONLY=true\`.
 
 ### A1-307 — exact signed 2025 MediaPlayer source/prepare callsite
 
@@ -95,7 +110,7 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 
 Текущий exact object join теперь дополнительно удерживает сам Period: current MediaItem/SLOT_B → original Track/Album/Source → Child/Factory/Selected/DataSource проверяются в одном setter generation, а Selected не может пережить смену Period при том же holder/item.
 
-На текущих доказательствах **по-прежнему нет concrete publisher-origin producer**, который передаёт semantic AlbumId + editionId + original duration для того же original Track/Album/Source/setter generation. Queue pair `playableId + albumIdOptional`, отдельный duration candidate и bare `versionId` не связаны с этими source roles; Track/Album model/API/DTO pass также не дал receipt. Новый MediaPlayer callsite из A1-307 — только потенциальный путь к URI: его exact producer ещё не проверен и он не является receipt.
+На текущих доказательствах **по-прежнему нет concrete publisher-origin producer**, который передаёт semantic AlbumId + editionId + original duration для того же original Track/Album/Source/setter generation. Queue pair `playableId + albumIdOptional`, отдельный duration candidate и bare `versionId` не связаны с этими source roles; Track/Album model/API/DTO pass также не дал receipt. A1-308 проследил exact URI producer из A1-307 и его известный direct caller: declared return/formal parameters — generic object categories, прямых Track/Album calls/fields или semantic identifiers нет; один actual argument origin остаётся unresolved. Доказанного publisher semantic link не найдено.
 
 Закрытые области:
 - Of6 + one-hop metadata (A1-302);
@@ -104,7 +119,7 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 - signed queue metadata allowlist scan (A1-305): one `playableId + albumIdOptional` class, no editionId, no complete tuple, no direct source-role reads/type links;
 - signed AlbumId API provenance (A1-297): 9 paths remain `CFG_ORIGINAL_ALBUM_ID_PROVENANCE_NOT_ESTABLISHED`, 1 `CFG_UNSUPPORTED_BOUNDARY`; direct other-object field is not source-bound; no independent edition candidate.
 
-**Не продолжай соседние сканы и не придумывай producer.** Period/SLOT_B/MediaItem object join исправлен и проверен. Не повторяй закрытые Window, Of6, queue, Track/Album model, FileInfo/DownloadInfo и AlbumId CFG passes. A1-307 уже нашёл один новый exact MediaPlayer source/prepare/start callsite. Следующий шаг ограничен его единственным invoke-return-object Uri producer и, при необходимости, одним direct incoming caller edge — см. A1-307. Не расширяй область, не делай общий DEX sweep и не переходи к другим MediaPlayer/MediaExtractor путям. Не добавлять permissions, не создавать отдельный аккаунт, не экспортировать cookies/tokens/секреты и не менять авторизацию/защиты. Не выводи identity/duration из title, URI, server grant, local queue, Child/Of6 layout, arbitrary numeric field или ChromaSync.
+**Не продолжай соседние сканы и не придумывай producer.** Period/SLOT_B/MediaItem object join исправлен и проверен. Не повторяй закрытые Window, Of6, queue, Track/Album model, FileInfo/DownloadInfo и AlbumId CFG passes. A1-307 нашёл exact MediaPlayer source/prepare/start callsite; A1-308 проверил его URI producer и единственный известный direct caller, но не нашёл доказанной связи с original Track/Album или semantic identifiers. Этот bounded follow-up закрыт отрицательно. Не переходи на другие MediaPlayer/MediaExtractor пути, не ищи других callers, не делай общий DEX sweep и не расширяй область без нового конкретного publisher-origin основания. Не добавлять permissions, не создавать отдельный аккаунт, не экспортировать cookies/tokens/секреты и не менять авторизацию/защиты. Не выводи identity/duration из title, URI, server grant, local queue, Child/Of6 layout, arbitrary numeric field или ChromaSync.
 
 До появления такого источника сохраняй ORIGINAL fallback, `SOURCE_FIRST_BATCH_READ_ONLY=true` и продуктовый NO-GO. Не используй trackId-only BETA, не создавай BETA109, не собирай owner APK и не проси повторное прослушивание.
 
@@ -115,6 +130,7 @@ A1-299 применён к конкретному блокеру. ChromaSync п�
 - Последний полноценный JVM + Native ARM13 run, зафиксированный A1-303: [#48024762380](https://github.com/manufact-test/nomusic/actions/runs/48024762380) — оба job SUCCESS, но verdict `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, `stage_b_current_player_album_edition_attested=false`, `acoustic_product_proven=false`.
 - Последние отдельные signed source/model audits: [#48053967456](https://github.com/manufact-test/nomusic/actions/runs/48053967456), [#48059540737](https://github.com/manufact-test/nomusic/actions/runs/48059540737), [#48064001277](https://github.com/manufact-test/nomusic/actions/runs/48064001277) — SUCCESS, но complete semantic receipt не найден.
 - A1-307 exact signed 2025 MediaPlayer/MediaExtractor API callsite audit: [#48107967066](https://github.com/manufact-test/nomusic/actions/runs/48107967066) — SUCCESS, 27 synthetic tests PASS; найден один MediaPlayer Context+Uri setter с prepare/start в том же методе, но URI producer и semantic receipt не доказаны.
+- A1-308 exact MediaPlayer URI producer follow-up: [#48112461265](https://github.com/manufact-test/nomusic/actions/runs/48112461265) — SUCCESS, 30 synthetic tests PASS; producer return `OTHER_OBJECT`, два generic object parameters; producer и known direct caller без прямых Track/Album или semantic identifier links; один actual argument origin unresolved. No receipt.
 - Предыдущий synthetic CFG expectation repair: [#48051455103](https://github.com/manufact-test/nomusic/actions/runs/48051455103) — SUCCESS.
 - Последний owner-device факт: **BETA108 / HONOR 50 — audible FAIL**; играет оригинал, `SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`. 29 379 producer reads не были чтением выбранного Renderer.
 - Owner handset не трогали после этого. BETA109 и owner APK нет.
