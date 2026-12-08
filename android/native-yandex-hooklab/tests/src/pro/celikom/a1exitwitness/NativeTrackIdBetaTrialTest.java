@@ -2,6 +2,7 @@ package pro.celikom.a1exitwitness;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import pro.celikom.yandex.nativehooklab.NativeGrantContract;
+import pro.celikom.yandex.nativehooklab.NativeSourceGate;
 
 /** Consent-limited, original source/trackID, signed audio, no fake Yandex album. */
 public final class NativeTrackIdBetaTrialTest {
