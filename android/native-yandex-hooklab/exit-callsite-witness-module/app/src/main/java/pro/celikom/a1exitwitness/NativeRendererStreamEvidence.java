@@ -3800,6 +3800,22 @@ final class NativeRendererStreamEvidence {
             Object sourceItem=selectedSourceMediaItemField.get(originalSource);
             if(timelineItem!=expectedItem)return "CURRENT_TIMELINE_MEDIAITEM_DIFFERENT";
             if(sourceItem!=expectedItem)return "SOURCE_MEDIAITEM_DIFFERENT";
+            // Re-resolve the Timeline window after the identity read; the same
+            // Timeline object may still mutate its current window contents.
+            Object finalPeriodScratch=selectedPeriodConstructor.newInstance();
+            Object finalPeriod=selectedPeriodByUid.invoke(
+                timeline,uid,finalPeriodScratch);
+            if(finalPeriod!=finalPeriodScratch
+                    || selectedPeriodWindowIndexField.getInt(finalPeriodScratch)
+                        !=windowIndex)
+                return "TIMELINE_PERIOD_CHANGED_DURING_OBSERVE";
+            Object finalWindowScratch=selectedWindowConstructor.newInstance();
+            Object finalWindow=selectedWindowByIndex.invoke(
+                timeline,windowIndex,finalWindowScratch,0L);
+            if(finalWindow!=finalWindowScratch
+                    || selectedWindowMediaItemField.get(finalWindowScratch)
+                        !=expectedItem)
+                return "TIMELINE_MEDIAITEM_CHANGED_DURING_OBSERVE";
             Object[] currentSetter=exactOriginalSetterGenerationAtMode0(originalSource);
             boolean stable=currentSetter!=null && currentSetter.length==5
                 && currentSetter[0]==setter[0] && currentSetter[1]==setter[1]
