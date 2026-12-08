@@ -51,7 +51,7 @@ The FileInfo/DownloadInfo API evidence does **not** provide the complete CELIKOM
 
 ### NativeHookEntry / LibXposed
 
-- LibXposed API 102 supports constructor hooks; the existing `NativeHookEntry` already hooks exact host constructors through `hook(constructor)`. The hook primitive itself is not the blocker.
+- LibXposed API 102 supports constructor hooks; the existing `NativeHookEntry` already hooks exact host constructors through `hook(constructor)`. The hook primitive itself is not the blocker. The exact #120 `retrofit2.Response` constructor has not yet been resolved and exercised by a live #120 hook.
 - The live `HookSpec` is pinned to Yandex `2026.10.3 #170gpr`, version code `24026531`; it does not admit #120.
 - Current `NativeHookEntry` hooks the #170 `sw7.y0(FileInfoDto, boolean)` / `sw7.z0(OldGetFileInfoDto, boolean)` conversion methods after the original call and records counts only.
 - It has no `retrofit2.Response` hook and does not read or mutate request URLs or DTO fields.
@@ -95,6 +95,7 @@ Both remain explicitly `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; the lo
 Final bounded verdict:
 
 - `LIBXPOSED_API102_CONSTRUCTOR_HOOK_AVAILABLE=true`
+- `EXACT_2025_#120_RETROFIT_RESPONSE_CONSTRUCTOR_RUNTIME_VERIFIED=false`
 - `FCK_FILEINFO_RESPONSE_MUTATION_COMPATIBLE_WITH_CURRENT_A1=false`
 - `REQUEST_TRACKID_BOUND_TO_CURRENT_SELECTED_TRACK_AND_GENERATION=false`
 - `PLAINTEXT_MP3_RESPONSE_PATH_WITHOUT_CIPHER_BYPASS_PROVEN=false`
