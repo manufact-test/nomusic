@@ -393,6 +393,21 @@ class AudioEntryPointSafetyTests(unittest.TestCase):
         self.assertEqual(_exact_extractor_receiver_register(ranged,0,0x74),8)
         self.assertEqual(_exact_extractor_source_register(ranged,0,0x74),9)
 
+    def test_media_player_source_prepare_and_output_roles_are_bounded(self):
+        from a1_private_2025_audio_entrypoints import public_extractor_lifecycle_role
+        self.assertEqual(classify("Landroid/media/MediaPlayer;","setDataSource"),
+                         "ANDROID_MEDIA_PLAYER_SOURCE")
+        self.assertEqual(classify("Landroid/media/MediaPlayer;","prepare"),
+                         "ANDROID_MEDIA_PLAYER_PREPARE")
+        self.assertEqual(classify("Landroid/media/MediaPlayer;","start"),
+                         "ANDROID_MEDIA_PLAYER_OUTPUT")
+        self.assertEqual(public_extractor_lifecycle_role(
+            "Landroid/media/MediaPlayer;","setDataSource"),"SET_SOURCE")
+        self.assertEqual(public_extractor_lifecycle_role(
+            "Landroid/media/MediaPlayer;","prepare"),"PREPARE")
+        self.assertEqual(public_extractor_lifecycle_role(
+            "Landroid/media/MediaPlayer;","start"),"START")
+
     def test_exact_extractor_source_callsite_summary_is_finite(self):
         from a1_private_2025_audio_entrypoints import summarize_extractor_source_callsite_rows
         got=summarize_extractor_source_callsite_rows([{
