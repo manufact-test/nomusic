@@ -42,3 +42,16 @@ The current selected-source provider fails closed without that receipt. ChromaSy
 - Do not weaken identity, source, generation, signed-grant, sealed-file or receipt gates.
 - Do not start a broad DEX/MediaPlayer/MediaExtractor metadata audit. Do not create diagnostic APKs or BETA109 until the publisher receipt producer and source admission are real.
 - No progress reports to the owner; continue implementation and testing, and return only when there is a concrete result or the single precise blocker.
+
+
+## Supplementary competitor reference — F_ckCensor Android
+
+Before any F_ckCensor-specific module work, read:
+- `docs/android/A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md`
+- `docs/android/CELIKOM-COMPETITOR-ANDROID-RESEARCH-DOSSIER-20261208.md` sections 5–7.
+
+This is a supplementary competitor path, not a replacement for the mandatory A1-299 execution contract. Evaluate the exact #120 Retrofit/file-info response boundary and whether it can be connected to the existing authorized local-file/DataSource route while preserving every identity, publisher receipt, signed grant, sealed-file, ORIGINAL fallback, Next, seek and selected-Renderer gate. Start with a read-only witness; do not copy F_ckCensor GPL code or its LSPatch wrapper. Do not implement its sentinel-key/Cipher pass-through path under the current A1 restrictions. Do not broaden into metadata/account features or cache/SQL mutation without a demonstrated defect and focused regression.
+
+## Deferred post-mobile legal/source-copy gate — do not execute yet
+
+After the owner confirms a fully working Android replacement in the original Yandex player, freeze the exact release APK/component manifest and reopen `docs/android/A1-POST-MOBILE-GPL-REVIEW-AND-MANUAL-SOURCE-COPY-GATE.md` **before any public release or distribution**. The chosen workflow is one static, versioned folder copied manually by the owner to a separate GitHub repository. No mirror, no sync, no second working copy. This is a future release-preparation gate, not a current technical task or reason to stop A1 development.
