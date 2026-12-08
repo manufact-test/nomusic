@@ -49,6 +49,8 @@
 
 Начинай с уже изученных #120 original Track/Album setter, source и request-provenance callsites. Задавай один точный вопрос за проход. Не выводи идентификаторы из title, URI, server grant, local queue, Child/Of6 layout или ChromaSync. NAV45 уже ограничил область: в самом Of6 и его непосредственном графе эти поля не найдены.
 
+Перед любым будущим изменением admission отдельно закрыть code-review item из A1-302: результат `materializeNative120OwnerApprovedFile(...)` сейчас не используется как precondition перед `offerAuthenticatedApprovedAudio(...)`; при действующем `SOURCE_FIRST_BATCH_READ_ONLY=true` admission остаётся закрыт, но после будущих изменений требовать `SEALED_MP3_READY` и тестировать отказ/late file.
+
 После подключения receipt последовательно доказать:
 1. receipt получен от оригинального publisher и до sealing original Period prepare;
 2. receipt пересекается с тем же текущим PeriodID/SLOT_B и exact Child Of6/Timeline/Source MediaItem;
