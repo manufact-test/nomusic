@@ -42,6 +42,7 @@ permissions:
 jobs:
   nav17-owned-observer-no-vendor-code:
     # Source/JVM-only gate: no private APK, vendor binary, secrets or device access.
+    # Includes the fail-closed original Track/Album model-value cross-witness.
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
