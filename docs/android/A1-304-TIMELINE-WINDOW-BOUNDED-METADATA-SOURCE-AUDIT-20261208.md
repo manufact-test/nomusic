@@ -1,29 +1,29 @@
 # A1-304 — exact current Timeline Window bounded metadata-source audit
 
-Date: 2026-12-08. Repository: \`manufact-test/nomusic\`.
-Branch: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`.
-Latest source/test checkpoint: \`d2663e693309e675716b5840040e8f0007adc786\`.
-Signed scan executed on \`af81df0d720991ff80e6cc2d3a50dbefade67a9f\`; the later \`d2663e69\` change adds only a stricter synthetic override-descriptor regression test.
+Date: 2026-12-08. Repository: `manufact-test/nomusic`.
+Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
+Latest source/test checkpoint: `d2663e693309e675716b5840040e8f0007adc786`.
+Signed scan and all final synthetic tests executed on `d2663e693309e675716b5840040e8f0007adc786`.
 This is a direct continuation of A1-303 under the mandatory A1-299 competitor-led defect protocol. No product architecture or playback code was changed.
 
 ## 1. Why this bounded pass exists
 
-A1-303 closed the ChromaSync comparison for the missing publisher-semantic receipt: ChromaSync has the queue/file-selection role, but \`NO_EQUIVALENT_FOUND\` for a Yandex publisher-certified AlbumId/editionId/original-duration receipt. It also recorded bounded negative evidence for the known Track/Album duration roles, exact request context and FileInfo/DownloadInfo DTOs.
+A1-303 closed the ChromaSync comparison for the missing publisher-semantic receipt: ChromaSync has the queue/file-selection role, but `NO_EQUIVALENT_FOUND` for a Yandex publisher-certified AlbumId/editionId/original-duration receipt. It also recorded bounded negative evidence for the known Track/Album duration roles, exact request context and FileInfo/DownloadInfo DTOs.
 
 The next narrow, already evidenced boundary was the original player's current Timeline Window. The live observer already resolves the current PeriodID → Timeline Period → Window → MediaItem. This audit asks only whether the exact signed Window object/population path exposes explicit publisher identity or duration metadata that can be joined to that same current source. It is not a general DEX scan.
 
 ## 2. Added private audit
 
 Files:
-- \`android/native-yandex-hooklab/ci/a1_private_timeline_window_metadata_source.py\`
-- \`android/native-yandex-hooklab/ci/test_a1_private_timeline_window_metadata_source.py\`
-- \`.github/workflows/android-a1-timeline-window-metadata-audit.yml\`
+- `android/native-yandex-hooklab/ci/a1_private_timeline_window_metadata_source.py`
+- `android/native-yandex-hooklab/ci/test_a1_private_timeline_window_metadata_source.py`
+- `.github/workflows/android-a1-timeline-window-metadata-audit.yml`
 
 Exact target:
-- Timeline owner: \`Tva\`
-- Window object: \`Tva$d\`
-- Exact abstract contract: \`Tva.final(int, Tva$d, long): Tva$d\`
-- The audit follows only concrete implementations with the exact same method descriptor on types assignable to \`Tva\`; 13 concrete implementations were found in the pinned signed build.
+- Timeline owner: `Tva`
+- Window object: `Tva$d`
+- Exact abstract contract: `Tva.final(int, Tva$d, long): Tva$d`
+- The audit follows only concrete implementations with the exact same method descriptor on types assignable to `Tva`; 13 concrete implementations were found in the pinned signed build.
 
 The audit is bounded to:
 - the exact Window class and its direct superclass;
@@ -42,11 +42,20 @@ Three narrow corrections were made before relying on the result:
 
 1. The initial combined exact-target-count error hid which target was duplicated/missing. The guard now reports signed DEX count, Window class-definition count and exact abstract-method declaration count separately.
 2. Review found that the first getter filter admitted numeric duration types but accidentally excluded String-returning AlbumId/editionId/TrackId getters, despite those names being allowlisted. The filter now accepts the existing publisher ID types plus the explicit duration types. Regression tests cover String identity and numeric duration return types, while rejecting boolean.
-3. The exact \`Tva.final(...)\` declaration is abstract and has no code body. The audit now resolves the concrete override hierarchy and requires the exact full descriptor, rather than looking for a code body on the abstract declaration or accepting a loose signature prefix. Synthetic tests cover assignability and exact descriptor matching.
+3. The exact `Tva.final(...)` declaration is abstract and has no code body. The audit now resolves the concrete override hierarchy and requires the exact full descriptor, rather than looking for a code body on the abstract declaration or accepting a loose signature prefix. Synthetic tests cover assignability and exact descriptor matching.
 
 ## 4. Signed result — bounded negative
 
-Dedicated workflow [#48045458651](https://github.com/manufact-test/nomusic/actions/runs/48045458651) completed **SUCCESS** on code SHA \`af81df0d\`:
+Dedicated workflow [#48045676686](https://github.com/manufact-test/nomusic/actions/runs/48045676686) completed **SUCCESS** on code SHA `d2663e69`:
+- 8 synthetic contract tests: PASS, including exact override descriptor and hierarchy;
+- pinned draft release metadata and private signed XAPK download/verification: PASS;
+- exact Timeline Window scan: PASS;
+- temporary signed research input cleanup: PASS.
+
+Earlier dedicated run [#48045458651](https://github.com/manufact-test/nomusic/actions/runs/48045458651) also passed the signed scan with 7 tests; #48045676686 is the final stricter regression run.
+
+<!-- obsolete seven-test status block -->
+<!--
 - 7 synthetic contract tests: PASS;
 - pinned draft release metadata and private signed XAPK download/verification: PASS;
 - exact Timeline Window scan: PASS;
@@ -54,7 +63,7 @@ Dedicated workflow [#48045458651](https://github.com/manufact-test/nomusic/actio
 
 Sanitized scan output:
 
-\`\`\`json
+```json
 {
   "timeline_window_definition_count": 1,
   "timeline_window_field_count": 32,
@@ -86,13 +95,11 @@ Sanitized scan output:
   "raw_vendor_names_values_ids_urls_or_media_exported": false,
   "verdict": "NO_EXPLICIT_SEMANTIC_ID_OR_DURATION_IN_EXACT_TIMELINE_WINDOW_PATH"
 }
-\`\`\`
+```
 
-**Interpretation:** this closes only the exact \`Tva$d\` Window + one-hop + exact population-method scope. It found no explicit semantic AlbumId, editionId, TrackId or duration source in that path. The presence of eight numeric fields is not duration evidence. This does not prove that the publisher has no such metadata elsewhere.
+**Interpretation:** this closes only the exact `Tva$d` Window + one-hop + exact population-method scope. It found no explicit semantic AlbumId, editionId, TrackId or duration source in that path. The presence of eight numeric fields is not duration evidence. This does not prove that the publisher has no such metadata elsewhere.
 
-The dedicated run succeeded. The companion existing issuer workflow [#48045460560](https://github.com/manufact-test/nomusic/actions/runs/48045460560) also completed the Timeline Window scan successfully, then failed later in its separate pre-existing synthetic AlbumId CFG test at \`test_a1_albumid_cfg_formal_provenance.py:118\` (\`direct_diag["origin_categories"]\` assertion). Keep that unrelated regression distinct from the successful Timeline audit.
-
-The latest stricter descriptor regression was added at \`d2663e69\`; its dedicated CI run [#48045676686](https://github.com/manufact-test/nomusic/actions/runs/48045676686) was still in progress when this checkpoint was written. It must be checked before further source edits.
+The companion existing issuer workflow [#48045677275](https://github.com/manufact-test/nomusic/actions/runs/48045677275) also completed the Timeline Window scan successfully, then failed later in its separate pre-existing synthetic AlbumId CFG test at `test_a1_albumid_cfg_formal_provenance.py:118` (`direct_diag["origin_categories"]` assertion). The same isolated failure appeared in [#48045460560](https://github.com/manufact-test/nomusic/actions/runs/48045460560). Keep that unrelated regression distinct from the successful Timeline audit.
 
 ## 5. Product state — unchanged
 
@@ -100,26 +107,25 @@ This is source research only:
 - no APK or runtime playback code changed;
 - no owner handset test was run;
 - no BETA109 was created or exported;
-- \`SOURCE_FIRST_BATCH_READ_ONLY=true\` remains unchanged;
+- `SOURCE_FIRST_BATCH_READ_ONLY=true` remains unchanged;
 - the valid publisher receipt producer is still missing;
 - no actual sealed owner MP3, selected DataSource bytes, original Renderer consumption or audible replacement has been demonstrated.
 
-Last owner-device fact remains BETA108 / HONOR 50 audible FAIL: original track played, \`SOURCE_FIRST=NOT_CONNECTED\`, \`S08_RENDERER=MISSING\`. Do not ask for another listening test yet.
+Last owner-device fact remains BETA108 / HONOR 50 audible FAIL: original track played, `SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`. Do not ask for another listening test yet.
 
 ## 6. Next action
 
-1. First inspect the final result of [#48045676686](https://github.com/manufact-test/nomusic/actions/runs/48045676686), the stricter synthetic override-descriptor regression.
-2. The exact Window path is now a bounded negative result. Do not repeat this scan, broaden it into a general DEX census, or infer semantics from arbitrary numeric/object fields.
-3. Continue only if a concrete, already-evidenced original publisher API/callsite remains that can independently provide semantic AlbumId + editionId and original duration for the exact same original Track/Album/Source/setter generation, alongside publisher TrackId. A candidate is not a receipt.
-4. A1-299's ChromaSync publisher-receipt comparison is already closed as \`NO_EQUIVALENT_FOUND\`; do not repeat it.
+1. The exact Window path is closed as a bounded negative result. Do not repeat this scan, broaden it into a general DEX census, or infer semantics from arbitrary numeric/object fields.
+2. Continue only through a concrete, already-evidenced original publisher API/callsite that can independently provide semantic AlbumId + editionId and original duration for the exact same original Track/Album/Source/setter generation, alongside publisher TrackId. A candidate is not a receipt.
+3. A1-299's ChromaSync publisher-receipt comparison is already closed as `NO_EQUIVALENT_FOUND`; do not repeat it.
 
 ## 7. Required invariants
 
 - One original Yandex #120/HOST0 player and the existing class-backed Child → Factory → DataSource path.
-- Preserve owner signer and \`UPDATE_EXISTING\`.
-- Keep \`SOURCE_FIRST_BATCH_READ_ONLY=true\` until the real publisher receipt, sealed current-selection file and selected original Renderer chain are proven.
+- Preserve owner signer and `UPDATE_EXISTING`.
+- Keep `SOURCE_FIRST_BATCH_READ_ONLY=true` until the real publisher receipt, sealed current-selection file and selected original Renderer chain are proven.
 - No second player/decoder, PCM/AudioTrack, auth/DRM/signature/Play Protect bypass, uninstall or data wipe.
 - No BETA109, owner APK, listening request or public release until the complete live chain is proven.
-- Do not touch Windows, \`main\`, backend, payment or Chrome Store.
+- Do not touch Windows, `main`, backend, payment or Chrome Store.
 
 **Final verdict:** `TIMELINE_WINDOW_SCOPE_CLOSED_NEGATIVE`; all 8 synthetic tests and the signed audit passed on `d2663e69`. No original publisher receipt producer is established. Product remains NO-GO / ORIGINAL fallback; no APK, BETA109 or owner listening request.
