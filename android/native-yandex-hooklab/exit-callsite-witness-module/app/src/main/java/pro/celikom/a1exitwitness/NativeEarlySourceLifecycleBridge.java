@@ -434,6 +434,7 @@ final class NativeEarlySourceLifecycleBridge
     }
 
     private void requestLimitedBetaIfReady(long generation) {
+        if(certifiedPublisherSource==null)return;
         if(sourceBatchReadOnly
                 && !authorizedOneOwner2010(originalPublisherTrackIdCandidate))
             return; // all unrelated publisher selections stay ORIGINAL
@@ -624,8 +625,8 @@ final class NativeEarlySourceLifecycleBridge
                     && !NativeTrackIdBetaPolicy.allows(originalPublisherTrackIdCandidate)))
             return;
         // Owner-only allowlisted first-prepare grace for the FULL certified
-        // source grant. The trackId-only trial response is only a model-value
-        // comparator and cannot set pendingApprovedAudio by itself.
+        // source grant. A trackId-only trial response is not publisher
+        // metadata and cannot set pendingApprovedAudio by itself.
         // Still worker-only, capped and always fail-open to original audio.
         // A waiter belongs to the selection that entered it. A later
         // successful setter must not make an older prepare wait for its grant.
