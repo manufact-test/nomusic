@@ -1,0 +1,53 @@
+import unittest
+
+from a1_private_timeline_window_metadata_source import (
+    WINDOW, WINDOW_POPULATOR, DURATION_FIELD_LABELS,
+    DURATION_GETTER_LABELS, semantic_field_label, semantic_bundle_key,
+    field_category,
+)
+
+
+class TimelineWindowMetadataSourceTest(unittest.TestCase):
+    def test_scope_is_one_exact_signed_window_and_populator(self):
+        self.assertEqual(WINDOW, "LTva$d;")
+        self.assertEqual(
+            WINDOW_POPULATOR,
+            ("LTva;", "final", "(ILTva$d;J)LTva$d;"),
+        )
+
+    def test_only_explicit_semantic_names_are_classified(self):
+        self.assertEqual("album_id", semantic_field_label("albumId"))
+        self.assertEqual("edition_id", semantic_field_label("edition_id"))
+        self.assertEqual("track_id", semantic_field_label("trackId"))
+        self.assertEqual("duration_us", semantic_field_label("durationUs"))
+        self.assertEqual("duration_ms", semantic_field_label("duration_ms"))
+        self.assertIsNone(semantic_field_label("longField"))
+        self.assertIsNone(semantic_field_label("numericValue"))
+
+    def test_bundle_keys_require_explicit_semantic_key(self):
+        self.assertEqual("album_id", semantic_bundle_key("album_id"))
+        self.assertEqual("edition_id", semantic_bundle_key("editionId"))
+        self.assertEqual("duration_ms", semantic_bundle_key("durationMs"))
+        self.assertEqual("track_id", semantic_bundle_key("trackId"))
+        self.assertIsNone(semantic_bundle_key("value"))
+
+    def test_types_are_categories_not_guessed_semantics(self):
+        self.assertEqual("numeric", field_category("J"))
+        self.assertEqual("numeric", field_category("Ljava/lang/Long;"))
+        self.assertEqual("media_item", field_category("LOf6;"))
+        self.assertEqual("album_model", field_category(
+            "Lru/yandex/music/data/audio/Album;"
+        ))
+        self.assertEqual("track_model", field_category(
+            "Lru/yandex/music/data/audio/o;"
+        ))
+        self.assertEqual("object", field_category("Lx/y/Unknown;"))
+
+    def test_getter_allowlist_is_explicit(self):
+        self.assertIn("getDurationUs", DURATION_GETTER_LABELS)
+        self.assertIn("durationus", DURATION_FIELD_LABELS)
+        self.assertNotIn("getValue", DURATION_GETTER_LABELS)
+
+
+if __name__ == "__main__":
+    unittest.main()
