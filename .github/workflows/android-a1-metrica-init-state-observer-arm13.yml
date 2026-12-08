@@ -50,6 +50,8 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_private_exo_factory_shape.py'
       - 'android/native-yandex-hooklab/ci/a1_private_current_mediaitem_source_target.py'
       - 'android/native-yandex-hooklab/ci/a1_private_selected_mediaitem_metadata_identity.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_request_context_metadata_provenance.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_request_context_metadata_provenance.py'
       - 'android/native-yandex-hooklab/ci/a1_private_original_child_item_field_witness.py'
       - 'android/native-yandex-hooklab/ci/test_lca9_tca_birth_origin.py'
       - 'android/native-yandex-hooklab/device-audio-trial/**'
@@ -453,6 +455,10 @@ jobs:
           # does exact current Of6 or one directly-held metadata object carry
           # explicit publisher AlbumId/editionId/duration semantics?
           python3 -B android/native-yandex-hooklab/ci/a1_private_selected_mediaitem_metadata_identity.py \
+            --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_request_context_metadata_provenance.py
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_private_request_context_metadata_provenance.py -v
+          python3 -B android/native-yandex-hooklab/ci/a1_private_request_context_metadata_provenance.py \
             --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
           child_target="android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/PrivateOriginalChildSourceTarget.java"
           test ! -e "$child_target"
