@@ -94,7 +94,7 @@ def model_for_constructor(target):
 
 
 def classify_labels(model: str, labels):
-    labels = set(labels)
+    labels = {normalize_label(value) for value in labels}
     if model == "track":
         return {
             "track_id_label_present": bool(labels.intersection({"id", "trackid", "realid"})),
