@@ -1076,7 +1076,7 @@ def scan_publisher(xapk: Path,private_java: Path|None=None) -> dict:
                     for key,value in row["public_api_references"].items(): combined[key]+=value
                     for key,value in row["public_api_defined_bodies"].items(): combined["DEFINED_"+key]+=value
                     historical.update((o,n) for o,n in methods if (o,n) in HISTORICAL)
-                    direct=count_direct_public_invocations(d,exact_sink_rows,exact_sink_lifecycle)
+                    direct=count_direct_public_invocations(d,exact_sink_rows,exact_sink_lifecycle,all_extractor_source_rows)
                     total_decoded+=direct["decoded_code_bodies_bounded"]
                     total_undecoded+=direct["undecoded_code_bodies_bounded"]
                     shared_bodies+=direct["extractor_and_renderer_invoked_same_method_bodies_bounded"]
