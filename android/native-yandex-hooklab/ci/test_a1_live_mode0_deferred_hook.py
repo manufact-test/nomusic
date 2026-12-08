@@ -42,6 +42,17 @@ class LiveMode0DeferredHook(unittest.TestCase):
         self.assertIn("verifiedSignedAsset", self.bridge)
         self.assertIn("return null;", self.bridge)
 
+    def test_sealed_mp3_ready_is_hard_precondition_before_offer(self):
+        owner = (ROOT / "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/NativeOwnerControlPlane.java").read_text()
+        witness = (ROOT / "exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/ExitCallsiteWitness.java").read_text()
+        materialize = owner.index("boolean sealedFileReady=")
+        reject = owner.index("if(!sealedFileReady)return;", materialize)
+        offer = owner.index("bridge.offerAuthenticatedApprovedAudio(", reject)
+        self.assertLess(materialize, reject)
+        self.assertLess(reject, offer)
+        self.assertIn('return "SEALED_MP3_READY".equals(status);', witness)
+        self.assertNotIn("offerAuthenticatedApprovedAudio(", owner[materialize:reject])
+
     def test_no_download_on_audio_thread_or_unrelated_audio_path(self):
         self.assertIn("initializeFileStore(", self.hook)
         self.assertIn("At hook installation only", self.bridge)

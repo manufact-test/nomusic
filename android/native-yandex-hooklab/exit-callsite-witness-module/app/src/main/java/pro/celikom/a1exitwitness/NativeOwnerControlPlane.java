@@ -400,10 +400,14 @@ final class NativeOwnerControlPlane {
                 if(currentSid==null)try {
                     currentSid=currentOwnerSessionId(owner);
                 } catch(Exception unavailable) { currentSid=null; }
-                ExitCallsiteWitness.materializeNative120OwnerApprovedFile(
-                    generation,originalTrack,originalAlbum,originalSource,
-                    originalTrackId,originalAlbumId,originalEditionId,
-                    originalDurationMs,grant,currentSid);
+                boolean sealedFileReady=
+                    ExitCallsiteWitness.materializeNative120OwnerApprovedFile(
+                        generation,originalTrack,originalAlbum,originalSource,
+                        originalTrackId,originalAlbumId,originalEditionId,
+                        originalDurationMs,grant,currentSid);
+                // Never retain an offer that could become admissible after a
+                // future read-only-gate change unless the exact file is sealed.
+                if(!sealedFileReady)return;
                 NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
                     originalTrackId,originalAlbumId,originalEditionId,
                     true,true,true,true,true,true);
