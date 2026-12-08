@@ -511,6 +511,7 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
 
     ctor_categories=Counter()
     ctor_origins=Counter()
+    ctor_parameter_origin_pairs=Counter()
     if len(constructor_calls)==1:
         constructor,constructor_at,constructor_regs=constructor_calls[0]
         ctor_categories.update(
@@ -520,9 +521,13 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
         for register,expected_type in zip(constructor_regs,expanded):
             if expected_type is None or register==constructor_regs[0]:
                 continue
-            ctor_origins[_register_origin_category(
+            origin_category=_register_origin_category(
                 dex,audit,method,flags,code_off,code,instructions,
-                constructor_at,register)] += 1
+                constructor_at,register)
+            ctor_origins[origin_category] += 1
+            expected_category=publisher_audio_type_category(expected_type)
+            ctor_parameter_origin_pairs[
+                expected_category+"__"+origin_category] += 1
 
     source_definitions=0
     source_field_categories=Counter()
@@ -578,6 +583,7 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
     incoming_formals=Counter()
     incoming_expected=Counter()
     incoming_origins=Counter()
+    incoming_expected_origin_pairs=Counter()
     incoming_over_bound=False
     expected_register_types=audit.expand_invoke_register_types(
         method[0],audit.parse_types(method[2]),bool(flags&0x8))
@@ -602,9 +608,13 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
                 for register,expected_type in zip(registers,expected_register_types):
                     if expected_type is None:continue
                     incoming_expected[publisher_audio_type_category(expected_type)]+=1
-                    incoming_origins[_register_origin_category(
+                    origin_category=_register_origin_category(
                         scan_dex,audit,caller,caller_flags,caller_off,
-                        body,body_instructions,call_index,register)] += 1
+                        body,body_instructions,call_index,register)
+                    incoming_origins[origin_category] += 1
+                    incoming_expected_origin_pairs[
+                        publisher_audio_type_category(expected_type)
+                        +"__"+origin_category] += 1
             if incoming_over_bound:break
         if incoming_over_bound:break
 
@@ -629,6 +639,7 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
         "source_constructor_callsite_count":len(constructor_calls),
         "source_constructor_parameter_categories":dict(sorted(ctor_categories.items())),
         "source_constructor_argument_origin_categories":dict(sorted(ctor_origins.items())),
+        "source_constructor_parameter_origin_pairs":dict(sorted(ctor_parameter_origin_pairs.items())),
         "source_class_definition_count":source_definitions,
         "source_class_declared_field_type_categories":dict(sorted(source_field_categories.items())),
         "source_class_declared_field_semantic_name_candidates":dict(sorted(source_field_labels.items())),
@@ -642,6 +653,7 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
         "direct_incoming_caller_formal_parameter_categories":dict(sorted(incoming_formals.items())),
         "direct_incoming_expected_argument_categories":dict(sorted(incoming_expected.items())),
         "direct_incoming_actual_argument_origin_categories":dict(sorted(incoming_origins.items())),
+        "direct_incoming_expected_argument_origin_pairs":dict(sorted(incoming_expected_origin_pairs.items())),
         "direct_incoming_scan_over_bound":incoming_over_bound,
         "track_or_album_candidate_present":has_track_album,
         "same_original_track_album_source_setter_generation_proven":False,
