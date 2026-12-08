@@ -650,6 +650,83 @@ public final class NativeRamilTrackOnlyLineageTest {
         single.stopForAuthenticatedOwner();
     }
 
+    /**
+     * The single READ_ONLY exception remains available only after an
+     * independent original publisher semantic receipt already exists.
+     */
+    private static void oneOwner2010StrictReceiptCanArm() throws Exception {
+        final String id=NativeTrackIdBetaPolicy.TATEM_2010;
+        final String albumId="publisher-album-fixture";
+        final String editionId="publisher-edition-fixture";
+        final long durationMs=180000L;
+        final long now=1795160000000L,expires=now+300000L;
+        final String origin="https://audio.example";
+        final String url=origin+"/api/v1/audio/42?token="
+                +"a".repeat(64)+"&expires="+expires/1000L+"&sid=8";
+        final byte[] sound="CELIKOM-STRICT-OWNER-2010"
+                .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        NativeExoAlternateByteRoute route=new NativeExoAlternateByteRoute(
+            (signed,mime)->new NativeExoAlternateByteRoute.Cursor() {
+                int position;
+                public long open(long start) {
+                    position=(int)start;
+                    return sound.length-start;
+                }
+                public int read(byte[] out,int offset,int len) {
+                    if(position==sound.length)return -1;
+                    int count=Math.min(len,sound.length-position);
+                    System.arraycopy(sound,position,out,offset,count);
+                    position+=count;
+                    return count;
+                }
+                public void close() { }
+            });
+        NativeEarlySourceLifecycleBridge bridge=
+            new NativeEarlySourceLifecycleBridge(()->1000L,route,()->now);
+        bridge.enableSourceBatchReadOnly();
+        bridge.enableOneOwner2010NativeExoTrial();
+        bridge.startForAuthenticatedOwner();
+        Object wrapper=new Object(),track=new Object(),album=new Object();
+        Object source=new Object(),period=new Object(),dataSource=new Object();
+        bridge.setAuthenticatedSourceGrantRequester(
+            (generation,t,a,s,trackId,originalAlbumId,originalEditionId,
+                    originalDurationMs)->{
+                check(generation==301 && t==track && a==album && s==source
+                        && id.equals(trackId) && albumId.equals(originalAlbumId)
+                        && editionId.equals(originalEditionId)
+                        && durationMs==originalDurationMs,
+                        "STRICT_GRANT_REQUEST_USES_EXISTING_ORIGINAL_RECEIPT");
+                pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant full=
+                    new pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant(
+                        trackId,originalAlbumId,originalEditionId,
+                        originalDurationMs,2,true,true,url,expires,"audio/mpeg");
+                NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
+                    trackId,originalAlbumId,originalEditionId,
+                    true,true,true,true,true,true);
+                check(bridge.offerAuthenticatedApprovedAudio(
+                    generation,t,a,s,candidate,full,origin,originalDurationMs),
+                    "ONE_OWNER_READONLY_EXCEPTION_REQUIRES_STRICT_RECEIPT");
+            });
+        bridge.invalidated(301);
+        bridge.pending(301,wrapper,track,album,source);
+        bridge.originalPublisherTrackIdCandidate(301,id);
+        bridge.completed(301,true);
+        check(bridge.onCertifiedOriginalSourceWithDuration(
+            301,track,album,source,id,albumId,editionId,durationMs),
+            "INDEPENDENT_ORIGINAL_SEMANTIC_RECEIPT_CERTIFIED");
+        bridge.beforeOriginalPeriodPrepare(
+            301,track,album,source,period,null);
+        check(bridge.armDeferredOriginalDataSource(
+            301,track,album,source,dataSource),
+            "STRICT_RECEIPT_ALLOWS_ONLY_ONE_OWNER_EXO_ARM");
+        check(route.isArmed(dataSource)
+                && bridge.chosenSource()==NativeSourceGate.Choice.ALTERNATE,
+            "READONLY_EXCEPTION_REMAINS_TRACK_SCOPED_AND_FIRST_OPEN_ONLY");
+        check(route.closeIfApproved(dataSource),
+            "STRICT_OWNER_ROUTE_CLOSES_EXCLUSIVELY");
+        bridge.stopForAuthenticatedOwner();
+    }
+
     public static void main(String[] args) throws Exception {
         unlistedIssuerExactOriginalLineage();
         lateUnscopedIssuerReconcilesOnlyCurrentSource();
@@ -880,6 +957,7 @@ public final class NativeRamilTrackOnlyLineageTest {
         committedFirstOpenSurvivesCreatorHistoryEviction(ramil);
         committedFirstOpenSurvivesWrapperRecreation(ramil);
         oneOwner2010DeferredNativeExo();
+        oneOwner2010StrictReceiptCanArm();
         System.out.println("RAMIL_AU_ORIGINAL_TRACK_ONLY_BETA_LINEAGE_PASS");
     }
 }
