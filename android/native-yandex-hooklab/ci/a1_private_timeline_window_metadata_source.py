@@ -54,7 +54,10 @@ DURATION_ANNOTATION_LABELS = {
     "lengthMs": "duration_ms",
     "length_ms": "duration_ms",
 }
-DURATION_GETTER_LABELS = {
+SEMANTIC_GETTER_LABELS = {
+    "getAlbumId": "album_id",
+    "getEditionId": "edition_id",
+    "getTrackId": "track_id",
     "getDuration": "duration",
     "getDurationMs": "duration_ms",
     "getDurationMillis": "duration_ms",
@@ -186,7 +189,7 @@ def inspect(splits):
     old_types = semantics.ID_TYPES
     semantics.SEMANTIC_LABELS = {**old_semantic, **DURATION_ANNOTATION_LABELS}
     semantics.FIELD_LABELS = {**old_fields, **DURATION_FIELD_LABELS}
-    semantics.GETTER_LABELS = {**old_getters, **DURATION_GETTER_LABELS}
+    semantics.GETTER_LABELS = {**old_getters, **SEMANTIC_GETTER_LABELS}
     semantics.ID_TYPES = old_types | DURATION_TYPES
     try:
         dexes = []
@@ -281,7 +284,7 @@ def inspect(splits):
                 owner, name, proto = method
                 if owner not in inspected_owners or not proto.startswith("()") or not code_off:
                     continue
-                label = DURATION_GETTER_LABELS.get(name)
+                label = SEMANTIC_GETTER_LABELS.get(name)
                 if label is None:
                     continue
                 result_type = proto[2:]
@@ -377,7 +380,7 @@ def inspect(splits):
                 for label in annotation_labels
             },
             "timeline_window_named_identity_field_candidate_count": named_identity_fields,
-            "timeline_window_duration_getter_candidates": dict(sorted(getter_candidates.items())),
+            "timeline_window_explicit_getter_candidates": dict(sorted(getter_candidates.items())),
             "timeline_window_bundle_semantic_key_calls": bundle_calls,
             "exact_window_populator_definition_count": len(populator_defs),
             "exact_window_populator_direct_field_write_categories": dict(
