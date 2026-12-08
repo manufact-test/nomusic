@@ -65,13 +65,16 @@ Only the owner's actual listening result confirms that the intended alternate so
 
 ## 7. Current checkpoint and next bounded task
 
-- Latest inspected branch HEAD before this documentation-only update: `b02795cf23bf60bc6d109d449c56045dd2379638`.
-- BETA108 on HONOR 50 is an audible **FAIL**: `SOURCE_FIRST=NOT_CONNECTED`, `S08_RENDERER=MISSING`. The live original Child hook calls `chooseAtOriginalChild(...,null,null,null,null)`; the coordinator correctly returns the original Child. The 29,379 ALT reads belong to an unselected producer DataSource, not the active renderer.
-- A1-295/A1-296 add useful source-only contracts for a returned Child/Factory resolver and the original PeriodID/SLOT_B/current queue intersection. They do not create the missing production issuer source, materialized owner-signed file, or live non-null Factory hookup.
-- The AlbumId audit has not established publisher semantic AlbumId or editionId. Successful run [#47910510049](https://github.com/manufact-test/nomusic/actions/runs/47910510049) traced 99 upstream callsites but still reported nine unresolved AlbumId origins and one try/catch unsupported boundary; no Track/Album formal proof, no edition annotation and no selected-source proof.
-- Latest runs [#47911572202](https://github.com/manufact-test/nomusic/actions/runs/47911572202) and [#47911628502](https://github.com/manufact-test/nomusic/actions/runs/47911628502) failed in the synthetic verifier stage. The latest run failed the expected `ALBUM_ID_FIELD_FROM_ALBUM` origin assertion before downloading or scanning the signed original. This is a tooling/test mismatch, not evidence that the publisher lacks AlbumId and not an audio result.
-- The next implementation pass must begin with a **focused ChromaSync mode-0 / queue-bridge comparison against the live #120 Child-return/Factory callsite**, then map the exact current-object/file association into the existing class-backed #120 path. Keep publisher AlbumId/edition certification as a separate gate; do not keep expanding the 99-callsite CFG unless a single bounded question and stop condition justify it.
-- No BETA109 until the real Child/Factory path is connected and the required tests pass. No new owner listening request while the route is known disconnected.
+**Current update 2026-12-08: see [A1-302](A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md) for the full checkpoint.** Code HEAD before docs-only updates: `850468b2dfef1ba14b12e45df1b2ba4074c9460c`.
+
+- The live #120 mode-0 Child-return now calls the existing class-backed deferred Factory coordinator and can return a rebuilt Child under exact signed same-call Child proof, setter generation and original Factory/host ABI checks. It is source-wired, not yet proven on the owner's phone.
+- Current selection and worker admission now additionally require exact identity `Child Of6 == current Timeline MediaItem == original Source MediaItem`, same current PeriodID/SLOT_B and generation, with Timeline/setter re-reads against mutation/Next.
+- The owner-approved file download is coded on the existing authenticated network worker and calls the existing file store, but the upstream original publisher semantic receipt producer is still missing. No valid certified `TrackId + AlbumId + editionId + duration` receipt, no proven sealed MP3.
+- Bounded signed audit of Of6 plus six directly held object types found no semantic AlbumId/editionId/duration annotations, getters, named fields or Bundle-key reads/writes. This is limited to that graph; do not broaden into a general DEX sweep.
+- [CI #48014691211](https://github.com/manufact-test/nomusic/actions/runs/48014691211) completed JVM and native ARM13 jobs successfully, but its exact verdict is `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, `stage_b_current_player_album_edition_attested=false`, `acoustic_product_proven=false`. Owner APK steps were skipped.
+- BETA108/HONOR 50 audible FAIL remains the last device fact. No BETA109, no owner APK, no request for another listening test.
+
+**Next bounded task:** find and connect the actual original publisher-origin producer for `NativeEarlySourceLifecycleBridge.onCertifiedOriginalSourceWithDuration(...)`, with independently proven original TrackId, semantic AlbumId, editionId and original duration on the exact same Track/Album/Source/generation. Start from already identified #120 original Track/Album setter, source and request-provenance callsites. Do not derive identity from titles, URIs, grant response, queue or competitor. ChromaSync remains mandatory for the equivalent systemic queue/file role, but cannot certify Yandex publisher IDs.
 
 ## 8. Required first steps in every continuation
 
