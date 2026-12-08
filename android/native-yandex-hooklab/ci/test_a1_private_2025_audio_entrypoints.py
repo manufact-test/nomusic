@@ -408,6 +408,60 @@ class AudioEntryPointSafetyTests(unittest.TestCase):
         self.assertEqual(public_extractor_lifecycle_role(
             "Landroid/media/MediaPlayer;","start"),"START")
 
+    def test_media_player_source_argument_registers_are_exact(self):
+        from a1_private_2025_audio_entrypoints import media_player_source_register
+        # MediaPlayer.setDataSource(String): {receiver=v0, source=v1}.
+        string_call=bytes([0x6e,0x20,0x01,0x00,0x10,0x00])
+        self.assertEqual(media_player_source_register(
+            string_call,0,0x6e,"STRING"),1)
+        # setDataSource(Context, Uri): {receiver=v0, context=v1, uri=v2}.
+        context_uri_call=bytes([0x6e,0x30,0x01,0x00,0x10,0x02])
+        self.assertEqual(media_player_source_register(
+            context_uri_call,0,0x6e,"CONTEXT_URI"),2)
+        # range form {v8, v9, v10}; Uri is the third register.
+        range_call=bytes([0x74,0x03,0x01,0x00,0x08,0x00])
+        self.assertEqual(media_player_source_register(
+            range_call,0,0x74,"CONTEXT_URI"),10)
+
+    def test_media_player_source_register_origin_follows_move_object(self):
+        from a1_private_2025_audio_entrypoints import _exact_register_origin_for_register
+        from a1_private_dex_flow import decode_instructions
+        class FakeDex:
+            def type(self,index): return "Lprivate/UriFactory;"
+        # new-instance v2; move-object v1,v2; invoke-virtual {v0,v1}; return-void
+        code=bytes([0x22,0x02,0x00,0x00,0x07,0x21,
+                    0x6e,0x20,0x01,0x00,0x10,0x00,0x0e,0x00])
+        instructions=decode_instructions(code)
+        origin=_exact_register_origin_for_register(
+            FakeDex(),code,instructions,2,1)
+        self.assertEqual(origin,("NEW_INSTANCE","Lprivate/UriFactory;"))
+
+    def test_media_player_callsite_summary_keeps_source_prepare_and_start_separate(self):
+        from a1_private_2025_audio_entrypoints import summarize_media_player_callsite_rows
+        got=summarize_media_player_callsite_rows([{
+            "api_role":"ANDROID_MEDIA_PLAYER_SOURCE",
+            "source_shape":"CONTEXT_URI",
+            "source_origin":"INVOKE_RETURN_OBJECT",
+            "receiver_origin":"INSTANCE_OBJECT_FIELD",
+            "caller_parameter_categories":{"OTHER_OBJECT":1},
+            "return_shape":"RETURNS_OTHER_OBJECT",
+            "same_method_steps":("SET_SOURCE","PREPARE","START"),
+            "same_method_roles":(
+                "ANDROID_MEDIA_PLAYER_SOURCE","ANDROID_MEDIA_PLAYER_PREPARE",
+                "ANDROID_MEDIA_PLAYER_OUTPUT"),
+            "same_class_steps":("SET_SOURCE","PREPARE","START"),
+            "same_class_roles":(
+                "ANDROID_MEDIA_PLAYER_SOURCE","ANDROID_MEDIA_PLAYER_PREPARE",
+                "ANDROID_MEDIA_PLAYER_OUTPUT"),
+        }])
+        row=got["callsites"][0]
+        self.assertEqual(got["exact_media_player_callsite_count_bounded"],1)
+        self.assertTrue(row["same_method_has_source_and_prepare"])
+        self.assertTrue(row["same_method_has_start"])
+        self.assertFalse(got["real_player_execution_proven"])
+        self.assertFalse(got["publisher_semantic_receipt_proven"])
+        self.assertNotIn("private",str(got))
+
     def test_exact_extractor_source_callsite_summary_is_finite(self):
         from a1_private_2025_audio_entrypoints import summarize_extractor_source_callsite_rows
         got=summarize_extractor_source_callsite_rows([{
