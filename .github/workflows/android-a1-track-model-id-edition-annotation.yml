@@ -9,6 +9,8 @@ on:
       - 'android/native-yandex-hooklab/ci/a1_albumid_cfg_formal_provenance.py'
       - 'android/native-yandex-hooklab/ci/test_a1_albumid_cfg_formal_provenance.py'
       - 'android/native-yandex-hooklab/ci/a1_private_fileinfo_identity_annotation.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_signed_ynison_queue_metadata.py'
       - 'android/native-yandex-hooklab/ci/a1_private_track_id_api_provenance.py'
       - 'android/native-yandex-hooklab/ci/a1_private_uc2_dataspec_position_contract.py'
       - 'android/native-yandex-hooklab/ci/a1_private_original_period_prepare_shape.py'
@@ -42,6 +44,8 @@ jobs:
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_albumid_cfg_formal_provenance.py
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_timeline_window_metadata_source.py
           python3 -B android/native-yandex-hooklab/ci/test_a1_private_timeline_window_metadata_source.py
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_private_signed_ynison_queue_metadata.py
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
       - name: Fail-closed synthetic DEX CFG branch provenance regression
@@ -66,6 +70,12 @@ jobs:
           f="$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
           test "$(stat -c %s "$f")" = 45961661
           test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+      - name: Inspect bounded signed publisher queue identity labels and source-role links
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_private_signed_ynison_queue_metadata.py \\
+            --xapk "$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Inspect exact original current Timeline Window metadata source
         shell: bash
         run: |
