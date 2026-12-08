@@ -4,6 +4,8 @@ on:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
     paths:
       - 'android/native-yandex-hooklab/ci/a1_private_track_model_identity_annotation.py'
+      - 'android/native-yandex-hooklab/ci/a1_private_track_version_edition_candidate.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_private_track_version_edition_candidate.py'
       - 'android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py'
       - 'android/native-yandex-hooklab/ci/test_a1_albumid_other_field_role.py'
       - 'android/native-yandex-hooklab/ci/a1_albumid_cfg_formal_provenance.py'
@@ -39,6 +41,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_track_model_identity_annotation.py
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_track_version_edition_candidate.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_private_track_version_edition_candidate.py
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_album_semantic_accessor_candidates.py
           python3 -B android/native-yandex-hooklab/ci/test_a1_albumid_other_field_role.py
           python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_albumid_cfg_formal_provenance.py
@@ -92,6 +96,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B android/native-yandex-hooklab/ci/a1_private_track_model_identity_annotation.py \
+            --xapk "$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
+      - name: Check exact Track and direct metadata version-string candidate (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_private_track_version_edition_candidate.py \
             --xapk "$RUNNER_TEMP/celikom-id-annotation/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Check exact signed 2025 trackId API and model-accessor route candidates
         shell: bash
