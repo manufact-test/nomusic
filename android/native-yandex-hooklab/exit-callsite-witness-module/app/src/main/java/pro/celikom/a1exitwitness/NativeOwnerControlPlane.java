@@ -476,13 +476,17 @@ final class NativeOwnerControlPlane {
     }
     private void offerExactBeta(long generation,Object originalTrack,Object originalAlbum,
             Object originalSource,String publisherTrackId,NativeGrantContract.Grant grant) {
-        if(bridge.offerLimitedBetaSignedAudio(generation,originalTrack,
-                originalAlbum,originalSource,publisherTrackId,grant,ORIGIN)) {
-            ExitCallsiteWitness.approvedOwnerDecodedAudio(grant,generation);
-        } else {
-            NativeTrackIdBetaPolicy.mark(
-                NativeTrackIdBetaPolicy.Step.OWNER_OFFER_REJECTED);
+        NativeGrantContract.Grant expected=NativeTrackIdBetaPolicy.signedTrialGrant(
+            publisherTrackId,grant,ORIGIN,System.currentTimeMillis());
+        if(expected!=null && bridge.certifyOriginalModelFromSignedTrialGrant(
+                generation,originalTrack,originalAlbum,originalSource,
+                publisherTrackId,expected)) {
+            // The trial grant only cross-checks the exact original model.
+            // Audio still requires the existing full certified-source grant.
+            return;
         }
+        NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.OWNER_OFFER_REJECTED);
     }
     private static void markResolveFailure(Exception failure) {
         NativeTrackIdBetaPolicy.mark(
