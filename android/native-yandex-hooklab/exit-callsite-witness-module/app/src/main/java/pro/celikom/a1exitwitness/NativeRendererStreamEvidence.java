@@ -3753,7 +3753,7 @@ final class NativeRendererStreamEvidence {
                 || periodSourceField==null || exactPeriodClass==null
                 || !exactPeriodClass.isInstance(originalPeriod))
             return "NOT_CONFIGURED";
-        Object[] setter=exactSelectedOriginalSetterForSource(originalSource);
+        Object[] setter=exactOriginalSetterGenerationAtMode0(originalSource);
         if(setter==null || setter.length!=5 || setter[3]!=originalSource
                 || !(setter[4] instanceof Long))return "NO_EXACT_SETTER";
         Object engine=null,holder=null;
@@ -3800,7 +3800,7 @@ final class NativeRendererStreamEvidence {
             Object sourceItem=selectedSourceMediaItemField.get(originalSource);
             if(timelineItem!=expectedItem)return "CURRENT_TIMELINE_MEDIAITEM_DIFFERENT";
             if(sourceItem!=expectedItem)return "SOURCE_MEDIAITEM_DIFFERENT";
-            Object[] currentSetter=exactSelectedOriginalSetterForSource(originalSource);
+            Object[] currentSetter=exactOriginalSetterGenerationAtMode0(originalSource);
             boolean stable=currentSetter!=null && currentSetter.length==5
                 && currentSetter[0]==setter[0] && currentSetter[1]==setter[1]
                 && currentSetter[2]==setter[2] && currentSetter[3]==setter[3]
