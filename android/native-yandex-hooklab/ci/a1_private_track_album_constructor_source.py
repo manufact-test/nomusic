@@ -42,7 +42,7 @@ SOURCE_ROLE_OWNERS = {
 Y_MARKERS = ("Lru/yandex/", "Lcom/yandex/")
 BRANCHES = set(range(0x28, 0x3e)) | {0x2b, 0x2c, 0xfa, 0xfb, 0xfc, 0xfd}
 EXITS = {0x0e, 0x0f, 0x10, 0x11, 0x27}
-MAX_METHODS = 120000
+MAX_METHODS = 60000
 MAX_CONSTRUCTOR_CALLS = 2048
 MAX_LABELS_PER_CALLSITE = 64
 
@@ -238,8 +238,14 @@ def inspect_dexes(dexes):
         field_labels = field_labels_for_dex(dex)
         for caller, access_flags, code_offset in audit.method_definitions_with_flags(dex):
             owner = caller[0]
-            # Exact direct constructor target only; inspect every package so
-            # generated adapters outside Yandex namespaces are not missed.
+            # Exact model producers plus known serializer implementations.
+            # Do not expand into unrelated application packages.
+            if (not owner.startswith(Y_MARKERS + (
+                    "Lcom/squareup/moshi/", "Lcom/google/gson/",
+                    "Lcom/fasterxml/jackson/", "Lkotlinx/serialization/",
+                    "Lorg/json/", "Landroid/util/"))
+                    and owner not in SOURCE_ROLE_OWNERS):
+                continue
             method_count += 1
             if method_count > MAX_METHODS:
                 raise ValueError("TRACK_ALBUM_CONSTRUCTOR_METHOD_BOUND")
