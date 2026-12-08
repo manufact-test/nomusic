@@ -54,13 +54,6 @@ Dedicated workflow [#48045676686](https://github.com/manufact-test/nomusic/actio
 
 Earlier dedicated run [#48045458651](https://github.com/manufact-test/nomusic/actions/runs/48045458651) also passed the signed scan with 7 tests; #48045676686 is the final stricter regression run.
 
-<!-- obsolete seven-test status block -->
-<!--
-- 7 synthetic contract tests: PASS;
-- pinned draft release metadata and private signed XAPK download/verification: PASS;
-- exact Timeline Window scan: PASS;
-- temporary signed research input cleanup: PASS.
-
 Sanitized scan output:
 
 ```json
