@@ -922,5 +922,24 @@ class ReadOnlyMetricaWitnessTest(unittest.TestCase):
         self.assertEqual(r["stage_b_pinned_source_registration"]["AUDIO_EXO_FACTORY_HOOK"],"NO_HOOK")
         self.assertEqual(r["stage_b_pinned_source_registration"]["AUDIO_EXO_OPEN_HOOK"],"NOT_SEEN")
 
+    def test_fck_response_boundary_witness_is_pid_scoped_and_not_audio_proof(self):
+        prefix=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")*260
+        rows=(
+            log(431,"event=AUDIO_FCK_RESPONSE_HOOK;origin=RETROFIT_RESPONSE;error=REGISTERED;thread=MAIN")
+            +log(431,"event=AUDIO_FCK_RESPONSE;origin=FILEINFO_DTO;error=GET_FILE_INFO_DTO;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_RESPONSE_TRACK;origin=RETROFIT_RESPONSE;error=REQUEST_TRACKID_MATCH;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_RESPONSE;origin=FILEINFO_DTO;error=BODY_NULL;thread=OTHER")
+            +log(432,"event=AUDIO_FCK_RESPONSE_TRACK;origin=RETROFIT_RESPONSE;error=REQUEST_TRACKID_UNSEEN;thread=OTHER")
+        )
+        got=scoped_metrica_witness(EXIT,prefix+rows)
+        self.assertEqual(got["fck_response_hook_status"],"REGISTERED")
+        self.assertEqual(got["fck_file_info_response_count"],2)
+        self.assertEqual(got["fck_file_info_response_body_categories"],
+                         ["BODY_NULL","GET_FILE_INFO_DTO"])
+        self.assertEqual(got["fck_response_request_trackid_match_count"],1)
+        self.assertEqual(got["fck_response_request_trackid_unseen_count"],0)
+        self.assertFalse(got["stage_b_current_player_album_edition_attested"])
+        self.assertFalse(got["host0_verified_same_runtime_playback"])
+
 if __name__=="__main__":
     unittest.main()
