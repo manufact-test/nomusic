@@ -21,6 +21,8 @@ import lft2_class_inspection as trusted
 from a1_private_signed_ynison_queue_metadata import (
     LABELS as PUBLISHER_LABELS,
     field_annotation_labels,
+    read_class_data,
+    QUEUE_PAIR_LABELS,
 )
 
 audit = trusted.audit
@@ -231,6 +233,7 @@ def inspect_dexes(dexes):
     origin_category_counts = {"track": Counter(), "album": Counter()}
     source_field_owner_categories = {"track": Counter(), "album": Counter()}
     field_label_seen = {"track": set(), "album": set()}
+    external_callsite_summaries = {"track": [], "album": []}
     method_count = 0
     constructor_calls = 0
 
@@ -253,6 +256,35 @@ def inspect_dexes(dexes):
                 continue
             instructions = list(audit.instructions(dex, code_offset))
             origins = initial_parameter_origins(dex, code_offset, caller, access_flags)
+            caller_param_types = audit.parse_types(caller[2])
+            caller_param_categories = Counter(type_category(value) for value in caller_param_types)
+            class_bases = {
+                dex.descriptor(dex.u32(dex.class_offset + class_index * 32)):
+                    dex.class_offset + class_index * 32
+                for class_index in range(dex.class_count)
+            }
+            caller_model_labels = set()
+            for parameter_type in caller_param_types:
+                if not parameter_type.startswith("L"):
+                    continue
+                class_base = class_bases.get(parameter_type)
+                if class_base is None:
+                    continue
+                class_fields, _class_methods = read_class_data(
+                    dex, parameter_type, dex.u32(class_base + 24), False)
+                if class_fields is None:
+                    continue
+                for field_index, field_name, _field_type in class_fields:
+                    direct_label = normalize_label(field_name)
+                    if direct_label in PUBLISHER_LABELS:
+                        caller_model_labels.add(direct_label)
+                    caller_model_labels.update(field_labels.get(field_index, set()))
+            caller_model_label_categories = Counter()
+            if caller_model_labels:
+                if QUEUE_PAIR_LABELS <= caller_model_labels:
+                    caller_model_label_categories["QUEUE_PAIR_MODEL"] += 1
+                for label in caller_model_labels:
+                    caller_model_label_categories[label] += 1
             for index, (_pc, op, words) in enumerate(instructions):
                 if op in audit.INVOKES:
                     target = dex.method(words[1])
@@ -273,21 +305,46 @@ def inspect_dexes(dexes):
                         registers = audit.invoke_registers(op, words)
                         if len(registers) != len(register_types):
                             totals[model]["argument_register_shape_mismatch"] += 1
+                        site_origin_counts = Counter()
+                        site_field_owner_categories = Counter()
+                        site_field_labels = Counter()
+                        site_method_labels = Counter()
+                        site_formal_types = Counter()
                         for register, formal_type in zip(registers, register_types):
                             if formal_type is None or formal_type == target[0]:
                                 continue
-                            formal_type_counts[model][type_category(formal_type)] += 1
+                            formal_category = type_category(formal_type)
+                            formal_type_counts[model][formal_category] += 1
+                            site_formal_types[formal_category] += 1
                             origin = origins.get(register, ("UNKNOWN_ORIGIN",))
                             origin_category_counts[model][origin[0]] += 1
-                            if origin[0] == "FIELD_READ":
+                            site_origin_counts[origin[0]] += 1
+                            if origin[0] == "METHOD_PARAMETER":
+                                site_origin_counts["METHOD_PARAMETER_" + origin[1]] += 1
+                            elif origin[0] == "METHOD_RETURN":
+                                if origin[2]:
+                                    label_counts[model][origin[2]] += 1
+                                    site_method_labels[origin[2]] += 1
+                                site_origin_counts["METHOD_RETURN_" + origin[1]] += 1
+                            elif origin[0] == "FIELD_READ":
                                 labels = set(origin[2])
                                 field_label_seen[model].update(labels)
                                 for label in labels:
                                     label_counts[model][label] += 1
+                                    site_field_labels[label] += 1
                                 source_field_owner_categories[model][origin[3]] += 1
-                            elif origin[0] == "METHOD_RETURN":
-                                if origin[2]:
-                                    label_counts[model][origin[2]] += 1
+                                site_field_owner_categories[origin[3]] += 1
+                        if owner != target[0]:
+                            external_callsite_summaries[model].append({
+                                "caller_role": role,
+                                "caller_formal_parameter_type_categories": dict(sorted(caller_param_categories.items())),
+                                "caller_formal_parameter_model_label_categories": dict(sorted(caller_model_label_categories.items())),
+                                "constructor_argument_formal_type_categories": dict(sorted(site_formal_types.items())),
+                                "constructor_argument_origin_categories": dict(sorted(site_origin_counts.items())),
+                                "constructor_argument_field_owner_categories": dict(sorted(site_field_owner_categories.items())),
+                                "constructor_argument_publisher_field_label_categories": dict(sorted(site_field_labels.items())),
+                                "constructor_argument_method_return_label_categories": dict(sorted(site_method_labels.items())),
+                            })
                     continue
                 if op in BRANCHES or op in EXITS:
                     origins.clear()
@@ -359,6 +416,8 @@ def inspect_dexes(dexes):
         "album_constructor_argument_field_owner_categories": dict(sorted(source_field_owner_categories["album"].items())),
         "track_constructor_argument_field_labels_seen": sorted(field_label_seen["track"]),
         "album_constructor_argument_field_labels_seen": sorted(field_label_seen["album"]),
+        "external_track_constructor_callsite_summaries": external_callsite_summaries["track"],
+        "external_album_constructor_callsite_summaries": external_callsite_summaries["album"],
         "publisher_album_id_semantics_proven": False,
         "publisher_edition_id_semantics_proven": False,
         "publisher_original_duration_semantics_proven": False,
