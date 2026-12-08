@@ -1,0 +1,82 @@
+name: CELIKOM A1 — exact signed Track metadata API source audit
+
+on:
+  push:
+    branches:
+      - experiment/android-a1-metrica-init-state-observer-arm13-20261112
+    paths:
+      - android/native-yandex-hooklab/ci/a1_private_track_metadata_api_candidate.py
+      - android/native-yandex-hooklab/ci/test_a1_private_track_metadata_api_candidate.py
+      - .github/workflows/android-a1-track-metadata-api-source-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a1-track-metadata-api-source-audit-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  signed-track-metadata-api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout current A1 branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run bounded parser regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m py_compile android/native-yandex-hooklab/ci/a1_private_track_metadata_api_candidate.py
+          python3 -B android/native-yandex-hooklab/ci/test_a1_private_track_metadata_api_candidate.py
+
+      - name: Install publisher signature verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner
+
+      - name: Download exact previously authorized publisher-signed #120 privately
+        shell: bash
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.id == 442137464 and .draft == true and .tag_name == "a1-yandex-2025-gpr-private-test") | .id' \
+            | grep -qx 442137464
+          mkdir -p "$RUNNER_TEMP/celikom-track-metadata-api"
+          gh release download a1-yandex-2025-gpr-private-test \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern yandex-music-2025-10-4-120-1gpr.xapk \
+            --dir "$RUNNER_TEMP/celikom-track-metadata-api" --clobber >/dev/null
+          f="$RUNNER_TEMP/celikom-track-metadata-api/yandex-music-2025-10-4-120-1gpr.xapk"
+          test "$(stat -c %s "$f")" = 45961661
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = 8e43be8900d28ee92c8e315ed07069568858bfd4a593757fba9d276bd0c54053
+
+      - name: Inspect only primary Track metadata endpoint and exact Track response model
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_private_track_metadata_api_candidate.py \
+            --xapk "$RUNNER_TEMP/celikom-track-metadata-api/yandex-music-2025-10-4-120-1gpr.xapk"
+
+      - name: Securely remove the temporary signed research input
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/celikom-track-metadata-api"
+          test ! -d android/native-yandex-hooklab/release
+          test ! -d android/native-yandex-hooklab/patched
+          echo 'STATIC_ONLY_NO_OWNER_DEVICE_NO_AUDIO_ROUTE_CHANGE_NO_VENDOR_BINARY_EXPORT'
