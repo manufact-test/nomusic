@@ -35,8 +35,8 @@ This avoids relying on cross-classloader `Class` object identity for the OkHttp 
 ### 2.2 Exact #120 scope
 
 The hook is gated to:
-- package `ru.yandex.music`;
-- the main process;
+- namespaced disposable-clone package `pro.celikom.yandex.nativeclonelab` (the clone contains the pinned Yandex #120 app build; it is not the owner's installed `ru.yandex.music` package);
+- the clone's main process;
 - the pinned 2025 #120 build with versionCode `24025542`;
 - the disposable clone runtime only.
 
