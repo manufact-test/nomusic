@@ -233,6 +233,7 @@ final class NativeOwnerControlPlane {
         latestPrefetch.incrementAndGet();
         enabled=false;
         bridge.stopForAuthenticatedOwner();
+        Native120LiveChildFactory120.invalidate();
         ExitCallsiteWitness.revokeOwnerDecodedAudio();
         // Current native decoder/source is not rewritten mid-song.
     }
@@ -386,6 +387,16 @@ final class NativeOwnerControlPlane {
                 if(!enabled || owner!=epoch.get() || bridge.generation()!=generation
                         || !bridge.isSuccessfulOriginalSource(generation,originalTrack,
                             originalAlbum,originalSource))return;
+                // The exact current owner session ID is independently fetched
+                // from the authenticated sessions endpoint; do not copy sid
+                // out of the signed audio URL and thereby validate itself.
+                String ownerSessionId=currentOwnerSessionId(owner);
+                if(ownerSessionId!=null) {
+                    ExitCallsiteWitness.materializeNative120OwnerApprovedFile(
+                        generation,originalTrack,originalAlbum,originalSource,
+                        originalTrackId,originalAlbumId,originalEditionId,
+                        originalDurationMs,grant,ownerSessionId);
+                }
                 NativeSourceGate.Candidate candidate=new NativeSourceGate.Candidate(
                     originalTrackId,originalAlbumId,originalEditionId,
                     true,true,true,true,true,true);
@@ -397,6 +408,20 @@ final class NativeOwnerControlPlane {
                 // Any failure => original. Never log signed URL or credentials.
             }
         });
+    }
+    private String currentOwnerSessionId(long owner) throws Exception {
+        JSONObject response=request("auth/sessions",null,access(owner));
+        org.json.JSONArray sessions=response.optJSONArray("sessions");
+        if(sessions==null)return null;
+        String current=null;
+        for(int i=0;i<sessions.length();i++) {
+            JSONObject item=sessions.optJSONObject(i);
+            if(item==null || !item.optBoolean("current"))continue;
+            long id=item.optLong("id",0L);
+            if(id<=0 || current!=null)return null;
+            current=Long.toString(id);
+        }
+        return current;
     }
     private static boolean approvedAudio(JSONObject response) {
         boolean found=response.optBoolean("found");
