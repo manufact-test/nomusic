@@ -65,7 +65,7 @@ Only the owner's actual listening result confirms that the intended alternate so
 
 ## 7. Current checkpoint and next bounded task
 
-**Current update 2026-12-08: see [A1-302](A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md) for the full checkpoint.** Code HEAD before docs-only updates: `850468b2dfef1ba14b12e45df1b2ba4074c9460c`.
+**Current update 2026-12-08: see [A1-303](A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md) and [A1-302](A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md).** The live branch advanced beyond the user-provided `8185a1f6` through bounded source audits and the SEALED_MP3_READY gate correction. Fetch the live branch HEAD; do not reset it to the old code checkpoint.
 
 - The live #120 mode-0 Child-return now calls the existing class-backed deferred Factory coordinator and can return a rebuilt Child under exact signed same-call Child proof, setter generation and original Factory/host ABI checks. It is source-wired, not yet proven on the owner's phone.
 - Current selection and worker admission now additionally require exact identity `Child Of6 == current Timeline MediaItem == original Source MediaItem`, same current PeriodID/SLOT_B and generation, with Timeline/setter re-reads against mutation/Next.
@@ -74,7 +74,9 @@ Only the owner's actual listening result confirms that the intended alternate so
 - [CI #48014691211](https://github.com/manufact-test/nomusic/actions/runs/48014691211) completed JVM and native ARM13 jobs successfully, but its exact verdict is `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, `stage_b_current_player_album_edition_attested=false`, `acoustic_product_proven=false`. Owner APK steps were skipped.
 - BETA108/HONOR 50 audible FAIL remains the last device fact. No BETA109, no owner APK, no request for another listening test.
 
-**Next bounded task:** find and connect the actual original publisher-origin producer for `NativeEarlySourceLifecycleBridge.onCertifiedOriginalSourceWithDuration(...)`, with independently proven original TrackId, semantic AlbumId, editionId and original duration on the exact same Track/Album/Source/generation. Start from already identified #120 original Track/Album setter, source and request-provenance callsites. Do not derive identity from titles, URIs, grant response, queue or competitor. ChromaSync remains mandatory for the equivalent systemic queue/file role, but cannot certify Yandex publisher IDs.
+**Latest defect-loop result (A1-303):** ChromaSync's exact current-object/queue/file mechanism is the equivalent for queue/file selection and is already represented by the CELIKOM Child/Factory/current-MediaItem/worker path. `NO_EQUIVALENT_FOUND` for the separate Yandex publisher-semantic receipt: ChromaSync cannot certify Yandex AlbumId/editionId/original duration. Do not repeat this competitor comparison.
+
+**Next bounded task:** only continue the original publisher-provenance path if a concrete Yandex publisher API/callsite can provide semantic AlbumId + editionId and original duration for the exact same Track/Album/Source/setter generation, alongside the existing publisher TrackId. A1-303 records the bounded negative results for the exact source request context, known Track/Album duration roles and FileInfo/DownloadInfo DTOs. Do not derive identity from titles, URIs, grant response, queue or competitor; do not widen into a general DEX sweep.
 
 ## 8. Required first steps in every continuation
 
