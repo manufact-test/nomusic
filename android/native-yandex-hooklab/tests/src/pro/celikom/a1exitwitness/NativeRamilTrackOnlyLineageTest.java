@@ -132,7 +132,8 @@ public final class NativeRamilTrackOnlyLineageTest {
         check(!returned.get(),"PREPARE_WAIT_DOES_NOT_SKIP_PENDING_FLOW");
         stage.onNativeTrackFlowEmission(track);
         renderer.refreshEarlyOriginalPublisherTrackIdCandidate();
-        check(requests.get()==1,"PENDING_FLOW_DISPATCHES_SOURCE_BOUND_REQUEST");
+        check(requests.get()==0,
+            "TRACKID_FLOW_WITHOUT_SEMANTIC_RECEIPT_MUST_NOT_DISPATCH_GRANT_REQUEST");
         try {waiter.join(1000L);}
         catch(InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -950,12 +951,12 @@ public final class NativeRamilTrackOnlyLineageTest {
             "NEXT_INVALIDATES_ORIGINAL_BETA_TRACKID_SOURCE");
         check(bridge.chosenSource()==NativeSourceGate.Choice.ORIGINAL,
             "STILL_ORIGINAL_WITHOUT_SIGNED_AUDIO_AND_REAL_PREPARE");
-        check(lateFlowRequests(false)==1,
-            "LATE_CREATOR_FLOW_COMPLETES_TRACKID_BEFORE_PREPARE");
+        check(lateFlowRequests(false)==0,
+            "LATE_CREATOR_TRACKID_WITHOUT_SEMANTIC_RECEIPT_STAYS_ORIGINAL");
         check(lateFlowRequests(true)==0,
             "LATE_CREATOR_FLOW_AFTER_PREPARE_CANNOT_UPGRADE");
-        check(lateFlowDuringPrepareWait()==1,
-            "PREPARE_GRACE_WAITS_FOR_LATE_EXACT_FLOW_ID");
+        check(lateFlowDuringPrepareWait()==0,
+            "PREPARE_GRACE_SKIPS_WAIT_WITHOUT_SEMANTIC_RECEIPT");
         committedTrackOnlyWhenFlowPrecedesWrapper(ramil);
         committedFirstOpenSurvivesCreatorHistoryEviction(ramil);
         committedFirstOpenSurvivesWrapperRecreation(ramil);
