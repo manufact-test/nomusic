@@ -1,91 +1,151 @@
-# A1-299 — CELIKOM Android A1: competitor-led defect closure protocol
+# A1-299 — CELIKOM Android A1: mandatory competitor-led execution contract
 
-Date: 2026-12-07.
-Repository: `manufact-test/nomusic`.
-Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-Authority: **current execution policy** for every continuation of Android A1.
+Date: 2026-12-08.
+Repository: manufact-test/nomusic.
+Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112.
 
-## 1. Owner decision and purpose
+**Authority:** this is the single source of truth for HOW Android A1 work is performed. Technical audit documents record evidence; they do not override this execution contract. If an older handoff, a historical document, or a previous chat prompt conflicts with this file, this file and the current NEXT-CHAT.md win.
 
-CELIKOM is developed by independently reproducing the proven behavior of the working competitor, ChromaSync, inside the existing compatible Yandex #120/HOST0 architecture. The competitor is a **permanent technical reference**, not a one-time research topic and not a last resort after weeks of custom investigation.
+## 1. Owner decision — the competitor leads implementation
 
-This changes the way blockers are solved, **not** the product architecture. Keep one original Yandex player, #120/HOST0, the existing class-backed source-first design, strict current-selection identity, and fail-closed behavior.
+CELIKOM Android A1 is developed by reproducing the proven behavior of the working ChromaSync Clone 3.0.1 inside the existing compatible Yandex #120/HOST0 architecture.
 
-## 2. Reference evidence already available
+ChromaSync is a **permanent technical reference**, not a one-time research topic, not a last resort, and not something to consult only after several days of custom investigation.
 
-- Owner-supplied ChromaSync Clone 3.0.1 research artifact: SHA-256 `4e6edb1c471f6b3715ae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1638b53d`.
-- Its embedded host is a separately re-signed/renamed Yandex #120 clone, **not** the publisher-signed original. Use the independently verified publisher-signed #120 source for host ABI and semantic identity claims.
-- Public Android repository [Desai0/ChromaSync-Mobile](https://github.com/Desai0/ChromaSync-Mobile) was checked on 2026-12-07 and exposes a README, not the Android implementation source. Detailed implementation evidence therefore comes from the already inspected owner-supplied clone artifact and the retained CELIKOM crosswalks, not from pretending the public README contains source code.
-- Exact three ChromaSync Chain roles are documented in `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`: mode 2 player-type gate, mode 1 source/MediaItem-like argument replacement, mode 0 Child construction with a replacement Factory.
-- The relevant replacement chain is **Factory Proxy → DataSource Proxy → local file reader (`RandomAccessFile`)**. The queue/file bridge is separate: current playable context, pending queue records, weak object references, exact current Chain argument, source-key lookup, then the associated local file and duration.
-- The competitor uses object/queue context and stale-generation protection; it is not merely matching by title. The portable principle is exact current playback object + queue/generation + file association, invalidated on source/queue change.
-- The competitor does **not** establish publisher-semantic Yandex `AlbumId` or `editionId`. Its own queue/file registry cannot be promoted into an issuer identity certificate.
-- Archived BETA48 NAV68 proves only that the platform audio output buffer can be altered with a short test tone. BETA49's roughly three-second fragment came from a separate PCM experiment and did not prove the original source/decoder chain. BETA51 did not preserve audible replacement. These are diagnostic history, **not** a route to resurrect. No PCM/AudioTrack workaround.
+The required order is:
 
-## 3. Mandatory defect-resolution loop
+**observe the exact failure → inspect the corresponding competitor mechanism → compare it with the live CELIKOM code → implement the smallest equivalent correction → test → CI/build → owner APK only when the real route is reachable → owner acoustic result.**
 
-Every concrete playback blocker follows this loop:
+When an owner diagnostic says that a build does not work, the next technical action is to return to the exact corresponding competitor responsibility and compare it with the implementation. Do not start by inventing another architecture, another theory, another broad audit, or another counter.
 
-1. **State the failing behavior and evidence.** Name the exact callback, object boundary, test, or user-visible symptom. Separate producer-side bytes from bytes consumed by the active renderer.
-2. **Classify the defect.** A genuinely small local bug (wrong condition, register decode, typo, missing null guard) can receive one focused fix and regression. A systemic issue involving identity, queue selection, Child/Factory construction, DataSource lifecycle, first-open, period/stream routing, decoder or race is a competitor-comparison candidate immediately.
-3. **Limit own-only attempts.** For a non-trivial blocker, make at most one or two meaningful attempts against the same root cause. A meaningful attempt is a concrete code change with a regression, not another report, another counter, another broad scan, or a repeated APK that cannot exercise the disconnected path.
-4. **Inspect the equivalent competitor role.** Open the retained ChromaSync implementation/evidence for the same responsibility. Trace how it obtains the current object, chooses the Child/Factory, creates the DataSource, associates the local file, and handles lifecycle/races. Do not restart a general competitor sweep.
-5. **Reproduce the behavior in isolation.** Prefer a small JVM/host fixture or focused CI test first. If a runtime experiment is necessary, keep it isolated from the owner's official Yandex installation and production data. Record what was actually tested; do not claim a local or device pass that did not occur.
-6. **Map behavior to exact #120 contracts.** Transfer the mechanism and invariants, not obfuscated names, class descriptors, binary code, signer or bypass configuration. Implement the smallest equivalent in the existing CELIKOM class-backed Factory/DataSource path.
-7. **Verify and repeat.** Add positive and negative tests for exact identity, stale generation, Next/prefetch, open/read/seek/EOF/close and original fallback. Run the required JVM and Android 13 native gates. Request another owner APK only when the live hook actually returns the rebuilt Child with the installed replacement Factory and the route can reach the original renderer.
+## 2. Mandatory work cycle — follow this for every concrete defect
 
-## 4. Escalation and stop rules
+### Step A — establish the actual failure
 
-- If the same non-trivial root cause survives **one or two focused attempts**, competitor comparison is mandatory. Do not spend a week extending a custom theory first.
-- For a clearly architectural defect, compare the competitor at the start; do not wait for two failed rewrites.
-- Keep comparison scoped to the exact defect. No broad DEX census, general competitor sweep, adjacent-class wandering or repeated CI just to reconfirm known facts.
-- If ChromaSync has no equivalent responsibility, record `NO_EQUIVALENT_FOUND` with the exact evidence and stop searching that competitor area. Choose a separate evidence-based route; do not force-fit its mechanism.
-- Do not extend an analysis indefinitely because each pass produces more intermediate callsites. A new scan must answer one named question and have a stop condition.
-- Do not send an owner APK merely to observe another identity counter when the known live route still returns the original Child.
+- Read the latest owner diagnostic or exact CI failure relevant to the defect. Private diagnostics remain local and must never be committed.
+- Identify the exact failing stage: current item/queue identity, Child return, Factory installation, DataSource open/read/seek/close, selected Period/SampleStream, or original Renderer.
+- Separate a producer-side read from bytes actually consumed by the selected original Renderer. Never call producer bytes "working audio".
 
-## 5. Porting rules and product invariants
+### Step B — inspect the matching competitor mechanism BEFORE changing code
 
-- Target remains one original Yandex #120 player on HOST0. #170 results are supporting reference for semantics, race handling and tests; do not switch target APK or mix obfuscated descriptors across versions.
-- Keep `SOURCE_FIRST_BATCH_READ_ONLY=true` until the complete admission contract is proven. Missing or ambiguous identity means original source, never guessed replacement.
-- Keep publisher TrackId, semantic AlbumId, editionId, current source, exact Track/Album object, queue/PeriodID/SLOT_B and generation as separate evidence dimensions. ChromaSync's local queue mapping does not certify publisher IDs.
-- Use the existing `CelikomOriginalFB0Factory120` / `CelikomLocalFB0DataSource120` class-backed path and exact #120 ABI. The generic Proxy scaffold is not a substitute for the real #120 class/listener ABI.
-- Preserve original DataSpec range/position, first-open, read, seek, EOF, close and transfer-listener semantics. A committed alternate stream cannot be mixed with original bytes.
-- No second player, second decoder, PCM/AudioTrack injection, late audio mixing, WebView player, manual clock/seek, signature spoofing, Passport/DRM/auth evasion, Play Protect weakening, or public competitor binary/module redistribution.
-- Preserve owner signer and `UPDATE_EXISTING`; no uninstall/data wipe. No public release, no changes to `main`, Windows, backend, payment or Chrome Store.
+- Open the retained ChromaSync Clone 3.0.1 evidence and the exact crosswalk for the same responsibility.
+- Inspect the concrete implementation/evidence for that responsibility, not merely a generic summary of the competitor.
+- Trace the equivalent behavior: how it obtains the current playback object, chooses/replaces the Child, installs its Factory, creates the DataSource, resolves the local file, and handles lifecycle, queue changes and stale generations.
+- Compare that behavior with the **current live CELIKOM code**, not an old commit or an assumed implementation.
+- Identify the exact mismatch. Do not make a code change until the competitor counterpart and the CELIKOM target point are known.
 
-## 6. Acceptance means actual selected audio
+For a systemic defect, competitor comparison happens immediately. For a small isolated typo/condition/register-decoder bug, one focused fix is allowed, but if the same root cause survives one or two meaningful attempts, the next action is mandatory competitor comparison. A meaningful attempt means a real code change plus a regression test; another report, counter, scan or repeated build is not an attempt.
 
-An issue is not closed by a successful static scan, synthetic test, CI build, grant, positive DataSource producer read, codec registration or a counter alone.
+### Step C — implement, do not just describe
 
-Required chain:
+- Transfer the competitor's **behavior and mechanism**, not its obfuscated names, descriptors, binary code, signer or bypass configuration.
+- Make the smallest correction inside the existing CELIKOM Child → Factory → DataSource architecture.
+- Preserve exact current selection, Period/SLOT_B/MediaItem identity, source generation, first-open and stale-Next protections.
+- Add focused positive and negative regressions for the exact defect.
+- Continue through the work cycle. Do not stop after writing an analysis, a proposed plan, a status report or a new document.
 
-`exact current selected item/Track/Album/edition/queue generation → original Child → installed class-backed Factory → exact DataSource first-open/read → same current Period/SampleStream → original Renderer/decoder`.
+### Step D — verify the actual changed behavior
 
-Only the owner's actual listening result confirms that the intended alternate song is audible in the original player. Keep all intermediate proof labels precise.
+- Run the focused regression, required JVM tests, Android 13 ARM13/native gates and applicable signer/build checks.
+- Inspect the final CI result and logs. A pending, canceled or unrelated workflow is not a pass.
+- A green synthetic test or static scan is not an audio success. State precisely which stage it proves.
+- If the test/build fails, return to Step B for the **same failing boundary**, inspect the competitor's corresponding behavior again, correct and rerun. Do not drift into a neighboring subsystem.
 
-## 7. Current checkpoint and next bounded task
+### Step E — APK and owner verification
 
-**Current update 2026-12-08: see [A1-304](A1-304-TIMELINE-WINDOW-BOUNDED-METADATA-SOURCE-AUDIT-20261208.md), [A1-303](A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md) and [A1-302](A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md).** The live branch advanced beyond the user-provided `8185a1f6` through bounded source audits and the SEALED_MP3_READY gate correction. Fetch the live branch HEAD; do not reset it to the old code checkpoint.
+- Do not make diagnostic APKs just to collect more counters.
+- Build/sign a private owner APK only after the actual live hook can return the rebuilt Child with the installed class-backed replacement Factory and the route can reach the original selected Renderer under the full admission contract.
+- Keep owner signer and UPDATE_EXISTING. Never uninstall or wipe app data.
+- Ask for one owner HONOR 50 acoustic test only when the APK genuinely exercises the corrected route. Actual audible replacement in the original player is the acceptance result.
+- If the acoustic test fails, return to Step B at the exact failing stage. Do not defend the build with CI success.
 
-- The live #120 mode-0 Child-return now calls the existing class-backed deferred Factory coordinator and can return a rebuilt Child under exact signed same-call Child proof, setter generation and original Factory/host ABI checks. It is source-wired, not yet proven on the owner's phone.
-- Current selection and worker admission now additionally require exact identity `Child Of6 == current Timeline MediaItem == original Source MediaItem`, same current PeriodID/SLOT_B and generation, with Timeline/setter re-reads against mutation/Next.
-- The owner-approved file download is coded on the existing authenticated network worker and calls the existing file store, but the upstream original publisher semantic receipt producer is still missing. No valid certified `TrackId + AlbumId + editionId + duration` receipt, no proven sealed MP3.
-- Bounded signed audit of Of6 plus six directly held object types found no semantic AlbumId/editionId/duration annotations, getters, named fields or Bundle-key reads/writes. This is limited to that graph; do not broaden into a general DEX sweep.
-- [CI #48014691211](https://github.com/manufact-test/nomusic/actions/runs/48014691211) completed JVM and native ARM13 jobs successfully, but its exact verdict is `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, `stage_b_current_player_album_edition_attested=false`, `acoustic_product_proven=false`. Owner APK steps were skipped.
-- BETA108/HONOR 50 audible FAIL remains the last device fact. No BETA109, no owner APK, no request for another listening test.
+## 3. What does NOT count as progress
 
-**Latest defect-loop result (A1-303):** ChromaSync's exact current-object/queue/file mechanism is the equivalent for queue/file selection and is already represented by the CELIKOM Child/Factory/current-MediaItem/worker path. `NO_EQUIVALENT_FOUND` for the separate Yandex publisher-semantic receipt: ChromaSync cannot certify Yandex AlbumId/editionId/original duration. Do not repeat this competitor comparison.
+The following are not substitutes for the implementation cycle:
 
-**Latest bounded source result (A1-304):** the exact signed Timeline Window `Tva$d`, its one-hop metadata and all 13 exact concrete population implementations were inspected in [CI #48045676686](https://github.com/manufact-test/nomusic/actions/runs/48045676686): SUCCESS, with zero semantic AlbumId/editionId/TrackId/duration candidates and zero Track/Album method edges. Together with A1-297 and A1-303, no concrete, already-evidenced original publisher API/callsite remains that can mint the required receipt for the exact current Track/Album/Source/setter generation.
+- another long report or another handoff document;
+- another broad DEX census or an adjacent-class scan without new concrete publisher-origin evidence;
+- adding counters, diagnostic labels or synthetic fixtures that do not exercise the failing live route;
+- repeating a known-negative audit;
+- a successful CI run that does not prove the changed stage;
+- producer-side DataSource reads that are not consumed by the current original Renderer;
+- another APK that cannot exercise the actual connected source-first path.
 
-**Stop condition:** do not launch another adjacent-object, general DEX or competitor scan, and do not weaken the required publisher TrackId + semantic AlbumId + editionId + original duration proof. Preserve ORIGINAL fallback. Resume source work only if genuinely new original Yandex API/callsite or source-object evidence appears. The product remains NO-GO; no BETA109, owner APK or listening request.
+Documentation is updated at a real checkpoint or handoff. Do not create documentation-only commits as a substitute for fixing the defect. Do not send minute-by-minute progress reports; continue working and report the meaningful result or the one genuine blocker.
 
-## 8. Required first steps in every continuation
+## 4. Competitor evidence and its exact boundary
 
-1. Read `docs/android/NEXT-CHAT.md` and this A1-299 protocol.
-2. Fetch the live branch ref; never rely on a remembered HEAD.
-3. Read A1-294 through A1-298 and A1-204 for current evidence; read A1-248 and the ChromaSync crosswalk for the competitor role.
-4. State the one bounded defect to close and its competitor counterpart before changing code.
-5. Work continuously on that defect; do not stop after a status report. Report only meaningful results and blockers.
+The owner-supplied ChromaSync Clone 3.0.1 artifact has SHA-256:
+4e6edb1c471f6b3715ae4c0a35f0bd898b0daaa87f3f8fb3ba0b20d1638b53d.
 
-**This protocol supersedes older instructions that treated the ChromaSync comparison as permanently closed or prohibited all future competitor inspection. It does not authorize broad, unfocused rescans.**
+Its embedded host is a separately re-signed/renamed Yandex #120 clone, not the publisher-signed original. Use the original signed Yandex #120 for host ABI and publisher-semantic identity claims. The public Desai0/ChromaSync-Mobile repository was checked; its README does not expose the Android implementation source. The implementation evidence used here is the owner-supplied clone artifact and the retained crosswalks.
+
+The already established competitor responsibilities are recorded in:
+- A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md;
+- A1-CHROMASYNC-REFERENCE-LED-EXECUTION-PLAN-20261202.md.
+
+The recovered chain includes the mode-2 player-type gate, mode-1 source/MediaItem-like argument replacement, mode-0 Child construction with replacement Factory, and Factory Proxy → DataSource Proxy → local-file reader. Its queue/file bridge binds the current playable context and pending queue/generation to the associated local file and duration.
+
+CELIKOM already has corresponding source-level roles: live mode-0 Child/Factory return, exact current MediaItem/Period/SLOT_B identity, owner-file worker/store, and the class-backed #120 Factory/DataSource path. Their actual runtime connection and selected Renderer consumption are not yet proven. The next implementation review must compare the **live code path** against the exact competitor behavior and find any demonstrated unported behavior; do not assume that a previous crosswalk alone proves parity.
+
+**Specific no-equivalent boundary:** A1-303 found NO_EQUIVALENT_FOUND for a separate Yandex publisher-semantic receipt containing original TrackId + semantic AlbumId + editionId + original duration on the same original Track/Album/Source/setter generation. ChromaSync's local queue/file registry is not a Yandex publisher certificate and cannot mint those values. Do not force-fit its local identifiers into the publisher receipt.
+
+**A1-308 closed the one URI-producer follow-up from A1-307 negatively.** That exact producer and its one known direct caller showed no direct Track/Album calls, fields or allowlisted semantic identifiers; one argument origin remained unresolved. Do not repeat that audit, scan other MediaPlayer/MediaExtractor paths, or broaden into a DEX census. A new audit is allowed only if genuinely new, concrete original-publisher source evidence appears and the question is bounded in advance.
+
+A NO_EQUIVALENT_FOUND result is specific to that responsibility. It does not cancel the permanent competitor-led workflow for other concrete defects.
+
+## 5. Product invariants — do not change to make a test pass
+
+- One original Yandex #120/HOST0 player.
+- Existing class-backed Child → Factory → DataSource architecture.
+- Preserve exact Period/SLOT_B/MediaItem identity, original Track/Album/Source references and setter generation.
+- Keep SOURCE_FIRST_BATCH_READ_ONLY=true until the complete admission contract is proven.
+- Missing or ambiguous publisher identity means ORIGINAL fallback, never guessed replacement.
+- Keep publisher TrackId, semantic AlbumId, editionId, original duration, current source, exact Track/Album object, queue/PeriodID/SLOT_B and generation as separate evidence dimensions.
+- Preserve DataSpec range/position, first-open, read, seek, EOF, close and transfer-listener semantics.
+- Preserve owner signer and UPDATE_EXISTING.
+- No second player/decoder, PCM/AudioTrack injection, late audio mixing, WebView player, manual clock/seek, signature spoofing, Passport/DRM/auth evasion, Play Protect weakening, permission expansion or new token export.
+- No public competitor binary/module redistribution.
+- Do not touch Windows, main, backend, payment or Chrome Store.
+
+## 6. What constitutes a working result
+
+The required chain is:
+
+**exact current selected item/Track/Album/edition/queue generation → original Child → installed class-backed Factory → exact DataSource first-open/read → same current Period/SampleStream → original Renderer/decoder → intended alternate song audible.**
+
+A static scan, synthetic test, CI build, grant, owner-file-store fixture, positive DataSource producer read or codec registration alone does not close the product defect.
+
+The product is complete only after the owner confirms the intended alternate song is audible in the original Yandex player and all original fallback/Next/seek behavior remains correct.
+
+## 7. Current factual checkpoint — 2026-12-08
+
+- Last owner-device result: BETA108 on HONOR 50 — audible FAIL; original audio played. The earlier 29,379 alternate producer reads did not prove selected Renderer consumption. No BETA109 or owner APK has been issued.
+- The live mode-0 Child hook is connected to the deferred class-backed Factory path at source level. Exact Child Of6 == current Timeline MediaItem == original Source MediaItem, PeriodID, SLOT_B and setter-generation gates are retained and rechecked.
+- Owner worker/store and SEALED_MP3_READY admission guard are source-wired and regression-tested; a real current-selection sealed file and active Renderer consumption are not proven.
+- The upstream original publisher semantic receipt producer remains missing: no proven production caller supplies TrackId + semantic AlbumId + editionId + original duration for the same original Track/Album/Source/setter generation.
+- A1-303 established that ChromaSync has no equivalent for that Yandex-specific publisher receipt. Do not pretend otherwise.
+- A1-307 found one exact signed-2025 MediaPlayer source/prepare/start callsite. A1-308 traced its exact URI producer and one known direct caller and closed that lead negatively. CI #48112461265: SUCCESS, 30 synthetic tests PASS. This does not establish a selected source or publisher receipt.
+- SOURCE_FIRST_BATCH_READ_ONLY=true; ORIGINAL fallback mandatory; product NO-GO; no BETA109, owner APK or listening request.
+
+## 8. Required first steps in every new chat
+
+Read only these documents first:
+1. docs/android/NEXT-CHAT.md — the short current handoff and immediate task.
+2. This A1-299 file — the mandatory execution contract.
+3. docs/android/A1-294-BETA108-HONOR50-FAIL-REAL-FACTORY-SOURCE-FIRST-GAP-20261207.md — exact real-device failure and original null-dependency gap.
+4. docs/android/A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md — what the competitor does and does not provide.
+5. docs/android/A1-308-EXACT-MEDIAPLAYER-URI-PRODUCER-NEGATIVE-RESULT-20261208.md — the latest closed URI lead.
+6. docs/android/A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md — exact competitor chain semantics.
+
+Do not read every historical A1-294–A1-308 document in sequence. Open A1-295/296/297/298/300/301/302/304/306/307 only when a specific implementation question requires that exact evidence. Those files are historical evidence, not competing execution instructions.
+
+At the start:
+1. Fetch the actual live branch HEAD; never rely on a HEAD copied from a prior chat.
+2. Inspect the current code path and latest owner/CI evidence.
+3. Perform the code-level competitor comparison required by Section 2 before any systemic code change.
+4. State internally the exact mismatch, then implement and test it. Do not send an interim report instead of doing the work.
+
+**Immediate next work:** inspect the current live CELIKOM mode-0 Child → class-backed Factory → DataSource path against the exact ChromaSync mode-0/Factory/DataSource/local-file behavior. Compare the implementation itself, not just old summaries. Implement any concrete behavior gap found and add focused regressions/CI. Do not start another DEX/MediaPlayer/MediaExtractor metadata audit. If no code-level gap exists, preserve all publisher gates and report the single remaining external blocker: the missing original Yandex publisher-semantic receipt. Never fabricate it or produce a no-op APK.
+
+This contract is mandatory. The goal remains one working CELIKOM APK with real alternate audio in the original Yandex player.
