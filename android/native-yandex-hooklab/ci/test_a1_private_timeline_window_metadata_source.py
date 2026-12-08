@@ -5,7 +5,7 @@ import unittest
 from a1_private_timeline_window_metadata_source import (
     WINDOW, WINDOW_POPULATOR, DURATION_FIELD_LABELS,
     SEMANTIC_GETTER_LABELS, semantic_field_label, semantic_bundle_key,
-    field_category,
+    semantic_getter_return_type_allowed, field_category,
 )
 
 
@@ -52,6 +52,11 @@ class TimelineWindowMetadataSourceTest(unittest.TestCase):
         self.assertIn("getTrackId", SEMANTIC_GETTER_LABELS)
         self.assertIn("durationus", DURATION_FIELD_LABELS)
         self.assertNotIn("getValue", SEMANTIC_GETTER_LABELS)
+
+    def test_string_identity_getter_return_types_are_not_dropped(self):
+        self.assertTrue(semantic_getter_return_type_allowed("Ljava/lang/String;"))
+        self.assertTrue(semantic_getter_return_type_allowed("J"))
+        self.assertFalse(semantic_getter_return_type_allowed("Z"))
 
 
 if __name__ == "__main__":
