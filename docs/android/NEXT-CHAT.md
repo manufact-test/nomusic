@@ -4,20 +4,21 @@
 
 ## Обязательно прочитать
 
-1. **Сначала** `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md` — актуальное состояние после последних правок и CI.
-2. `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md` — как live Child-return/Factory был подключён; читать как предыдущий checkpoint, актуальные дополнения — в A1-302.
-3. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md` — историческая исходная fixture-задача; его утверждение, что live hook ещё не подключён, уже устарело.
-4. `A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный способ работы с системными дефектами и ChromaSync.
-5. A1-294, A1-295, A1-296, A1-297 и A1-298.
-6. `A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`.
-7. `A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md` и `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`.
+1. **Сначала** `A1-303-ISSUER-PRODUCER-BOUNDARY-COMPETITOR-RESULT-AND-SEALED-FILE-GATE-20261208.md` — последний bounded результат, competitor comparison и исправленный SEALED_MP3_READY gate.
+2. `A1-302-MEDIAITEM-CURRENT-IDENTITY-OWNER-WORKER-AND-NAV45-RESULT-20261208.md` — точная MediaItem identity и worker path.
+3. `A1-301-LIVE-MODE0-DEFERRED-FACTORY-RETURN-SOURCE-AND-CI-GATE-20261208.md` — как live Child-return/Factory был подключён; исторический checkpoint.
+4. `A1-300-DEFERRED-120-FACTORY-FIXTURE-LIVE-HOOK-HANDOFF-20261208.md` — историческая исходная fixture-задача; его утверждение, что live hook ещё не подключён, устарело.
+5. `A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный способ работы с системными дефектами и ChromaSync.
+6. A1-294, A1-295, A1-296, A1-297 и A1-298.
+7. `A1-204-ONE-APK-120-BASE-170-REUSE-ROADMAP-20261204.md`.
+8. `A1-248-COMPETITOR-IDENTITY-BRIDGE-BOUNDED-CHECKPOINT-20261206.md` и `A1-CHROMASYNC-TO-YANDEX170-EXACT-CHAIN-CROSSWALK-20261202.md`.
 
 ## Репозиторий и точка сохранения
 
 - GitHub: `manufact-test/nomusic`.
 - Рабочая ветка: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
-- Последний подтверждённый **code HEAD до документационных коммитов**: `850468b2dfef1ba14b12e45df1b2ba4074c9460c`.
-- После обновления handoff-документов ветка получила дополнительные docs-only коммиты. **Сначала получи текущий live branch HEAD и проверь его diff; не откатывай документационные коммиты и не считай старый code HEAD текущим branch HEAD.**
+- Последний подтверждённый branch HEAD до A1-303 документационного checkpoint: `05bfc7df3d4e24bf0d052ec6676ff80952cad4cc`. Между пользовательским HEAD `8185a1f6` и ним добавлены bounded private audits и обязательная проверка SEALED_MP3_READY; не откатывать эти коммиты.
+- A1-303 — следующий docs checkpoint. **Всегда получай текущий live branch HEAD перед изменениями; не откатывай code/docs commits и не считай старый code HEAD текущим branch HEAD.**
 
 ## Что реально сделано
 
@@ -45,11 +46,13 @@
 
 ## Следующая конкретная задача
 
+A1-299 competitor-led loop выполнен для оставшегося issuer-producer blocker: ChromaSync имеет эквивалент queue/file identity role, но `NO_EQUIVALENT_FOUND` для Yandex publisher-semantic receipt. Не повторять competitor sweep.
+
 Найти и подключить **реальный publisher-origin producer** для `onCertifiedOriginalSourceWithDuration`, который доказывает оригинальные TrackId, semantic AlbumId, editionId и original duration на тех же исходных Track/Album/Source/generation.
 
 Начинай с уже изученных #120 original Track/Album setter, source и request-provenance callsites. Задавай один точный вопрос за проход. Не выводи идентификаторы из title, URI, server grant, local queue, Child/Of6 layout или ChromaSync. NAV45 уже ограничил область: в самом Of6 и его непосредственном графе эти поля не найдены.
 
-Перед любым будущим изменением admission отдельно закрыть code-review item из A1-302: результат `materializeNative120OwnerApprovedFile(...)` сейчас не используется как precondition перед `offerAuthenticatedApprovedAudio(...)`; при действующем `SOURCE_FIRST_BATCH_READ_ONLY=true` admission остаётся закрыт, но после будущих изменений требовать `SEALED_MP3_READY` и тестировать отказ/late file.
+**SEALED_MP3_READY review item закрыт:** `NativeOwnerControlPlane` теперь делает `if(!sealedFileReady)return;` до `offerAuthenticatedApprovedAudio(...)`; отдельный static regression test проверяет этот порядок. CI #48024762380 прошёл. При этом `SOURCE_FIRST_BATCH_READ_ONLY=true` остаётся включённым, а сам факт наличия gate не доказывает, что worker реально запечатал файл для текущего source. Подробности — A1-303.
 
 После подключения receipt последовательно доказать:
 1. receipt получен от оригинального publisher и до sealing original Period prepare;
