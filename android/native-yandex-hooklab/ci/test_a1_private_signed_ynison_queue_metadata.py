@@ -1,7 +1,7 @@
 import unittest
 from a1_private_signed_ynison_queue_metadata import (
-    canonical_label, descriptor_category, object_descriptor, class_category,
-    LABELS, SOURCE_ROLES,
+    canonical_label, canonical_queue_label, descriptor_category, object_descriptor, class_category,
+    LABELS, QUEUE_STRUCTURE_LABELS, SOURCE_ROLES,
 )
 
 
@@ -53,6 +53,21 @@ class SignedQueueIdentityLabelTests(unittest.TestCase):
             "Lru/yandex/music/data/audio/Album;",
         )
         self.assertIsNone(object_descriptor("J"))
+
+    def test_ynison_queue_structure_labels_are_exact(self):
+        expected = {
+            "current_playable_index": "currentplayableindex",
+            "playableList": "playablelist",
+            "track_source_key": "tracksourcekey",
+            "batch_id_optional": "batchidoptional",
+            "phonoteka_source": "phonotekasource",
+            "livePlayableIndex": "liveplayableindex",
+        }
+        for source, target in expected.items():
+            self.assertEqual(canonical_queue_label(source), target)
+        for source in ("trackTitle", "albumTitle", "versionName", "deviceId"):
+            self.assertIsNone(canonical_queue_label(source))
+        self.assertIn("playablelist", QUEUE_STRUCTURE_LABELS)
 
     def test_reference_categories_do_not_export_obfuscated_names(self):
         self.assertEqual(
