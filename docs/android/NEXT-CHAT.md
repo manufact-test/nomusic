@@ -2,7 +2,8 @@
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Current HEAD: `fe16fdc4ec191901c608d241198b0fbd07556adb`
+Latest code checkpoint (source/test changes): `fe16fdc4ec191901c608d241198b0fbd07556adb`  
+The current branch tip is this documentation handoff, committed after that code checkpoint.
 
 ## Read first
 
