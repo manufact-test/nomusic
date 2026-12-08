@@ -156,12 +156,6 @@ def inspect(splits):
                     if owner in one_hop_shapes and one_hop_shapes[owner] != shape:
                         raise ValueError("NAV45_ONE_HOP_DUPLICATE_SHAPE_DRIFT")
                     one_hop_shapes[owner] = shape
-                    for _name, field_type in shape:
-                        bump(one_hop_type_counts, category(field_type))
-                    for field_name, _field_type in shape:
-                        normalized = re.sub(r"[_-]", "", field_name.lower())
-                        if normalized in DURATION_FIELD_NAMES | {"albumid", "editionid"}:
-                            named_identity_fields += 1
                     rows = semantics.signed_model_field_semantic_annotations(dex, owner)
                     row_shape = tuple(sorted(
                         (row["label"], row["type"], row["annotation_kind"])
@@ -170,6 +164,12 @@ def inspect(splits):
                         raise ValueError("NAV45_ONE_HOP_DUPLICATE_ANNOTATION_DRIFT")
                     one_hop_annotation_shapes[owner] = row_shape
         one_hop_definitions.update(one_hop_shapes)
+        for shape in one_hop_shapes.values():
+            for field_name, field_type in shape:
+                bump(one_hop_type_counts, category(field_type))
+                normalized = re.sub(r"[_-]", "", field_name.lower())
+                if normalized in DURATION_FIELD_NAMES | {"albumid", "editionid"}:
+                    named_identity_fields += 1
         for owner in one_hop_shapes:
             for dex in dexes:
                 if audit.declared_fields_for_owner(dex, owner):
