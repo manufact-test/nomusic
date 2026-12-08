@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   signed-track-album-identity:
+    # Bounded exact Child→Factory→Descriptor identity hop; no broad package census.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
