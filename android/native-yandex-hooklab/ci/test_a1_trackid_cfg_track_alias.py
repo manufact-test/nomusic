@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Self-contained synthetic DEX CFG tests; no signed XAPK or vendor data."""
 import unittest
+
+# Existing exact Track alias regression; unchanged behavior.
 from a1_trackid_cfg_track_alias import prove_original_track_receiver, WIDE_WRITERS
 
 TRACK="Lru/yandex/music/data/audio/o;"
