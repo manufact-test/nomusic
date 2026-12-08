@@ -353,7 +353,7 @@ def _invoke_registers(code: bytes, pc: int, opcode: int):
         return regs[:count]
     if 0x74<=opcode<=0x78:
         count=code[pc+1]
-        first=struct.unpack_from("<H",code,pc+6)[0]
+        first=struct.unpack_from("<H",code,pc+4)[0]
         return list(range(first,first+count))
     return []
 
@@ -513,7 +513,11 @@ def inspect_exact_media_extractor_source_lineage(parts) -> dict:
         constructor,constructor_at,constructor_regs=constructor_calls[0]
         ctor_categories.update(
             publisher_audio_type_category(x) for x in audit.parse_types(constructor[2]))
-        for register in constructor_regs[1:]:
+        expanded=audit.expand_invoke_register_types(
+            source_type,audit.parse_types(constructor[2]),False)
+        for register,expected_type in zip(constructor_regs,expanded):
+            if expected_type is None or register==constructor_regs[0]:
+                continue
             ctor_origins[_register_origin_category(
                 dex,audit,method,flags,code_off,code,instructions,
                 constructor_at,register)] += 1
