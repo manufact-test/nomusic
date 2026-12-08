@@ -506,6 +506,8 @@ final class NativeEarlySourceLifecycleBridge
         if(signedTrialGrant==null
                 || !NativeGrantContract.isExactTrackId(exactPublisherTrackId)
                 || !exactPublisherTrackId.equals(signedTrialGrant.trackId)
+                || (sourceBatchReadOnly
+                    && !authorizedOneOwner2010(exactPublisherTrackId))
                 || !isSuccessfulOriginalSource(generation,originalTrack,
                     originalAlbum,originalSource)
                 || originalPublisherTrackIdCandidate==null
@@ -541,7 +543,7 @@ final class NativeEarlySourceLifecycleBridge
      * Fail closed on absent/late proof. Network is asynchronous and cannot
      * upgrade a period once actual publisher prepare has begun.
      */
-    synchronized boolean onCertifiedOriginalSourceWithDuration(
+    private synchronized boolean onCertifiedOriginalSourceWithDuration(
             long generation,Object originalTrack,Object originalAlbum,
             Object originalSource,String track,String album,String edition,
             long originalDurationMs) {
