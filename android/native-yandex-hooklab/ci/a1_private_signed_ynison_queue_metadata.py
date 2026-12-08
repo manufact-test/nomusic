@@ -644,6 +644,80 @@ def scan_dex(dex):
                 if direct_type in targets or targets.intersection(generic_types):
                     count += 1
         schema_role_type_links[link_name] = count
+
+    schema_all_descs = set().union(*schema_role_descs.values()) if schema_role_descs else set()
+    schema_method_ids = {
+        i for i in range(dex.method_count)
+        if dex.method(i)[0] in schema_all_descs
+    }
+    schema_consumer_owners = set()
+    schema_consumer_scan_anomalies = 0
+    for caller_idx, code_off in method_definitions(dex):
+        try:
+            if any(target_idx in schema_method_ids
+                   for target_idx, _pc, _opcode in invoked_method_indexes(dex, code_off)):
+                schema_consumer_owners.add(dex.method(caller_idx)[0])
+        except Exception:
+            schema_consumer_scan_anomalies += 1
+    schema_consumer_owners.discard(None)
+    schema_consumer_incomplete = len(schema_consumer_owners) > 256
+    if schema_consumer_incomplete:
+        schema_consumer_owners = set(sorted(schema_consumer_owners)[:256])
+    schema_related_owners = schema_all_descs | schema_consumer_owners
+    schema_consumer_source_field_links = {}
+    schema_consumer_mediaitem_field_links = {}
+    schema_consumer_source_signature_links = {}
+    schema_consumer_mediaitem_signature_links = {}
+    schema_consumer_source_calls = {}
+    schema_consumer_mediaitem_calls = {}
+    schema_consumer_dual_link_owners = set()
+    schema_consumer_method_count = 0
+    for owner in schema_consumer_owners - schema_all_descs:
+        for _field_idx, _field_name, field_type in class_fields.get(owner, []):
+            nested = object_descriptor(field_type)
+            source_role = SOURCE_ROLES.get(nested)
+            media_role = MEDIA_ITEM_TYPES.get(nested)
+            if source_role:
+                add_count(schema_consumer_source_field_links, source_role)
+            if media_role:
+                add_count(schema_consumer_mediaitem_field_links, media_role)
+    for method_idx in range(dex.method_count):
+        owner, _method_name, signature = dex.method(method_idx)
+        if owner not in schema_consumer_owners or owner in schema_all_descs:
+            continue
+        for source_type, role in SOURCE_ROLES.items():
+            if source_type in signature:
+                add_count(schema_consumer_source_signature_links, role)
+        for media_type, role in MEDIA_ITEM_TYPES.items():
+            if media_type in signature:
+                add_count(schema_consumer_mediaitem_signature_links, role)
+    for caller_idx, code_off in method_definitions(dex):
+        caller_owner = dex.method(caller_idx)[0]
+        if caller_owner not in schema_related_owners:
+            continue
+        source_roles_seen = set()
+        media_roles_seen = set()
+        try:
+            for target_idx, _pc, _opcode in invoked_method_indexes(dex, code_off):
+                target_owner = dex.method(target_idx)[0]
+                source_role = SOURCE_ROLES.get(target_owner)
+                media_role = MEDIA_ITEM_TYPES.get(target_owner)
+                if source_role:
+                    source_roles_seen.add(source_role)
+                if media_role:
+                    media_roles_seen.add(media_role)
+        except Exception:
+            schema_consumer_scan_anomalies += 1
+        if caller_owner in schema_consumer_owners and caller_owner not in schema_all_descs:
+            for role in source_roles_seen:
+                add_count(schema_consumer_source_calls, role)
+            for role in media_roles_seen:
+                add_count(schema_consumer_mediaitem_calls, role)
+            if source_roles_seen or media_roles_seen:
+                schema_consumer_method_count += 1
+            if source_roles_seen and media_roles_seen:
+                schema_consumer_dual_link_owners.add(caller_owner)
+
     queue_pair_classes = sum(
         1 for labels in class_labels.values()
         if {"playableid", "albumidoptional"} <= labels
@@ -679,6 +753,17 @@ def scan_dex(dex):
             role: len(descs) for role, descs in schema_role_descs.items()
         },
         "queue_schema_role_type_link_counts": schema_role_type_links,
+        "queue_schema_consumer_class_count": len(schema_consumer_owners - schema_all_descs),
+        "queue_schema_consumer_source_field_type_links": schema_consumer_source_field_links,
+        "queue_schema_consumer_mediaitem_field_type_links": schema_consumer_mediaitem_field_links,
+        "queue_schema_consumer_source_signature_links": schema_consumer_source_signature_links,
+        "queue_schema_consumer_mediaitem_signature_links": schema_consumer_mediaitem_signature_links,
+        "queue_schema_consumer_source_callsite_categories": schema_consumer_source_calls,
+        "queue_schema_consumer_mediaitem_callsite_categories": schema_consumer_mediaitem_calls,
+        "queue_schema_consumer_methods_with_relevant_calls": schema_consumer_method_count,
+        "queue_schema_consumer_classes_calling_both_source_and_mediaitem": len(schema_consumer_dual_link_owners),
+        "queue_schema_consumer_scan_incomplete": schema_consumer_incomplete,
+        "queue_schema_consumer_scan_anomalies": schema_consumer_scan_anomalies,
         "track_album_edition_duration_class_count": complete_receipt_classes,
         "playable_album_edition_duration_class_count": playable_receipt_classes,
         "version_id_candidate_class_count": len(version_owners),
@@ -709,6 +794,17 @@ def scan(splits):
         "queue_label_string_presence": {label: False for label in sorted(QUEUE_STRUCTURE_LABELS)},
         "queue_schema_role_class_counts": {role: 0 for role in SCHEMA_ROLE_LABELS},
         "queue_schema_role_type_link_counts": {},
+        "queue_schema_consumer_class_count": 0,
+        "queue_schema_consumer_source_field_type_links": {},
+        "queue_schema_consumer_mediaitem_field_type_links": {},
+        "queue_schema_consumer_source_signature_links": {},
+        "queue_schema_consumer_mediaitem_signature_links": {},
+        "queue_schema_consumer_source_callsite_categories": {},
+        "queue_schema_consumer_mediaitem_callsite_categories": {},
+        "queue_schema_consumer_methods_with_relevant_calls": 0,
+        "queue_schema_consumer_classes_calling_both_source_and_mediaitem": 0,
+        "queue_schema_consumer_scan_incomplete": False,
+        "queue_schema_consumer_scan_anomalies": 0,
 
         "track_album_edition_duration_class_count": 0,
         "playable_album_edition_duration_class_count": 0,
@@ -754,6 +850,19 @@ def scan(splits):
                     total["queue_label_string_presence"][label] |= present
                 for role, count in result["queue_schema_role_class_counts"].items():
                     total["queue_schema_role_class_counts"][role] += count
+                total["queue_schema_consumer_class_count"] += result["queue_schema_consumer_class_count"]
+                total["queue_schema_consumer_methods_with_relevant_calls"] += result["queue_schema_consumer_methods_with_relevant_calls"]
+                total["queue_schema_consumer_classes_calling_both_source_and_mediaitem"] += result["queue_schema_consumer_classes_calling_both_source_and_mediaitem"]
+                total["queue_schema_consumer_scan_incomplete"] |= result["queue_schema_consumer_scan_incomplete"]
+                total["queue_schema_consumer_scan_anomalies"] += result["queue_schema_consumer_scan_anomalies"]
+                for key in ("queue_schema_consumer_source_field_type_links",
+                            "queue_schema_consumer_mediaitem_field_type_links",
+                            "queue_schema_consumer_source_signature_links",
+                            "queue_schema_consumer_mediaitem_signature_links",
+                            "queue_schema_consumer_source_callsite_categories",
+                            "queue_schema_consumer_mediaitem_callsite_categories"):
+                    for role, count in result[key].items():
+                        total[key][role] = total[key].get(role, 0) + count
                 for label, present in result["label_string_presence"].items():
                     total["label_string_presence"][label] |= present
                 for role, count in result["source_role_field_read_counts"].items():
