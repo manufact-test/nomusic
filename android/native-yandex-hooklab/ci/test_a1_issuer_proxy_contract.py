@@ -48,7 +48,7 @@ class IssuerProxyContractTest(unittest.TestCase):
                  "pro.celikom.a1exitwitness.FckResponseConstructorContractTest"],
                 check=True, capture_output=True, text=True,
             )
-            self.assertIn("FCK_RESPONSE_CONSTRUCTOR_BINARY_NAME_MATCH_PASS",
+            self.assertIn("FCK_RESPONSE_ALL_DECLARED_CONSTRUCTORS_SELECTED_PASS",
                           response_contract.stdout)
 
     def test_android_resolve_matches_extension_audio_format_contract(self):
@@ -118,7 +118,7 @@ class IssuerProxyContractTest(unittest.TestCase):
     def test_fck_response_hook_resolves_constructor_without_cross_loader_class_identity(self):
         code = HOOK.read_text(encoding="utf-8")
         start = code.index("private synchronized void installFckFileInfoResponseWitness(")
-        end = code.index("private void rememberFileInfoRequestTrackId(", start)
+        end = code.index("private boolean rememberFileInfoRequestTrackId(", start)
         method = code[start:end]
         self.assertIn("FckResponseConstructorContract.matchingConstructors(response)", method)
         proxy_start = code.index("private synchronized void hookConcretePublisherTrackIdProxy(")
@@ -133,9 +133,12 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertNotIn('Class.forName("okhttp3.Response"', method)
         self.assertNotIn('Class.forName("okhttp3.ResponseBody"', method)
         self.assertIn("hook(candidate).setExceptionMode", method)
-        self.assertIn('rawText.contains("file-info")', method)
+        self.assertIn('candidateText.contains("file-info")', method)
         self.assertEqual(method.count("chain.proceed()"), 1)
         self.assertIn('emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin,', method)
+        self.assertIn("isOkHttpResponse(argument)", method)
+        self.assertIn("parameterTypes.length", method)
+        self.assertIn('emit("AUDIO_FCK_REQUEST", "FILE_INFO_API",', code)
 
 
 if __name__ == "__main__":
