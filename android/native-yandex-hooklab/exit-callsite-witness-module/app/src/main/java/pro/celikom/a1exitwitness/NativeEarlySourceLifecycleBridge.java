@@ -58,6 +58,7 @@ final class NativeEarlySourceLifecycleBridge
     }
     private void pinOneOwnerGrantTrackIdIfReady() {
         if(!oneOwnerGrantTrialEnabled() || !originalSetterSucceeded
+                || ownerGrantFirstOpenSealed
                 || !NativeGrantContract.isExactTrackId(originalPublisherTrackIdCandidate))
             return;
         if(oneOwnerGrantTrackId==null) {
@@ -66,8 +67,11 @@ final class NativeEarlySourceLifecycleBridge
             // The one-owner trial is pinned to one original publisher TrackId.
             // A later track cannot inherit its signed grant or source lineage.
             publisherTrackIdConflict=true;
+            publisherTrackIdCandidatePending=false;
+            originalPublisherTrackIdCandidate=null;
             ownerGrantSource=null;
             requestedLimitedBetaTrackId=null;
+            sourceBatchTrace.rejected(latestSetterGeneration);
             lifecycle.cancelPendingNativeSelection(lifecycleGeneration);
         }
     }
@@ -368,6 +372,9 @@ final class NativeEarlySourceLifecycleBridge
     /** Only an explicit CELIKOM owner-authenticated UI action may call this. */
     synchronized void startForAuthenticatedOwner() {
         lifecycle.start();
+        // If the exact original TrackId was observed before owner login,
+        // pin that still-current source now; never pin after first open.
+        pinOneOwnerGrantTrackIdIfReady();
         requestLimitedBetaIfReady(latestSetterGeneration);
     }
     synchronized void stopForAuthenticatedOwner() {
@@ -466,9 +473,7 @@ final class NativeEarlySourceLifecycleBridge
             long generation,String originalId) {
         boolean ownerGrantCandidate=oneOwnerGrantTrialEnabled()
                 && NativeGrantContract.isExactTrackId(originalId);
-        if(generation!=latestSetterGeneration
-                || (ownerGrantCandidate ? ownerGrantFirstOpenSealed
-                    : (originalPeriodPrepareSealed || originalPeriodRef!=null))
+        if(generation!=latestSetterGeneration || ownerGrantFirstOpenSealed
                 || publisherTrackIdConflict
                 || !NativeGrantContract.isExactTrackId(originalId))return;
         if(originalPublisherTrackIdCandidate!=null

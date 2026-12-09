@@ -92,7 +92,8 @@ final class NativeOwnerControlPlane {
                 }
                 warmGrant=new WarmGrant(owner,originalTrackId,grant,
                     System.currentTimeMillis());
-                if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId))
+                if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId)
+                        && !NativeTrackIdBetaPolicy.originalExoOnly(originalTrackId))
                     ExitCallsiteWitness.warmOwnerDecodedAudio(grant);
             } catch(Exception failure) {
                 markResolveFailure(failure);
@@ -545,7 +546,7 @@ final class NativeOwnerControlPlane {
                 ?NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_TRANSPORT_ERROR
                 :NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_CONSTRUCTION_ERROR);
     }
-    private static NativeGrantContract.Grant readTrialGrant(
+    private NativeGrantContract.Grant readTrialGrant(
             String requestedTrackId,JSONObject response) throws JSONException {
         java.util.Map<String,Object> fields=new java.util.HashMap<>();
         java.util.Iterator<String> keys=response.keys();
