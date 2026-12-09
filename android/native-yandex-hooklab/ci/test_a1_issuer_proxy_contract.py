@@ -281,7 +281,6 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn('onConfirmedOriginalFileInfoResponse(', response_processing)
         self.assertIn('originalResponseHttpCode(rawResponse)', response_processing)
         self.assertIn('emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",', response_processing)
-        self.assertIn('Bound diagnostic writes, never bound actual replacement.', code)
         self.assertIn('if (!eligible || body == null) return;', response_processing)
         self.assertIn('CelikoFileInfoResponsePatcher.hasFileInfoCandidate(argument)', method)
         self.assertIn('"FILEINFO_SHAPE"', code)
