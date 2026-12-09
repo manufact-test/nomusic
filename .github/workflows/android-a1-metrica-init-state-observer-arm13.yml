@@ -498,11 +498,6 @@ jobs:
           python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_private_onboarding_contract.py -v
           python3 -B android/native-yandex-hooklab/ci/a1_private_onboarding_contract.py \
             --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
-      - name: Verify static signed #120 FileInfo/key/Cipher callsite topology without audio mutation
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -B android/native-yandex-hooklab/ci/a1_signed_120_cipher_callsite_audit.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Private offline exact 2025 XAPK DEX method classifier (no code disclosure)
         shell: bash
         run: |
@@ -529,6 +524,11 @@ jobs:
           set -euo pipefail
           sudo timeout 120 apt-get update -qq
           sudo timeout 120 env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq aapt apksigner zipalign
+      - name: Verify static signed #120 FileInfo/key/Cipher callsite topology without audio mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B android/native-yandex-hooklab/ci/a1_signed_120_cipher_callsite_audit.py --xapk "$RUNNER_TEMP/celikom-lspatch2-private/yandex-music-2025-10-4-120-1gpr.xapk"
       - name: Verify publisher-signed Lo96 direct holder-stream delegation (fail closed)
         shell: bash
         run: |
