@@ -1,7 +1,7 @@
 # CELIKOM Android A1 — MAINLINE-1 diagnostic capture analysis and correlation fix
 
 Дата: 9 декабря 2026  
-Статус: **рабочий альбом подтверждён владельцем; диагностический TXT разобран; исправление счётчиков корреляции закоммичено; новая APK проходит CI.**
+Статус: **рабочий альбом подтверждён владельцем; диагностический TXT разобран; исправление счётчиков закоммичено; ARM13 CI успешно завершён; диагностическая APK выложена в неопубликованный draft release.**
 
 ## 1. Подтверждённое владельцем поведение
 
@@ -103,7 +103,13 @@
 
 JVM tests: **PASS**, включая `FileInfoPlaybackCorrelationTest`, `DiagnosticSessionBufferTest` и pre-context diagnostic regression tests.
 
-ARM13 workflow: [48395202497](https://github.com/manufact-test/nomusic/actions/runs/48395202497) — на момент записи документа ещё выполнялся. Не объявлять APK готовой, пока workflow не завершится успешно и не будет проверена прямая ссылка/подпись.
+ARM13 workflow: [48395202497](https://github.com/manufact-test/nomusic/actions/runs/48395202497) — **SUCCESS**. Отдельно важно: 75-секундный verdict в CI — `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, `host0_verified_same_runtime_playback=false`. Это подтверждает read-only native/Metrica launch/stability, но **не** акустическую подмену и не работу нового APK на HONOR 50. Новый APK собран как draft release, не опубликован:
+- [Draft release](https://github.com/manufact-test/nomusic/releases/tag/untagged-f2d0acea51520e45efcd)
+- [Скачать CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk](https://github.com/manufact-test/nomusic/releases/download/untagged-f2d0acea51520e45efcd/CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk)
+- SHA-256: `1926821f639e41758d5503fc006e03d5ab9bceaac8ce97e2c05deaad4ebafded`
+- Размер: 71,856,108 bytes.
+
+Сборка основана на аудиобазе MAINLINE-1 и добавляет только read-only диагностику. CI не доказывает акустический результат новой APK; его нужно коротко подтвердить на телефоне.
 
 ## 6. Карта архитектуры
 
@@ -130,7 +136,7 @@ ARM13 workflow: [48395202497](https://github.com/manufact-test/nomusic/actions/r
 3. Коротко проверить «Как в 2010-м»: воспроизведение → пауза → возобновление → одна перемотка. По желанию один Next и возврат назад.
 4. Экспортировать один полный TXT и прислать его.
 
-Не проходить альбом заново. **VPN для этого capture не нужен.** VPN, мобильная сеть, reconnect и прочие сетевые сценарии остаются отдельным будущим этапом.
+Не проходить альбом заново. Не добавлять новых сетевых сценариев (смена VPN, мобильная сеть, reconnect): сохранить ту же конфигурацию сети, на которой владелец уже подтвердил рабочий альбом. В автоматически собранном `README-RU.txt` draft release есть отдельное требование «VPN РФ включён»; оно расходится с прежним планом отложить сетевые проверки. Не менять сетевые условия молча — перед тестом ориентироваться на фактическую конфигурацию успешного альбомного PASS и отдельно согласовать это расхождение.
 
 ## 8. Правила продолжения
 
@@ -139,5 +145,5 @@ ARM13 workflow: [48395202497](https://github.com/manufact-test/nomusic/actions/r
 - Не менять рабочую FileInfo/Cipher цепочку без конкретного воспроизводимого дефекта.
 - Не разбирать updater до повторного подтверждения проблемы.
 - Не считать отсутствие correlation или обычный AAC путь доказательством отказа подмены.
-- Сначала проверить результат CI и APK provenance; затем дать владельцу прямую ссылку.
+- CI и APK provenance уже проверены: workflow SUCCESS, draft release создан, SHA-256 зафиксирован. Передать владельцу ссылку на APK; не утверждать, что акустическая проверка уже пройдена.
 - После нового TXT сверить session counters и callback hook count; затем продолжить небольшую безопасную очистку legacy-кода.
