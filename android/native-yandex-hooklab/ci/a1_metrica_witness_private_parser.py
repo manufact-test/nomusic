@@ -40,7 +40,11 @@ EVENTS={"ARMED","HI2_EXCEPTION","METRICA_EXCEPTION","APP_CONTEXT","LOADEDAPK_RES
         "AUDIO_FCK_RESPONSE_JOIN","AUDIO_FCK_PARSE_RESPONSE_HOOK",
         "AUDIO_FCK_PARSE_RESPONSE","AUDIO_FCK_PARSE_RESPONSE_CALLS",
         "AUDIO_FCK_RESPONSE_BODY_HOOK","AUDIO_FCK_RESPONSE_BODY_GETTER",
-        "AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS",
+        "AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS","AUDIO_FCK_CIPHER_HOOK",
+        "AUDIO_FCK_REPLACEMENT","AUDIO_FCK_RESPONSE_OBSERVATIONS",
+        "AUDIO_FCK_FILEINFO_REPLACEMENT","AUDIO_FCK_FILEINFO_REPLACEMENT_MISSES",
+        "AUDIO_FCK_CIPHER_PASSTHROUGH","AUDIO_FCK_CIPHER_MARKER_INIT",
+        "AUDIO_FCK_CIPHER_UNSUPPORTED",
         "AUDIO_NATIVE_TRACK_WRAPPER_HOOK","AUDIO_NATIVE_TCA_CREATOR_HOOK","AUDIO_NATIVE_MAIN_CONTINUATION_HOOK",
         "AUDIO_NATIVE_MAIN_SOURCE_HOOK","AUDIO_NATIVE_RENDERER_HOOK",
         "AUDIO_ORIGINAL_MEDIAITEM_HOOK","AUDIO_CHROMA120_MODE1_HOOK",
@@ -89,7 +93,9 @@ ORIGINS={"METRICA_SDK","MUSIC_APP","NO_METRICA_FRAME",
           "PUSH_MODERN","PUSH_LEGACY","PUSH_HELPER","PUSH_GUARD","PUSH_FATAL","PUSH_NEAR_GUARD","PUSH_SERVICE","PUSH_PROVIDER",
           "MEDIA_DATA_SOURCE","MEDIA_EXTRACTOR",
            "FILEINFO_DTO","DOWNLOADINFO_DTO","RETROFIT_RESPONSE","FILE_INFO_API",
-            "RETROFIT_API_LOADER","RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER","EXO_FACTORY","EXO_DATASOURCE","EXO_DESCRIPTOR",
+            "RETROFIT_APP_LOADER","RETROFIT_API_LOADER","RETROFIT_CALL_LOADER",
+            "RETROFIT_HANDLER_LOADER","RETROFIT_PROXY_LOADER","RETROFIT_OKHTTP_CALL",
+            "EXPORT_SUMMARY","INIT","UPDATE_DOFINAL","OWNER_GRANT","EXO_FACTORY","EXO_DATASOURCE","EXO_DESCRIPTOR",
            "TRACK_ALBUM","TRACK_ALBUM_COPY","TRACK_FLOW","TRACK_REQUEST","TRACK_CONTINUATION","TRACK_WRAPPER","TRACK_CREATOR",
            "TRACK_CONTINUATION_RESUME","MAIN_CONTINUATION_RESUME","ISSUER_TRACKID_PROXY",
            "MAIN_CONTINUATION","MAIN_SOURCE",
@@ -120,7 +126,10 @@ ERRORS={"EXC_UNKNOWN","EXC_SIGN_AND_AUTH","EXC_SIGNATURE","EXC_AUTH",
         "DETAIL_CONFIG","DETAIL_PERMISSION","DETAIL_CRASH_HANDLER",
         "DETAIL_OTHER","DETAIL_UNOBSERVED",
         "EXC_PERMISSION","EXC_LOCALE","EXC_LIFECYCLE","EXC_OTHER",
-        "REGISTERED","NO_HOOK","NONE",
+        "REGISTERED","NOT_REGISTERED","NO_HOOK","NONE","ONE","FEW","MANY",
+        "BODY","RETURNED_NULL","RETURNED_RESPONSE","CALL_CLASS_MISSING",
+        "NO_MATCHING_METHOD","FILEINFO_SHAPE","PENDING_OR_UNAVAILABLE",
+        "PATCHED","DTO_SHAPE_OR_FIELD_MISMATCH",
         "RESPONSE_CLASS_MISSING","CLASS_LOOKUP_FAILED",
         "NO_MATCHING_CONSTRUCTOR","HOOK_REGISTRATION_FAILED",
         "TRACK_ID_RECORDED","TRACK_ID_UNAVAILABLE",
@@ -282,7 +291,11 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                       "AUDIO_FCK_PARSE_RESPONSE_HOOK","AUDIO_FCK_PARSE_RESPONSE",
                       "AUDIO_FCK_PARSE_RESPONSE_CALLS","AUDIO_FCK_RESPONSE_BODY_HOOK",
                       "AUDIO_FCK_RESPONSE_BODY_GETTER",
-                      "AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS") and len(fck_response_events)<96:
+                      "AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS","AUDIO_FCK_CIPHER_HOOK",
+        "AUDIO_FCK_REPLACEMENT","AUDIO_FCK_RESPONSE_OBSERVATIONS",
+        "AUDIO_FCK_FILEINFO_REPLACEMENT","AUDIO_FCK_FILEINFO_REPLACEMENT_MISSES",
+        "AUDIO_FCK_CIPHER_PASSTHROUGH","AUDIO_FCK_CIPHER_MARKER_INIT",
+        "AUDIO_FCK_CIPHER_UNSUPPORTED") and len(fck_response_events)<128:
             fck_response_events.append((event,origin,error))
         if (event in ("AUDIO_FILEINFO_HOOK","AUDIO_DOWNLOADINFO_HOOK",
                       "AUDIO_EXO_FACTORY_HOOK","AUDIO_EXO_OPEN_HOOK",
@@ -537,6 +550,44 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
         "fck_response_body_getter_calls_bucket":next((
             error for event,origin,error in fck_response_events
             if event=="AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS" and origin=="EXPORT_SUMMARY"),
+            "NOT_SEEN"),
+        "fck_cipher_hook_status":(
+            "REGISTERED" if any(
+                event=="AUDIO_FCK_CIPHER_HOOK" and origin=="EXPORT_SUMMARY"
+                and error=="REGISTERED" for event,origin,error in fck_response_events)
+            else "NO_HOOK" if any(
+                event=="AUDIO_FCK_CIPHER_HOOK" and origin=="EXPORT_SUMMARY"
+                for event,origin,_ in fck_response_events) else "NOT_SEEN"),
+        "fck_cipher_passthrough_bucket":next((
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_CIPHER_PASSTHROUGH" and origin=="EXPORT_SUMMARY"),
+            "NOT_SEEN"),
+        "fck_cipher_marker_init_bucket":next((
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_CIPHER_MARKER_INIT" and origin=="EXPORT_SUMMARY"),
+            "NOT_SEEN"),
+        "fck_cipher_unsupported_bucket":next((
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_CIPHER_UNSUPPORTED" and origin=="EXPORT_SUMMARY"),
+            "NOT_SEEN"),
+        "fck_fileinfo_replacement_bucket":next((
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_FILEINFO_REPLACEMENT" and origin=="EXPORT_SUMMARY"),
+            "NOT_SEEN"),
+        "fck_fileinfo_replacement_misses_bucket":next((
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_FILEINFO_REPLACEMENT_MISSES" and origin=="EXPORT_SUMMARY"),
+            "NOT_SEEN"),
+        "fck_replacement_success_count":sum(
+            event=="AUDIO_FCK_REPLACEMENT" and error=="PATCHED"
+            for event,_,error in fck_response_events),
+        "fck_replacement_miss_count":sum(
+            event=="AUDIO_FCK_REPLACEMENT" and error in {
+                "PENDING_OR_UNAVAILABLE","DTO_SHAPE_OR_FIELD_MISMATCH"
+            } for event,_,error in fck_response_events),
+        "fck_response_observations_bucket":next((
+            error for event,origin,error in fck_response_events
+            if event=="AUDIO_FCK_RESPONSE_OBSERVATIONS" and origin=="EXPORT_SUMMARY"),
             "NOT_SEEN"),
         "fck_file_info_request_count":sum(
             event=="AUDIO_FCK_REQUEST" for event,_,_ in fck_request_events),

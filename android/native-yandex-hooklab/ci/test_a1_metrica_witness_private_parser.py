@@ -943,6 +943,13 @@ class ReadOnlyMetricaWitnessTest(unittest.TestCase):
             +log(431,"event=AUDIO_FCK_RESPONSE_BODY_GETTER;origin=RETROFIT_RESPONSE;error=BODY;thread=OTHER")
             +log(431,"event=AUDIO_FCK_PARSE_RESPONSE_CALLS;origin=EXPORT_SUMMARY;error=FEW;thread=OTHER")
             +log(431,"event=AUDIO_FCK_RESPONSE_BODY_GETTER_CALLS;origin=EXPORT_SUMMARY;error=ONE;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_CIPHER_HOOK;origin=EXPORT_SUMMARY;error=REGISTERED;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_CIPHER_PASSTHROUGH;origin=EXPORT_SUMMARY;error=FEW;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_CIPHER_MARKER_INIT;origin=EXPORT_SUMMARY;error=ONE;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_FILEINFO_REPLACEMENT;origin=EXPORT_SUMMARY;error=ONE;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_FILEINFO_REPLACEMENT_MISSES;origin=EXPORT_SUMMARY;error=NONE;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_REPLACEMENT;origin=FILEINFO_DTO;error=PATCHED;thread=OTHER")
+            +log(431,"event=AUDIO_FCK_REPLACEMENT;origin=OWNER_GRANT;error=PENDING_OR_UNAVAILABLE;thread=OTHER")
             +log(432,"event=AUDIO_FCK_PARSE_RESPONSE_HOOK;origin=RETROFIT_APP_LOADER;error=NOT_REGISTERED;thread=MAIN")
             +log(432,"event=AUDIO_FCK_RESPONSE_BODY_HOOK;origin=RETROFIT_APP_LOADER;error=NO_MATCHING_METHOD;thread=MAIN")
         )
@@ -953,6 +960,13 @@ class ReadOnlyMetricaWitnessTest(unittest.TestCase):
         self.assertEqual(got["fck_response_body_hook_status"],"REGISTERED")
         self.assertEqual(got["fck_response_body_getter_call_count"],1)
         self.assertEqual(got["fck_response_body_getter_calls_bucket"],"ONE")
+        self.assertEqual(got["fck_cipher_hook_status"],"REGISTERED")
+        self.assertEqual(got["fck_cipher_passthrough_bucket"],"FEW")
+        self.assertEqual(got["fck_cipher_marker_init_bucket"],"ONE")
+        self.assertEqual(got["fck_fileinfo_replacement_bucket"],"ONE")
+        self.assertEqual(got["fck_fileinfo_replacement_misses_bucket"],"NONE")
+        self.assertEqual(got["fck_replacement_success_count"],1)
+        self.assertEqual(got["fck_replacement_miss_count"],1)
 
     def test_fck_fileinfo_request_events_are_pid_scoped(self):
         prefix=log(431,"event=ARMED;origin=REGISTERED;error=NONE;thread=MAIN")*260
