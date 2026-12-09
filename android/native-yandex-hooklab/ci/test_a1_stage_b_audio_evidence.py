@@ -2080,7 +2080,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
 
     def test_nav40_creator_late_flow_strict_guard_readonly(self):
         code = HOOK.read_text(encoding="utf-8")
-        self.assertIn('DIAGNOSTIC_BUILD = "NAV_V112_FCK_FILEINFO_CALL_DELEGATE_20261209"', code)
+        self.assertIn('DIAGNOSTIC_BUILD = "MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209"', code)
         self.assertIn('SOURCE_FIRST_BATCH_READ_ONLY = true', code)
         self.assertIn('sourceBatchTrace().exportLines()', code)
         self.assertIn('PrivateNativeCurrentMediaItemTarget', code)
