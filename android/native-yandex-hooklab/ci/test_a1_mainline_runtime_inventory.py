@@ -49,10 +49,10 @@ class MainlineRuntimeInventoryTest(unittest.TestCase):
     def test_live_repository_invariants(self):
         root = Path(__file__).resolve().parents[3]
         got = inventory(root)
-        self.assertEqual(got['root_runtime_class_count'], 29)
+        self.assertEqual(got['root_runtime_class_count'], 30)
         self.assertEqual(got['shared_runtime_class_count'], 28)
         self.assertEqual(got['authorized_120_class_count'], 3)
-        self.assertEqual(got['total_included_source_class_count'], 60)
+        self.assertEqual(got['total_included_source_class_count'], 61)
         self.assertEqual(len(got['shared_classes']), 28)
         self.assertEqual(len(got['authorized_classes']), 3)
         self.assertIn('NativeHookEntry', got['shared_classes'])
@@ -62,6 +62,7 @@ class MainlineRuntimeInventoryTest(unittest.TestCase):
         self.assertTrue(got['audio_route_gate_source_read_only'])
         self.assertTrue(got['native_170_version_guard_present'])
         self.assertIn('NativePcmProbe', got['classes'])
+        self.assertIn('MainlineAuditSummary', got['classes'])
         self.assertFalse(got['classes']['NativePcmProbe']['unused_proven'])
         self.assertGreater(len(got['classes']['NativePcmProbe']['references']['tests']), 0)
 
