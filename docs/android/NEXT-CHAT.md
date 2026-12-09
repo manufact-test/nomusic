@@ -30,7 +30,9 @@
 Проверить GitHub Actions workflow [48395202497](https://github.com/manufact-test/nomusic/actions/runs/48395202497).
 - Если успешно: проверить private draft release, APK SHA/signature/provenance и дать владельцу прямую ссылку.
 - Если неуспешно: исправить только конкретный CI blocker, не менять playback architecture.
-- На момент последней записи ARM13 job ещё выполнялся; не объявлять APK готовой без SUCCESS и проверенного артефакта.
+- ARM13 workflow [48395202497](https://github.com/manufact-test/nomusic/actions/runs/48395202497) завершился SUCCESS. 75s verdict: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`; `stage_a=NO_GO`, same-runtime playback не доказан. Это не акустическая проверка.
+- Draft release: [скачать APK](https://github.com/manufact-test/nomusic/releases/download/untagged-f2d0acea51520e45efcd/CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk). SHA-256: `1926821f639e41758d5503fc006e03d5ab9bceaac8ce97e2c05deaad4ebafded`.
+- APK содержит только read-only диагностические изменения; аудиомеханизм не переписан.
 
 ## Следующий короткий тест владельца
 После получения APK:
@@ -39,7 +41,7 @@
 3. Коротко проверить основной трек **«Как в 2010-м» (Восточный округ — Тотемы и Ямыч)**: play → pause/resume → одна перемотка; по желанию один Next и возврат.
 4. Прислать полный TXT.
 
-**Не просить повторять весь альбом.** «Ау» тоже работает, но основной тестовый трек сейчас «Как в 2010-м». VPN для этого capture не нужен. VPN/мобильную сеть/reconnect проверять отдельно позже.
+**Не просить повторять весь альбом.** «Ау» тоже работает, но основной тестовый трек сейчас «Как в 2010-м». Не добавлять смену VPN/мобильную сеть/reconnect: сохранить ту же конфигурацию, на которой владелец уже подтвердил альбом. В `README-RU.txt` draft release указано «VPN РФ включён» — это расходится с прежним планом отложить сетевые проверки; не менять сетевые условия молча, при необходимости отдельно уточнить перед тестом.
 
 ## Жёсткие правила
 - MAINLINE-1 — единственная рабочая база.
