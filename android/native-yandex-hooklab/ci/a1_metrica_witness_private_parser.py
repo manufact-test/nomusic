@@ -484,14 +484,14 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                 event=="AUDIO_FCK_RESPONSE_HOOK" and origin in {
                     "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
                     "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
-                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                    "RETROFIT_PROXY_LOADER","RETROFIT_CALL_INSTANCE","EXPORT_SUMMARY"
                 } and error=="REGISTERED"
                 for event,origin,error in fck_response_events) else
             "NO_HOOK" if any(
                 event=="AUDIO_FCK_RESPONSE_HOOK" and origin in {
                     "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
                     "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
-                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                    "RETROFIT_PROXY_LOADER","RETROFIT_CALL_INSTANCE","EXPORT_SUMMARY"
                 }
                 for event,origin,_ in fck_response_events) else "NOT_SEEN"),
         "fck_response_hook_failure_reasons":sorted({
@@ -506,14 +506,14 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                 event=="AUDIO_FCK_PARSE_RESPONSE_HOOK" and origin in {
                     "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
                     "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
-                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                    "RETROFIT_PROXY_LOADER","RETROFIT_CALL_INSTANCE","EXPORT_SUMMARY"
                 } and error=="REGISTERED"
                 for event,origin,error in fck_response_events) else
             "NO_HOOK" if any(
                 event=="AUDIO_FCK_PARSE_RESPONSE_HOOK" and origin in {
                     "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
                     "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
-                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                    "RETROFIT_PROXY_LOADER","RETROFIT_CALL_INSTANCE","EXPORT_SUMMARY"
                 }
                 for event,origin,_ in fck_response_events) else "NOT_SEEN"),
         "fck_parse_response_hook_failure_reasons":sorted({
@@ -542,14 +542,14 @@ def scoped_metrica_witness(exit_info:str,logcat:str,
                 event=="AUDIO_FCK_RESPONSE_BODY_HOOK" and origin in {
                     "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
                     "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
-                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                    "RETROFIT_PROXY_LOADER","RETROFIT_CALL_INSTANCE","EXPORT_SUMMARY"
                 } and error=="REGISTERED"
                 for event,origin,error in fck_response_events) else
             "NO_HOOK" if any(
                 event=="AUDIO_FCK_RESPONSE_BODY_HOOK" and origin in {
                     "RETROFIT_APP_LOADER","RETROFIT_API_LOADER",
                     "RETROFIT_CALL_LOADER","RETROFIT_HANDLER_LOADER",
-                    "RETROFIT_PROXY_LOADER","EXPORT_SUMMARY"
+                    "RETROFIT_PROXY_LOADER","RETROFIT_CALL_INSTANCE","EXPORT_SUMMARY"
                 }
                 for event,origin,_ in fck_response_events) else "NOT_SEEN"),
         "fck_response_body_hook_failure_reasons":sorted({
