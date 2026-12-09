@@ -1,5 +1,9 @@
 # A1-303 — publisher producer boundary, competitor comparison and sealed-file admission gate
 
+> **ARCHIVE ONLY — NOT A CURRENT BETA112 EXECUTION INSTRUCTION (2026-12-09):** The owner has already approved implementation and testing of the complete F_ckCensor-style FileInfo Response + marker-key Cipher behavior in CELIKOM. Earlier instructions in this file that prohibited FileInfo/DTO/URL replacement, Cipher pass-through, owner APK export, or required the old Child → Factory → DataSource / publisher-semantic receipt route are superseded for BETA112. Any old “stop”, “do not implement”, “no APK”, or “request another approval” instruction below describes a previous stage and is not a current blocker. This file is retained for historical evidence only. Current execution status and remaining work are defined by `docs/android/NEXT-CHAT.md`, `docs/android/A1-315-BETA112-FCK-FILEINFO-CIPHER-REQUEST-SCOPED-TRIAL-20261209.md`, and `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`. The agreed implementation is independent reproduction of behavior; GPL source, binaries, obfuscated identifiers and signing material are not copied.
+
+> Scope note: the NO_EQUIVALENT publisher-semantic receipt result below applies only to the earlier source-first Child/Factory/DataSource route. It is not a blocker or prerequisite for the approved BETA112 FileInfo/Cipher route.
+
 Date: 2026-12-08. Repository: `manufact-test/nomusic`.
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`.
 Starting handoff HEAD: `8185a1f6f27d3a2e9b992c7bc1c5308e2f83702c`.
