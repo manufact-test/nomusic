@@ -4,7 +4,7 @@
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Latest code checkpoint (before docs-only handoff): `562120cc496e6b10d2c9afe1a4b850a301e58e70`  
+Latest code checkpoint: `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`  
 Last owner-tested APK: **BETA109**, private unpublished GitHub DRAFT.  
 **BETA110 пока source-only; APK не экспортировалась.**
 

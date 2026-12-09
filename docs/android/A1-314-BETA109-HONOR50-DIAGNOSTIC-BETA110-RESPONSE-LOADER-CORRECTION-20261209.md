@@ -3,7 +3,7 @@
 Date: 2026-12-09  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Latest code checkpoint before this docs-only handoff: `562120cc496e6b10d2c9afe1a4b850a301e58e70`
+Latest code checkpoint: `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`
 
 ## 1. Owner phone trial result
 
@@ -64,10 +64,12 @@ F_ckCensor's working path mutates the FileInfo DTO/URL and uses Cipher pass-thro
 
 On current HEAD `562120cc496e6b10d2c9afe1a4b850a301e58e70`:
 
-- JVM issuer-proxy/Response-loader contract: SUCCESS.
-- Native renderer observer JVM regressions: SUCCESS on code-equivalent checkpoint `8716b01ba1e8825b0c13f78240e2883603d2aa1b`.
+- JVM issuer-proxy/Response-loader contract: SUCCESS on `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`.
+- Native renderer observer JVM regressions: SUCCESS on the same code checkpoint.
+- #170 read-only module compile: SUCCESS; owner-update skipped.
 - ARM13 HOST0 native run: IN PROGRESS at handoff.
-- Clone-alone differential, x64 module compile and #170 read-only compile: IN PROGRESS at handoff.
+- Clone-alone differential ARM13 and x64 full private module compile: IN PROGRESS at handoff.
+- The previous checkpoint `562120...` exposed a compile error because the export method was static while reading instance state; fixed in `0a1dfc...`.
 - No BETA110 owner APK was exported.
 
 CI success is not acoustic proof.
