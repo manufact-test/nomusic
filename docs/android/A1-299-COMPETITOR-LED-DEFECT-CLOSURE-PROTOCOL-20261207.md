@@ -1,9 +1,9 @@
-> **CURRENT EXECUTION UPDATE (2026-12-09):** The active owner trial is now BETA114, not BETA112/BETA113. The current source commit is `5ceb6cf1c4b820b2e8e0c52a2aaa33abf05333fc`; delivery run [48300664989](https://github.com/manufact-test/nomusic/actions/runs/48300664989) has a successful JVM job and an in-progress native ARM13 job at the last check. No BETA114 APK has been verified for download yet. See [A1-317](A1-317-BETA114-CURRENT-STATE-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md) before acting. The BETA112/BETA113 details below are historical execution records; do not follow their old next-action sections.
+> **CURRENT EXECUTION UPDATE (2026-12-09):** The active owner trial is BETA115, built from source commit `9816d011a96d50e5e4c74033c79a0b2e78080f9f`; delivery run [48310207363](https://github.com/manufact-test/nomusic/actions/runs/48310207363) completed SUCCESS and the verified owner APK is in an unpublished Draft Release. The owner-phone result and diagnostic TXT are still pending. Current instructions: [A1-318](A1-318-BETA115-FCK-FILEINFO-CIPHER-OWNER-TRIAL-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md). BETA112–BETA114 implementation and failure details below are historical evidence, not current next steps.
 
 
 # A1-299 — CELIKOM Android A1: mandatory competitor-led execution contract
 
-Date: 2026-12-09 — execution contract; current owner trial BETA114 (see A1-317)  
+Date: 2026-12-09 — execution contract; current owner trial BETA115 (see A1-318)  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
@@ -15,7 +15,7 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 «Штатный Yandex player/decoder» — это аудиотракт внутри той же тестовой установки, не второе «оригинальное» приложение. GitHub Draft Release — статус черновика загрузки APK, не отдельная версия приложения.
 
-BETA112 — активный путь. Повторять согласование не требуется. GPL исходники F_ckCensor, бинарники, обфусцированные идентификаторы/дескрипторы и ключи подписи не копировать; поведение воспроизводить самостоятельно. Правовая оценка готового продукта не блокирует текущую инженерную проверку.
+BETA115 — текущая owner trial-сборка. Согласованный эксперимент FileInfo Response + marker-key Cipher активен; актуальная доставка и ожидающая телефонная проверка описаны в A1-318. Повторять согласование не требуется. GPL исходники F_ckCensor, бинарники, обфусцированные идентификаторы/дескрипторы и ключи подписи не копировать; поведение воспроизводить самостоятельно. Правовая оценка готового продукта не блокирует текущую инженерную проверку.
 
 ## 1. Активная цепочка
 
@@ -23,7 +23,7 @@ BETA112 — активный путь. Повторять согласовани
 
 Старый Child → Factory → DataSource source-first route заморожен. Его publisher-semantic receipt не является условием BETA112.
 
-## 2. BETA112 implementation state (historical baseline; current trial is BETA114)
+## 2. BETA112 implementation state (historical baseline; current trial is BETA115)
 
 Реализовано:
 - наблюдение точного TrackId из реального FileInfo request;
@@ -61,15 +61,15 @@ GitHub Draft — только черновой статус доставки. О
 
 **Акустический успех не подтверждён:** телефон ещё не проверен этой APK.
 
-## 4. Следующий шаг
+## 4. Следующий шаг — текущий BETA115 owner test
 
-1. Обновить BETA112 поверх единственной существующей тестовой установки на HONOR 50 (`UPDATE_EXISTING`).
-2. Запустить «Как в 2010-м» с начала, послушать 20–30 секунд и сообщить, исходный или альтернативный звук слышен.
-3. Если подмены нет — передать один TXT диагностики напрямую в чат; не загружать его в GitHub.
+1. Владелец обновляет BETA115 поверх единственной существующей тестовой установки на HONOR 50 (`UPDATE_EXISTING`); не удалять приложение и не очищать данные.
+2. Запускает «Как в 2010-м» с начала и слушает 20–30 секунд.
+3. Сообщает, исходный или альтернативный звук слышен. Если подмены нет — экспортирует один TXT из этой же установки и отправляет напрямую в чат; не загружать TXT в GitHub.
 
-До получения диагностики код не менять и новую APK не собирать.
+**До получения и разбора TXT код не менять, новый workflow не запускать и следующую APK не собирать.**
 
-После диагностики: определить первый отказавший участок, сверить именно его с F_ckCensor, проверить текущий CELIKOM code, исправить конкретную причину, добавить регрессию, собрать и проверить следующую APK. Не начинать новый широкий аудит и не возвращать старую архитектуру по догадке.
+После получения TXT: определить первый доказанный отказавший участок, сверить именно его с соответствующей границей F_ckCensor и живым CELIKOM кодом, внести минимальное исправление и регрессию, затем собрать и проверить следующую APK. Не начинать широкий аудит и не возвращать старую архитектуру по догадке.
 
 ## 5. Критерий результата
 

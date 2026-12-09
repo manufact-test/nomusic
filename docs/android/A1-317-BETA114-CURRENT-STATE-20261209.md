@@ -1,3 +1,5 @@
+> **SUPERSEDED (2026-12-09):** This is the historical BETA114 delivery checkpoint. The current owner trial is BETA115; use [A1-318](A1-318-BETA115-FCK-FILEINFO-CIPHER-OWNER-TRIAL-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md). Do not use the BETA114 run or APK state below as current.
+
 # A1-317 — BETA114 current state and next-chat handoff
 
 Date: 2026-12-09  

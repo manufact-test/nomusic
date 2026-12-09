@@ -1,4 +1,4 @@
-> **SUPERSEDED FOR CURRENT EXECUTION (2026-12-09):** This report documents the BETA112 diagnostic and BETA113 implementation only. The current trial is BETA114; its source commit, current CI state, known failed runs and next steps are recorded in [A1-317](A1-317-BETA114-CURRENT-STATE-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md). Do not treat the BETA113 APK or its old next-action section as the current delivery state.
+> **SUPERSEDED FOR CURRENT EXECUTION (2026-12-09):** This report documents the BETA112 diagnostic and BETA113 implementation only. The current owner trial is BETA115; its source commit, verified APK, CI status and pending HONOR 50 diagnostic are recorded in [A1-318](A1-318-BETA115-FCK-FILEINFO-CIPHER-OWNER-TRIAL-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md). Do not treat the BETA113/BETA112 APK or their old next-action sections as current.
 
 # A1-316 — BETA112 diagnostic result and BETA113 response-boundary fallback
 
