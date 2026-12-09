@@ -150,7 +150,7 @@ jobs:
               'owner.warmFileInfoGrantFromPublisherTrackId(trackId)' in hook,
               'prefetchOwner.warmFileInfoGrantFromPublisherTrackId(' in hook,
               'nativeOwnerControl::warmFileInfoGrantFromPublisherTrackId' in hook,
-              'CelikoFileInfoResponsePatcher.patch(body,grant.audioUrl)' in hook,
+              'CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl)' in hook,
               'private synchronized void installFckCipherPassthroughHooks()' in hook,
               'CelikoCipherPassthrough.isMarkerKey(encoded)' in hook,
               'CelikoCipherPassthrough.tryPassThrough(' in hook,
