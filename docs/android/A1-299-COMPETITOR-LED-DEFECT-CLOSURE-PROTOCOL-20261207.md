@@ -1,8 +1,8 @@
-> **CURRENT EXECUTION UPDATE (2026-12-09):** BETA117 has been tested on the owner's HONOR 50 and produced no audible replacement. The current blocker is the FileInfo response-time grant lookup, not the Response constructor registration. See [A1-320](A1-320-BETA117-HONOR50-DIAGNOSTIC-FILEINFO-GRANT-CACHE-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md). The BETA115/BETA112 execution details retained below are historical.
+> **CURRENT EXECUTION UPDATE (2026-12-09 — BETA119):** BETA119 has been built and delivered for the single existing HONOR 50 installation. The new BETA119 owner diagnostic is pending. The next chat must read [A1-322](A1-322-BETA119-HONOR50-OWNER-TRIAL-NEXT-DIAGNOSTIC-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md), then wait for the BETA119 TXT. Do not change code or build another APK before that diagnostic arrives. The BETA117 diagnostic and its response-time grant-cache miss remain historical evidence in [A1-320](A1-320-BETA117-HONOR50-DIAGNOSTIC-FILEINFO-GRANT-CACHE-20261209.md). BETA119 replays recent exact TCA creator keys after owner activation and adds privacy-safe FileInfo grant-path outcome markers; this does not prove a grant hit, DTO patch, Cipher marker-key path or audible replacement. Full BETA119 artifact/build details are in A1-322.
 
 # A1-299 — CELIKOM Android A1: mandatory competitor-led execution contract
 
-Date: 2026-12-09 — current execution checkpoint BETA117  
+Date: 2026-12-09 — current execution handoff BETA119; BETA117 details below are historical  
 Repository: manufact-test/nomusic  
 Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
 
@@ -24,7 +24,7 @@ The agreed isolated chain is:
 
 The old Child → Factory → DataSource source-first route is not part of this isolated experiment. Do not re-enable or combine it by assumption.
 
-## 2. BETA117 result and current failure boundary
+## 2. BETA117 historical result and failure boundary
 
 BETA117 source: 810c6330dec465f1ba8f8dc3c05ecdfceb3ac11c.  
 Build run: [48325549314 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/48325549314).  
@@ -59,22 +59,30 @@ The current known failure boundary is the FileInfoGrantCache lookup at response 
 7. After a focused fix and regression pass, build the next owner APK. Verify the exact artifact, signer, checksum and unpublished Draft Release before sending its link.
 8. Only the audible alternate audio on HONOR 50 in the one existing installation is acceptance.
 
-## 4. Current next task — close the response-time grant miss
+## 4. Current next action — wait for BETA119 owner diagnostic
 
-Trace the existing chain, without creating a new audio architecture:
+**BETA119 has been delivered. The owner diagnostic is pending. Do not change code, start another speculative attempt or build another APK before receiving the new BETA119 TXT.**
 
-- StageBAudioEvidence.java: exact original TCA creator prefetch.
-- ExitCallsiteWitness.java: real FileInfo request-side prefetch and Response handling.
-- NativeOwnerControlPlane.java: asynchronous CELIKOM resolve, signed grant/Range validation, response-time lookup and bounded wait.
-- FileInfoGrantCache.java: exact TrackId and owner-epoch cache, pending coalescing, completion and invalidation.
+BETA119 targets a timing gap in which the exact original TCA creator can be observed before the authenticated owner-prefetch callback is bound or before CELIKOM owner activation completes. Exact, non-conflicted creator keys are retained in the bounded weak wrapper-birth ledger. When owner activation reports `enabled`, the existing Stage B component replays at most eight recent eligible keys (exact TCA creator-owner scope, live wrapper reference, not conflicted, no older than 120 seconds) through the existing authenticated FileInfo grant prefetch callback.
 
-Determine whether the creator key and FileInfo request/response key are the same, whether prefetch starts, whether resolve finishes before the Response, whether validation passes, and whether the cache accepts and retains the grant. Distinguish no pending entry from a pending timeout and from a completed-but-invalid/stale entry.
+The BETA119 change also adds privacy-safe finite markers for:
+- direct creator prefetch and missing callback;
+- creator-key replayed / replay empty after owner activation;
+- request-side prefetch call, owner missing, started, joined, cache hit or rejected;
+- CELIKOM resolve approved / not found / rejected / error;
+- grant parse, signed-grant and Range validation;
+- FileInfoGrantCache completion accepted / rejected;
+- Response cache hit, pending found, wait completed / timeout / interrupted, no pending, main-thread no-wait, owner changed, grant rejected and final cache miss.
 
-Add only minimal privacy-safe diagnostic categories. Never log raw TrackIds, signed URLs, access tokens, account data or audio payload. Do not block the main thread or increase the timeout without evidence.
+After the owner sends the new BETA119 TXT:
+1. Read the diagnostic fully. Do not ask for the already analyzed BETA117 file again.
+2. Identify the first proven failing boundary from the markers above. Distinguish missing callback/replay from request-key mismatch, resolve rejection, validation failure, cache completion failure, response timing and main-thread no-wait.
+3. Keep facts separate from hypotheses. Choose only a narrow action justified by the first proven failure.
+4. If a concrete defect is visible in live CELIKOM code, make the smallest fix and add a focused regression. If one or two targeted attempts do not establish the cause, compare that exact mechanism with F_ckCensor using A1-310/A1-312 and independently implement only the missing behavior.
+5. Do not investigate Cipher as the current blocker until the diagnostic proves a real DTO patch and marker-key initialization. Acceptance remains audible alternate audio on HONOR 50.
 
-If a specific defect is confirmed, fix it and test it. If the path remains unclear after one or two targeted attempts, compare the exact prefetch/response timing with F_ckCensor and independently port the missing behavior. Do not repeat broad static audits or unrelated renderer work.
+See [A1-322](A1-322-BETA119-HONOR50-OWNER-TRIAL-NEXT-DIAGNOSTIC-20261209.md) for the exact BETA119 source commits, APK, checksum, CI results and diagnostic interpretation checklist. The BETA119 README is `android/native-yandex-hooklab/device-host0-trial/README-RU.txt`.
 
-Do not evaluate Cipher as the current failure until a real DTO patch and marker-key initialization are observed. The Cipher path has not yet been reached.
 
 ## 5. Historical BETA112 baseline
 
