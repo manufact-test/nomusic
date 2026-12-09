@@ -13,6 +13,8 @@
 
 Маркеры: AUDIO_FCK_RESPONSE_HOOK, AUDIO_FCK_PARSE_RESPONSE_HOOK, AUDIO_FCK_PARSE_RESPONSE, AUDIO_FCK_RESPONSE_BODY_HOOK, AUDIO_FCK_RESPONSE_BODY_GETTER, AUDIO_FCK_RESPONSE, AUDIO_FCK_REPLACEMENT, AUDIO_FCK_FILEINFO_REPLACEMENT_MISSES, AUDIO_FCK_CIPHER_HOOK, AUDIO_FCK_CIPHER_INIT_HOOKS, AUDIO_FCK_CIPHER_TRANSFORM_HOOKS, AUDIO_FCK_CIPHER_MARKER_INIT, AUDIO_FCK_CIPHER_PASSTHROUGH, AUDIO_FCK_CIPHER_UNSUPPORTED. PATCHED подтверждает только изменение FileInfo DTO; реальный критерий — слышимый альтернативный трек.
 
+Диагностический маркер BETA117: `A1_BETA117_FCK_FILEINFO_CREATOR_PREFETCH_20261209`. Он позволяет отличить эту сборку от BETA115/BETA116 в экспортированном TXT.
+
 APK: CELIKOM-A1-BETA117-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk. Сохраняется прежняя owner-подпись. GitHub Draft Release — черновой статус доставки файла, а не отдельное приложение или вторая установка Яндекс Музыки.
 
 **CI не доказывает, что звук уже подменяется.** Акустический результат подтверждается только на HONOR 50 после прослушивания.
