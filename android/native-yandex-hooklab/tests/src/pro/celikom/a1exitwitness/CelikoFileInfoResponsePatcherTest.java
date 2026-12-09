@@ -24,6 +24,18 @@ public final class CelikoFileInfoResponsePatcherTest {
         private String label="keep";
     }
 
+    // Deliberately obfuscated names: the competitor locates this DTO by shape.
+    private static final class z2e {
+        private List<String> u=new ArrayList<>(Arrays.asList(
+            "https://storage.yandex.net/obfuscated"));
+        private String c="aac";
+        private String k="abcdef0123456789abcdef0123456789";
+        private Integer b=Integer.valueOf(128);
+    }
+    private static final class q1 {
+        private z2e p=new z2e();
+    }
+
     public static void main(String[] args) {
         String replacement="https://api.celikom.com/api/v1/audio/123456?token=abc&expires=1900000000&sid=7";
         GetFileInfoDto body=new GetFileInfoDto();
@@ -40,6 +52,22 @@ public final class CelikoFileInfoResponsePatcherTest {
         check(Integer.valueOf(320).equals(body.downloadInfo.bitrate),"BITRATE_REPLACED");
         check("132465315".equals(body.downloadInfo.trackId),"TRACK_ID_PRESERVED");
         check("keep".equals(body.downloadInfo.label),"UNRELATED_FIELD_PRESERVED");
+
+        q1 obfuscated=new q1();
+        check(CelikoFileInfoResponsePatcher.hasFileInfoCandidate(obfuscated),
+            "OBFUSCATED_DTO_FOUND_BY_SHAPE");
+        check(FckResponseConstructorContract.eligibleForAudioReplacement(
+            "123456789012345678901234",true,200,"FILEINFO_SHAPE"),
+            "OBFUSCATED_DTO_RESPONSE_ELIGIBLE");
+        CelikoFileInfoResponsePatcher.Result obfuscatedResult=
+            CelikoFileInfoResponsePatcher.patch(obfuscated,replacement);
+        check(obfuscatedResult.applied && obfuscatedResult.objects==1,
+            "OBFUSCATED_DTO_PATCHED");
+        check("mp3".equals(obfuscated.p.c)
+            && CelikoCipherPassthrough.markerKey().equals(obfuscated.p.k)
+            && replacement.equals(obfuscated.p.u.get(0))
+            && Integer.valueOf(320).equals(obfuscated.p.b),
+            "OBFUSCATED_FIELDS_REWRITTEN");
 
         GetFileInfoDto untouched=new GetFileInfoDto();
         CelikoFileInfoResponsePatcher.Result rejected=
