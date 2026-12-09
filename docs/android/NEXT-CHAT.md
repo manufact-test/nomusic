@@ -4,7 +4,8 @@
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Latest code checkpoint: `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`  
+Live branch HEAD: `19b2089c6204bee0ecfb118195f157a044772455`  
+Latest code checkpoint: `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb` (source tree restored exactly; later branch commits are documentation/recovery only).  
 Last owner-tested APK: **BETA109**, private unpublished GitHub DRAFT.  
 **BETA110 пока source-only; APK не экспортировалась.**
 
@@ -39,9 +40,13 @@ BETA110 source теперь:
 
 Основной source commit: `b28c1ab3e27256594ca611dcb270f9ecf02e59dd`.  
 Последующие commits обновили regression/build markers и export summary.  
-Current HEAD: `562120cc496e6b10d2c9afe1a4b850a301e58e70`.
+Current branch HEAD: `19b2089c6204bee0ecfb118195f157a044772455`; the code tree remains at checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`.
 
 **Это исправление границы наблюдения, а не доказанная акустическая подмена.**
+
+
+
+**Recovery / do-not-revive note:** промежуточные commits `8c2c1fa`–`a4c1a8b` пытались заменить отсутствующий оригинальный publisher-semantic receipt на source-pinned TrackId плюс CELIKOM owner grant. Это не создавало оригинальные semantic AlbumId/editionId/original duration и нарушало утверждённый fail-closed contract. Все их source changes отменены commit `19b2089c6204bee0ecfb118195f157a044772455`; текущий code tree восстановлен точно к `0a1dfc`. Не переносить и не возобновлять этот путь.
 
 ## 3. Оставшийся принципиальный блокер
 
@@ -55,11 +60,17 @@ FileInfo response F_ckCensor даёт границу для TrackId и файл�
 
 ## 4. CI BETA110
 
-На HEAD `562120cc496e6b10d2c9afe1a4b850a301e58e70`:
-- JVM issuer-proxy/Response-loader contract — SUCCESS.
-- Native renderer observer JVM regressions — SUCCESS на предыдущем code-equivalent checkpoint `8716b01ba1e8825b0c13f78240e2883603d2aa1b`.
-- ARM13 HOST0 native run — IN PROGRESS.
-- Clone-alone differential, x64 module compile и #170 read-only compile — IN PROGRESS на момент handoff.
+На live branch HEAD `19b2089c6204bee0ecfb118195f157a044772455` (code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`):
+- BETA110 Response-loader/JVM issuer-proxy contract — SUCCESS (run `48260021836`, JVM job `148151248172`).
+- Native renderer observer JVM regressions — SUCCESS (run `48260021795`).
+- Source-first Proxy original-fallback JVM — SUCCESS (run `48260021862`).
+- Exact native identity models — SUCCESS (run `48260021826`).
+- Signed-shape #120 source JVM — SUCCESS (run `48260021789`).
+- #170 read-only module compile — SUCCESS (run `48260021758`).
+- Exact Yandex #120 source-first ABI JVM — SUCCESS (run `48260021958`).
+- ARM13 HOST0 / clone-alone differential — IN PROGRESS (runs `48260021836` and `48260021848`).
+- x64 full private module compile — IN PROGRESS (run `48260021856`).
+- Отдельный Media3 decoded-PCM lab — IN PROGRESS (run `48260021898`); это не product acceptance.
 - Никакой BETA110 owner APK не экспортировался.
 
 CI green не заменяет проверку звука на HONOR 50.
@@ -101,6 +112,6 @@ CI green не заменяет проверку звука на HONOR 50.
 
 ## 8. Перед любыми изменениями
 
-Перед любыми изменениями получить фактический live HEAD ветки и проверить, какие docs-only commits идут после последнего code checkpoint `562120cc496e6b10d2c9afe1a4b850a301e58e70`. Ничего не сбрасывать и не перезаписывать.
+Перед любыми изменениями получить фактический live HEAD ветки и проверить, какие docs-only/recovery commits идут после последнего code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`. На момент handoff live HEAD — `19b2089c6204bee0ecfb118195f157a044772455`; code tree совпадает с `0a1dfc`.
 
 Сначала прочитать A1-314 и проверить актуальные CI jobs. Продолжать только с поиском настоящего producer оригинального Yandex publisher-semantic receipt. Не собирать owner APK, пока полный admission path не может дойти до original Renderer. Если producer отсутствует, сохранить fail-closed gates и запросить отдельное решение владельца до изменения identity contract.

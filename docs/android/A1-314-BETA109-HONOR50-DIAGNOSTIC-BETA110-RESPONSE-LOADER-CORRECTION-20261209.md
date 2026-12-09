@@ -3,7 +3,8 @@
 Date: 2026-12-09  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Latest code checkpoint: `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`
+Live branch HEAD: `19b2089c6204bee0ecfb118195f157a044772455`  
+Latest code checkpoint: `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb` (code tree restored exactly; later branch commits are documentation/recovery only)
 
 ## 1. Owner phone trial result
 
@@ -60,17 +61,25 @@ The FileInfo response boundary provides TrackId/file-info correlation, but it do
 
 F_ckCensor's working path mutates the FileInfo DTO/URL and uses Cipher pass-through. That is outside the approved CELIKOM design and must not be copied. Do not fabricate a publisher receipt from the CELIKOM grant, weaken identity gates, or create a diagnostic-only owner APK.
 
+**Recovery note:** interim commits `8c2c1fa`–`a4c1a8b` attempted a source-pinned TrackId + CELIKOM owner-grant admission path. That still did not provide the original Yandex semantic AlbumId, editionId and original duration; it changed the accepted publisher-receipt contract. Those source changes were reverted in `19b2089c6204bee0ecfb118195f157a044772455`. The code tree is restored to `0a1dfc`; do not revive the interim path.
+
 ## 5. CI state
 
-On current HEAD `562120cc496e6b10d2c9afe1a4b850a301e58e70`:
+On live branch HEAD `19b2089c6204bee0ecfb118195f157a044772455` (code checkpoint `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`):
 
-- JVM issuer-proxy/Response-loader contract: SUCCESS on `0a1dfc18f8417d81bc4a38009897a8842a7ef5cb`.
-- Native renderer observer JVM regressions: SUCCESS on the same code checkpoint.
-- #170 read-only module compile: SUCCESS; owner-update skipped.
-- ARM13 HOST0 native run: IN PROGRESS at handoff.
-- Clone-alone differential ARM13 and x64 full private module compile: IN PROGRESS at handoff.
-- The previous checkpoint `562120...` exposed a compile error because the export method was static while reading instance state; fixed in `0a1dfc...`.
+- BETA110 Response-loader/JVM issuer-proxy contract: SUCCESS (run `48260021836`, job `148151248172`).
+- Native renderer observer JVM regressions: SUCCESS (run `48260021795`).
+- Source-first Proxy original-fallback JVM: SUCCESS (run `48260021862`).
+- Exact native identity models: SUCCESS (run `48260021826`).
+- Signed-shape #120 source JVM: SUCCESS (run `48260021789`).
+- #170 read-only module compile: SUCCESS (run `48260021758`).
+- Exact Yandex #120 source-first ABI JVM: SUCCESS (run `48260021958`).
+- ARM13 HOST0 / clone-alone differential: IN PROGRESS (runs `48260021836` and `48260021848`).
+- x64 full private module compile: IN PROGRESS (run `48260021856`).
+- Separate Media3 decoded-PCM lab: IN PROGRESS (run `48260021898`); not product acceptance.
 - No BETA110 owner APK was exported.
+
+The previous `562120...` compile issue (static export reading instance state) was corrected in the `0a1dfc...` code checkpoint.
 
 CI success is not acoustic proof.
 
