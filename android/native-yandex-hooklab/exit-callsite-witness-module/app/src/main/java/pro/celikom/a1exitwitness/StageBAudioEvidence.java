@@ -643,6 +643,44 @@ final class StageBAudioEvidence {
     synchronized void setAuthenticatedPublisherTrackPrefetch(
             AuthenticatedPublisherTrackPrefetch prefetch) {
         ownerTrackPrefetch=prefetch;
+        if(prefetch!=null)NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_CALLBACK_BOUND);
+    }
+    /**
+     * A TCA creator can precede Activity resume and owner activation. Its exact
+     * key is retained in the bounded weak birth ledger, but the callback may be
+     * absent or the owner disabled at that instant. Replay only recent,
+     * non-conflicted exact creator keys after the owner is enabled.
+     */
+    synchronized int prefetchRecentCreatorKeys() {
+        AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
+        if(prefetch==null) {
+            NativeTrackIdBetaPolicy.mark(
+                NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_CALLBACK_MISSING);
+            return 0;
+        }
+        long now=issuerClock.getAsLong();
+        java.util.HashSet<String> seen=new java.util.HashSet<>();
+        int warmed=0;
+        for(int i=wrapperBirths.size()-1;i>=0 && warmed<8;i--) {
+            WrapperBirth birth=wrapperBirths.get(i);
+            if(birth.wrapper==null || birth.wrapper.get()==null) {
+                wrapperBirths.remove(i);
+                continue;
+            }
+            if(!birth.creatorOwnerAtBirth || birth.conflicted
+                    || now<birth.bornElapsedMs
+                    || now-birth.bornElapsedMs>120000L)continue;
+            String key=birth.originalConstructorKey;
+            if(!NativeGrantContract.isExactTrackId(key) || !seen.add(key))continue;
+            NativeTrackIdBetaPolicy.mark(
+                NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_REPLAYED);
+            prefetch.warm(key);
+            warmed++;
+        }
+        if(warmed==0)NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_REPLAY_EMPTY);
+        return warmed;
     }
     private static String numericOriginalId(Object raw) {
         if(!(raw instanceof String) && !(raw instanceof Long)
@@ -1704,7 +1742,14 @@ final class StageBAudioEvidence {
             String key=numericOriginalId(originalConstructorArg);
             if(NativeGrantContract.isExactTrackId(key)) {
                 AuthenticatedPublisherTrackPrefetch prefetch=ownerTrackPrefetch;
-                if(prefetch!=null)prefetch.warm(key);
+                if(prefetch!=null) {
+                    NativeTrackIdBetaPolicy.mark(
+                        NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_DIRECT);
+                    prefetch.warm(key);
+                } else {
+                    NativeTrackIdBetaPolicy.mark(
+                        NativeTrackIdBetaPolicy.Step.FILEINFO_CREATOR_PREFETCH_CALLBACK_MISSING);
+                }
             }
         }
         if (track==null || wrapper==null) return;
