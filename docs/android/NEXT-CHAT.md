@@ -2,6 +2,9 @@
 
 # CELIKOM Android A1 — NEXT CHAT
 
+> **2026-12-10 current audit checkpoint**: latest changes recorded in `A1-332-MAINLINE-1-COMPREHENSIVE-READONLY-AUDIT-IMPLEMENTATION-20261210.md`; latest code `b7ed06975d4caace7386869495946e6a8bb03f89` before this documentation commit. 61 candidate compiled Java source classes (new read-only summary). A1-330/A1-331 are historic 60-class source census. JVM at #48414812398 PASS, ARM13 and packaged Dex remain to be verified. No owner APK export, deletion or audio changes yet. **Do not launch small APKs; one comprehensive owner capture only after gates.**
+
+
 Продолжаем существующий проект. Не начинаем с нуля.
 
 ## Репозиторий и базовые точки
