@@ -141,6 +141,7 @@ final class NativeEarlySourceLifecycleBridge
         }
     }
     private OwnerGrantSource ownerGrantSource;
+    private boolean ownerGrantFirstOpenSealed;
 
     static final class CertifiedCurrentOwnerGrantQueue {
         final OwnerGrantSource ownerGrant;
@@ -358,6 +359,7 @@ final class NativeEarlySourceLifecycleBridge
         pcmOnlyApproved=false;
         certifiedPublisherSource=null;
         ownerGrantSource=null;
+        ownerGrantFirstOpenSealed=false;
         notifyAll();
         // Never cut already issued/native Exo bytes mid-song on Stop.
     }
@@ -378,6 +380,7 @@ final class NativeEarlySourceLifecycleBridge
         originalPublisherTrackIdCandidate=null;
         certifiedPublisherSource=null;
         ownerGrantSource=null;
+        ownerGrantFirstOpenSealed=false;
         requestedLimitedBetaTrackId=null;
         publisherTrackIdConflict=false;
         publisherTrackIdCandidatePending=false;
@@ -502,8 +505,10 @@ final class NativeEarlySourceLifecycleBridge
         if(!ownerGrantPath && certifiedPublisherSource==null)return;
         if(generation!=latestSetterGeneration || !originalSetterSucceeded
                 || publisherTrackIdConflict || !lifecycle.isEnabled()
-                || originalPeriodPrepareSealed || originalPeriodRef!=null
                 || limitedBetaRequester==null
+                || (ownerGrantPath && ownerGrantFirstOpenSealed)
+                || (!ownerGrantPath
+                    && (originalPeriodPrepareSealed || originalPeriodRef!=null))
                 || !NativeTrackIdBetaPolicy.allows(originalPublisherTrackIdCandidate))
             return;
         if(requestedLimitedBetaTrackId!=null) {
@@ -666,8 +671,7 @@ final class NativeEarlySourceLifecycleBridge
             Object album,Object source,String publisherTrackId,
             NativeGrantContract.Grant grant,String allowedOrigin) {
         if(!authorizedOneOwner2010(publisherTrackId)
-                || originalPeriodPrepareSealed || originalPeriodRef!=null
-                || publisherTrackIdConflict
+                || ownerGrantFirstOpenSealed || publisherTrackIdConflict
                 || !isSuccessfulOriginalSource(generation,track,album,source)
                 || originalPublisherTrackIdCandidate==null
                 || !originalPublisherTrackIdCandidate.equals(publisherTrackId)
@@ -701,6 +705,13 @@ final class NativeEarlySourceLifecycleBridge
         OwnerGrantSource current=ownerGrantSourceForExactSource(
             generation,track,album,source);
         return current!=null && current.grant==grant;
+    }
+
+    /** Seals grant issuance when the exact original Child begins its first DataSource open. */
+    synchronized void closeOwnerGrantWindow(long generation,Object track,
+            Object album,Object source) {
+        if(isSuccessfulOriginalSource(generation,track,album,source))
+            ownerGrantFirstOpenSealed=true;
     }
 
     CertifiedCurrentOwnerGrantQueue ownerGrantCurrentQueueAtFirstOpen(

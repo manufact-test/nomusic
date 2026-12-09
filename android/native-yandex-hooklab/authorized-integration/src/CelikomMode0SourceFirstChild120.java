@@ -175,6 +175,7 @@ public final class CelikomMode0SourceFirstChild120 {
         private final Function<Native120SourceFirstAdapter.Selected,
                 Native120SourceFirstAdapter.SignedAsset> assetProvider;
         private final BooleanSupplier sameOriginalSource;
+        private final Runnable firstOpenCallback;
         private final AtomicReference<Native120SourceFirstAdapter.Selected>
                 cachedSelected=new AtomicReference<>();
         private final AtomicReference<Object> returnedChild=new AtomicReference<>();
@@ -191,12 +192,13 @@ public final class CelikomMode0SourceFirstChild120 {
                         selectedProvider,
                 Function<Native120SourceFirstAdapter.Selected,
                         Native120SourceFirstAdapter.SignedAsset> assetProvider,
-                BooleanSupplier sameOriginalSource) {
+                BooleanSupplier sameOriginalSource,Runnable firstOpenCallback) {
             this.originalSource=originalSource;
             this.originalGeneration=originalGeneration;
             this.selectedProvider=selectedProvider;
             this.assetProvider=assetProvider;
             this.sameOriginalSource=sameOriginalSource;
+            this.firstOpenCallback=firstOpenCallback;
         }
 
         private void setResult(Object exactChild,Object exactFactory) {
@@ -239,7 +241,9 @@ public final class CelikomMode0SourceFirstChild120 {
 
         @Override public CelikomOriginalFB0Factory120.SourceBoundSelected resolve(
                 Object exactReturnedChild,Object exactReturnedFactory) {
-            firstOpenAttempted.set(true);
+            if(firstOpenAttempted.compareAndSet(false,true) && firstOpenCallback!=null) {
+                try {firstOpenCallback.run();} catch(Throwable ignored) {}
+            }
             if(exactReturnedChild==null || exactReturnedFactory==null
                     || exactReturnedChild!=child || exactReturnedFactory!=factory)
                 return null;
@@ -312,11 +316,27 @@ public final class CelikomMode0SourceFirstChild120 {
             BooleanSupplier sameOriginalSource,
             Native120SourceFirstAdapter.LocalRangeMap ranges,
             NativeProxyDataSourceFactory.UriFactory uriFactory) {
+        return prepareDeferredVerifiedIssuerAtOriginalChild(originalHostLoader,
+            originalChild,exactOf6,originalTrack,originalSource,originalGeneration,
+            selectedProvider,assetProvider,sameOriginalSource,ranges,uriFactory,null);
+    }
+
+    public static DeferredResult prepareDeferredVerifiedIssuerAtOriginalChild(
+            ClassLoader originalHostLoader,Object originalChild,Object exactOf6,
+            Object originalTrack,Object originalSource,long originalGeneration,
+            BiFunction<Object,Object,Native120SourceFirstAdapter.Selected>
+                    selectedProvider,
+            Function<Native120SourceFirstAdapter.Selected,
+                    Native120SourceFirstAdapter.SignedAsset> assetProvider,
+            BooleanSupplier sameOriginalSource,
+            Native120SourceFirstAdapter.LocalRangeMap ranges,
+            NativeProxyDataSourceFactory.UriFactory uriFactory,
+            Runnable firstOpenCallback) {
         if(originalHostLoader==null || originalChild==null
                 || selectedProvider==null || assetProvider==null
                 || sameOriginalSource==null) return null;
         DeferredResult result=new DeferredResult(originalSource,originalGeneration,
-                selectedProvider,assetProvider,sameOriginalSource);
+                selectedProvider,assetProvider,sameOriginalSource,firstOpenCallback);
         Object child=chooseDeferredVerifiedIssuerAtOriginalChild(
                 originalHostLoader,originalChild,exactOf6,originalTrack,
                 originalSource,originalGeneration,result,sameOriginalSource,

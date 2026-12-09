@@ -153,10 +153,12 @@ final class Native120LiveChildFactory120 {
                 "prepareDeferredVerifiedIssuerAtOriginalChild",
                 ClassLoader.class,Object.class,Object.class,Object.class,
                 Object.class,long.class,BiFunction.class,Function.class,
-                BooleanSupplier.class,rangesType,uriType);
+                BooleanSupplier.class,rangesType,uriType,Runnable.class);
+            Runnable closeGrantWindow=()->early.closeOwnerGrantWindow(
+                epoch,track,album,source);
             Object result=prepare.invoke(null,originalLoader,originalChild,
                 derivedOf6,track,source,epoch,selectedProvider,approvedAsset,
-                exactSource,null,null);
+                exactSource,null,null,closeGrantWindow);
             if(result==null)
                 return result(originalChild,"DEFERRED_COORDINATOR_REJECTED");
             Object returned=result.getClass().getMethod("child").invoke(result);
@@ -252,7 +254,7 @@ final class Native120LiveChildFactory120 {
                     Object child=deferred.getClass().getMethod("child").invoke(deferred);
                     Object factory=deferred.getClass().getMethod("factory").invoke(deferred);
                     if(child==null || factory==null)continue;
-                    Object live=deferred.getClass().getMethod("liveSelection").invoke(deferred);
+                    Object live=deferred.getClass().getMethod("downloadLiveSelection").invoke(deferred);
                     if(live==null || !liveType.isInstance(live))continue;
                     Object selected=liveType.getMethod("current").invoke(live);
                     if(selected==null) {
