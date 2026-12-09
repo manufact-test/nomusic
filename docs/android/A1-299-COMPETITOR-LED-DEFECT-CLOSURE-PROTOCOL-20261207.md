@@ -6,86 +6,64 @@ Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
 ## 0. Binding owner decision
 
-The owner has approved the F_ckCensor-style FileInfo Response + marker-key Cipher behavior experiment in CELIKOM and approved a private owner-only APK for UPDATE_EXISTING after the technical gates pass. **No further permission request is required.**
+The owner approved the F_ckCensor-style FileInfo Response + marker-key Cipher experiment and private owner-only APK trial after technical gates pass. No further permission request is required.
 
-BETA112 is the active path. Reproduce the competitor's behavior independently in CELIKOM; do not copy GPL source, competitor binaries, obfuscated identifiers/descriptors or signing material. The later legal review of the finished product is separate from this engineering experiment and is not a reason to stop the implementation.
+BETA112 is the active path. Reproduce the competitor's behavior independently in CELIKOM. Do not copy GPL source, competitor binaries, obfuscated identifiers/descriptors or signing material. Later legal review of the finished product is separate and does not block this engineering experiment.
 
-The active path is:
+Active path:
 
 **real FileInfo request TrackId → exact request/response correlation → CELIKOM signed MP3 grant for the same TrackId → structural FileInfo DTO URL/codec/key/bitrate rewrite → marker-key-only Cipher byte pass-through → existing Yandex player/decoder.**
 
-The old Child → Factory → DataSource source-first route is frozen for this isolated BETA112 experiment. Its publisher-semantic receipt is not a prerequisite for testing this route.
+The old Child → Factory → DataSource source-first route is frozen. Its publisher-semantic receipt is not a prerequisite for BETA112.
 
-## 1. Competitor-led execution rule
+## 1. Mandatory competitor-led work cycle
 
-F_ckCensor is the primary behavioral reference for the current BETA112 FileInfo/Cipher path. The competitor is a standing technical reference, not a last resort.
+For every concrete defect:
 
-For each concrete defect:
-
-**observe the exact failure → inspect the corresponding competitor mechanism → compare it with live CELIKOM code → implement the smallest equivalent correction → add a regression → run CI/build → deliver the owner APK when gates pass → verify audible behavior.**
+**observe exact failure → inspect the corresponding competitor mechanism → compare with live CELIKOM code → implement the smallest equivalent correction → add regression → run JVM/build/native gates → deliver owner APK when gates pass → verify audible behavior.**
 
 Do not replace implementation with repeated status reports, broad audits, speculative architectures or diagnostic counters.
 
-## 2. Current implementation boundary
+## 2. BETA112 implementation state
 
-BETA112 independently implements:
-- the actual FileInfo API request TrackId observation;
+Implemented:
+- exact FileInfo request TrackId observation;
 - Retrofit Response constructor interception and request/response correlation;
-- successful response/body checks;
-- structural recognition of FileInfo DTOs;
-- exact TrackId signed CELIKOM MP3 grant;
-- URL/codec/marker-key/bitrate replacement;
+- structural FileInfo DTO detection and URL/codec/marker-key/bitrate rewrite;
+- exact TrackId CELIKOM signed MP3 grant;
 - marker-key-scoped Cipher pass-through;
-- original Yandex playback pipeline and original-response fallback.
+- original Yandex player/decoder and original-response fallback;
+- request-scoped FileInfo grant cache with independent entries per TrackId;
+- same-TrackId prefetch coalescing;
+- stale completion and owner-epoch protection;
+- TTL, bounded cache size, Stop/Start cleanup and waiter release;
+- dedicated FileInfo executor and synchronized owner access-token refresh.
 
-Do not force this response path through the old Child/Factory/DataSource architecture. Do not revive the old publisher-semantic receipt blocker for this BETA112 trial.
+The FileInfo response path no longer uses the old global single-slot warm grant or global latest-prefetch counter.
 
-## 3. Current source defect and required correction
+## 3. Confirmed verification
 
-The current `NativeOwnerControlPlane` prefetch implementation has one shared `warmGrant`, `warmingId`, `warmingLatch` and global `latestPrefetch`. A request for another TrackId can supersede an in-flight prefetch, while the shared ID/latch can be overwritten.
+Workflow run `48277334846`:
+- JVM issuer/proxy suite — SUCCESS (6 tests, including FileInfoGrantCacheTest);
+- Android module compile — SUCCESS;
+- owner signer / preceding prerequisite checks — SUCCESS.
 
-Before the next owner APK:
-- add a dedicated per-TrackId grant cache and pending latch/token for BETA112;
-- deduplicate repeated prefetches for the same TrackId;
-- allow different TrackIds to complete independently;
-- bind every grant to owner epoch/session, exact TrackId and TTL;
-- prevent stale completion from replacing/removing a newer request;
-- clear grants and release waiters on stop/owner-epoch change;
-- preserve signed-grant, expiry, MP3 MIME/range validation and original fallback.
+The ARM13/native job was still in progress at the last checkpoint. The export preflight and APK packaging were not run because this was a non-export validation run. No APK/acoustic success is claimed.
 
-Keep this BETA112 cache separate from the historical source-first warm-grant state if that code remains.
-
-## 4. Verification and APK delivery
-
-Required regressions:
-- independent simultaneous/rapid TrackIds;
-- same-TrackId deduplication;
-- stale completion after restart;
-- owner epoch mismatch;
-- TTL expiry;
-- clear releases waiters;
-- existing Retrofit Response, DTO patch, signed-grant and Cipher tests.
-
-Then run the full relevant JVM suite, the BETA112 static wiring preflight, ARM13/native gate, existing owner signer and APK packaging gate. The owner-export trigger is already authorized; do not ask for it again.
-
-A private owner APK is ready only when the workflow creates the unpublished DRAFT with APK, README-RU, BUILD-PROVENANCE and SHA256SUMS. A successful CI run without those assets is not APK delivery.
-
-The last run `48269109452` passed the JVM issuer/proxy contracts and ARM13 75-second gate, but the BETA112 export preflight and APK/release steps were skipped. It produced no workflow artifacts and no owner APK.
-
-## 5. Owner-device acceptance
-
-Use the existing HONOR 50 / Android 13 and existing Yandex account. Install CELIKOM through UPDATE_EXISTING with the existing signer. No uninstall, data wipe, logout, reauthorization or publisher-app replacement.
-
-Acceptance is audible alternate audio in the original Yandex player, with normal tracks remaining original and Next not carrying a stale grant to another TrackId. CI and hook registration are not acoustic proof.
-
-## 6. Historical source-first findings
-
-A1-303 and the ChromaSync source-first investigations document a separate earlier architecture. Their publisher-semantic receipt findings apply to that source-first route only; they do not block the current BETA112 FileInfo/Cipher experiment. Those documents remain useful as historical evidence, not current execution instructions.
-
-## 7. Current handoff authority
-
-For the current status, exact code checkpoint, remaining work and next action, use:
+Current exact status and next action are maintained in:
 - `docs/android/NEXT-CHAT.md`;
 - `docs/android/A1-315-BETA112-FCK-FILEINFO-CIPHER-REQUEST-SCOPED-TRIAL-20261209.md`.
 
-Older A1-310–A1-314, A1-303 and prior source-first handoffs are archived evidence. They cannot override the owner's current BETA112 decision.
+## 4. Remaining execution
+
+1. Finish the current ARM13/native gate and inspect its final conclusion.
+2. If PASS, run the already-authorized `[export-beta-audio]` trigger. Do not ask for approval again.
+3. Confirm BETA112 export preflight, existing owner signer, private unpublished DRAFT APK, README-RU, BUILD-PROVENANCE and SHA256SUMS.
+4. Deliver for UPDATE_EXISTING on HONOR 50.
+5. Accept only audible alternate audio in the original Yandex player, with original fallback and correct Next/TrackId behavior.
+
+If the phone result fails, return to the exact failed stage and inspect the corresponding competitor behavior before changing code. Do not revive the source-first publisher-receipt blocker for BETA112.
+
+## 5. Historical source-first findings
+
+A1-303 and the ChromaSync source-first investigations document a separate earlier architecture. Their publisher-semantic receipt findings apply only to that route and do not block the current BETA112 FileInfo/Cipher experiment. Those documents remain historical evidence, not current execution instructions.

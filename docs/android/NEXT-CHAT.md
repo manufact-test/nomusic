@@ -1,114 +1,114 @@
 # CELIKOM Android A1 — NEXT CHAT / CURRENT HANDOFF
 
-**Актуально: 9 декабря 2026. Это единственная текущая точка входа. Старые handoff ниже по списку — история, не новые указания.**
+**Актуально: 9 декабря 2026. Это единственная текущая точка входа. Старые handoff — история, не новые указания.**
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Current branch HEAD before this documentation update: `e343934d41b9c47abe1489d6a6ca52d981509f10`  
-Current BETA112 code checkpoint: `c81ebc810928af1334602784713886b8c713edce`  
-The commits after the code checkpoint are documentation-only; the BETA112 source code is unchanged.
+Code/test checkpoint: `3bcc7415d320727f15cc588cf06c78c6109b5ed3`
 
 ## 1. Зафиксированное решение владельца
 
-**Всё согласовано. Разрешение на этот эксперимент уже дано. Повторно спрашивать, можно ли реализовать FileInfo replacement или Cipher pass-through, не нужно.**
+**Всё согласовано. Повторно спрашивать разрешение на реализацию и проверку F_ckCensor-style FileInfo Response + marker-key Cipher не нужно.**
 
-Цель — самостоятельно воспроизвести в CELIKOM рабочее поведение F_ckCensor и проверить его на HONOR 50. Текущий путь BETA112:
+Текущая цель — самостоятельно воспроизвести поведение F_ckCensor в CELIKOM и проверить реальную подмену на HONOR 50.
+
+Активная цепочка:
 
 **реальный FileInfo request TrackId → отдельный CELIKOM signed MP3 grant для этого TrackId → успешный Retrofit FileInfo Response → структурная замена URL/codec/key/bitrate в DTO → marker-key-only Cipher pass-through → штатный Yandex player/decoder.**
 
-Старый Child → Factory → DataSource путь не является частью этого эксперимента. Не возвращаться к нему и не требовать его publisher-semantic receipt как условие проверки BETA112.
+Старый Child → Factory → DataSource source-first путь заморожен и не является условием BETA112. Не возвращаться к нему и не требовать его publisher-semantic receipt для этой проверки.
 
-Правовая граница: реализуем поведение самостоятельно. Не копируем GPL-исходники F_ckCensor, бинарники, обфусцированные идентификаторы/дескрипторы или ключи подписи. Отдельная правовая оценка готового продукта — после технической проверки; она не блокирует независимую реализацию эксперимента.
+Реализация самостоятельная. Не копировать GPL исходники F_ckCensor, бинарники, обфусцированные идентификаторы/дескрипторы или ключи подписи. Отдельная правовая оценка готового продукта будет после технического подтверждения и не блокирует этот эксперимент.
 
-## 2. Что уже реализовано в BETA112 source
+## 2. Что уже реализовано
 
-- Перехват реального FileInfo API request и извлечение точного TrackId.
-- Retrofit Response constructor hook и корреляция ответа с недавним исходным request TrackId.
-- Проверка успешного ответа и структурное распознавание FileInfo DTO, включая обфусцированные поля.
-- Получение CELIKOM signed MP3 grant для того же TrackId.
-- Замена URL, codec, marker key и bitrate в FileInfo DTO.
-- Cipher hooks для marker key; pass-through ограничен только соответствующим Cipher instance. Посторонние Cipher продолжают штатную обработку.
-- Используется исходный Yandex player pipeline; второй player не создаётся.
-- Старый Child/Factory/DataSource audio route для BETA112 отключён.
+В BETA112 source уже есть:
+- перехват реального FileInfo API request и точного TrackId;
+- Retrofit Response constructor hook и корреляция с исходным request;
+- структурное распознавание FileInfo DTO;
+- URL/codec/marker-key/bitrate rewrite;
+- точный CELIKOM signed MP3 grant;
+- marker-key-only Cipher pass-through;
+- оригинальный Yandex player/decoder, без второго плеера;
+- original-response fallback.
 
-Ключевые файлы:
-- `ExitCallsiteWitness.java`
+**Дополнительно закрыт главный известный дефект prefetch:**
+
+Создан `FileInfoGrantCache.java` — отдельное request-scoped хранилище:
+- независимые cache/pending entries по каждому TrackId;
+- повторный запрос того же TrackId объединяется с уже выполняющимся;
+- другой TrackId не отменяет и не вытесняет первый;
+- completion-token не даёт старому ответу перезаписать новый запрос;
+- owner epoch/session и TTL проверяются;
+- устаревший epoch не может удалить более новую запись;
+- Stop/Start очищает grants и освобождает ожидающих;
+- лимиты: 64 готовых grants и 32 pending entries.
+
+FileInfo prefetch работает в отдельном пуле из трёх потоков. Обновление access token синхронизировано, чтобы параллельные resolve не конфликтовали при refresh.
+
+Новая cache-логика подключена к FileInfo request, response lookup/fallback и publisher prefetch callback. BETA112 больше не использует единый глобальный `latestPrefetch` для разных TrackId.
+
+Основные файлы:
+- `FileInfoGrantCache.java`
 - `NativeOwnerControlPlane.java`
+- `ExitCallsiteWitness.java`
 - `NativeFileInfoReplacementPolicy.java`
 - `CelikoFileInfoResponsePatcher.java`
 - `CelikoCipherPassthrough.java`
 
-## 3. Единственный установленный source-дефект перед следующей бетой
+## 3. Что уже проверено
 
-В `NativeOwnerControlPlane.java` FileInfo prefetch сейчас использует **один общий слот**: `warmGrant`, `warmingId`, `warmingLatch` и глобальный `latestPrefetch`.
+Workflow run **48277334846**, source/test checkpoint `3bcc7415d320727f15cc588cf06c78c6109b5ed3`.
 
-При запросе другой песни глобальный счётчик меняется, и уже начатая подготовка первого TrackId может быть признана устаревшей. Общий `warmingId/latch` также может быть перезаписан запросом следующего TrackId. В результате быстрые переходы между треками или несколько FileInfo requests способны оставить ответ без соответствующего grant.
+Подтверждено:
+- `test_a1_issuer_proxy_contract.py` — SUCCESS, все 6 тестов прошли;
+- новый Java `FileInfoGrantCacheTest` прошёл внутри JVM suite;
+- Android module compile — SUCCESS;
+- owner signer / private research prerequisites — SUCCESS;
+- pre-context/renderer-related JVM regressions — SUCCESS.
 
-Это конкретный дефект текущей реализации, а не повод менять выбранную архитектуру.
+Новая cache-регрессия проверяет:
+1. два разных TrackId одновременно имеют независимые pending/grant;
+2. дубликат того же TrackId не создаёт второй запрос;
+3. stale completion после clear/restart не публикуется;
+4. старый owner epoch не читает и не удаляет grant нового epoch;
+5. TTL истекает корректно;
+6. clear освобождает ожидающих и очищает cache.
 
-**Что сделать:**
-1. Добавить отдельное request-scoped хранилище BETA112: `TrackId → signed grant + owner epoch + timestamp`, а также отдельный pending latch/token для каждого TrackId.
-2. Повторные запросы одного TrackId объединять; разные TrackId не должны отменять друг друга.
-3. Устаревшее завершение не должно перезаписывать grant или latch более нового запроса того же TrackId.
-4. При stop/owner-epoch change очищать cache и освобождать все ожидающие latch.
-5. Сохранить точную привязку grant к TrackId, owner session, подписи, expiry, MP3 MIME/range и original fallback. Не смешивать новый FileInfo cache со старым source-first warmGrant.
+**На момент последней проверки ARM13/native job ещё выполнялся:** шаг 17 из 27 — подготовка exact Push targets/read-only observer. Дальше остаются signer/DEX gates, boot Android 13 ARM64+ARMv7 и native 75-second gate.
 
-Точки подключения: FileInfo request hook и response-miss fallback в `ExitCallsiteWitness.java`; получение grant на response boundary в `grantForFileInfoResponse()`.
+Отдельный BETA112 export preflight пока SKIPPED, потому что этот run был проверочным, без owner-export trigger. APK в этом run не создавался. Акустической проверки новой BETA112 ещё нет.
 
-## 4. Что проверить тестами
+## 4. Следующее действие — без вопросов владельцу
 
-Добавить регрессию per-TrackId cache и включить её в существующий JVM harness `test_a1_issuer_proxy_contract.py`:
+1. Дождаться завершения текущего ARM13/native job `148210700640` в run `48277334846`.
+2. Если все обязательные gates PASS, запустить уже разрешённый owner-only export trigger `[export-beta-audio]`.
+3. Убедиться, что BETA112 preflight реально выполнился, APK собран существующей подписью и создан private unpublished DRAFT с APK, README-RU, BUILD-PROVENANCE и SHA256SUMS.
+4. Передать APK для UPDATE_EXISTING на HONOR 50.
 
-- два разных TrackId получают независимые grants;
-- повтор одного TrackId не запускает дублирующий prefetch;
-- завершение старого запроса не удаляет и не перезаписывает новый;
-- grant не переживает смену owner epoch;
-- TTL/expiry соблюдается;
-- stop/clear освобождает pending waiters и очищает grants.
+Повторного согласования owner-only APK и теста не требуется. Не делать uninstall, wipe, logout, reauthorization или замену оригинальной Яндекс Музыки.
 
-Затем прогнать:
-- `test_a1_issuer_proxy_contract.py` — proxy, FileInfo Response, DTO patch, signed grant, Cipher;
-- существующие A1 JVM regressions;
-- BETA112 workflow static wiring check;
-- полный ARM13/native gate и существующий owner signer/build gate.
+## 5. Проверка на HONOR 50
 
-## 5. Фактический CI и APK status
+- HONOR 50 / Android 13, существующая CELIKOM и Yandex account.
+- Установить APK через UPDATE_EXISTING.
+- Проверить «Как в 2010-м».
+- Проверить обычный оригинальный трек и Next.
+- Принять результат только если альтернативный звук реально слышен в оригинальном Yandex player и не переносится ошибочно на другой TrackId.
 
-Последний подтверждённый BETA112 run до исправления: **48269109452**, source commit `c81ebc810928af1334602784713886b8c713edce`.
+Если подмена не сработает — взять первый фактически сломанный участок из phone diagnostic и сравнить именно его с F_ckCensor. Не менять архитектуру по догадке и не начинать новый широкий аудит.
 
-- JVM issuer/proxy contract — SUCCESS.
-- FileInfo DTO patch / Cipher / signed-grant JVM regressions внутри этого harness — SUCCESS.
-- ARM13 native clone startup / 75-second gate — SUCCESS.
-- Отдельный BETA112 static wiring check перед owner export — SKIPPED, потому что export trigger не был включён.
-- Package README и private owner APK draft release — SKIPPED.
-- Workflow artifacts — пусто.
+## 6. Что считать завершением
 
-**Итог: этот run не создал APK. BETA112 APK для HONOR 50 ещё не выдана. Акустической проверки BETA112 ещё не было.**
+Техническое подтверждение — слышимая альтернативная песня в оригинальном Yandex player на HONOR 50. CI и module compile не являются акустическим доказательством.
 
-После исправления per-TrackId cache нужно прогнать полный workflow с уже разрешённым owner-export trigger. Если все gates проходят, workflow должен собрать APK существующей подписью, оформить private unpublished DRAFT и приложить provenance/checksums. Повторное разрешение владельца на этот уже согласованный private owner trial не требуется.
+После этого отдельно решаем, что оставить, улучшить или переработать. До реального результата архитектуру не переписывать.
 
-## 6. Следующая проверка на HONOR 50
+## 7. Что читать следующему чату
 
-Когда private BETA112 APK действительно появится:
-- установить CELIKOM поверх текущей установки через UPDATE_EXISTING;
-- HONOR 50 / Android 13, существующая авторизация Яндекс Музыки;
-- не удалять приложение, не очищать данные, не выходить из аккаунта и не переустанавливать оригинальную Яндекс Музыку;
-- проверить целевую песню «Как в 2010-м» и обычный оригинальный трек;
-- подтвердить именно слышимую подмену в штатном плеере. Отдельно проверить обычный Next/возврат к оригинальному треку.
-
-Если звук не подменился — взять фактический первый сломанный участок и сверить именно его с F_ckCensor. Не возвращаться к старому source-first плану.
-
-## 7. Что считать завершением
-
-BETA112 считается технически подтверждённой только после того, как альтернативная песня реально звучит в оригинальном Yandex player на HONOR 50. Зелёный CI, регистрация hooks, DTO rewrite и подготовленный grant сами по себе не доказывают звук.
-
-После подтверждения отдельно решаем, что оставить, что улучшить или переработать. До этого не начинать такую переработку.
-
-## 8. Что читать следующему чату
-
-Обязательно и только сначала:
+Только сначала:
 1. Этот файл: `docs/android/NEXT-CHAT.md`.
 2. `docs/android/A1-315-BETA112-FCK-FILEINFO-CIPHER-REQUEST-SCOPED-TRIAL-20261209.md`.
 3. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md`.
 
-A1-310–A1-314, A1-303 и старые source-first handoffs — архив технических доказательств. Они не задают текущий план и не могут отменять уже принятое решение владельца.
+A1-303, A1-310–A1-314 и прежние source-first handoffs — архив доказательств, не текущие инструкции. Они не могут отменять решение владельца по BETA112.
