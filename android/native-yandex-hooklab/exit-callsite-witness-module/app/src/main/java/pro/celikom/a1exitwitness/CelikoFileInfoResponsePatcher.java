@@ -56,6 +56,13 @@ final class CelikoFileInfoResponsePatcher {
 
     private CelikoFileInfoResponsePatcher() {}
 
+    static boolean hasFileInfoCandidate(Object body) {
+        if(body==null)return false;
+        List<Object> candidates=new ArrayList<>();
+        find(body,0,candidates,new IdentityHashMap<Object,Boolean>());
+        return !candidates.isEmpty();
+    }
+
     static Result patch(Object body,String replacementUrl) {
         if(body==null || !isCelikoAudioUrl(replacementUrl))return Result.none();
         List<Object> candidates=new ArrayList<>();
