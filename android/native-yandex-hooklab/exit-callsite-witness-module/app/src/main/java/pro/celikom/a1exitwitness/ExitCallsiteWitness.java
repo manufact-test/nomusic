@@ -81,8 +81,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     // The owner export carries the exact response-rewrite experiment marker.
     private static final String DIAGNOSTIC_BUILD = "NAV_V112_FCK_FILEINFO_CALL_DELEGATE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
-    // BETA119 replays recent exact TCA creator keys after owner activation and
-    // separates FileInfo resolve/cache/response outcomes; audio patch remains unproven.
+    // BETA120 starts an exact TrackId grant resolve at the response boundary
+    // when no pending request exists; audio patch remains unproven.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
@@ -96,7 +96,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA112: successful FileInfo DTO URL/codec/key rewrite plus scoped
     // Cipher pass-through for the signed CELIKOM MP3 URL.
-    private static final String BETA_BUILD = "A1_BETA119_FCK_FILEINFO_CREATOR_PREFETCH_REPLAY_GRANT_CACHE_20261209";
+    private static final String BETA_BUILD = "A1_BETA120_FCK_FILEINFO_RESPONSE_PREFETCH_WAIT_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -4795,7 +4795,6 @@ public final class ExitCallsiteWitness extends XposedModule {
             owner == null ? null : owner.grantForFileInfoResponse(trackId);
         if (grant == null) {
             fckFileInfoReplacementMisses.incrementAndGet();
-            if (owner != null) owner.warmFileInfoGrantFromPublisherTrackId(trackId);
             if (count <= 32)
                 emit("AUDIO_FCK_REPLACEMENT", "OWNER_GRANT", "PENDING_OR_UNAVAILABLE");
             return;
