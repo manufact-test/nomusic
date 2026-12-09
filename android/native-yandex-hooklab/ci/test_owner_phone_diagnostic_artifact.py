@@ -184,7 +184,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertIn("NativeRendererStreamEvidenceTest.java", raw)
         self.assertIn("pro.celikom.a1exitwitness.NativeRendererStreamEvidenceTest", raw)
         self.assertIn("NativeRamilTrackOnlyLineageTest", raw)
-        self.assertIn("contains(github.event.head_commit.message, '[export-beta-audio]')", block)
+        self.assertIn("contains(github.event.head_commit.message, '[export-mainline-1]')", block)
         self.assertIn('--target main --draft', block)
         self.assertIn('source_commit": os.environ["GITHUB_SHA"]', block)
         self.assertIn('receipt["targetCommitish"] == "main"', block)
