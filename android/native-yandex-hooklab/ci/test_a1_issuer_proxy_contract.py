@@ -224,7 +224,7 @@ class IssuerProxyContractTest(unittest.TestCase):
     def test_fck_response_hook_covers_each_distinct_runtime_loader(self):
         code = HOOK.read_text(encoding="utf-8")
         start = code.index("private synchronized void installFckFileInfoResponseWitness(")
-        end = code.index("private boolean rememberFileInfoRequestTrackId(", start)
+        end = code.index("private synchronized void installFckResponseBodyGetterWitness(", start)
         method = code[start:end]
         self.assertIn("FckResponseConstructorContract.matchingConstructors(response)", method)
         self.assertIn("for (Class<?> hooked : fckResponseHookedClasses)", method)
