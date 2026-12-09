@@ -1,3 +1,5 @@
+> **Новый read-only DEX checkpoint, 2026-12-10:** HEAD исходников `86c87c87f8e4fecea4ad4d981ea43f845f432b86`. В `ci/a1_signed_120_cipher_callsite_audit.py` добавлен ограниченный офлайн-аудит подписанного #120 DEX (FileInfo fields → SecretKeySpec → Cipher callsites) и 3 синтетических теста; workflow запускает их без owner APK. [CI #48409264412](https://github.com/manufact-test/nomusic/actions/runs/48409264412): JVM PASS, ARM13/Dex verdict пока НЕ ПОДТВЕРЖДЕН. Отдельный более ранний [ARM13 #48408010713](https://github.com/manufact-test/nomusic/actions/runs/48408010713) FAILED на старте redroid: три раза `GUEST_EXITED_BEFORE_BOOT` (exit 129), приложение не устанавливалось; нельзя считать это регрессией аудио. Ни код воспроизведения, ни APK не менялись.
+
 # CELIKOM Android A1 — NEXT CHAT
 
 Продолжаем существующий проект. Не начинаем с нуля.

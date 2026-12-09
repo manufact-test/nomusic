@@ -86,3 +86,9 @@ The exact `FileInfoPlaybackCorrelation.bindCipher(cipher)` function sees a `Ciph
 - **Stage five, cleanup:** Only after source+tests+runtime support `UNUSED_PROVEN`; remove entire dependent class/test/CI clusters with regression and ARM13 checks. No class in this matrix is currently classified `UNUSED_PROVEN`.
 
 **Current state: static source/test/CI inventory finished and JVM checked; signed DEX object/callsite carrier audit, one comprehensive diagnostic APK, owner capture, runtime-proof cleanup remain OPEN.**
+
+## CI-only signed DEX provenance preflight and infrastructure note
+
+Checkpoint `86c87c87f8e4fecea4ad4d981ea43f845f432b86` adds `ci/a1_signed_120_cipher_callsite_audit.py` plus 3 synthetic instruction/graph tests; existing ARM13 workflow reads only the previously authorized pinned signed #120 XAPK to collect **fixed-category counts** for FileInfo field readers, SecretKeySpec constructors and Cipher.init callsites. This is read-only, no vendor symbols/URLs/keys dumped and no APK export. Intra-DEX graph reachability is only a static candidate; a DTO→Cipher object-identity relationship remains UNPROVEN until runtime lineage is established. JVM for [run 48409264412](https://github.com/manufact-test/nomusic/actions/runs/48409264412) is PASS; the signed-XAPK ARM13 preflight is not yet a confirmed result.
+
+Earlier [run 48408010713](https://github.com/manufact-test/nomusic/actions/runs/48408010713) passed JVM but failed ARM13 redroid guest boot three times with `GUEST_EXITED_BEFORE_BOOT`, exit 129, before installing publisher app or testing audio. Classify `CI_INFRA_BOOT_FAILURE`, not audio regression and not a passed native gate. Other ARM13 runs have separate verdicts; never promote an in-progress run to PASS.
