@@ -13,8 +13,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import javax.net.ssl.HttpsURLConnection;
 
@@ -25,7 +27,7 @@ import javax.net.ssl.HttpsURLConnection;
  * Uses existing CELIKOM server contracts and clone-private AndroidKeyStore.
  * Work stays off the main thread. Every Next/Stop invalidates pending results.
  * The F_ckCensor-style response route uses a fresh signed CELIKOM URL only
- * after the original FileInfo request exposes the exact allowlisted TrackId.
+ * after the original FileInfo request exposes its exact numeric TrackId.
  * It does not claim that the CELIKOM grant is publisher Album/edition metadata.
  */
 final class NativeOwnerControlPlane {
@@ -52,6 +54,33 @@ final class NativeOwnerControlPlane {
     // native source identity and can never bypass exact original album/edition.
     private volatile WarmGrant warmGrant;
     private volatile String warmingId;
+    private final Object warmLock=new Object();
+    private volatile CountDownLatch warmingLatch;
+
+    private void clearWarmPrefetchState() {
+        CountDownLatch pending;
+        synchronized(warmLock) {
+            warmGrant=null;
+            warmingId=null;
+            pending=warmingLatch;
+            warmingLatch=null;
+            latestPrefetch.incrementAndGet();
+        }
+        if(pending!=null)pending.countDown();
+    }
+
+    private void awaitPendingFileInfoGrant(String trackId) {
+        CountDownLatch pending;
+        synchronized(warmLock) {
+            pending=trackId.equals(warmingId)?warmingLatch:null;
+        }
+        if(pending==null || Looper.myLooper()==Looper.getMainLooper())return;
+        try {
+            pending.await(3000L,TimeUnit.MILLISECONDS);
+        } catch(InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
     void warmFromPublisherTrackId(String originalTrackId) {
         if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId))return;
         final long owner=epoch.get();
@@ -61,11 +90,17 @@ final class NativeOwnerControlPlane {
                 && System.currentTimeMillis()-current.atMs<30000
                 && "audio/mpeg".equals(current.grant.mimeType)
                 && validFileInfoTrialGrant(originalTrackId,current.grant))return;
-        if(originalTrackId.equals(warmingId))return;
-        warmingId=originalTrackId;
+        final CountDownLatch latch;
+        synchronized(warmLock) {
+            if(originalTrackId.equals(warmingId) && warmingLatch!=null)return;
+            warmingId=originalTrackId;
+            latch=new CountDownLatch(1);
+            warmingLatch=latch;
+        }
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.PREFETCH_STARTED);
         final long latest=latestPrefetch.incrementAndGet();
-        network.execute(()->{
+        try {
+            network.execute(()->{
             try {
                 if(owner!=epoch.get() || latest!=latestPrefetch.get()
                         || !enabled) {
@@ -99,14 +134,32 @@ final class NativeOwnerControlPlane {
                     ExitCallsiteWitness.warmOwnerDecodedAudio(grant);
             } catch(Exception failure) {
                 markResolveFailure(failure);
-            } finally {if(owner==epoch.get())warmingId=null;}
-        });
+            } finally {
+                synchronized(warmLock) {
+                    if(originalTrackId.equals(warmingId) && warmingLatch==latch) {
+                        warmingId=null;
+                        warmingLatch=null;
+                    }
+                }
+                latch.countDown();
+            }
+            });
+        } catch(RuntimeException rejected) {
+            synchronized(warmLock) {
+                if(originalTrackId.equals(warmingId) && warmingLatch==latch) {
+                    warmingId=null;
+                    warmingLatch=null;
+                }
+            }
+            latch.countDown();
+            markResolveFailure(new IOException("owner_prefetch_rejected"));
+        }
     }
 
     /**
      * Current replacement URL for the competitor-style FileInfo response path.
      * This is a CELIKOM replacement grant, not publisher Album/edition proof.
-     * The owner session, exact allowlisted TrackId, warm window, signature,
+     * The owner session, exact request TrackId, warm window, signature,
      * expiry and MP3 format are all revalidated at the response boundary.
      */
     NativeGrantContract.Grant grantForFileInfoResponse(String publisherTrackId) {
@@ -114,6 +167,13 @@ final class NativeOwnerControlPlane {
         long owner=epoch.get();
         WarmGrant warm=warmGrant;
         long now=System.currentTimeMillis();
+        if(warm==null || warm.owner!=owner
+                || !publisherTrackId.equals(warm.track)
+                || now<warm.atMs || now-warm.atMs>=30000L) {
+            awaitPendingFileInfoGrant(publisherTrackId);
+            warm=warmGrant;
+            now=System.currentTimeMillis();
+        }
         if(warm==null || warm.owner!=owner
                 || !publisherTrackId.equals(warm.track)
                 || now<warm.atMs || now-warm.atMs>=30000L
@@ -216,6 +276,7 @@ final class NativeOwnerControlPlane {
             || failure instanceof HttpRejected && ((HttpRejected)failure).status==401;
     }
     void start(Status callback) {
+        clearWarmPrefetchState();
         action(callback,g->{
             if(!hasSession())return "login_required";
             JSONObject config;
@@ -259,10 +320,8 @@ final class NativeOwnerControlPlane {
     }
     void stop() {
         epoch.incrementAndGet();
-        warmGrant=null;
-        warmingId=null;
+        clearWarmPrefetchState();
         ownerSessionId=null;
-        latestPrefetch.incrementAndGet();
         enabled=false;
         bridge.stopForAuthenticatedOwner();
         Native120LiveChildFactory120.invalidate();
