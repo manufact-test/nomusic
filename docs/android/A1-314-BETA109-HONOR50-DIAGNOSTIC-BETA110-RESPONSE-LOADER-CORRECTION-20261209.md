@@ -3,7 +3,7 @@
 Date: 2026-12-09  
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Current source HEAD: `562120cc496e6b10d2c9afe1a4b850a301e58e70`
+Latest code checkpoint before this docs-only handoff: `562120cc496e6b10d2c9afe1a4b850a301e58e70`
 
 ## 1. Owner phone trial result
 
