@@ -5799,6 +5799,7 @@ public final class ExitCallsiteWitness extends XposedModule {
 
     private synchronized void installMediaSessionCallbackWitness(Class<?> callbackType) {
         if(callbackType==null)return;
+        int before=mediaSessionCallbackHookedMethods.size();
         Set<String> seen=new HashSet<>();
         for(Class<?> type=callbackType;type!=null && type!=Object.class;
                 type=type.getSuperclass()) {
@@ -5824,6 +5825,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                 } catch(Throwable ignored) { }
             }
         }
+        int total=mediaSessionCallbackHookedMethods.size();
+        int added=total-before;
+        emit("AUDIO_PLAYER_CONTROL_WITNESS","CALLBACK_METHODS",
+            "TOTAL_"+total+"_NEW_"+added);
     }
 
     private static boolean isMediaSessionTransportCallback(Method method) {
@@ -8915,8 +8920,10 @@ public final class ExitCallsiteWitness extends XposedModule {
         if (context == null) return;
         diagnosticContext = context;
         if(diagnosticSessionStarted.compareAndSet(false,true)
-                && !isPassportProcess())
+                && !isPassportProcess()) {
+            FILEINFO_CORRELATION.beginDiagnosticSession();
             MAINLINE_DIAGNOSTIC_SESSION.start();
+        }
         // activate() is synchronized with append(): events emitted during the
         // handoff are either drained here in order or written directly after it.
         PENDING_DIAGNOSTIC_EVENTS.activate(
