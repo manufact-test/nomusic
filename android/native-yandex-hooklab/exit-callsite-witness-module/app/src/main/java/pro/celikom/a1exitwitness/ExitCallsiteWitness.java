@@ -95,7 +95,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA112: successful FileInfo DTO URL/codec/key rewrite plus scoped
     // Cipher pass-through for the signed CELIKOM MP3 URL.
-    private static final String BETA_BUILD = "A1_BETA113_FCK_FILEINFO_CIPHER_PARSE_RESPONSE_20261209";
+    private static final String BETA_BUILD = "A1_BETA114_FCK_FILEINFO_RESPONSE_ABI_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -4317,6 +4317,7 @@ public final class ExitCallsiteWitness extends XposedModule {
         try {
             hook(concrete).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept(chain -> {
+                    boolean fileInfoCall = false;
                     try {
                         Object receiver = chain.getThisObject();
                         Object invoked = chain.getArg(1);
@@ -4337,6 +4338,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         STAGE_B_AUDIO.onPublisherAnnotatedTrackId(
                                             values[known.trackArgumentIndex]);
                                         if (known.originalFileInfoApi) {
+                                            fileInfoCall = true;
                                             boolean trackIdRecorded =
                                                 rememberFileInfoRequestTrackId(
                                                     values[known.trackArgumentIndex]);
@@ -4380,7 +4382,14 @@ public final class ExitCallsiteWitness extends XposedModule {
                         NativeTrackIdBetaPolicy.mark(
                             NativeTrackIdBetaPolicy.Step.ISSUER_PROCESSING_EXCEPTION);
                     }
-                    return chain.proceed(); // original Retrofit handler ONCE
+                    Object callResult = chain.proceed(); // original Retrofit handler ONCE
+                    if (fileInfoCall && callResult != null) {
+                        try {
+                            installFckOkHttpCallParseResponseWitness(
+                                callResult.getClass(), "RETROFIT_CALL_INSTANCE");
+                        } catch (Throwable ignored) { }
+                    }
+                    return callResult;
                 });
         } catch (Throwable ignored) {
             issuerTrackIdProxyMethods.remove(concrete);
@@ -4495,7 +4504,6 @@ public final class ExitCallsiteWitness extends XposedModule {
             ClassLoader loader, String loaderOrigin) {
         if (loader == null || !fckResponsePinnedHost
                 || !PACKAGE.equals(Application.getProcessName())) return;
-        installFckOkHttpCallParseResponseWitness(loader, loaderOrigin);
         final Class<?> response;
         try {
             // The Retrofit proxy's own loader is preferred. The context loader
@@ -4523,41 +4531,18 @@ public final class ExitCallsiteWitness extends XposedModule {
         for (Constructor<?> candidate : candidates) {
             try {
                 candidate.setAccessible(true);
-                final Class<?>[] parameterTypes = candidate.getParameterTypes();
                 hook(candidate).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         try {
-                            String rawText = null;
-                            Object rawResponse = null;
-                            Object body = null;
-                            boolean bodySlotSeen = false;
-                            for (int i = 0; i < parameterTypes.length; i++) {
-                                Object argument = chain.getArg(i);
-                                if (i == 0 && argument != null) {
-                                    String candidateText = fckRawResponseUrlText(argument);
-                                    if (isFckFileInfoUrl(candidateText)) {
-                                        rawText = candidateText;
-                                        rawResponse = argument;
-                                    }
-                                }
-                                if (argument != null && (isFileInfoDto(argument.getClass())
-                                        || CelikoFileInfoResponsePatcher.hasFileInfoCandidate(argument))) {
-                                    body = argument;
-                                    bodySlotSeen = true;
-                                } else if (parameterTypes[i] == Object.class) {
-                                    if (argument == null) {
-                                        body = null;
-                                        bodySlotSeen = true;
-                                    } else if (!isOkHttpResponse(argument)
-                                            && !isOkHttpResponseBody(argument)) {
-                                        body = argument;
-                                        bodySlotSeen = true;
-                                    }
-                                }
-                            }
-                            if (rawText != null)
+                            // Retrofit Response(rawResponse, body, errorBody):
+                            // the parsed DTO is exactly argument 1.
+                            Object rawResponse = chain.getArg(0);
+                            String rawText = fckRawResponseUrlText(rawResponse);
+                            if (isFckFileInfoUrl(rawText)) {
+                                Object body = chain.getArg(1);
                                 processFckFileInfoResponse(rawResponse, body, rawText,
                                     "RESPONSE_CONSTRUCTOR");
+                            }
                         } catch (Throwable ignored) {
                             // Best-effort response replacement must never throw through Retrofit.
                         }
@@ -4565,7 +4550,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     });
                 registered = true;
             } catch (Throwable ignored) {
-                // A failed constructor does not prevent another declared constructor from registering.
+                // A failed constructor does not prevent another exact constructor from registering.
             }
         }
         if (registered) {
@@ -4588,10 +4573,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             Class<?> responseClass, String loaderOrigin) {
         if (responseClass == null) return;
         boolean registered = false;
-        for (Method method : responseClass.getDeclaredMethods()) {
-            if (!"body".equals(method.getName()) || method.getParameterCount() != 0
-                    || java.lang.reflect.Modifier.isStatic(method.getModifiers())
-                    || method.getReturnType() != Object.class) continue;
+        for (Method method : FckResponseBodyContract.matchingBodyMethods(responseClass)) {
             if (fckResponseBodyGetterHookedMethods.contains(method)) {
                 registered = true;
                 continue;
@@ -4620,7 +4602,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                 fckResponseBodyGetterHookedMethods.add(method);
                 registered = true;
             } catch (Throwable ignored) {
-                // Constructor and OkHttpCall return hooks remain independent fallbacks.
+                // Constructor and concrete Call hooks remain independent fallbacks.
             }
         }
         if (registered) {
@@ -4638,19 +4620,9 @@ public final class ExitCallsiteWitness extends XposedModule {
      * constructor hook registers but does not observe the response instance.
      */
     private synchronized void installFckOkHttpCallParseResponseWitness(
-            ClassLoader loader, String loaderOrigin) {
-        if (loader == null || !fckResponsePinnedHost
+            Class<?> callClass, String loaderOrigin) {
+        if (callClass == null || !fckResponsePinnedHost
                 || !PACKAGE.equals(Application.getProcessName())) return;
-        final Class<?> callClass;
-        try {
-            callClass = Class.forName("retrofit2.OkHttpCall", false, loader);
-        } catch (ClassNotFoundException missing) {
-            emit("AUDIO_FCK_PARSE_RESPONSE_HOOK", loaderOrigin, "CALL_CLASS_MISSING");
-            return;
-        } catch (Throwable unavailable) {
-            emit("AUDIO_FCK_PARSE_RESPONSE_HOOK", loaderOrigin, "CLASS_LOOKUP_FAILED");
-            return;
-        }
         List<Method> candidates =
             FckOkHttpCallContract.matchingParseResponseMethods(callClass);
         if (candidates.isEmpty()) {
@@ -4710,10 +4682,6 @@ public final class ExitCallsiteWitness extends XposedModule {
     private void processFckFileInfoResponse(
             Object rawResponse, Object body, String rawText, String origin) {
         if (!isFckFileInfoUrl(rawText)) return;
-        // A constructor overload with no visible body must not consume the
-        // raw-response identity before the parsed body getter can observe it.
-        if (body != null && rawResponse != null
-                && !markFckRawResponseProcessed(rawResponse)) return;
 
         int count = fckFileInfoResponseEvents.incrementAndGet();
         String trackId = responseTrackId(rawText);
@@ -4727,6 +4695,10 @@ public final class ExitCallsiteWitness extends XposedModule {
 
         if (count <= 32) {
             emit("AUDIO_FCK_RESPONSE", origin, bodyCategory);
+            emit("AUDIO_FCK_RESPONSE", "HTTP_STATUS",
+                responseCode >= 200 && responseCode < 300 ? "HTTP_2XX"
+                    : responseCode < 0 ? "HTTP_UNKNOWN" : "HTTP_NON_2XX");
+            emit("AUDIO_FCK_RESPONSE", "BODY_CLASS", responseBodyClassToken(body));
             emit("AUDIO_FCK_RESPONSE_TRACK", "RETROFIT_RESPONSE",
                 trackId == null ? "TRACK_ID_ABSENT"
                     : recent ? "REQUEST_TRACKID_MATCH" : "REQUEST_TRACKID_UNSEEN");
@@ -4746,6 +4718,10 @@ public final class ExitCallsiteWitness extends XposedModule {
                 emit("AUDIO_FCK_REPLACEMENT", "OWNER_GRANT", "PENDING_OR_UNAVAILABLE");
             return;
         }
+
+        // Do not let an unrelated constructor argument consume this response.
+        // Mark only after the correlated DTO and signed CELIKOM grant are present.
+        if (rawResponse != null && !markFckRawResponseProcessed(rawResponse)) return;
 
         CelikoFileInfoResponsePatcher.Result patch =
             CelikoFileInfoResponsePatcher.patch(body, grant.audioUrl);
@@ -4888,6 +4864,17 @@ public final class ExitCallsiteWitness extends XposedModule {
                 .equals(name)) return "FILE_INFO_DTO";
         return CelikoFileInfoResponsePatcher.hasFileInfoCandidate(body)
             ? "FILEINFO_SHAPE" : "BODY_OTHER";
+    }
+
+    private static String responseBodyClassToken(Object body) {
+        if (body == null) return "BODY_CLASS_NULL";
+        String name = body.getClass().getName();
+        int split = name.lastIndexOf('.');
+        String simple = split >= 0 ? name.substring(split + 1) : name;
+        String token = simple.toUpperCase(java.util.Locale.ROOT)
+            .replaceAll("[^A-Z0-9_]", "_");
+        if (token.length() > 40) token = token.substring(0, 40);
+        return "BODY_CLASS_" + (token.isEmpty() ? "UNKNOWN" : token);
     }
 
     private synchronized void installPublisherTrackIdProxyWitness(ClassLoader loader) {
