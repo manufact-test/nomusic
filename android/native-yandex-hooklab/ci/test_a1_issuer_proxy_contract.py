@@ -116,7 +116,10 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("NativeFileInfoReplacementPolicy.allowsTrackId(publisherTrackId)",
                       response_grant)
         self.assertIn("NativeFileInfoReplacementPolicy.signedGrant(", response_grant)
+        self.assertIn("awaitPendingFileInfoGrant(publisherTrackId)", response_grant)
         self.assertNotIn("NativeTrackIdBetaPolicy.allows(", response_grant)
+        self.assertIn("CountDownLatch", owner)
+        self.assertIn("pending.await(3000L,TimeUnit.MILLISECONDS)", owner)
         policy = (MODULE / "NativeFileInfoReplacementPolicy.java").read_text(encoding="utf-8")
         self.assertIn("NativeGrantContract.isExactTrackId(trackId)", policy)
         self.assertIn("NativeGrantContract.isAcceptable(", policy)
@@ -245,6 +248,8 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn('emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",', method)
         self.assertIn('Bound diagnostic writes, never bound actual replacement.', method)
         self.assertIn('if(eligible && body!=null)', method)
+        self.assertIn('CelikoFileInfoResponsePatcher.hasFileInfoCandidate(argument)', method)
+        self.assertIn('"FILEINFO_SHAPE"', code)
         self.assertNotIn('chain.setArg(', method)
         self.assertNotIn('chain.setResult(', method)
 
