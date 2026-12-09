@@ -4560,7 +4560,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             trackId,recent,responseCode,bodyCategory);
                                     boolean joined=eligible
                                         && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
-                                    emit("AUDIO_FCK_RESPONSE_JOIN","RETROFIT_RESPONSE",
+                                    emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",
                                         joined ? "JOINED_CURRENT_SOURCE"
                                             : eligible ? "NO_CURRENT_SOURCE"
                                                 : "RESPONSE_NOT_ELIGIBLE");
