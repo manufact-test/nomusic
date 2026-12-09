@@ -155,62 +155,100 @@ final class NativeOwnerControlPlane {
      * publisher TrackId. A different song never supersedes this request.
      */
     void warmFileInfoGrantFromPublisherTrackId(String originalTrackId) {
-        if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId))return;
+        if(!enabled) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_DISABLED);
+            return;
+        }
+        if(!NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId)) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_INVALID_ID);
+            return;
+        }
         final long owner=epoch.get();
         FileInfoGrantCache.Request<NativeGrantContract.Grant> slot =
             fileInfoGrantCache.acquire(originalTrackId,owner,
                 System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
         if(slot.cachedGrant!=null) {
-            if(validFileInfoTrialGrant(originalTrackId,slot.cachedGrant))return;
+            if(validFileInfoTrialGrant(originalTrackId,slot.cachedGrant)) {
+                NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_CACHE_HIT);
+                return;
+            }
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_SIGNED_GRANT_REJECTED);
             fileInfoGrantCache.invalidate(originalTrackId,owner,slot.cachedGrant);
             slot=fileInfoGrantCache.acquire(originalTrackId,owner,
                 System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
         }
-        if(!slot.shouldStart || slot.pending==null)return;
+        if(!slot.shouldStart || slot.pending==null) {
+            NativeTrackIdBetaPolicy.mark(slot.pending!=null
+                ?NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_PENDING_JOIN
+                :NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_START_REJECTED);
+            return;
+        }
 
         final FileInfoGrantCache.Pending pending=slot.pending;
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.PREFETCH_STARTED);
+        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_STARTED);
         try {
             fileInfoNetwork.execute(()->{
                 try {
                     if(owner!=epoch.get() || !enabled) {
-                        NativeTrackIdBetaPolicy.mark(
-                            NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_SUPERSEDED);
                         return;
                     }
                     JSONObject result=request(
                         "resolve?audio_formats=mp3&service=yandex&track_id="
                         +originalTrackId,null,access(owner));
                     if(owner!=epoch.get() || !enabled) {
-                        NativeTrackIdBetaPolicy.mark(
-                            NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_SUPERSEDED);
                         return;
                     }
-                    if(!approvedAudio(result))return;
-                    NativeGrantContract.Grant grant=
-                        readFileInfoTrialGrant(originalTrackId,result);
-                    if(grant==null || !validFileInfoTrialGrant(originalTrackId,grant))return;
-                    if(!verifiedRange(grant.audioUrl,grant.mimeType))return;
+                    if(!approvedAudio(result)) {
+                        NativeTrackIdBetaPolicy.mark(result.optBoolean("found")
+                            ?NativeTrackIdBetaPolicy.Step.FILEINFO_RESOLVE_REJECTED
+                            :NativeTrackIdBetaPolicy.Step.FILEINFO_RESOLVE_NOT_FOUND);
+                        return;
+                    }
+                    NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESOLVE_APPROVED);
+                    NativeGrantContract.Grant grant=readFileInfoTrialGrant(originalTrackId,result);
+                    if(grant==null) {
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_GRANT_PARSE_REJECTED);
+                        return;
+                    }
+                    if(!validFileInfoTrialGrant(originalTrackId,grant)) {
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_SIGNED_GRANT_REJECTED);
+                        return;
+                    }
+                    if(!verifiedRange(grant.audioUrl,grant.mimeType)) {
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RANGE_REJECTED);
+                        return;
+                    }
                     if(owner!=epoch.get() || !enabled) {
-                        NativeTrackIdBetaPolicy.mark(
-                            NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_SUPERSEDED);
                         return;
                     }
-                    if(!fileInfoGrantCache.complete(
-                            pending,grant,System.currentTimeMillis())) {
-                        NativeTrackIdBetaPolicy.mark(
-                            NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                    boolean accepted=fileInfoGrantCache.complete(pending,grant,System.currentTimeMillis());
+                    NativeTrackIdBetaPolicy.mark(accepted
+                        ?NativeTrackIdBetaPolicy.Step.FILEINFO_CACHE_COMPLETE_ACCEPTED
+                        :NativeTrackIdBetaPolicy.Step.FILEINFO_CACHE_COMPLETE_REJECTED);
+                    if(!accepted) {
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_SUPERSEDED);
                         return;
                     }
                     if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId))
                         ExitCallsiteWitness.warmOwnerDecodedAudio(grant);
                 } catch(Exception failure) {
+                    NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESOLVE_ERROR);
                     markResolveFailure(failure);
                 } finally {
                     fileInfoGrantCache.fail(pending);
                 }
             });
         } catch(RuntimeException rejected) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_PREFETCH_START_REJECTED);
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESOLVE_ERROR);
             fileInfoGrantCache.fail(pending);
             markResolveFailure(new IOException("fileinfo_prefetch_rejected"));
         }
@@ -223,30 +261,60 @@ final class NativeOwnerControlPlane {
      * expiry and MP3 format are all revalidated at the response boundary.
      */
     NativeGrantContract.Grant grantForFileInfoResponse(String publisherTrackId) {
-        if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(publisherTrackId))return null;
+        if(!enabled) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_DISABLED);
+            return null;
+        }
+        if(!NativeFileInfoReplacementPolicy.allowsTrackId(publisherTrackId)) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_INVALID_ID);
+            return null;
+        }
         long owner=epoch.get();
         long now=System.currentTimeMillis();
         NativeGrantContract.Grant warm=fileInfoGrantCache.get(
             publisherTrackId,owner,now,FILE_INFO_GRANT_TTL_MS);
+        if(warm!=null)NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_CACHE_HIT);
         if(warm==null && Looper.myLooper()!=Looper.getMainLooper()) {
-            FileInfoGrantCache.Pending pending=fileInfoGrantCache.pending(
-                publisherTrackId,owner);
+            FileInfoGrantCache.Pending pending=fileInfoGrantCache.pending(publisherTrackId,owner);
             if(pending!=null) {
+                NativeTrackIdBetaPolicy.mark(
+                    NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_PENDING_FOUND);
                 try {
-                    pending.await(3000L,TimeUnit.MILLISECONDS);
+                    boolean completed=pending.await(3000L,TimeUnit.MILLISECONDS);
+                    NativeTrackIdBetaPolicy.mark(completed
+                        ?NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_COMPLETED
+                        :NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_TIMEOUT);
                 } catch(InterruptedException interrupted) {
+                    NativeTrackIdBetaPolicy.mark(
+                        NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_WAIT_INTERRUPTED);
                     Thread.currentThread().interrupt();
                 }
+            } else {
+                NativeTrackIdBetaPolicy.mark(
+                    NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_NO_PENDING);
             }
             now=System.currentTimeMillis();
-            warm=fileInfoGrantCache.get(
-                publisherTrackId,owner,now,FILE_INFO_GRANT_TTL_MS);
+            warm=fileInfoGrantCache.get(publisherTrackId,owner,now,FILE_INFO_GRANT_TTL_MS);
+            if(warm!=null)NativeTrackIdBetaPolicy.mark(
+                NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_CACHE_HIT_AFTER_WAIT);
+        } else if(warm==null) {
+            NativeTrackIdBetaPolicy.mark(
+                NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_MAIN_THREAD_NO_WAIT);
         }
-        if(warm==null || owner!=epoch.get() || !enabled)return null;
+        if(warm==null) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_CACHE_MISS);
+            return null;
+        }
+        if(owner!=epoch.get() || !enabled) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_OWNER_CHANGED);
+            return null;
+        }
         NativeGrantContract.Grant scoped=NativeFileInfoReplacementPolicy.signedGrant(
             publisherTrackId,warm,ORIGIN,now);
         if(scoped==null || !"audio/mpeg".equals(scoped.mimeType)
                 || owner!=epoch.get() || !enabled) {
+            NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.FILEINFO_RESPONSE_GRANT_REJECTED);
             fileInfoGrantCache.invalidate(publisherTrackId,owner,warm);
             return null;
         }
