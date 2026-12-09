@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JVM regression tests for the exact publisher Retrofit proxy contract."""
+"""JVM regression tests for the exact publisher Retrofit proxy and FileInfo grant cache contract."""
 import pathlib
 import subprocess
 import tempfile
