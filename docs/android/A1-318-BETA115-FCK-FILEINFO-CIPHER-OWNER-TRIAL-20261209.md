@@ -1,3 +1,5 @@
+> **SUPERSEDED BY A1-319 (2026-12-09):** BETA115 owner trial and its HTTP_STATUS=HTTP_UNKNOWN diagnosis are historical. The status fallback is implemented and BETA116 is the current owner APK. Use `docs/android/NEXT-CHAT.md` and `docs/android/A1-319-BETA116-HTTP-STATUS-FALLBACK-OWNER-TRIAL-20261209.md` for current status. Do not treat BETA115 as the current APK.
+
 # A1-318 — BETA115 FileInfo Response + Cipher owner trial: verified APK, awaiting HONOR 50 diagnostics
 
 Date: 2026-12-09  
