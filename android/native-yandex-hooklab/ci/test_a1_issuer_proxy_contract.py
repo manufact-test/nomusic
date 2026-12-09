@@ -189,9 +189,12 @@ class IssuerProxyContractTest(unittest.TestCase):
         intercept = selection[intercept_start:intercept_end]
         self.assertEqual(intercept.count("chain.proceed()"), 1)
         self.assertIn(
-            "return chain.proceed(); // original Retrofit handler ONCE",
+            "Object callResult = chain.proceed(); // original Retrofit handler ONCE",
             intercept,
         )
+        self.assertIn('installFckOkHttpCallParseResponseWitness(', intercept)
+        self.assertIn('callResult.getClass(), "RETROFIT_CALL_INSTANCE"', intercept)
+        self.assertIn("return callResult;", intercept)
         self.assertNotIn("handler.invoke(", intercept)
         policy = (MODULE / "NativeTrackIdBetaPolicy.java").read_text(encoding="utf-8")
         self.assertIn("recordProxyShape(", policy)
@@ -233,6 +236,7 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("private volatile boolean fckResponseConstructorHookReady;", code)
         self.assertIn("private volatile boolean fckResponsePinnedHost;", code)
         self.assertNotIn("fckResponseConstructorHookReady ||", method)
+
         proxy_start = code.index("private synchronized void hookConcretePublisherTrackIdProxy(")
         proxy_end = code.index("private synchronized void installFckFileInfoResponseWitness(", proxy_start)
         proxy = code[proxy_start:proxy_end]
@@ -240,7 +244,9 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn('installFckFileInfoResponseWitness(returnLoader, "RETROFIT_CALL_LOADER")', proxy)
         self.assertIn('installFckFileInfoResponseWitness(apiLoader, "RETROFIT_API_LOADER")', proxy)
         self.assertIn('installFckFileInfoResponseWitness(requestedProxyLoader, "RETROFIT_PROXY_LOADER")', proxy)
+        self.assertIn('callResult.getClass(), "RETROFIT_CALL_INSTANCE"', proxy)
         self.assertNotIn("if (!fckResponseConstructorHookReady)", proxy)
+
         api_start = code.index("private synchronized void installFckFileInfoResponseWitnessFromApi(")
         api_end = code.index("private synchronized void installFckFileInfoResponseWitness(", api_start)
         api_method = code[api_start:api_end]
@@ -251,6 +257,7 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("installFckFileInfoResponseWitnessFromApi(loader)", code)
         self.assertIn('returnType.getName()', code)
         self.assertIn('Class.forName("retrofit2.Response", false, loader)', method)
+        self.assertNotIn('Class.forName("retrofit2.OkHttpCall"', code)
         self.assertIn('event=AUDIO_FCK_RESPONSE_HOOK;origin=EXPORT_SUMMARY;error=', code)
         self.assertIn('event=AUDIO_FCK_RESPONSE_OBSERVATIONS;origin=EXPORT_SUMMARY;error=', code)
         self.assertIn('fckFileInfoResponseEvents.get()', code)
@@ -259,14 +266,29 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertNotIn('Class.forName("okhttp3.Response"', method)
         self.assertNotIn('Class.forName("okhttp3.ResponseBody"', method)
         self.assertIn("hook(candidate).setExceptionMode", method)
-        self.assertIn('isFckFileInfoUrl(candidateText)', method)
-        self.assertIn('fckRawResponseUrlText(argument)', method)
+        self.assertIn("Object rawResponse = chain.getArg(0)", method)
+        self.assertIn("Object body = chain.getArg(1)", method)
+        self.assertIn("fckRawResponseUrlText(rawResponse)", method)
+        self.assertIn("isFckFileInfoUrl(rawText)", method)
         self.assertEqual(method.count("chain.proceed()"), 1)
         self.assertIn('emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin,', method)
-        self.assertIn("isOkHttpResponse(argument)", method)
-        self.assertIn("parameterTypes.length", method)
-        self.assertIn("installFckOkHttpCallParseResponseWitness(loader, loaderOrigin)", method)
+        self.assertNotIn("parameterTypes.length", method)
+        self.assertNotIn("candidateText", method)
+        self.assertNotIn("isOkHttpResponse(argument)", method)
         self.assertIn("installFckResponseBodyGetterWitness(response, loaderOrigin)", method)
+
+        body_start = code.index("private synchronized void installFckResponseBodyGetterWitness(")
+        body_end = code.index("private synchronized void installFckOkHttpCallParseResponseWitness(", body_start)
+        body_method = code[body_start:body_end]
+        self.assertIn("FckResponseBodyContract.matchingBodyMethods(responseClass)", body_method)
+        self.assertNotIn("getReturnType() != Object.class", body_method)
+
+        parse_start = body_end
+        parse_end = code.index("private void processFckRetrofitResponseObject(", parse_start)
+        parse_method = code[parse_start:parse_end]
+        self.assertIn("Class<?> callClass", parse_method)
+        self.assertIn("FckOkHttpCallContract.matchingParseResponseMethods(callClass)", parse_method)
+
         self.assertIn('emit("AUDIO_FCK_REQUEST", "FILE_INFO_API",', code)
         self.assertIn('prefetchOwner.warmFileInfoGrantFromPublisherTrackId(', code)
         self.assertIn('nativeOwnerControl::warmFileInfoGrantFromPublisherTrackId', code)
@@ -282,7 +304,13 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn('originalResponseHttpCode(rawResponse)', response_processing)
         self.assertIn('emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",', response_processing)
         self.assertIn('if (!eligible || body == null) return;', response_processing)
-        self.assertIn('CelikoFileInfoResponsePatcher.hasFileInfoCandidate(argument)', method)
+        self.assertIn('markFckRawResponseProcessed(rawResponse)', response_processing)
+        self.assertLess(
+            response_processing.index('owner.grantForFileInfoResponse(trackId)'),
+            response_processing.index('markFckRawResponseProcessed(rawResponse)'),
+        )
+        self.assertIn('emit("AUDIO_FCK_RESPONSE", "HTTP_STATUS"', response_processing)
+        self.assertIn('emit("AUDIO_FCK_RESPONSE", "BODY_CLASS"', response_processing)
         self.assertIn('"FILEINFO_SHAPE"', code)
         self.assertIn('FckOkHttpCallContract.matchingParseResponseMethods(callClass)', code)
         self.assertIn('processFckRetrofitResponseObject(response', code)
