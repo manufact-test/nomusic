@@ -1,80 +1,66 @@
-# CELIKOM Android A1 — NEXT CHAT / CURRENT HANDOFF
+# CELIKOM Android A1 — MAINLINE-1 / CURRENT HANDOFF
 
-**Актуально: 9 декабря 2026. BETA119 диагностика получена и разобрана. Найден конкретный response-boundary дефект; BETA120 targeted fix уже в ветке. JVM-проверки BETA120 прошли; disposable native ARM13 gate ещё выполняется. BETA120 APK пока НЕ собрана/НЕ передана владельцу.**
+**Актуально: 9 декабря 2026. MAINLINE-1 — первая подтверждённая рабочая версия CELIKOM Android A1.** Владелец на HONOR 50 (Android 13) услышал реальную подмену; перемотка и пауза не обрывали её. Это больше не экспериментальная бета. Единственная основная рабочая база — MAINLINE-1.
 
-Repository: manufact-test/nomusic  
-Branch: experiment/android-a1-metrica-init-state-observer-arm13-20261112
+Первая рабочая APK исторически собрана под именем BETA120. Это только имя уже подписанного артефакта для provenance; в актуальном статусе продукта BETA120 не является отдельной активной веткой или «текущей бетой». Все BETA-документы до этого момента — исторический архив. Они не имеют приоритета над этим handoff и A1-325.
 
-## 1. Текущая точка
+Repository: `manufact-test/nomusic`  
+Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
 
-- Последний подтверждённый акустический результат отсутствует: ни BETA119, ни предыдущие APK не доказали реальную подмену звука.
-- BETA119 code/build checkpoint: `743a5c1132b2f3bdfbd5a7f837398456eaf733c6`.
-- BETA119 TXT получен: `CELIKOM-A1-Diagnostics-1796832429570.txt`, полностью прочитан (214,015 bytes; 2,624 lines). Повторно его не просить.
-- BETA119 diagnostic root cause и BETA120 fix: [A1-324](A1-324-BETA119-RESPONSE-DIAGNOSTIC-ROOTCAUSE-BETA120-FIX-20261209.md).
-- BETA119 historical owner handoff: [A1-322](A1-322-BETA119-HONOR50-OWNER-TRIAL-NEXT-DIAGNOSTIC-20261209.md).
-- BETA117 historical diagnostic: [A1-320](A1-320-BETA117-HONOR50-DIAGNOSTIC-FILEINFO-GRANT-CACHE-20261209.md).
+## 1. Единственная рабочая база
 
-## 2. BETA119 — что доказала диагностика
+См. [A1-325 — первая рабочая версия MAINLINE-1 и план стабилизации](A1-325-FIRST-WORKING-VERSION-ACCEPTANCE-AND-STABILIZATION-PLAN-20261209.md).
 
-- Retrofit Response constructor hook зарегистрирован и наблюдает реальные HTTP 2xx.
-- Для части ответов body class = `MusicBackendResponse`, форма распознана как `FILEINFO_SHAPE`, request/response TrackId совпадает. Значит, FileInfo response path реально достигается.
-- Response-time grant lookup выдавал `NO_PENDING → CACHE_MISS`; в другом случае pending найден, ожидание завершилось, но Resolve дал `NOT_FOUND`, после чего снова cache miss.
-- Позднее несколько Resolve завершились успешно, grant прошёл signed grant и Range validation, FileInfoGrantCache принял completion. Но эти completion не дали response-time cache hit на уже обработанном ответе.
-- DTO replacement count = 0; Cipher marker-key passthrough = 0.
-- `NO_CURRENT_SOURCE` — не причина отказа DTO patch: это read-only source join, после которого eligible response всё равно идёт к grant lookup.
-- Parse Response и Response Body getter hooks не зарегистрированы, но это не первый отказавший участок: Response constructor hook уже наблюдает eligible FileInfo-shaped Response.
+Зафиксированный исходный APK:
 
-## 3. Найденная ошибка и BETA120 fix
+- Историческое имя: `CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk`
+- SHA-256: `027deeeecadfec8fdc843741ff782cf5ffb0aac3862e166e38744c951536224c`
+- Source/build commit: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`
+- Owner workflow: [48358786906 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/48358786906)
+- Historical Draft Release: [untagged-ca1c74cdb371aa270faa](https://github.com/manufact-test/nomusic/releases/tag/untagged-ca1c74cdb371aa270faa), оставить unpublished.
 
-В BETA119 `grantForFileInfoResponse()` при отсутствии pending-запроса возвращал `null`. Новый Resolve запускался только после возврата — в `processFckFileInfoResponse()`. Поэтому он мог прогреть кэш лишь для следующего Response, но не для текущего DTO.
+Не переименовывать APK и не менять её SHA/provenance задним числом. В новых исходниках, документах и интерфейсе использовать имя MAINLINE-1 / CELIKOM Android A1 — первая рабочая версия.
 
-BETA120 меняет только этот порядок:
+## 2. Что подтверждено
 
-- При cache miss и отсутствии pending запускается signed Resolve для точного TrackId текущего Response.
-- Метод повторно получает pending и ждёт до 3 секунд только на фоне.
-- Android main thread никогда не блокируется.
-- После ожидания кэш перечитывается для того же TrackId.
-- Поздний prefetch после отказа от текущего DTO удалён.
-- Если Resolve не найден, grant невалиден, Range не подтверждён или ожидание не завершилось — исходный DTO остаётся нетронутым.
+Owner TXT: `CELIKOM-A1-Diagnostics-1796838615659.txt` (207,109 bytes; 2,527 lines).
 
-Это самостоятельная реализация CELIKOM на основе собственного signed Resolve. GPL-код/бинарники/обфусцированные идентификаторы F_ckCensor не копировались.
+Подтверждённая рабочая цепочка:
 
-**Cipher, старый Child → Factory → DataSource маршрут и source-first admission gates не менялись.**
+`CELIKOM signed Resolve → signed grant + Range validation → FileInfoGrantCache → Retrofit Response/FileInfo DTO patch → Cipher marker-key passthrough → штатный MPEG decoder → AudioTrack`.
 
-## 4. BETA120 code/CI state
+В логе есть реальный `FILEINFO_DTO PATCHED`, зарегистрированный Cipher hook, многократный Cipher passthrough и ordered trace:
+`FILEINFO_RESPONSE_CACHE_HIT (SEQ 83) → CODEC_CONFIG_MPEG (SEQ 84) → CODEC_AUDIO_START (SEQ 85) → PLATFORM_AUDIOTRACK_PLAY (SEQ 86)`.
 
-- BETA120 marker: `A1_BETA120_FCK_FILEINFO_RESPONSE_PREFETCH_WAIT_20261209`.
-- Owner README: `android/native-yandex-hooklab/device-host0-trial/README-RU.txt`.
-- Main workflow run: [48358786906](https://github.com/manufact-test/nomusic/actions/runs/48358786906).
-  - JVM issuer/response/cache/DTO/owner-export contract job: **SUCCESS**.
-  - Disposable native ARM13 job: **IN PROGRESS** at last check.
-- Renderer observer JVM workflow: [48358584007](https://github.com/manufact-test/nomusic/actions/runs/48358584007) — **SUCCESS**.
-- BETA120 APK ещё не экспортирована. Не объявлять её готовой до завершения ARM13 и проверки APK/provenance/SHA-256.
+Владелец дополнительно вручную подтвердил звук, перемотку и паузу без обрыва. Это первый реальный PASS, не просто зелёный CI.
 
-BETA119 historical APK remains available:
-- [Download BETA119](https://github.com/manufact-test/nomusic/releases/download/untagged-ef5d37a66e9c303d908b/CELIKOM-A1-BETA119-FCK-FILEINFO-PREFETCH-REPLAY-HONOR50-20261209.apk)
-- SHA-256: `004ffac51e73254d1921b4991e8f1974369815c7bb85e9b633f7b35b0ce8f5`.
-- Its Draft Release must remain unpublished.
+## 3. Важные ограничения и запреты
 
-## 5. Immediate next action
+- Не начинать проект заново, не откатывать MAINLINE-1 и не выбирать старые BETA как базу.
+- Не трогать рабочий FileInfo/Cipher путь без воспроизводимого дефекта.
+- Не возвращаться к отдельному PCM, Native Renderer/SampleStream или старому Child → Factory → DataSource пути как к обязательной архитектуре.
+- Не удалять экспериментальные узлы вслепую: сначала аудит и доказательство, что они не участвуют в MAINLINE-1.
+- Только одна существующая установка CELIKOM/Yandex Music на HONOR 50, Android 13, основной аккаунт; VPN РФ обязателен.
+- Никаких uninstall, очистки данных, повторной авторизации, второго аккаунта или второй копии Яндекс Музыки.
+- Не публиковать историческую Draft Release.
+- Не писать в диагностику raw TrackId, URL, токены, почту, данные аккаунта или аудиобайты.
 
-1. Check completion of ARM13 job in run 48358786906.
-2. If all required gates pass, export BETA120 through the existing owner-only workflow. Verify exact APK name, build provenance and SHA-256. Keep GitHub Draft Release unpublished.
-3. Give owner the APK for `UPDATE_EXISTING` on the one existing HONOR 50 (Android 13) installation.
-4. Do not uninstall, clear data, sign out, create another Yandex Music installation or request another account.
-5. After owner playback, read the new BETA120 TXT completely. First inspect response-side prefetch, pending wait, response cache hit/miss, then DTO replacement count.
-6. Only after an actual DTO replacement is observed proceed to Cipher marker-key passthrough.
-7. Acceptance is audible alternate audio on HONOR 50. Green CI, hook registration, Resolve approval or cache completion are not acceptance.
+## 4. Следующий утверждаемый план
 
-## 6. Required reading
+До согласования плана не менять рабочий аудиокод и не запускать новую сборку.
 
-1. This file: `docs/android/NEXT-CHAT.md`.
-2. [A1-324 — BETA119 response root cause and BETA120 fix](A1-324-BETA119-RESPONSE-DIAGNOSTIC-ROOTCAUSE-BETA120-FIX-20261209.md).
-3. [A1-322 — BETA119 owner trial](A1-322-BETA119-HONOR50-OWNER-TRIAL-NEXT-DIAGNOSTIC-20261209.md).
-4. [A1-320 — BETA117 diagnostic](A1-320-BETA117-HONOR50-DIAGNOSTIC-FILEINFO-GRANT-CACHE-20261209.md).
-5. [A1-299 — competitor-led defect closure protocol](A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md).
-6. [A1-312 — F_ckCensor response loader/correlation handoff](A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md).
-7. [A1-310 — F_ckCensor FileInfo response-boundary compatibility](A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md).
-8. [BETA120 device README](../../android/native-yandex-hooklab/device-host0-trial/README-RU.txt).
+1. Добавить минимальную read-only диагностику с ephemeral correlation ID / playback generation, чтобы связать request → Resolve → grant → cache → DTO patch → Cipher → codec → AudioTrack.
+2. Исправить сохранение диагностик: текущий TXT содержит `LOG_TRIMMED` и потерю 32,840 bytes предыдущей ротации. Следующий тестовый session log должен экспортироваться полностью.
+3. Проверить минимум три разных трека с существующими заменами, обычный трек без замены и переключения целевой/обычный через Next/Previous.
+4. Повторно проверить pause/resume, seek вперёд/назад, Next/Previous, фон/возврат, длительное воспроизведение и VPN reconnect.
+5. После PASS провести аудит кода: отделить рабочую FileInfo/Cipher цепочку от ненужных диагностических/старых Renderer/PCM экспериментов; удалять только доказанно неиспользуемое.
+6. После стабилизации подключить существующую админку и entitlement: бесплатные 3 дня при первом «Старт», серверная фиксация срока без сброса при переустановке, проверка прав при каждом Resolve, платный доступ по аккаунту/почте, отзыв при возврате платежа.
+7. Подключить реальный платёжный сервис и подтвердившиеся оплаты к серверной проверке. Только после этого готовить публичный релиз.
 
-Do not restart the project, do not roll back, and do not ask for the BETA119 diagnostic again.
+Полная детализация критериев, событий диагностики и порядка работ находится в A1-325.
+
+## 5. Что сделать прямо сейчас
+
+Ознакомиться с этим handoff и A1-325. Дождаться подтверждения владельцем плана. Не просить повторно BETA119/BETA117 TXT и не начинать очередную экспериментальную реализацию.
+
+Исторические документы A1-317, A1-322, A1-324 и предыдущие BETA handoffs использовать только для понимания происхождения исправления. Они superseded текущим статусом MAINLINE-1.
