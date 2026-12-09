@@ -1,3 +1,5 @@
+> **SUPERSEDED (2026-12-09):** BETA116 is historical. The owner has tested BETA117 and supplied the diagnostic; the current failure boundary and next task are recorded in [A1-320](A1-320-BETA117-HONOR50-DIAGNOSTIC-FILEINFO-GRANT-CACHE-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md). Do not follow the BETA116 owner-test instructions below.
+
 # A1-319 — BETA116 HTTP-status fallback and HONOR 50 owner trial
 
 Date: 2026-12-09  
