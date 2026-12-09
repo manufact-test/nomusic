@@ -1,6 +1,7 @@
 package pro.celikom.a1exitwitness;
 
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class FileInfoGrantCacheTest {
     public static void main(String[] args) throws Exception {
@@ -10,6 +11,7 @@ public final class FileInfoGrantCacheTest {
         ownerEpochIsBound();
         ttlExpires();
         clearReleasesWaiters();
+        responseWaitObservesCompletedGrant();
         System.out.println("CELIKOM_FILEINFO_PER_TRACK_GRANT_CACHE_PASS");
     }
 
@@ -76,6 +78,29 @@ public final class FileInfoGrantCacheTest {
         check(request.pending.await(0L, TimeUnit.MILLISECONDS), "clear releases pending waiter");
         check(cache.pending("707", 3L) == null, "clear removes pending entry");
         check(cache.grantCount() == 0 && cache.pendingCount() == 0, "clear empties cache");
+    }
+
+    private static void responseWaitObservesCompletedGrant() throws Exception {
+        FileInfoGrantCache<String> cache = new FileInfoGrantCache<>();
+        FileInfoGrantCache.Request<String> request =
+            cache.acquire("808", 4L, 1000L, 30000L);
+        AtomicBoolean accepted = new AtomicBoolean(false);
+        Thread resolver = new Thread(() -> {
+            try {
+                Thread.sleep(25L);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            accepted.set(cache.complete(request.pending, "response-grant", 1100L));
+        });
+        resolver.start();
+        check(request.pending.await(1000L, TimeUnit.MILLISECONDS),
+            "response wait is released by grant completion");
+        resolver.join();
+        check(accepted.get(), "response prefetch grant accepted");
+        check("response-grant".equals(cache.get("808", 4L, 1200L, 30000L)),
+            "response sees the completed exact-ID grant");
     }
 
     private static void check(boolean value, String message) {
