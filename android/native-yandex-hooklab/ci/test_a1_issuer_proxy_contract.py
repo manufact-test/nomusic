@@ -28,6 +28,10 @@ class IssuerProxyContractTest(unittest.TestCase):
             TESTS / "okhttp3/ResponseBody.java",
             TESTS / "retrofit2/Response.java",
             TESTS / "pro/celikom/a1exitwitness/FckResponseConstructorContractTest.java",
+            MODULE / "CelikoFileInfoResponsePatcher.java",
+            MODULE / "CelikoCipherPassthrough.java",
+            TESTS / "pro/celikom/a1exitwitness/CelikoFileInfoResponsePatcherTest.java",
+            TESTS / "pro/celikom/a1exitwitness/CelikoCipherPassthroughTest.java",
         ])
         with tempfile.TemporaryDirectory(prefix="celikom-issuer-proxy-jvm-") as tmp:
             subprocess.run(
@@ -50,17 +54,35 @@ class IssuerProxyContractTest(unittest.TestCase):
             )
             self.assertIn("FCK_RESPONSE_ALL_DECLARED_CONSTRUCTORS_SELECTED_PASS",
                           response_contract.stdout)
+            patch_contract = subprocess.run(
+                ["java", "-cp", tmp,
+                 "pro.celikom.a1exitwitness.CelikoFileInfoResponsePatcherTest"],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertIn("CELIKOM_FILEINFO_RESPONSE_REPLACEMENT_PASS",
+                          patch_contract.stdout)
+            cipher_contract = subprocess.run(
+                ["java", "-cp", tmp,
+                 "pro.celikom.a1exitwitness.CelikoCipherPassthroughTest"],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertIn("CELIKOM_CIPHER_PASSTHROUGH_SHAPES_PASS",
+                          cipher_contract.stdout)
 
     def test_android_resolve_matches_extension_audio_format_contract(self):
         owner = (MODULE / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
+        warm_start=owner.index("void warmFromPublisherTrackId(")
+        warm_end=owner.index("NativeOwnerControlPlane(Context",warm_start)
+        warm_method=owner[warm_start:warm_end]
+        self.assertIn("audio_formats=mp3&service=yandex&track_id=", warm_method)
         self.assertIn("audio_formats=mp3,m4a&service=yandex&track_id=", owner)
+        self.assertIn("grantForFileInfoResponse(String publisherTrackId)", owner)
         self.assertIn("private static boolean approvedAudio(JSONObject response)", owner)
         self.assertIn('"audio/mp4".equals(mime)', owner)
         self.assertIn("private static boolean verifyAudioRange(String url,String mimeType)", owner)
         self.assertIn("head[4]=='f' && head[5]=='t' && head[6]=='y' && head[7]=='p'", owner)
         self.assertIn("if(!approvedAudio(resolved))return;", owner)
         self.assertNotIn('!"audio/mpeg".equals(resolved.optString("mime_type"))', owner)
-        self.assertNotIn("audio_formats=mp3&service=yandex&track_id=", owner)
         self.assertNotIn("verifyMpegRange", owner)
         policy = (MODULE / "NativeTrackIdBetaPolicy.java").read_text(encoding="utf-8")
         for marker in ("OWNER_RESOLVE_NOT_FOUND", "OWNER_RESOLVE_NOT_ENTITLED",
@@ -115,6 +137,29 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("proxyShapeSummary()", policy)
         self.assertIn("NativeTrackIdBetaPolicy.proxyShapeSummary()", code)
 
+    def test_cipher_hooks_are_scoped_to_the_marker_key(self):
+        code=HOOK.read_text(encoding="utf-8")
+        self.assertIn("private synchronized void installFckCipherPassthroughHooks()",code)
+        self.assertIn("installFckCipherPassthroughHooks();",code)
+        start=code.index("private synchronized void installFckCipherPassthroughHooks()")
+        end=code.index("private synchronized void installFckFileInfoResponseWitness(",start)
+        method=code[start:end]
+        for marker in (
+            "javax.crypto.Cipher.class.getDeclaredMethods()",
+            "java.security.Key.class.isAssignableFrom(parameterTypes[1])",
+            "CelikoCipherPassthrough.isMarkerKey(encoded)",
+            "CelikoCipherPassthrough.tryPassThrough(",
+            "FCK_PASSTHROUGH_CIPHERS.put(cipher,Boolean.TRUE)",
+            "FCK_PASSTHROUGH_CIPHERS.remove(cipher)",
+            "fckCipherHooksReady=fckCipherInitHooksRegistered.get()>0",
+        ):
+            self.assertIn(marker,method)
+        self.assertIn("return chain.proceed();",method)
+        self.assertIn("private volatile boolean fckCipherHooksReady;",code)
+        self.assertIn("event=AUDIO_FCK_CIPHER_PASSTHROUGH;origin=EXPORT_SUMMARY;error=",code)
+        self.assertIn("SOURCE_FIRST_BATCH_READ_ONLY = true",code)
+        self.assertNotIn("enableOneOwner2010NativeExoTrial()",code)
+
     def test_fck_response_hook_covers_each_distinct_runtime_loader(self):
         code = HOOK.read_text(encoding="utf-8")
         start = code.index("private synchronized void installFckFileInfoResponseWitness(")
@@ -159,7 +204,10 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("isOkHttpResponse(argument)", method)
         self.assertIn("parameterTypes.length", method)
         self.assertIn('emit("AUDIO_FCK_REQUEST", "FILE_INFO_API",', code)
-        self.assertIn('eligibleForCurrentSourceRecheck(', method)
+        self.assertIn('eligibleForAudioReplacement(', method)
+        self.assertIn('owner.grantForFileInfoResponse(trackId)', method)
+        self.assertIn('CelikoFileInfoResponsePatcher.patch(body,grant.audioUrl)', method)
+        self.assertIn('fckFileInfoReplacementEvents.incrementAndGet()', method)
         self.assertIn('onConfirmedOriginalFileInfoResponse(', method)
         self.assertIn('originalResponseHttpCode(rawResponse)', method)
         self.assertIn('emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",', method)

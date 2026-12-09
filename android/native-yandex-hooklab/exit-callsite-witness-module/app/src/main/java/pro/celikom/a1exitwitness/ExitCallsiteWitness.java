@@ -48,14 +48,12 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Laboratory-only early-exit observer. Exactly one independent, disposable
- * CELIKOM package. Never scoped to ru.yandex.music, system or any user app.
- * Read-only diagnostics plus a deliberately isolated clone-owned AccountManager
- * type-namespace compatibility trial. Exactly the original Yandex account type
- * is rewritten to the independently owned CELIKOM type at the Android API
- * boundary; no result is forged, exception suppressed or publisher account read.
- * All unrelated media, protection, process and crash hooks remain read-only.
- * No exception messages, stack traces, account data, paths or URLs are logged.
+ * CELIKOM's independently signed Yandex clone module. The owner-approved audio
+ * experiment follows the F_ckCensor FileInfo route: a successful, correlated
+ * FileInfo response receives a signed CELIKOM MP3 URL and a marker key whose
+ * Cipher operations pass the MP3 bytes through unchanged. Unrelated Cipher
+ * instances and unrelated tracks keep their original behavior. The module
+ * remains scoped only to the CELIKOM clone package.
  */
 public final class ExitCallsiteWitness extends XposedModule {
     private static final String PACKAGE = "pro.celikom.yandex.nativeclonelab";
@@ -78,10 +76,12 @@ public final class ExitCallsiteWitness extends XposedModule {
         STOCK_ACCOUNT_TYPE + "." + PACKAGE;
     private static final String DIAGNOSTIC_BUTTON_TAG = "celikom_a1_diagnostic_export";
     private static volatile NativeOwnerControlPlane nativeOwnerControl;
-    // Preserve NAV45 read-only witness baseline and CI assertions; the
-    // actual diagnostic export carries a distinct new beta build marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V108_Y2025_CHILD_CALL_PROOF_ACROSS_RETURN_READONLY";
-    // BETA57 does not swap PCM or play the alternate. BETA56 remains frozen.
+    private static final Map<javax.crypto.Cipher,Boolean> FCK_PASSTHROUGH_CIPHERS =
+        Collections.synchronizedMap(new WeakHashMap<javax.crypto.Cipher,Boolean>());
+    // The owner export carries the exact response-rewrite experiment marker.
+    private static final String DIAGNOSTIC_BUILD = "NAV_V109_FCK_FILEINFO_CIPHER_REPLACEMENT_20261209";
+    // The old native Exo/Child admission route is frozen for this experiment.
+    // The only owner replacement route in BETA111 is FileInfo Response + Cipher.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
@@ -93,10 +93,9 @@ public final class ExitCallsiteWitness extends XposedModule {
     // requires that same object at first open and renderer lookup.
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
-    // BETA106 keeps bounded per-child weak identity tuples inside the existing
-    // coroutine scope; nested sibling callbacks cannot poison an exact child.
-    // Descriptor lifetime and MODE1 current-source observation remain read-only.
-    private static final String BETA_BUILD = "A1_BETA110_2010_FCK_RESPONSE_ALL_LOADERS_NATIVE_EXO_TRIAL_20261209";
+    // BETA111: successful FileInfo DTO URL/codec/key rewrite plus scoped
+    // Cipher pass-through for the signed CELIKOM MP3 URL.
+    private static final String BETA_BUILD = "A1_BETA111_FCK_FILEINFO_CIPHER_REPLACEMENT_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -314,6 +313,23 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Retrofit Response boundary. It observes only; never rewrites response,
     // error status, URL, codec, key, cache or Cipher behavior.
     private volatile boolean fckResponseConstructorHookReady;
+    private volatile boolean fckCipherHooksReady;
+    private final java.util.Set<Method> fckCipherHookedMethods =
+        new java.util.HashSet<>();
+    private final java.util.concurrent.atomic.AtomicInteger fckCipherInitHooksRegistered =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger fckCipherTransformHooksRegistered =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger fckCipherMarkerInitEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger fckCipherPassThroughCalls =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger fckCipherUnsupportedCalls =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger fckFileInfoReplacementEvents =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger fckFileInfoReplacementMisses =
+        new java.util.concurrent.atomic.AtomicInteger();
     // Retrofit Response may be defined by more than one runtime loader.
     // Keep class identity, not loader-name equality, as the de-duplication key.
     private final List<Class<?>> fckResponseHookedClasses = new java.util.ArrayList<>();
@@ -365,7 +381,8 @@ public final class ExitCallsiteWitness extends XposedModule {
         // All other songs, account states and PCM paths stay read-only.
         if(SOURCE_FIRST_BATCH_READ_ONLY) {
             NATIVE_EARLY_ADMISSION.enableSourceBatchReadOnly();
-            NATIVE_EARLY_ADMISSION.enableOneOwner2010NativeExoTrial();
+            // Deliberately do not enable the old native Exo substitution path:
+            // this build tests the competitor-style FileInfo/Cipher route alone.
         }
     }
 
@@ -4309,6 +4326,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             boolean trackIdRecorded =
                                                 rememberFileInfoRequestTrackId(
                                                     values[known.trackArgumentIndex]);
+                                            if(trackIdRecorded) {
+                                                NativeOwnerControlPlane prefetchOwner=nativeOwnerControl;
+                                                if(prefetchOwner!=null)
+                                                    prefetchOwner.warmFromPublisherTrackId(
+                                                        String.valueOf(values[known.trackArgumentIndex]));
+                                            }
                                             int requestCount =
                                                 fckFileInfoRequestEvents.incrementAndGet();
                                             if (requestCount <= 32)
@@ -4361,6 +4384,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private synchronized void installFckFileInfoResponseWitnessFromApi(ClassLoader appLoader) {
         if (appLoader == null || !fckResponsePinnedHost
                 || !PACKAGE.equals(Application.getProcessName())) return;
+        installFckCipherPassthroughHooks();
         // Match the competitor's app-loader entry point, but retain the
         // exact FileInfoApi and Retrofit Call loaders as independent candidates.
         installFckFileInfoResponseWitness(appLoader, "RETROFIT_APP_LOADER");
@@ -4380,6 +4404,78 @@ public final class ExitCallsiteWitness extends XposedModule {
         } catch (Throwable unavailable) {
             // Concrete proxy/handler loaders are retried when the API proxy is created.
         }
+    }
+
+    private synchronized void installFckCipherPassthroughHooks() {
+        if(fckCipherHooksReady)return;
+        for(Method method:javax.crypto.Cipher.class.getDeclaredMethods()) {
+            String name=method.getName();
+            Class<?>[] parameterTypes=method.getParameterTypes();
+            if("init".equals(name) && parameterTypes.length>=2
+                    && java.security.Key.class.isAssignableFrom(parameterTypes[1])) {
+                if(fckCipherHookedMethods.contains(method))continue;
+                try {
+                    method.setAccessible(true);
+                    hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            Object result=chain.proceed();
+                            try {
+                                Object rawKey=chain.getArg(1);
+                                Object receiver=chain.getThisObject();
+                                if(receiver instanceof javax.crypto.Cipher
+                                        && rawKey instanceof java.security.Key) {
+                                    byte[] encoded=((java.security.Key)rawKey).getEncoded();
+                                    javax.crypto.Cipher cipher=(javax.crypto.Cipher)receiver;
+                                    if(CelikoCipherPassthrough.isMarkerKey(encoded)) {
+                                        FCK_PASSTHROUGH_CIPHERS.put(cipher,Boolean.TRUE);
+                                        fckCipherMarkerInitEvents.incrementAndGet();
+                                    } else {
+                                        FCK_PASSTHROUGH_CIPHERS.remove(cipher);
+                                    }
+                                }
+                            } catch(Throwable ignored) { }
+                            return result;
+                        });
+                    fckCipherHookedMethods.add(method);
+                    fckCipherInitHooksRegistered.incrementAndGet();
+                } catch(Throwable ignored) { }
+            } else if((("update".equals(name) && parameterTypes.length>0)
+                    || "doFinal".equals(name))
+                    && (method.getReturnType()==byte[].class
+                        || method.getReturnType()==int.class)) {
+                if(fckCipherHookedMethods.contains(method))continue;
+                try {
+                    method.setAccessible(true);
+                    hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(chain -> {
+                            Object receiver=chain.getThisObject();
+                            if(!(receiver instanceof javax.crypto.Cipher)
+                                    || !Boolean.TRUE.equals(FCK_PASSTHROUGH_CIPHERS.get(
+                                        (javax.crypto.Cipher)receiver)))
+                                return chain.proceed();
+                            Object[] arguments=new Object[parameterTypes.length];
+                            for(int i=0;i<parameterTypes.length;i++)
+                                arguments[i]=chain.getArg(i);
+                            Object pass=CelikoCipherPassthrough.tryPassThrough(
+                                name,method.getReturnType(),parameterTypes,arguments);
+                            if(pass!=null) {
+                                fckCipherPassThroughCalls.incrementAndGet();
+                                return pass;
+                            }
+                            fckCipherUnsupportedCalls.incrementAndGet();
+                            return chain.proceed();
+                        });
+                    fckCipherHookedMethods.add(method);
+                    fckCipherTransformHooksRegistered.incrementAndGet();
+                } catch(Throwable ignored) { }
+            }
+        }
+        fckCipherHooksReady=fckCipherInitHooksRegistered.get()>0
+            && fckCipherTransformHooksRegistered.get()>0;
+        emit("AUDIO_FCK_CIPHER_HOOK","INIT",
+            fckCipherInitHooksRegistered.get()>0?"REGISTERED":"NO_HOOK");
+        emit("AUDIO_FCK_CIPHER_HOOK","UPDATE_DOFINAL",
+            fckCipherTransformHooksRegistered.get()>0?"REGISTERED":"NO_HOOK");
     }
 
     private synchronized void installFckFileInfoResponseWitness(
@@ -4458,17 +4554,44 @@ public final class ExitCallsiteWitness extends XposedModule {
                                                 : "REQUEST_TRACKID_UNSEEN");
                                     // No network mutation: only renew the proven
                                     // original selected-source issuer join.
-                                    boolean eligible = FckResponseConstructorContract
-                                        .eligibleForCurrentSourceRecheck(
-                                            trackId, recent,
-                                            originalResponseHttpCode(rawResponse),
-                                            bodyCategory);
-                                    boolean joined = eligible
+                                    int responseCode=originalResponseHttpCode(rawResponse);
+                                    boolean eligible=FckResponseConstructorContract
+                                        .eligibleForAudioReplacement(
+                                            trackId,recent,responseCode,bodyCategory);
+                                    boolean joined=eligible
                                         && STAGE_B_AUDIO.onConfirmedOriginalFileInfoResponse(trackId);
-                                    emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",
+                                    emit("AUDIO_FCK_RESPONSE_JOIN","RETROFIT_RESPONSE",
                                         joined ? "JOINED_CURRENT_SOURCE"
                                             : eligible ? "NO_CURRENT_SOURCE"
                                                 : "RESPONSE_NOT_ELIGIBLE");
+
+                                    // Competitor-style path: the real successful
+                                    // FileInfo response is the source boundary.
+                                    // The signed CELIKOM grant is keyed by this
+                                    // same request TrackId; no old Child/Factory
+                                    // publisher receipt is required here.
+                                    if(eligible && body!=null) {
+                                        NativeOwnerControlPlane owner=nativeOwnerControl;
+                                        pro.celikom.yandex.nativehooklab.NativeGrantContract.Grant grant=
+                                            owner==null?null:owner.grantForFileInfoResponse(trackId);
+                                        if(grant==null) {
+                                            fckFileInfoReplacementMisses.incrementAndGet();
+                                            if(owner!=null)owner.warmFromPublisherTrackId(trackId);
+                                            emit("AUDIO_FCK_REPLACEMENT","OWNER_GRANT",
+                                                "PENDING_OR_UNAVAILABLE");
+                                        } else {
+                                            CelikoFileInfoResponsePatcher.Result patch=
+                                                CelikoFileInfoResponsePatcher.patch(body,grant.audioUrl);
+                                            if(patch.applied) {
+                                                fckFileInfoReplacementEvents.incrementAndGet();
+                                                emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO","PATCHED");
+                                            } else {
+                                                fckFileInfoReplacementMisses.incrementAndGet();
+                                                emit("AUDIO_FCK_REPLACEMENT","FILEINFO_DTO",
+                                                    "DTO_SHAPE_OR_FIELD_MISMATCH");
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         } catch (Throwable ignored) {
@@ -8224,6 +8347,21 @@ public final class ExitCallsiteWitness extends XposedModule {
                 int responseEventCount=fckFileInfoResponseEvents.get();
                 output.write(("event=AUDIO_FCK_RESPONSE_OBSERVATIONS;origin=EXPORT_SUMMARY;error="
                     +(responseEventCount==0?"NONE":responseEventCount<=8?"FEW":"MANY")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                int replacementCount=fckFileInfoReplacementEvents.get();
+                output.write(("event=AUDIO_FCK_FILEINFO_REPLACEMENT;origin=EXPORT_SUMMARY;error="
+                    +(replacementCount==0?"NONE":replacementCount<=8?"FEW":"MANY")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                output.write(("event=AUDIO_FCK_CIPHER_HOOK;origin=EXPORT_SUMMARY;error="
+                    +(fckCipherHooksReady?"REGISTERED":"NOT_REGISTERED")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                int cipherCalls=fckCipherPassThroughCalls.get();
+                output.write(("event=AUDIO_FCK_CIPHER_PASSTHROUGH;origin=EXPORT_SUMMARY;error="
+                    +(cipherCalls==0?"NONE":cipherCalls<=8?"FEW":"MANY")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                int markerInits=fckCipherMarkerInitEvents.get();
+                output.write(("event=AUDIO_FCK_CIPHER_MARKER_INIT;origin=EXPORT_SUMMARY;error="
+                    +(markerInits==0?"NONE":markerInits<=8?"FEW":"MANY")
                     +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 int appExceptionCount=musicMetricaExceptions.get();
                 output.write(("event=METRICA_EXCEPTION_SUMMARY;origin=MUSIC_APP;error="

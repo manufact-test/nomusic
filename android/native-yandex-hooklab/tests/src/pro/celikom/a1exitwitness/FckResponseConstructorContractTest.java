@@ -27,10 +27,14 @@ public final class FckResponseConstructorContractTest {
 
         check(FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
             "123456", true, 200, "GET_FILE_INFO_DTO"), "MATCHING_SUCCESS_RECHECK");
+        check(FckResponseConstructorContract.eligibleForAudioReplacement(
+            "123456", true, 200, "GET_FILE_INFO_DTO"), "MATCHING_AUDIO_REPLACEMENT");
         check(FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
             "123456", true, 206, "FILE_INFO_DTO"), "FILEINFO_DTO_RECHECK");
         check(!FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
             "123456", false, 200, "GET_FILE_INFO_DTO"), "UNMATCHED_REQUEST_REJECTED");
+        check(!FckResponseConstructorContract.eligibleForAudioReplacement(
+            "123456", false, 200, "GET_FILE_INFO_DTO"), "UNMATCHED_AUDIO_REPLACEMENT_REJECTED");
         check(!FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
             "123456", true, 403, "GET_FILE_INFO_DTO"), "SERVER_ERROR_REJECTED");
         check(!FckResponseConstructorContract.eligibleForCurrentSourceRecheck(

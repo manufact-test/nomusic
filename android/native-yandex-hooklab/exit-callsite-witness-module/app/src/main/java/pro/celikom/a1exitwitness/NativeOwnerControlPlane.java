@@ -24,8 +24,9 @@ import javax.net.ssl.HttpsURLConnection;
  *
  * Uses existing CELIKOM server contracts and clone-private AndroidKeyStore.
  * Work stays off the main thread. Every Next/Stop invalidates pending results.
- * A signed URL is never an original Yandex album/edition proof: those must
- * arrive independently from the same original source BEFORE native prepare.
+ * The F_ckCensor-style response route uses a fresh signed CELIKOM URL only
+ * after the original FileInfo request exposes the exact allowlisted TrackId.
+ * It does not claim that the CELIKOM grant is publisher Album/edition metadata.
  */
 final class NativeOwnerControlPlane {
     interface Status { void done(String code); }
@@ -57,7 +58,9 @@ final class NativeOwnerControlPlane {
         WarmGrant current=warmGrant;
         if(current!=null && current.owner==owner
                 && current.track.equals(originalTrackId)
-                && System.currentTimeMillis()-current.atMs<30000)return;
+                && System.currentTimeMillis()-current.atMs<30000
+                && "audio/mpeg".equals(current.grant.mimeType)
+                && validTrialGrant(originalTrackId,current.grant))return;
         if(originalTrackId.equals(warmingId))return;
         warmingId=originalTrackId;
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.PREFETCH_STARTED);
@@ -71,7 +74,7 @@ final class NativeOwnerControlPlane {
                     return;
                 }
                 JSONObject result=request(
-                    "resolve?audio_formats=mp3,m4a&service=yandex&track_id="
+                    "resolve?audio_formats=mp3&service=yandex&track_id="
                     +originalTrackId,null,access(owner));
                 if(owner!=epoch.get() || latest!=latestPrefetch.get()
                         || !enabled) {
@@ -99,6 +102,29 @@ final class NativeOwnerControlPlane {
             } finally {if(owner==epoch.get())warmingId=null;}
         });
     }
+
+    /**
+     * Current replacement URL for the competitor-style FileInfo response path.
+     * This is a CELIKOM replacement grant, not publisher Album/edition proof.
+     * The owner session, exact allowlisted TrackId, warm window, signature,
+     * expiry and MP3 format are all revalidated at the response boundary.
+     */
+    NativeGrantContract.Grant grantForFileInfoResponse(String publisherTrackId) {
+        if(!enabled || !NativeTrackIdBetaPolicy.allows(publisherTrackId))return null;
+        long owner=epoch.get();
+        WarmGrant warm=warmGrant;
+        long now=System.currentTimeMillis();
+        if(warm==null || warm.owner!=owner
+                || !publisherTrackId.equals(warm.track)
+                || now<warm.atMs || now-warm.atMs>=30000L
+                || owner!=epoch.get() || !enabled)return null;
+        NativeGrantContract.Grant scoped=NativeTrackIdBetaPolicy.signedTrialGrant(
+            publisherTrackId,warm.grant,ORIGIN,now);
+        if(scoped==null || !"audio/mpeg".equals(scoped.mimeType)
+                || owner!=epoch.get() || !enabled)return null;
+        return scoped;
+    }
+
     NativeOwnerControlPlane(Context context,NativeEarlySourceLifecycleBridge bridge) {
         if(context==null || bridge==null)throw new IllegalArgumentException("OWNER_REQUIRED");
         this.session=new NativeOwnerSession(context);
