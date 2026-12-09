@@ -12,6 +12,11 @@ public final class FckResponseBodyContractTest {
     private static final class ChildResponse extends ParentResponse {
         private Object body(int ignored) { return null; }
     }
+    private static final class ObfuscatedResponse {
+        private TypedDto a() { return null; }
+        private okhttp3.Response raw() { return null; }
+        private okhttp3.ResponseBody errorBody() { return null; }
+    }
     private static final class WrongResponse {
         private void body() {}
         private static Object bodyStatic() { return null; }
@@ -27,6 +32,15 @@ public final class FckResponseBodyContractTest {
             "INHERITED_TYPED_BODY_METHOD_FOUND");
         check(methods.get(0).getReturnType() == TypedDto.class,
             "TYPED_RETURN_ACCEPTED");
+
+        List<Method> obfuscated =
+            FckResponseBodyContract.matchingBodyMethods(ObfuscatedResponse.class);
+        check(obfuscated.size() == 1, "ONE_STRUCTURAL_BODY_GETTER");
+        check(obfuscated.get(0).getName().equals("a"),
+            "OBFUSCATED_BODY_GETTER_NAME_ACCEPTED");
+        check(obfuscated.get(0).getReturnType() == TypedDto.class,
+            "OBFUSCATED_TYPED_BODY_RETURN_ACCEPTED");
+
         check(FckResponseBodyContract.matchingBodyMethods(WrongResponse.class).isEmpty(),
             "VOID_AND_STATIC_BODY_METHODS_REJECTED");
         check(FckResponseBodyContract.matchingBodyMethods(null).isEmpty(),

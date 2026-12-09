@@ -6,11 +6,10 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Exact Retrofit Response class selector for the pinned #120 runtime.
+ * Retrofit Response class selector for the pinned #120 runtime.
  *
- * Retrofit's constructor ABI can differ across the host's bundled versions.
- * Restrict by the exact Response class name, then inspect each constructor's
- * arguments at runtime instead of assuming one library signature.
+ * The host's constructor ABI varies. Restrict by the exact Response class name,
+ * hook every declared constructor, and inspect live arguments before processing.
  */
 public final class FckResponseConstructorContract {
     private FckResponseConstructorContract() {}
@@ -23,14 +22,10 @@ public final class FckResponseConstructorContract {
     public static List<Constructor<?>> matchingConstructors(Class<?> responseClass) {
         if (!isResponseClass(responseClass)) return Collections.emptyList();
         List<Constructor<?>> matches = new ArrayList<>();
-        for (Constructor<?> candidate : responseClass.getDeclaredConstructors()) {
-            Class<?>[] parameters = candidate.getParameterTypes();
-            if (parameters.length != 3
-                    || !"okhttp3.Response".equals(parameters[0].getName())
-                    || !"okhttp3.ResponseBody".equals(parameters[2].getName())
-                    || parameters[1].isPrimitive()) continue;
-            matches.add(candidate);
-        }
+        // The pinned Yandex runtime does not use the assumed standard Retrofit
+        // constructor ABI. Hook every declared constructor, then identify the
+        // actual raw response and parsed DTO from the live arguments.
+        Collections.addAll(matches, responseClass.getDeclaredConstructors());
         return Collections.unmodifiableList(matches);
     }
     /** Successful, request-correlated FileInfo response eligible for replacement. */

@@ -7,7 +7,7 @@ from pathlib import Path
 
 EXPECTED_VERDICT = "METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO"
 OUTPUT_DIRECTORY = "celikom-a1-owner-phone-test"
-OUTPUT_NAME = "CELIKOM-A1-BETA114-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
+OUTPUT_NAME = "CELIKOM-A1-BETA115-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
 MAX_APK_BYTES = 150_000_000
 MIN_APK_BYTES = 1_000_000
 
@@ -32,6 +32,8 @@ def export_after_native_acceptance(source_apk, report: dict, runner_temp) -> dic
         and report.get("single_clone_installed_after_original") is True
         and report.get("original_splits_installed_before_clone") == 16
         and report.get("host0_registration_gate") == "PASS"
+        and report.get("fck_response_hook_status") == "REGISTERED"
+        and report.get("fck_response_boundary_gate") == "PASS"
         and report.get("host0_original_yandex_and_celikom_same_main_registration") is True
         and report.get("host0_task_1_completed") is False
     )

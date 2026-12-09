@@ -841,9 +841,16 @@ def run(xapk):
                 guest("dumpsys","activity","exit-info",DEST,timeout=45).stdout,
                 raw_logcat,
                 stable_live_main_pid=stable_pid)
+            report["fck_response_hook_status"]=report["scoped_own_readonly_witness"].get(
+                "fck_response_hook_status","NOT_SEEN")
+            report["fck_response_hook_failure_reasons"]=report[
+                "scoped_own_readonly_witness"].get("fck_response_hook_failure_reasons",[])
+            report["fck_response_boundary_gate"]="PASS" if (
+                report["fck_response_hook_status"]=="REGISTERED") else "NO_GO"
             report["verdict"]=(
                 "CLONE_ONLY_STABLE_DIFFERENTIAL_NOT_PRODUCT_PASS"
-                if observed["stable"] and report["master_key_init_runtime_status"] in (
+                if observed["stable"] and report["fck_response_boundary_gate"]=="PASS" and
+                report["master_key_init_runtime_status"] in (
                     "ORIGINAL_KEY_PERSISTED", "EXISTING_UNCHANGED") and report["onboarding_writer_hook_status"] == "REGISTERED" and
                     report["activity_result_delivery_hook_status"] == "REGISTERED" and
                     report["master_token_read_hook_status"] == "REGISTERED" and
@@ -928,6 +935,12 @@ def run(xapk):
         # HOST-0 must be measured in the ACTUAL assembled and running APK.
         # Neither JVM tests nor merely bundling the module count as a hook.
         observed_host=report["scoped_own_readonly_witness"]
+        report["fck_response_hook_status"]=observed_host.get(
+            "fck_response_hook_status","NOT_SEEN")
+        report["fck_response_hook_failure_reasons"]=observed_host.get(
+            "fck_response_hook_failure_reasons",[])
+        report["fck_response_boundary_gate"]="PASS" if (
+            report["fck_response_hook_status"]=="REGISTERED") else "NO_GO"
         report["host0_native_mode0_hooks_registered"]=observed_host[
             "host0_current_apk_all_mode0_hooks_registered"]
         report["host0_native_mode0_hook_results"]=observed_host[
@@ -938,6 +951,7 @@ def run(xapk):
             report["native_clone_main_75s"]
             and report["host0_original_yandex_and_celikom_same_main_registration"]
             and report["single_clone_installed_after_original"]
+            and report["fck_response_boundary_gate"]=="PASS"
         ) else "NO_GO"
         report["host0_task_1_completed"]=False # live integrated controls not proven
         report["publisher_still_installed_after_clone_start"] = sum(
@@ -946,6 +960,7 @@ def run(xapk):
         report["verdict"] = (
             "METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO"
             if report["native_clone_main_75s"] and
+               report["fck_response_boundary_gate"]=="PASS" and
                report["master_key_init_runtime_status"] in (
                    "ORIGINAL_KEY_PERSISTED", "EXISTING_UNCHANGED") and
                report["onboarding_writer_hook_status"] == "REGISTERED" and

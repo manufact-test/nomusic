@@ -79,7 +79,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final Map<javax.crypto.Cipher,Boolean> FCK_PASSTHROUGH_CIPHERS =
         Collections.synchronizedMap(new WeakHashMap<javax.crypto.Cipher,Boolean>());
     // The owner export carries the exact response-rewrite experiment marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V111_FCK_FILEINFO_PARSE_RESPONSE_20261209";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V112_FCK_FILEINFO_CALL_DELEGATE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
     // The only owner replacement route in BETA114 is FileInfo Response + Cipher.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
@@ -95,7 +95,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA112: successful FileInfo DTO URL/codec/key rewrite plus scoped
     // Cipher pass-through for the signed CELIKOM MP3 URL.
-    private static final String BETA_BUILD = "A1_BETA114_FCK_FILEINFO_RESPONSE_ABI_20261209";
+    private static final String BETA_BUILD = "A1_BETA115_FCK_FILEINFO_RESPONSE_DELEGATE_ABI_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -4385,7 +4385,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     if (fileInfoCall && callResult != null) {
                         try {
                             installFckOkHttpCallParseResponseWitness(
-                                callResult.getClass(), "RETROFIT_CALL_INSTANCE");
+                                callResult, "RETROFIT_CALL_INSTANCE");
                         } catch (Throwable ignored) { }
                     }
                     return callResult;
@@ -4505,8 +4505,6 @@ public final class ExitCallsiteWitness extends XposedModule {
                 || !PACKAGE.equals(Application.getProcessName())) return;
         final Class<?> response;
         try {
-            // The Retrofit proxy's own loader is preferred. The context loader
-            // can be an outer/split loader and may not resolve Retrofit classes.
             response = Class.forName("retrofit2.Response", false, loader);
         } catch (ClassNotFoundException missing) {
             emit("AUDIO_FCK_RESPONSE_HOOK", loaderOrigin, "RESPONSE_CLASS_MISSING");
@@ -4533,12 +4531,38 @@ public final class ExitCallsiteWitness extends XposedModule {
                 hook(candidate).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         try {
-                            // Retrofit Response(rawResponse, body, errorBody):
-                            // the parsed DTO is exactly argument 1.
-                            Object rawResponse = chain.getArg(0);
-                            String rawText = fckRawResponseUrlText(rawResponse);
-                            if (isFckFileInfoUrl(rawText)) {
-                                Object body = chain.getArg(1);
+                            Object rawResponse = null;
+                            Object body = null;
+                            Object fallbackBody = null;
+                            String rawText = null;
+                            for (int i = 0; i < candidate.getParameterCount(); i++) {
+                                Object argument = chain.getArg(i);
+                                if (argument == null) continue;
+                                boolean dtoCandidate =
+                                    CelikoFileInfoResponsePatcher.hasFileInfoCandidate(argument);
+                                String candidateText = dtoCandidate
+                                    ? null : fckRawResponseUrlText(argument);
+                                if (candidateText != null && isFckFileInfoUrl(candidateText)) {
+                                    rawResponse = argument;
+                                    rawText = candidateText;
+                                    continue;
+                                }
+                                if (dtoCandidate) {
+                                    body = argument;
+                                    continue;
+                                }
+                                String argumentClass = argument.getClass().getName();
+                                if (fallbackBody == null
+                                        && !isOkHttpResponseBody(argument)
+                                        && !argumentClass.startsWith("okhttp3.")
+                                        && !argumentClass.startsWith("java.")
+                                        && !argumentClass.startsWith("android.")
+                                        && !argumentClass.startsWith("kotlin.")) {
+                                    fallbackBody = argument;
+                                }
+                            }
+                            if (rawText != null) {
+                                if (body == null) body = fallbackBody;
                                 processFckFileInfoResponse(rawResponse, body, rawText,
                                     "RESPONSE_CONSTRUCTOR");
                             }
@@ -4549,7 +4573,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                     });
                 registered = true;
             } catch (Throwable ignored) {
-                // A failed constructor does not prevent another exact constructor from registering.
+                // A failed constructor does not prevent another declared constructor from registering.
             }
         }
         if (registered) {
@@ -4561,13 +4585,6 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
-
-    /**
-     * Retrofit's public body() getter is the final consumer boundary: it runs
-     * after Response has its raw OkHttp request and parsed DTO, but before the
-     * caller receives that DTO. This remains available even if a build's
-     * Response constructor or OkHttpCall implementation differs.
-     */
     private synchronized void installFckResponseBodyGetterWitness(
             Class<?> responseClass, String loaderOrigin) {
         if (responseClass == null) return;
@@ -4589,8 +4606,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                         }
                         try {
                             Object response = chain.getThisObject();
-                            Object raw = response.getClass().getMethod("raw")
-                                .invoke(response);
+                            Object raw = fckRetrofitRawResponse(response);
                             String rawText = fckRawResponseUrlText(raw);
                             if (isFckFileInfoUrl(rawText))
                                 processFckFileInfoResponse(raw, body, rawText,
@@ -4619,11 +4635,11 @@ public final class ExitCallsiteWitness extends XposedModule {
      * constructor hook registers but does not observe the response instance.
      */
     private synchronized void installFckOkHttpCallParseResponseWitness(
-            Class<?> callClass, String loaderOrigin) {
-        if (callClass == null || !fckResponsePinnedHost
+            Object callInstance, String loaderOrigin) {
+        if (callInstance == null || !fckResponsePinnedHost
                 || !PACKAGE.equals(Application.getProcessName())) return;
         List<Method> candidates =
-            FckOkHttpCallContract.matchingParseResponseMethods(callClass);
+            FckOkHttpCallContract.matchingParseResponseMethodsForInstance(callInstance);
         if (candidates.isEmpty()) {
             emit("AUDIO_FCK_PARSE_RESPONSE_HOOK", loaderOrigin, "NO_MATCHING_METHOD");
             return;
@@ -4635,6 +4651,12 @@ public final class ExitCallsiteWitness extends XposedModule {
                 continue;
             }
             try {
+                // The actual parsed-response type is the authoritative loader
+                // for Response; the returned Call may itself be an executor wrapper.
+                ClassLoader responseLoader = method.getReturnType().getClassLoader();
+                if (responseLoader != null)
+                    installFckFileInfoResponseWitness(
+                        responseLoader, "RETROFIT_CALL_INSTANCE");
                 method.setAccessible(true);
                 hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
@@ -4664,12 +4686,67 @@ public final class ExitCallsiteWitness extends XposedModule {
         }
     }
 
-    private void processFckRetrofitResponseObject(Object response, String origin) {
-        if (response == null
-                || !"retrofit2.Response".equals(response.getClass().getName())) return;
+    private static boolean isFckRawResponseType(Class<?> type) {
+        if (type == null) return false;
+        for (Class<?> current = type;
+                current != null && current != Object.class;
+                current = current.getSuperclass()) {
+            if ("okhttp3.Response".equals(current.getName())) return true;
+            for (Method method : current.getDeclaredMethods()) {
+                if (!java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                        && method.getName().equals("request")
+                        && method.getParameterCount() == 0
+                        && !method.getReturnType().isPrimitive()) return true;
+            }
+        }
+        return false;
+    }
+
+    private static Object fckRetrofitRawResponse(Object response) {
+        if (response == null) return null;
         try {
             Object raw = response.getClass().getMethod("raw").invoke(response);
-            Object body = response.getClass().getMethod("body").invoke(response);
+            if (raw != null) return raw;
+        } catch (Throwable ignored) { }
+        for (Class<?> current = response.getClass();
+                current != null && current != Object.class;
+                current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                if (java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                        || method.getParameterCount() != 0
+                        || !isFckRawResponseType(method.getReturnType())) continue;
+                try {
+                    method.setAccessible(true);
+                    Object raw = method.invoke(response);
+                    if (raw != null) return raw;
+                } catch (Throwable ignored) { }
+            }
+        }
+        return null;
+    }
+
+    private static Object fckRetrofitBody(Object response) {
+        if (response == null) return null;
+        Object fallback = null;
+        for (Method method : FckResponseBodyContract.matchingBodyMethods(response.getClass())) {
+            try {
+                method.setAccessible(true);
+                Object body = method.invoke(response);
+                if (body != null
+                        && CelikoFileInfoResponsePatcher.hasFileInfoCandidate(body))
+                    return body;
+                if (fallback == null) fallback = body;
+            } catch (Throwable ignored) { }
+        }
+        return fallback;
+    }
+
+    private void processFckRetrofitResponseObject(Object response, String origin) {
+        if (response == null) return;
+        try {
+            Object raw = fckRetrofitRawResponse(response);
+            if (raw == null) return;
+            Object body = fckRetrofitBody(response);
             String rawText = fckRawResponseUrlText(raw);
             if (isFckFileInfoUrl(rawText))
                 processFckFileInfoResponse(raw, body, rawText, origin);
