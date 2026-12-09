@@ -30,8 +30,12 @@ class IssuerProxyContractTest(unittest.TestCase):
             TESTS / "pro/celikom/a1exitwitness/FckResponseConstructorContractTest.java",
             MODULE / "CelikoFileInfoResponsePatcher.java",
             MODULE / "CelikoCipherPassthrough.java",
+            MODULE / "NativeTrackIdBetaPolicy.java",
+            MODULE / "NativeFileInfoReplacementPolicy.java",
+            BASE / "app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java",
             TESTS / "pro/celikom/a1exitwitness/CelikoFileInfoResponsePatcherTest.java",
             TESTS / "pro/celikom/a1exitwitness/CelikoCipherPassthroughTest.java",
+            TESTS / "pro/celikom/a1exitwitness/NativeFileInfoReplacementPolicyTest.java",
         ])
         with tempfile.TemporaryDirectory(prefix="celikom-issuer-proxy-jvm-") as tmp:
             subprocess.run(
@@ -68,6 +72,13 @@ class IssuerProxyContractTest(unittest.TestCase):
             )
             self.assertIn("CELIKOM_CIPHER_PASSTHROUGH_SHAPES_PASS",
                           cipher_contract.stdout)
+            fileinfo_grant_contract = subprocess.run(
+                ["java", "-cp", tmp,
+                 "pro.celikom.a1exitwitness.NativeFileInfoReplacementPolicyTest"],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertIn("CELIKOM_FILEINFO_ANY_TRACKID_SIGNED_GRANT_PASS",
+                          fileinfo_grant_contract.stdout)
 
     def test_android_resolve_matches_extension_audio_format_contract(self):
         owner = (MODULE / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
@@ -89,6 +100,27 @@ class IssuerProxyContractTest(unittest.TestCase):
                        "OWNER_RESOLVE_UNSUPPORTED_MIME", "OWNER_RESOLVE_MPEG",
                        "OWNER_RESOLVE_MP4", "SIGNED_AUDIO_READY"):
             self.assertIn(marker, policy)
+
+    def test_fileinfo_replacement_uses_exact_request_id_and_signed_grant(self):
+        owner = (MODULE / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
+        warm_start = owner.index("void warmFromPublisherTrackId(")
+        warm_end = owner.index("NativeOwnerControlPlane(Context", warm_start)
+        warm = owner[warm_start:warm_end]
+        self.assertIn("NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId)", warm)
+        self.assertNotIn("NativeTrackIdBetaPolicy.allows(", warm)
+        self.assertIn("readFileInfoTrialGrant(originalTrackId,result)", warm)
+        self.assertIn("validFileInfoTrialGrant(originalTrackId,grant)", warm)
+        grant_start = owner.index("NativeGrantContract.Grant grantForFileInfoResponse(")
+        grant_end = owner.index("NativeOwnerControlPlane(Context", grant_start)
+        response_grant = owner[grant_start:grant_end]
+        self.assertIn("NativeFileInfoReplacementPolicy.allowsTrackId(publisherTrackId)",
+                      response_grant)
+        self.assertIn("NativeFileInfoReplacementPolicy.signedGrant(", response_grant)
+        self.assertNotIn("NativeTrackIdBetaPolicy.allows(", response_grant)
+        policy = (MODULE / "NativeFileInfoReplacementPolicy.java").read_text(encoding="utf-8")
+        self.assertIn("NativeGrantContract.isExactTrackId(trackId)", policy)
+        self.assertIn("NativeGrantContract.isAcceptable(", policy)
+        self.assertIn('if (!"audio/mpeg".equals(mime)) return null;', policy)
 
     def test_runtime_hook_uses_exact_proxy_shape_and_original_handler_once(self):
         code = HOOK.read_text(encoding="utf-8")
