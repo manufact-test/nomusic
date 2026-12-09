@@ -55,6 +55,7 @@ final class NativeTrackIdBetaPolicy {
         OWNER_RESOLVE_MPEG, OWNER_RESOLVE_MP4, SIGNED_AUDIO_READY,
         OWNER_RESPONSE_INVALID, OWNER_SIGNED_GRANT_VALID,
         OWNER_AUDIO_RANGE_VALID, OWNER_AUDIO_RANGE_REJECTED,
+        OWNER_GRANT_SCOPE_BOUND, OWNER_GRANT_FILE_SEALED,
         OWNER_PREFETCH_SUPERSEDED, OWNER_SOURCE_WINDOW_CLOSED,
         OWNER_OFFER_REJECTED, OWNER_NETWORK_OR_RESPONSE_ERROR,
         OWNER_RESOLVE_JSON_INVALID, OWNER_RESOLVE_TRANSPORT_ERROR,
@@ -116,6 +117,7 @@ final class NativeTrackIdBetaPolicy {
             case OWNER_RESOLVE_NOT_FOUND: case OWNER_RESOLVE_NOT_ENTITLED:
             case OWNER_NETWORK_OR_RESPONSE_ERROR: case OWNER_AUDIO_RANGE_VALID:
             case OWNER_AUDIO_RANGE_REJECTED:
+            case OWNER_GRANT_SCOPE_BOUND: case OWNER_GRANT_FILE_SEALED:
             case GRANT_ADMITTED: case EXACT_PREPARE:
             case PREPARE_UNVERIFIED: case DECISION_ALTERNATE: case DATASOURCE_ARMED:
             case AUDIO_OPEN: case AUDIO_READ: case ALT_OPEN_FAILURE:
@@ -344,8 +346,7 @@ final class NativeTrackIdBetaPolicy {
             serverGrant.durationMs,serverGrant.version,serverGrant.approved,
             serverGrant.entitled,serverGrant.audioUrl,
             serverGrant.expiresAtMs,serverGrant.mimeType);
-        return NativeGrantContract.isAcceptable(
-            scoped,publisherTrackId,BETA_ALBUM,BETA_EDITION,
-            scoped.durationMs,allowedOrigin,unixNowMs)?scoped:null;
+        return NativeGrantContract.isOwnerGrantAcceptable(
+            scoped,publisherTrackId,allowedOrigin,unixNowMs)?scoped:null;
     }
 }

@@ -314,7 +314,7 @@ final class NativeOwnerControlPlane {
                 && now>=ready.atMs && now-ready.atMs<30000
                 && validTrialGrant(publisherTrackId,ready.grant)) {
             // Fast synchronous path: same signed, previously range-checked grant.
-            offerExactBeta(generation,originalTrack,originalAlbum,originalSource,
+            offerExactBeta(owner,generation,originalTrack,originalAlbum,originalSource,
                 publisherTrackId,ready.grant);
             return;
         }
@@ -349,7 +349,7 @@ final class NativeOwnerControlPlane {
                         NativeTrackIdBetaPolicy.Step.OWNER_SOURCE_WINDOW_CLOSED);
                     return;
                 }
-                offerExactBeta(generation,originalTrack,originalAlbum,
+                offerExactBeta(owner,generation,originalTrack,originalAlbum,
                     originalSource,publisherTrackId,grant);
             } catch(Exception failure) {
                 markResolveFailure(failure);
@@ -474,15 +474,61 @@ final class NativeOwnerControlPlane {
         }
         return ok;
     }
-    private void offerExactBeta(long generation,Object originalTrack,Object originalAlbum,
-            Object originalSource,String publisherTrackId,NativeGrantContract.Grant grant) {
-        if(bridge.offerLimitedBetaSignedAudio(generation,originalTrack,
-                originalAlbum,originalSource,publisherTrackId,grant,ORIGIN)) {
-            ExitCallsiteWitness.approvedOwnerDecodedAudio(grant,generation);
-        } else {
+    /**
+     * Always enqueue materialization, including the warm-grant path. The
+     * original Player setter/Flow callbacks never wait for network or disk.
+     */
+    private void offerExactBeta(long owner,long generation,Object originalTrack,
+            Object originalAlbum,Object originalSource,String publisherTrackId,
+            NativeGrantContract.Grant serverGrant) {
+        network.execute(()->offerExactBetaOnWorker(owner,generation,originalTrack,
+            originalAlbum,originalSource,publisherTrackId,serverGrant));
+    }
+
+    private void offerExactBetaOnWorker(long owner,long generation,Object originalTrack,
+            Object originalAlbum,Object originalSource,String publisherTrackId,
+            NativeGrantContract.Grant serverGrant) {
+        if(!enabled || owner!=epoch.get() || bridge.generation()!=generation
+                || !bridge.isSuccessfulOriginalSource(
+                    generation,originalTrack,originalAlbum,originalSource))
+            return;
+        long now=System.currentTimeMillis();
+        NativeGrantContract.Grant scoped=NativeTrackIdBetaPolicy.signedTrialGrant(
+            publisherTrackId,serverGrant,ORIGIN,now);
+        if(scoped==null || !"audio/mpeg".equals(scoped.mimeType)
+                || !NativeGrantContract.isOwnerGrantAcceptable(
+                    scoped,publisherTrackId,ORIGIN,now)
+                || !bridge.offerOwnerGrantSource(generation,originalTrack,
+                    originalAlbum,originalSource,publisherTrackId,scoped,ORIGIN)) {
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.OWNER_OFFER_REJECTED);
+            return;
         }
+        String currentSid=ownerSessionId;
+        if(currentSid==null || !currentSid.matches("[1-9][0-9]{0,17}")) {
+            try {currentSid=currentOwnerSessionId(owner);}
+            catch(Exception unavailable) {currentSid=null;}
+        }
+        if(!enabled || owner!=epoch.get() || bridge.generation()!=generation
+                || !bridge.hasExactOwnerGrant(generation,originalTrack,
+                    originalAlbum,originalSource,scoped))
+            return;
+        boolean sealedFileReady=
+            ExitCallsiteWitness.materializeNative120OwnerApprovedFile(
+                generation,originalTrack,originalAlbum,originalSource,
+                publisherTrackId,scoped,currentSid);
+        if(!sealedFileReady) {
+            NativeTrackIdBetaPolicy.mark(
+                NativeTrackIdBetaPolicy.Step.OWNER_OFFER_REJECTED);
+            return;
+        }
+        if(!enabled || owner!=epoch.get() || bridge.generation()!=generation
+                || !bridge.hasExactOwnerGrant(generation,originalTrack,
+                    originalAlbum,originalSource,scoped))
+            return;
+        NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.OWNER_GRANT_FILE_SEALED);
+        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.GRANT_ADMITTED);
     }
     private static void markResolveFailure(Exception failure) {
         NativeTrackIdBetaPolicy.mark(

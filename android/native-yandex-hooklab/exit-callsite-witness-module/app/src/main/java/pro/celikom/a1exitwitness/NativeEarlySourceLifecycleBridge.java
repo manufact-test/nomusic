@@ -15,11 +15,13 @@ import java.util.function.LongSupplier;
  * in-memory original publisher TrackId candidate. It never logs or persists
  * raw IDs, titles, URLs, media bytes, account data or filenames.
  *
- * The owner-consented trackId-only grant and its local Album/Edition tags are
- * NOT publisher metadata. They cannot mint a semantic receipt or admit audio.
- * Strict admission still requires independent original publisher
- * Track/Album/Edition/duration evidence, the full certified-source grant,
- * exact selected Period/Child/Factory and first-open admission.
+ * The explicit one-owner 2010 path has a separate CELIKOM OwnerGrantSource
+ * contract. Its signed grant authorizes the replacement asset, while the
+ * actual publisher TrackId and exact original Track/Album/Source references,
+ * setter generation, current Period/SLOT_B holder, returned Child and installed
+ * Factory are independently re-proven. CELIKOM album/edition/duration remain
+ * owner-catalog asset fields and are never represented as Yandex metadata.
+ * All other tracks retain the original publisher-semantic receipt gate.
  */
 final class NativeEarlySourceLifecycleBridge
         implements NativeRendererStreamEvidence.EarlyOriginalSourceObserver,
@@ -94,6 +96,64 @@ final class NativeEarlySourceLifecycleBridge
         }
     }
     private CertifiedPublisherSource certifiedPublisherSource;
+
+    /** Immutable CELIKOM owner grant bound to the exact successful setter tuple. */
+    static final class OwnerGrantSource {
+        final Object track,album,source;
+        final long generation,durationMs;
+        final String trackId,albumId,editionId;
+        final NativeGrantContract.Grant grant;
+        OwnerGrantSource(Object track,Object album,Object source,long generation,
+                NativeGrantContract.Grant grant) {
+            this.track=track;this.album=album;this.source=source;
+            this.generation=generation;this.grant=grant;
+            trackId=grant.trackId;albumId=grant.albumId;editionId=grant.editionId;
+            durationMs=grant.durationMs;
+        }
+        public boolean matches(Object selectedTrack,Object selectedAlbum,
+                Object selectedSource,long selectedGeneration,String selectedTrackId,
+                String selectedAlbumId,String selectedEditionId,long assetDurationMs,
+                Object exactGrant) {
+            if(selectedTrack!=track || selectedAlbum!=album || selectedSource!=source
+                    || selectedGeneration!=generation || !trackId.equals(selectedTrackId)
+                    || !albumId.equals(selectedAlbumId) || !editionId.equals(selectedEditionId)
+                    || durationMs!=assetDurationMs || exactGrant==null)return false;
+            try {
+                Class<?> type=exactGrant.getClass();
+                return trackId.equals(type.getField("trackId").get(exactGrant))
+                    && albumId.equals(type.getField("albumId").get(exactGrant))
+                    && editionId.equals(type.getField("editionId").get(exactGrant))
+                    && durationMs==type.getField("durationMs").getLong(exactGrant)
+                    && grant.version==type.getField("version").getLong(exactGrant)
+                    && grant.approved==type.getField("approved").getBoolean(exactGrant)
+                    && grant.entitled==type.getField("entitled").getBoolean(exactGrant)
+                    && grant.audioUrl.equals(type.getField("audioUrl").get(exactGrant))
+                    && grant.expiresAtMs==type.getField("expiresAtMs").getLong(exactGrant)
+                    && grant.mimeType.equals(type.getField("mimeType").get(exactGrant));
+            } catch(Throwable unavailable) {
+                return false;
+            }
+        }
+        boolean sameOriginalTuple(long epoch,Object selectedTrack,Object selectedAlbum,
+                Object selectedSource,String selectedTrackId) {
+            return generation==epoch && track==selectedTrack && album==selectedAlbum
+                && source==selectedSource && trackId.equals(selectedTrackId);
+        }
+    }
+    private OwnerGrantSource ownerGrantSource;
+
+    static final class CertifiedCurrentOwnerGrantQueue {
+        final OwnerGrantSource ownerGrant;
+        final Object period,holder,track,album,source;
+        final long generation;
+        private CertifiedCurrentOwnerGrantQueue(OwnerGrantSource grant,
+                Object period,Object holder,Object track,Object album,
+                Object source,long epoch) {
+            ownerGrant=grant;this.period=period;this.holder=holder;
+            this.track=track;this.album=album;this.source=source;generation=epoch;
+        }
+    }
+
     /**
      * Intersection of TWO independently obtained facts: the original
      * publisher-certified semantic ID receipt, and the one currently selected
@@ -297,6 +357,7 @@ final class NativeEarlySourceLifecycleBridge
         ownerPcmGrantGeneration=-1;
         pcmOnlyApproved=false;
         certifiedPublisherSource=null;
+        ownerGrantSource=null;
         notifyAll();
         // Never cut already issued/native Exo bytes mid-song on Stop.
     }
@@ -316,6 +377,7 @@ final class NativeEarlySourceLifecycleBridge
         sourceRef=null;
         originalPublisherTrackIdCandidate=null;
         certifiedPublisherSource=null;
+        ownerGrantSource=null;
         requestedLimitedBetaTrackId=null;
         publisherTrackIdConflict=false;
         publisherTrackIdCandidatePending=false;
@@ -434,10 +496,10 @@ final class NativeEarlySourceLifecycleBridge
     }
 
     private void requestLimitedBetaIfReady(long generation) {
-        if(certifiedPublisherSource==null)return;
-        if(sourceBatchReadOnly
-                && !authorizedOneOwner2010(originalPublisherTrackIdCandidate))
-            return; // all unrelated publisher selections stay ORIGINAL
+        boolean ownerGrantPath=authorizedOneOwner2010(originalPublisherTrackIdCandidate);
+        if(sourceBatchReadOnly && !ownerGrantPath)
+            return; // every non-trial publisher selection stays ORIGINAL
+        if(!ownerGrantPath && certifiedPublisherSource==null)return;
         if(generation!=latestSetterGeneration || !originalSetterSucceeded
                 || publisherTrackIdConflict || !lifecycle.isEnabled()
                 || originalPeriodPrepareSealed || originalPeriodRef!=null
@@ -450,6 +512,7 @@ final class NativeEarlySourceLifecycleBridge
             publisherTrackIdCandidatePending=false;
             originalPublisherTrackIdCandidate=null;
             pendingApprovedAudio=null;
+            ownerGrantSource=null;
             lifecycle.cancelPendingNativeSelection(lifecycleGeneration);
             notifyAll();
             return;
@@ -597,6 +660,78 @@ final class NativeEarlySourceLifecycleBridge
                     period,source)!=selectedHolder)return null;
         return new CertifiedCurrentOriginalQueue(
             receipt,period,selectedHolder,track,album,source,generation);
+    }
+
+    synchronized boolean offerOwnerGrantSource(long generation,Object track,
+            Object album,Object source,String publisherTrackId,
+            NativeGrantContract.Grant grant,String allowedOrigin) {
+        if(!authorizedOneOwner2010(publisherTrackId)
+                || originalPeriodPrepareSealed || originalPeriodRef!=null
+                || publisherTrackIdConflict
+                || !isSuccessfulOriginalSource(generation,track,album,source)
+                || originalPublisherTrackIdCandidate==null
+                || !originalPublisherTrackIdCandidate.equals(publisherTrackId)
+                || grant==null || !"audio/mpeg".equals(grant.mimeType)
+                || !NativeGrantContract.isOwnerGrantAcceptable(
+                    grant,publisherTrackId,allowedOrigin,unixClock.getAsLong()))
+            return false;
+        OwnerGrantSource prior=ownerGrantSource;
+        if(prior!=null && !prior.sameOriginalTuple(
+                generation,track,album,source,publisherTrackId))return false;
+        if(prior!=null && prior.grant==grant)return true;
+        ownerGrantSource=new OwnerGrantSource(track,album,source,generation,grant);
+        NativeTrackIdBetaPolicy.mark(
+            NativeTrackIdBetaPolicy.Step.OWNER_GRANT_SCOPE_BOUND);
+        notifyAll();
+        return true;
+    }
+
+    synchronized OwnerGrantSource ownerGrantSourceForExactSource(
+            long generation,Object track,Object album,Object source) {
+        OwnerGrantSource grant=ownerGrantSource;
+        return authorizedOneOwner2010(originalPublisherTrackIdCandidate)
+                && grant!=null && grant.sameOriginalTuple(generation,
+                    track,album,source,originalPublisherTrackIdCandidate)
+                && isSuccessfulOriginalSource(generation,track,album,source)
+                ?grant:null;
+    }
+
+    synchronized boolean hasExactOwnerGrant(long generation,Object track,
+            Object album,Object source,NativeGrantContract.Grant grant) {
+        OwnerGrantSource current=ownerGrantSourceForExactSource(
+            generation,track,album,source);
+        return current!=null && current.grant==grant;
+    }
+
+    CertifiedCurrentOwnerGrantQueue ownerGrantCurrentQueueAtFirstOpen(
+            long generation,Object track,Object album,Object source,Object period,
+            NativeRendererStreamEvidence renderer) {
+        if(period==null || renderer==null)return null;
+        final OwnerGrantSource grant;
+        synchronized(this) {
+            grant=ownerGrantSourceForExactSource(generation,track,album,source);
+            if(grant==null || originalPeriodCandidateForFactoryFirstOpen(
+                    generation,track,album,source)!=period)return null;
+        }
+        if(!sameIndependentRendererSetter(renderer,generation,track,album,source))
+            return null;
+        Object selectedHolder=renderer.exactCurrentOriginalQueueHolderForPeriod(
+            period,source);
+        if(selectedHolder==null)return null;
+        synchronized(this) {
+            if(ownerGrantSourceForExactSource(generation,track,album,source)!=grant
+                    || originalPeriodCandidateForFactoryFirstOpen(
+                        generation,track,album,source)!=period)return null;
+        }
+        if(!sameIndependentRendererSetter(renderer,generation,track,album,source)
+                || renderer.exactCurrentOriginalQueueHolderForPeriod(
+                    period,source)!=selectedHolder)return null;
+        return new CertifiedCurrentOwnerGrantQueue(
+            grant,period,selectedHolder,track,album,source,generation);
+    }
+
+    boolean authorizedOwnerGrantTrack(String trackId) {
+        return authorizedOneOwner2010(trackId);
     }
 
     /**

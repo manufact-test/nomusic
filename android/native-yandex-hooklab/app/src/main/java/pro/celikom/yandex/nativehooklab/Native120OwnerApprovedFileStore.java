@@ -169,9 +169,8 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
         return false;
     }
 
-    private static boolean issuerScope(Native120SourceFirstAdapter.Selected s) {
-        return s!=null
-                && NativeGrantContract.isExactTrackId(s.trackId)
+    private static boolean publisherIssuerScope(Native120SourceFirstAdapter.Selected s) {
+        return s!=null && NativeGrantContract.isExactTrackId(s.trackId)
                 && validIssuer(s.albumId) && validIssuer(s.editionId);
     }
     private static boolean validIssuer(String value) {
@@ -180,17 +179,47 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
                 && !value.startsWith("CELIKOM_BETA_");
     }
 
+    /**
+     * Module and host-linked source-first classes may live in distinct
+     * loaders. The proof class and method names are exact; the method checks
+     * every object reference, setter generation and all signed grant fields.
+     */
+    private static boolean ownerGrantScopeMatches(
+            Native120SourceFirstAdapter.Selected selected,
+            NativeGrantContract.Grant grant,long assetDurationMs) {
+        if(selected==null || selected.editionObject==null
+                || !"pro.celikom.a1exitwitness.NativeEarlySourceLifecycleBridge$OwnerGrantSource"
+                    .equals(selected.editionObject.getClass().getName()))return false;
+        try {
+            java.lang.reflect.Method method=selected.editionObject.getClass().getDeclaredMethod(
+                "matches",Object.class,Object.class,Object.class,long.class,
+                String.class,String.class,String.class,long.class,Object.class);
+            method.setAccessible(true);
+            return Boolean.TRUE.equals(method.invoke(selected.editionObject,
+                selected.track,selected.album,selected.source,selected.generation,
+                selected.trackId,selected.albumId,selected.editionId,assetDurationMs,grant));
+        } catch(Throwable unavailable) {
+            return false;
+        }
+    }
+
     private boolean accepts(
             Native120SourceFirstAdapter.Selected selected,
             Native120SourceFirstAdapter.LiveSelection live,
-            NativeGrantContract.Grant grant,long originalDurationMs,
+            NativeGrantContract.Grant grant,long expectedDurationMs,
             String ownerSessionId) {
-        return !closed && current(selected,live) && issuerScope(selected)
-                && grant!=null && "audio/mpeg".equals(grant.mimeType)
+        if(closed || !current(selected,live) || grant==null
+                || !"audio/mpeg".equals(grant.mimeType)
+                || !authenticatedSid(grant.audioUrl,ownerSessionId))return false;
+        long now=unixClock.getAsLong();
+        if(expectedDurationMs==grant.durationMs
+                && ownerGrantScopeMatches(selected,grant,expectedDurationMs)
+                && NativeGrantContract.isOwnerGrantAcceptable(
+                    grant,selected.trackId,origin,now))
+            return true;
+        return publisherIssuerScope(selected)
                 && NativeGrantContract.isAcceptable(grant,selected.trackId,
-                        selected.albumId,selected.editionId,originalDurationMs,
-                        origin,unixClock.getAsLong())
-                && authenticatedSid(grant.audioUrl,ownerSessionId);
+                    selected.albumId,selected.editionId,expectedDurationMs,origin,now);
     }
 
     private static String hashFromEtag(String etag,long version) throws IOException {
@@ -215,12 +244,12 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
     public boolean download(
             Native120SourceFirstAdapter.Selected selected,
             Native120SourceFirstAdapter.LiveSelection live,
-            NativeGrantContract.Grant signedGrant,long originalDurationMs,
+            NativeGrantContract.Grant signedGrant,long expectedDurationMs,
             String ownerSessionId) throws IOException {
         final Object attempt=new Object();
         synchronized(this) {
             if(!accepts(selected,live,signedGrant,
-                    originalDurationMs,ownerSessionId)
+                    expectedDurationMs,ownerSessionId)
                     || downloadingAttempt!=null)return false;
             if(ready!=null) {
                 if(live(ready))return false;
@@ -263,7 +292,7 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
                     for(;;) {
                         synchronized(this) {
                             if(!accepts(selected,live,signedGrant,
-                                    originalDurationMs,ownerSessionId)
+                                    expectedDurationMs,ownerSessionId)
                                     || downloadingAttempt!=attempt
                                     || downloading!=selected
                                     || downloadingLive!=live)
@@ -286,7 +315,7 @@ public final class Native120OwnerApprovedFileStore implements AutoCloseable {
                 throw new IOException("NATIVE120_OWNER_SHA256_MISMATCH");
             synchronized(this) {
                 if(!accepts(selected,live,signedGrant,
-                        originalDurationMs,ownerSessionId)
+                        expectedDurationMs,ownerSessionId)
                         || downloadingAttempt!=attempt
                         || downloading!=selected || downloadingLive!=live
                         || ready!=null)return false;

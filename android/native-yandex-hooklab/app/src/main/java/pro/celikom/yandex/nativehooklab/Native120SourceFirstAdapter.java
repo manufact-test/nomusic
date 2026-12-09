@@ -53,12 +53,22 @@ public final class Native120SourceFirstAdapter {
 
     public static final class Selected {
         public final Object track, album, editionObject, queueItem, period, child, factory;
+        /** Exact original Exo source; null only for legacy non-owner fixtures. */
+        public final Object source;
         public final long generation;
         public final String trackId, albumId, editionId;
 
         public Selected(Object track, Object album, Object editionObject,
                 Object queueItem, Object period, Object child, Object factory,
                 long generation, String trackId, String albumId, String editionId) {
+            this(track,album,editionObject,queueItem,period,child,factory,
+                    generation,trackId,albumId,editionId,null);
+        }
+
+        public Selected(Object track, Object album, Object editionObject,
+                Object queueItem, Object period, Object child, Object factory,
+                long generation, String trackId, String albumId, String editionId,
+                Object source) {
             if (track == null || album == null || editionObject == null
                     || queueItem == null || period == null || child == null
                     || factory == null || generation < 0 || !valid(trackId)
@@ -76,6 +86,7 @@ public final class Native120SourceFirstAdapter {
             this.trackId=trackId;
             this.albumId=albumId;
             this.editionId=editionId;
+            this.source=source;
         }
 
         public boolean same(Selected other) {
@@ -84,6 +95,7 @@ public final class Native120SourceFirstAdapter {
                     && editionObject==other.editionObject
                     && queueItem==other.queueItem && period==other.period
                     && child==other.child && factory==other.factory
+                    && source==other.source
                     && trackId.equals(other.trackId)
                     && albumId.equals(other.albumId)
                     && editionId.equals(other.editionId);
