@@ -36,3 +36,8 @@ Runtime calls inserted in `ExitCallsiteWitness` are observers only: no changed s
 ## Stable owner diagnostic marker
 
 The single combined owner capture is tagged \`MAINLINE_1_COMPREHENSIVE_READONLY_AUDIT_20261210\` in the TXT. This replaces the old 2026-12-09 marker **for diagnostic identification only**; audio/grant/DTO/Cipher behavior is unchanged. The bounded Metrica unknown-site fingerprint \`METRICA_UNKNOWN_SITE\` is sampled for at most the first eight MUSIC_APP \`EXC_OTHER\` occurrences and contains only a hash of class+method, no raw message or stack trace.
+
+
+## Explicit owner-export gate attempt
+
+One owner draft export was requested at commit \`f271e76253b658b602851fea5fc902bf5ea197f0\` using [run #48415788877](https://github.com/manufact-test/nomusic/actions/runs/48415788877). Its JVM Stage B regression halted before ARM13/APK because **two tests still asserted the old 2026-12-09 diagnostic build label**. This is a stale diagnostic test fixture, not runtime audio evidence. Both assertions are updated to the 2026-12-10 comprehensive marker in the next commit. No owner APK was created from the failed run; repeating the gated build does not use up an owner capture.
