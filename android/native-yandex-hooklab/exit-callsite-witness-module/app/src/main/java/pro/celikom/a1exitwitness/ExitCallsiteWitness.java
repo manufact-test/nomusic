@@ -313,11 +313,11 @@ public final class ExitCallsiteWitness extends XposedModule {
     // A1-311: independent LibXposed API-102 witness for F_ckCensor's #120
     // Retrofit Response boundary. It observes only; never rewrites response,
     // error status, URL, codec, key, cache or Cipher behavior.
-    private boolean fckResponseConstructorHookReady;
+    private volatile boolean fckResponseConstructorHookReady;
     // Retrofit Response may be defined by more than one runtime loader.
     // Keep class identity, not loader-name equality, as the de-duplication key.
     private final List<Class<?>> fckResponseHookedClasses = new java.util.ArrayList<>();
-    private boolean fckResponsePinnedHost;
+    private volatile boolean fckResponsePinnedHost;
     private final java.util.concurrent.atomic.AtomicInteger fckFileInfoResponseEvents =
         new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger fckFileInfoRequestEvents =

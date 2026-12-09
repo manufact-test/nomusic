@@ -124,6 +124,8 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("for (Class<?> hooked : fckResponseHookedClasses)", method)
         self.assertIn("if (hooked == response) return;", method)
         self.assertIn("fckResponseHookedClasses.add(response)", method)
+        self.assertIn("private volatile boolean fckResponseConstructorHookReady;", code)
+        self.assertIn("private volatile boolean fckResponsePinnedHost;", code)
         self.assertNotIn("fckResponseConstructorHookReady ||", method)
         proxy_start = code.index("private synchronized void hookConcretePublisherTrackIdProxy(")
         proxy_end = code.index("private synchronized void installFckFileInfoResponseWitness(", proxy_start)
