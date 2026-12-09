@@ -31,6 +31,8 @@ on:
       - 'android/native-yandex-hooklab/tests/src/NativeExoFactoryProductWitnessTest.java'
       - 'android/native-yandex-hooklab/ci/test_a1_issuer_proxy_contract.py'
       - 'android/native-yandex-hooklab/ci/a1_mainline_runtime_inventory.py'
+      - 'android/native-yandex-hooklab/ci/a1_mainline_current_marker_gate.py'
+      - 'android/native-yandex-hooklab/ci/test_a1_mainline_current_marker_gate.py'
       - 'android/native-yandex-hooklab/ci/a1_mainline_packaged_class_inventory.py'
       - 'android/native-yandex-hooklab/ci/test_a1_mainline_packaged_class_inventory.py'
       - 'android/native-yandex-hooklab/ci/a1_signed_120_cipher_callsite_audit.py'
@@ -248,6 +250,12 @@ jobs:
           java -cp "$d" pro.celikom.a1exitwitness.FckResponseBodyContractTest
           java -cp "$d" pro.celikom.a1exitwitness.CelikoFileInfoResponsePatcherTest
           java -cp "$d" pro.celikom.a1exitwitness.FileInfoGrantCacheTest
+      - name: Guard all active A1 tests against obsolete diagnostic marker assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s android/native-yandex-hooklab/ci -p test_a1_mainline_current_marker_gate.py -v
+          python3 -B android/native-yandex-hooklab/ci/a1_mainline_current_marker_gate.py
       - name: Verify broad MAINLINE-1 runtime source, reflection and CI reference inventory
         shell: bash
         run: |
