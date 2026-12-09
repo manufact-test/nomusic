@@ -1,3 +1,5 @@
+> **SUPERSEDED (2026-12-09):** This BETA115 first-message draft is historical. Use [A1-321](A1-321-FIRST-MESSAGE-FOR-NEXT-CHAT-BETA117-GRANT-CACHE-FIX-20261209.md) and [NEXT-CHAT.md](NEXT-CHAT.md) for the current handoff.
+
 # Первое сообщение для следующего чата — CELIKOM Android A1 / BETA115
 
 Скопировать целиком:
