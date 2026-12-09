@@ -4,79 +4,86 @@
 
 Repository: `manufact-test/nomusic`  
 Branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`  
-Branch HEAD before this handoff commit: `2bc48e3e8a82075fed990db5ceb005c761686803`  
-Latest implementation commit: `c9913c9a823f5c2d9a333938d4ec96fc66b09acf`  
-Current owner APK: **BETA109**, private unpublished GitHub DRAFT.
+Current source HEAD: `562120cc496e6b10d2c9afe1a4b850a301e58e70`  
+Last owner-tested APK: **BETA109**, private unpublished GitHub DRAFT.  
+**BETA110 пока source-only; APK не экспортировалась.**
 
-## 1. Что сейчас происходит
+## 1. Результат телефонной проверки BETA109
 
-Мы продолжаем CELIKOM Android A1. Цель не изменилась: добиться реальной подмены одного одобренного локального аудиофайла в оригинальном Яндекс Музыка через существующую архитектуру CELIKOM и штатный renderer.
+Владелец проверил BETA109 на HONOR 50 / Android 13 с существующим основным аккаунтом. **Акустической подмены нет.** Диагностический TXT разобран; сам TXT в GitHub не загружать.
 
-Последнее направление — конкурент F_ckCensor: его работа с границей Retrofit `retrofit2.Response` / `file-info`. Мы не переносим чужой APK, LSPatch, подпись, GPL-код или Cipher bypass. Поведение реализуем самостоятельно на существующем LibXposed API 102 и в уже принятой архитектуре #120/HOST0.
+Подтверждено:
+- CELIKOM owner resolve одобрен, подписанный MPEG подготовлен.
+- Но `GRANT_ADMITTED=NONE`, `DATASOURCE_ARMED=NONE`, alternate output writes отсутствуют.
+- Оригинальный first-open завершился штатным `ORIGINAL_OPEN_RETURNED`.
+- `AUDIO_FCK_REQUEST` зарегистрировал три FileInfo API request ID; в TXT нет ни одного `AUDIO_FCK_RESPONSE` / response-join события.
+- `AUDIO_TRACKID_BETA`: `ISSUER_VALUE_TARGET_ALLOWLISTED=NONE`, `ISSUER_ASYNC_CREATOR_BOUND=NONE`, `EXACT_BETA_CREATOR=NONE`. Зафиксированные request ID не доказали связь с выбранным target source.
+- `A1_SOURCE_BATCH` подтвердил одну и ту же selection identity на S01–S08, но `SOURCE_FIRST=NOT_CONNECTED`.
+- First-open admission отклонён: `MODE0_FIRST_OPEN_SELECTED_CHILD_LATE_DATASOURCE_EXACT_FACTORY_NO_ISSUER_EDITION`; publisher period gate — `MODE0_FACTORY_PLAYER_CURRENT_UID_DIFFERENT`; UID relation — `UID_FACTORY_ABSENT_PLAYER_PRESENT_INTS_SAME_SAME_CHILD_REF`.
 
-### Последняя реализация BETA109
+Это не проблема загрузки CELIKOM-файла или декодирования. До допуска локального DataSource выполнение не доходит.
 
-В коммите `c9913c9a823f5c2d9a333938d4ec96fc66b09acf`:
-- Исправлен выбор Retrofit Response: точный класс `retrofit2.Response`, все объявленные конструкторы вместо предположения об одной сигнатуре.
-- После настоящего успешного ответа FileInfo проверяется, что Track ID принадлежит недавнему исходному FileInfoApi request, HTTP-ответ действительно 2xx, а DTO — ожидаемый FileInfo DTO.
-- `StageBAudioEvidence.onConfirmedOriginalFileInfoResponse` повторно проверяет уже известную связь издательского issuer/creator с точным текущим source/setter.
-- Это **не создаёт новый grant**, не подменяет тело Response/DTO/URL/codec/key/Cipher/status, не обходит DRM/auth и не меняет cache/SQL.
-- Существующая цепочка Child → class-backed Factory → sealed owner local MP3 DataSource сохранена.
+Важная оговорка: TXT начинается с `LOG_TRIMMED KEEP_LAST_32KB`; startup registration marker мог быть обрезан. Поэтому отсутствие response-событий доказывает отсутствие наблюдённого ответа, но само по себе не доказывает, что constructor hook не регистрировался.
 
-Это попытка связать реальный FileInfo response с уже выбранным source. **Это ещё не реализация полного response rewrite конкурента и не доказательство слышимой подмены.**
+## 2. Что исправлено в BETA110 source
 
-## 2. BETA109 — APK уже собрана
+В BETA109 Response witness прекращал поиск после первой успешной регистрации `retrofit2.Response` в одном ClassLoader. Это могло оставить реальный runtime Response-класс другого loader без hook.
 
-GitHub Actions:
-- HOST0 main run [48178392306](https://github.com/manufact-test/nomusic/actions/runs/48178392306) — SUCCESS; JVM и Android 13 ARM64/ARMv7 jobs — SUCCESS.
-- Clone-alone differential [48178392295](https://github.com/manufact-test/nomusic/actions/runs/48178392295) — SUCCESS.
-- Separate module compile [48178392308](https://github.com/manufact-test/nomusic/actions/runs/48178392308) — SUCCESS.
+BETA110 source теперь:
+- проверяет app loader, FileInfoApi loader, Retrofit Call return loader, concrete handler loader, method return loader и requested proxy loader;
+- не останавливает поиск после первой успешной регистрации;
+- дедуплицирует по identity самого `Class<?>`, чтобы один и тот же родительский класс не hook-ался повторно;
+- публикует host/registration state между callbacks через `volatile`;
+- добавляет в явный diagnostic export устойчивый итоговый статус Response hook и категорию наблюдений, чтобы startup marker не терялся при ротации лога;
+- сохраняет read-only поведение: Response/DTO/URL/codec/key/status/cache/SQL/Cipher не меняются.
 
-Проверено:
-- постоянная owner-подпись подтверждена;
-- режим установки — `UPDATE_EXISTING`;
-- приватный APK экспортирован, размер 71,827,436 байт;
-- SHA-256: `b722efad8dc3c85b12bfc058747a55a94dd26d958afb26a237ebb145180fca6e`.
+Основной source commit: `b28c1ab3e27256594ca611dcb270f9ecf02e59dd`.  
+Последующие commits обновили regression/build markers и export summary.  
+Current HEAD: `562120cc496e6b10d2c9afe1a4b850a301e58e70`.
 
-Private DRAFT release (не публиковать):
-https://github.com/manufact-test/nomusic/releases/tag/untagged-3905eec84660bcfa1140
+**Это исправление границы наблюдения, а не доказанная акустическая подмена.**
 
-APK:
-https://github.com/manufact-test/nomusic/releases/download/untagged-3905eec84660bcfa1140/CELIKOM-A1-BETA109-FCK-RESPONSE-HONOR50-20261209.apk
+## 3. Оставшийся принципиальный блокер
 
-CI guest не выполняет вход и не запускает аудио. Поэтому в его диагностике:
-- `fck_response_hook_status=REGISTERED`;
-- FileInfo request count = 0;
-- FileInfo response count = 0;
-- joined current source count = 0.
+`NativeEarlySourceLifecycleBridge.onCertifiedOriginalSourceWithDuration` — единственная точка, которая может создать `certifiedPublisherSource`. В текущем live коде нет production caller, который передаёт туда полное оригинальное издательское доказательство TrackId + semantic AlbumId + editionId + original duration для той же Track/Album/Source/generation.
 
-Это ожидаемое ограничение CI, а не подтверждение или опровержение работы на телефоне. Вердикт CI: `METRICA_READONLY_NATIVE_MAIN_75S_PASS_NOT_AUDIO`.
+FileInfo response F_ckCensor даёт границу для TrackId и файловых полей, но не предоставляет недостающий semantic AlbumId/editionId/original duration. Поэтому BETA110 Response observer сам по себе не может создать publisher receipt и открыть текущий fail-closed admission.
 
-## 3. Что ожидаем сейчас
+Рабочая ветка F_ckCensor использует изменение FileInfo DTO/URL и Cipher pass-through. Это запрещено действующими правилами CELIKOM. Не переносить этот обход, не подделывать receipt/grant и не ослаблять identity gates.
 
-Владелец проверяет BETA109 на своём **HONOR 50 / Android 13**, с уже авторизованным основным аккаунтом Яндекс Музыки. Контрольный трек: **«Как в 2010-м» — Восточный округ, Тотемы и Ямыч**.
+До появления настоящего publisher-semantic producer нельзя заявлять, что текущая архитектура уже может выдать слышимую подмену. Не собирать и не отправлять очередную APK, которая лишь добавляет счётчики или регистрацию hook.
 
-APK устанавливается обычным обновлением поверх текущей CELIKOM (BETA108 → BETA109), с прежней подписью. Не удалять приложение, не очищать данные, не выходить из аккаунта, не переустанавливать оригинальный Яндекс Музыка. Владелец пришлёт сюда приватный диагностический TXT.
+## 4. CI BETA110
 
-**Следующий чат должен сначала изучить проект и этот handoff, затем дождаться/разобрать присланный TXT. Не начинать новый спекулятивный кодовый заход до диагностики.** Сам TXT не коммитить и не загружать в GitHub; анализировать в текущем чате.
+На HEAD `562120cc496e6b10d2c9afe1a4b850a301e58e70`:
+- JVM issuer-proxy/Response-loader contract — SUCCESS.
+- Native renderer observer JVM regressions — SUCCESS на предыдущем code-equivalent checkpoint `8716b01ba1e8825b0c13f78240e2883603d2aa1b`.
+- ARM13 HOST0 native run — IN PROGRESS.
+- Clone-alone differential, x64 module compile и #170 read-only compile — IN PROGRESS на момент handoff.
+- Никакой BETA110 owner APK не экспортировался.
 
-Когда TXT поступит:
-1. Вытащить точный результат BETA109: Response hook, реальный FileInfo request/response, DTO category, Track-ID correlation, response join, выбранный source и состояние фактического renderer/DataSource.
-2. Найти первый реально отсутствующий/неуспешный этап. Не путать зарегистрированный hook, прочитанные producer bytes и звук, дошедший до выбранного original Renderer.
-3. Сверить именно этот участок с соответствующим механизмом F_ckCensor и живым кодом CELIKOM. Использовать конкретные исходники/доказательства конкурента, не пересказывать общий отчёт.
-4. Исправить конкретный дефект в существующей архитектуре, добавить регрессию, прогнать нужные тесты/сборку. Не делать очередной APK, если исправление не затрагивает проверяемый путь.
-5. Если путь снова не работает — продолжать от фактического места отказа. Не объявлять успех до слышимой подмены на HONOR 50.
+CI green не заменяет проверку звука на HONOR 50.
+
+## 5. Следующая работа
+
+1. Дождаться результата актуальных CI jobs.
+2. Не повторять общий аудит и не менять Child → Factory → DataSource → original Renderer.
+3. Искать только реальный producer оригинального Yandex publisher-semantic receipt, который может передать TrackId + AlbumId + editionId + original duration для точной текущей selection/generation.
+4. Если такого producer в существующем потоке нет, сохранить gates и запросить у владельца отдельное решение о допустимом новом identity contract. Не подменять это молча данными CELIKOM grant.
+5. Никаких новых Yandex ID, очистки данных, переустановки, выхода из аккаунта или повторной авторизации.
+6. Критерий успеха прежний: альтернативный файл реально звучит в оригинальном плеере на HONOR 50.
 
 ## 4. Обязательные документы — читать в таком порядке
 
 1. Этот файл: `docs/android/NEXT-CHAT.md`.
-2. `docs/android/A1-313-HONOR50-BETA109-FCK-RESPONSE-PHONE-TRIAL-20261209.md` — актуальное состояние кода, CI, подписи, APK и точные ограничения.
-3. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный порядок работы: фактический дефект → соответствующий узел конкурента → live CELIKOM → минимальная правка → регрессия → проверка.
-4. `docs/android/A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md` — историческая диагностика loader/Response. В начале файла стоит отметка, какие старые указания уже superseded.
-5. `docs/android/A1-311-FCKCENSOR-RETROFIT-RESPONSE-API102-RUNTIME-WITNESS-20261208.md`.
-6. `docs/android/A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`.
-7. `docs/android/A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md`.
-8. `docs/android/CELIKOM-COMPETITOR-ANDROID-RESEARCH-DOSSIER-20261208.md`, особенно разделы 5–7.
+2. `docs/android/A1-314-BETA109-HONOR50-DIAGNOSTIC-BETA110-RESPONSE-LOADER-CORRECTION-20261209.md`.
+3. `docs/android/A1-313-HONOR50-BETA109-FCK-RESPONSE-PHONE-TRIAL-20261209.md` — актуальное состояние кода, CI, подписи, APK и точные ограничения.
+4. `docs/android/A1-299-COMPETITOR-LED-DEFECT-CLOSURE-PROTOCOL-20261207.md` — обязательный порядок работы: фактический дефект → соответствующий узел конкурента → live CELIKOM → минимальная правка → регрессия → проверка.
+5. `docs/android/A1-312-FCKCENSOR-RESPONSE-LOADER-CORRELATION-HANDOFF-20261208.md` — историческая диагностика loader/Response. В начале файла стоит отметка, какие старые указания уже superseded.
+6. `docs/android/A1-311-FCKCENSOR-RETROFIT-RESPONSE-API102-RUNTIME-WITNESS-20261208.md`.
+7. `docs/android/A1-310-FCKCENSOR-FILEINFO-RESPONSE-BOUNDARY-COMPATIBILITY-20261208.md`.
+8. `docs/android/A1-FCKCENSOR-ANDROID-MODULE-REWORK-HANDOFF-20261208.md`.
+9. `docs/android/CELIKOM-COMPETITOR-ANDROID-RESEARCH-DOSSIER-20261208.md`, особенно разделы 5–7.
 
 Старые A1-310/311/312 — техническая история. Если их старые планы расходятся с A1-313 и этим NEXT-CHAT, действуют A1-313 и этот NEXT-CHAT.
 
