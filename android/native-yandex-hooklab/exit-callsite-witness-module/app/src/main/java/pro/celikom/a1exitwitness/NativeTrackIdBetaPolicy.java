@@ -278,8 +278,22 @@ final class NativeTrackIdBetaPolicy {
      */
     static NativeGrantContract.Grant parseTrialResolve(
             String requestedTrackId,Map<String,?> fields,String allowedOrigin) {
-        if(!allows(requestedTrackId) || fields==null
-                || !Boolean.TRUE.equals(fields.get("found")))return null;
+        return parseResolve(requestedTrackId,fields,allowedOrigin,false);
+    }
+
+    /** Used only after the owner bridge pins this exact ID to one original source generation. */
+    static NativeGrantContract.Grant parseOwnerGrantResolve(
+            String requestedTrackId,Map<String,?> fields,String allowedOrigin) {
+        return parseResolve(requestedTrackId,fields,allowedOrigin,true);
+    }
+
+    private static NativeGrantContract.Grant parseResolve(
+            String requestedTrackId,Map<String,?> fields,String allowedOrigin,
+            boolean sourceBoundOwnerGrant) {
+        if(!(sourceBoundOwnerGrant
+                ?NativeGrantContract.isExactTrackId(requestedTrackId)
+                :allows(requestedTrackId))
+                || fields==null || !Boolean.TRUE.equals(fields.get("found")))return null;
         Object rawUrl=fields.get("audio_url");
         if(!(rawUrl instanceof String))return null;
         String relative=(String)rawUrl;
@@ -340,6 +354,22 @@ final class NativeTrackIdBetaPolicy {
             String publisherTrackId,NativeGrantContract.Grant serverGrant,
             String allowedOrigin,long unixNowMs) {
         if(!allows(publisherTrackId) || serverGrant==null
+                || !publisherTrackId.equals(serverGrant.trackId))return null;
+        NativeGrantContract.Grant scoped=new NativeGrantContract.Grant(
+            publisherTrackId,BETA_ALBUM,BETA_EDITION,
+            serverGrant.durationMs,serverGrant.version,serverGrant.approved,
+            serverGrant.entitled,serverGrant.audioUrl,
+            serverGrant.expiresAtMs,serverGrant.mimeType);
+        return NativeGrantContract.isOwnerGrantAcceptable(
+            scoped,publisherTrackId,allowedOrigin,unixNowMs)?scoped:null;
+    }
+
+    /** Same CELIKOM signed asset scope, but authorized by a source-pinned owner TrackId. */
+    static NativeGrantContract.Grant signedOwnerGrant(
+            String publisherTrackId,NativeGrantContract.Grant serverGrant,
+            String allowedOrigin,long unixNowMs) {
+        if(!NativeGrantContract.isExactTrackId(publisherTrackId)
+                || serverGrant==null
                 || !publisherTrackId.equals(serverGrant.trackId))return null;
         NativeGrantContract.Grant scoped=new NativeGrantContract.Grant(
             publisherTrackId,BETA_ALBUM,BETA_EDITION,

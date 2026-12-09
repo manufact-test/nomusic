@@ -43,13 +43,33 @@ final class NativeEarlySourceLifecycleBridge
     // carries owner-catalog tags, while exact original selected Source is
     // verified separately at the existing first-open hook.
     private boolean oneOwner2010NativeExoTrial;
+    private String oneOwnerGrantTrackId;
     synchronized void enableOneOwner2010NativeExoTrial() {
         oneOwner2010NativeExoTrial=true;
+        oneOwnerGrantTrackId=null;
+    }
+    private boolean oneOwnerGrantTrialEnabled() {
+        return oneOwner2010NativeExoTrial && sourceBatchReadOnly
+                && lifecycle.isEnabled();
     }
     private boolean authorizedOneOwner2010(String track) {
-        return oneOwner2010NativeExoTrial && sourceBatchReadOnly
-                && lifecycle.isEnabled()
-                && NativeTrackIdBetaPolicy.TATEM_2010.equals(track);
+        return oneOwnerGrantTrialEnabled() && oneOwnerGrantTrackId!=null
+                && oneOwnerGrantTrackId.equals(track);
+    }
+    private void pinOneOwnerGrantTrackIdIfReady() {
+        if(!oneOwnerGrantTrialEnabled() || !originalSetterSucceeded
+                || !NativeGrantContract.isExactTrackId(originalPublisherTrackIdCandidate))
+            return;
+        if(oneOwnerGrantTrackId==null) {
+            oneOwnerGrantTrackId=originalPublisherTrackIdCandidate;
+        } else if(!oneOwnerGrantTrackId.equals(originalPublisherTrackIdCandidate)) {
+            // The one-owner trial is pinned to one original publisher TrackId.
+            // A later track cannot inherit its signed grant or source lineage.
+            publisherTrackIdConflict=true;
+            ownerGrantSource=null;
+            requestedLimitedBetaTrackId=null;
+            lifecycle.cancelPendingNativeSelection(lifecycleGeneration);
+        }
     }
     // Volatile owner-grant snapshot only. No network, waiting, admission or codec change.
     interface WarmGrantProbe {
@@ -352,6 +372,7 @@ final class NativeEarlySourceLifecycleBridge
     }
     synchronized void stopForAuthenticatedOwner() {
         lifecycle.stop();
+        oneOwnerGrantTrackId=null;
         requestedLimitedBetaTrackId=null;
         pendingApprovedAudio=null;
         deferredIssuedAudio=null;
@@ -443,7 +464,8 @@ final class NativeEarlySourceLifecycleBridge
 
     @Override public synchronized void originalPublisherTrackIdCandidate(
             long generation,String originalId) {
-        boolean ownerGrantCandidate=authorizedOneOwner2010(originalId);
+        boolean ownerGrantCandidate=oneOwnerGrantTrialEnabled()
+                && NativeGrantContract.isExactTrackId(originalId);
         if(generation!=latestSetterGeneration
                 || (ownerGrantCandidate ? ownerGrantFirstOpenSealed
                     : (originalPeriodPrepareSealed || originalPeriodRef!=null))
@@ -464,6 +486,8 @@ final class NativeEarlySourceLifecycleBridge
         }
         originalPublisherTrackIdCandidate=originalId;
         sourceBatchTrace.identified(generation,originalId);
+        if(ownerGrantCandidate && originalSetterSucceeded)
+            pinOneOwnerGrantTrackIdIfReady();
         publisherTrackIdCandidatePending=false;
         notifyAll();
         requestLimitedBetaIfReady(generation);
@@ -489,6 +513,7 @@ final class NativeEarlySourceLifecycleBridge
             ?NativeTrackIdBetaPolicy.Step.SETTER_CONFIRMED
             :NativeTrackIdBetaPolicy.Step.SETTER_REJECTED);
         sourceBatchTrace.completed(generation,originalSetterSucceeded);
+        if(originalSetterSucceeded)pinOneOwnerGrantTrackIdIfReady();
         if(!originalSetterSucceeded) {
             clear();
             // A failed publisher setter must also abort an in-flight model
@@ -513,7 +538,9 @@ final class NativeEarlySourceLifecycleBridge
                 || (ownerGrantPath && ownerGrantFirstOpenSealed)
                 || (!ownerGrantPath
                     && (originalPeriodPrepareSealed || originalPeriodRef!=null))
-                || !NativeTrackIdBetaPolicy.allows(originalPublisherTrackIdCandidate))
+                || (ownerGrantPath
+                    ? !NativeGrantContract.isExactTrackId(originalPublisherTrackIdCandidate)
+                    : !NativeTrackIdBetaPolicy.allows(originalPublisherTrackIdCandidate)))
             return;
         if(requestedLimitedBetaTrackId!=null) {
             if(requestedLimitedBetaTrackId.equals(originalPublisherTrackIdCandidate))return;
