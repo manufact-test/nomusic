@@ -79,7 +79,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static final Map<javax.crypto.Cipher,Boolean> FCK_PASSTHROUGH_CIPHERS =
         Collections.synchronizedMap(new WeakHashMap<javax.crypto.Cipher,Boolean>());
     // The owner export carries the exact response-rewrite experiment marker.
-    private static final String DIAGNOSTIC_BUILD = "NAV_V109_FCK_FILEINFO_CIPHER_REPLACEMENT_20261209";
+    private static final String DIAGNOSTIC_BUILD = "NAV_V110_FCK_FILEINFO_ANY_TRACKID_SHAPE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
     // The only owner replacement route in BETA111 is FileInfo Response + Cipher.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
@@ -95,7 +95,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA111: successful FileInfo DTO URL/codec/key rewrite plus scoped
     // Cipher pass-through for the signed CELIKOM MP3 URL.
-    private static final String BETA_BUILD = "A1_BETA111_FCK_FILEINFO_CIPHER_REPLACEMENT_20261209";
+    private static final String BETA_BUILD = "A1_BETA112_FCK_FILEINFO_CIPHER_ANY_TRACKID_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
@@ -4525,7 +4525,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         rawResponse = argument;
                                     }
                                 }
-                                if (argument != null && isFileInfoDto(argument.getClass())) {
+                                if (argument != null && (isFileInfoDto(argument.getClass())
+                                        || CelikoFileInfoResponsePatcher.hasFileInfoCandidate(argument))) {
                                     body = argument;
                                     bodySlotSeen = true;
                                 } else if (parameterTypes[i] == Object.class) {
@@ -4640,13 +4641,13 @@ public final class ExitCallsiteWitness extends XposedModule {
     private static String numericTrackId(Object value) {
         if (!(value instanceof String) && !(value instanceof Number)) return null;
         String id = String.valueOf(value);
-        return id.matches("[0-9]{1,20}") ? id : null;
+        return id.matches("[1-9][0-9]{0,23}") ? id : null;
     }
 
     private static String responseTrackId(String rawResponse) {
         if (rawResponse == null) return null;
         java.util.regex.Matcher matcher = java.util.regex.Pattern
-            .compile("[?&]trackId=([0-9]{1,20})").matcher(rawResponse);
+            .compile("[?&]trackId=([1-9][0-9]{0,23})").matcher(rawResponse);
         return matcher.find() ? matcher.group(1) : null;
     }
 
@@ -4703,7 +4704,8 @@ public final class ExitCallsiteWitness extends XposedModule {
                 .equals(name)) return "GET_FILE_INFO_DTO";
         if ("com.yandex.music.shared.player.content.remote.fileinfo.FileInfoDto"
                 .equals(name)) return "FILE_INFO_DTO";
-        return "BODY_OTHER";
+        return CelikoFileInfoResponsePatcher.hasFileInfoCandidate(body)
+            ? "FILEINFO_SHAPE" : "BODY_OTHER";
     }
 
     private synchronized void installPublisherTrackIdProxyWitness(ClassLoader loader) {
