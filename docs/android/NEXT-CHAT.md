@@ -13,6 +13,8 @@
 - Устройство владельца: HONOR 50 / Android 13.
 - Единственная рабочая архитектура: MAINLINE-1 FileInfo/Cipher.
 
+> **2026-12-10 — актуальный аудит:** Начат полный 60-class source/CI inventory. Сверить live HEAD с GitHub, не использовать устаревший HEAD в секции ниже как текущий. Изучить `A1-330-MAINLINE-1-RUNTIME-DEPENDENCY-INVENTORY-20261210.md` и `A1-331-MAINLINE-1-ALL-60-SOURCE-CLASS-TEST-CI-MATRIX-20261210.md`. Код FileInfo/Cipher и owner APK пока не менялись. JVM в CI #48408357030 PASS, ARM13 verdict отдельно. Новый static inventory найдёт 29+28+3=60 Java files, три orphan candidates ещё НЕ UNUSED_PROVEN. До создания единственной comprehensive APK выяснить точный object/callsite carrier DTO→Cipher и real playback-control route; не подменять отсутствие доказательств временной эвристикой.
+
 ## Обязательно прочитать
 
 1. \`docs/android/A1-329-MAINLINE-1-SECOND-DIAGNOSTIC-CAPTURE-AND-BROAD-AUDIT-PLAN-20261209.md\` — текущий статус, разбор последнего TXT и новый порядок работы.
