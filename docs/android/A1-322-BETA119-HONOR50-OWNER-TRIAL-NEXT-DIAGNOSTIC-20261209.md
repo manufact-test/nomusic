@@ -76,6 +76,8 @@ Owner instructions are in [android/native-yandex-hooklab/device-host0-trial/READ
 5. Keep facts separate from hypotheses. Use only the first proven failing boundary to select the next narrow action. If one or two targeted attempts do not establish the cause, compare that exact mechanism with F_ckCensor using A1-310/A1-312 and independently implement only the missing behavior.
 6. Only after a real DTO patch is observed should the downstream Cipher marker-key path be evaluated. Only audible alternate audio on HONOR 50 proves success.
 
+First message for the next chat: [A1-323 — BETA119 wait-for-diagnostic prompt](A1-323-FIRST-MESSAGE-FOR-NEXT-CHAT-BETA119-WAIT-DIAGNOSTIC-20261209.md).
+
 ## 5. Hard invariants
 
 - One existing CELIKOM / Yandex Music installation on HONOR 50 (Android 13), `UPDATE_EXISTING` only.
