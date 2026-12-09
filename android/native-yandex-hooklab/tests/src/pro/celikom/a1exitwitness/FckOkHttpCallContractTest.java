@@ -5,7 +5,7 @@ import java.util.List;
 
 public final class FckOkHttpCallContractTest {
     private static class FakeCall {
-        private retrofit2.Response parseResponse(okhttp3.Response raw) {
+        private retrofit2.Response a(okhttp3.Response raw) {
             return null;
         }
         private retrofit2.Response parseResponse(String wrongArgument) {
@@ -37,7 +37,7 @@ public final class FckOkHttpCallContractTest {
             FckOkHttpCallContract.matchingParseResponseMethods(ChildCall.class);
         check(selected.size() == 1, "ONE_EXACT_PARSE_RESPONSE_METHOD");
         Method method = selected.get(0);
-        check(method.getName().equals("parseResponse"), "EXACT_METHOD_NAME");
+        check(method.getName().equals("a"), "OBFUSCATED_METHOD_NAME_ACCEPTED");
         check(method.getDeclaringClass() == FakeCall.class, "INHERITED_METHOD_FOUND");
         check(method.getParameterTypes()[0].getName().equals("okhttp3.Response"),
             "EXACT_RAW_RESPONSE_ARGUMENT");
