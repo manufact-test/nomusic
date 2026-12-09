@@ -138,6 +138,7 @@ jobs:
           owner=(root/'NativeOwnerControlPlane.java').read_text()
           policy=(root/'NativeFileInfoReplacementPolicy.java').read_text()
           patcher=(root/'CelikoFileInfoResponsePatcher.java').read_text()
+          cache=(root/'FileInfoGrantCache.java').read_text()
           required=(
               'private synchronized void installFckFileInfoResponseWitness(' in hook,
               'eligibleForAudioReplacement(' in hook,
@@ -150,6 +151,14 @@ jobs:
               'NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId)' in owner,
               'NativeFileInfoReplacementPolicy.parseResolve(' in owner,
               'NativeFileInfoReplacementPolicy.signedGrant(' in owner,
+              'void warmFileInfoGrantFromPublisherTrackId(String originalTrackId)' in owner,
+              'fileInfoGrantCache.acquire(' in owner,
+              'fileInfoGrantCache.complete(' in owner,
+              'fileInfoGrantCache.pending(' in owner,
+              'private final ExecutorService fileInfoNetwork=Executors.newFixedThreadPool(3)' in owner,
+              'Different song never supersedes' in owner,
+              'class FileInfoGrantCache' in cache,
+              'pending.get(token.trackId) == token' in cache,
               'NativeGrantContract.isExactTrackId(trackId)' in policy,
               'static boolean hasFileInfoCandidate(Object body)' in patcher,
               'SOURCE_FIRST_BATCH_READ_ONLY = true' in hook,

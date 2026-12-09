@@ -37,6 +37,11 @@ final class NativeOwnerControlPlane {
     private final NativeOwnerSession session;
     private final NativeEarlySourceLifecycleBridge bridge;
     private final ExecutorService network=Executors.newSingleThreadExecutor();
+    // FileInfo grants are resolved independently from the legacy source-first worker.
+    private final ExecutorService fileInfoNetwork=Executors.newFixedThreadPool(3);
+    private final FileInfoGrantCache<NativeGrantContract.Grant> fileInfoGrantCache =
+        new FileInfoGrantCache<>();
+    private static final long FILE_INFO_GRANT_TTL_MS=30000L;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final AtomicLong epoch=new AtomicLong();
     private final AtomicLong latestPrefetch=new AtomicLong();
@@ -67,19 +72,8 @@ final class NativeOwnerControlPlane {
             latestPrefetch.incrementAndGet();
         }
         if(pending!=null)pending.countDown();
-    }
-
-    private void awaitPendingFileInfoGrant(String trackId) {
-        CountDownLatch pending;
-        synchronized(warmLock) {
-            pending=trackId.equals(warmingId)?warmingLatch:null;
-        }
-        if(pending==null || Looper.myLooper()==Looper.getMainLooper())return;
-        try {
-            pending.await(3000L,TimeUnit.MILLISECONDS);
-        } catch(InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-        }
+        // Owner start/stop invalidates every FileInfo TrackId independently.
+        fileInfoGrantCache.clear();
     }
     void warmFromPublisherTrackId(String originalTrackId) {
         if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId))return;
@@ -157,6 +151,72 @@ final class NativeOwnerControlPlane {
     }
 
     /**
+     * BETA112 FileInfo prefetch: one independent request/cache entry per exact
+     * publisher TrackId. A different song never supersedes this request.
+     */
+    void warmFileInfoGrantFromPublisherTrackId(String originalTrackId) {
+        if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(originalTrackId))return;
+        final long owner=epoch.get();
+        FileInfoGrantCache.Request<NativeGrantContract.Grant> slot =
+            fileInfoGrantCache.acquire(originalTrackId,owner,
+                System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
+        if(slot.cachedGrant!=null) {
+            if(validFileInfoTrialGrant(originalTrackId,slot.cachedGrant))return;
+            fileInfoGrantCache.invalidate(originalTrackId,owner,slot.cachedGrant);
+            slot=fileInfoGrantCache.acquire(originalTrackId,owner,
+                System.currentTimeMillis(),FILE_INFO_GRANT_TTL_MS);
+        }
+        if(!slot.shouldStart || slot.pending==null)return;
+
+        final FileInfoGrantCache.Pending pending=slot.pending;
+        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.PREFETCH_STARTED);
+        try {
+            fileInfoNetwork.execute(()->{
+                try {
+                    if(owner!=epoch.get() || !enabled) {
+                        NativeTrackIdBetaPolicy.mark(
+                            NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        return;
+                    }
+                    JSONObject result=request(
+                        "resolve?audio_formats=mp3&service=yandex&track_id="
+                        +originalTrackId,null,access(owner));
+                    if(owner!=epoch.get() || !enabled) {
+                        NativeTrackIdBetaPolicy.mark(
+                            NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        return;
+                    }
+                    if(!approvedAudio(result))return;
+                    NativeGrantContract.Grant grant=
+                        readFileInfoTrialGrant(originalTrackId,result);
+                    if(grant==null || !validFileInfoTrialGrant(originalTrackId,grant))return;
+                    if(!verifiedRange(grant.audioUrl,grant.mimeType))return;
+                    if(owner!=epoch.get() || !enabled) {
+                        NativeTrackIdBetaPolicy.mark(
+                            NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        return;
+                    }
+                    if(!fileInfoGrantCache.complete(
+                            pending,grant,System.currentTimeMillis())) {
+                        NativeTrackIdBetaPolicy.mark(
+                            NativeTrackIdBetaPolicy.Step.OWNER_PREFETCH_SUPERSEDED);
+                        return;
+                    }
+                    if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId))
+                        ExitCallsiteWitness.warmOwnerDecodedAudio(grant);
+                } catch(Exception failure) {
+                    markResolveFailure(failure);
+                } finally {
+                    fileInfoGrantCache.fail(pending);
+                }
+            });
+        } catch(RuntimeException rejected) {
+            fileInfoGrantCache.fail(pending);
+            markResolveFailure(new IOException("fileinfo_prefetch_rejected"));
+        }
+    }
+
+    /**
      * Current replacement URL for the competitor-style FileInfo response path.
      * This is a CELIKOM replacement grant, not publisher Album/edition proof.
      * The owner session, exact request TrackId, warm window, signature,
@@ -165,23 +225,31 @@ final class NativeOwnerControlPlane {
     NativeGrantContract.Grant grantForFileInfoResponse(String publisherTrackId) {
         if(!enabled || !NativeFileInfoReplacementPolicy.allowsTrackId(publisherTrackId))return null;
         long owner=epoch.get();
-        WarmGrant warm=warmGrant;
         long now=System.currentTimeMillis();
-        if(warm==null || warm.owner!=owner
-                || !publisherTrackId.equals(warm.track)
-                || now<warm.atMs || now-warm.atMs>=30000L) {
-            awaitPendingFileInfoGrant(publisherTrackId);
-            warm=warmGrant;
+        NativeGrantContract.Grant warm=fileInfoGrantCache.get(
+            publisherTrackId,owner,now,FILE_INFO_GRANT_TTL_MS);
+        if(warm==null && Looper.myLooper()!=Looper.getMainLooper()) {
+            FileInfoGrantCache.Pending pending=fileInfoGrantCache.pending(
+                publisherTrackId,owner);
+            if(pending!=null) {
+                try {
+                    pending.await(3000L,TimeUnit.MILLISECONDS);
+                } catch(InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             now=System.currentTimeMillis();
+            warm=fileInfoGrantCache.get(
+                publisherTrackId,owner,now,FILE_INFO_GRANT_TTL_MS);
         }
-        if(warm==null || warm.owner!=owner
-                || !publisherTrackId.equals(warm.track)
-                || now<warm.atMs || now-warm.atMs>=30000L
-                || owner!=epoch.get() || !enabled)return null;
+        if(warm==null || owner!=epoch.get() || !enabled)return null;
         NativeGrantContract.Grant scoped=NativeFileInfoReplacementPolicy.signedGrant(
-            publisherTrackId,warm.grant,ORIGIN,now);
+            publisherTrackId,warm,ORIGIN,now);
         if(scoped==null || !"audio/mpeg".equals(scoped.mimeType)
-                || owner!=epoch.get() || !enabled)return null;
+                || owner!=epoch.get() || !enabled) {
+            fileInfoGrantCache.invalidate(publisherTrackId,owner,warm);
+            return null;
+        }
         return scoped;
     }
 
@@ -328,7 +396,7 @@ final class NativeOwnerControlPlane {
         ExitCallsiteWitness.revokeOwnerDecodedAudio();
         // Current native decoder/source is not rewritten mid-song.
     }
-    private String access(long generation) throws Exception {
+    private synchronized String access(long generation) throws Exception {
         if(generation!=epoch.get())throw new IOException("owner_changed");
         JSONObject stored=session.read();
         String refresh=stored.optString("refresh_token");

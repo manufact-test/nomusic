@@ -4329,7 +4329,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                             if(trackIdRecorded) {
                                                 NativeOwnerControlPlane prefetchOwner=nativeOwnerControl;
                                                 if(prefetchOwner!=null)
-                                                    prefetchOwner.warmFromPublisherTrackId(
+                                                    prefetchOwner.warmFileInfoGrantFromPublisherTrackId(
                                                         String.valueOf(values[known.trackArgumentIndex]));
                                             }
                                             int requestCount =
@@ -4577,7 +4577,7 @@ public final class ExitCallsiteWitness extends XposedModule {
                                         owner==null?null:owner.grantForFileInfoResponse(trackId);
                                     if(grant==null) {
                                         fckFileInfoReplacementMisses.incrementAndGet();
-                                        if(owner!=null)owner.warmFromPublisherTrackId(trackId);
+                                        if(owner!=null)owner.warmFileInfoGrantFromPublisherTrackId(trackId);
                                         if(count<=32)emit("AUDIO_FCK_REPLACEMENT","OWNER_GRANT",
                                             "PENDING_OR_UNAVAILABLE");
                                     } else {
@@ -8128,7 +8128,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             NATIVE_EARLY_ADMISSION.setLimitedBetaGrantRequester(
                 nativeOwnerControl::requestForTrackIdBeta);
             STAGE_B_AUDIO.setAuthenticatedPublisherTrackPrefetch(
-                nativeOwnerControl::warmFromPublisherTrackId);
+                nativeOwnerControl::warmFileInfoGrantFromPublisherTrackId);
         }
         return nativeOwnerControl;
     }

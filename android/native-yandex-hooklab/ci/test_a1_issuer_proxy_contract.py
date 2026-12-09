@@ -30,6 +30,8 @@ class IssuerProxyContractTest(unittest.TestCase):
             TESTS / "pro/celikom/a1exitwitness/FckResponseConstructorContractTest.java",
             MODULE / "CelikoFileInfoResponsePatcher.java",
             MODULE / "CelikoCipherPassthrough.java",
+            MODULE / "FileInfoGrantCache.java",
+            TESTS / "pro/celikom/a1exitwitness/FileInfoGrantCacheTest.java",
             MODULE / "NativeTrackIdBetaPolicy.java",
             MODULE / "NativeFileInfoReplacementPolicy.java",
             BASE / "app/src/main/java/pro/celikom/yandex/nativehooklab/NativeGrantContract.java",
@@ -79,6 +81,13 @@ class IssuerProxyContractTest(unittest.TestCase):
             )
             self.assertIn("CELIKOM_FILEINFO_ANY_TRACKID_SIGNED_GRANT_PASS",
                           fileinfo_grant_contract.stdout)
+            cache_contract = subprocess.run(
+                ["java", "-cp", tmp,
+                 "pro.celikom.a1exitwitness.FileInfoGrantCacheTest"],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertIn("CELIKOM_FILEINFO_PER_TRACK_GRANT_CACHE_PASS",
+                          cache_contract.stdout)
 
     def test_android_resolve_matches_extension_audio_format_contract(self):
         owner = (MODULE / "NativeOwnerControlPlane.java").read_text(encoding="utf-8")
@@ -116,8 +125,21 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("NativeFileInfoReplacementPolicy.allowsTrackId(publisherTrackId)",
                       response_grant)
         self.assertIn("NativeFileInfoReplacementPolicy.signedGrant(", response_grant)
-        self.assertIn("awaitPendingFileInfoGrant(publisherTrackId)", response_grant)
+        self.assertIn("fileInfoGrantCache.get(", response_grant)
+        self.assertIn("fileInfoGrantCache.pending(", response_grant)
+        self.assertIn("pending.await(3000L,TimeUnit.MILLISECONDS)", response_grant)
+        self.assertNotIn("warmGrant", response_grant)
         self.assertNotIn("NativeTrackIdBetaPolicy.allows(", response_grant)
+        fileinfo_prefetch_start = owner.index("void warmFileInfoGrantFromPublisherTrackId(")
+        fileinfo_prefetch_end = owner.index("NativeGrantContract.Grant grantForFileInfoResponse(", fileinfo_prefetch_start)
+        fileinfo_prefetch = owner[fileinfo_prefetch_start:fileinfo_prefetch_end]
+        self.assertIn("fileInfoGrantCache.acquire(", fileinfo_prefetch)
+        self.assertIn("fileInfoGrantCache.complete(", fileinfo_prefetch)
+        self.assertIn("fileInfoGrantCache.fail(", fileinfo_prefetch)
+        self.assertIn("fileInfoNetwork.execute(", fileinfo_prefetch)
+        self.assertNotIn("latestPrefetch", fileinfo_prefetch)
+        self.assertIn("private final FileInfoGrantCache<NativeGrantContract.Grant> fileInfoGrantCache", owner)
+        self.assertIn("private final ExecutorService fileInfoNetwork=Executors.newFixedThreadPool(3)", owner)
         self.assertIn("CountDownLatch", owner)
         self.assertIn("pending.await(3000L,TimeUnit.MILLISECONDS)", owner)
         policy = (MODULE / "NativeFileInfoReplacementPolicy.java").read_text(encoding="utf-8")
@@ -239,8 +261,11 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn("isOkHttpResponse(argument)", method)
         self.assertIn("parameterTypes.length", method)
         self.assertIn('emit("AUDIO_FCK_REQUEST", "FILE_INFO_API",', code)
+        self.assertIn('prefetchOwner.warmFileInfoGrantFromPublisherTrackId(', code)
+        self.assertIn('nativeOwnerControl::warmFileInfoGrantFromPublisherTrackId', code)
         self.assertIn('eligibleForAudioReplacement(', method)
         self.assertIn('owner.grantForFileInfoResponse(trackId)', method)
+        self.assertIn('owner.warmFileInfoGrantFromPublisherTrackId(trackId)', method)
         self.assertIn('CelikoFileInfoResponsePatcher.patch(body,grant.audioUrl)', method)
         self.assertIn('fckFileInfoReplacementEvents.incrementAndGet()', method)
         self.assertIn('onConfirmedOriginalFileInfoResponse(', method)
