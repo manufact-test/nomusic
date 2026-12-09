@@ -130,7 +130,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # User-authorized in-place HONOR50 trial. Preserve native/signer gates.
-      - name: Check BETA120 response-side grant prefetch/wait ordering before phone-trial export
+      - name: Check MAINLINE-1 response-side grant prefetch/wait ordering before phone diagnostic export
         if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-mainline-1]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
         shell: bash
         run: |
@@ -214,7 +214,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Verify BETA120 Retrofit response-boundary and FileInfo contracts
+      - name: Verify MAINLINE-1 Retrofit response-boundary and FileInfo contracts
         shell: bash
         run: |
           set -euo pipefail

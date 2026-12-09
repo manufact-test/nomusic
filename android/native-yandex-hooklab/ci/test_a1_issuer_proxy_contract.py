@@ -339,7 +339,9 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn('onConfirmedOriginalFileInfoResponse(', response_processing)
         self.assertIn('originalResponseHttpCode(rawResponse)', response_processing)
         self.assertIn('emit("AUDIO_FCK_RESPONSE_JOIN", "RETROFIT_RESPONSE",', response_processing)
-        self.assertIn('if (!eligible || body == null) return;', response_processing)
+        self.assertIn('if (!eligible || body == null) {', response_processing)
+        self.assertIn('BODY_NULL_ORIGINAL_FALLBACK', response_processing)
+        self.assertIn('return;', response_processing)
         self.assertIn('markFckRawResponseProcessed(rawResponse)', response_processing)
         self.assertLess(
             response_processing.index('owner.grantForFileInfoResponse(trackId)'),
