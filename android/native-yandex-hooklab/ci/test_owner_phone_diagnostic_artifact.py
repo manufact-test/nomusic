@@ -115,7 +115,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
 
 
     def test_output_name_is_explicitly_owner_consented_trial(self):
-        self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-BETA119-FCK-FILEINFO-PREFETCH-REPLAY-HONOR50-20261209.apk")
+        self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk")
         self.assertIn("HONOR50", OUTPUT_NAME)
 
     def accepted_170gpr_report(self):
@@ -169,13 +169,13 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
     def test_delivery_keeps_native_success_gate_and_owner_draft(self):
         workflow = Path(__file__).resolve().parents[3] / ".github/workflows/android-a1-metrica-init-state-observer-arm13.yml"
         raw = workflow.read_text()
-        start = raw.index("      - name: Deliver BETA119 APK as an unpublished GitHub draft for the HONOR 50 test")
+        start = raw.index("      - name: Deliver BETA120 APK as an unpublished GitHub draft for the HONOR 50 test")
         end = raw.index("      - name: Remove all original/clone private files", start)
         block = raw[start:end]
         self.assertIn("if: success() &&", block)
         self.assertIn("inputs.export_diagnostic_apk", block)
         self.assertIn("Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed", raw)
-        self.assertIn("CELIKOM-A1-BETA119-FCK-FILEINFO-PREFETCH-REPLAY-HONOR50-20261209.apk", raw)
+        self.assertIn("CELIKOM-A1-BETA120-FCK-FILEINFO-RESPONSE-PREFETCH-WAIT-HONOR50-20261209.apk", raw)
         self.assertNotIn("CELIKOM-A1-BETA105-HOST0-Y2025-HONOR50-20261207.apk", raw)
         self.assertNotIn("CELIKOM-A1-RAMIL-AU-BETA36-HONOR50-20261128.apk", raw)
         self.assertIn("NativeRendererStreamEvidenceTest.java", raw)
