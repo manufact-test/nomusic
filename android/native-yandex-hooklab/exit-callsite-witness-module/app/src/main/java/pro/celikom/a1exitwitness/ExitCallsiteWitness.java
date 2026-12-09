@@ -81,7 +81,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // The owner export carries the exact response-rewrite experiment marker.
     private static final String DIAGNOSTIC_BUILD = "NAV_V110_FCK_FILEINFO_ANY_TRACKID_SHAPE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
-    // The only owner replacement route in BETA111 is FileInfo Response + Cipher.
+    // The only owner replacement route in BETA112 is FileInfo Response + Cipher.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
@@ -93,7 +93,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // requires that same object at first open and renderer lookup.
     // A different or ambiguous lineage cannot borrow the committed DataSource.
     // Export only if publisher-first native ARM13 and JVM gates both pass.
-    // BETA111: successful FileInfo DTO URL/codec/key rewrite plus scoped
+    // BETA112: successful FileInfo DTO URL/codec/key rewrite plus scoped
     // Cipher pass-through for the signed CELIKOM MP3 URL.
     private static final String BETA_BUILD = "A1_BETA112_FCK_FILEINFO_CIPHER_ANY_TRACKID_20261209";
 
