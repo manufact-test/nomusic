@@ -1,3 +1,5 @@
+> **Исторический анализ первого capture.** Его результаты относятся к `CELIKOM-A1-Diagnostics-1796846002273.txt`. Второй capture `CELIKOM-A1-Diagnostics-1796848891683.txt` разобран в [A1-329](A1-329-MAINLINE-1-SECOND-DIAGNOSTIC-CAPTURE-AND-BROAD-AUDIT-PLAN-20261209.md) и показывает неоднозначность Cipher correlation при нескольких DTO patch в 30-секундном окне. Для актуального состояния и следующего порядка работ использовать A1-329 и NEXT-CHAT.md.
+
 # CELIKOM Android A1 — MAINLINE-1 diagnostic capture analysis and correlation fix
 
 Дата: 9 декабря 2026  
