@@ -8216,6 +8216,15 @@ public final class ExitCallsiteWitness extends XposedModule {
                     +";error=ACTIVE;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 output.write(("event=DIAGNOSTIC_BETA_BUILD;origin="+BETA_BUILD
                     +";error=ACTIVE;thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                // Startup hook registration can be trimmed from the bounded
+                // circular log; preserve its live status in every explicit export.
+                output.write(("event=AUDIO_FCK_RESPONSE_HOOK;origin=EXPORT_SUMMARY;error="
+                    +(fckResponseConstructorHookReady?"REGISTERED":"NOT_REGISTERED")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
+                int responseEventCount=fckFileInfoResponseEvents.get();
+                output.write(("event=AUDIO_FCK_RESPONSE_OBSERVATIONS;origin=EXPORT_SUMMARY;error="
+                    +(responseEventCount==0?"NONE":responseEventCount<=8?"FEW":"MANY")
+                    +";thread=OTHER\n").getBytes(StandardCharsets.UTF_8));
                 int appExceptionCount=musicMetricaExceptions.get();
                 output.write(("event=METRICA_EXCEPTION_SUMMARY;origin=MUSIC_APP;error="
                     +(appExceptionCount==0?"NONE":appExceptionCount<=8?"FEW":"MANY")
