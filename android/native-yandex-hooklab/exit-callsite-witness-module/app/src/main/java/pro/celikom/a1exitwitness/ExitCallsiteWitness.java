@@ -8176,7 +8176,7 @@ public final class ExitCallsiteWitness extends XposedModule {
             }).show();
     }
 
-    private static Uri saveDiagnosticReportToDownloads(Context context) throws IOException {
+    private Uri saveDiagnosticReportToDownloads(Context context) throws IOException {
         if (context == null || Build.VERSION.SDK_INT < 29) return null;
         File source = new File(context.getFilesDir(), DIAGNOSTIC_FILE);
         if (!source.isFile()) {

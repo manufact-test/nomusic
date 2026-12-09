@@ -148,6 +148,8 @@ class IssuerProxyContractTest(unittest.TestCase):
         self.assertIn('event=AUDIO_FCK_RESPONSE_HOOK;origin=EXPORT_SUMMARY;error=', code)
         self.assertIn('event=AUDIO_FCK_RESPONSE_OBSERVATIONS;origin=EXPORT_SUMMARY;error=', code)
         self.assertIn('fckFileInfoResponseEvents.get()', code)
+        self.assertIn('private Uri saveDiagnosticReportToDownloads(Context context)', code)
+        self.assertNotIn('private static Uri saveDiagnosticReportToDownloads(Context context)', code)
         self.assertNotIn('Class.forName("okhttp3.Response"', method)
         self.assertNotIn('Class.forName("okhttp3.ResponseBody"', method)
         self.assertIn("hook(candidate).setExceptionMode", method)
