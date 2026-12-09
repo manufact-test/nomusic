@@ -4,6 +4,19 @@ import java.lang.reflect.Constructor;
 import java.util.List;
 
 public final class FckResponseConstructorContractTest {
+    private static final class TextOnlyResponse {
+        private final String text;
+        TextOnlyResponse(String text) { this.text = text; }
+        @Override public String toString() { return text; }
+    }
+
+    private static final class MethodAndTextResponse {
+        public int code() { return 206; }
+        @Override public String toString() {
+            return "Response{protocol=h2, code=500, message=Bad, url=https://music.test}";
+        }
+    }
+
     private static void check(boolean value, String label) {
         if (!value) throw new AssertionError(label);
     }
@@ -25,6 +38,20 @@ public final class FckResponseConstructorContractTest {
             "UNRELATED_CLASS_REJECTED");
         check(!FckResponseConstructorContract.isResponseClass(null),
             "NULL_CLASS_REJECTED");
+
+        check(FckResponseConstructorContract.originalHttpCode(
+            new MethodAndTextResponse()) == 206, "PUBLIC_STATUS_METHOD_PREFERRED");
+        check(FckResponseConstructorContract.originalHttpCode(
+            new TextOnlyResponse("Response{protocol=h2, code=200, message=OK, url=https://music.test}")) == 200,
+            "STATUS_PARSED_FROM_OKHTTP_RESPONSE_TEXT");
+        check(FckResponseConstructorContract.originalHttpCode(
+            new TextOnlyResponse("Response{protocol=h2, code=403, message=Forbidden, url=https://music.test}")) == 403,
+            "NON_SUCCESS_STATUS_PARSED_FROM_RESPONSE_TEXT");
+        check(FckResponseConstructorContract.originalHttpCode(
+            new TextOnlyResponse("Response{protocol=h2, message=OK, url=https://music.test}")) == -1,
+            "MISSING_STATUS_REMAINS_UNKNOWN");
+        check(FckResponseConstructorContract.originalHttpCode(null) == -1,
+            "NULL_RAW_RESPONSE_REMAINS_UNKNOWN");
 
         check(FckResponseConstructorContract.eligibleForCurrentSourceRecheck(
             "123456", true, 200, "GET_FILE_INFO_DTO"), "MATCHING_SUCCESS_RECHECK");
