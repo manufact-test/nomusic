@@ -195,7 +195,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertNotIn("actions/upload-artifact", block)
         self.assertNotIn("gh release edit", block)
         self.assertNotIn("--clobber", block)
-        self.assertIn('celikom-a1-owner-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT', block)
+        self.assertIn('celikom-a1-mainline-1-diagnostic-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT', block)
         self.assertIn("No-suppression native ARM13 publisher-first side-by-side 75s test", raw[:start])
 
 
