@@ -1,3 +1,5 @@
+> **HISTORICAL HANDOFF — CURRENT OWNER PHONE-TRIAL STATE IS IN A1-313 AND NEXT-CHAT.md.** This document records the earlier disposable-clone loader/constructor investigation. Its old instruction to obtain a separate disposable login and its old “no owner APK” restriction are superseded by the explicit owner decision in A1-313. Do not follow those old next-action lines as current instructions. The owner has already received private BETA109 for UPDATE_EXISTING on the existing authenticated HONOR 50; wait for his private phone diagnostic and follow the current NEXT-CHAT.md.
+
 # A1-312 — F_ckCensor #120 Retrofit Response witness: loader provenance and runtime handoff
 
 Date: 2026-12-09 (runtime update to the 2026-12-08 handoff)  
