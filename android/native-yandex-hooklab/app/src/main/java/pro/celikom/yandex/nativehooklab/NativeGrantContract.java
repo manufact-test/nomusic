@@ -55,13 +55,6 @@ public final class NativeGrantContract {
         }
     }
 
-    /** Marker contract for a source-scoped owner grant; never a publisher receipt. */
-    public interface OwnerGrantSourceBinding {
-        boolean matches(Object track,Object album,Object source,long generation,
-                String trackId,String albumId,String editionId,long assetDurationMs,
-                Object exactGrant);
-    }
-
     public static boolean isExactTrackId(String id) {
         return id != null && TRACK.matcher(id).matches();
     }
@@ -88,37 +81,16 @@ public final class NativeGrantContract {
                 || originalDurationMs <= 0 || originalDurationMs > 86_400_000L
                 || grant.durationMs <= 0 || grant.durationMs > 86_400_000L
                 || Math.abs(originalDurationMs-grant.durationMs) > 2_000L
-                || grant.version <= 0 || !grant.approved || !grant.entitled
-                || nowMs < 0) return false;
-        return signedAudioResourceIsAcceptable(grant,allowedOrigin,nowMs);
-    }
-
-    /**
-     * Owner-grant structural gate. Album/edition/duration describe the
-     * CELIKOM-approved asset, not Yandex publisher metadata. Exact native
-     * Track/Album/Source and playback-generation binding is checked by the
-     * module's OwnerGrantSource proof before the file can be selected.
-     */
-    public static boolean isOwnerGrantAcceptable(Grant grant,String originalTrackId,
-            String allowedOrigin,long nowMs) {
-        if(grant==null || !isExactTrackId(originalTrackId)
-                || !originalTrackId.equals(grant.trackId)
-                || !exactText(grant.albumId) || !exactText(grant.editionId)
-                || grant.durationMs<=0 || grant.durationMs>86_400_000L
-                || grant.version<=0 || !grant.approved || !grant.entitled
-                || nowMs<0)return false;
-        return signedAudioResourceIsAcceptable(grant,allowedOrigin,nowMs);
-    }
-
-    private static boolean signedAudioResourceIsAcceptable(
-            Grant grant,String allowedOrigin,long nowMs) {
-        if(grant.audioUrl==null || allowedOrigin==null
+                || grant.version <= 0
+                || !grant.approved || !grant.entitled || nowMs < 0
+                || grant.audioUrl == null || allowedOrigin == null
                 || !("audio/mpeg".equals(grant.mimeType)
                     || "audio/mp4".equals(grant.mimeType))
-                || grant.expiresAtMs<nowMs+MIN_TTL_MS
-                || grant.expiresAtMs-nowMs>MAX_TTL_MS
-                || grant.audioUrl.length()>2048 || allowedOrigin.length()>512)
-            return false;
+                || grant.expiresAtMs < nowMs + MIN_TTL_MS
+                || grant.expiresAtMs - nowMs > MAX_TTL_MS
+                || grant.audioUrl.length() > 2048
+                || allowedOrigin.length() > 512) return false;
+
         try {
             URI expected = new URI(allowedOrigin);
             URI signed = new URI(grant.audioUrl);
@@ -134,8 +106,9 @@ public final class NativeGrantContract {
                     || signed.getRawFragment() != null
                     || !(expected.getRawPath().isEmpty()
                          || "/".equals(expected.getRawPath()))
-                    || !RESOURCE_PATH.matcher(signed.getRawPath()).matches())
+                    || !RESOURCE_PATH.matcher(signed.getRawPath()).matches()) {
                 return false;
+            }
             String rawQuery = signed.getRawQuery();
             if (rawQuery == null || rawQuery.length() > 512) return false;
             Set<String> keys = new HashSet<>();
@@ -160,6 +133,7 @@ public final class NativeGrantContract {
                         if (!SID.matcher(val).matches()) return false;
                         break;
                     default:
+                        // Reject unknown fields and the desktop-only query guard.
                         return false;
                 }
             }

@@ -92,8 +92,7 @@ final class NativeOwnerControlPlane {
                 }
                 warmGrant=new WarmGrant(owner,originalTrackId,grant,
                     System.currentTimeMillis());
-                if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId)
-                        && !NativeTrackIdBetaPolicy.originalExoOnly(originalTrackId))
+                if(NativeTrackIdBetaPolicy.audiblePcmTrial(originalTrackId))
                     ExitCallsiteWitness.warmOwnerDecodedAudio(grant);
             } catch(Exception failure) {
                 markResolveFailure(failure);
@@ -299,15 +298,13 @@ final class NativeOwnerControlPlane {
         } finally {c.disconnect();}
     }
     /**
-     * Explicit one-owner source-pinned grant path. The ID must have been
-     * emitted by the exact original Track/Album/source creator lineage and
-     * pinned by NativeEarlySourceLifecycleBridge for this owner trial.
-     * CELIKOM album/edition are owner-asset scope only.
+     * Explicit owner-only trackId BETA for the IDs allowlisted by
+     * NativeTrackIdBetaPolicy. The signed ID is already bound to THIS original Track/Album/source Java object lineage.
+     * CELIKOM server album/edition are not publisher identity evidence.
      */
     void requestForTrackIdBeta(long generation,Object originalTrack,
             Object originalAlbum,Object originalSource,String publisherTrackId) {
-        if(!enabled || !NativeGrantContract.isExactTrackId(publisherTrackId)
-                || !bridge.authorizedOwnerGrantTrack(publisherTrackId))return;
+        if(!enabled || !NativeTrackIdBetaPolicy.allows(publisherTrackId))return;
         NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_REQUEST);
         final long owner=epoch.get();
         WarmGrant ready=warmGrant;
@@ -317,7 +314,7 @@ final class NativeOwnerControlPlane {
                 && now>=ready.atMs && now-ready.atMs<30000
                 && validTrialGrant(publisherTrackId,ready.grant)) {
             // Fast synchronous path: same signed, previously range-checked grant.
-            offerExactBeta(owner,generation,originalTrack,originalAlbum,originalSource,
+            offerExactBeta(generation,originalTrack,originalAlbum,originalSource,
                 publisherTrackId,ready.grant);
             return;
         }
@@ -352,7 +349,7 @@ final class NativeOwnerControlPlane {
                         NativeTrackIdBetaPolicy.Step.OWNER_SOURCE_WINDOW_CLOSED);
                     return;
                 }
-                offerExactBeta(owner,generation,originalTrack,originalAlbum,
+                offerExactBeta(generation,originalTrack,originalAlbum,
                     originalSource,publisherTrackId,grant);
             } catch(Exception failure) {
                 markResolveFailure(failure);
@@ -457,12 +454,9 @@ final class NativeOwnerControlPlane {
             : NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_NOT_APPROVED);
         return ok;
     }
-    private boolean validTrialGrant(String id,NativeGrantContract.Grant grant) {
-        boolean ok=bridge.authorizedOwnerGrantTrack(id)
-            ?NativeTrackIdBetaPolicy.signedOwnerGrant(
-                id,grant,ORIGIN,System.currentTimeMillis())!=null
-            :NativeTrackIdBetaPolicy.signedTrialGrant(
-                id,grant,ORIGIN,System.currentTimeMillis())!=null;
+    private static boolean validTrialGrant(String id,NativeGrantContract.Grant grant) {
+        boolean ok=NativeTrackIdBetaPolicy.signedTrialGrant(
+            id,grant,ORIGIN,System.currentTimeMillis())!=null;
         if(ok)NativeTrackIdBetaPolicy.mark(
             NativeTrackIdBetaPolicy.Step.OWNER_SIGNED_GRANT_VALID);
         else NativeTrackIdBetaPolicy.mark(
@@ -480,61 +474,15 @@ final class NativeOwnerControlPlane {
         }
         return ok;
     }
-    /**
-     * Always enqueue materialization, including the warm-grant path. The
-     * original Player setter/Flow callbacks never wait for network or disk.
-     */
-    private void offerExactBeta(long owner,long generation,Object originalTrack,
-            Object originalAlbum,Object originalSource,String publisherTrackId,
-            NativeGrantContract.Grant serverGrant) {
-        network.execute(()->offerExactBetaOnWorker(owner,generation,originalTrack,
-            originalAlbum,originalSource,publisherTrackId,serverGrant));
-    }
-
-    private void offerExactBetaOnWorker(long owner,long generation,Object originalTrack,
-            Object originalAlbum,Object originalSource,String publisherTrackId,
-            NativeGrantContract.Grant serverGrant) {
-        if(!enabled || owner!=epoch.get() || bridge.generation()!=generation
-                || !bridge.isSuccessfulOriginalSource(
-                    generation,originalTrack,originalAlbum,originalSource))
-            return;
-        long now=System.currentTimeMillis();
-        NativeGrantContract.Grant scoped=NativeTrackIdBetaPolicy.signedOwnerGrant(
-            publisherTrackId,serverGrant,ORIGIN,now);
-        if(scoped==null || !"audio/mpeg".equals(scoped.mimeType)
-                || !NativeGrantContract.isOwnerGrantAcceptable(
-                    scoped,publisherTrackId,ORIGIN,now)
-                || !bridge.offerOwnerGrantSource(generation,originalTrack,
-                    originalAlbum,originalSource,publisherTrackId,scoped,ORIGIN)) {
+    private void offerExactBeta(long generation,Object originalTrack,Object originalAlbum,
+            Object originalSource,String publisherTrackId,NativeGrantContract.Grant grant) {
+        if(bridge.offerLimitedBetaSignedAudio(generation,originalTrack,
+                originalAlbum,originalSource,publisherTrackId,grant,ORIGIN)) {
+            ExitCallsiteWitness.approvedOwnerDecodedAudio(grant,generation);
+        } else {
             NativeTrackIdBetaPolicy.mark(
                 NativeTrackIdBetaPolicy.Step.OWNER_OFFER_REJECTED);
-            return;
         }
-        String currentSid=ownerSessionId;
-        if(currentSid==null || !currentSid.matches("[1-9][0-9]{0,17}")) {
-            try {currentSid=currentOwnerSessionId(owner);}
-            catch(Exception unavailable) {currentSid=null;}
-        }
-        if(!enabled || owner!=epoch.get() || bridge.generation()!=generation
-                || !bridge.hasExactOwnerGrant(generation,originalTrack,
-                    originalAlbum,originalSource,scoped))
-            return;
-        boolean sealedFileReady=
-            ExitCallsiteWitness.materializeNative120OwnerApprovedFile(
-                generation,originalTrack,originalAlbum,originalSource,
-                publisherTrackId,scoped,currentSid);
-        if(!sealedFileReady) {
-            NativeTrackIdBetaPolicy.mark(
-                NativeTrackIdBetaPolicy.Step.OWNER_OFFER_REJECTED);
-            return;
-        }
-        if(!enabled || owner!=epoch.get() || bridge.generation()!=generation
-                || !bridge.hasExactOwnerGrant(generation,originalTrack,
-                    originalAlbum,originalSource,scoped))
-            return;
-        NativeTrackIdBetaPolicy.mark(
-            NativeTrackIdBetaPolicy.Step.OWNER_GRANT_FILE_SEALED);
-        NativeTrackIdBetaPolicy.mark(NativeTrackIdBetaPolicy.Step.GRANT_ADMITTED);
     }
     private static void markResolveFailure(Exception failure) {
         NativeTrackIdBetaPolicy.mark(
@@ -546,7 +494,7 @@ final class NativeOwnerControlPlane {
                 ?NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_TRANSPORT_ERROR
                 :NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_CONSTRUCTION_ERROR);
     }
-    private NativeGrantContract.Grant readTrialGrant(
+    private static NativeGrantContract.Grant readTrialGrant(
             String requestedTrackId,JSONObject response) throws JSONException {
         java.util.Map<String,Object> fields=new java.util.HashMap<>();
         java.util.Iterator<String> keys=response.keys();
@@ -555,9 +503,8 @@ final class NativeOwnerControlPlane {
             Object value=response.get(key);
             fields.put(key,value==JSONObject.NULL?null:value);
         }
-        NativeGrantContract.Grant grant=bridge.authorizedOwnerGrantTrack(requestedTrackId)
-            ?NativeTrackIdBetaPolicy.parseOwnerGrantResolve(requestedTrackId,fields,ORIGIN)
-            :NativeTrackIdBetaPolicy.parseTrialResolve(requestedTrackId,fields,ORIGIN);
+        NativeGrantContract.Grant grant=NativeTrackIdBetaPolicy.parseTrialResolve(
+            requestedTrackId,fields,ORIGIN);
         if(grant==null)NativeTrackIdBetaPolicy.mark(
             NativeTrackIdBetaPolicy.Step.OWNER_RESOLVE_JSON_INVALID);
         else if(!response.has("track_id"))NativeTrackIdBetaPolicy.mark(
