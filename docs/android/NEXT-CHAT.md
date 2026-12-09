@@ -1,86 +1,92 @@
-# CELIKOM Android A1 — MAINLINE-1 / NEXT CHAT HANDOFF
+# CELIKOM Android A1 — MAINLINE-1 / NEXT CHAT
 
-**Актуально: 9 декабря 2026. MAINLINE-1 — первая рабочая версия CELIKOM Android A1.** Владелец подтвердил не только одну песню: на существующей установке HONOR 50 / Android 13 работает целый альбом примерно из 10–20 композиций, включая «Ау» и «Метамфетамир». По сообщению владельца работают пауза/возобновление, перемотки и возврат назад; заметных лагов нет.
+**Актуально: 9 декабря 2026. MAINLINE-1 работает на HONOR 50; новая диагностическая APK собрана и выдана владельцу. Сейчас ждём один короткий TXT capture.**
 
-**Не просить владельца повторно проходить весь альбом.** Теперь задача — точно связать уже работающие узлы диагностикой, разобраться в коде и удалить доказанно ненужные старые эксперименты, не повредив рабочий звук.
+Не начинай с нуля. Не пересобирай APK до анализа диагностики, которую владелец пришлёт в этот чат.
 
-## Обязательные документы
+## Прочитать обязательно
 
-1. [A1-326 — owner album PASS, diagnostics and code cleanup handoff](A1-326-OWNER-ALBUM-PASS-DIAGNOSTICS-AND-CODE-CLEANUP-HANDOFF-20261209.md) — главный актуальный план следующей работы.
-2. [A1-325 — первая рабочая версия MAINLINE-1](A1-325-FIRST-WORKING-VERSION-ACCEPTANCE-AND-STABILIZATION-PLAN-20261209.md) — исходная фиксация механизма и артефакта.
-3. [README Android](README.md) — индекс.
+1. [A1-327 — MAINLINE-1 diagnostic APK delivered / owner capture pending](A1-327-MAINLINE-1-DIAGNOSTIC-APK-OWNER-CAPTURE-PENDING-20261209.md) — главный актуальный handoff.
+2. [A1-326 — подтверждение альбома, архитектура и план диагностики/очистки](A1-326-OWNER-ALBUM-PASS-DIAGNOSTICS-AND-CODE-CLEANUP-HANDOFF-20261209.md) — исходный контекст, теперь дополнен и superseded по текущему статусу.
+3. [A1-325 — первая рабочая версия MAINLINE-1](A1-325-FIRST-WORKING-VERSION-ACCEPTANCE-AND-STABILIZATION-PLAN-20261209.md).
 4. [Инструкция владельцу](../../android/native-yandex-hooklab/device-host0-trial/README-RU.txt).
 
-Старые BETA handoffs и документы до MAINLINE-1 — только история, не текущие инструкции.
+## Репозиторий и состояние
 
-## Репозиторий и checkpoints
+- Repository: \`manufact-test/nomusic\`
+- Working branch: \`experiment/android-a1-metrica-init-state-observer-arm13-20261112\`
+- Current source/build HEAD: \`61019004506716e74469cb9c2e142c336b3461a3\`
+- Принятая владельцем рабочая аудио-база: \`3be79daffb46944b3a8fa7dd3f6cc72e7b61e261\`.
+- Первоначальная рабочая APK исторически называлась BETA120; её исходный SHA и подпись не менять: \`027deeeecadfec8fdc843741ff782cf5ffb0aac3862e166e38744c951536224c\`.
+- Все прежние BETA — история экспериментов. Текущая линия — только MAINLINE-1.
 
-Repository: `manufact-test/nomusic`  
-Working branch: `experiment/android-a1-metrica-init-state-observer-arm13-20261112`
+## Новая диагностическая APK уже собрана
 
-- Рабочая APK MAINLINE-1 исторически собрана как BETA120.
-- APK source/build commit: `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`.
-- Текущий branch HEAD на момент handoff: `359b6bd2b8e2df375457cf34a69978f33abb1146`; коммиты после code checkpoint — документация, не изменения рабочего Android-кода.
-- APK SHA-256: `027deeeecadfec8fdc843741ff782cf5ffb0aac3862e166e38744c951536224c`.
-- Workflow [48358786906 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/48358786906).
-- Историческая Draft Release остаётся unpublished.
+- CI: [48386479452 — SUCCESS](https://github.com/manufact-test/nomusic/actions/runs/48386479452)
+- APK: \`CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk\`
+- Размер: 71,856,108 bytes.
+- SHA-256: \`c6413b38abb86b946911bb9381e41c0bf162cf60399375968cec104fd1f75178\`.
+- Source/build commit: \`61019004506716e74469cb9c2e142c336b3461a3\`.
+- Сертификат подписи совпадает с установленным: \`048d76e1c4447fa4f3ac976c45d5a0f8427c087fa665c4fca88ce5caa068f9bf\`.
+- Private draft release: [MAINLINE-1 diagnostic APK](https://github.com/manufact-test/nomusic/releases/tag/untagged-8025ade907f1600e9efe).
+- [Прямая загрузка APK](https://github.com/manufact-test/nomusic/releases/download/untagged-8025ade907f1600e9efe/CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk).
 
-Не менять/не переименовывать уже подписанный исходный APK, его подпись или SHA. Новые сборки и актуальные маркеры именовать MAINLINE-1, без BETA.
+Release остаётся DRAFT/private, не опубликован. CI прошёл JVM и ARM13 gates. Это подтверждает сборку, подпись, упаковку и тестовый запуск в disposable ARM13 environment, но **не** является акустическим тестом новой APK на телефоне владельца. В CI явно зафиксировано \`owner_phone_touched=false\`, \`audio_or_account_tested=false\`.
 
-## Что уже подтверждено
+## Что делает диагностическая сборка
 
-Рабочий путь:
+- Добавлен \`FileInfoPlaybackCorrelation\`: эфемерный correlation ID на поколение трека, ограниченный набор последних связей, SHA-256 digest TrackId только в памяти; raw TrackId не записывается в trace.
+- Связь наблюдается по цепочке FileInfo/DTO patch → Cipher marker init/pass-through → MediaCodec configure/start/flush → AudioTrack play/pause/flush/stop/release.
+- Добавлен read-only MediaSession callback witness для PLAY/PAUSE/STOP/NEXT/PREVIOUS/SEEK и других transport callbacks. Событие фиксируется до исходного callback; оригинальный callback выполняется без изменения.
+- Неоднозначные object joins остаются UNBOUND/AMBIGUOUS; нельзя насильно связывать их по времени или угадывать соответствие.
+- Добавлен \`DiagnosticSessionBuffer\`: до 256 KiB в памяти, первые 32 KiB + последние 224 KiB, явная запись о потерянной средней части и quality counters. Файловый экспорт выполняется отдельно по команде пользователя.
+- Новая диагностика не должна менять FileInfo/Cipher grant-контракт, DTO replacement, аудиобайты, decoder routing или AudioTrack. Не переписывать рабочий механизм.
+- Main playback process использует новый session buffer. Pre-context counters остаются в export summary; отдельный Passport process не следует автоматически считать частью той же main-process сессии.
 
-`original Yandex TrackId context → CELIKOM signed Resolve → signed grant + Range validation → FileInfoGrantCache → Retrofit Response / FileInfo DTO patch → Cipher marker-key passthrough → штатный MPEG decoder / ExoPlayer → Android AudioTrack`.
+Ключевые маркеры для анализа TXT:
+- \`MAINLINE_1_FILEINFO_CIPHER_CORRELATED_SESSION_20261209\`
+- \`MAINLINE_PLAYBACK_TRACE\`
+- \`MAINLINE_PLAYBACK_CORRELATION\`
+- \`MAINLINE_CORRELATION_QUALITY\`
+- \`MAINLINE_DIAGNOSTIC_SESSION\`
+- \`MAINLINE_DIAGNOSTIC_SESSION_GAP\`
+- \`MAINLINE_DIAGNOSTIC_SESSION_QUALITY\`
+- \`PLAYER_CONTROL\`
 
-Последний owner TXT: `CELIKOM-A1-Diagnostics-1796838615659.txt`. В нём есть реальный DTO patch, Cipher marker init/passthrough и упорядоченная последовательность FileInfo cache hit → MPEG codec → AudioTrack play. Ключевое исправление — запуск exact TrackId Resolve до возврата исходного DTO при отсутствии cache/pending; ожидание не на main thread.
+## Что владелец должен сделать сейчас
 
-Новый ручной PASS владельца: альбом примерно из 10–20 композиций, включая «Ау» и «Метамфетамир», pause/resume, seek, возврат назад; заметных лагов нет. Это owner-reported manual acceptance, но ещё не полная корреляционная трасса.
+Устройство: одна существующая установка HONOR 50 / Android 13, основной аккаунт.
 
-## Что делать — начинай сразу, план уже подтверждён
+**Основной тестовый трек — «Как в 2010-м» (Восточный округ — Тотемы и Ямыч).** «Ау» тоже подтверждена владельцем как рабочая, но не путать её с текущим основным тестовым треком.
 
-### 1. Аудит рабочей архитектуры
+1. Скачать APK по прямой ссылке выше.
+2. Установить только обновлением поверх существующей CELIKOM. Не удалять приложение, не очищать данные, не выходить из аккаунта, не создавать вторую установку Яндекс Музыки.
+3. Запустить основной тестовый трек «Как в 2010-м», дать ему немного проиграть.
+4. Сделать паузу → возобновление и одну перемотку. Если удобно — один переход Next на соседний трек и обратно; это не обязательный повтор всего альбома.
+5. Экспортировать диагностику штатной кнопкой CELIKOM и прислать полный TXT в чат.
 
-Сначала обнови branch и проверь diff от `3be79daffb46944b3a8fa7dd3f6cc72e7b61e261`. Прочитай A1-326 целиком.
+**VPN не требуется для этой диагностической сессии.** Не переключать специально VPN, мобильный интернет, сети или региональные условия. Сетевые/VPN/reconnect сценарии — отдельный будущий этап после проверки аудиотрассы. Не просить владельца проходить весь альбом заново: ручной PASS 10–20 песен уже подтверждён.
 
-Исследуй реальные call sites, регистрацию hooks, Resolve/cache/grant, DTO patch, Cipher passthrough, codec/AudioTrack, control events и diagnostic export. Главные исходники и ориентировочные линии перечислены в A1-326.
+## Что делать следующему чату после получения TXT
 
-Составь короткую карту узлов: `ACTIVE_REQUIRED / ACTIVE_SUPPORT / OBSERVABILITY / LEGACY_CANDIDATE / UNUSED_PROVEN`. Учитывай реальные вызовы, тесты и runtime evidence. Ноль событий сам по себе не доказывает, что код мёртв.
+1. Сначала подтвердить build marker, целостность session export, начало/конец и quality/gap counters.
+2. Построить реальную последовательность по corr ID: Track generation → Resolve/grant/cache → FileInfo Response/DTO patch → Cipher → Codec → AudioTrack.
+3. Проверить PLAYER_CONTROL события и соответствие pause/resume/seek/next/previous поколениям аудио. Не делать выводов по одной временной близости.
+4. Отдельно разобрать UNBOUND/AMBIGUOUS и pre-context/Passport process counters; отсутствие корреляции не означает отсутствие звука.
+5. Сопоставить трассу с уже подтверждённым владельцем рабочим поведением. Если звук работает, а конкретный join неоднозначен — улучшать наблюдатель, не менять playback.
+6. После отчёта составить классификацию узлов: ACTIVE_REQUIRED / ACTIVE_SUPPORT / OBSERVABILITY / LEGACY_CANDIDATE / UNUSED_PROVEN.
+7. Только затем удалять доказанно неиспользуемое небольшими партиями с CI. Не удалять PCM/Renderer/SampleStream/Child→Factory→DataSource по нулевым счётчикам.
+8. Не выпускать новую APK до анализа текущей диагностики, если только TXT не выявит конкретную регрессию/дефект, требующий исправления.
 
-### 2. Расширь только read-only диагностику
+## Неприкосновенные правила
 
-Не переписывай рабочий механизм. Добавь недостающий ephemeral correlation ID / playback generation, чтобы связать:
+- MAINLINE-1 — единственная рабочая база.
+- Не возвращаться к BETA и не начинать новую архитектуру.
+- Не переписывать рабочие FileInfo/Cipher/Grant/DTO узлы без конкретного воспроизводимого дефекта.
+- Не менять аккаунт, авторизацию, серверный grant-контракт и данные приложения.
+- Не просить повторить уже пройденный альбом.
+- Не требовать VPN на текущем шаге.
+- Не объявлять новую диагностическую APK акустически подтверждённой до короткого owner capture.
+- Владелец уже разрешил аудит, read-only диагностику и доказанную очистку; не запрашивать согласование каждого безопасного шага заново.
 
-`request → prefetch → Resolve → grant → Range → cache → Response → DTO patch → Cipher → codec → AudioTrack`
-
-Плюс pause/resume, seek, next/previous и смену поколения трека. Не логируй raw TrackId, URL, grant, ключи, токены, email или account data.
-
-Отдельно исправь неполноту экспорта: сейчас есть 64 KiB log cap, ротация до 32 KiB и `LOG_TRIMMED`; прошлый TXT потерял 32,840 bytes. Сделай bounded session export, который сохраняет начало и конец сессии и явно сообщает overflow/dropped/truncated. Не убирай лимиты без безопасной bounded замены.
-
-Диагностика не должна делать network calls, ждать, спать, блокировать main thread, менять порядок hooks, DTO или декодирование.
-
-### 3. Проверки и APK
-
-Добавь/обнови unit, static, JVM и ARM13 проверки. Затем собери следующую owner APK с именем MAINLINE-1, проверь подпись/provenance/SHA и приложи прямую ссылку на APK и ссылку на CI run.
-
-Не проси владельца тестировать все 10–20 песен заново. После установки новой диагностической APK нужен только один короткий capture на уже известной песне: запуск → pause/resume → одна перемотка → при необходимости соседний трек → экспорт полного TXT.
-
-### 4. Очистка после карты и диагностики
-
-После анализа нового TXT классифицируй старые PCM, Native Renderer/SampleStream, Child→Factory→DataSource и другие экспериментальные узлы. Удаляй только доказанно неиспользуемое, маленькими партиями, с тестами после каждой. Не делай массовый рефакторинг огромного `ExitCallsiteWitness.java` одним коммитом.
-
-### 5. Затем продуктовая подготовка и админка
-
-После чистки — короткий smoke test уже известной песни, если изменения затронули playback. Затем вернуться к существующей админке и согласованной логике 3-дневного trial, серверного entitlement, оплаты и отзыва доступа. Не создавать параллельную систему.
-
-## Неприкосновенные ограничения
-
-- MAINLINE-1 — единственная рабочая база. Не начинать новую архитектуру и не возвращаться к старым BETA.
-- Не трогать FileInfo/Cipher без конкретного воспроизводимого дефекта.
-- Одна существующая установка на HONOR 50 / Android 13, основной аккаунт, VPN РФ.
-- Не uninstall, не очищать данные, не выходить из аккаунта, не создавать вторую копию Яндекс Музыки.
-- Все APK — обновлением поверх текущей установки.
-- Не публиковать историческую Draft Release.
-- Не говорить «готово» до завершения CI и проверки APK.
-
-**Владелец уже подтвердил план и дал разрешение сразу начинать аудит, диагностику и очистку доказанно ненужного кода. Не запрашивай повторное согласование каждого шага. Сначала карта реально работающей архитектуры, затем read-only диагностика и полный export, после — безопасная очистка.**
+**Текущий статус: APK выдана, владелец скачивает/тестирует. Следующий чат должен прочитать документы и ждать TXT, не начинать новый эксперимент.**
