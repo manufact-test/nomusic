@@ -115,7 +115,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
 
 
     def test_output_name_is_explicitly_owner_consented_trial(self):
-        self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk")
+        self.assertEqual(OUTPUT_NAME, "CELIKOM-A1-MAINLINE-1-COMPREHENSIVE-AUDIT-HONOR50-20261210.apk")
         self.assertIn("HONOR50", OUTPUT_NAME)
 
     def accepted_170gpr_report(self):
@@ -175,7 +175,7 @@ class OwnerPhoneDiagnosticArtifactTests(unittest.TestCase):
         self.assertIn("if: success() &&", block)
         self.assertIn("inputs.export_diagnostic_apk", block)
         self.assertIn("Verify NAV61 binds exact Player Source at descriptor birth and requires the same object at first open; NAV60/NAV58/NAV57/NAV56/NAV55/NAV54/NAV53 gates remain fail-closed", raw)
-        self.assertIn("CELIKOM-A1-MAINLINE-1-DIAGNOSTIC-HONOR50-20261209.apk", raw)
+        self.assertIn("CELIKOM-A1-MAINLINE-1-COMPREHENSIVE-AUDIT-HONOR50-20261210.apk", raw)
         self.assertIn("[export-mainline-1]", block)
         self.assertNotIn("[export-beta-audio]", block)
         self.assertIn("one short owner capture", block)
