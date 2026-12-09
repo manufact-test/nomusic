@@ -144,8 +144,8 @@ jobs:
           assert 'exitSecondaryCaller(' in src
           assert 'Class.forName("lQ8",false,loader)' in src
           assert 'rendererBase.getDeclaredMethod("super"' in src
-          assert 'NAV_V110_FCK_FILEINFO_ANY_TRACKID_SHAPE_20261209' in src
-          assert 'A1_BETA112_FCK_FILEINFO_CIPHER_ANY_TRACKID_20261209' in src
+          assert 'NAV_V112_FCK_FILEINFO_CALL_DELEGATE_20261209' in src
+          assert 'A1_BETA115_FCK_FILEINFO_RESPONSE_DELEGATE_ABI_20261209' in src
           assert 'setCurrentPeriodSourceProbe(source ->' in src
           stage = Path('android/native-yandex-hooklab/exit-callsite-witness-module/app/src/main/java/pro/celikom/a1exitwitness/StageBAudioEvidence.java').read_text()
           assert 'MODE1_RETURN_SAME_CURRENT_PERIOD_SOURCE_NON_OF6' in stage
