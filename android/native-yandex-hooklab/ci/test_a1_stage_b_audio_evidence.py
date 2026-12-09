@@ -1188,7 +1188,31 @@ public final class StageBAudioEvidenceTest {
             "NAV62_NEW_PRODUCT_STAYS_EXACT");
     }
 
+    static void testFileInfoCreatorPrefetchSurvivesNullTrackScope() {
+        StageBAudioEvidence evidence=new StageBAudioEvidence();
+        java.util.ArrayList<String> warmed=new java.util.ArrayList<>();
+        evidence.setAuthenticatedPublisherTrackPrefetch(warmed::add);
+        Object wrapper=new Object();
+        evidence.enterNativeTcaCreatorOwner(new Object());
+        try {
+            evidence.enterNativeTcaCreatorTrackScope(null,2);
+            try {
+                evidence.onNativeTrackWrapperCreated(wrapper,Long.valueOf(2010L));
+            } finally { evidence.exitNativeTcaCreatorTrackScope(); }
+        } finally { evidence.exitNativeTcaCreatorOwner(); }
+        check(warmed.size()==1 && "2010".equals(warmed.get(0)),
+            "FILEINFO_CREATOR_PREFETCH_MUST_NOT_REQUIRE_TRACK_SCOPE");
+
+        StageBAudioEvidence outsideCreator=new StageBAudioEvidence();
+        java.util.ArrayList<String> rejected=new java.util.ArrayList<>();
+        outsideCreator.setAuthenticatedPublisherTrackPrefetch(rejected::add);
+        outsideCreator.onNativeTrackWrapperCreated(new Object(),Long.valueOf(2010L));
+        check(rejected.isEmpty(),
+            "FILEINFO_PREFETCH_REQUIRES_EXACT_TCA_CREATOR_SCOPE");
+    }
+
     public static void main(String[] argv) {
+        testFileInfoCreatorPrefetchSurvivesNullTrackScope();
         checkMode0NestedFactoryReferenceOnly();
         testMode0ChildFactoryMatchesExactOpenedSourceNestedFactory();
         checkOriginalMode1ToMode0ReferenceOnly();
@@ -1737,6 +1761,20 @@ class StageBAudioEvidenceTest(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stdout + "\\n" + done.stderr)
             self.assertIn("PASS Stage B", done.stdout)
 
+    def test_fileinfo_creator_prefetch_precedes_track_wrapper_early_return(self):
+        code = EVIDENCE.read_text(encoding="utf-8")
+        method = code.split(
+            "synchronized void onNativeTrackWrapperCreated(Object wrapper,Object originalConstructorArg)",
+            1,
+        )[1].split("boolean creatorOnlyAtBirth", 1)[0]
+        self.assertLess(
+            method.index("prefetch.warm(key)"),
+            method.index("if (track==null || wrapper==null) return;"),
+        )
+        self.assertIn(
+            "testFileInfoCreatorPrefetchSurvivesNullTrackScope();", HARNESS
+        )
+
     def test_hook_uses_actual_reader_and_export_but_never_replaces_source(self):
         code = HOOK.read_text(encoding="utf-8")
         self.assertIn("STAGE_B_AUDIO.onReader(privateReaderIndex, sameSource)", code)
@@ -1874,7 +1912,7 @@ class StageBAudioEvidenceTest(unittest.TestCase):
         self.assertIn("exactOriginalSelectionForPeriod", renderer)
         self.assertIn("exactOriginalSelectionForPeriod(chain.getThisObject())", normalized)
         self.assertIn("exactSelection[0],exactSelection[1]", normalized)
-        self.assertIn("A1_BETA117_FCK_FILEINFO_CREATOR_PREFETCH_20261209", hook)
+        self.assertIn("A1_BETA118_FCK_FILEINFO_CREATOR_PREFETCH_ORDER_20261209", hook)
         evidence = EVIDENCE.read_text(encoding="utf-8")
         self.assertIn("sourceBatchTrace.sourceScopedFactoryEntry(", evidence)
         self.assertIn("sourceBatchTrace.sourceScopedFactory(", evidence)

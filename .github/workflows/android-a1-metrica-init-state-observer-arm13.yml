@@ -1,4 +1,4 @@
-name: CELIKOM A1 BETA117 FileInfo creator-prefetch timing fix + Cipher replacement HONOR50 trial
+name: CELIKOM A1 BETA118 FileInfo creator-prefetch early-return fix HONOR50 trial
 on:
   push:
     branches: [experiment/android-a1-metrica-init-state-observer-arm13-20261112]
@@ -128,7 +128,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # User-authorized in-place HONOR50 trial. Preserve native/signer gates.
-      - name: Check BETA117 FileInfo + Cipher replacement wiring before phone-trial export
+      - name: Check BETA118 creator-prefetch ordering before phone-trial export
         if: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk)) }}
         shell: bash
         run: |
@@ -141,6 +141,7 @@ jobs:
           policy=(root/'NativeFileInfoReplacementPolicy.java').read_text()
           patcher=(root/'CelikoFileInfoResponsePatcher.java').read_text()
           cache=(root/'FileInfoGrantCache.java').read_text()
+          stage=(root/'StageBAudioEvidence.java').read_text()
           required=(
               'private synchronized void installFckFileInfoResponseWitness(' in hook,
               'private synchronized void installFckOkHttpCallParseResponseWitness(' in hook,
@@ -169,6 +170,8 @@ jobs:
               'fileInfoGrantCache.pending(' in owner,
               'private final ExecutorService fileInfoNetwork=Executors.newFixedThreadPool(3)' in owner,
               'different song never supersedes' in owner,
+              'prefetch.warm(key)' in stage,
+              stage.index('prefetch.warm(key)') < stage.index('if (track==null || wrapper==null) return;'),
               'class FileInfoGrantCache' in cache,
               'pending.get(token.trackId) == token' in cache,
               'NativeGrantContract.isExactTrackId(trackId)' in policy,
@@ -177,14 +180,14 @@ jobs:
               'enableOneOwner2010NativeExoTrial()' not in hook,
           )
           if not all(required):
-              raise SystemExit('BETA117_FILEINFO_CIPHER_TRIAL_NOT_WIRED')
-          print('BETA117_FILEINFO_CIPHER_WIRED_NOT_ACOUSTIC_PROOF')
+              raise SystemExit('BETA118_FILEINFO_CREATOR_PREFETCH_ORDER_NOT_WIRED')
+          print('BETA118_FILEINFO_CREATOR_PREFETCH_ORDER_WIRED_NOT_ACOUSTIC_PROOF')
           PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Verify BETA117 Retrofit response-boundary and FileInfo contracts
+      - name: Verify BETA118 Retrofit response-boundary and FileInfo contracts
         shell: bash
         run: |
           set -euo pipefail
@@ -604,11 +607,11 @@ jobs:
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA117-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
+          apk="$bundle/CELIKOM-A1-BETA118-FCK-FILEINFO-CREATOR-PREFETCH-HONOR50-20261209.apk"
           test -s "$apk"
           cp android/native-yandex-hooklab/device-host0-trial/README-RU.txt "$bundle/README-RU.txt"
           sha256sum "$apk"
-      - name: Deliver BETA117 APK as an unpublished GitHub draft for the HONOR 50 test
+      - name: Deliver BETA118 APK as an unpublished GitHub draft for the HONOR 50 test
         if: success() && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[export-beta-audio]')) || (github.event_name == 'workflow_dispatch' && inputs.export_diagnostic_apk))
         shell: bash
         env:
@@ -621,7 +624,7 @@ jobs:
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
           bundle="$RUNNER_TEMP/celikom-a1-owner-phone-test"
-          apk="$bundle/CELIKOM-A1-BETA117-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
+          apk="$bundle/CELIKOM-A1-BETA118-FCK-FILEINFO-CREATOR-PREFETCH-HONOR50-20261209.apk"
           test -f "$apk" && test ! -L "$apk"
           test -f "$bundle/README-RU.txt" && test ! -L "$bundle/README-RU.txt"
           # Existing A1 draft releases are delivery entries on main.
@@ -631,7 +634,7 @@ jobs:
           cd "$bundle"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
-          name = "CELIKOM-A1-BETA117-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk"
+          name = "CELIKOM-A1-BETA118-FCK-FILEINFO-CREATOR-PREFETCH-HONOR50-20261209.apk"
           apk = pathlib.Path(name)
           with apk.open("rb") as f:
               digest = hashlib.file_digest(f, "sha256").hexdigest()
@@ -658,8 +661,8 @@ jobs:
           # source. The actual Android source SHA is recorded in the receipt.
           gh release create "$tag" "$apk" README-RU.txt BUILD-PROVENANCE.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target main --draft \
-            --title "CELIKOM A1 — FileInfo/Cipher replacement BETA117 HONOR50 test $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --notes "BETA117 owner-requested HONOR50 test: successful correlated FileInfo response is rewritten with the fresh signed CELIKOM MP3 URL, and only the marker-key Cipher instance passes those MP3 bytes through. The old Child/Factory/native Exo replacement route is disabled for this isolated experiment. CI proves packaging and clone launch only; audible replacement remains UNPROVEN pending phone playback. UPDATE_EXISTING only on the single existing CELIKOM/Yandex Music test installation on HONOR 50; preserve its existing app data and main account. Do not install a second Yandex Music copy. Build source $GITHUB_SHA; see provenance."
+            --title "CELIKOM A1 — FileInfo creator-prefetch BETA118 HONOR50 test $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes "BETA118 owner-requested HONOR50 test: the exact original TCA creator prefetch is dispatched before the Track/Wrapper early return, so a missing Track scope cannot suppress this grant lookup. The response-time grant, DTO patch and downstream Cipher marker-key path still require runtime evidence; this build does not claim that any of them has succeeded. The old Child/Factory/native Exo replacement route remains disabled for this isolated experiment. CI proves packaging and clone launch only; audible replacement remains UNPROVEN pending phone playback. UPDATE_EXISTING only on the single existing CELIKOM/Yandex Music test installation on HONOR 50; preserve its existing app data and main account. Do not install a second Yandex Music copy. Build source $GITHUB_SHA; see provenance."
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > "$RUNNER_TEMP/celikom-a1-delivery-receipt.json"
           python3 - "$RUNNER_TEMP/celikom-a1-delivery-receipt.json" "$tag" "$bundle" <<'PY'
           import json, os, pathlib, sys
@@ -669,7 +672,7 @@ jobs:
           assert receipt["targetCommitish"] == "main"
           root = pathlib.Path(sys.argv[3])
           expected = {p.name: p for p in root.iterdir() if p.is_file()}
-          assert set(expected) == {"CELIKOM-A1-BETA117-FCK-FILEINFO-CIPHER-HONOR50-20261209.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
+          assert set(expected) == {"CELIKOM-A1-BETA118-FCK-FILEINFO-CREATOR-PREFETCH-HONOR50-20261209.apk", "README-RU.txt", "BUILD-PROVENANCE.json", "SHA256SUMS.txt"}
           provenance = json.loads(expected["BUILD-PROVENANCE.json"].read_bytes())
           assert provenance["source_commit"] == os.environ["GITHUB_SHA"]
           assert provenance["source_branch"] == os.environ["GITHUB_REF_NAME"]

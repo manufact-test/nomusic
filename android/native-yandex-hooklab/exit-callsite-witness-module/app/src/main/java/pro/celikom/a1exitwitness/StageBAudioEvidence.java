@@ -1694,12 +1694,11 @@ final class StageBAudioEvidence {
                 }
             }
         }
-        if (track==null || wrapper==null) return;
-        // Start the FileInfo grant prefetch from the exact original TCA creator key,
-        // before the FileInfo API request can race ahead of CELIKOM resolve.
-        // This is only a bounded prefetch: exact numeric TrackId and the server-signed
-        // MP3 grant are still required at the response boundary. It does not admit
-        // or select the retired Child/Factory source-first route.
+        // FileInfo grant prefetch is independent of Track/Wrapper lineage.
+        // A TCA creator can be observed before the Track scope is populated;
+        // dispatch from its exact original constructor key before any early return.
+        // This is only a bounded prefetch. The response still requires a valid
+        // signed MP3 grant for the exact request TrackId; no source route is admitted.
         if(fromExactTcaCreator) {
             String key=numericOriginalId(originalConstructorArg);
             if(NativeGrantContract.isExactTrackId(key)) {
@@ -1707,6 +1706,7 @@ final class StageBAudioEvidence {
                 if(prefetch!=null)prefetch.warm(key);
             }
         }
+        if (track==null || wrapper==null) return;
         // In the issuer-signed creator, Track may reach Flow AFTER tCa
         // construction. Preserve the creator's exact Album/source lineage
         // without falsely promoting historical NAV40 Flow status.

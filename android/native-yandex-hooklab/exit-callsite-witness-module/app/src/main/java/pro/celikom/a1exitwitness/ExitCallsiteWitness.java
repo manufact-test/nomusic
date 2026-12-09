@@ -81,7 +81,8 @@ public final class ExitCallsiteWitness extends XposedModule {
     // The owner export carries the exact response-rewrite experiment marker.
     private static final String DIAGNOSTIC_BUILD = "NAV_V112_FCK_FILEINFO_CALL_DELEGATE_20261209";
     // The old native Exo/Child admission route is frozen for this experiment.
-    // The only owner replacement route in BETA117 is FileInfo Response + Cipher.
+    // The isolated BETA118 fix only moves original TCA creator prefetch before
+    // the Track/Wrapper early return; response grant and DTO patch remain unproven.
     private static final boolean SOURCE_FIRST_BATCH_READ_ONLY = true;
     // BETA48 owner-only output test: max 700ms PCM16 1000Hz tone after an
     // approved signed trial grant; never claims to replace a full track.
@@ -95,7 +96,7 @@ public final class ExitCallsiteWitness extends XposedModule {
     // Export only if publisher-first native ARM13 and JVM gates both pass.
     // BETA112: successful FileInfo DTO URL/codec/key rewrite plus scoped
     // Cipher pass-through for the signed CELIKOM MP3 URL.
-    private static final String BETA_BUILD = "A1_BETA117_FCK_FILEINFO_CREATOR_PREFETCH_20261209";
+    private static final String BETA_BUILD = "A1_BETA118_FCK_FILEINFO_CREATOR_PREFETCH_ORDER_20261209";
 
     // Media3 Timeline's signed contract is getIndexOfPeriod(Object):int.
     // Resolve by the exact method shape, never by calling UID.equals() or
