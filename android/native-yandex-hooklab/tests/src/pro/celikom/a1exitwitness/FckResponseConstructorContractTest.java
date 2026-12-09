@@ -13,12 +13,22 @@ public final class FckResponseConstructorContractTest {
         List<Constructor<?>> candidates =
             FckResponseConstructorContract.matchingConstructors(retrofit2.Response.class);
         check(declared.length > 0, "RETROFIT_RESPONSE_HAS_DECLARED_CONSTRUCTORS");
-        check(candidates.size() == declared.length,
-            "ALL_DECLARED_RESPONSE_CONSTRUCTORS_SELECTED");
-        for (Constructor<?> candidate : declared) {
-            check(candidates.contains(candidate), "DECLARED_CONSTRUCTOR_INCLUDED");
+        check(candidates.size() == 2,
+            "ONLY_EXACT_THREE_ARGUMENT_OKHTTP_RESPONSE_CONSTRUCTORS_SELECTED");
+        for (Constructor<?> candidate : candidates) {
+            Class<?>[] parameters = candidate.getParameterTypes();
+            check(parameters.length == 3, "THREE_ARGUMENT_RESPONSE_CONSTRUCTOR");
+            check(parameters[0].getName().equals("okhttp3.Response"),
+                "RAW_RESPONSE_IS_FIRST_ARGUMENT");
+            check(parameters[2].getName().equals("okhttp3.ResponseBody"),
+                "ERROR_BODY_IS_THIRD_ARGUMENT");
             check(candidate.getDeclaringClass() == retrofit2.Response.class,
                 "EXACT_RESPONSE_DECLARING_CLASS");
+        }
+        for (Constructor<?> candidate : declared) {
+            if (candidate.getParameterCount() == 2
+                    || candidate.getParameterTypes()[0] == String.class)
+                check(!candidates.contains(candidate), "NON_COMPETITOR_ABI_REJECTED");
         }
         check(FckResponseConstructorContract.matchingConstructors(String.class).isEmpty(),
             "UNRELATED_CLASS_REJECTED");
